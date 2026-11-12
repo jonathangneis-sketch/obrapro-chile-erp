@@ -350,7 +350,6 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
       animate={{ opacity: 1, y: 0 }}
       style={sty.card}
     >
-      <div style={{ height: 3, background: "var(--primary)" }} />
       <div style={sty.cardBody}>
         <div style={sty.row}>
           <div style={{ minWidth: 0 }}>

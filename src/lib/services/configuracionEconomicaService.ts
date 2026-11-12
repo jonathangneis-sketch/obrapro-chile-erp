@@ -29,9 +29,12 @@ import {
   ConfiguracionEconomica,
   CONFIGURACION_ECONOMICA_DEFAULT,
   validarConfiguracionEconomica,
+  type GrupoDesglose,
+  type LineaDesglose,
 } from "@/lib/domain/economia";
 import { CalculationEngine } from "@/lib/engines/CalculationEngine";
 import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 
 const COL_GLOBAL = "configuracion_economica"; // doc "global"
 const SUBCOL_PROYECTO = "configuracion"; // doc "economica"
@@ -40,6 +43,41 @@ const SUBCOL_HISTORIAL = "historial";
 const cacheKeyGlobal = () => "obrapro_config_economica_global";
 const cacheKeyProyecto = (proyectoId: string) =>
   `proyecto_${proyectoId}_config_economica`;
+
+
+/** Categorías del desglose anterior (`config/pie_presupuesto`) → grupo actual. */
+const GRUPO_DE_CATEGORIA_ANTERIOR: Record<string, GrupoDesglose> = {
+  profesionales: "indirectos_obra",
+  instalaciones_faena: "indirectos_obra",
+  ensayos: "indirectos_obra",
+  movilizacion: "indirectos_obra",
+  otros_gg: "indirectos_obra",
+  seguros: "gg_garantias_seguros",
+  administracion: "gg_oficina_central",
+};
+
+interface LineaAnterior {
+  id?: string;
+  categoria?: string;
+  descripcion?: string;
+  montoFijo?: number;
+  pctSobreCD?: number;
+  notas?: string;
+}
+
+/** Convierte una línea del desglose anterior a la estructura actual. */
+export function convertirLineaAnterior(l: LineaAnterior, i: number): LineaDesglose {
+  const grupo = GRUPO_DE_CATEGORIA_ANTERIOR[l.categoria ?? ""] ?? "indirectos_obra";
+  const base = {
+    id: l.id || `gg-anterior-${i}`,
+    grupo,
+    descripcion: l.descripcion?.trim() || "Línea importada",
+    ...(l.notas ? { notas: l.notas } : {}),
+  };
+  return typeof l.montoFijo === "number" && l.montoFijo > 0
+    ? { ...base, modo: "global", monto: l.montoFijo, cantidad: 1 }
+    : { ...base, modo: "pct_cd", ...(typeof l.pctSobreCD === "number" ? { pct: l.pctSobreCD } : {}) };
+}
 
 export const configuracionEconomicaService = {
   /**
@@ -114,13 +152,15 @@ export const configuracionEconomicaService = {
         ? await this.getDeProyecto(nueva.proyectoId)
         : await this.getGlobal();
 
-    const versionada: ConfiguracionEconomica = {
+    // Las líneas del desglose traen campos opcionales vacíos
+    // (`meses`, `pct`…): Firestore rechaza `undefined`.
+    const versionada: ConfiguracionEconomica = sinUndefined({
       ...nueva,
       version: (anterior?.version ?? 0) + 1,
       vigenciaDesde: new Date().toISOString(),
       actualizadoPor: userId,
       razon,
-    };
+    });
     validarConfiguracionEconomica(versionada);
 
     // Modo Demo: versionar solo en caché local
@@ -173,6 +213,23 @@ export const configuracionEconomicaService = {
         : cacheKeyGlobal();
     safeSetItem(key, versionada);
     return versionada;
+  },
+
+  /**
+   * Desglose de gastos generales guardado por la pantalla anterior del pie de
+   * presupuesto (`proyectos/{id}/config/pie_presupuesto`), que el presupuesto
+   * maestro nunca leía. Se ofrece para importarlo una vez; null si no existe.
+   */
+  async leerDesgloseAnterior(proyectoId: string): Promise<LineaDesglose[] | null> {
+    if (!isFirebaseReady) return null;
+    try {
+      const snap = await getDoc(doc(db, "proyectos", proyectoId, "config", "pie_presupuesto"));
+      if (!snap.exists()) return null;
+      const lineas = (snap.data()?.detalleGG ?? []) as LineaAnterior[];
+      return lineas.length ? lineas.map(convertirLineaAnterior) : null;
+    } catch {
+      return null;
+    }
   },
 
   /** Historial de versiones (más reciente primero). */

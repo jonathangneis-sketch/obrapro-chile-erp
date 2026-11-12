@@ -11,6 +11,7 @@
  */
 
 import { ConfiguracionEconomica, ConfiguracionEconomicaError } from "./tipos";
+import { errorLineaDesglose } from "./costosIndirectos";
 
 // ---------------------------------------------------------------------------
 // RANGOS DE VALIDACIÓN
@@ -92,6 +93,13 @@ export function validarConfiguracionEconomica(c: ConfiguracionEconomica): void {
         campo,
         `${campo}: ${p.pct}% fuera de rango (${RANGO_PCT_CIERRE.min}–${RANGO_PCT_CIERRE.max}%).`,
       );
+    }
+  }
+
+  for (const linea of c.desgloseIndirectosYGG ?? []) {
+    const error = errorLineaDesglose(linea);
+    if (error) {
+      throw new ConfiguracionEconomicaError("LINEA_DESGLOSE_INVALIDA", "desgloseIndirectosYGG", error);
     }
   }
 

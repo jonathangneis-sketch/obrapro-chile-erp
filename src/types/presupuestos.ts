@@ -190,6 +190,8 @@ export interface PresupuestoItem {
 
 export interface PresupuestoTotalesCalculados {
   costoDirecto: number;
+  /** Costos indirectos de obra (solo con desglose itemizado; si no, 0/ausente). */
+  montoCostosIndirectos?: number;
   montoGastosGenerales: number;
   montoUtilidad: number;
   montoImprevistos: number;
@@ -204,6 +206,8 @@ export interface Presupuesto {
   version: number;
   items: PresupuestoItem[];
   porcentajes: {
+    /** % efectivo de costos indirectos de obra (solo con desglose itemizado). */
+    costosIndirectos?: number;
     gastosGenerales: number;
     utilidad: number;
     imprevistos: number;

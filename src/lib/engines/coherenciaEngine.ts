@@ -351,7 +351,12 @@ function validarEconomia(
   if (presupuesto?.cierre) {
     const c = presupuesto.cierre;
     const difs: string[] = [];
-    if (Math.abs(c.gastosGeneralesPct - config.gastosGenerales.pct) > TOL)
+    // Con el desglose itemizado el % de GG es un resultado (depende del plazo
+    // y de las líneas), no un parámetro: no se compara.
+    if (
+      !config.desgloseIndirectosYGG?.length &&
+      Math.abs(c.gastosGeneralesPct - config.gastosGenerales.pct) > TOL
+    )
       difs.push(`GG ${c.gastosGeneralesPct}% ≠ ${config.gastosGenerales.pct}%`);
     if (Math.abs(c.imprevistosPct - config.imprevistos.pct) > TOL)
       difs.push(

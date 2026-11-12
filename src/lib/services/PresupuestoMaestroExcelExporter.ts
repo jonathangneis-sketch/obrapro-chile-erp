@@ -20,7 +20,12 @@
 import { formatFechaConOpciones } from "@/lib/formato";
 type ExcelJSModule = typeof import("exceljs");
 import type { Partida, EDP } from "@/lib/services/presupuestoMaestroService";
-import type { ConfiguracionEconomica } from "@/lib/domain/economia";
+import {
+  calcularCierreFinanciero,
+  CONFIGURACION_ECONOMICA_DEFAULT,
+  ETIQUETA_GRUPO,
+  type ConfiguracionEconomica,
+} from "@/lib/domain/economia";
 
 // ─── Paleta ObraPro (Blueprint) ─────────────────────────────────────────────
 const C = {
@@ -307,25 +312,46 @@ function buildPresupuesto(
   sectionBanner(ws, "Resumen Económico", COLS);
   spacer(ws);
 
-  const ggPct = config?.gastosGenerales?.pct ?? 12;
-  const utilPct = config?.utilidad?.pct ?? 8;
-  const impPct = config?.imprevistos?.pct ?? 3;
-  const ivaPct = config?.ivaPct ?? 19;
+  // Mismo motor que la pantalla: misma cascada, bases y gastos generales
+  // itemizados. Antes el Excel recalculaba todo sobre el CD por su cuenta.
+  const cierre = calcularCierreFinanciero(
+    costoDirecto,
+    config ?? CONFIGURACION_ECONOMICA_DEFAULT,
+  );
+  const pctTxt = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
-  const gg = costoDirecto * (ggPct / 100);
-  const util = costoDirecto * (utilPct / 100);
-  const imp = costoDirecto * (impPct / 100);
-  const neto = costoDirecto + gg + util + imp;
-  const iva = neto * (ivaPct / 100);
-  const total = neto + iva;
-
-  totalLine(ws, "Costo Directo", costoDirecto, COLS);
-  totalLine(ws, `Gastos Generales (${ggPct}%)`, gg, COLS);
-  totalLine(ws, `Utilidad (${utilPct}%)`, util, COLS);
-  totalLine(ws, `Imprevistos (${impPct}%)`, imp, COLS);
-  totalLine(ws, "Total Neto", neto, COLS, false);
-  totalLine(ws, `IVA (${ivaPct}%)`, iva, COLS);
-  totalLine(ws, "TOTAL PRESUPUESTO", total, COLS, true);
+  totalLine(ws, "Costo Directo", cierre.costoDirecto, COLS);
+  const lineasDe = (grupos: NonNullable<typeof cierre.desglose>["gastosGenerales"]["grupos"]) => {
+    for (const g of grupos) {
+      if (g.lineas.length === 0) continue;
+      totalLine(ws, `   ${ETIQUETA_GRUPO[g.grupo]}`, g.total, COLS);
+      for (const l of g.lineas) {
+        totalLine(ws, `      ${l.descripcion || "(sin descripción)"}`, l.total, COLS);
+      }
+    }
+  };
+  if (cierre.desglose) {
+    totalLine(
+      ws,
+      `Costos indirectos de obra (${pctTxt(cierre.costosIndirectos.pct)}% del CD)`,
+      cierre.costosIndirectos.monto,
+      COLS,
+    );
+    lineasDe(cierre.desglose.costosIndirectos.grupos);
+    totalLine(ws, "Costo de obra", cierre.costoObra, COLS, false);
+  }
+  totalLine(
+    ws,
+    `Gastos Generales${cierre.desglose ? " de la empresa" : ""} (${pctTxt(cierre.gastosGenerales.pct)}% del CD)`,
+    cierre.gastosGenerales.monto,
+    COLS,
+  );
+  if (cierre.desglose) lineasDe(cierre.desglose.gastosGenerales.grupos);
+  totalLine(ws, `Imprevistos (${pctTxt(cierre.imprevistos.pct)}%)`, cierre.imprevistos.monto, COLS);
+  totalLine(ws, `Utilidad (${pctTxt(cierre.utilidad.pct)}%)`, cierre.utilidad.monto, COLS);
+  totalLine(ws, "Total Neto", cierre.subtotalNeto, COLS, false);
+  totalLine(ws, `IVA (${cierre.ivaPct}%)`, cierre.montoIva, COLS);
+  totalLine(ws, "TOTAL PRESUPUESTO", cierre.totalPresupuesto, COLS, true);
 
   spacer(ws);
   spacer(ws);

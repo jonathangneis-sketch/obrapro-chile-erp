@@ -30,8 +30,9 @@ import {
   Info,
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { EstructuraPrecio } from "@/components/presupuesto/EstructuraPrecio";
 import { cn } from "@/lib/utils";
-import { B2BButton, B2BModal } from "@/components/b2b";
+import { B2BButton, B2BModal, B2BPanel } from "@/components/b2b";
 import {
   presupuestoMaestroService,
   Partida,
@@ -314,6 +315,7 @@ function PartidasTab({
                       total: p.cantidad * p.precioUnitario,
                     })),
                     porcentajes: {
+                      ...(cierre.desglose ? { costosIndirectos: cierre.costosIndirectos.pct } : {}),
                       gastosGenerales: cierre.gastosGenerales.pct,
                       utilidad: cierre.utilidad.pct,
                       imprevistos: cierre.imprevistos.pct,
@@ -321,6 +323,7 @@ function PartidasTab({
                     },
                     totales: {
                       costoDirecto: cierre.costoDirecto,
+                      ...(cierre.desglose ? { montoCostosIndirectos: cierre.costosIndirectos.monto } : {}),
                       montoGastosGenerales: cierre.gastosGenerales.monto,
                       montoUtilidad: cierre.utilidad.monto,
                       montoImprevistos: cierre.imprevistos.monto,
@@ -638,8 +641,18 @@ function PartidasTab({
                     {formatCLP(cierre.costoDirecto)}
                   </span>
                 </div>
+                {cierre.desglose && (
+                  <div className="flex justify-between gap-3 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
+                    <span>
+                      COSTOS INDIRECTOS ({cierre.costosIndirectos.pct.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%)
+                    </span>
+                    <span>{formatCLP(cierre.costosIndirectos.monto)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
-                  <span>GASTOS GENERALES ({cierre.gastosGenerales.pct}%)</span>
+                  <span>
+                    GASTOS GENERALES ({cierre.gastosGenerales.pct.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%)
+                  </span>
                   <span>{formatCLP(cierre.gastosGenerales.monto)}</span>
                 </div>
                 <div className="flex justify-between gap-3 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
@@ -1073,104 +1086,27 @@ function PieInlineTab({
   cierre: ReturnType<typeof calcularCierreFinanciero>;
   proyectoId: string;
 }) {
+  const itemizado = !!cierre.desglose;
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-4">
-        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col">
-          <div className="flex items-center justify-between gap-3 mb-6">
-            <p className="min-w-0 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
-              CIERRE FINANCIERO
-            </p>
-            <a
-              href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-              className="flex h-9 w-9 shrink-0 items-center justify-center hover:bg-[var(--bg-base)] transition-colors"
-              title="Configurar Pie de Presupuesto"
-            >
-              <Settings2 size={16} />
-            </a>
-          </div>
-
-          <div className="space-y-3 font-mono">
-            <div className="flex justify-between gap-3 text-xs font-bold uppercase tracking-widest">
-              <span>Costo Directo (CD)</span>
-              <span>{formatCLP(cierre.costoDirecto)}</span>
-            </div>
-            <div className="flex justify-between gap-3 text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4">
-              <span>+ Gastos Generales ({cierre.gastosGenerales.pct}%)</span>
-              <span>{formatCLP(cierre.gastosGenerales.monto)}</span>
-            </div>
-            <div className="flex justify-between gap-3 text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4">
-              <span>+ Imprevistos ({cierre.imprevistos.pct}%)</span>
-              <span>{formatCLP(cierre.imprevistos.monto)}</span>
-            </div>
-            <div className="flex justify-between gap-3 text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4">
-              <span>+ Utilidad ({cierre.utilidad.pct}%)</span>
-              <span>{formatCLP(cierre.utilidad.monto)}</span>
-            </div>
-
-            <div className="border-t-2 border-dashed border-[var(--border-default)] pt-3 mt-3 flex justify-between gap-3 text-xs font-bold uppercase tracking-widest">
-              <span>SUBTOTAL NETO</span>
-              <span>{formatCLP(cierre.subtotalNeto)}</span>
-            </div>
-            <div className="flex justify-between gap-3 text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest pl-4 mt-2">
-              <span>+ IVA ({cierre.ivaPct}%)</span>
-              <span>{formatCLP(cierre.montoIva)}</span>
-            </div>
-
-            <div className="border-t-2 border-[var(--text-primary)] pt-3 mt-3 flex justify-between gap-3 text-sm font-black uppercase tracking-widest text-[var(--status-success)]">
-              <span>TOTAL PRESUPUESTO</span>
-              <span>{formatCLP(cierre.totalPresupuesto)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="min-w-0 p-5 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex flex-col">
-          <div className="flex items-center justify-between gap-3 mb-6">
-            <p className="min-w-0 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
-              ANÁLISIS DE GASTOS GENERALES (GG)
-            </p>
-            <a
-              href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-              className="flex shrink-0 items-center gap-1 text-[10px] font-bold font-mono uppercase text-[var(--status-warning)] hover:text-[var(--status-warning)]"
-            >
-              Detallar <ExternalLink size={12} />
-            </a>
-          </div>
-
-          <div className="space-y-4 font-mono">
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Los Gastos Generales soportan la estructura de la obra y no se
-              asignan a una partida específica. Típicamente incluyen:
-            </p>
-            <ul className="text-[11px] space-y-2 uppercase tracking-wide font-bold">
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
-                Profesionales (Ad. Obra, Prevencionista, Topógrafo)
-              </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
-                Seguros y Garantías (Fiel Cumplimiento)
-              </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
-                Instalaciones de Faena (Oficinas, Bodegas, Baños)
-              </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
-                Equipos Generales (Grúa Torre, Camionetas)
-              </li>
-              <li className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:bg-[var(--status-warning)]">
-                EPP, Útiles y Consumos (Agua, Luz, Laboratorio)
-              </li>
-            </ul>
-
-            <div className="mt-auto pt-6">
-              <a
-                href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-                className="block w-full py-3 text-center bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[10px] uppercase tracking-widest hover:brightness-110 transition-colors"
-              >
-                IR AL DESGLOSE DE GG Y CIERRE
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="grid gap-4 @4xl:grid-cols-2">
+      <EstructuraPrecio cierre={cierre} />
+      <B2BPanel relleno="normal" className="flex flex-col gap-4">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          Costos indirectos y gastos generales
+        </p>
+        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+          {itemizado
+            ? "Esta obra tiene separados los costos indirectos de obra (supervisión en terreno, faena, consumos y equipos generales, según el plazo) de los gastos generales de la empresa (oficina central, garantías, seguros y costos financieros)."
+            : "Hoy un solo porcentaje fijo del costo directo agrupa los costos indirectos de la obra y los gastos generales de la empresa. Itemízalos por separado: los indirectos dependen del plazo real, no del monto de la obra."}
+        </p>
+        <a
+          href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
+          className="mt-auto inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+        >
+          <Settings2 size={14} aria-hidden />
+          {itemizado ? "Editar indirectos y gastos generales" : "Itemizar indirectos y gastos generales"}
+        </a>
+      </B2BPanel>
     </div>
   );
 }
@@ -1327,7 +1263,7 @@ export function PanelPresupuestoMaestro({
               className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
             >
               <Settings2 size={14} aria-hidden />
-              Configurar GG
+              Indirectos y GG
             </a>
             <B2BButton
               variant="outline"
@@ -1446,14 +1382,14 @@ export function PanelPresupuestoMaestro({
         />
         <TabButton
           id="resumen"
-          label="Costos Directos"
+          label="Costo directo por capítulo"
           icon={BarChart3}
           active={activeTab === "resumen"}
           onClick={() => setActiveTab("resumen")}
         />
         <TabButton
           id="pie"
-          label="Gastos Generales y Cierre"
+          label="Indirectos, GG y cierre"
           icon={Layers}
           active={activeTab === "pie"}
           onClick={() => setActiveTab("pie")}

@@ -249,6 +249,11 @@ export const PDFService = {
     const clp = (n: number) => formatCLPCanonical(n);
     const totalsData = [
       ["COSTO DIRECTO", clp(t.costoDirecto)],
+      // Costos indirectos de obra ≠ gastos generales de la empresa: con
+      // desglose itemizado se imprimen por separado.
+      ...(t.montoCostosIndirectos
+        ? [[`COSTOS INDIRECTOS DE OBRA (${p.costosIndirectos ?? 0}%)`, clp(t.montoCostosIndirectos)]]
+        : []),
       [`GASTOS GENERALES (${p.gastosGenerales}%)`, clp(t.montoGastosGenerales)],
       [`IMPREVISTOS (${p.imprevistos}%)`, clp(t.montoImprevistos)],
       [`UTILIDAD (${p.utilidad}%)`, clp(t.montoUtilidad)],

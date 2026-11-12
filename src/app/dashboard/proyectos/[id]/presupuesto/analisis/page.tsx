@@ -38,6 +38,8 @@ import {
 } from "@/lib/domain/presupuesto";
 import { calcularCierreFinanciero } from "@/lib/domain/economia/cierreFinanciero";
 import { CONFIGURACION_ECONOMICA_DEFAULT } from "@/lib/domain/economia/defaults";
+import type { ConfiguracionEconomica } from "@/lib/domain/economia/tipos";
+import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
 
 type Pestana = "control" | "cubicacion" | "pareto" | "auditoria" | "escenarios";
 
@@ -138,6 +140,19 @@ export default function AnalisisPresupuestoPage() {
   const [variaciones, setVariaciones] = useState<Record<string, string>>({});
   const [cubicacion, setCubicacion] = useState<CubicacionGuardada | null | undefined>(undefined);
   const [errorCubicacion, setErrorCubicacion] = useState(false);
+  // Configuración económica de ESTA obra (gastos generales itemizados,
+  // bases de utilidad e imprevistos). Antes la sensibilidad usaba la semilla.
+  const [configEconomica, setConfigEconomica] = useState<ConfiguracionEconomica | null>(null);
+  useEffect(() => {
+    if (!proyectoId) return;
+    let activo = true;
+    configuracionEconomicaService.getVigente(proyectoId).then((c) => {
+      if (activo) setConfigEconomica(c);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [proyectoId]);
 
   useEffect(() => {
     if (!proyectoId) return;
@@ -208,9 +223,9 @@ export default function AnalisisPresupuestoPage() {
       simularEscenarios(
         datos,
         escenarios,
-        (cd) => calcularCierreFinanciero(cd, CONFIGURACION_ECONOMICA_DEFAULT).totalPresupuesto,
+        (cd) => calcularCierreFinanciero(cd, configEconomica ?? CONFIGURACION_ECONOMICA_DEFAULT).totalPresupuesto,
       ),
-    [datos, escenarios],
+    [datos, escenarios, configEconomica],
   );
 
   const t = control.totales;

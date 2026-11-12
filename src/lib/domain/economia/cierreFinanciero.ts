@@ -8,7 +8,10 @@
  *
  * Cascada (convención ObraPro; la NCh 1156 solo ordena partidas, no define estos porcentajes):
  *   Costo Directo
- *     + Gastos Generales (pct sobre base configurable — default CD)
+ *     + Costos indirectos de obra   (desglose itemizado, `costosIndirectos.ts`)
+ *   = Costo de obra
+ *     + Gastos Generales de empresa (desglose itemizado o, sin desglose, un %
+ *       único sobre el CD que agrupa indirectos y GG)
  *     + Imprevistos      (pct sobre base configurable — default CD)
  *     + Utilidad         (pct sobre base configurable — default CD)
  *   = Subtotal Neto
@@ -28,21 +31,25 @@ import {
   ParametroPorcentual,
 } from "./tipos";
 import { validarConfiguracionEconomica } from "./defaults";
+import { calcularDesglose } from "./costosIndirectos";
 
-/** Resuelve el monto de la base de cálculo según acumulados previos. */
+/**
+ * Resuelve el monto de la base de cálculo según acumulados previos.
+ * "GG" en los códigos de base incluye los costos indirectos de obra.
+ */
 function resolverBase(
   base: BaseCalculo,
   costoDirecto: number,
-  montoGG: number,
+  montoIndirectosYGG: number,
   montoImprevistos: number,
 ): number {
   switch (base) {
     case "CD":
       return costoDirecto;
     case "CD_GG":
-      return costoDirecto + montoGG;
+      return costoDirecto + montoIndirectosYGG;
     case "CD_GG_IMPREVISTOS":
-      return costoDirecto + montoGG + montoImprevistos;
+      return costoDirecto + montoIndirectosYGG + montoImprevistos;
   }
 }
 
@@ -82,11 +89,25 @@ export function calcularCierreFinanciero(
   }
   validarConfiguracionEconomica(config);
 
-  // 1. Gastos Generales — base efectiva siempre CD (es la primera línea).
-  const gastosGenerales = calcularLinea(
-    { ...config.gastosGenerales, base: "CD" },
-    costoDirecto,
-  );
+  // 1. Costos indirectos de obra y gastos generales — base efectiva CD.
+  //    Con desglose itemizado ambos salen de las líneas (el % es el efectivo);
+  //    sin desglose, el % único de GG agrupa ambos y los indirectos quedan en 0.
+  const desglose = config.desgloseIndirectosYGG?.length
+    ? calcularDesglose(config.desgloseIndirectosYGG, costoDirecto)
+    : undefined;
+  const lineaEfectiva = (monto: number, pctEfectivo: number): LineaCierre => ({
+    pct: Math.round(pctEfectivo * 100) / 100,
+    base: "CD",
+    montoBase: costoDirecto,
+    monto,
+  });
+  const costosIndirectos = desglose
+    ? lineaEfectiva(desglose.costosIndirectos.total, desglose.costosIndirectos.pctSobreCD)
+    : lineaEfectiva(0, 0);
+  const gastosGenerales: LineaCierre = desglose
+    ? lineaEfectiva(desglose.gastosGenerales.total, desglose.gastosGenerales.pctSobreCD)
+    : calcularLinea({ ...config.gastosGenerales, base: "CD" }, costoDirecto);
+  const indirectosYGG = costosIndirectos.monto + gastosGenerales.monto;
 
   // 2. Imprevistos — base configurable (CD o CD+GG).
   const imprevistos = calcularLinea(
@@ -94,7 +115,7 @@ export function calcularCierreFinanciero(
     resolverBase(
       config.imprevistos.base,
       costoDirecto,
-      gastosGenerales.monto,
+      indirectosYGG,
       0,
     ),
   );
@@ -105,7 +126,7 @@ export function calcularCierreFinanciero(
     resolverBase(
       config.utilidad.base,
       costoDirecto,
-      gastosGenerales.monto,
+      indirectosYGG,
       imprevistos.monto,
     ),
   );
@@ -113,14 +134,17 @@ export function calcularCierreFinanciero(
   // 4. Subtotal Neto → IVA → Total (DL 825).
   const subtotalNeto =
     Math.round(costoDirecto) +
-    gastosGenerales.monto +
+    indirectosYGG +
     imprevistos.monto +
     utilidad.monto;
   const montoIva = Math.round(subtotalNeto * (config.ivaPct / 100));
 
   return {
     costoDirecto: Math.round(costoDirecto),
+    costosIndirectos,
+    costoObra: Math.round(costoDirecto) + costosIndirectos.monto,
     gastosGenerales,
+    ...(desglose ? { desglose } : {}),
     imprevistos,
     utilidad,
     subtotalNeto,
@@ -131,6 +155,9 @@ export function calcularCierreFinanciero(
       version: config.version,
       ambito: config.ambito,
       gastosGenerales: config.gastosGenerales,
+      ...(config.desgloseIndirectosYGG?.length
+        ? { desgloseIndirectosYGG: config.desgloseIndirectosYGG }
+        : {}),
       imprevistos: config.imprevistos,
       utilidad: config.utilidad,
       ivaPct: config.ivaPct,

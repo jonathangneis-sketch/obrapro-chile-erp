@@ -17,12 +17,12 @@
   "pantallasConMarcadoresDemo": 1,
   "textoProveedorIaEnUi": 0,
   "marcadoresDeProduccion": 142,
-  "importacionesFirestoreEnUi": 12,
+  "importacionesFirestoreEnUi": 11,
   "modalesHechosAMano": 6,
-  "botonesCrudos": 479,
+  "botonesCrudos": 473,
   "panelesConRellenoSuelto": 0,
   "textoBajo95px": 0,
-  "cuadriculasSinColapsoMovil": 32,
+  "cuadriculasSinColapsoMovil": 31,
   "errorTecnicoEnPantalla": 0,
-  "tarjetasAMano": 278
+  "tarjetasAMano": 274
 }

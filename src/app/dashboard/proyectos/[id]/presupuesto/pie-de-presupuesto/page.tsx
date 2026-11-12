@@ -1,772 +1,612 @@
 "use client";
-import { formatCLP } from "@/lib/formato";
 
-import React, { useState, useMemo, useCallback, useEffect } from "react";
-import {
-  Calculator,
-  Settings2,
-  ChevronDown,
-  ChevronRight,
-  Printer,
-  AlertTriangle,
-  Info,
-  PlusCircle,
-  Trash2,
-  Save,
-  RefreshCw,
-  Link2,
-} from "lucide-react";
+/**
+ * Costos indirectos, gastos generales y cierre del presupuesto.
+ *
+ * Una sola fuente de verdad: la configuración económica versionada del
+ * proyecto (`configuracionEconomicaService`), la misma que lee el presupuesto
+ * maestro, la exportación a Excel y el análisis. Antes esta pantalla guardaba
+ * en `config/pie_presupuesto`, que nadie más leía: lo que se configuraba aquí
+ * no cambiaba el presupuesto.
+ *
+ * Costos indirectos de obra (terreno, dependen del plazo) y gastos generales
+ * de la empresa (oficina central; garantías, seguros y costos financieros) son
+ * conceptos distintos y se itemizan por separado, cada línea con su forma de
+ * cálculo real (mensual × plazo, global o % del CD).
+ * Ver `lib/domain/economia/costosIndirectos.ts`.
+ */
+
+import React, { useEffect, useMemo, useState } from "react";
+import { Calculator, FileDown, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
-import {
-  PiePresupuestoEngine,
-  CONFIG_PIE_DEFAULT,
-  CATEGORIAS_GASTO_LABEL,
-  type ConfiguracionPiePresupuesto,
-  type LineaGastoGeneral,
-  type CategoriaGasto,
-} from "@/lib/engines/piePresupuestoEngine";
+import { useAuth } from "@/contexts/AuthContext";
+import { formatCLP } from "@/lib/formato";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { parseNumeroChile } from "@/lib/utils/numeroChile";
 import {
   presupuestoMaestroService,
   type Partida,
 } from "@/lib/services/presupuestoMaestroService";
-import { db } from "@/lib/firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
-import { toast } from "sonner";
-import { B2BButton } from "@/components/b2b/B2BButton";
+import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
+import { projectApplicationService } from "@/lib/services/projectApplicationService";
+import { EstructuraPrecio } from "@/components/presupuesto/EstructuraPrecio";
+import {
+  calcularCierreFinanciero,
+  CATEGORIA_DE_GRUPO,
+  DESCRIPCION_GRUPO,
+  ETIQUETA_CATEGORIA,
+  ETIQUETA_GRUPO,
+  ETIQUETA_MODO,
+  GRUPOS_DESGLOSE,
+  nuevoIdLinea,
+  plantillaDesglose,
+  plazoEnMeses,
+  type CategoriaNoDirecta,
+  type BaseCalculo,
+  type ConfiguracionEconomica,
+  type GrupoDesglose,
+  type LineaDesglose,
+  type ModoLinea,
+} from "@/lib/domain/economia";
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-const clp = (n: number) => formatCLP(n);
+const ETIQUETA_BASE: Record<BaseCalculo, string> = {
+  CD: "Sobre costo directo",
+  CD_GG: "Sobre costo total (CD + indirectos + GG)",
+  CD_GG_IMPREVISTOS: "Sobre costo total + imprevistos",
+};
 
-// ── Sub-componente: Input % ───────────────────────────────────────────────────
-function InputPct({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 60,
-  hint,
+const pct = (v: number) =>
+  `${v.toLocaleString("es-CL", { maximumFractionDigits: 2 })} %`;
+
+/** Texto → número al estilo chileno ("3.500.000", "12,5"); vacío → undefined. */
+function aNumero(texto: string): number | undefined {
+  return parseNumeroChile(texto) ?? undefined;
+}
+const ETIQUETA_CAMPO =
+  "mb-1 block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+
+function Campo({
+  etiqueta,
+  children,
+  className = "",
 }: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max?: number;
-  hint?: string;
+  etiqueta: string;
+  children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
-        {label}
-      </label>
-      <div className="flex items-center gap-2">
-        <input
-          type="number"
-          min={min}
-          max={max}
-          step={0.5}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="w-20 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono font-bold text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--status-warning)]"
+    <label className={`block min-w-0 ${className}`}>
+      <span className={ETIQUETA_CAMPO}>{etiqueta}</span>
+      {children}
+    </label>
+  );
+}
+
+function CampoNumero({
+  etiqueta,
+  valor,
+  onCambio,
+  sufijo,
+  className,
+}: {
+  etiqueta: string;
+  valor: number | undefined;
+  onCambio: (v: number | undefined) => void;
+  sufijo?: string;
+  className?: string;
+}) {
+  // Texto local para no pelear con lo que el usuario está escribiendo
+  // ("12," todavía no es número). Se resincroniza cuando el valor cambia
+  // desde afuera (plantilla, importación, recarga).
+  const formatear = (v: number | undefined) =>
+    v === undefined ? "" : v.toLocaleString("es-CL", { maximumFractionDigits: 2 });
+  const [texto, setTexto] = useState(formatear(valor));
+  const [valorPrevio, setValorPrevio] = useState(valor);
+  if (valor !== valorPrevio) {
+    setValorPrevio(valor);
+    if (aNumero(texto) !== valor) setTexto(formatear(valor));
+  }
+  return (
+    <Campo etiqueta={sufijo ? `${etiqueta} (${sufijo})` : etiqueta} className={className}>
+      <B2BInput
+        inputMode="decimal"
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          onCambio(aNumero(e.target.value));
+        }}
+        onBlur={() => {
+          const n = aNumero(texto);
+          if (n !== undefined) setTexto(n.toLocaleString("es-CL", { maximumFractionDigits: 2 }));
+        }}
+        className="min-h-10 text-right tabular-nums"
+      />
+    </Campo>
+  );
+}
+
+function LineaEditor({
+  linea,
+  total,
+  aviso,
+  onCambio,
+  onEliminar,
+}: {
+  linea: LineaDesglose;
+  total: number;
+  aviso?: string;
+  onCambio: (cambios: Partial<LineaDesglose>) => void;
+  onEliminar: () => void;
+}) {
+  return (
+    <div className="grid gap-3 border-t border-[var(--border-subtle)] py-4 first:border-t-0 @xl:grid-cols-12">
+      <Campo etiqueta="Descripción" className="@xl:col-span-7">
+        <B2BInput
+          value={linea.descripcion}
+          onChange={(e) => onCambio({ descripcion: e.target.value })}
+          className="min-h-10"
         />
-        <span className="text-xs font-mono text-[var(--text-muted)]">%</span>
+      </Campo>
+      <Campo etiqueta="Cálculo" className="@xl:col-span-5">
+        <B2BSelect
+          value={linea.modo}
+          onChange={(e) => onCambio({ modo: e.target.value as ModoLinea })}
+          className="min-h-10"
+        >
+          {(Object.keys(ETIQUETA_MODO) as ModoLinea[]).map((m) => (
+            <option key={m} value={m}>
+              {ETIQUETA_MODO[m]}
+            </option>
+          ))}
+        </B2BSelect>
+      </Campo>
+
+      <div className="grid grid-cols-2 gap-3 @xl:col-span-9 @xl:grid-cols-4">
+        {linea.modo === "pct_cd" ? (
+          <CampoNumero
+            etiqueta="Porcentaje"
+            sufijo="%"
+            valor={linea.pct}
+            onCambio={(v) => onCambio({ pct: v })}
+            className="col-span-2"
+          />
+        ) : (
+          <>
+            <CampoNumero
+              etiqueta={linea.modo === "mensual" ? "Monto mensual" : "Monto"}
+              valor={linea.monto}
+              onCambio={(v) => onCambio({ monto: v })}
+              className="col-span-2 @xl:col-span-1"
+            />
+            <CampoNumero
+              etiqueta="Cantidad"
+              valor={linea.cantidad}
+              onCambio={(v) => onCambio({ cantidad: v })}
+            />
+            {linea.modo === "mensual" && (
+              <>
+                <CampoNumero
+                  etiqueta="Meses"
+                  valor={linea.meses}
+                  onCambio={(v) => onCambio({ meses: v })}
+                />
+                <CampoNumero
+                  etiqueta="Dedicación"
+                  sufijo="%"
+                  valor={linea.dedicacionPct}
+                  onCambio={(v) => onCambio({ dedicacionPct: v })}
+                />
+              </>
+            )}
+          </>
+        )}
       </div>
-      {hint && (
-        <p className="text-[10px] text-[var(--text-muted)] font-mono">{hint}</p>
+
+      <div className="flex items-end justify-between gap-2 @xl:col-span-3 @xl:justify-end">
+        <span className="pb-2.5 font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+          {formatCLP(total)}
+        </span>
+        <B2BButton
+          variant="ghost"
+          tamano="icono"
+          aria-label={`Eliminar ${linea.descripcion || "línea"}`}
+          onClick={onEliminar}
+        >
+          <Trash2 size={14} aria-hidden />
+        </B2BButton>
+      </div>
+      {aviso && (
+        <p className="font-mono text-[10.5px] text-[var(--status-warning)] @xl:col-span-12">{aviso}</p>
       )}
     </div>
   );
 }
 
-// ── Sub-componente: Fila tabla cierre ─────────────────────────────────────────
-function FilaCierre({
-  concepto,
-  pctLabel,
-  monto,
-  esTotal,
-  esSubtotal,
-}: {
-  concepto: string;
-  pctLabel: string;
-  monto: number;
-  esTotal?: boolean;
-  esSubtotal?: boolean;
-}) {
-  if (esTotal) {
-    return (
-      <tr className="border-t-4 border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]">
-        <td className="px-4 py-3 font-mono font-bold uppercase tracking-widest text-sm">
-          {concepto}
-        </td>
-        <td className="px-4 py-3 font-mono text-center text-[var(--status-warning)]">
-          {pctLabel}
-        </td>
-        <td className="px-4 py-3 font-mono font-bold text-right text-[var(--status-warning)] text-base">
-          {clp(monto)}
-        </td>
-      </tr>
-    );
-  }
-  if (esSubtotal) {
-    return (
-      <tr className="border-t-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
-        <td className="px-4 py-2 font-mono font-bold uppercase tracking-wider text-xs text-[var(--text-primary)]">
-          {concepto}
-        </td>
-        <td className="px-4 py-2 font-mono text-center text-xs text-[var(--text-muted)]">
-          {pctLabel}
-        </td>
-        <td className="px-4 py-2 font-mono font-bold text-right text-sm text-[var(--text-primary)]">
-          {clp(monto)}
-        </td>
-      </tr>
-    );
-  }
-  return (
-    <tr className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-      <td className="px-4 py-2 font-mono text-xs text-[var(--text-secondary)] pl-8">
-        {concepto}
-      </td>
-      <td className="px-4 py-2 font-mono text-center text-xs text-[var(--text-muted)]">
-        {pctLabel}
-      </td>
-      <td className="px-4 py-2 font-mono text-right text-xs text-[var(--text-secondary)]">
-        {clp(monto)}
-      </td>
-    </tr>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
-export default function PiePresupuestoPage() {
+export default function CostosIndirectosPage() {
   const { proyecto, proyectoId } = useProyectoActivo();
+  const { user } = useAuth();
 
-  // Config editable (cargada desde Firestore o defaults)
-  const [config, setConfig] =
-    useState<ConfiguracionPiePresupuesto>(CONFIG_PIE_DEFAULT);
-  const [configLoaded, setConfigLoaded] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Partidas del proyecto en tiempo real
   const [partidas, setPartidas] = useState<Partida[]>([]);
-  const [cargandoPartidas, setCargandoPartidas] = useState(true);
+  const [vigente, setVigente] = useState<ConfiguracionEconomica | null>(null);
+  const [lineas, setLineas] = useState<LineaDesglose[]>([]);
+  const [ggPct, setGgPct] = useState<number | undefined>(undefined);
+  const [imprevistos, setImprevistos] = useState<{ pct?: number; base: BaseCalculo }>({ base: "CD" });
+  const [utilidad, setUtilidad] = useState<{ pct?: number; base: BaseCalculo }>({ base: "CD" });
+  const [ivaPct, setIvaPct] = useState(19);
+  const [razon, setRazon] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [anterior, setAnterior] = useState<LineaDesglose[] | null>(null);
+  const [esPropia, setEsPropia] = useState(false);
 
-  // Modo: "auto" (desde partidas) o "manual" (input libre)
-  const [modoCD, setModoCD] = useState<"auto" | "manual">("auto");
-  const [costoDirectoManual, setCostoDirectoManual] = useState<string>("0");
+  const [plazoDias, setPlazoDias] = useState<number | undefined>(undefined);
+  const plazoMeses = plazoEnMeses(plazoDias);
 
-  // UI state
-  const [detalleGGOpen, setDetalleGGOpen] = useState(true);
-  const [configOpen, setConfigOpen] = useState(false);
+  function cargar(cfg: ConfiguracionEconomica) {
+    setVigente(cfg);
+    setLineas(cfg.desgloseIndirectosYGG ?? []);
+    setGgPct(cfg.gastosGenerales.pct);
+    setImprevistos({ ...cfg.imprevistos });
+    setUtilidad({ ...cfg.utilidad });
+    setIvaPct(cfg.ivaPct);
+  }
 
-  // ── Cargar config desde Firestore ──
   useEffect(() => {
     if (!proyectoId) return;
-    getDoc(doc(db, `proyectos/${proyectoId}/config/pie_presupuesto`))
-      .then((snap) => {
-        if (snap.exists()) {
-          setConfig(snap.data() as ConfiguracionPiePresupuesto);
-        }
+    let activo = true;
+    configuracionEconomicaService.getVigente(proyectoId).then((cfg) => {
+      if (!activo) return;
+      cargar(cfg);
+      setEsPropia(cfg.ambito === "proyecto");
+    });
+    configuracionEconomicaService.leerDesgloseAnterior(proyectoId).then((l) => {
+      if (activo) setAnterior(l);
+    });
+    projectApplicationService
+      .getById(proyectoId)
+      .then((p) => {
+        if (activo && typeof p?.plazoDias === "number") setPlazoDias(p.plazoDias);
       })
       .catch(() => {
-        /* usa defaults */
-      })
-      .finally(() => setConfigLoaded(true));
-  }, [proyectoId]);
-
-  // ── Suscribir a partidas en tiempo real ──
-  useEffect(() => {
-    if (!proyectoId) return;
-    setCargandoPartidas(true);
-    const unsub = presupuestoMaestroService.subscribeToPartidas(
-      proyectoId,
-      (data) => {
-        setPartidas(data);
-        setCargandoPartidas(false);
-      },
-    );
-    return () => unsub();
-  }, [proyectoId]);
-
-  // ── Costo Directo resuelto ──
-  const costoDirecto = useMemo(() => {
-    if (modoCD === "auto") {
-      return partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
-    }
-    const n = Number(
-      String(costoDirectoManual).replace(/\./g, "").replace(",", "."),
-    );
-    return Number.isFinite(n) && n >= 0 ? n : 0;
-  }, [modoCD, partidas, costoDirectoManual]);
-
-  // ── Resultado calculado en tiempo real ──
-  const resultado = useMemo(() => {
-    if (!configLoaded) return null;
-    try {
-      return PiePresupuestoEngine.calcular(costoDirecto, config);
-    } catch {
-      return null;
-    }
-  }, [costoDirecto, config, configLoaded]);
-
-  // ── Agrupado por categoría ──
-  const grupos = useMemo(() => {
-    if (!resultado) return {} as Record<CategoriaGasto, LineaGastoGeneral[]>;
-    return PiePresupuestoEngine.agruparPorCategoria(resultado.detalleGG);
-  }, [resultado]);
-
-  // ── Persistir config en Firestore ──
-  const guardarConfig = useCallback(async () => {
-    if (!proyectoId) return;
-    setIsSaving(true);
-    try {
-      await setDoc(doc(db, `proyectos/${proyectoId}/config/pie_presupuesto`), {
-        ...config,
-        proyectoId,
-        version: (config.version ?? 0) + 1,
+        /* sin plazo: las líneas mensuales piden los meses a mano */
       });
-      toast.success("Configuración guardada");
-    } catch {
-      toast.error("Error al guardar configuración");
-    } finally {
-      setIsSaving(false);
-    }
-  }, [proyectoId, config]);
+    const unsub = presupuestoMaestroService.subscribeToPartidas(proyectoId, setPartidas);
+    return () => {
+      activo = false;
+      unsub();
+    };
+  }, [proyectoId]);
 
-  // ── Edición de líneas GG ──
-  const editarLineaGG = useCallback(
-    (id: string, campo: keyof LineaGastoGeneral, valor: unknown) => {
-      setConfig((prev) => ({
-        ...prev,
-        detalleGG: prev.detalleGG.map((l) =>
-          l.id === id ? { ...l, [campo]: valor } : l,
-        ),
-      }));
-    },
-    [],
+  const costoDirecto = useMemo(
+    () => partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0),
+    [partidas],
   );
 
-  const eliminarLineaGG = useCallback((id: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      detalleGG: prev.detalleGG.filter((l) => l.id !== id),
-    }));
-    toast.success("Línea eliminada");
-  }, []);
+  const enEdicion = useMemo<ConfiguracionEconomica | null>(
+    () =>
+      vigente
+        ? {
+            ...vigente,
+            gastosGenerales: { pct: ggPct ?? 0, base: "CD" },
+            desgloseIndirectosYGG: lineas,
+            imprevistos: { pct: imprevistos.pct ?? 0, base: imprevistos.base },
+            utilidad: { pct: utilidad.pct ?? 0, base: utilidad.base },
+            ivaPct,
+          }
+        : null,
+    [vigente, ggPct, lineas, imprevistos, utilidad, ivaPct],
+  );
 
-  const agregarLineaGG = useCallback((categoria: CategoriaGasto) => {
-    const nuevaLinea: LineaGastoGeneral = {
-      id: crypto.randomUUID(),
-      categoria,
-      descripcion: "Nueva línea — editar descripción",
-      pctSobreCD: 0.5,
-      editable: true,
-    };
-    setConfig((prev) => ({
-      ...prev,
-      detalleGG: [...prev.detalleGG, nuevaLinea],
-    }));
-  }, []);
+  const { cierre, error } = useMemo(() => {
+    if (!enEdicion) return { cierre: null, error: null };
+    try {
+      return { cierre: calcularCierreFinanciero(costoDirecto, enEdicion), error: null };
+    } catch (e) {
+      return { cierre: null, error: mensajeErrorUsuario(e, "Revisa los valores ingresados.") };
+    }
+  }, [costoDirecto, enEdicion]);
 
-  // ── Render ──
+  const firma = (c: ConfiguracionEconomica) =>
+    JSON.stringify([c.gastosGenerales, c.desgloseIndirectosYGG ?? [], c.imprevistos, c.utilidad, c.ivaPct]);
+  const hayCambios = !!vigente && !!enEdicion && firma(enEdicion) !== firma(vigente);
+
+  const cambiarLinea = (id: string, cambios: Partial<LineaDesglose>) =>
+    setLineas((prev) => prev.map((l) => (l.id === id ? { ...l, ...cambios } : l)));
+
+  const agregarLinea = (grupo: GrupoDesglose) =>
+    setLineas((prev) => [
+      ...prev,
+      grupo === "indirectos_obra"
+        ? { id: nuevoIdLinea(), grupo, descripcion: "", modo: "mensual", cantidad: 1, meses: plazoMeses, dedicacionPct: 100 }
+        : { id: nuevoIdLinea(), grupo, descripcion: "", modo: "global", cantidad: 1 },
+    ]);
+
+  async function guardar() {
+    if (!enEdicion || !proyectoId || !user) return;
+    if (!razon.trim()) {
+      toast.error("Escribe el motivo del cambio: queda en el historial del presupuesto.");
+      return;
+    }
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    setGuardando(true);
+    try {
+      const { version: _version, vigenciaDesde: _vigencia, ...resto } = enEdicion;
+      void _version;
+      void _vigencia;
+      const guardada = await configuracionEconomicaService.guardar(
+        { ...resto, ambito: "proyecto", proyectoId },
+        user.uid,
+        razon.trim(),
+      );
+      cargar(guardada);
+      setEsPropia(true);
+      setRazon("");
+      toast.success(`Guardado (versión ${guardada.version}). El presupuesto maestro ya usa estos valores.`);
+    } catch (e) {
+      toast.error(mensajeErrorUsuario(e, "No se pudo guardar. Intenta de nuevo."));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const resultadoLinea = (id: string) =>
+    cierre?.desglose
+      ? [...cierre.desglose.costosIndirectos.grupos, ...cierre.desglose.gastosGenerales.grupos]
+          .flatMap((g) => g.lineas)
+          .find((l) => l.id === id)
+      : undefined;
+  const subtotalGrupo = (grupo: GrupoDesglose) =>
+    cierre?.desglose
+      ? [...cierre.desglose.costosIndirectos.grupos, ...cierre.desglose.gastosGenerales.grupos].find(
+          (g) => g.grupo === grupo,
+        )
+      : undefined;
+  const subtotalCategoria = (c: CategoriaNoDirecta) =>
+    c === "costos_indirectos" ? cierre?.desglose?.costosIndirectos : cierre?.desglose?.gastosGenerales;
+
   return (
-    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 bg-[var(--bg-base)] text-[var(--text-primary)]">
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6">
       <EncabezadoPagina
-        seccion="Obra"
+        seccion="Presupuesto"
         icono={Calculator}
-        titulo="Pie de presupuesto"
-        descripcion={`${proyecto?.nombre ?? "Proyecto"} — cierre financiero`}
+        titulo="Indirectos, gastos generales y cierre"
+        descripcion={
+          <>
+            {proyecto?.nombre ?? "Proyecto"} · costo directo {formatCLP(costoDirecto)}
+            {plazoMeses
+              ? ` · plazo ${plazoDias} días (≈ ${plazoMeses.toLocaleString("es-CL")} meses)`
+              : " · sin plazo declarado"}
+          </>
+        }
         acciones={
           <>
-            <button
-              onClick={() => setConfigOpen((v) => !v)}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 border-2 border-[var(--text-primary)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
-            >
-              <Settings2 size={12} aria-hidden />
-              Configurar %
-            </button>
-            <button
-              onClick={guardarConfig}
-              disabled={isSaving}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[var(--status-warning)] text-[var(--bg-surface)] text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-colors disabled:opacity-50"
-            >
-              {isSaving ? (
-                <RefreshCw size={12} className="animate-spin" aria-hidden />
-              ) : (
-                <Save size={12} aria-hidden />
-              )}
-              Guardar Config
-            </button>
-            <B2BButton
-              onClick={() => window.print()}
-              disabled={!resultado}
-              tamano="sm" className="flex"
-            >
-              <Printer size={12} aria-hidden />
+            <B2BButton variant="outline" icon={Printer} onClick={() => window.print()} disabled={!cierre}>
               Imprimir
+            </B2BButton>
+            <B2BButton icon={Save} cargando={guardando} disabled={!hayCambios} onClick={guardar}>
+              Guardar
             </B2BButton>
           </>
         }
       />
 
-      <div className="font-mono grid grid-cols-12 gap-6">
-        {/* ── COLUMNA IZQUIERDA ── */}
-        <div className="col-span-12 @4xl:col-span-4 min-w-0 flex flex-col gap-4">
-          {/* Selector de fuente del CD */}
-          <div className="border-2 border-[var(--text-primary)] p-4">
-            <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">
-              Costo Directo Neto (CD)
-            </h2>
+      {vigente && !esPropia && (
+        <B2BPanel relleno="normal" className="mb-6 text-sm text-[var(--text-secondary)]">
+          Este proyecto usa la configuración general de la empresa
+          {vigente.ambito === "global" ? ` (versión ${vigente.version})` : ""}. Al guardar se crea una
+          configuración propia de esta obra; la de la empresa no cambia.
+        </B2BPanel>
+      )}
 
-            {/* Toggle fuente */}
-            <div className="flex border-2 border-[var(--text-primary)] mb-3">
-              <button
-                onClick={() => setModoCD("auto")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-colors ${
-                  modoCD === "auto"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
-                    : "bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-base)]"
-                }`}
-              >
-                <Link2 size={11} />
-                Desde Itemizado
-              </button>
-              <button
-                onClick={() => setModoCD("manual")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-colors ${
-                  modoCD === "manual"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
-                    : "bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-base)]"
-                }`}
-              >
-                Manual
-              </button>
-            </div>
-
-            {modoCD === "auto" ? (
-              <div>
-                {cargandoPartidas ? (
-                  <p className="text-[10px] text-[var(--text-muted)] animate-pulse">
-                    Cargando partidas…
-                  </p>
-                ) : partidas.length === 0 ? (
-                  <div className="flex items-start gap-2 p-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]">
-                    <AlertTriangle
-                      size={12}
-                      className="text-[var(--status-warning)] shrink-0 mt-0.5"
-                    />
-                    <p className="text-[10px] text-[var(--status-warning)]">
-                      No hay partidas en el itemizado. Agrega partidas APU o usa
-                      modo manual.
-                    </p>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-[10px] text-[var(--text-muted)] mb-2">
-                      {partidas.length} partidas cargadas
-                    </p>
-                    <p className="text-lg font-bold font-mono text-[var(--text-primary)] break-all">
-                      {clp(costoDirecto)}
-                    </p>
-                  </div>
+      <div className="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 content-start gap-6">
+          {lineas.length === 0 ? (
+            <B2BPanel relleno="amplio" className="grid gap-4">
+              <p className={ETIQUETA_CAMPO}>Costos indirectos y gastos generales</p>
+              <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                Hoy se cargan como un solo porcentaje fijo del costo directo, sin distinguir los costos
+                indirectos de la obra (supervisión en terreno, faena, consumos, equipos generales: se
+                pagan por mes y dependen del plazo) de los gastos generales de la empresa (oficina
+                central, garantías, seguros y costos financieros). Lo correcto es itemizarlos por
+                separado.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <B2BButton icon={Plus} onClick={() => setLineas(plantillaDesglose(plazoMeses))}>
+                  Itemizar con la lista típica
+                </B2BButton>
+                {anterior && (
+                  <B2BButton variant="outline" icon={FileDown} onClick={() => setLineas(anterior)}>
+                    Importar el desglose anterior ({anterior.length} líneas)
+                  </B2BButton>
                 )}
               </div>
-            ) : (
-              <div>
-                <p className="text-[10px] text-[var(--text-muted)] mb-2">
-                  Ingresa el Costo Directo manualmente
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[var(--text-muted)]">
-                    $
-                  </span>
-                  <input
-                    type="text"
-                    value={costoDirectoManual}
-                    onChange={(e) => setCostoDirectoManual(e.target.value)}
-                    className="flex-1 min-w-0 w-full border-2 border-[var(--text-primary)] px-2 py-2 font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-[var(--status-warning)]"
-                    placeholder="50000000"
-                  />
-                </div>
-                {costoDirecto > 0 && (
-                  <p className="text-[10px] text-[var(--status-warning)] mt-1 font-bold">
-                    = {clp(costoDirecto)}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Panel Porcentajes */}
-          {configOpen && (
-            <div className="border-2 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)]">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mb-4 flex items-center gap-2">
-                <Settings2 size={12} />
-                Porcentajes de Cierre
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                <InputPct
-                  label="Gastos Generales"
-                  value={config.gastosGeneralesPct}
-                  onChange={(v) =>
-                    setConfig((c) => ({ ...c, gastosGeneralesPct: v }))
-                  }
-                  hint="Valor orientativo, sin respaldo normativo"
-                />
-                <InputPct
-                  label="Imprevistos"
-                  value={config.imprevistosPct}
-                  onChange={(v) =>
-                    setConfig((c) => ({ ...c, imprevistosPct: v }))
-                  }
-                  hint="Valor orientativo, sin respaldo normativo"
-                />
-                <InputPct
-                  label="Utilidad"
-                  value={config.utilidadPct}
-                  onChange={(v) => setConfig((c) => ({ ...c, utilidadPct: v }))}
-                  hint="Valor orientativo, sin respaldo normativo"
-                />
-                <InputPct
-                  label="IVA"
-                  value={config.ivaPct}
-                  onChange={(v) => setConfig((c) => ({ ...c, ivaPct: v }))}
-                  min={0}
-                  max={19}
-                  hint="DL 825: 19% o 0%"
-                />
-              </div>
-              <div className="mt-4 pt-4 border-t-2 border-[var(--text-primary)]">
-                <InputPct
-                  label="Factor Leyes Sociales (MO)"
-                  value={config.leyesSocialesPct}
-                  onChange={(v) =>
-                    setConfig((c) => ({ ...c, leyesSocialesPct: v }))
-                  }
-                  min={40}
-                  max={85}
-                  hint="Valor orientativo, sin fuente verificada"
-                />
-                <div className="flex items-start gap-2 mt-3 p-2 border border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]">
-                  <Info
-                    size={12}
-                    className="text-[var(--status-warning)] mt-0.5 shrink-0"
-                  />
-                  <p className="text-[10px] text-[var(--status-warning)]">
-                    Incluye AFP, salud, cesantía, Ley 16.744, feriados,
-                    gratificación y costos no productivos.
-                  </p>
-                </div>
-              </div>
-            </div>
+              <p className="text-xs text-[var(--text-muted)]">
+                La lista típica trae las líneas sin montos: los costos los pones tú según tu empresa y el
+                contrato. Mientras tanto se usa el porcentaje de abajo.
+              </p>
+              <CampoNumero
+                etiqueta="Indirectos + gastos generales"
+                sufijo="% del costo directo"
+                valor={ggPct}
+                onCambio={setGgPct}
+                className="max-w-xs"
+              />
+            </B2BPanel>
+          ) : (
+            (["costos_indirectos", "gastos_generales"] as CategoriaNoDirecta[]).map((categoria) => {
+              const sub = subtotalCategoria(categoria);
+              return (
+                <section key={categoria} className="grid gap-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-[var(--text-primary)] pb-2">
+                    <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                      {ETIQUETA_CATEGORIA[categoria]}
+                    </h2>
+                    <p className="font-mono text-sm font-bold tabular-nums">
+                      {formatCLP(sub?.total ?? 0)}{" "}
+                      <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                        {pct(sub?.pctSobreCD ?? 0)} del CD
+                      </span>
+                    </p>
+                  </div>
+                  {GRUPOS_DESGLOSE.filter((g) => CATEGORIA_DE_GRUPO[g] === categoria).map((grupo) => {
+                    const delGrupo = lineas.filter((l) => l.grupo === grupo);
+                    const subtotal = subtotalGrupo(grupo);
+                    return (
+                      <B2BPanel key={grupo} relleno="normal" className="@container min-w-0">
+                        <div className="mb-2 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-default)] pb-3">
+                          <div className="min-w-0">
+                            <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                              {ETIQUETA_GRUPO[grupo]}
+                            </h3>
+                            <p className="mt-1 max-w-xl text-xs text-[var(--text-secondary)]">{DESCRIPCION_GRUPO[grupo]}</p>
+                          </div>
+                          <div className="text-right font-mono">
+                            <p className="text-sm font-bold tabular-nums">{formatCLP(subtotal?.total ?? 0)}</p>
+                            <p className="text-[10px] text-[var(--text-muted)]">{pct(subtotal?.pctSobreCD ?? 0)} del CD</p>
+                          </div>
+                        </div>
+                        {delGrupo.length === 0 && <p className="py-3 text-xs text-[var(--text-muted)]">Sin líneas.</p>}
+                        {delGrupo.map((l) => {
+                          const r = resultadoLinea(l.id);
+                          return (
+                            <LineaEditor
+                              key={l.id}
+                              linea={l}
+                              total={r?.total ?? 0}
+                              aviso={r?.aviso}
+                              onCambio={(c) => cambiarLinea(l.id, c)}
+                              onEliminar={() => setLineas((prev) => prev.filter((x) => x.id !== l.id))}
+                            />
+                          );
+                        })}
+                        <B2BButton variant="ghost" tamano="sm" icon={Plus} onClick={() => agregarLinea(grupo)} className="mt-2">
+                          Agregar línea
+                        </B2BButton>
+                      </B2BPanel>
+                    );
+                  })}
+                </section>
+              );
+            })
           )}
 
-          {/* Resumen financiero */}
-          {resultado && (
-            <div className="border-2 border-[var(--text-primary)] p-4 bg-[var(--text-primary)] text-[var(--bg-surface)]">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">
-                Resumen Financiero
-              </h2>
-              <div className="space-y-1.5">
-                {[
-                  {
-                    label: "Costo Directo",
-                    value: resultado.costoDirecto,
-                    dim: false,
-                  },
-                  {
-                    label: `+ G.G. (${config.gastosGeneralesPct}%)`,
-                    value: resultado.montoGastosGenerales,
-                    dim: true,
-                  },
-                  {
-                    label: `+ Imprevistos (${config.imprevistosPct}%)`,
-                    value: resultado.montoImprevistos,
-                    dim: true,
-                  },
-                  {
-                    label: `+ Utilidad (${config.utilidadPct}%)`,
-                    value: resultado.montoUtilidad,
-                    dim: true,
-                  },
-                ].map(({ label, value, dim }) => (
-                  <div
-                    key={label}
-                    className="flex justify-between gap-2 text-xs"
+          <B2BPanel relleno="normal" className="@container grid gap-4">
+            <p className={ETIQUETA_CAMPO}>Imprevistos, utilidad e IVA</p>
+            <div className="grid gap-4 @2xl:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3">
+                <CampoNumero
+                  etiqueta="Imprevistos"
+                  sufijo="%"
+                  valor={imprevistos.pct}
+                  onCambio={(v) => setImprevistos((p) => ({ ...p, pct: v }))}
+                />
+                <Campo etiqueta="Base">
+                  <B2BSelect
+                    value={imprevistos.base}
+                    onChange={(e) => setImprevistos((p) => ({ ...p, base: e.target.value as BaseCalculo }))}
+                    className="min-h-10"
                   >
-                    <span
-                      className={
-                        dim
-                          ? "text-[var(--text-muted)]"
-                          : "text-[var(--bg-surface)]"
-                      }
-                    >
-                      {label}
-                    </span>
-                    <span
-                      className={`whitespace-nowrap tabular-nums ${dim ? "text-[var(--text-muted)]" : "font-bold"}`}
-                    >
-                      {clp(value)}
-                    </span>
-                  </div>
-                ))}
-                <div className="flex justify-between text-xs border-t border-[var(--border-strong)] pt-1.5">
-                  <span className="text-[var(--text-muted)]">
-                    Subtotal Neto
-                  </span>
-                  <span className="font-bold">
-                    {clp(resultado.subtotalNeto)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-[var(--text-muted)]">
-                    + IVA {config.ivaPct}%
-                  </span>
-                  <span>{clp(resultado.montoIva)}</span>
-                </div>
-                <div className="flex flex-wrap justify-between gap-x-2 text-sm border-t-2 border-[var(--status-warning)] pt-2 mt-1">
-                  <span className="font-bold uppercase tracking-wider text-[var(--status-warning)]">
-                    TOTAL
-                  </span>
-                  <span className="font-bold text-[var(--status-warning)] text-base whitespace-nowrap tabular-nums">
-                    {clp(resultado.totalPresupuesto)}
-                  </span>
-                </div>
+                    {(["CD", "CD_GG"] as BaseCalculo[]).map((b) => (
+                      <option key={b} value={b}>
+                        {ETIQUETA_BASE[b]}
+                      </option>
+                    ))}
+                  </B2BSelect>
+                </Campo>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <CampoNumero
+                  etiqueta="Utilidad"
+                  sufijo="%"
+                  valor={utilidad.pct}
+                  onCambio={(v) => setUtilidad((p) => ({ ...p, pct: v }))}
+                />
+                <Campo etiqueta="Base">
+                  <B2BSelect
+                    value={utilidad.base}
+                    onChange={(e) => setUtilidad((p) => ({ ...p, base: e.target.value as BaseCalculo }))}
+                    className="min-h-10"
+                  >
+                    {(Object.keys(ETIQUETA_BASE) as BaseCalculo[]).map((b) => (
+                      <option key={b} value={b}>
+                        {ETIQUETA_BASE[b]}
+                      </option>
+                    ))}
+                  </B2BSelect>
+                </Campo>
+              </div>
+              <Campo etiqueta="IVA (DL 825)">
+                <B2BSelect value={ivaPct} onChange={(e) => setIvaPct(Number(e.target.value))} className="min-h-10">
+                  <option value={19}>Afecto · 19 %</option>
+                  <option value={0}>Exento · 0 %</option>
+                </B2BSelect>
+              </Campo>
             </div>
-          )}
+            {lineas.length > 0 && (
+              <p className="text-xs text-[var(--text-muted)]">
+                Con el desglose itemizado, el porcentaje fijo no se usa.{" "}
+                <button
+                  type="button"
+                  className="inline-flex min-h-6 items-center underline"
+                  onClick={() => {
+                    if (window.confirm("¿Quitar el detalle y volver al porcentaje fijo? Lo itemizado se pierde al guardar.")) {
+                      setLineas([]);
+                    }
+                  }}
+                >
+                  Volver al porcentaje fijo
+                </button>
+              </p>
+            )}
+          </B2BPanel>
+
+          <B2BPanel relleno="normal" className="grid gap-3">
+            <Campo etiqueta="Motivo del cambio (queda en el historial)">
+              <B2BInput
+                value={razon}
+                onChange={(e) => setRazon(e.target.value)}
+                placeholder="Ej.: itemizado según la oferta adjudicada"
+                className="min-h-10"
+              />
+            </Campo>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <B2BButton icon={Save} cargando={guardando} disabled={!hayCambios} onClick={guardar}>
+                Guardar cambios
+              </B2BButton>
+              {cierre && (
+                <p className="font-mono text-xs text-[var(--text-secondary)]">
+                  Indirectos {formatCLP(cierre.costosIndirectos.monto)} · GG {formatCLP(cierre.gastosGenerales.monto)} · Neto {formatCLP(cierre.subtotalNeto)} ·{" "}
+                  <strong className="text-[var(--text-primary)]">Total {formatCLP(cierre.totalPresupuesto)}</strong>
+                </p>
+              )}
+            </div>
+          </B2BPanel>
         </div>
 
-        {/* ── COLUMNA DERECHA ── */}
-        <div className="col-span-12 @4xl:col-span-8 min-w-0 flex flex-col gap-6">
-          {/* Tabla cierre */}
-          <div className="border-2 border-[var(--text-primary)]">
-            <div className="border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--text-primary)]">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--bg-surface)]">
-                Estructura de Cierre Financiero
-              </h2>
-            </div>
-            <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[440px]">
-                <thead>
-                  <tr className="border-b-2 border-[var(--text-primary)] bg-[var(--bg-base)]">
-                    <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-left">
-                      Concepto
-                    </th>
-                    <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-center w-20">
-                      %
-                    </th>
-                    <th className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] text-right w-40">
-                      Monto (CLP)
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resultado ? (
-                    resultado.tabla.map((fila, i) => (
-                      <FilaCierre
-                        key={i}
-                        concepto={fila.concepto}
-                        pctLabel={fila.pct}
-                        monto={fila.monto}
-                        esTotal={fila.esTotal}
-                        esSubtotal={fila.esSubtotal}
-                      />
-                    ))
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={3}
-                        className="px-4 py-8 text-center text-xs text-[var(--text-muted)]"
-                      >
-                        {cargandoPartidas
-                          ? "Cargando datos del proyecto…"
-                          : "Ingresa el Costo Directo para calcular"}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Panel Detalle GG */}
-          <div className="border-2 border-[var(--text-primary)]">
-            <button
-              onClick={() => setDetalleGGOpen((v) => !v)}
-              className="w-full border-b-2 border-[var(--text-primary)] px-4 py-3 bg-[var(--bg-elevated)] flex items-center justify-between gap-3 hover:bg-[var(--bg-base)] transition-colors"
-            >
-              <div className="min-w-0">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-[var(--text-primary)] text-left">
-                  Detalle Gastos Generales
-                </h2>
-                <p className="text-[10px] text-[var(--text-muted)] text-left mt-0.5">
-                  Desglose referencial del {config.gastosGeneralesPct}% GG —
-                  editable y persistido por proyecto
-                </p>
-              </div>
-              {detalleGGOpen ? (
-                <ChevronDown size={14} className="shrink-0" />
-              ) : (
-                <ChevronRight size={14} className="shrink-0" />
-              )}
-            </button>
-
-            {detalleGGOpen && resultado && (
-              <div>
-                {(
-                  Object.entries(grupos) as [
-                    CategoriaGasto,
-                    LineaGastoGeneral[],
-                  ][]
-                ).map(([cat, lineas]) => {
-                  const subtotal =
-                    PiePresupuestoEngine.subtotalCategoria(lineas);
-                  return (
-                    <div
-                      key={cat}
-                      className="border-b border-[var(--border-subtle)] last:border-b-0"
-                    >
-                      {/* Cabecera categoría */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
-                          {CATEGORIAS_GASTO_LABEL[cat]}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)]">
-                            {clp(subtotal)}
-                          </span>
-                          <button
-                            onClick={() => agregarLineaGG(cat)}
-                            className="text-[var(--text-muted)] hover:text-[var(--status-warning)] transition-colors"
-                            title="Agregar línea"
-                          >
-                            <PlusCircle size={12} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Líneas */}
-                      {lineas.map((linea) => (
-                        <div
-                          key={linea.id}
-                          className="flex items-center gap-2 px-4 py-2 border-b border-[var(--border-subtle)] group hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] transition-colors"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <input
-                              type="text"
-                              value={linea.descripcion}
-                              onChange={(e) =>
-                                editarLineaGG(
-                                  linea.id,
-                                  "descripcion",
-                                  e.target.value,
-                                )
-                              }
-                              className="w-full text-xs bg-transparent border-none outline-none focus:bg-[var(--bg-surface)] focus:border-b focus:border-[var(--status-warning)] py-0.5 truncate"
-                              disabled={!linea.editable}
-                            />
-                            {linea.notas && (
-                              <p className="text-[9.5px] text-[var(--text-muted)] mt-0.5">
-                                {linea.notas}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <input
-                              type="number"
-                              min={0}
-                              max={20}
-                              step={0.1}
-                              value={linea.pctSobreCD ?? 0}
-                              onChange={(e) =>
-                                editarLineaGG(
-                                  linea.id,
-                                  "pctSobreCD",
-                                  Number(e.target.value),
-                                )
-                              }
-                              className="w-14 text-[10px] font-mono text-right border border-[var(--border-default)] px-1 py-0.5 focus:outline-none focus:border-[var(--status-warning)]"
-                              disabled={!linea.editable}
-                            />
-                            <span className="text-[10px] text-[var(--text-muted)]">
-                              %
-                            </span>
-                          </div>
-                          <span className="text-xs font-mono font-bold w-24 @md:w-28 text-right text-[var(--text-secondary)] shrink-0 whitespace-nowrap tabular-nums">
-                            {clp(linea.monto ?? 0)}
-                          </span>
-                          <button
-                            onClick={() => eliminarLineaGG(linea.id)}
-                            className="opacity-100 @3xl:opacity-0 @3xl:group-hover:opacity-100 transition-opacity text-[var(--text-muted)] hover:text-[var(--status-error)] shrink-0"
-                          >
-                            <Trash2 size={11} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-
-                {/* Footer detalle GG */}
-                {resultado && (
-                  <div className="px-4 py-3 bg-[var(--bg-base)] border-t-2 border-[var(--text-primary)] flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
-                        Subtotal Detalle GG
-                      </span>
-                      {Math.abs(
-                        resultado.detalleGG.reduce(
-                          (s, l) => s + (l.monto ?? 0),
-                          0,
-                        ) - resultado.montoGastosGenerales,
-                      ) > 100 && (
-                        <div className="flex items-center gap-1 text-[var(--status-warning)]">
-                          <AlertTriangle size={11} />
-                          <span className="text-[9.5px]">
-                            El detalle no cuadra con el{" "}
-                            {config.gastosGeneralesPct}% GG
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-right">
-                      <span className="text-[10px] text-[var(--text-muted)]">
-                        Detalle:{" "}
-                        {clp(
-                          resultado.detalleGG.reduce(
-                            (s, l) => s + (l.monto ?? 0),
-                            0,
-                          ),
-                        )}
-                      </span>
-                      <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
-                        GG ({config.gastosGeneralesPct}%):{" "}
-                        {clp(resultado.montoGastosGenerales)}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Nota legal */}
-          <div className="border border-[var(--border-subtle)] px-4 py-3 flex gap-3 bg-[var(--bg-elevated)]">
-            <Info
-              size={14}
-              className="text-[var(--text-muted)] mt-0.5 shrink-0"
-            />
-            <p className="font-sans text-[10px] text-[var(--text-muted)] leading-relaxed">
-              <strong>Criterio ObraPro:</strong> El Costo Directo incluye
-              materiales + mano de obra (con leyes sociales) + maquinaria. Los
-              Gastos Generales cubren costos indirectos (profesionales, seguros,
-              faena, ensayos). Imprevistos y utilidad son parámetros
-              configurables: los valores iniciales son orientativos, sin
-              respaldo normativo; ajústalos a tu contrato. IVA 19% (DL 825). La configuración se guarda por proyecto en
-              la base de datos.
-            </p>
-          </div>
+        <div className="min-w-0 @5xl:sticky @5xl:top-4 @5xl:self-start">
+          {error && (
+            <B2BPanel relleno="normal" className="mb-4 border-[var(--status-error)] text-sm text-[var(--status-error)]">
+              {error}
+            </B2BPanel>
+          )}
+          {cierre && <EstructuraPrecio cierre={cierre} />}
+          {!!cierre?.desglose?.avisos.length && (
+            <B2BPanel relleno="normal" className="mt-4">
+              <p className={ETIQUETA_CAMPO}>Líneas incompletas (cuentan como $0)</p>
+              <ul className="grid list-disc gap-1 pl-4 text-xs text-[var(--text-secondary)]">
+                {cierre.desglose.avisos.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </B2BPanel>
+          )}
         </div>
       </div>
     </div>
