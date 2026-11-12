@@ -10,6 +10,8 @@ import {
 } from "@/lib/domain/finanzas/edpDte";
 import { validarFechaDevolucion } from "@/lib/domain/finanzas/retencionesGarantia";
 import type { EstadoDePago } from "@/types/finanzas";
+import { sinUndefined } from "@/lib/utils/firestoreData";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 /**
  * Roles que pueden originar un documento tributario. Es el mismo criterio que
@@ -129,7 +131,9 @@ export async function generarFacturaDesdeEdpAction(
       const ahora = new Date();
       const numeroFactura = `EDP-${edp.numeroEdp}`;
 
-      tx.set(facturaRef, {
+      // Campos opcionales del receptor (ciudad, email) llegan vacíos: Firestore
+      // rechaza `undefined` y la factura no se podía crear nunca sin ciudad.
+      tx.set(facturaRef, sinUndefined({
         organizationId: sesion.organizationId,
         projectId,
         numeroFactura,
@@ -155,7 +159,7 @@ export async function generarFacturaDesdeEdpAction(
         creadoPor: sesion.uid,
         creadoEn: ahora,
         actualizadoEn: ahora,
-      });
+      }));
 
       tx.update(edpRef, {
         facturado: true,
@@ -184,7 +188,7 @@ export async function generarFacturaDesdeEdpAction(
     console.error("[generarFacturaDesdeEdpAction]", err);
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error desconocido al generar la factura.",
+      error: mensajeErrorUsuario(err, "No se pudo generar la factura. Inténtalo de nuevo."),
     };
   }
 }
@@ -263,7 +267,7 @@ export async function devolverRetencionEdpAction(
     console.error("[devolverRetencionEdpAction]", err);
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Error desconocido al registrar la devolución.",
+      error: mensajeErrorUsuario(err, "No se pudo registrar la devolución. Inténtalo de nuevo."),
     };
   }
 }

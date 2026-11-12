@@ -85,6 +85,12 @@ export interface EstadoDePago {
   // (unificado 4-ago-2026 desde el extinto tipo `EstadoPago`)
   lineas?: LineaEDP[];
   montoTotalBruto?: number; // Suma bruta de líneas, antes de retención/IVA
+  /**
+   * Valorización a precio del avance del período: costo directo de las líneas
+   * más su parte proporcional de indirectos, GG, imprevistos y utilidad.
+   * `montoNetoCobrado` = `valorizacion.neto`. Ausente en EDP antiguos (a CD).
+   */
+  valorizacion?: import("@/lib/domain/economia").ValorizacionAvance;
   /** RDO cerrados incluidos como respaldo del avance del período. */
   respaldoPartesDiarios?: {
     desde: string;

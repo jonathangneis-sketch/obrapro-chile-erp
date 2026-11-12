@@ -86,8 +86,26 @@ export function adminAuth() {
   return adminGetAuth(ensureAdminApp());
 }
 
+let ajustesAplicados = false;
+
+/**
+ * Firestore del servidor. `ignoreUndefinedProperties`: un campo opcional
+ * vacío (`ciudad: undefined`) hacía fallar la escritura completa con un error
+ * técnico (p. ej. no se podía crear la factura de un EDP sin ciudad del
+ * mandante). Con el ajuste, la clave simplemente no se escribe — igual que si
+ * no viniera. Se aplica una sola vez, antes del primer uso.
+ */
 export function adminDb() {
-  return adminGetFirestore(ensureAdminApp());
+  const db = adminGetFirestore(ensureAdminApp());
+  if (!ajustesAplicados) {
+    ajustesAplicados = true;
+    try {
+      db.settings({ ignoreUndefinedProperties: true });
+    } catch {
+      // Ya se usó o ya se configuró en otra instancia del módulo (HMR): seguir.
+    }
+  }
+  return db;
 }
 
 /**

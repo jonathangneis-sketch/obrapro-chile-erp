@@ -15,6 +15,11 @@ import { EstadoDePago } from "@/types/finanzas";
 import { LineaEDP } from "@/types/edp";
 
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import {
+  calcularCierreFinanciero,
+  valorizarAvance,
+  type ConfiguracionEconomica,
+} from "@/lib/domain/economia";
 
 /**
  * Motor de Cobro: Lee el estado de las partidas y genera el borrador del EDP
@@ -32,6 +37,13 @@ export async function generarBorradorEDP(
   fechaCorte: string,
   porcentajeRetencion: number,
   creadoPor: string,
+  /**
+   * Configuración económica vigente de la obra (la misma del presupuesto
+   * maestro). Con ella el avance se cobra a PRECIO (CD + indirectos + GG +
+   * imprevistos + utilidad). Si no se entrega, se busca; si no se puede leer,
+   * el borrador queda a costo directo y sin `valorizacion` (visible en pantalla).
+   */
+  configEconomica?: ConfiguracionEconomica | null,
 ): Promise<Omit<EstadoDePago, "id">> {
   // 1. Determinar el correlativo leyendo el último numeroEdp existente.
   const edpRef = collection(db, "proyectos", proyectoId, "estados_de_pago");
@@ -40,7 +52,17 @@ export async function generarBorradorEDP(
   let numeroEdp = 1;
   let ultimoCorte: string | undefined;
   if (!snapUltimo.empty) {
-    numeroEdp = (snapUltimo.docs[0].data().numeroEdp ?? 0) + 1;
+    const ultimo = snapUltimo.docs[0].data();
+    // Las cantidades se sellan como facturadas al APROBAR. Si el último EDP
+    // sigue pendiente, un borrador nuevo volvería a cobrar el mismo avance.
+    const pendiente = ultimo.flujoEstado === "borrador" || ultimo.flujoEstado === "enviado";
+    if (pendiente && Array.isArray(ultimo.lineas) && ultimo.lineas.length > 0) {
+      throw new Error(
+        `El estado de pago N° ${ultimo.numeroEdp} todavía no está aprobado por el mandante. ` +
+          "Apruébalo (o elimínalo) antes de generar uno nuevo: si no, el mismo avance se cobraría dos veces.",
+      );
+    }
+    numeroEdp = (ultimo.numeroEdp ?? 0) + 1;
     const corte = snapUltimo.docs[0].data().fechaCorte;
     if (typeof corte === "string") ultimoCorte = corte;
   }
@@ -86,19 +108,26 @@ export async function generarBorradorEDP(
 
   const lineas: LineaEDP[] = [];
   let montoTotalBruto = 0;
+  let costoDirectoPresupuesto = 0;
+  let costoDirectoEjecutado = 0;
 
   // 3. Procesar las partidas y generar líneas de cobro (delta del periodo)
   partidasSnap.docs.forEach((d) => {
     const p = { id: d.id, ...d.data() } as Partida;
+    costoDirectoPresupuesto += (Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0);
 
     const cantidadEjecutadaTotal = p.cantidadEjecutada || 0;
+    costoDirectoEjecutado +=
+      Math.min(cantidadEjecutadaTotal, Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0);
     const cantidadFacturadaHist = p.cantidadFacturada || 0;
     const cantidadEjecutadaPeriodo =
       cantidadEjecutadaTotal - cantidadFacturadaHist;
 
     // Tolerancia para flotantes
     if (cantidadEjecutadaPeriodo > 0.0001) {
-      const montoCobrarPeriodo = cantidadEjecutadaPeriodo * p.precioUnitario;
+      // CLP sin decimales: cada línea se redondea para que la suma cuadre con
+      // la factura (que también lista las líneas redondeadas).
+      const montoCobrarPeriodo = Math.round(cantidadEjecutadaPeriodo * p.precioUnitario);
       montoTotalBruto += montoCobrarPeriodo;
 
       lineas.push({
@@ -118,11 +147,31 @@ export async function generarBorradorEDP(
     }
   });
 
-  // El "bruto" de las líneas del itemizado es el monto neto (pre-IVA).
-  const montoIvaCobrado = Math.round(montoTotalBruto * IVA_TASA);
-  const montoTotalCobrado = montoTotalBruto + montoIvaCobrado;
+  // Las líneas valen a costo directo (precio unitario del APU). El cobro al
+  // mandante es a PRECIO: se agrega la parte proporcional del cierre.
+  let config = configEconomica;
+  if (config === undefined) {
+    try {
+      const { configuracionEconomicaService } = await import(
+        "@/lib/services/configuracionEconomicaService"
+      );
+      config = await configuracionEconomicaService.getVigente(proyectoId);
+    } catch {
+      config = null;
+    }
+  }
+  const valorizacion = config
+    ? valorizarAvance(
+        montoTotalBruto,
+        calcularCierreFinanciero(costoDirectoPresupuesto, config),
+      )
+    : undefined;
+  const montoNeto = valorizacion?.neto ?? montoTotalBruto;
+
+  const montoIvaCobrado = Math.round(montoNeto * IVA_TASA);
+  const montoTotalCobrado = montoNeto + montoIvaCobrado;
   const montoRetencionGarantia = Math.round(
-    montoTotalBruto * (porcentajeRetencion / 100),
+    montoNeto * (porcentajeRetencion / 100),
   );
   const montoLiquidoAPagar = montoTotalCobrado - montoRetencionGarantia;
 
@@ -141,8 +190,12 @@ export async function generarBorradorEDP(
       referencias,
     },
     montoTotalBruto,
-    porcentajeAvanceAcumulado: 0,
-    montoNetoCobrado: montoTotalBruto,
+    ...(valorizacion ? { valorizacion } : {}),
+    porcentajeAvanceAcumulado:
+      costoDirectoPresupuesto > 0
+        ? Math.round((costoDirectoEjecutado / costoDirectoPresupuesto) * 1000) / 10
+        : 0,
+    montoNetoCobrado: montoNeto,
     montoIvaCobrado,
     montoTotalCobrado,
     porcentajeRetencionGarantia: porcentajeRetencion,
@@ -187,6 +240,13 @@ export async function aprobarEDP(
   proyectoId: string,
   edpId: string,
   aprobadoPor: string,
+  /**
+   * Cuenta por cobrar que nace de la aprobación. Se escribe en la MISMA
+   * transacción (id determinista `edp_<proyecto>_<edp>`): antes se creaba
+   * después, por separado, y si esa segunda escritura fallaba el EDP quedaba
+   * aprobado sin cuenta por cobrar y ya no se podía reintentar.
+   */
+  cuentaPorCobrar?: Record<string, unknown>,
 ): Promise<void> {
   const { runTransaction, increment } = await import("firebase/firestore");
 
@@ -231,6 +291,13 @@ export async function aprobarEDP(
       aprobadoEn: new Date().toISOString(),
       _ts: serverTimestamp(),
     });
+
+    if (cuentaPorCobrar) {
+      transaction.set(
+        doc(db, "cuentas_por_cobrar", `edp_${proyectoId}_${edpId}`),
+        { ...cuentaPorCobrar, _ts: serverTimestamp() },
+      );
+    }
 
     for (const linea of edpData.lineas ?? []) {
       const partidaRef = doc(

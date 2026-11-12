@@ -32,7 +32,6 @@ import {
   X,
   ArrowRight,
   Calendar,
-  Building,
   Undo2,
 } from "lucide-react";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
@@ -389,7 +388,6 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
         // validar el F30-1 y las partidas nunca quedaban selladas — el
         // próximo EDP generado desde el itemizado habría vuelto a cobrar
         // la misma cantidad de avance.
-        await aprobarEDP(projectId, edp.id, user.uid);
         const edpDomain: EdpDomain = {
           id: edp.id,
           organizationId: edp.organizationId,
@@ -403,7 +401,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           estado: "aprobado_mandante",
         };
         const cxc = edpToCxc(edpDomain, edp.mandanteId || edp.projectId);
-        await finanzasApplicationService.addCuentaPorCobrar({
+        // Aprobación + cuenta por cobrar en una sola transacción.
+        await aprobarEDP(projectId, edp.id, user.uid, {
           ...cxc,
           organizationId: sesion.organizationId,
         });
@@ -414,6 +413,11 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       }
       setEdps((p) =>
         p.map((e) => (e.id === edp.id ? { ...e, flujoEstado: siguiente } : e)),
+      );
+      toast.success(
+        siguiente === "aprobado_mandante"
+          ? `EDP N° ${edp.numeroEdp} aprobado: se creó la cuenta por cobrar.`
+          : `EDP N° ${edp.numeroEdp} marcado como enviado al mandante.`,
       );
     } catch (err) {
       // Mutación crítica de dinero (avanza el EDP y crea la cuenta por cobrar).
@@ -692,7 +696,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     >
                       {stepCfg?.label}
                     </span>
-                    {siguiente && (
+                    {siguiente && siguiente !== "facturado" && (
                       <B2BButton
                         onClick={() => avanzarEstado(edp)}
                         disabled={advancingId === edp.id}
@@ -887,20 +891,6 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     >
                       <Calendar size={10} />
                       Corte: {edp.fechaCorte}
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                        fontSize: 11,
-                        color: "var(--text-muted)",
-                        minWidth: 0,
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      <Building size={10} style={{ flexShrink: 0 }} />
-                      {projectId}
                     </div>
                   </div>
                   <div className="max-w-full overflow-x-auto">

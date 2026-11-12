@@ -142,6 +142,30 @@ export function generarBorradorDteDesdeEdp({
         total: subtotal,
       });
     }
+    // El avance se cobra a precio: la parte proporcional del cierre va en
+    // líneas propias para que la suma de líneas cuadre con el neto facturado.
+    const v = edp.valorizacion;
+    if (v) {
+      const recargos: Array<[string, number]> = [
+        ["Costos indirectos de obra", v.costosIndirectos],
+        ["Gastos generales", v.gastosGenerales],
+        ["Imprevistos", v.imprevistos],
+        ["Utilidad", v.utilidad],
+      ];
+      for (const [nombre, monto] of recargos) {
+        if (monto > 0) {
+          lineas.push({
+            nombre,
+            descripcion: `Proporcional al avance del EDP N° ${edp.numeroEdp}`,
+            cantidad: 1,
+            unidad: "GL",
+            precioUnitario: monto,
+            exenta: !afecta,
+            total: monto,
+          });
+        }
+      }
+    }
   } else {
     // Línea única representativa del avance del EDP
     const glosaRetencion = pctRetencion > 0 ? ` (Retención garantía contractual: ${pctRetencion}%)` : "";

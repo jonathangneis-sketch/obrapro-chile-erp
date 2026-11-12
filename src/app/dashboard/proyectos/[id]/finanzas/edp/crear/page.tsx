@@ -1,59 +1,78 @@
 "use client";
-import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
-import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
-import { useEffect, useState } from "react";
+/**
+ * Generador de estado de pago desde el avance físico.
+ *
+ * Las partidas se valorizan a su precio unitario (costo directo del APU) y el
+ * cobro al mandante se hace a PRECIO: costo directo más la parte proporcional
+ * de costos indirectos, gastos generales, imprevistos y utilidad del
+ * presupuesto (`valorizarAvance`). El resumen muestra ese desglose para que
+ * cada monto se pueda explicar.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useParams, useRouter } from "next/navigation";
-import {
-  generarBorradorEDP,
-  guardarBorradorEDP,
-} from "@/lib/services/edpService";
-import { EstadoDePago } from "@/types/finanzas";
+import { FileText } from "lucide-react";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { formatCLP, formatNumeroDecimal } from "@/lib/formato";
+import { parseNumeroChile } from "@/lib/utils/numeroChile";
+import { generarBorradorEDP, guardarBorradorEDP } from "@/lib/services/edpService";
+import type { EstadoDePago } from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
-
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardFooter,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BInput } from "@/components/b2b/B2BInput";
+import { B2BEmptyState, B2BLoadingState } from "@/components/b2b/B2BStates";
+
+const ETIQUETA =
+  "mb-1 block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+
+function Fila({
+  concepto,
+  monto,
+  fuerte = false,
+  negativo = false,
+}: {
+  concepto: string;
+  monto: number;
+  fuerte?: boolean;
+  negativo?: boolean;
+}) {
+  return (
+    <div
+      className={`flex items-baseline justify-between gap-3 py-1 font-mono text-xs ${
+        fuerte ? "font-bold text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
+      }`}
+    >
+      <span className="min-w-0">{concepto}</span>
+      <span className="shrink-0 tabular-nums">
+        {negativo ? "−" : ""}
+        {formatCLP(monto)}
+      </span>
+    </div>
+  );
+}
 
 export default function AsistenteCrearEDP() {
   const { id: proyectoId } = useParams() as { id: string };
   const router = useRouter();
   const { user, sesion } = useAuth();
 
-  const [borrador, setBorrador] = useState<Omit<EstadoDePago, "id"> | null>(
-    null,
-  );
+  const [borrador, setBorrador] = useState<Omit<EstadoDePago, "id"> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-
-  const [fechaCorte, setFechaCorte] = useState(
-    new Date().toISOString().split("T")[0],
-  );
-  const [porcentajeRetencion, setPorcentajeRetencion] = useState(10); // 10% por defecto
+  const [fechaCorte, setFechaCorte] = useState(new Date().toISOString().split("T")[0]);
+  const [retencionTexto, setRetencionTexto] = useState("10");
+  const porcentajeRetencion = Math.min(100, Math.max(0, parseNumeroChile(retencionTexto) ?? 0));
 
   const empresaId = sesion?.organizationId ?? "";
 
-  // Llama al motor de cálculo inicial
   useEffect(() => {
+    let activo = true;
     async function fetchBorrador() {
       if (!empresaId || !proyectoId) return;
       try {
@@ -66,15 +85,26 @@ export default function AsistenteCrearEDP() {
           porcentajeRetencion,
           user?.uid || "unknown",
         );
-        setBorrador(edp);
+        if (activo) setBorrador(edp);
       } catch (err) {
-        setErrorMsg(mensajeErrorUsuario(err, "No se pudo preparar el borrador del estado de pago."));
+        if (activo) setErrorMsg(mensajeErrorUsuario(err, "No se pudo preparar el borrador del estado de pago."));
       } finally {
-        setLoading(false);
+        if (activo) setLoading(false);
       }
     }
     fetchBorrador();
+    return () => {
+      activo = false;
+    };
   }, [empresaId, proyectoId, user?.uid, fechaCorte, porcentajeRetencion]);
+
+  const lineas = useMemo(
+    () =>
+      [...(borrador?.lineas ?? [])].sort((a, b) =>
+        a.codigoPartida.localeCompare(b.codigoPartida, "es", { numeric: true }),
+      ),
+    [borrador],
+  );
 
   const handleGuardar = async () => {
     if (!borrador) return;
@@ -88,171 +118,149 @@ export default function AsistenteCrearEDP() {
     }
   };
 
-  const formatCurrency = (val: number) => {
-    return formatCLPCanonical(val);
-  };
-
-  if (loading && !borrador) {
-    return (
-      <div className="py-20 text-center animate-pulse text-[var(--text-secondary)]">
-        Calculando avance mensual...
-      </div>
-    );
-  }
+  if (loading && !borrador) return <B2BLoadingState mensaje="Calculando el avance del período" />;
 
   if (errorMsg) {
     return (
-      <div className="py-20 text-center text-[var(--status-error)] font-medium">
-        Error: {errorMsg}
+      <div className="mx-auto w-full max-w-7xl p-4 @md:p-6">
+        <B2BEmptyState titulo="No se pudo preparar el estado de pago" detalle={errorMsg} />
       </div>
     );
   }
 
+  const v = borrador?.valorizacion;
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mx-auto w-full max-w-7xl p-4 @md:p-6">
       <EncabezadoPagina
-        seccion="Obra"
-        titulo={`Generador de estado de pago${borrador ? ` #${borrador.numeroEdp}` : ""}`}
-        descripcion="Asistente reactivo de facturación según avance físico"
+        seccion="Finanzas de obra"
+        icono={FileText}
+        titulo={`Estado de pago${borrador ? ` N° ${borrador.numeroEdp}` : ""}`}
+        descripcion="Cobro del avance físico no facturado, a precio de contrato."
+        acciones={
+          <B2BButton cargando={saving} disabled={lineas.length === 0} onClick={handleGuardar}>
+            Generar estado de pago
+          </B2BButton>
+        }
       />
 
-      <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-6">
-        <Card className="@4xl:col-span-2 min-w-0">
-          <CardHeader>
-            <CardTitle>Partidas con Avance No Cobrado</CardTitle>
-            <CardDescription>
-              El motor filtró automáticamente las partidas que tienen progreso
-              pendiente de facturar.
-              {borrador?.respaldoPartesDiarios && (
-                <span className="mt-2 block">
-                  Respaldo RDO cerrado: {borrador.respaldoPartesDiarios.desde}{" "}
-                  al {borrador.respaldoPartesDiarios.hasta} ·{" "}
-                  {borrador.respaldoPartesDiarios.cantidad} parte(s)
-                  {borrador.respaldoPartesDiarios.referencias.length > 0
-                    ? ` · ${borrador.respaldoPartesDiarios.referencias.map((p) => "RDO-" + String(p.numero).padStart(5, "0") + " (" + p.fecha + ")").join(", ")}`
-                    : " · Sin partes cerrados registrados en el período"}
-                </span>
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {(borrador?.lineas ?? []).length === 0 ? (
-              <div className="text-center py-10 bg-[var(--bg-base)] /50 rounded-lg text-[var(--text-secondary)] border border-dashed border-[var(--border-default)]">
-                No hay avances nuevos por cobrar hasta la fecha de corte.
-              </div>
-            ) : (
-              <div className="rounded-md border overflow-x-auto">
-                <Table className="min-w-[560px]">
-                  <TableHeader>
-                    <TableRow className="bg-[var(--bg-base)] /50">
-                      <TableHead>Partida</TableHead>
-                      <TableHead className="text-right">Progreso Mes</TableHead>
-                      <TableHead className="text-right">
-                        Precio Unitario
-                      </TableHead>
-                      <TableHead className="text-right font-bold text-[var(--status-success)]">
-                        A Cobrar
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(borrador?.lineas ?? []).map((linea) => (
-                      <TableRow key={linea.partidaId}>
-                        <TableCell>
-                          <div className="font-medium text-sm">
-                            {linea.codigoPartida}
-                          </div>
-                          <div className="text-[var(--text-secondary)] text-xs truncate max-w-[250px]">
-                            {linea.descripcionPartida}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-[var(--status-info)] whitespace-nowrap tabular-nums">
-                          {linea.cantidadEjecutadaPeriodo.toFixed(2)}{" "}
-                          {linea.unidad}
-                        </TableCell>
-                        <TableCell className="text-right whitespace-nowrap tabular-nums">
-                          {formatCurrency(linea.precioUnitario)}
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-[var(--status-success)] whitespace-nowrap tabular-nums">
-                          {formatCurrency(linea.montoCobrarPeriodo)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <B2BPanel relleno="normal" className="min-w-0">
+          <p className={ETIQUETA}>Partidas con avance no cobrado</p>
+          {borrador?.respaldoPartesDiarios && (
+            <p className="mb-3 text-xs text-[var(--text-secondary)]">
+              Respaldo: partes diarios cerrados del {borrador.respaldoPartesDiarios.desde} al{" "}
+              {borrador.respaldoPartesDiarios.hasta} · {borrador.respaldoPartesDiarios.cantidad} parte(s)
+              {borrador.respaldoPartesDiarios.referencias.length > 0
+                ? ` · ${borrador.respaldoPartesDiarios.referencias
+                    .map((p) => `RDO-${String(p.numero).padStart(5, "0")} (${p.fecha})`)
+                    .join(", ")}`
+                : " · sin partes cerrados en el período"}
+            </p>
+          )}
+          {lineas.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[var(--text-muted)]">
+              No hay avance nuevo por cobrar hasta la fecha de corte.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--text-primary)] text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                    <th className="py-2 pr-3">Partida</th>
+                    <th className="py-2 pr-3 text-right">Avance del período</th>
+                    <th className="py-2 pr-3 text-right">P. unitario (CD)</th>
+                    <th className="py-2 text-right">Costo directo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lineas.map((linea) => (
+                    <tr key={linea.partidaId} className="border-b border-[var(--border-subtle)]">
+                      <td className="py-2 pr-3">
+                        <div className="font-mono text-xs font-bold">{linea.codigoPartida}</div>
+                        <div className="max-w-[280px] truncate text-xs text-[var(--text-secondary)]">
+                          {linea.descripcionPartida}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap py-2 pr-3 text-right font-mono tabular-nums">
+                        {formatNumeroDecimal(linea.cantidadEjecutadaPeriodo, 2)} {linea.unidad}
+                      </td>
+                      <td className="whitespace-nowrap py-2 pr-3 text-right font-mono tabular-nums">
+                        {formatCLP(linea.precioUnitario)}
+                      </td>
+                      <td className="whitespace-nowrap py-2 text-right font-mono font-bold tabular-nums">
+                        {formatCLP(linea.montoCobrarPeriodo)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </B2BPanel>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Parámetros Financieros</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="fechaCorte">Fecha de Corte</Label>
-                <Input
-                  id="fechaCorte"
-                  type="date"
-                  value={fechaCorte}
-                  onChange={(e) => setFechaCorte(e.target.value)}
+        <div className="grid content-start gap-6">
+          <B2BPanel relleno="normal" className="grid gap-4">
+            <label className="block">
+              <span className={ETIQUETA}>Fecha de corte</span>
+              <B2BInput type="date" value={fechaCorte} onChange={(e) => setFechaCorte(e.target.value)} className="min-h-10" />
+            </label>
+            <label className="block">
+              <span className={ETIQUETA}>Retención de garantía (% del contrato)</span>
+              <B2BInput
+                inputMode="decimal"
+                value={retencionTexto}
+                onChange={(e) => setRetencionTexto(e.target.value)}
+                className="min-h-10 text-right"
+              />
+            </label>
+          </B2BPanel>
+
+          {borrador && (
+            <B2BPanel relleno="normal" className="grid gap-1">
+              <p className={ETIQUETA}>Resumen del cobro</p>
+              <Fila concepto="Costo directo del avance" monto={borrador.montoTotalBruto ?? 0} />
+              {v ? (
+                <>
+                  {v.costosIndirectos > 0 && <Fila concepto="Costos indirectos de obra" monto={v.costosIndirectos} />}
+                  <Fila concepto="Gastos generales" monto={v.gastosGenerales} />
+                  <Fila concepto="Imprevistos" monto={v.imprevistos} />
+                  <Fila concepto="Utilidad" monto={v.utilidad} />
+                </>
+              ) : (
+                <p className="py-1 text-xs text-[var(--status-warning)]">
+                  No se pudo leer la configuración económica de la obra: este borrador cobra solo el costo directo.
+                </p>
+              )}
+              <div className="mt-1 border-t border-[var(--text-primary)] pt-1">
+                <Fila concepto="Neto a facturar" monto={borrador.montoNetoCobrado} fuerte />
+                <Fila concepto="IVA 19 %" monto={borrador.montoIvaCobrado} />
+                <Fila concepto="Total factura" monto={borrador.montoTotalCobrado} fuerte />
+                <Fila
+                  concepto={`Retención de garantía ${formatNumeroDecimal(porcentajeRetencion, 1)} %`}
+                  monto={borrador.montoRetencionGarantia}
+                  negativo
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="retencion">% Retención (Garantía)</Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="retencion"
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={porcentajeRetencion}
-                    onChange={(e) =>
-                      setPorcentajeRetencion(Number(e.target.value))
-                    }
-                  />
-                  <span className="text-[var(--text-secondary)]">%</span>
-                </div>
+              <div className="mt-2 flex items-baseline justify-between gap-3 bg-[var(--text-primary)] px-3 py-3 font-mono text-[var(--bg-surface)]">
+                <span className="text-[11px] font-bold uppercase tracking-widest">Líquido a recibir</span>
+                <span className="text-lg font-bold tabular-nums">{formatCLP(borrador.montoLiquidoAPagar)}</span>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-[var(--bg-base)] text-[var(--text-primary)] border-[var(--border-default)]">
-            <CardHeader>
-              <CardTitle className="text-[var(--text-primary)]">
-                Resumen de Pago
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex flex-wrap justify-between gap-x-2 text-sm">
-                <span className="text-[var(--text-muted)]">
-                  Total Bruto del Mes:
-                </span>
-                <span>{formatCurrency(borrador?.montoTotalBruto || 0)}</span>
-              </div>
-              <div className="flex flex-wrap justify-between gap-x-2 text-sm text-[var(--status-error)]">
-                <span>Retenciones ({porcentajeRetencion}%):</span>
-                <span>
-                  -{formatCurrency(borrador?.montoRetencionGarantia || 0)}
-                </span>
-              </div>
-              <div className="border-t border-[var(--border-default)] my-2 pt-2 flex flex-wrap justify-between gap-x-2 font-bold text-lg text-[var(--status-success)]">
-                <span>Neto a Pagar:</span>
-                <span>{formatCurrency(borrador?.montoLiquidoAPagar || 0)}</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button
-                onClick={handleGuardar}
-                disabled={saving || (borrador?.lineas ?? []).length === 0}
-                className="w-full bg-[var(--status-success)] hover:brightness-110 text-[var(--text-primary)] font-bold h-12"
-              >
-                {saving ? "Guardando Borrador..." : "Generar Estado de Pago"}
-              </Button>
-            </CardFooter>
-          </Card>
+              {v && (
+                <p className="mt-2 font-mono text-[10.5px] text-[var(--text-muted)]">
+                  Factor de venta {v.factorVenta.toLocaleString("es-CL", { maximumFractionDigits: 3 })} · configuración
+                  económica {v.configuracion.ambito === "proyecto" ? "de la obra" : "general de la empresa"} (v
+                  {v.configuracion.version}).{" "}
+                  <Link
+                    href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
+                    className="inline-flex min-h-6 items-center underline"
+                  >
+                    Revisar
+                  </Link>
+                </p>
+              )}
+            </B2BPanel>
+          )}
         </div>
       </div>
     </div>

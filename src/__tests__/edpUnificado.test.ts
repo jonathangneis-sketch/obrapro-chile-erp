@@ -66,6 +66,15 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
     );
   });
 
+  it("no genera otro borrador si el último EDP con partidas sigue sin aprobar (evita cobrar dos veces)", async () => {
+    vi.mocked(getDocs).mockResolvedValueOnce(
+      snapConDocs([{ numeroEdp: 4, flujoEstado: "enviado", lineas: [{ partidaId: "p1" }] }]) as never,
+    );
+    await expect(
+      generarBorradorEDP("org-1", "proyecto-1", "2026-08-01", 10, "user-1"),
+    ).rejects.toThrow(/N° 4 todavía no está aprobado/);
+  });
+
   it("arranca en 1 cuando no hay EDPs previos", async () => {
     vi.mocked(getDocs)
       .mockResolvedValueOnce(snapConDocs([]) as never)
@@ -116,6 +125,51 @@ describe("edpService — unificación EstadoPago/EstadoDePago", () => {
     expect(borrador.montoRetencionGarantia).toBe(1000); // 10% del bruto
     expect(borrador.montoLiquidoAPagar).toBe(10900);
     expect(borrador.lineas).toHaveLength(1);
+  });
+
+  it("cobra a precio: el avance a costo directo más su parte de GG, imprevistos y utilidad", async () => {
+    const { CONFIGURACION_ECONOMICA_DEFAULT } = await import("@/lib/domain/economia");
+    vi.mocked(getDocs)
+      .mockResolvedValueOnce(snapConDocs([]) as never)
+      .mockResolvedValueOnce(snapConDocs([]) as never)
+      .mockResolvedValueOnce(
+        snapConDocs([
+          {
+            codigo: "1.1",
+            descripcion: "Excavación",
+            unidad: "m3",
+            precioUnitario: 1000,
+            cantidad: 100,
+            cantidadEjecutada: 10,
+            cantidadFacturada: 0,
+          },
+        ]) as never,
+      );
+
+    // Config semilla: GG 12 %, imprevistos 3 %, utilidad 8 % sobre CD.
+    const borrador = await generarBorradorEDP(
+      "org-1",
+      "proyecto-1",
+      "2026-08-01",
+      10,
+      "user-1",
+      CONFIGURACION_ECONOMICA_DEFAULT,
+    );
+
+    expect(borrador.montoTotalBruto).toBe(10000); // líneas a costo directo
+    expect(borrador.valorizacion).toMatchObject({
+      costoDirecto: 10000,
+      gastosGenerales: 1200,
+      imprevistos: 300,
+      utilidad: 800,
+      neto: 12300,
+    });
+    expect(borrador.montoNetoCobrado).toBe(12300);
+    expect(borrador.montoIvaCobrado).toBe(2337);
+    expect(borrador.montoTotalCobrado).toBe(14637);
+    expect(borrador.montoRetencionGarantia).toBe(1230); // 10 % del neto
+    expect(borrador.montoLiquidoAPagar).toBe(13407);
+    expect(borrador.porcentajeAvanceAcumulado).toBe(10);
   });
 
   it("incluye solo RDO cerrados desde el corte anterior hasta el corte actual", async () => {

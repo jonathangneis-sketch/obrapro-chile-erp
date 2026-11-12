@@ -147,3 +147,38 @@ describe("plantilla y plazo", () => {
     expect(plazoEnMeses(undefined)).toBeUndefined();
   });
 });
+
+describe("valorizarAvance (estado de pago)", () => {
+  // Presupuesto: CD 100M; CI 20M; GG 3M; imprevistos 3M; utilidad 8M → neto 134M
+  const cierre = calcularCierreFinanciero(CD, {
+    ...CONFIGURACION_ECONOMICA_DEFAULT,
+    desgloseIndirectosYGG: [
+      linea({ modo: "mensual", monto: 2_000_000, meses: 10 }),
+      linea({ grupo: "gg_oficina_central", modo: "pct_cd", pct: 3 }),
+    ],
+  });
+
+  it("el avance se cobra a precio: CD más su parte de indirectos, GG, imprevistos y utilidad", async () => {
+    const { valorizarAvance } = await import("../index");
+    const v = valorizarAvance(25_000_000, cierre);
+    expect(v.costoDirecto).toBe(25_000_000);
+    expect(v.costosIndirectos).toBe(5_000_000);
+    expect(v.gastosGenerales).toBe(750_000);
+    expect(v.imprevistos).toBe(750_000);
+    expect(v.utilidad).toBe(2_000_000);
+    expect(v.neto).toBe(33_500_000);
+    expect(v.factorVenta).toBeCloseTo(1.34);
+  });
+
+  it("con el 100 % ejecutado se cobra exactamente el precio neto del presupuesto", async () => {
+    const { valorizarAvance } = await import("../index");
+    expect(valorizarAvance(CD, cierre).neto).toBe(cierre.subtotalNeto);
+  });
+
+  it("presupuesto sin CD: no aplica recargo (factor 1)", async () => {
+    const { valorizarAvance } = await import("../index");
+    const v = valorizarAvance(1_000, calcularCierreFinanciero(0, CONFIGURACION_ECONOMICA_DEFAULT));
+    expect(v.neto).toBe(1_000);
+    expect(v.factorVenta).toBe(1);
+  });
+});

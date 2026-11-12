@@ -39,7 +39,7 @@ export function ModalFacturarEdp({
 
   const [rut, setRut] = useState("");
   const [razonSocial, setRazonSocial] = useState(mandanteDefecto || "");
-  const [giro, setGiro] = useState("Construcción e Ingeniería");
+  const [giro, setGiro] = useState("");
   const [direccion, setDireccion] = useState("");
   const [comuna, setComuna] = useState("");
   const [afecta, setAfecta] = useState(true);

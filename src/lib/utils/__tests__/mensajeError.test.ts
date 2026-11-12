@@ -31,4 +31,8 @@ describe("mensajeErrorUsuario", () => {
       mensajeErrorUsuario(new Error("ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.")),
     ).toBe("El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.");
   });
+  it("el error del Admin SDK por un campo undefined no llega a la pantalla", () => {
+    const e = new Error('Value for argument "data" is not a valid Firestore document. Cannot use "undefined" as a Firestore value (found in field "receptorDTE.ciudad"). If you want to ignore undefined values, enable `ignoreUndefinedProperties`.');
+    expect(mensajeErrorUsuario(e, "x")).toBe("x");
+  });
 });

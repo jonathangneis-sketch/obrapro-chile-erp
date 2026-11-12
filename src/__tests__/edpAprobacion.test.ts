@@ -49,6 +49,10 @@ vi.mock("firebase/firestore", () => ({
           const data = store[ref.__coll]?.[ref.__id];
           return { exists: () => data !== undefined, data: () => data as Doc };
         },
+        set: (ref: { __coll: string; __id: string }, data: Doc) => {
+          store[ref.__coll] ??= {};
+          store[ref.__coll][ref.__id] = data;
+        },
         update: (ref: { __coll: string; __id: string }, data: Doc) => {
           const cur = store[ref.__coll]?.[ref.__id] ?? {};
           const next = { ...cur };
@@ -113,6 +117,19 @@ describe("aprobarEDP — gate F30-1 y sellado de cantidadFacturada", () => {
     expect(store[EDP_COLL]["edp-1"].aprobadoPor).toBe("uid-owner");
     // 10 (previo) + 25 (periodo) = 35 — el próximo EDP no debe recobrar esto.
     expect(store[PARTIDA_COLL]["part-1"].cantidadFacturada).toBe(35);
+  });
+
+  it("crea la cuenta por cobrar en la misma transacción, con id determinista", async () => {
+    store[EDP_COLL]["edp-9"] = { flujoEstado: "enviado", lineas: [] };
+    await aprobarEDP(PROYECTO, "edp-9", "uid-owner", { edpId: "edp-9", montoTotal: 119 });
+    expect(store["cuentas_por_cobrar"][`edp_${PROYECTO}_edp-9`]).toMatchObject({ edpId: "edp-9", montoTotal: 119 });
+  });
+
+  it("si la aprobación falla (F30-1), tampoco se crea la cuenta por cobrar", async () => {
+    store[EDP_COLL]["edp-8"] = { flujoEstado: "enviado", subcontratoId: "sub-x", lineas: [] };
+    store[SUB_COLL]["sub-x"] = { tieneF30_1AlDia: false };
+    await expect(aprobarEDP(PROYECTO, "edp-8", "uid-owner", { edpId: "edp-8" })).rejects.toThrow(/F30-1/);
+    expect(store["cuentas_por_cobrar"]?.[`edp_${PROYECTO}_edp-8`]).toBeUndefined();
   });
 
   it("permite aprobar un EDP manual sin subcontratoId (compliance no aplica)", async () => {

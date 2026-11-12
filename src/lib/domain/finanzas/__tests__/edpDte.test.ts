@@ -130,4 +130,48 @@ describe("generarBorradorDteDesdeEdp", () => {
     expect(dte.lineas[1].nombre).toBe("Hormigón H25 fundaciones");
     expect(dte.lineas[1].total).toBe(9_000_000);
   });
+
+  it("con valorización a precio, las líneas de partidas + recargos suman el neto facturado", () => {
+    const dte = generarBorradorDteDesdeEdp({
+      edp: {
+        ...edpAfecto,
+        montoNetoCobrado: 13_400_000,
+        lineas: [
+          {
+            partidaId: "p1",
+            codigoPartida: "1.1",
+            descripcionPartida: "Hormigón",
+            unidad: "m3",
+            precioUnitario: 100_000,
+            cantidadTotal: 200,
+            cantidadEjecutadaAnterior: 0,
+            cantidadEjecutadaPeriodo: 100,
+            cantidadAcumulada: 100,
+            montoCobrarPeriodo: 10_000_000,
+          },
+        ],
+        valorizacion: {
+          costoDirecto: 10_000_000,
+          costosIndirectos: 2_000_000,
+          gastosGenerales: 300_000,
+          imprevistos: 300_000,
+          utilidad: 800_000,
+          neto: 13_400_000,
+          factorVenta: 1.34,
+          configuracion: { version: 2, ambito: "proyecto" },
+        },
+      },
+      mandante: mandanteValido,
+      afecta: true,
+    });
+    expect(dte.montoNeto).toBe(13_400_000);
+    expect(dte.lineas.map((l) => l.nombre)).toEqual([
+      "Hormigón",
+      "Costos indirectos de obra",
+      "Gastos generales",
+      "Imprevistos",
+      "Utilidad",
+    ]);
+    expect(dte.lineas.reduce((s, l) => s + l.total, 0)).toBe(dte.montoNeto);
+  });
 });

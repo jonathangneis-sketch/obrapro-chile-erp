@@ -43,7 +43,7 @@ export function mensajeErrorUsuario(
   const esTecnico =
     (err instanceof Error && err.name === "FirebaseError") ||
     /^(?:[a-z]+\/[a-z-]+|invalid-argument|failed-precondition|not-found|internal|unknown|aborted|cancelled|data-loss|deadline-exceeded|resource-exhausted|out-of-range|unimplemented)$/.test(codigo) ||
-    /^[A-Z_]+:|@ L\d+|FirebaseError|Expected first argument|CollectionReference|DocumentReference|undefined is not|Cannot read propert|is not a function|CRITICAL/i.test(texto);
+    /^[A-Z_]+:|@ L\d+|FirebaseError|Expected first argument|CollectionReference|DocumentReference|undefined is not|Cannot read propert|is not a function|CRITICAL|not a valid Firestore document|Firestore value|ignoreUndefinedProperties/i.test(texto);
   // Mensajes propios de ObraPro (en español, pensados para el usuario) se respetan.
   if (texto && !esTecnico) return texto;
   return porDefecto;

@@ -6,3 +6,4 @@ export * from "./tipos";
 export * from "./defaults";
 export * from "./cierreFinanciero";
 export * from "./costosIndirectos";
+export * from "./valorizacionAvance";

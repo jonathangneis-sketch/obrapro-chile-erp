@@ -26,6 +26,8 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 import { AgingSaldos } from "@/components/finanzas/AgingSaldos";
 import { calcularAgingSaldos } from "@/lib/domain/finanzas/agingSaldos";
+import { consolidarCuentasPorCobrar } from "@/lib/domain/finanzas/cxcConsolidada";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
 // y EDPs de proyecto aprobados por el mandante (cuentas_por_cobrar, via
@@ -49,6 +51,9 @@ interface FilaCxC {
   estadoFactura?: "Pendiente" | "Pagada" | "Anulada";
   /** Número de factura sin el prefijo "F-", requerido por el service. */
   numeroFactura?: string;
+  /** EDP de origen (cuentas de EDP) o EDP facturado (facturas). */
+  edpId?: string;
+  anulada?: boolean;
 }
 
 const fmt = (n: number) => formatCLPCanonical(n);
@@ -80,11 +85,7 @@ function CxcModule() {
         const emitidas = docs
           // Una factura anulada ya salió del circuito tributario: no es
           // dinero por cobrar. Antes figuraba "Pendiente" e inflaba el total.
-          .filter(
-            (f) =>
-              f.tipo.toLowerCase().includes("emitida") &&
-              f.estado !== "Anulada",
-          )
+          .filter((f) => f.tipo.toLowerCase().includes("emitida"))
           .map((f): FilaCxC => ({
             id: f.id,
             origen: "Factura",
@@ -95,6 +96,8 @@ function CxcModule() {
             cobrado: f.estado === "Pagada",
             estadoFactura: f.estado,
             numeroFactura: f.numeroFactura,
+            edpId: (f as { edpId?: string }).edpId,
+            anulada: f.estado === "Anulada",
           }));
         setFacturas(emitidas);
       })
@@ -119,6 +122,7 @@ function CxcModule() {
             monto: data.montoTotal ?? data.montoNeto ?? data.monto ?? 0,
             fecha: data.fechaEmisionCxC ?? "",
             cobrado: data.estadoCobranza === "cobrado",
+            edpId: (data as { edpId?: string }).edpId,
           };
         });
         setCuentas(filas);
@@ -156,18 +160,15 @@ function CxcModule() {
       }
       toast.success(`${fila.referencia} marcado como cobrado.`);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar. El estado no cambió.",
-      );
+      toast.error(mensajeErrorUsuario(error, "No se pudo actualizar. El estado no cambió."));
     } finally {
       setMarcando(null);
     }
   };
 
   const todas = useMemo(() => {
-    const combinadas = [...facturas, ...cuentas];
+    // Anuladas fuera; un EDP ya facturado se cobra por su factura (no dos veces).
+    const combinadas = consolidarCuentasPorCobrar(facturas, cuentas);
     combinadas.sort(
       (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
     );

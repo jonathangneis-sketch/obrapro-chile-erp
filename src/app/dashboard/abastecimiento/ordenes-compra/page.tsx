@@ -623,6 +623,8 @@ export default function OrdenesCompraPage() {
                       ...w,
                       proveedorId: e.target.value,
                       proveedorNombre: prov?.razonSocial ?? "",
+                      // Las condiciones pactadas con el proveedor vienen de su ficha.
+                      ...(prov?.condicionesPago ? { condicionesPago: prov.condicionesPago } : {}),
                     }));
                   }}
                   style={inputSt}

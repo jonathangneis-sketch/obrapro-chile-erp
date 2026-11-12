@@ -120,7 +120,7 @@ export function TablaInventarioBodega({
                     className="group transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <td className="whitespace-nowrap px-5 py-3 font-mono text-[12px] text-[var(--text-muted)]">
-                      {item.recursoCodigo ?? item.id.slice(0, 6).toUpperCase()}
+                      {item.recursoCodigo ?? "—"}
                     </td>
                     <td className="px-5 py-3">
                       <div className="text-[13px] font-semibold text-[var(--text-primary)]">
