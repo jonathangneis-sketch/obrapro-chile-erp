@@ -147,7 +147,7 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
 
         {porRecorrido && (red.recorridos?.length ?? 0) > 1 && (
           <details className="text-[11px] text-[var(--text-secondary)]">
-            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Recorridos hasta cada artefacto ({red.recorridos?.length})
             </summary>
             <ul className="mt-2 flex flex-col gap-1 font-mono">

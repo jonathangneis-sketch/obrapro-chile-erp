@@ -122,7 +122,7 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
         {avatarUrl ? (
           <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[var(--primary)] to-[var(--primary)] flex items-center justify-center text-[var(--bg-surface)] text-4xl font-black tracking-tighter">
+          <div className="w-full h-full bg-[var(--primary)] flex items-center justify-center text-[var(--bg-surface)] text-4xl font-black tracking-tighter">
             {initials}
           </div>
         )}

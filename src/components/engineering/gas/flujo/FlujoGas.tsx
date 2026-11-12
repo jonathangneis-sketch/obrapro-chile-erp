@@ -9,7 +9,7 @@
  */
 
 import { Flame } from "lucide-react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import { FlujoPasos } from "@/components/engineering/flujo/FlujoPasos";
 import { useDatosProyectoIng } from "@/hooks/useDatosProyectoIng";
@@ -43,6 +43,29 @@ export default function FlujoGas({ projectId }: { projectId: string }) {
   const { datos, actualizar: actualizarDatos } = useDatosProyectoIng(projectId);
   const pasoActual = flujo.flujo.pasoActual;
   const plantilla = plantillaGasPorId(flujo.flujo.plantilla);
+
+  // Callback estable y sin escrituras redundantes (ver FlujoSanitario): una
+  // función nueva por render hacía que la herramienta la llamara en bucle.
+  const alCambiarConteo = useCallback(
+    (artefactos: number, tramos: number, propuestos = 0) => {
+      if (
+        flujo.artefactosCount === artefactos &&
+        flujo.tramosCount === tramos &&
+        (flujo.propuestosCount ?? 0) === propuestos
+      ) {
+        return;
+      }
+      actualizar(
+        {
+          artefactosCount: artefactos,
+          tramosCount: tramos,
+          propuestosCount: propuestos,
+        },
+        "Conteo de red actualizado",
+      );
+    },
+    [actualizar, flujo.artefactosCount, flujo.tramosCount, flujo.propuestosCount],
+  );
 
   const pendientes = useMemo(
     () => pendientesGas({ estado: flujo, datos }),
@@ -147,16 +170,7 @@ export default function FlujoGas({ projectId }: { projectId: string }) {
           artefactosCount={flujo.artefactosCount}
           tramosCount={flujo.tramosCount}
           plantillaId={flujo.flujo.plantilla}
-          onConteoChange={(artefactos, tramos, propuestos = 0) => {
-            actualizar(
-              {
-                artefactosCount: artefactos,
-                tramosCount: tramos,
-                propuestosCount: propuestos,
-              },
-              "Conteo de red actualizado",
-            );
-          }}
+          onConteoChange={alCambiarConteo}
         />
       )}
 

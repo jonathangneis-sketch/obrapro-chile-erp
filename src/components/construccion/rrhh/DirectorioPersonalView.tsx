@@ -24,6 +24,8 @@ import {
   User,
   CalendarCheck,
 } from "lucide-react";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const ESTADO_STYLES: Record<
   string,
@@ -552,29 +554,25 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
 
   return (
     <div style={sty.page}>
-      {/* Header */}
-      <div style={sty.header}>
-        <div style={{ minWidth: 0 }}>
-          <div style={sty.titleRow}>
-            <HardHat size={22} style={{ color: "var(--accent)" }} />
-            <span>Directorio de Personal</span>
-          </div>
-          <p style={sty.subtitle}>
-            Control de cuadrillas, cargos y prevención de riesgos en la obra.
-          </p>
-        </div>
-        <div style={sty.headerActions}>
-          <Link
-            href={`/dashboard/proyectos/${projectId}/ejecucion/rrhh/asistencia`}
-            style={sty.secondaryBtn}
-          >
-            <CalendarCheck size={16} /> Ver Asistencia
-          </Link>
-          <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
-            <Plus size={16} /> Fichar Trabajador
-          </button>
-        </div>
-      </div>
+      <EncabezadoPagina
+        icono={HardHat}
+        seccion="Obra · Recursos humanos"
+        titulo="Directorio de personal"
+        descripcion="Control de cuadrillas, cargos y prevención de riesgos en la obra."
+        acciones={
+          <>
+            <Link
+              href={`/dashboard/proyectos/${projectId}/ejecucion/rrhh/asistencia`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            >
+              <CalendarCheck size={14} aria-hidden /> Ver asistencia
+            </Link>
+            <B2BButton icon={Plus} onClick={() => setShowModal(true)}>
+              Fichar trabajador
+            </B2BButton>
+          </>
+        }
+      />
 
       {/* Búsqueda */}
       <div style={sty.search}>

@@ -73,6 +73,15 @@ describe("estadoHerramientaService", () => {
     expect(batchSets).toHaveLength(0);
   });
 
+  it("un campo opcional sin valor (undefined) no rompe el guardado: se omite en lo que se escribe", async () => {
+    const result = await estadoHerramientaService.guardar("p", "presupuesto", {
+      proyecto: { empalmeAmp: undefined, nombre: "Obra" },
+      lista: [1, undefined, 3],
+    });
+    expect(result.data).toEqual({ proyecto: { nombre: "Obra" }, lista: [1, 3] });
+    expect(JSON.stringify(txSets)).not.toContain("empalmeAmp");
+  });
+
   it("la versión sale de lo que hay en el servidor dentro de la transacción", async () => {
     snapRemoto.existe = true;
     snapRemoto.version = 7;

@@ -255,7 +255,6 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             borderBottom: "none",
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--primary)]/5 to-transparent pointer-events-none" />
           <h3 className="font-extrabold text-[13px] uppercase tracking-[0.15em] text-[var(--text-primary)] relative z-10 flex items-center gap-2">
             {title}
           </h3>

@@ -1,5 +1,6 @@
 ﻿"use client";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -125,14 +126,14 @@ function Kpi({
           width: 38,
           height: 38,
           borderRadius: 10,
-          background: `${color}18`,
+          border: "1px solid var(--border-default)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        <Icon size={18} color={color} />
+        <Icon size={18} color="var(--text-muted)" />
       </div>
       <div style={{ minWidth: 0 }}>
         <div
@@ -375,68 +376,23 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
       className="p-4 @md:p-6 min-h-full"
       style={{ background: "var(--bg-base)" }}
     >
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        style={{
-          marginBottom: 20,
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h2
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 20,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              margin: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
+      <EncabezadoPagina
+        icono={TrendingUp}
+        seccion="Finanzas de obra"
+        titulo="Control de gastos"
+        descripcion="Facturas, boletas y compras: registro para el F29 y los costos directos del proyecto."
+        acciones={
+          <B2BButton
+            icon={Plus}
+            onClick={() => {
+              setShowModal(true);
+              setForm(emptyForm);
             }}
           >
-            <TrendingUp
-              size={20}
-              color="var(--primary)"
-              style={{ flexShrink: 0 }}
-            />{" "}
-            <span style={{ minWidth: 0 }}>Control de Gastos (IVA Crédito)</span>
-          </h2>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
-            Facturas, boletas y compras — registro para F29 y costos directos
-            del proyecto
-          </p>
-        </div>
-        <B2BButton
-          onClick={() => {
-            setShowModal(true);
-            setForm(emptyForm);
-          }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            background: "var(--primary)",
-            color: "var(--text-inverse)",
-            border: "none",
-            borderRadius: 8,
-            padding: "9px 16px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Plus size={15} /> Nuevo Gasto
-        </B2BButton>
-      </motion.div>
+            Nuevo gasto
+          </B2BButton>
+        }
+      />
 
       {/* KPIs */}
       <div
@@ -518,7 +474,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
           {search && (
             <B2BButton
               onClick={() => setSearch("")}
-              className="h-9 w-9 shrink-0 flex items-center justify-center"
+              tamano="icono"
               style={{
                 background: "transparent",
                 border: "none",
@@ -834,7 +790,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                 </div>
                 <B2BButton
                   onClick={() => setShowModal(false)}
-                  className="h-9 w-9 shrink-0 flex items-center justify-center"
+                  tamano="icono"
                   style={{
                     background: "transparent",
                     border: "none",

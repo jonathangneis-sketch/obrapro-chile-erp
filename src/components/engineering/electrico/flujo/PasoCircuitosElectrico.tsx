@@ -399,7 +399,7 @@ function FichaCircuito({
           {(row.type === CircuitType.Iluminacion ||
             row.type === CircuitType.EnchufesNormales) && (
             <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-              <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 Desglose de centros <span className="font-normal">(opcional)</span>
               </summary>
               <div className="mt-2 grid grid-cols-3 gap-2">
@@ -430,7 +430,7 @@ function FichaCircuito({
 
           {row.type === CircuitType.Fuerza && (
             <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-              <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 Datos del motor <span className="font-normal">(opcional)</span>
               </summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -488,7 +488,7 @@ function FichaCircuito({
           )}
 
           <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
               Cuadro de cargas · Anexo 18.4{" "}
               <span className="font-normal">(opcional)</span>
             </summary>
@@ -526,7 +526,7 @@ function FichaCircuito({
           </details>
 
           <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
               Condiciones de instalación · RIC N°04{" "}
               <span className="font-normal">(opcional)</span>
             </summary>
@@ -586,7 +586,7 @@ function FichaCircuito({
             open={!proteccionCompleta(prot)}
             className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3"
           >
-            <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
               Protección del circuito · RIC N°18 6.3.15.3{" "}
               <span className="font-normal">
                 {proteccionCompleta(prot) ? "(declarada)" : "(por declarar)"}

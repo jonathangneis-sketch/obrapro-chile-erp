@@ -24,6 +24,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { toast } from "sonner";
 import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 
@@ -435,23 +436,17 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
 
   return (
     <div className="p-4 @md:p-6" style={sty.page}>
-      {/* Header */}
-      <div style={sty.header}>
-        <div style={{ minWidth: 0 }}>
-          <div style={sty.titleRow}>
-            <CheckCircle size={22} style={{ color: "var(--primary)" }} />
-            <span>Kanban de Aprobaciones</span>
-          </div>
-          <p style={sty.subtitle}>
-            Flujo de liberación de fondos para subcontratos. Firmas digitales
-            automatizadas.
-          </p>
-        </div>
-        <B2BButton onClick={() => setShowModal(true)} style={sty.primaryBtn}>
-          <Plus size={16} />
-          Ingresar Factura / EDP
-        </B2BButton>
-      </div>
+      <EncabezadoPagina
+        icono={CheckCircle}
+        seccion="Finanzas de obra"
+        titulo="Kanban de aprobaciones"
+        descripcion="Flujo de liberación de fondos para subcontratos. Firmas digitales automatizadas."
+        acciones={
+          <B2BButton icon={Plus} onClick={() => setShowModal(true)}>
+            Ingresar factura / EDP
+          </B2BButton>
+        }
+      />
 
       {/* Alerta bloqueo compliance */}
       <AnimatePresence>
@@ -478,7 +473,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
             </div>
             <B2BButton
               onClick={() => setBlockAlert(null)}
-              className="h-9 w-9 shrink-0 flex items-center justify-center"
+              tamano="icono"
               style={{
                 background: "none",
                 border: "none",
@@ -693,7 +688,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                 </span>
                 <B2BButton
                   onClick={() => setShowModal(false)}
-                  className="h-9 w-9 shrink-0 flex items-center justify-center"
+                  tamano="icono"
                   style={{
                     background: "none",
                     border: "none",

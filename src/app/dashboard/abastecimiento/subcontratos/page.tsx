@@ -265,7 +265,6 @@ export default function SubcontratosPage() {
               fontWeight: 700,
               borderRadius: "12px",
               cursor: "pointer",
-              boxShadow: "0 4px 16px color-mix(in srgb, var(--accent) 25%, transparent)",
             }}
           >
             <Plus size={16} aria-hidden /> Crear Subcontrato

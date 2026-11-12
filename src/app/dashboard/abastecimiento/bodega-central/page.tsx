@@ -370,7 +370,6 @@ export default function BodegaCentralPage() {
                 fontWeight: 700,
                 cursor: sinProyecto ? "not-allowed" : "pointer",
                 opacity: sinProyecto ? 0.5 : 1,
-                boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 25%, transparent)",
               }}
             >
               <Plus size={16} aria-hidden /> Registrar Movimiento

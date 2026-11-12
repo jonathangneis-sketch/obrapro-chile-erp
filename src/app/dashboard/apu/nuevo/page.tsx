@@ -530,7 +530,7 @@ export default function NuevoApuEditorPage() {
             </B2BPanel>
 
             {/* TOTALIZADOR */}
-            <div className="bg-[var(--primary)] rounded-2xl p-6 text-[var(--bg-surface)] shadow-xl shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] flex flex-col @2xl:flex-row items-center justify-between gap-6">
+            <div className="bg-[var(--text-primary)] p-6 text-[var(--bg-surface)] flex flex-col @2xl:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4 opacity-80 min-w-0">
                 <Calculator size={32} className="shrink-0" aria-hidden />
                 <div className="min-w-0">

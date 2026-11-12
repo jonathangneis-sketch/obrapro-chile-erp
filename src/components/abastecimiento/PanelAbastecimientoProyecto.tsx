@@ -11,6 +11,7 @@ import {
   Plus,
   ClipboardList,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
 import { TotalCubicacion } from "@/lib/engines/cubicacionEngine";
 import { useAuth } from "@/contexts/AuthContext";
@@ -128,23 +129,20 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col @2xl:flex-row justify-between items-start @2xl:items-center gap-4">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-3 break-words">
-            <ShoppingCart className="text-[var(--status-info)] shrink-0" />
-            Centro de Abastecimiento de Obra
-          </h2>
-          <p className="text-[var(--text-muted)] mt-1">
-            Compras del proyecto contrastadas con los requerimientos de la línea base cubicada.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/abastecimiento/solicitudes"
-          className="flex shrink-0 items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-[var(--text-inverse)] rounded-xl text-sm font-bold hover:brightness-110 transition-all"
-        >
-          <Plus size={16} /> Nueva Solicitud de Compra
-        </Link>
-      </div>
+      <EncabezadoPagina
+        icono={ShoppingCart}
+        seccion="Obra"
+        titulo="Abastecimiento de obra"
+        descripcion="Compras del proyecto contrastadas con los requerimientos de la línea base cubicada."
+        acciones={
+          <Link
+            href="/dashboard/abastecimiento/solicitudes"
+            className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+          >
+            <Plus size={14} aria-hidden /> Nueva solicitud de compra
+          </Link>
+        }
+      />
 
       <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-6">
         {/* LÍNEA BASE (CUBICACIÓN) */}

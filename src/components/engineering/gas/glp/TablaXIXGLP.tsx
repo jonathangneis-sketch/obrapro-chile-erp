@@ -89,7 +89,7 @@ export default function TablaXIXGLP({ cilindros }: { cilindros: number }) {
         </p>
       )}
       <details className="text-[10px] leading-snug text-[var(--text-secondary)]">
-        <summary className="cursor-pointer font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
           Notas del Art. 65 y reglas 65.1 a 65.5
         </summary>
         <ul className="mt-2 flex flex-col gap-1">

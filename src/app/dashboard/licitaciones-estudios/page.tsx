@@ -170,7 +170,6 @@ function KpiCard({
           </div>
         )}
       </div>
-      <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[var(--border-subtle)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
     </motion.div>
   );
 }

@@ -132,7 +132,7 @@ function Bloque({
   return (
     <details className="border-b border-[var(--border-subtle)] py-3 last:border-b-0">
       <summary
-        className="cursor-pointer text-[12px] font-semibold"
+        className="cursor-pointer py-1 text-[12px] font-semibold"
         style={{ color: "var(--text-primary)" }}
       >
         {titulo}{" "}

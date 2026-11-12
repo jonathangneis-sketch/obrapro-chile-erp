@@ -654,7 +654,6 @@ export default function TabCargaDiaria() {
                           fontSize: 12,
                           fontWeight: 700,
                           cursor: "pointer",
-                          boxShadow: "0 4px 12px rgba(45,107,228,0.3)",
                         }}
                       >
                         {qrLoading ? (

@@ -286,7 +286,7 @@ export default function DashboardPage() {
           </p>
           <Link
             href="/dashboard/proyectos/nuevo"
-            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--bg-surface)]"
+            className="inline-flex min-h-10 items-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
           >
             Crear primer proyecto <ArrowRight size={16} />
           </Link>
@@ -339,7 +339,7 @@ export default function DashboardPage() {
         acciones={
           <Link
             href="/dashboard/proyectos/nuevo"
-            className="flex items-center justify-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-5 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]"
+            className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
           >
             <Plus size={16} strokeWidth={2.5} aria-hidden /> Nuevo Proyecto
           </Link>
@@ -424,7 +424,7 @@ export default function DashboardPage() {
         {/* El panel entero se omite si el agregado no está disponible: ver la
             regla del encabezado del archivo. */}
         {asistencia.disponible && (
-          <B2BPanel marcas className="min-w-0 @5xl:col-span-1 @max-5xl:order-4">
+          <B2BPanel className="min-w-0 @5xl:col-span-1 @max-5xl:order-4">
             <div className="border-b border-[var(--border-subtle)] px-5 py-4">
               <B2BSectionTitle
                 numero="01"
@@ -682,7 +682,7 @@ export default function DashboardPage() {
           </div>
         </B2BPanel>
 
-        <B2BPanel marcas className="min-w-0 @5xl:col-span-1 @max-5xl:order-2">
+        <B2BPanel className="min-w-0 @5xl:col-span-1 @max-5xl:order-2">
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle numero="04" titulo="Requieren acción" />
           </div>

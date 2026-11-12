@@ -242,8 +242,6 @@ export default function GanttView({ projectId }: { projectId: string }) {
                 background:
                   tareas.length === 0 ? "var(--bg-elevated)" : "var(--primary)",
                 color: tareas.length === 0 ? "var(--text-muted)" : "#fff",
-                boxShadow:
-                  tareas.length > 0 ? "0 0 15px rgba(45,107,228,0.3)" : "none",
                 border:
                   tareas.length === 0
                     ? "1px solid var(--border-default)"
@@ -275,7 +273,6 @@ export default function GanttView({ projectId }: { projectId: string }) {
               style={{
                 background: "var(--status-success)",
                 color: "#fff",
-                boxShadow: "0 0 15px rgba(22,163,74,0.4)",
               }}
             >
               <Save size={18} />
@@ -316,7 +313,6 @@ export default function GanttView({ projectId }: { projectId: string }) {
           style={{
             background: "rgba(0,0,0,0.9)",
             borderTop: "1px solid rgba(217,119,6,0.3)",
-            boxShadow: "0 -10px 40px rgba(217,119,6,0.15)",
           }}
         >
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 w-full max-w-7xl mx-auto">

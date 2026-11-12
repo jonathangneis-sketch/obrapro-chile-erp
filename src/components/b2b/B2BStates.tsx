@@ -68,7 +68,7 @@ export function B2BDetail({
 }) {
   return (
     <details className="border border-[var(--border-default)] p-3 open:bg-[var(--bg-elevated)]">
-      <summary className="cursor-pointer text-sm font-semibold text-[var(--text-primary)]">
+      <summary className="cursor-pointer py-1 text-sm font-semibold text-[var(--text-primary)]">
         {titulo}
       </summary>
       <div className="pt-3 text-sm text-[var(--text-secondary)]">

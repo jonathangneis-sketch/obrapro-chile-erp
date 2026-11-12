@@ -135,7 +135,7 @@ export default function ExperienciaPanel({ requisito, fechaCierre, onCambiar }: 
           )}
           {res.excluidas.length > 0 && (
             <details className="text-xs text-[var(--text-muted)]">
-              <summary className="cursor-pointer font-semibold text-[var(--text-primary)]">Obras que no cuentan y por qué</summary>
+              <summary className="cursor-pointer py-1 font-semibold text-[var(--text-primary)]">Obras que no cuentan y por qué</summary>
               <ul className="mt-1 space-y-0.5">
                 {res.excluidas.map((x) => (<li key={x.obra.id}><span className="font-semibold">{x.obra.nombre}</span>: {TEXTO_EXCLUSION[x.motivo]}</li>))}
               </ul>

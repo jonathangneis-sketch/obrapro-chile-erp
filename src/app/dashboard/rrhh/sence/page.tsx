@@ -231,7 +231,6 @@ export default function SencePage() {
               fontSize: "13px",
               fontWeight: 700,
               cursor: "pointer",
-              boxShadow: "0 4px 16px color-mix(in srgb, var(--primary) 30%, transparent)",
             }}
           >
             <Plus size={16} aria-hidden />

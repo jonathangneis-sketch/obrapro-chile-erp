@@ -17,6 +17,8 @@ import {
   Loader2,
   X,
 } from "lucide-react";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const ESPECIALIDADES: EspecialidadSubcontrato[] = [
   "clima",
@@ -336,22 +338,17 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
 
   return (
     <div style={sty.page}>
-      {/* Header */}
-      <div style={sty.header}>
-        <div style={{ minWidth: 0 }}>
-          <div style={sty.titleRow}>
-            <ShieldCheck size={22} style={{ color: "var(--primary)" }} />
-            <span>Control de Subcontratos</span>
-          </div>
-          <p style={sty.subtitle}>
-            Compliance laboral y financiero para evitar responsabilidad
-            solidaria.
-          </p>
-        </div>
-        <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
-          <Plus size={16} /> Nuevo Subcontrato
-        </button>
-      </div>
+      <EncabezadoPagina
+        icono={ShieldCheck}
+        seccion="Obra"
+        titulo="Control de subcontratos"
+        descripcion="Compliance laboral y financiero para evitar responsabilidad solidaria."
+        acciones={
+          <B2BButton icon={Plus} onClick={() => setShowModal(true)}>
+            Nuevo subcontrato
+          </B2BButton>
+        }
+      />
 
       {/* Búsqueda */}
       <div style={sty.search}>

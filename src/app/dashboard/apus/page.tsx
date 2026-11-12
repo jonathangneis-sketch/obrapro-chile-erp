@@ -103,7 +103,6 @@ export default function APUsListPage() {
             transition={{ delay: 0.1 }}
             className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-[var(--primary)]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
               Total Partidas Maestras
             </p>
@@ -117,7 +116,6 @@ export default function APUsListPage() {
             transition={{ delay: 0.2 }}
             className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-[color-mix(in_srgb,var(--status-success)_5%,transparent)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
               Costo Directo Promedio
             </p>

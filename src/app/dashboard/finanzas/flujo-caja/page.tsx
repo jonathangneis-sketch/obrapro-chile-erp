@@ -811,7 +811,7 @@ function FlujoCajaModule() {
                                 marginLeft: 6,
                                 padding: "1px 5px",
                                 border: "1px solid var(--border-default)",
-                                fontSize: 9,
+                                fontSize: 9.5,
                                 fontWeight: 700,
                                 letterSpacing: "0.04em",
                                 textTransform: "uppercase",

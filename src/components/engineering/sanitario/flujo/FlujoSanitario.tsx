@@ -8,7 +8,7 @@
  */
 
 import { Droplets } from "lucide-react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import { FlujoPasos } from "@/components/engineering/flujo/FlujoPasos";
 import { useDatosProyectoIng } from "@/hooks/useDatosProyectoIng";
@@ -40,6 +40,36 @@ export default function FlujoSanitario({ projectId }: { projectId: string }) {
   const { datos, actualizar: actualizarDatos } = useDatosProyectoIng(projectId);
   const pasoActual = flujo.flujo.pasoActual;
   const plantilla = plantillaSanitarioPorId(flujo.flujo.plantilla);
+
+  // Callback ESTABLE y sin escrituras redundantes: la herramienta expandida lo
+  // llama desde un useEffect cada vez que cambia su identidad. Con una función
+  // nueva en cada render, cada llamada guardaba el estado, re-renderizaba y
+  // volvía a llamar (bucle «Maximum update depth exceeded» + escrituras sin fin).
+  const alCambiarConteo = useCallback(
+    (agua: number, sewer: number, propuestos = 0) => {
+      if (
+        flujo.artefactosAguaCount === agua &&
+        flujo.tramosAlcantarilladoCount === sewer &&
+        (flujo.propuestosCount ?? 0) === propuestos
+      ) {
+        return;
+      }
+      actualizar(
+        {
+          artefactosAguaCount: agua,
+          tramosAlcantarilladoCount: sewer,
+          propuestosCount: propuestos,
+        },
+        "Conteo sanitario actualizado",
+      );
+    },
+    [
+      actualizar,
+      flujo.artefactosAguaCount,
+      flujo.tramosAlcantarilladoCount,
+      flujo.propuestosCount,
+    ],
+  );
 
   const pendientes = useMemo(
     () => pendientesSanitario({ estado: flujo, datos }),
@@ -166,16 +196,7 @@ export default function FlujoSanitario({ projectId }: { projectId: string }) {
           projectId={projectId}
           artefactosCount={flujo.artefactosAguaCount}
           plantillaId={flujo.flujo.plantilla}
-          onConteoChange={(agua, sewer, propuestos = 0) => {
-            actualizar(
-              {
-                artefactosAguaCount: agua,
-                tramosAlcantarilladoCount: sewer,
-                propuestosCount: propuestos,
-              },
-              "Conteo sanitario actualizado",
-            );
-          }}
+          onConteoChange={alCambiarConteo}
         />
       )}
 
@@ -183,16 +204,7 @@ export default function FlujoSanitario({ projectId }: { projectId: string }) {
         <PasoAlcantarilladoSanitario
           projectId={projectId}
           tramosCount={flujo.tramosAlcantarilladoCount}
-          onConteoChange={(agua, sewer, propuestos = 0) => {
-            actualizar(
-              {
-                artefactosAguaCount: agua,
-                tramosAlcantarilladoCount: sewer,
-                propuestosCount: propuestos,
-              },
-              "Conteo sanitario actualizado",
-            );
-          }}
+          onConteoChange={alCambiarConteo}
         />
       )}
 

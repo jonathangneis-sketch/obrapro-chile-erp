@@ -490,7 +490,7 @@ export default function PreviredMutualPage() {
                       <span className="text-[14px] font-bold font-mono text-[var(--text-primary)] whitespace-nowrap tabular-nums">{formatCLP(item.value)}</span>
                     </div>
                   ))}
-                  <div className="p-5 bg-[var(--primary)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-[var(--bg-surface)]">
+                  <div className="p-5 bg-[var(--text-primary)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-[var(--bg-surface)]">
                     <span className="text-[13px] font-extrabold uppercase tracking-[0.1em]">Total a Pagar en Previred</span>
                     <span className="text-[22px] font-black font-sora tracking-tight whitespace-nowrap tabular-nums">{formatCLP(summary.totalAPagar)}</span>
                   </div>

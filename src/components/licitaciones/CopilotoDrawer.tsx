@@ -165,7 +165,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
       {/* Resumen IA */}
-      <div className="bg-gradient-to-br from-[var(--text-primary)] to-[var(--text-primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] p-4 sm:p-6 rounded-2xl shadow-2xl relative overflow-hidden">
+      <div className="bg-[var(--text-primary)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] p-4 sm:p-6 rounded-2xl shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-full blur-3xl" />
         <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-full blur-3xl" />
 

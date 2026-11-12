@@ -1,6 +1,7 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
@@ -224,14 +225,14 @@ function KpiCard({
           width: 38,
           height: 38,
           borderRadius: 10,
-          background: `${color}18`,
+          border: "1px solid var(--border-default)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        <Icon size={18} color={color} />
+        <Icon size={18} color="var(--text-muted)" />
       </div>
       <div style={{ minWidth: 0 }}>
         <div
@@ -516,77 +517,34 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       className="p-4 @md:p-6 min-h-full"
       style={{ background: "var(--bg-base)" }}
     >
-      <motion.div
-        initial={{ opacity: 0, y: -6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        style={{
-          marginBottom: 20,
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <h2
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 20,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              margin: 0,
-            }}
-          >
-            Estados de Pago (EDP)
-          </h2>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
-            Borrador → Enviado → Aprobado Mandante (genera CxC) → Facturado
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* El asistente arma el borrador desde el avance físico medido de cada
-            partida. Existía en /finanzas/edp/crear pero ninguna pantalla lo
-            enlazaba: solo se podía crear un EDP a mano. */}
-          <Link
-            href={`/dashboard/proyectos/${projectId}/finanzas/edp/crear`}
-            className="inline-flex min-h-11 items-center gap-2 px-4 text-[13px] font-bold whitespace-nowrap"
-            style={{
-              border: "1px solid var(--border-default)",
-              borderRadius: 8,
-              color: "var(--text-primary)",
-              background: "var(--bg-surface)",
-            }}
-          >
-            <TrendingUp size={15} aria-hidden="true" />
-            Generar desde avance
-          </Link>
-          <B2BButton
-            onClick={() => {
-              setShowModal(true);
-              setForm(emptyForm);
-            }}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              background: "var(--primary)",
-              color: "var(--text-inverse)",
-              border: "none",
-              borderRadius: 8,
-              padding: "9px 16px",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <Plus size={15} />
-            Nuevo EDP
-          </B2BButton>
-        </div>
-      </motion.div>
+      <EncabezadoPagina
+        icono={FileText}
+        seccion="Finanzas de obra"
+        titulo="Estados de pago (EDP)"
+        descripcion="Borrador → Enviado → Aprobado por el mandante (genera CxC) → Facturado."
+        acciones={
+          <>
+            {/* El asistente arma el borrador desde el avance físico medido de cada
+              partida. */}
+            <Link
+              href={`/dashboard/proyectos/${projectId}/finanzas/edp/crear`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            >
+              <TrendingUp size={14} aria-hidden="true" />
+              Generar desde avance
+            </Link>
+            <B2BButton
+              icon={Plus}
+              onClick={() => {
+                setShowModal(true);
+                setForm(emptyForm);
+              }}
+            >
+              Nuevo EDP
+            </B2BButton>
+          </>
+        }
+      />
 
       <div
         className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4"
@@ -1025,7 +983,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                 </div>
                 <B2BButton
                   onClick={() => setShowModal(false)}
-                  className="h-9 w-9 shrink-0 flex items-center justify-center"
+                  tamano="icono"
                   style={{
                     background: "transparent",
                     border: "none",

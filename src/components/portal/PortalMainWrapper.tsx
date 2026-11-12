@@ -25,7 +25,7 @@ export function PortalMainWrapper({
         <header className="sticky top-0 z-40 flex h-14 w-full shrink-0 items-center justify-between border-b border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 lg:hidden">
           <Link
             href="/portal"
-            className="flex items-center gap-2 text-[var(--pt-text)]"
+            className="flex min-h-11 items-center gap-2 text-[var(--pt-text)]"
           >
             <ObraProLogo variante="logotipo" alto={22} />
             <span aria-hidden className="h-2 w-2 bg-[var(--pt-accent)]" />

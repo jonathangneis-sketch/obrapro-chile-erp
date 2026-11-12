@@ -19,6 +19,8 @@ import {
   AlertCircle,
   CheckCircle,
 } from "lucide-react";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 const ESTADOS: Record<
   CodigoAsistencia,
@@ -338,48 +340,40 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
 
   return (
     <div style={sty.page}>
-      {/* Header */}
-      <div style={sty.header}>
-        <div>
-          <div style={sty.titleRow}>
-            <Calendar size={22} style={{ color: "var(--accent)" }} />
-            <span>Matriz de Asistencia</span>
-          </div>
-          <p style={sty.subtitle}>
-            Control mensual de cuadrillas. Toca una celda para ciclar estados.
-          </p>
-        </div>
-        <div style={sty.controls}>
-          {saved && (
-            <motion.div
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-              style={sty.savedBadge}
-            >
-              <CheckCircle size={16} /> Guardado
-            </motion.div>
-          )}
-          <input
-            type="month"
-            value={mesCorte}
-            onChange={(e) => setMesCorte(e.target.value)}
-            style={sty.monthInput}
-          />
-          <button
-            onClick={() => void handleSave()}
-            disabled={saving}
-            style={{ ...sty.saveBtn, opacity: saving ? 0.6 : 1 }}
-          >
-            {saving ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Save size={16} />
+      <EncabezadoPagina
+        icono={Calendar}
+        seccion="Obra · Recursos humanos"
+        titulo="Matriz de asistencia"
+        descripcion="Control mensual de cuadrillas. Toca una celda para ciclar estados."
+        acciones={
+          <>
+            {saved && (
+              <motion.div
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                style={sty.savedBadge}
+              >
+                <CheckCircle size={16} /> Guardado
+              </motion.div>
             )}
-            Guardar
-          </button>
-        </div>
-      </div>
+            <input
+              type="month"
+              value={mesCorte}
+              onChange={(e) => setMesCorte(e.target.value)}
+              style={sty.monthInput}
+            />
+            <B2BButton
+              icon={Save}
+              cargando={saving}
+              onClick={() => void handleSave()}
+              disabled={saving}
+            >
+              Guardar
+            </B2BButton>
+          </>
+        }
+      />
 
       {/* Leyenda */}
       <div style={sty.legend}>

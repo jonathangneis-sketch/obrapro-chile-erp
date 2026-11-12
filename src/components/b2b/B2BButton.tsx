@@ -38,11 +38,62 @@ export const TAMANOS_BOTON: Record<Tamano, string> = {
   icono: "h-10 w-10 p-0 text-[10px]",
 };
 
+/**
+ * Estilos en línea que pintaban el botón a su manera (naranja, esquinas
+ * redondeadas, otro relleno o tipografía) y lo hacían distinto en cada
+ * pantalla. El botón canónico se ve igual en todas partes: de `style` solo se
+ * respeta lo que no cambia su identidad (ancho, margen, posición, etc.).
+ */
+const ESTILOS_DE_IDENTIDAD = new Set([
+  "background",
+  "backgroundColor",
+  "backgroundImage",
+  "color",
+  "border",
+  "borderColor",
+  "borderRadius",
+  "boxShadow",
+  "fontSize",
+  "fontWeight",
+  "fontFamily",
+  "padding",
+  "paddingLeft",
+  "paddingRight",
+  "paddingTop",
+  "paddingBottom",
+  "letterSpacing",
+  "textTransform",
+]);
+
+function estiloSinIdentidad(style: React.CSSProperties | undefined): React.CSSProperties | undefined {
+  if (!style) return style;
+  const limpio: Record<string, unknown> = {};
+  for (const [clave, valor] of Object.entries(style)) {
+    if (!ESTILOS_DE_IDENTIDAD.has(clave)) limpio[clave] = valor;
+  }
+  return limpio as React.CSSProperties;
+}
+
+function varianteInferida(style: React.CSSProperties | undefined): Variante {
+  const bg = String(style?.background ?? style?.backgroundColor ?? "").trim();
+  if (!bg) return "primary";
+  if (/^(transparent|none)$/i.test(bg)) {
+    const borde = String(style?.border ?? "").trim();
+    return !borde || /^(none|0)/i.test(borde) ? "ghost" : "outline";
+  }
+  if (/--bg-(elevated|surface|base)|^#?(fff|ffffff)$/i.test(bg)) return "outline";
+  if (/--status-error/.test(bg)) return "peligro";
+  return "primary";
+}
+
 export const B2BButton = React.forwardRef<HTMLButtonElement, B2BButtonProps>(
   (
-    { className, variant = "primary", tamano = "md", icon: Icon, cargando = false, disabled, children, ...props },
+    { className, variant: varianteProp, tamano = "md", icon: Icon, cargando = false, disabled, children, style, ...props },
     ref,
   ) => {
+    // Si el llamador no eligió variante pero pintó el botón en línea, se infiere
+    // la variante canónica más cercana (transparente → ghost, claro → outline).
+    const variant: Variante = varianteProp ?? varianteInferida(style);
     const tamIcono = tamano === "lg" ? 16 : 14;
     return (
       <button
@@ -55,6 +106,7 @@ export const B2BButton = React.forwardRef<HTMLButtonElement, B2BButtonProps>(
           TAMANOS_BOTON[tamano],
           className,
         )}
+        style={estiloSinIdentidad(style)}
         {...props}
       >
         {cargando ? (

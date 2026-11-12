@@ -257,7 +257,6 @@ export default function EjecucionFisicaPage() {
                           backgroundColor: '#fff', 
                           border: '2px solid #000',
                           borderRadius: '0px',
-                          boxShadow: '4px 4px 0px 0px rgba(0,0,0,1)',
                           fontFamily: 'monospace',
                           fontSize: '12px',
                           fontWeight: 900,
@@ -330,7 +329,7 @@ export default function EjecucionFisicaPage() {
               </p>
               <Link
                 href={`/dashboard/proyectos/${projectId}/ejecucion/parte-diario`}
-                className="inline-flex items-center justify-center gap-2 w-full px-6 py-4 bg-[var(--primary)] text-[var(--bg-surface)] font-mono font-black uppercase tracking-widest text-sm hover:bg-[var(--status-warning)] transition-colors border border-[var(--text-primary)] "
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-6 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
               >
                 Ir al Parte Diario <ChevronRight size={16} />
               </Link>

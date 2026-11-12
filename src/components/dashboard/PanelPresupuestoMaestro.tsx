@@ -29,6 +29,7 @@ import {
   Settings2,
   Info,
 } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { cn } from "@/lib/utils";
 import { B2BButton, B2BModal } from "@/components/b2b";
 import {
@@ -1307,93 +1308,63 @@ export function PanelPresupuestoMaestro({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col @5xl:flex-row @5xl:items-end justify-between gap-6">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3 mb-2">
-            <h2 className="break-words text-xl @md:text-2xl font-black uppercase tracking-tight text-[var(--text-primary)] font-mono">
-              PRESUPUESTO MAESTRO
-            </h2>
+      <EncabezadoPagina
+        icono={Sheet}
+        seccion="Estudio y propuesta"
+        titulo="Presupuesto maestro"
+        descripcion="Partidas APU, costos directos, gastos generales y cierre."
+        acciones={
+          <>
+            <a
+              href={`/dashboard/proyectos/${proyectoId}/presupuesto/analisis`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            >
+              <BarChart3 size={14} aria-hidden />
+              Análisis
+            </a>
+            <a
+              href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            >
+              <Settings2 size={14} aria-hidden />
+              Configurar GG
+            </a>
+            <B2BButton
+              variant="outline"
+              icon={Sheet}
+              cargando={exportingXlsx}
+              onClick={handleExcelExport}
+              disabled={partidas.length === 0}
+              title="Exportar Presupuesto + EDP + Control de Costos a Excel"
+            >
+              {exportingXlsx ? "Generando…" : "Exportar Excel"}
+            </B2BButton>
+          </>
+        }
+      >
+        <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <div>
+            <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              Presupuesto total (con cierre)
+            </p>
+            <p className="whitespace-nowrap font-mono text-xl font-bold tabular-nums leading-none text-[var(--text-primary)]">
+              {formatCLP(presupuestoTotalReal)}
+            </p>
           </div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
-            Partidas APU · Costos Directos · Gastos Generales y Cierre
-          </p>
-        </div>
-
-        {/* Acciones + Avance financiero global */}
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Botón Análisis del presupuesto */}
-          <a
-            href={`/dashboard/proyectos/${proyectoId}/presupuesto/analisis`}
-            className="flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 bg-[var(--bg-surface)] border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all font-mono"
-          >
-            <BarChart3 size={14} />
-            Análisis
-          </a>
-
-          {/* Botón Pie de Presupuesto */}
-          <a
-            href={`/dashboard/proyectos/${proyectoId}/presupuesto/pie-de-presupuesto`}
-            className="flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 bg-[var(--bg-surface)] border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all font-mono"
-          >
-            <Settings2 size={14} />
-            Configurar GG ⚙
-          </a>
-
-          {/* Botón Exportar Excel */}
-
-          <button
-            onClick={handleExcelExport}
-            disabled={exportingXlsx || partidas.length === 0}
-            title="Exportar Presupuesto + EDP + Control de Costos a Excel"
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 text-[11px] font-black uppercase tracking-widest border-2 transition-all font-mono",
-              exportingXlsx || partidas.length === 0
-                ? "opacity-50 cursor-not-allowed bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)]"
-                : "bg-[var(--bg-surface)] border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:text-[var(--primary)]",
-            )}
-          >
-            {exportingXlsx ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                GENERANDO…
-              </>
-            ) : (
-              <>
-                <Sheet size={14} />
-                EXPORTAR EXCEL
-              </>
-            )}
-          </button>
-
-          {/* Avance financiero global */}
-          <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 @md:w-auto @md:px-6 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)]">
-            <div className="text-right">
-              <p className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono mb-1">
-                Avance Financiero
-              </p>
-              <p className="text-2xl font-black text-[var(--primary)] font-mono leading-none">
-                {avanceFinanciero}%
-              </p>
-            </div>
-            <div className="w-24 shrink-0 h-1.5 bg-[var(--border-subtle)] overflow-hidden">
+          <div className="min-w-[12rem]">
+            <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              Avance financiero · {avanceFinanciero}%
+            </p>
+            <div className="h-1.5 w-full overflow-hidden bg-[var(--border-subtle)]">
               <motion.div
-                className="h-full bg-[var(--primary)]"
+                className="h-full bg-[var(--text-primary)]"
                 animate={{ width: `${avanceFinanciero}%` }}
                 transition={{ duration: 0.7 }}
               />
             </div>
-            <div className="text-right">
-              <p className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono mb-1">
-                Presupuesto Total
-              </p>
-              <p className="text-xl font-black text-[var(--text-primary)] font-mono leading-none tabular-nums whitespace-nowrap">
-                {formatCLP(presupuestoTotalReal)}
-              </p>
-            </div>
           </div>
         </div>
-      </div>
+      </EncabezadoPagina>
 
       {/* Costo real ejecutado — Presupuestado vs. Incurrido (Bodega + RRHH + Facturas) */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-4">

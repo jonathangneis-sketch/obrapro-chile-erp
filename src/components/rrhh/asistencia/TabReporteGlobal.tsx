@@ -1116,7 +1116,6 @@ export default function TabReporteGlobal() {
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
-                      boxShadow: "0 4px 16px rgba(45,107,228,0.3)",
                     }}
                   >
                     {qrLoading ? (
@@ -1696,10 +1695,6 @@ export default function TabReporteGlobal() {
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 8,
-                    boxShadow:
-                      seleccionados.size > 0
-                        ? "0 4px 16px rgba(45,107,228,0.3)"
-                        : "none",
                   }}
                 >
                   {marcandoCapataz ? (
@@ -1910,7 +1905,6 @@ export default function TabReporteGlobal() {
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 8,
-                    boxShadow: "0 4px 16px rgba(16,185,129,0.3)",
                   }}
                 >
                   {exportando ? (

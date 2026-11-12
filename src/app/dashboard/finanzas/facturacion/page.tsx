@@ -487,7 +487,7 @@ export default function FacturacionPage() {
             exit={{ opacity: 0, y: -20 }}
             className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-5 @md:p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
+            <div className="absolute top-0 left-0 w-full h-1 bg-[var(--primary)]" />
 
             <button
               onClick={() => setShowForm(false)}

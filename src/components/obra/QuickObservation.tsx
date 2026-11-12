@@ -95,7 +95,7 @@ export function QuickObservation() {
 
   return (
     <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] ">
-      <div className="bg-[var(--primary)] text-[var(--bg-surface)] p-4 flex items-center justify-between border-b border-[var(--text-primary)]">
+      <div className="bg-[var(--text-primary)] text-[var(--bg-surface)] p-4 flex items-center justify-between border-b border-[var(--text-primary)]">
         <h2 className="font-mono font-black text-xl uppercase tracking-tighter flex items-center gap-2 min-w-0 break-words">
           <Camera size={20} className="shrink-0" /> Levantar Observación
         </h2>

@@ -417,10 +417,10 @@ export default function NuevoProyectoPage() {
                     type="submit"
                     disabled={saving || !formData.nombre}
                     className={cn(
-                      "w-full h-[46px] rounded-xl text-[12px] font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-md",
+                      "flex min-h-12 w-full items-center justify-center gap-2 border font-mono text-[11px] font-bold uppercase tracking-widest transition-opacity",
                       (saving || !formData.nombre)
-                        ? "bg-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed"
-                        : "bg-[var(--primary)] hover:brightness-110 text-[var(--bg-surface)] hover:scale-[1.02] active:scale-[0.98] shadow-[color:color-mix(in_srgb,var(--status-info)_20%,transparent)] hover:shadow-[color:color-mix(in_srgb,var(--status-info)_40%,transparent)]"
+                        ? "cursor-not-allowed border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                        : "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90"
                     )}
                   >
                     {saving ? (

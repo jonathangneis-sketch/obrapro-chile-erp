@@ -35,6 +35,7 @@ import {
 import { CalculationEngine } from "@/lib/engines/CalculationEngine";
 import { MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA } from "@/lib/domain/engineering/motorVersiones";
 import { orgPersonalId } from "@/types/organizacion";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 
 export type HerramientaId =
   | "cubicaciones"
@@ -191,8 +192,11 @@ export const estadoHerramientaService = {
       razon,
     );
     const ref = doc(db, "proyectos", proyectoId, "herramientas", herramienta);
+    // Firestore rechaza `undefined` (p. ej. un campo opcional sin declarar como
+    // `proyecto.empalmeAmp`) y el guardado completo fallaba sin avisar al usuario.
+    const dataLimpia = sinUndefined(data);
     const construir = (versionPrevia: number, sinConexion: boolean): EstadoHerramienta<T> => ({
-      data,
+      data: dataLimpia,
       version: versionPrevia + 1,
       ...(MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA[herramienta]
         ? { versionMotor: MOTOR_VERSION_ACTUAL_POR_HERRAMIENTA[herramienta] }

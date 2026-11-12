@@ -166,7 +166,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
       </div>
 
       <details className="text-xs text-[var(--text-muted)]">
-        <summary className="cursor-pointer font-semibold text-[var(--text-secondary)]">
+        <summary className="cursor-pointer py-1 font-semibold text-[var(--text-secondary)]">
           Supuestos y fuente legal
         </summary>
         <ul className="mt-2 grid list-disc gap-1 pl-4">

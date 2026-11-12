@@ -35,8 +35,7 @@ export const TechnicalGlass = ({ children, className }: BaseProps) => (
       background: T.bgCard,
       border: `1px solid ${T.border}`,
       borderRadius: 16,
-      boxShadow:
-        "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)",
+      boxShadow: "none",
       position: "relative",
       transition: "box-shadow 0.2s ease",
     }}
@@ -296,19 +295,16 @@ export const EngineeringCard = ({
         border: `1px solid ${T.border}`,
         borderRadius: 16,
         overflow: "hidden",
-        boxShadow:
-          "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)",
+        boxShadow: "none",
         transition: "box-shadow 0.25s ease, transform 0.2s ease",
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 4px 20px rgba(27,54,93,0.12), 0 8px 32px rgba(27,54,93,0.06)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
         (e.currentTarget as HTMLDivElement).style.transform =
-          "translateY(-2px)";
+          "translateY(0)";
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
         (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)";
       }}
     >
@@ -395,19 +391,17 @@ export const TelemetryCard = ({
         display: "flex",
         alignItems: "center",
         gap: 16,
-        boxShadow: "0 1px 4px rgba(27,54,93,0.05)",
+        boxShadow: "none",
         transition: "box-shadow 0.2s, transform 0.2s",
         cursor: "default",
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 4px 16px rgba(27,54,93,0.10)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
         (e.currentTarget as HTMLDivElement).style.transform =
-          "translateY(-1px)";
+          "translateY(0)";
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 1px 4px rgba(27,54,93,0.05)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
         (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)";
       }}
     >

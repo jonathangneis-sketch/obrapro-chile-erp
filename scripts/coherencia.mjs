@@ -113,7 +113,10 @@ export function medir(files) {
     panelesConRellenoSuelto: withTsx(/<B2BPanel\b[^>]*?className=(?:"|\{`|\{cn\(\s*")[^"`]*?\b(?:p|px|py)-\d/g),
     // Adaptación a pantallas (nov-2026): letra bajo el mínimo del proyecto (9.5 px)
     // y cuadrículas de 3+ columnas sin colapsar en el celular. Solo pueden bajar.
-    textoBajo95px: withTsx(/\btext-\[(?:[0-8](?:\.\d+)?|9)px\]/g),
+    textoBajo95px: withTsx(/\btext-\[(?:[0-8](?:\.\d+)?|9)px\]/g) +
+      tsx
+        .filter((file) => !/[\\/]pdf[\\/]/.test(file.path)) // los PDF usan puntos de impresión, no píxeles de pantalla
+        .reduce((sum, file) => sum + count(file.text, /fontSize:\s*"?(?:[0-8](?:\.\d+)?|9(?![.\d]))(?:px)?"?\s*[,}]/g), 0),
     cuadriculasSinColapsoMovil: withTsx(/className="(?![^"]*\bgrid-cols-[12]\b)[^"]*(?<![:\w-])grid-cols-(?:[3-9]|1[0-2])\b[^"]*"/g),
     // Errores técnicos hacia la pantalla (nov-2026): `e.message` crudo en un
     // setError/toast de la interfaz. Debe pasar por mensajeErrorUsuario().

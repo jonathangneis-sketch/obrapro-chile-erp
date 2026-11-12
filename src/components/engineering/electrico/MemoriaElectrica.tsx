@@ -891,7 +891,7 @@ export function MemoriaElectricaVista({
         <>
           {/* Unified Excel-like Table */}
           <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--primary)] text-[var(--bg-surface)]">
+            <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]">
               <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
                 Cuadro de Cargas Interactivo (RIC 04 / 18)
               </h2>

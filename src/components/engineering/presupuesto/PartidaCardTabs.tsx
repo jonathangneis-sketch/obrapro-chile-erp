@@ -47,7 +47,6 @@ export default function PartidaCardTabs({
               background: active ? tab.bg : "transparent",
               border: `1px solid ${active ? tab.border : "var(--border-subtle)"}`,
               color: active ? tab.color : "var(--text-secondary)",
-              boxShadow: active ? `0 1px 8px ${tab.bg}` : "none",
             }}
           >
             <Icon size={9} />
