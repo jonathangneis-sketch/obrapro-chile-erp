@@ -12,6 +12,7 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import type { Resource } from "@/types/apu";
+import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 
 const resourceService = new ResourceService();
 
@@ -52,10 +53,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json(resources);
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 500 },
-    );
+    return respuestaErrorInterno("api/resources GET", error, "No se pudieron cargar los recursos.");
   }
 }
 
@@ -96,9 +94,6 @@ export async function POST(req: Request) {
     const newResource = await resourceService.createResource(resourceData);
     return NextResponse.json(newResource, { status: 201 });
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 400 },
-    );
+    return respuestaErrorSolicitud("api/resources POST", error, "No se pudo crear el recurso.");
   }
 }

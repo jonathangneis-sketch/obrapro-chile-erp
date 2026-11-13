@@ -10,6 +10,7 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import { APUService } from "@/lib/services/APUService";
+import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 
 const apuService = new APUService();
 
@@ -35,10 +36,7 @@ export async function GET(req: Request) {
     const apus = await apuAdminRepository.listByOrganization(organizationId);
     return NextResponse.json(apus);
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 500 },
-    );
+    return respuestaErrorInterno("api/apus GET", error, "No se pudieron cargar los APUs.");
   }
 }
 
@@ -113,10 +111,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json(apuCalculado, { status: 201 });
   } catch (error) {
-    console.error("APU Creation Error:", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 400 },
-    );
+    return respuestaErrorSolicitud("api/apus POST", error, "No se pudo crear el APU.");
   }
 }

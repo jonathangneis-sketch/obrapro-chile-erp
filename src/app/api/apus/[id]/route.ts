@@ -9,6 +9,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
+import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 
 const apuService = new APUService();
 
@@ -41,10 +42,7 @@ export async function GET(
     }
     return NextResponse.json(apu as object);
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 500 },
-    );
+    return respuestaErrorInterno("api/apus/[id] GET", error, "No se pudo cargar el APU.");
   }
 }
 
@@ -120,10 +118,7 @@ export async function PUT(
 
     return NextResponse.json(recalculated);
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 400 },
-    );
+    return respuestaErrorSolicitud("api/apus/[id] PUT", error, "No se pudo actualizar el APU.");
   }
 }
 
@@ -160,9 +155,6 @@ export async function DELETE(
     await apuAdminRepository.delete(organizationId, id);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 400 },
-    );
+    return respuestaErrorSolicitud("api/apus/[id] DELETE", error, "No se pudo eliminar el APU.");
   }
 }

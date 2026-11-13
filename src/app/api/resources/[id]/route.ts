@@ -7,6 +7,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
+import { respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 
 const resourceService = new ResourceService();
 
@@ -54,10 +55,11 @@ export async function PUT(
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "Error interno";
-    if (msg.includes("RECURSO_EN_USO")) {
-      return NextResponse.json({ error: msg }, { status: 409 });
+    const msg = error instanceof Error ? error.message : "";
+    if (msg.startsWith("RECURSO_EN_USO:")) {
+      // Regla de negocio escrita para la persona: se muestra sin el código.
+      return NextResponse.json({ error: msg.replace(/^RECURSO_EN_USO:\s*/, "") }, { status: 409 });
     }
-    return NextResponse.json({ error: msg }, { status: 400 });
+    return respuestaErrorSolicitud("api/resources/[id] PUT", error, "No se pudo actualizar el recurso.");
   }
 }

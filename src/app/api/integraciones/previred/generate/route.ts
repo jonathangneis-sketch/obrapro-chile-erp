@@ -7,6 +7,7 @@ import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { indicadoresEconomicosAdminService } from "@/lib/services/indicadoresEconomicosAdminService";
+import { respuestaErrorInterno } from "@/lib/api/respuestaError";
 
 export async function POST(req: NextRequest) {
   try {
@@ -85,10 +86,6 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Error generating Previred CSV:", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno del servidor" },
-      { status: 500 },
-    );
+    return respuestaErrorInterno("api/integraciones/previred/generate", error, "No se pudo generar el archivo de Previred.");
   }
 }

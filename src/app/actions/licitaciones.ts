@@ -2,6 +2,7 @@
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 /**
  * ⚠ CORREGIDO 2026-09-16 — auditoría de seguridad encontró que ninguna de las
@@ -62,7 +63,7 @@ export async function sincronizarMercadoPublico(idToken: string) {
     };
   } catch (error: any) {
     console.error("Error sincronizando MP:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: mensajeErrorUsuario(error, "No se pudo sincronizar con Mercado Público.") };
   }
 }
 
@@ -179,7 +180,7 @@ export async function pasarAEjecucionE2E({
     console.error("[E2E] Fallo en Transacción:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Rollback ejecutado. Error al conectar los módulos del ERP."
+      error: mensajeErrorUsuario(error, "Rollback ejecutado. Error al conectar los módulos del ERP.")
     };
   }
 }

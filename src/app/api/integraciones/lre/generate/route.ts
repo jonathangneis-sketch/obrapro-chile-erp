@@ -22,6 +22,7 @@ import { codificarLatin1 } from "@/lib/domain/hr/lreArchivo";
 import { periodoARangoMs, resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ContratoTrabajo, Finiquito, Trabajador } from "@/types/rrhh";
+import { respuestaErrorInterno } from "@/lib/api/respuestaError";
 
 export const runtime = "nodejs";
 
@@ -178,10 +179,6 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[api/integraciones/lre/generate] Error:", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Error interno al generar el LRE." },
-      { status: 500 },
-    );
+    return respuestaErrorInterno("api/integraciones/lre/generate", error, "No se pudo generar el Libro de Remuneraciones Electrónico.");
   }
 }

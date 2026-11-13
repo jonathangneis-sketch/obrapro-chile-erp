@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
+import { respuestaErrorInterno } from "@/lib/api/respuestaError";
 
 // Helper para generar RUT válido para testing
 function generarRutMock(): string {
@@ -144,7 +145,6 @@ export async function POST(req: Request) {
       message: `Sembrados 10 trabajadores y sus registros de asistencia para ${fechaStr}.` 
     });
   } catch (error: any) {
-    console.error("Error en seed-rrhh:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return respuestaErrorInterno("api/dev/seed-rrhh", error, "No se pudo sembrar los datos de prueba.");
   }
 }

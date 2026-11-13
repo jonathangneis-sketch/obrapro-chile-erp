@@ -12,6 +12,7 @@ import type {
   EstadoAdicional,
   HistorialPrecioItem,
 } from "@/lib/domain/precios/trazabilidadPrecios";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 // Sin `export`: un archivo "use server" solo puede exportar funciones asíncronas.
 const ROLES_APROBACION_ADICIONALES = [
@@ -82,7 +83,7 @@ export async function registrarCambioPrecioAction(
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al registrar cambio de precio.",
+      error: mensajeErrorUsuario(err, "Error al registrar cambio de precio."),
     };
   }
 }
@@ -107,7 +108,7 @@ export async function obtenerHistorialPreciosAction(
     return {
       success: false,
       historial: [],
-      error: err instanceof Error ? err.message : "Error al obtener historial de precios.",
+      error: mensajeErrorUsuario(err, "Error al obtener historial de precios."),
     };
   }
 }
@@ -131,7 +132,7 @@ export async function crearAdicionalAction(
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al registrar adicional.",
+      error: mensajeErrorUsuario(err, "Error al registrar adicional."),
     };
   }
 }
@@ -175,7 +176,7 @@ export async function cambiarEstadoAdicionalAction(
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al actualizar estado del adicional.",
+      error: mensajeErrorUsuario(err, "Error al actualizar estado del adicional."),
     };
   }
 }
@@ -198,7 +199,7 @@ export async function obtenerAdicionalesAction(
     return {
       success: false,
       adicionales: [],
-      error: err instanceof Error ? err.message : "Error al obtener adicionales.",
+      error: mensajeErrorUsuario(err, "Error al obtener adicionales."),
     };
   }
 }

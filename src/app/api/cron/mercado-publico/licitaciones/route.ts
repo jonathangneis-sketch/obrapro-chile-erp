@@ -49,9 +49,8 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("Error en CRON Licitaciones:", error);
-    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { success: false, error: message },
+      { success: false, error: "Falló la sincronización de licitaciones; el detalle está en el registro del servidor." },
       { status: 500 },
     );
   }

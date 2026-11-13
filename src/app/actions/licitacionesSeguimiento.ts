@@ -11,6 +11,7 @@ import type {
   EstudioOferta,
 } from "@/lib/stores/useLicitacionesStore";
 import type { Requisito, RequisitoExperiencia } from "@/lib/domain/licitaciones/estudio";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 export interface SeguimientoLicitacion {
   etapaLocal?: EtapaLicitacion;
@@ -96,6 +97,6 @@ export async function upsertSeguimiento({
     return { success: true };
   } catch (error: any) {
     console.error("Error upsertSeguimiento:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: mensajeErrorUsuario(error, "No se pudo guardar el seguimiento.") };
   }
 }
