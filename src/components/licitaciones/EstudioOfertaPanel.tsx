@@ -228,7 +228,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
         <CostoDesdePresupuesto origen={e.costoOrigen} onAplicar={(costoPropio, costoOrigen) => cambiar({ costoPropio, costoOrigen })} />
         <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
           {([
-            ["costoPropio", "Costo propio neto (sin utilidad)", "CD + GG + imprevistos, en CLP"],
+            ["costoPropio", "Costo propio neto (sin utilidad)", "CD + costos indirectos + GG + imprevistos, en CLP"],
             ["margenMinimoPct", "Margen mínimo sobre el precio, %", "Bajo este margen no postulas"],
             ["presupuestoOficial", "Presupuesto oficial neto", presupuestoCatalogo ? `Catálogo: ${formatCLP(presupuestoCatalogo)}` : "Si las bases lo declaran"],
             ["precioTope", "Precio máximo admisible", "Si las bases lo fijan"],

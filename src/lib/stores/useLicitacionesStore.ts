@@ -128,7 +128,7 @@ export interface EstudioOferta {
   pauta: CriterioPauta[];
   /** Nuestros valores en los criterios que no son de precio (notas, plazo, etc.). */
   nuestrosValores: Record<string, number>;
-  /** Costo propio neto, sin utilidad (CD + GG + imprevistos), CLP. */
+  /** Costo propio neto, sin utilidad (CD + costos indirectos + GG + imprevistos), CLP. */
   costoPropio?: number;
   /** Margen mínimo aceptable sobre el precio, %. */
   margenMinimoPct?: number;
@@ -145,10 +145,19 @@ export interface EstudioOferta {
   costoOrigen?: {
     proyectoId: string;
     costoDirecto: number;
-    ggPct: number;
-    imprevistosPct: number;
+    /** Porcentajes ingresados a mano (solo cuando `modo` es "manual" o falta, en lo guardado antes). */
+    ggPct?: number;
+    imprevistosPct?: number;
     partidas: number;
     calculadoEn: string;
+    /** "configuracion": desde la configuración económica de la obra o de la empresa. */
+    modo?: "configuracion" | "manual";
+    /** Montos por componente (modo "configuracion"). */
+    costosIndirectos?: number;
+    gastosGenerales?: number;
+    imprevistos?: number;
+    /** Versión y ámbito de la configuración usada, y si era la semilla sin revisar. */
+    configuracion?: { version: number; ambito: "global" | "proyecto"; esSemilla: boolean };
   };
   actualizadoEn?: string;
 }
