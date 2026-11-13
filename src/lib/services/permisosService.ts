@@ -28,7 +28,10 @@ import {
   tieneObservacionesAbiertas,
 } from "@/lib/domain/permisos/plazos";
 import type { AlertaVencimientoDOM } from "@/lib/domain/permisos/tipos";
-import type { TipoPermisoDOM } from "@/lib/kernel/normativa/ley-21718";
+import {
+  ESTADOS_TERMINALES_DOM,
+  type TipoPermisoDOM,
+} from "@/lib/kernel/normativa/ley-21718";
 
 const HERRAMIENTA = "expediente-dom" as const;
 
@@ -222,6 +225,12 @@ export const permisosService = {
         "expediente",
         "No existe expediente.",
       );
+    }
+
+    // Sobre un expediente aprobado, rechazado o desistido (terminales) no se
+    // registran observaciones: la transición lanza en vez de reabrirlo en silencio.
+    if (ESTADOS_TERMINALES_DOM.has(expediente.estado)) {
+      transicionarEstado(expediente.estado, "OBSERVADO");
     }
 
     const nuevaObs = {

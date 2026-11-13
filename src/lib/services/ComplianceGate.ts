@@ -315,6 +315,25 @@ export async function liquidarConGate(params: {
  * `conciliacionJornada.ts`. Volver esto un bloqueo duro queda para cuando se
  * pueda confirmar que el dato de ODI/EPP está poblado en la dotación real.
  */
+/**
+ * Lo que el empleador debe pagar a Previred por una liquidación: SIS, mutual,
+ * seguro de cesantía del empleador, CCAF y la cotización de la reforma
+ * previsional (Ley 21.735). Las liquidaciones anteriores a la reforma no
+ * traen `reformaPrevisional`: ahí aporta 0.
+ */
+export function aporteEmpleadorPrevired(
+  costo: LiquidacionSueldo["costoEmpleador"] | undefined,
+): number {
+  if (!costo) return 0;
+  return (
+    (costo.sis || 0) +
+    (costo.mutual || 0) +
+    (costo.afcEmpleador || 0) +
+    (costo.ccaf || 0) +
+    (costo.reformaPrevisional?.total || 0)
+  );
+}
+
 export interface RegistroEventoLiquidacionResult {
   compliance: ComplianceResult | null;
   eventoPublicado: boolean;
@@ -412,12 +431,7 @@ export async function registrarEventoLiquidacion(params: {
           (liquidacion.descuentoAFP?.monto || 0) +
           (liquidacion.descuentoSalud?.monto || 0) +
           (liquidacion.descuentoSeguroCesantia || 0),
-        previredEmpleador: liquidacion.costoEmpleador
-          ? liquidacion.costoEmpleador.sis +
-            liquidacion.costoEmpleador.mutual +
-            liquidacion.costoEmpleador.afcEmpleador +
-            liquidacion.costoEmpleador.ccaf
-          : 0,
+        previredEmpleador: aporteEmpleadorPrevired(liquidacion.costoEmpleador),
       },
       {
         tenantId: organizationId,
