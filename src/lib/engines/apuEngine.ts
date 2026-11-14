@@ -7,7 +7,11 @@
  * Estructura APU = Materiales + Mano de Obra × (1 + LS) + Herramientas
  */
 
-import { getCapituloNombre, CAPITULOS_NCH1156 } from "../data/apuData";
+import {
+  getCapituloNombre,
+  CAPITULOS_NCH1156,
+  siguienteCodigoEnPrefijo,
+} from "../data/apuData";
 import {
   calcularCierreFinanciero,
   CONFIGURACION_ECONOMICA_DEFAULT,
@@ -472,10 +476,10 @@ export class APUEngine {
     capituloId: string,
     partidas: PartidaAPU[],
   ): string {
-    const partidasCapitulo = partidas.filter((p) =>
-      p.codigo.startsWith(capituloId + "."),
+    return siguienteCodigoEnPrefijo(
+      capituloId,
+      partidas.map((p) => p.codigo),
     );
-    return `${capituloId}.${partidasCapitulo.length + 1}`;
   }
 
   /**

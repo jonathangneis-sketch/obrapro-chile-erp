@@ -66,6 +66,7 @@ import {
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
 import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
+import { nombreCapituloNCh } from "@/lib/data/apuData";
 
 type ActiveTab = "partidas" | "resumen" | "pie";
 
@@ -780,21 +781,16 @@ function PartidasTab({
   );
 }
 
-// Capítulos para lookup de nombres
-const CAPITULOS_NOMBRE: Record<string, string> = {
-  "1": "Obras Provisionales y Demolición",
-  "2": "Movimiento de Tierra",
-  "3": "Obras de Hormigón",
-  "4": "Estructura Metálica",
-  "5": "Albañilería y Tabiques",
-  "6": "Cubierta e Impermeabilización",
-  "7": "Carpintería y Cerrajería",
-  "8": "Instalaciones",
-  "9": "Terminaciones",
-  "10": "Pavimentos y Exteriores",
-  CUB: "Partidas de Cubicación",
-  O: "Sin clasificar",
-};
+// Nombres de capítulo: fuente única NCh 1156 (la misma de APU, Itemizado y el
+// motor de coherencia). Antes había aquí una lista propia 1–10 que no coincidía
+// con nada (p. ej. el BOM eléctrico, en «7.n», salía como «Carpintería»).
+// Un capítulo fuera de la norma se muestra como «Capítulo N», sin inventar nombre.
+const nombreCapituloResumen = (cap: string): string =>
+  cap === "CUB"
+    ? "Partidas de Cubicación"
+    : cap === "O"
+      ? "Sin clasificar"
+      : nombreCapituloNCh(cap) ?? `Capítulo ${cap}`;
 
 // ─── RESUMEN CD TAB — Vista del Administrador de Obra ──────────────────────────
 function ResumenCDTab({
@@ -838,7 +834,7 @@ function ResumenCDTab({
     return Array.from(map.entries())
       .map(([cap, data]) => ({
         cap,
-        nombre: CAPITULOS_NOMBRE[cap] ?? `Capítulo ${cap}`,
+        nombre: nombreCapituloResumen(cap),
         presupuestado: data.presupuestado,
         incurrido: data.incurrido,
         comprometido: data.comprometido,

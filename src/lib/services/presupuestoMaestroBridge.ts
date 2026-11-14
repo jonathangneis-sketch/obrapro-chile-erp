@@ -20,7 +20,11 @@ import {
   type APUDetallado,
   type PartidaAPU,
 } from "@/lib/engines/apuEngine";
-import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
+import {
+  CAPITULOS_NCH1156,
+  SUBCAPITULO_INSTALACIONES_ELECTRICAS,
+  siguienteCodigoEnPrefijo,
+} from "@/lib/data/apuData";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import { presupuestoMaestroService } from "./presupuestoMaestroService";
 import type { BOMItem } from "@/lib/engines/electric";
@@ -156,56 +160,83 @@ export async function enviarAPUAPresupuesto(
   return { capituloId: capitulo.id, codigoAsignado, partida };
 }
 
+/** Prefijo con que versiones anteriores guardaban el BOM eléctrico (capítulo 7). */
+const CODIGO_LEGADO_ELECTRICO = "7.";
+
 /**
- * Importa la Cubicación (BOM) generada por el Motor Eléctrico SEC 
- * y la convierte en partidas (ítems) en el Presupuesto Maestro.
- * Agrupa todos los ítems bajo el capítulo "7" (Instalaciones) de la NCh 1156.
+ * Importa la Cubicación (BOM) del Motor Eléctrico SEC como partidas del
+ * Presupuesto Maestro, en el subcapítulo NCh 1156 «3.1 Instalaciones
+ * Eléctricas» (códigos 3.1.1, 3.1.2, …).
+ *
+ * Es idempotente: cada ítem del BOM tiene un id estable (p. ej.
+ * "CABLE_EVA_2.5") que se guarda en `itemId`. Si ya existe una partida con
+ * ese `itemId` y un código de origen eléctrico, solo se actualiza la cantidad
+ * (y el subtotal con el precio que haya puesto el estudio); no se duplica ni
+ * se pisa el precio, el avance ni los costos incurridos.
+ *
+ * Las partidas creadas antes con el código «7.n» (capítulo 7, que el panel
+ * mostraba como Carpintería) se trasladan a 3.1.n al reimportar. Solo se
+ * mueven las que trae este mismo BOM; nada más del capítulo 7 se toca.
  */
 export async function importarBOMElectricoAPresupuesto(
   proyectoId: string,
-  bomItems: BOMItem[]
-): Promise<void> {
+  bomItems: BOMItem[],
+): Promise<{ creadas: number; actualizadas: number; reubicadas: number }> {
   if (!proyectoId) throw new Error("Proyecto requerido");
-  
-  if (bomItems.length === 0) return;
+  const resultado = { creadas: 0, actualizadas: 0, reubicadas: 0 };
+  if (bomItems.length === 0) return resultado;
 
-  // Obtenemos partidas actuales para saber el último código del capítulo 7
   const partidasActuales = await presupuestoMaestroService.listPartidas(proyectoId);
-  
-  // Buscar partidas que empiecen con "7."
-  const partidasInstalaciones = partidasActuales.filter(p => p.codigo.startsWith("7."));
-  
-  // Extraer el último índice
-  let nextIndex = 1;
-  for (const p of partidasInstalaciones) {
-    const partes = p.codigo.split(".");
-    if (partes.length >= 2) {
-      const idx = parseInt(partes[1], 10);
-      if (!isNaN(idx) && idx >= nextIndex) {
-        nextIndex = idx + 1;
-      }
-    }
-  }
+  const codigos = partidasActuales.map((p) => p.codigo);
+  const esDeOrigenElectrico = (codigo: string) =>
+    codigo.startsWith(`${SUBCAPITULO_INSTALACIONES_ELECTRICAS}.`) || codigo.startsWith(CODIGO_LEGADO_ELECTRICO);
+  const existentePorItem = new Map(
+    partidasActuales.filter((p) => p.itemId && esDeOrigenElectrico(p.codigo)).map((p) => [p.itemId, p]),
+  );
 
-  // Ahora procesamos cada BOM Item y lo guardamos
   for (const item of bomItems) {
-    const id = crypto.randomUUID();
-    const codigo = `7.${nextIndex}`;
-    
-    // Precio unitario referencial (0) ya que la ingeniería solo saca cantidades. 
-    // Luego el ingeniero de estudio le pone el precio real en la vista de presupuesto.
+    const cantidad = Number(item.quantity.toFixed(2));
+    const previa = existentePorItem.get(item.id);
+
+    if (previa) {
+      let codigo = previa.codigo;
+      if (codigo.startsWith(CODIGO_LEGADO_ELECTRICO)) {
+        codigo = siguienteCodigoEnPrefijo(SUBCAPITULO_INSTALACIONES_ELECTRICAS, codigos);
+        codigos.push(codigo);
+        resultado.reubicadas++;
+      } else {
+        resultado.actualizadas++;
+      }
+      const precio = Number.isFinite(previa.precioUnitario) ? previa.precioUnitario : 0;
+      // merge: conserva avance, costos incurridos/comprometidos y el precio del estudio.
+      await presupuestoMaestroService.savePartida(proyectoId, {
+        id: previa.id,
+        codigo,
+        descripcion: item.description,
+        unidad: item.unit,
+        cantidad,
+        precioUnitario: precio,
+        subtotal: Math.round(cantidad * precio),
+        itemId: item.id,
+      });
+      continue;
+    }
+
+    const codigo = siguienteCodigoEnPrefijo(SUBCAPITULO_INSTALACIONES_ELECTRICAS, codigos);
+    codigos.push(codigo);
+    // Precio 0: la ingeniería solo saca cantidades; el precio lo pone el estudio.
     await presupuestoMaestroService.savePartida(proyectoId, {
-      id,
+      id: crypto.randomUUID(),
       codigo,
       descripcion: item.description,
       unidad: item.unit,
-      cantidad: Number(item.quantity.toFixed(2)),
-      precioUnitario: 0, 
+      cantidad,
+      precioUnitario: 0,
       subtotal: 0,
-      itemId: item.id, // Referencia para saber de qué ítem eléctrico provino
+      itemId: item.id,
       avancePct: 0,
     });
-    
-    nextIndex++;
+    resultado.creadas++;
   }
+  return resultado;
 }

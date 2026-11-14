@@ -76,6 +76,37 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
   },
 ];
 
+/** Capítulo NCh 1156 de las instalaciones y subcapítulo de las eléctricas. */
+export const CAPITULO_INSTALACIONES = "3";
+export const SUBCAPITULO_INSTALACIONES_ELECTRICAS = "3.1";
+
+/** Nombre de un capítulo NCh 1156 por su id ("3" → "Instalaciones"), o undefined. */
+export function nombreCapituloNCh(capId: string): string | undefined {
+  return CAPITULOS_NCH1156.find((c) => c.id === capId)?.nombre;
+}
+
+/**
+ * Siguiente código correlativo directamente bajo `prefijo` ("3" → "3.N",
+ * "3.1" → "3.1.N"). Usa el mayor número existente + 1, no la cantidad de
+ * partidas: si se borró "1.2" y quedan "1.1" y "1.3", el siguiente es "1.4"
+ * y no "1.3" (que pisaría una partida). Ignora sub-niveles y códigos no
+ * numéricos (p. ej. "3.A1F2" de integraciones antiguas).
+ */
+export function siguienteCodigoEnPrefijo(
+  prefijo: string,
+  codigos: readonly string[],
+): string {
+  const base = `${prefijo}.`;
+  let max = 0;
+  for (const c of codigos) {
+    if (!c.startsWith(base)) continue;
+    const resto = c.slice(base.length);
+    if (!/^\d+$/.test(resto)) continue;
+    max = Math.max(max, Number(resto));
+  }
+  return `${prefijo}.${max + 1}`;
+}
+
 export function getCapituloNombre(codigo: string): string {
   const capId = codigo.split(".")[0];
   const cap = CAPITULOS_NCH1156.find((c) => c.id === capId);

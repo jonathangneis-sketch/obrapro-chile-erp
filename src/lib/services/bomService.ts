@@ -7,6 +7,12 @@ import type { ResumenEquipoGLP } from "@/lib/gas/ds66";
 
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import { PartidaAPU } from "@/lib/engines/apuEngine";
+import {
+  CAPITULOS_NCH1156,
+  CAPITULO_INSTALACIONES,
+  nombreCapituloNCh,
+  siguienteCodigoEnPrefijo,
+} from "@/lib/data/apuData";
 
 export interface BOMMaterial {
   material: string;
@@ -30,7 +36,7 @@ interface EstadoPresupuesto {
 
 export class BOMService {
   /**
-   * Sincroniza un listado de materiales (BOM V1) con el presupuesto del proyecto (Capítulo 3).
+   * Sincroniza un listado de materiales (BOM V1) con el presupuesto del proyecto (capítulo NCh 1156 «3 Instalaciones»).
    * Persiste la integración directamente en Firestore como fuente de verdad.
    */
   public static async syncToBudget(
@@ -48,25 +54,31 @@ export class BOMService {
       const estado = result.estado?.data;
 
       // Si el presupuesto no existe, lo inicializamos con lo mínimo
+      // Base: los capítulos NCh 1156 (la misma que usa el puente APU → presupuesto).
       const presupuesto: EstadoPresupuesto = estado || {
-        capitulos: [
-          { id: "1", nombre: "Obras Preliminares", partidas: [] },
-          { id: "2", nombre: "Obra Gruesa", partidas: [] },
-          { id: "3", nombre: "Instalaciones", partidas: [] },
-          { id: "4", nombre: "Terminaciones", partidas: [] },
-          { id: "5", nombre: "Obras Complementarias", partidas: [] },
-        ],
+        capitulos: CAPITULOS_NCH1156.map((c) => ({
+          id: c.id,
+          nombre: c.nombre,
+          partidas: [],
+        })),
         cierre: { gastosGeneralesPct: 12, utilidadPct: 8, imprevistosPct: 3 },
         mandante: "Mandante",
         contratista: "Contratista",
       };
 
       // 2. Buscar o crear el capítulo 3 (Instalaciones)
-      let cap3 = presupuesto.capitulos.find((c) => c.id === "3");
+      let cap3 = presupuesto.capitulos.find(
+        (c) => c.id === CAPITULO_INSTALACIONES,
+      );
       if (!cap3) {
-        cap3 = { id: "3", nombre: "Instalaciones", partidas: [] };
+        cap3 = {
+          id: CAPITULO_INSTALACIONES,
+          nombre: nombreCapituloNCh(CAPITULO_INSTALACIONES) ?? "Instalaciones",
+          partidas: [],
+        };
         presupuesto.capitulos.push(cap3);
       }
+      const codigos = cap3.partidas.map((p) => p.codigo);
 
       // 3. Inyectar / actualizar partidas del BOM
       bomItems.forEach((item) => {
@@ -78,7 +90,10 @@ export class BOMService {
           existing.cantidad = item.quantity;
           existing.totalNeto = existing.cantidad * existing.precioUnitario;
         } else {
-          const nextCode = `3.${crypto.randomUUID().substring(0, 4).toUpperCase()}`;
+          // Correlativo (3.1, 3.2, …), no un sufijo aleatorio: así el código es
+          // legible, ordenable y estable entre sincronizaciones.
+          const nextCode = siguienteCodigoEnPrefijo(CAPITULO_INSTALACIONES, codigos);
+          codigos.push(nextCode);
           cap3!.partidas.push({
             id: `bom_${crypto.randomUUID()}`,
             codigo: nextCode,

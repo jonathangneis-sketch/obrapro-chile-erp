@@ -24,11 +24,17 @@ describe("BOMService.syncToBudget", () => {
     expect(m.guardar).not.toHaveBeenCalled();
   });
 
-  it("si no hay presupuesto lo crea con los 5 capítulos y deja las partidas en el capítulo 3 con precio 0", async () => {
+  it("si no hay presupuesto lo crea con los capítulos NCh 1156 y deja las partidas en 3 Instalaciones con precio 0 y código correlativo", async () => {
     await BOMService.syncToBudget("p1", [item("Tablero", 1), item("Cable 4mm2", 120, "M")]);
     const [pid, herramienta, presupuesto, razon] = m.guardar.mock.calls[0];
     expect([pid, herramienta, razon]).toEqual(["p1", "presupuesto", "Integración desde Módulo BOM"]);
-    expect(presupuesto.capitulos.map((c: { id: string }) => c.id)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(presupuesto.capitulos.map((c: { id: string; nombre: string }) => `${c.id} ${c.nombre}`)).toEqual([
+      "0 Obras Previas",
+      "1 Obra Gruesa",
+      "2 Terminaciones",
+      "3 Instalaciones",
+      "4 Obras Complementarias",
+    ]);
     const cap3 = presupuesto.capitulos.find((c: { id: string }) => c.id === "3");
     expect(cap3.partidas).toHaveLength(2);
     expect(cap3.partidas[1]).toMatchObject({
@@ -38,7 +44,7 @@ describe("BOMService.syncToBudget", () => {
       precioUnitario: 0,
       totalNeto: 0,
     });
-    expect(cap3.partidas[0].codigo).toMatch(/^3\.[0-9A-F]{4}$/);
+    expect(cap3.partidas.map((p: { codigo: string }) => p.codigo)).toEqual(["3.1", "3.2"]);
     expect(cap3.partidas[0].id).toMatch(/^bom_/);
   });
 
@@ -63,6 +69,32 @@ describe("BOMService.syncToBudget", () => {
     const cap3 = m.guardar.mock.calls[0][2].capitulos[0];
     expect(cap3.partidas).toHaveLength(1);
     expect(cap3.partidas[0]).toMatchObject({ cantidad: 3, precioUnitario: 50_000, totalNeto: 150_000 });
+  });
+
+  it("los códigos nuevos siguen al mayor número existente e ignoran los códigos aleatorios antiguos", async () => {
+    m.cargar.mockResolvedValue({
+      estado: {
+        data: {
+          capitulos: [
+            {
+              id: "3",
+              nombre: "Instalaciones",
+              partidas: [
+                { id: "a", codigo: "3.1", descripcion: "A", unidad: "UN", cantidad: 1, precioUnitario: 0, totalNeto: 0 },
+                { id: "b", codigo: "3.4", descripcion: "B", unidad: "UN", cantidad: 1, precioUnitario: 0, totalNeto: 0 },
+                { id: "c", codigo: "3.A1F2", descripcion: "C", unidad: "UN", cantidad: 1, precioUnitario: 0, totalNeto: 0 },
+              ],
+            },
+          ],
+          cierre: {},
+          mandante: "M",
+          contratista: "C",
+        },
+      },
+    });
+    await BOMService.syncToBudget("p1", [item("Nuevo 1", 1), item("Nuevo 2", 1)]);
+    const cap3 = m.guardar.mock.calls[0][2].capitulos[0];
+    expect(cap3.partidas.slice(3).map((p: { codigo: string }) => p.codigo)).toEqual(["3.5", "3.6"]);
   });
 
   it("si el presupuesto existe sin capítulo 3 lo agrega", async () => {

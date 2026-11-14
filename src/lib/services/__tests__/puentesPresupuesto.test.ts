@@ -151,11 +151,44 @@ describe("importarBOMElectricoAPresupuesto", () => {
     expect(m.savePartida.mock.calls[1][1].cantidad).toBe(2.23);
   });
 
-  it("los códigos son correlativos y continúan después del último que ya existe en ese capítulo", async () => {
-    m.listPartidas.mockResolvedValue([{ codigo: "7.1" }, { codigo: "7.004" }, { codigo: "1.9" }]);
-    await importarBOMElectricoAPresupuesto("p1", bom(3));
+  it("las partidas nuevas van a 3.1 Instalaciones Eléctricas (NCh 1156), correlativas tras el mayor código existente", async () => {
+    m.listPartidas.mockResolvedValue([{ codigo: "3.1.1" }, { codigo: "3.1.4" }, { codigo: "3.1.2.9" }, { codigo: "1.9" }]);
+    const r = await importarBOMElectricoAPresupuesto("p1", bom(3));
     const codigos = m.savePartida.mock.calls.map((c) => c[1].codigo);
-    expect(codigos).toEqual(["7.5", "7.6", "7.7"]);
+    expect(codigos).toEqual(["3.1.5", "3.1.6", "3.1.7"]);
+    expect(r).toEqual({ creadas: 3, actualizadas: 0, reubicadas: 0 });
+  });
+
+  it("es idempotente: reimportar actualiza la cantidad de la partida del mismo ítem, conserva su precio y no toca avance ni costos", async () => {
+    m.listPartidas.mockResolvedValue([
+      { id: "x", codigo: "3.1.1", itemId: "b0", precioUnitario: 1_000, avancePct: 40, costoIncurridoTotal: 9 },
+    ]);
+    const r = await importarBOMElectricoAPresupuesto("p1", bom(1));
+    expect(r).toEqual({ creadas: 0, actualizadas: 1, reubicadas: 0 });
+    const enviado = m.savePartida.mock.calls[0][1];
+    expect(enviado).toMatchObject({ id: "x", codigo: "3.1.1", cantidad: 1.23, precioUnitario: 1_000, subtotal: 1_230, itemId: "b0" });
+    expect(enviado).not.toHaveProperty("avancePct");
+    expect(enviado).not.toHaveProperty("costoIncurridoTotal");
+  });
+
+  it("las partidas del BOM guardadas antes en «7.n» se trasladan a 3.1.n; el resto del capítulo 7 no se toca", async () => {
+    m.listPartidas.mockResolvedValue([
+      { id: "viejo", codigo: "7.3", itemId: "b0", precioUnitario: 0 },
+      { id: "ajeno", codigo: "7.4", itemId: "puerta", precioUnitario: 5 },
+    ]);
+    const r = await importarBOMElectricoAPresupuesto("p1", bom(2));
+    expect(r).toEqual({ creadas: 1, actualizadas: 0, reubicadas: 1 });
+    const llamadas = m.savePartida.mock.calls.map((c) => c[1]);
+    expect(llamadas[0]).toMatchObject({ id: "viejo", codigo: "3.1.1" });
+    expect(llamadas[1]).toMatchObject({ codigo: "3.1.2", itemId: "b1" });
+    expect(llamadas.some((p) => p.id === "ajeno")).toBe(false);
+  });
+
+  it("una partida con el mismo itemId pero de otro capítulo (no eléctrico) no se reutiliza", async () => {
+    m.listPartidas.mockResolvedValue([{ id: "otro", codigo: "2.5", itemId: "b0", precioUnitario: 7 }]);
+    const r = await importarBOMElectricoAPresupuesto("p1", bom(1));
+    expect(r.creadas).toBe(1);
+    expect(m.savePartida.mock.calls[0][1].id).not.toBe("otro");
   });
 });
 

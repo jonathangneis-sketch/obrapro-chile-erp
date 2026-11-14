@@ -321,9 +321,17 @@ export function MemoriaElectricaVista({
     if (!activeProject || !rawAudit?.bom || rawAudit.bom.length === 0) return;
     setSyncingBOM(true);
     try {
-      await importarBOMElectricoAPresupuesto(activeProject.id, rawAudit.bom);
+      const r = await importarBOMElectricoAPresupuesto(
+        activeProject.id,
+        rawAudit.bom,
+      );
+      const partes = [
+        r.creadas > 0 && `${r.creadas} nuevas`,
+        r.actualizadas > 0 && `${r.actualizadas} actualizadas`,
+        r.reubicadas > 0 && `${r.reubicadas} movidas a 3.1 Instalaciones Eléctricas`,
+      ].filter(Boolean);
       toast.success(
-        "¡Cubicación (BOM) enviada exitosamente al Presupuesto Maestro!",
+        `Cubicación enviada al Presupuesto Maestro (capítulo 3.1): ${partes.join(", ") || "sin cambios"}.`,
       );
     } catch (e) {
       console.error(e);
