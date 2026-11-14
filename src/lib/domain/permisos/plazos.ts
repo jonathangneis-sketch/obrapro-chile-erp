@@ -46,6 +46,20 @@ export function parsearFechaLocal(fechaISO: string): Date {
   return new Date(y, m - 1, d, 12, 0, 0); // mediodía local → sin riesgo de cambio de día
 }
 
+/**
+ * ¿Es una fecha calendario real en formato YYYY-MM-DD (o ISO completo)?
+ * Rechaza vacío, texto libre y fechas imposibles como 2026-02-30: sin esto el
+ * plazo legal se calculaba sobre una fecha inválida y salía «NaN-NaN-NaN».
+ */
+export function esFechaISOValida(fechaISO: string | null | undefined): fechaISO is string {
+  if (!fechaISO) return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaISO);
+  if (!m) return false;
+  const [y, mes, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const fecha = new Date(y, mes - 1, d, 12, 0, 0);
+  return fecha.getFullYear() === y && fecha.getMonth() === mes - 1 && fecha.getDate() === d;
+}
+
 /** Verifica si una fecha es feriado fijo chileno (formato "MM-DD"). */
 function esFeriadoFijo(fecha: Date): boolean {
   const mes = String(fecha.getMonth() + 1).padStart(2, "0");

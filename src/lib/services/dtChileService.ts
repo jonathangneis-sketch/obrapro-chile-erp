@@ -12,8 +12,8 @@
  *
  * ── Qué sí podemos integrar ────────────────────────────────────────────────
  *  A. Feriados legales oficiales (ya implementado en vacacionesUtils.ts).
- *  B. Indicadores laborales: UF, UTM, IMM (Ingreso Mínimo Mensual) desde
- *     mindicador.cl (API JSON pública, sin clave, datos oficiales CMF/DT).
+ *  B. Indicadores: UF y UTM desde mindicador.cl (API JSON pública, sin clave).
+ *     El Ingreso Mínimo Mensual NO lo publica esa API (ver más abajo).
  *  C. Generación de documentos conformes a la DT:
  *     - Contratos Art. 10 CT ✅ (ya implementado)
  *     - Finiquitos Art. 177 CT ✅ (ya implementado)
@@ -44,8 +44,8 @@ export interface IndicadoresLaborales {
 }
 
 /**
- * Obtiene los indicadores laborales actuales desde mindicador.cl.
- * Esta API consume datos oficiales de la CMF/DT y no requiere autenticación.
+ * Obtiene UF y UTM actuales desde mindicador.cl (sin autenticación) y calcula
+ * el tope imponible en pesos. `imm` siempre es null: la fuente no lo publica.
  *
  * El tope imponible (90 UF para AFP, art. 16 DL 3500) se calcula aquí
  * para que el motor de liquidaciones siempre use el valor del día.
@@ -54,8 +54,7 @@ export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborale
   const fecha = new Date().toISOString().slice(0, 10);
 
   try {
-    const [resImm, resUF, resUTM] = await Promise.allSettled([
-      fetch(`${DT_MINDICADOR_BASE}/imacec`, { next: { revalidate: 3600 } }),
+    const [resUF, resUTM] = await Promise.allSettled([
       fetch(`${DT_MINDICADOR_BASE}/uf`, { next: { revalidate: 3600 } }),
       fetch(`${DT_MINDICADOR_BASE}/utm`, { next: { revalidate: 3600 } }),
     ]);
@@ -72,26 +71,19 @@ export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborale
       }
     };
 
-    // El IMM (Ingreso Mínimo Mensual) se obtiene por endpoint separado
-    const [imacecData, ufData, utmData] = await Promise.all([
-      parseValue(resImm),
+    const [ufData, utmData] = await Promise.all([
       parseValue(resUF),
       parseValue(resUTM),
     ]);
 
-    // Obtener IMM por separado (es el que necesitamos para contratos)
-    let imm: number | null = null;
-    try {
-      const resImmActual = await fetch(`${DT_MINDICADOR_BASE}/imm`, {
-        next: { revalidate: 86400 },
-      });
-      if (resImmActual.ok) {
-        const json = await resImmActual.json();
-        imm = json?.serie?.[0]?.valor ?? null;
-      }
-    } catch {
-      /* no-op */
-    }
+    // El Ingreso Mínimo Mensual NO se obtiene de mindicador.cl: esa API publica
+    // uf, utm, ipc, dólar, euro, tpm, imacec, etc., pero no el sueldo mínimo
+    // (verificado nov-2026). Antes se consultaba un endpoint `/imm` que no
+    // existe y se descartaba además el `/imacec`, de modo que `imm` salía
+    // siempre null con dos llamadas de red inútiles por consulta. Se declara
+    // null a propósito: el mínimo legal debe venir de los parámetros legales
+    // que configura la empresa, nunca de un valor supuesto.
+    const imm: number | null = null;
 
     const uf = ufData;
     const topeUF = 90;

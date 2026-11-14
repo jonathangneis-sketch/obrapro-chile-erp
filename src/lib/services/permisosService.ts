@@ -21,6 +21,7 @@ import {
 } from "@/lib/domain/permisos/defaults";
 import {
   calcularFechaVencimiento,
+  esFechaISOValida,
   calcularAlertaVencimiento,
   transicionarEstado,
   calcularCompletitudExpediente,
@@ -136,11 +137,11 @@ export const permisosService = {
 
     // Al ingresar a DOM, calcular automáticamente la fecha de vencimiento
     if (nuevoEstado === "INGRESADO") {
-      if (!fechaIngreso) {
+      if (!esFechaISOValida(fechaIngreso)) {
         throw new PermisosError(
           "FECHA_REQUERIDA",
           "fechaIngreso",
-          "Se requiere la fecha de ingreso para calcular el plazo legal.",
+          "Se requiere una fecha de ingreso válida para calcular el plazo legal.",
         );
       }
       actualizado.fechaIngreso = fechaIngreso;

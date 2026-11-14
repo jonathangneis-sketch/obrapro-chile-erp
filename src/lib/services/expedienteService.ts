@@ -11,7 +11,10 @@ import type {
   TipoPermisoDOM,
 } from "@/lib/domain/permisos/tipos";
 import { defaultExpedienteDOM } from "@/lib/domain/permisos/defaults";
-import { calcularFechaVencimiento } from "@/lib/domain/permisos/plazos";
+import {
+  calcularFechaVencimiento,
+  esFechaISOValida,
+} from "@/lib/domain/permisos/plazos";
 import { PermisosError } from "@/lib/domain/permisos/tipos";
 
 const HERRAMIENTA = "expediente-dom" as const;
@@ -92,6 +95,15 @@ export const expedienteService = {
         "MUNICIPALIDAD_REQUERIDA",
         "municipalidad",
         "Debes especificar la municipalidad.",
+      );
+    }
+
+    // Sin una fecha real el plazo legal salía «NaN-NaN-NaN» y se guardaba así.
+    if (!esFechaISOValida(fechaIngreso)) {
+      throw new PermisosError(
+        "FECHA_REQUERIDA",
+        "fechaIngreso",
+        "Indica una fecha de ingreso válida (AAAA-MM-DD) para calcular el plazo legal.",
       );
     }
 

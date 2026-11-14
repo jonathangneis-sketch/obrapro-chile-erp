@@ -2,7 +2,8 @@
  * GET /api/rrhh/indicadores
  *
  * Devuelve los indicadores laborales actuales de Chile:
- * IMM, UF, UTM y tope imponible AFP (90 UF).
+ * UF, UTM y tope imponible AFP (90 UF). El IMM viene siempre null: la fuente
+ * (mindicador.cl) no lo publica.
  * 
  * Fuente: mindicador.cl (datos CMF/Banco Central — públicos, sin auth).
  * Se cachea 1 hora en el servidor y 30 min en el navegador.
