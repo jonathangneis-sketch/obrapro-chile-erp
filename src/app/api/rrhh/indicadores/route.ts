@@ -22,8 +22,12 @@ export async function GET(request: NextRequest) {
     const indicadores = await obtenerIndicadoresLaborales();
     return NextResponse.json({ ok: true, indicadores }, {
       headers: {
-        // Cache en CDN 1h, revalidar cada 30m en el cliente
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=1800",
+        // Solo caché del navegador de quien pidió (private). Con «public,
+        // s-maxage» la CDN podía entregar la respuesta guardada a cualquiera sin
+        // pasar por verificarSesionStaff. mindicador.cl ya se cachea 1 h en el
+        // servidor (fetch con revalidate), así que no se pierde rendimiento.
+        "Cache-Control": "private, max-age=1800",
+        Vary: "Authorization, Cookie",
       },
     });
   } catch (error) {

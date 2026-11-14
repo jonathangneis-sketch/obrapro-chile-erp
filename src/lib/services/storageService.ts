@@ -3,6 +3,16 @@ import { storage } from "../firebase";
 import { compressImageForUpload } from "../utils/imageCompression";
 
 /**
+ * Extensión de un nombre de archivo, o `porDefecto` si no tiene una válida.
+ * Antes `"contrato".split(".").pop()` devolvía el nombre completo como
+ * extensión (quedaba guardado como `<id>.contrato`).
+ */
+export function extensionDeArchivo(nombre: string, porDefecto: string): string {
+  const m = /\.([a-z0-9]{1,8})$/i.exec(nombre.trim());
+  return m ? m[1].toLowerCase() : porDefecto;
+}
+
+/**
  * Sube una fotografía para el Parte Diario a Firebase Storage respetando
  * la estructura Multi-Tenant.
  *
@@ -114,7 +124,7 @@ export async function uploadLegalDoc(
   }
 
   // Extensión del archivo original (conservar para apertura correcta)
-  const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
+  const extension = extensionDeArchivo(file.name, "pdf");
   const fileName = `${docId}.${extension}`;
   const filePath = `legal_docs/${organizationId}/${tipo}/${fileName}`;
 
@@ -202,7 +212,7 @@ export async function uploadDocumentoEmpresa(
     throw new Error("El documento supera el tamaño máximo permitido (15 MB).");
   }
 
-  const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
+  const extension = extensionDeArchivo(file.name, "pdf");
   const fileName = `${tipo}.${extension}`;
   const filePath = `documentos_empresa/${organizationId}/${fileName}`;
 
@@ -236,7 +246,7 @@ export async function uploadObservacionFoto(
 
   const compressedBlob = await compressImageForUpload(file);
 
-  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const extension = extensionDeArchivo(file.name, "jpg");
   const fileName = `${observacionId}.${extension}`;
   const filePath = `obras/${organizationId}/${proyectoId}/observaciones/${fileName}`;
 
@@ -269,7 +279,7 @@ export async function uploadOfertaDocumento(
     throw new Error("El documento supera el tamaño máximo permitido (10 MB).");
   }
 
-  const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
+  const extension = extensionDeArchivo(file.name, "pdf");
   const fileName = `${proveedorId}.${extension}`;
   const filePath = `cotizaciones/${organizationId}/${cotizacionId}/${fileName}`;
 

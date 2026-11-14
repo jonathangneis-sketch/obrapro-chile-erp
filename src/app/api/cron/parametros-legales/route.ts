@@ -44,9 +44,13 @@ import { enviarEmail } from "@/lib/services/email/enviarEmail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// El respaldo por IA puede sumar varios segundos (reintentos entre modelos,
-// ver TIMEOUT_POR_MODELO_MS) al tiempo normal del cron; 60s da margen.
+// Límite total del cron. El respaldo por IA recibe un presupuesto acotado
+// (ver PRESUPUESTO_*) para que siempre quede tiempo de alertar y responder:
+// sin ese tope, el 13-nov-2026 el cron se cortó a los 60 s sin avisar.
 export const maxDuration = 60;
+const DURACION_MAXIMA_MS = maxDuration * 1000;
+/** Margen reservado para escribir en Firestore, alertar y enviar el correo. */
+const MARGEN_CIERRE_MS = 15_000;
 
 async function alertar(titulo: string, detalle: string[], ahora: string): Promise<void> {
   console.error(`[parametros-legales] ${titulo}: ${detalle.join(" · ")}`);
@@ -74,7 +78,8 @@ export async function GET(req: NextRequest) {
   if (!verificarSecretoCron(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
-  const ahora = new Date().toISOString();
+  const inicio = Date.now();
+  const ahora = new Date(inicio).toISOString();
 
   let html: string;
   try {
@@ -97,7 +102,13 @@ export async function GET(req: NextRequest) {
     // banner, como pasó el 31-oct-2026). Antes de alertar, se reintenta con
     // el respaldo por IA sobre el mismo texto aplanado.
     try {
-      const lecturaIA = await leerParametrosPreviredConIA(htmlATexto(html), ahora);
+      const presupuestoMs = Math.max(
+        5_000,
+        DURACION_MAXIMA_MS - (Date.now() - inicio) - MARGEN_CIERRE_MS,
+      );
+      const lecturaIA = await leerParametrosPreviredConIA(htmlATexto(html), ahora, {
+        presupuestoMs,
+      });
       nuevo = lecturaIA.parametros;
       if (!nuevo) {
         await alertar("La página de Previred cambió de forma", lecturaIA.faltantes, ahora);

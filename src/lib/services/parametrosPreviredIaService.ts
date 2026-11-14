@@ -36,6 +36,7 @@ import {
   esquemaGeminiDesdeZod,
   generarJSON,
 } from "@/lib/ai/asistentes";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 import {
   CLAVES_AFP_ESPERADAS,
   FUENTE_PREVIRED,
@@ -103,8 +104,40 @@ const ParametrosPreviredIaSchema = z.object({
 export async function leerParametrosPreviredConIA(
   textoPlano: string,
   leidoEl: string,
+  opciones: {
+    /**
+     * Tiempo total máximo para el respaldo por IA. El cron tiene 60 s en total
+     * y el tiempo por defecto del asistente es 60 s POR MODELO (con varios
+     * modelos de respaldo): sin este tope el cron se cortaba por tiempo antes
+     * de poder alertar (error en producción del 13-nov-2026).
+     */
+    presupuestoMs?: number;
+  } = {},
 ): Promise<LecturaPrevired> {
-  const { datos } = await generarJSON({
+  const presupuestoMs = Math.max(1_000, opciones.presupuestoMs ?? 30_000);
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  const plazo = new Promise<never>((_, rechazar) => {
+    temporizador = setTimeout(
+      () =>
+        rechazar(
+          new ErrorAsistente("ia_timeout", "La lectura de respaldo por IA no terminó a tiempo.", {
+            detalleInterno: `presupuesto ${presupuestoMs} ms`,
+          }),
+        ),
+      presupuestoMs,
+    );
+  });
+  const { datos } = await Promise.race([
+    generarJSONPrevired(textoPlano, Math.min(20_000, presupuestoMs)),
+    plazo,
+  ]).finally(() => clearTimeout(temporizador));
+  return interpretarLecturaIA(datos, leidoEl);
+}
+
+function generarJSONPrevired(textoPlano: string, timeoutMs: number) {
+  return generarJSON({
+    timeoutMs,
+    reintentosValidacion: 0,
     sistema: construirSistema(
       [
         "Tu tarea es leer la tabla oficial de «Indicadores Previsionales» de Previred (Chile) y extraer los valores EXACTOS que aparecen en el documento adjunto.",
@@ -122,7 +155,12 @@ export async function leerParametrosPreviredConIA(
     zodSchema: ParametrosPreviredIaSchema,
     temperatura: 0,
   });
+}
 
+function interpretarLecturaIA(
+  datos: z.infer<typeof ParametrosPreviredIaSchema>,
+  leidoEl: string,
+): LecturaPrevired {
   const faltantes: string[] = [];
 
   if (!datos.periodo || !/^\d{4}-(0[1-9]|1[0-2])$/.test(datos.periodo)) {

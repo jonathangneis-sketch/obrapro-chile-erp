@@ -89,3 +89,22 @@ describe("leerParametrosPreviredConIA", () => {
     }
   });
 });
+
+describe("leerParametrosPreviredConIA — presupuesto de tiempo", () => {
+  afterEach(() => setClienteParaTests(null));
+
+  it("si el modelo no responde dentro del presupuesto, rechaza con ia_timeout (el cron alcanza a alertar)", async () => {
+    setClienteParaTests({ generar: () => new Promise(() => {}) });
+    const t0 = Date.now();
+    await expect(
+      leerParametrosPreviredConIA("texto", LEIDO, { presupuestoMs: 1_000 }),
+    ).rejects.toMatchObject({ codigo: "ia_timeout" });
+    expect(Date.now() - t0).toBeLessThan(5_000);
+  });
+
+  it("dentro del presupuesto devuelve la lectura normal", async () => {
+    setClienteParaTests(clienteQueResponde(SALIDA_COMPLETA));
+    const r = await leerParametrosPreviredConIA("texto", LEIDO, { presupuestoMs: 5_000 });
+    expect(r.faltantes).toEqual([]);
+  });
+});

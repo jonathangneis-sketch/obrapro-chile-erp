@@ -17,7 +17,6 @@ import type {
 import { PermisosError } from "@/lib/domain/permisos/tipos";
 import {
   defaultExpedienteDOM,
-  documentosDefaultParaTipo,
 } from "@/lib/domain/permisos/defaults";
 import {
   calcularFechaVencimiento,

@@ -158,3 +158,17 @@ describe("uploadGuiaRecepcionFoto", () => {
     await expect(uploadGuiaRecepcionFoto("org1", "p1", "", "f1", archivo("a.jpg"))).rejects.toThrow(/Faltan datos/);
   });
 });
+
+describe("extensionDeArchivo", () => {
+  it("toma la extensión real en minúsculas", async () => {
+    const { extensionDeArchivo } = await import("../storageService");
+    expect(extensionDeArchivo("Contrato.PDF", "pdf")).toBe("pdf");
+    expect(extensionDeArchivo("plano.v2.dwg", "pdf")).toBe("dwg");
+  });
+  it("sin punto, terminado en punto o con una «extensión» rara usa el valor por defecto", async () => {
+    const { extensionDeArchivo } = await import("../storageService");
+    expect(extensionDeArchivo("contrato", "pdf")).toBe("pdf");
+    expect(extensionDeArchivo("foto.", "jpg")).toBe("jpg");
+    expect(extensionDeArchivo("acta.final de obra", "pdf")).toBe("pdf");
+  });
+});
