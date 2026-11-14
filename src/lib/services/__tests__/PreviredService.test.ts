@@ -1,0 +1,173 @@
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/repositories/ProjectRepository", () => ({
+  ProjectRepository: class {
+    getById = vi.fn().mockResolvedValue({ codigoActividadSII: "412000" });
+  },
+}));
+const getPerfil = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/repositories/OrganizacionRepository", () => ({
+  organizacionRepository: { getPerfil },
+}));
+
+import { PreviredService, type FuenteDatosPrevired } from "../PreviredService";
+import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type { Trabajador } from "@/types/rrhh";
+
+const UF = 40000;
+
+const liq = (over: Record<string, unknown> = {}): LiquidacionSueldo =>
+  ({
+    id: "l1",
+    trabajadorId: "t1",
+    trabajadorNombre: "Juan Perez",
+    trabajadorRut: "12345678-5",
+    periodo: "2026-10",
+    estado: "emitida",
+    tipoContrato: "indefinido",
+    totalImponible: 1_000_000,
+    diasTrabajados: 30,
+    descuentoAFP: { institucion: "Habitat", monto: 100_000 },
+    descuentoSalud: { institucion: "Fonasa", monto: 70_000 },
+    descuentoSeguroCesantia: 6_000,
+    costoEmpleador: { sis: 15_000, mutual: 9_500, afcEmpleador: 24_000 },
+    ...over,
+  }) as unknown as LiquidacionSueldo;
+
+const trab = { id: "t1", nombres: "Juan", apellidos: "Perez Soto", afp: "Habitat" } as unknown as Trabajador;
+
+const fuente = (
+  liqs: LiquidacionSueldo[],
+  trabajadores: Trabajador[] = [trab],
+): FuenteDatosPrevired => ({
+  listLiquidacionesPorPeriodo: async () => liqs,
+  listTrabajadores: async () => trabajadores,
+  listContratos: async <T,>() => [] as T[],
+  listProyectos: async () => [],
+});
+
+describe("PreviredService.generarArchivoCSV", () => {
+  it("rechaza si el período no tiene liquidaciones", async () => {
+    await expect(PreviredService.generarArchivoCSV("o", "2026-10", fuente([]), UF)).rejects.toThrow(
+      /No hay liquidaciones cerradas/,
+    );
+  });
+
+  it("no declara borradores: si todo está en borrador, rechaza y lo dice", async () => {
+    await expect(
+      PreviredService.generarArchivoCSV("o", "2026-10", fuente([liq({ estado: "borrador" })]), UF),
+    ).rejects.toThrow(/siguen en BORRADOR/);
+  });
+
+  it("deja fuera los borradores y declara solo lo emitido", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-10",
+      fuente([liq(), liq({ id: "l2", trabajadorRut: "9876543-3", estado: "borrador" })]),
+      UF,
+    );
+    expect(r.cantidadTrabajadores).toBe(1);
+    expect(r.csv.split("\r\n")).toHaveLength(1);
+  });
+
+  it("exige una UF válida del período", async () => {
+    for (const uf of [0, -1, NaN]) {
+      await expect(
+        PreviredService.generarArchivoCSV("o", "2026-10", fuente([liq()]), uf),
+      ).rejects.toThrow(/UF válido/);
+    }
+  });
+
+  it("genera una fila de 105 columnas por trabajador y suma las seis cotizaciones", async () => {
+    const r = await PreviredService.generarArchivoCSV("o", "2026-10", fuente([liq()]), UF);
+    expect(r.csv.split(";")).toHaveLength(105);
+    // AFP 100.000 + salud 70.000 + cesantía trab. 6.000 + SIS 15.000 + mutual 9.500 + cesantía emp. 24.000
+    expect(r.totalCotizacionesPrevisionales).toBe(224_500);
+  });
+
+  it("una fila por liquidación, separadas por CRLF", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-10",
+      fuente([liq(), liq({ id: "l2", trabajadorRut: "9876543-3" })]),
+      UF,
+    );
+    expect(r.cantidadTrabajadores).toBe(2);
+    expect(r.csv.split("\r\n")).toHaveLength(2);
+    expect(r.totalCotizacionesPrevisionales).toBe(449_000);
+  });
+
+  it("aplica el tope imponible (90 UF) a la renta declarada de AFP", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-10",
+      fuente([liq({ totalImponible: 10_000_000 })]),
+      UF,
+    );
+    const cols = r.csv.split(";");
+    expect(cols).toContain(String(90 * UF));
+    expect(cols).not.toContain("10000000");
+  });
+
+  it("bloquea todo el archivo si una AFP no se reconoce y lista los RUT a corregir", async () => {
+    const mala = liq({
+      trabajadorRut: "9876543-3",
+      trabajadorId: "t2",
+      descuentoAFP: { institucion: "AFP Inventada", monto: 1 },
+    });
+    await expect(
+      PreviredService.generarArchivoCSV(
+        "o",
+        "2026-10",
+        fuente([liq(), mala], [trab, { id: "t2", afp: "Otra" } as unknown as Trabajador]),
+        UF,
+      ),
+    ).rejects.toThrow(/9876543-3/);
+  });
+
+  it("si la liquidación no trae la AFP, cae a la del maestro de trabajadores", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-10",
+      fuente([liq({ descuentoAFP: { institucion: "", monto: 100_000 } })]),
+      UF,
+    );
+    expect(r.cantidadTrabajadores).toBe(1);
+  });
+
+  it("sin costo de empleador en la liquidación, lo calcula con las tasas vigentes", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-10",
+      fuente([liq({ costoEmpleador: undefined })]),
+      UF,
+    );
+    // SIS, mutual y cesantía del empleador se suman a lo descontado al trabajador (176.000)
+    expect(r.totalCotizacionesPrevisionales).toBeGreaterThan(176_000);
+  });
+});
+
+describe("PreviredService utilidades", () => {
+  it("mapAfp devuelve el código oficial o '00' si no la conoce", () => {
+    expect(PreviredService.mapAfp("Habitat")).toBe("05");
+    expect(PreviredService.mapAfp("Modelo")).toBe("34");
+    expect(PreviredService.mapAfp("Desconocida")).toBe("00");
+  });
+
+  it("resolverActividadEconomicaSII prefiere la de la obra y cae a la de la empresa", async () => {
+    getPerfil.mockResolvedValue({ codigoActividadSII: "999" });
+    expect(await PreviredService.resolverActividadEconomicaSII("o", "p1")).toEqual({
+      codigo: "412000",
+      origen: "obra",
+    });
+    expect(await PreviredService.resolverActividadEconomicaSII("o")).toEqual({
+      codigo: "999",
+      origen: "empresa",
+    });
+    getPerfil.mockResolvedValue(null);
+    expect(await PreviredService.resolverActividadEconomicaSII("o")).toEqual({
+      codigo: undefined,
+      origen: "ninguno",
+    });
+  });
+});

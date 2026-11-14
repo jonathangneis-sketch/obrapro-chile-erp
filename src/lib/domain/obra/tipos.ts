@@ -220,6 +220,7 @@ export class ObraError extends Error {
   constructor(
     public code:
       | "FECHA_DUPLICADA"
+      | "PARTE_NO_ENCONTRADO"
       | "ACTIVIDAD_SIN_DESCRIPCION"
       | "DOTACION_INVALIDA"
       | "RAZON_REQUERIDA",

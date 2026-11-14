@@ -178,7 +178,7 @@ export const obraService = {
     const parteExistente = estado.partes[fecha];
     if (!parteExistente) {
       throw new ObraError(
-        "FECHA_DUPLICADA",
+        "PARTE_NO_ENCONTRADO",
         "fecha",
         `No existe parte diario para la fecha ${fecha}.`,
       );
