@@ -50,6 +50,8 @@ import {
 import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
 import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSobrepagadas";
+import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
@@ -1658,6 +1660,10 @@ function LiquidacionesInner() {
       {indicadoresEnRespaldo && (
         <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />
       )}
+
+      <AvisoHorasExtraSobrepagadas
+        resumen={auditarHorasExtraPeriodo(liquidacionesEnFiltro)}
+      />
 
       {/* FILTROS NAV BAR */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center">
