@@ -22,6 +22,28 @@ import {
 } from "@/lib/domain/economia";
 
 /**
+ * Retención de garantía pactada para la obra, tomada del último estado de pago
+ * (el porcentaje es contractual y no cambia entre un EDP y otro). Devuelve
+ * null si la obra todavía no tiene EDP o el último no la registra: en ese caso
+ * la pantalla la pide, sin suponer un porcentaje.
+ */
+export async function obtenerRetencionPactada(
+  proyectoId: string,
+): Promise<number | null> {
+  if (!proyectoId) return null;
+  const snap = await getDocs(
+    query(
+      collection(db, "proyectos", proyectoId, "estados_de_pago"),
+      orderBy("numeroEdp", "desc"),
+      limit(1),
+    ),
+  );
+  if (snap.empty) return null;
+  const pct = Number(snap.docs[0].data().porcentajeRetencionGarantia);
+  return Number.isFinite(pct) && pct >= 0 && pct <= 100 ? pct : null;
+}
+
+/**
  * Motor de Cobro: Lee el estado de las partidas y genera el borrador del EDP
  * a partir del avance real del itemizado. Esta función no persiste en base
  * de datos, solo computa el borrador en memoria.

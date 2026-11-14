@@ -384,6 +384,9 @@ export class FinanzasRepository {
       ...data,
       updatedAt: new Date().toISOString(),
     });
+    if (data.estado === "Pagada") {
+      await FinanzasRepository.marcarEdpPagadoDesde(COL_FACT, id, data.fechaPago);
+    }
   }
 
   /** Actualiza una cuenta por cobrar (EDP) */
@@ -392,6 +395,49 @@ export class FinanzasRepository {
     data: Record<string, unknown>,
   ): Promise<void> {
     await updateDoc(doc(db, COL_CXC, id), data);
+    if (data.estadoCobranza === "cobrado") {
+      await FinanzasRepository.marcarEdpPagadoDesde(COL_CXC, id);
+    }
+  }
+
+  /**
+   * Cuando se cobra la factura (o la CxC) que nació de un estado de pago, el
+   * EDP también queda pagado. Antes la factura pasaba a «Pagada» y el EDP
+   * seguía «pendiente», así que la obra mostraba cobros por recibir que ya
+   * estaban en el banco.
+   *
+   * Es un efecto secundario: si falla (sin red, o sin permiso sobre el
+   * proyecto) NO deshace ni bloquea el registro del pago, que es lo que
+   * importa; se avisa en consola y el EDP se puede marcar a mano.
+   */
+  private static async marcarEdpPagadoDesde(
+    coleccion: string,
+    id: string,
+    fechaPago?: string,
+  ): Promise<void> {
+    try {
+      const snap = await getDoc(doc(db, coleccion, id));
+      if (!snap.exists()) return;
+      const d = snap.data() as Record<string, unknown>;
+      const edpId = typeof d.edpId === "string" ? d.edpId : "";
+      const proyectoId =
+        typeof d.projectId === "string"
+          ? d.projectId
+          : typeof d.proyectoId === "string"
+            ? d.proyectoId
+            : "";
+      const esDeEdp = coleccion === COL_CXC || d.origen === "edp";
+      if (!esDeEdp || !edpId || !proyectoId) return;
+      await updateDoc(doc(db, "proyectos", proyectoId, "estados_de_pago", edpId), {
+        estadoPago: "pagado",
+        fechaPago:
+          fechaPago ??
+          (typeof d.fechaPago === "string" ? d.fechaPago : new Date().toISOString().slice(0, 10)),
+        actualizadoEn: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.warn("[FinanzasRepository] No se pudo marcar el EDP como pagado:", err);
+    }
   }
 
   /** Crea una cuenta por cobrar nueva */

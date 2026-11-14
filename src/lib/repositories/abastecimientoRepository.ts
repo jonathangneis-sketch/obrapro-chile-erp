@@ -24,6 +24,10 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sinUndefined } from "@/lib/utils/firestoreData";
+import {
+  mayorCorrelativoOC,
+  siguienteCorrelativoOC,
+} from "@/lib/domain/abastecimiento/correlativoOC";
 import type {
   Proveedor,
   ProveedorInput,
@@ -357,6 +361,28 @@ export async function getOrdenCompra(
 }
 
 /**
+ * Mayor correlativo `OC-{year}-N` ya usado por la organización. Las OC
+ * antiguas o migradas pueden tener `empresaId` en vez de `organizationId`, así
+ * que se consultan ambas. Solo se llama cuando el contador falta o es de otro
+ * año (una vez por organización y año). Si la lectura falla, devuelve 0 y la
+ * creación sigue como antes, sin bloquear la compra.
+ */
+async function mayorCorrelativoOCExistente(orgId: string, year: number): Promise<number> {
+  try {
+    const col = collection(db, "ordenes_compra");
+    const [porOrg, porEmpresa] = await Promise.all([
+      getDocs(query(col, where("organizationId", "==", orgId))),
+      getDocs(query(col, where("empresaId", "==", orgId))).catch(() => null),
+    ]);
+    const numeros = [...porOrg.docs, ...(porEmpresa?.docs ?? [])].map((d) => d.data().numero);
+    return mayorCorrelativoOC(numeros, year);
+  } catch (err) {
+    console.warn("[abastecimientoRepository] No se pudo leer el correlativo existente de OC:", err);
+    return 0;
+  }
+}
+
+/**
  * Crea una Orden de Compra en UNA sola transacción: incrementa el correlativo
  * `OC-YYYY-NNNN` (empresas/{org}/counters/oc) y escribe la OC. Antes eran dos
  * pasos (transacción del contador + addDoc): si el addDoc fallaba (p. ej. un
@@ -378,14 +404,21 @@ export async function createOrdenCompra(
   const ocRef = doc(collection(db, "ordenes_compra"));
   const year = new Date().getFullYear();
 
+  // Sin contador del año (organización migrada o año nuevo): sembrar con la
+  // mayor OC existente para no repetir un número ya usado.
+  const previo = await getDoc(contadorRef);
+  const contadorPrevio = previo.exists()
+    ? (previo.data() as { ultimo?: number; year?: number })
+    : null;
+  const mayorExistente =
+    contadorPrevio?.year === year ? 0 : await mayorCorrelativoOCExistente(orgId, year);
+
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(contadorRef);
-    let numero = 1;
-    if (snap.exists()) {
-      const c = snap.data() as { ultimo: number; year?: number };
-      // Reset correlativo si cambió el año
-      numero = c.year === year ? c.ultimo + 1 : 1;
-    }
+    const contador = snap.exists()
+      ? (snap.data() as { ultimo?: number; year?: number })
+      : null;
+    const numero = siguienteCorrelativoOC(contador, year, mayorExistente);
     tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
     tx.set(
       ocRef,

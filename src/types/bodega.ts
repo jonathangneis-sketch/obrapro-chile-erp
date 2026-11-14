@@ -67,6 +67,12 @@ export interface ItemBodega {
    * mismo material: al recibir y al despachar). Ver `imputacionSalida`.
    */
   stockImputado?: number;
+  /**
+   * Desglose de `stockImputado` por partida a la que se imputó al recibir
+   * ({ partidaId: { cantidad, monto } }). Si el material sale hacia otra
+   * partida, su costo se traslada a esa (ver `imputacionSalidaConTraslado`).
+   */
+  imputadoPorPartida?: Record<string, { cantidad: number; monto: number }>;
   ocReferencia?: string; // última OC que abasteció este ítem
   partidasVinculadas: string[]; // IDs de partidas APU que consumen este material
   categoria?: string; // "hormigón", "acero", "eléctrico", etc.
@@ -80,6 +86,7 @@ export type ItemBodegaInput = Omit<
   | "proyectoId"
   | "stockActual"
   | "stockImputado"
+  | "imputadoPorPartida"
   | "costoPromedio"
   | "ocReferencia"
   | "creadoEn"

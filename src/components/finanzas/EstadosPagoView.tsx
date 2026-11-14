@@ -274,13 +274,31 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const [fechaDevolucion, setFechaDevolucion] = useState("");
   const [devolviendo, setDevolviendo] = useState(false);
 
-  const emptyForm = {
+  // Retención de garantía: es contractual, así que se toma del último EDP de
+  // la obra. Si es el primero, queda vacía y obligatoria (antes se suponía 5 %).
+  const retencionPactada = (() => {
+    const ultimo = edps.reduce<EdpConFlujo | null>(
+      (max, e) => (!max || (e.numeroEdp || 0) > (max.numeroEdp || 0) ? e : max),
+      null,
+    );
+    const pct = Number(ultimo?.porcentajeRetencionGarantia);
+    return ultimo && Number.isFinite(pct) && pct >= 0 && pct <= 100 ? pct : null;
+  })();
+  const emptyForm: {
+    nombreCorto: string;
+    fechaCorte: string;
+    fechaEmision: string;
+    porcentajeAvanceAcumulado: number;
+    montoNetoCobrado: number;
+    porcentajeRetencionGarantia: number | null;
+    mandanteId: string;
+  } = {
     nombreCorto: "",
     fechaCorte: new Date().toISOString().split("T")[0],
     fechaEmision: new Date().toISOString().split("T")[0],
     porcentajeAvanceAcumulado: 0,
     montoNetoCobrado: 0,
-    porcentajeRetencionGarantia: 5,
+    porcentajeRetencionGarantia: retencionPactada,
     mandanteId: "",
   };
   const [form, setForm] = useState(emptyForm);
@@ -316,20 +334,29 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     ];
     setForm((p) => ({
       ...p,
-      [name]: nums.includes(name) ? Number(value) : value,
+      [name]:
+        name === "porcentajeRetencionGarantia" && value === ""
+          ? null
+          : nums.includes(name)
+            ? Number(value)
+            : value,
     }));
   };
 
   const iva = Math.round(form.montoNetoCobrado * IVA_TASA);
   const montoTotal = form.montoNetoCobrado + iva;
   const retencion = Math.round(
-    form.montoNetoCobrado * (form.porcentajeRetencionGarantia / 100),
+    form.montoNetoCobrado * ((form.porcentajeRetencionGarantia ?? 0) / 100),
   );
   const liquido = montoTotal - retencion;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sesion?.organizationId) return;
+    if (form.porcentajeRetencionGarantia === null) {
+      toast.error("Indica la retención de garantía pactada en el contrato (0 si no hay).");
+      return;
+    }
     setSaving(true);
     try {
       // Correlativo desde el máximo numeroEdp existente, no desde la
@@ -1094,11 +1121,13 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       <input
                         type="number"
                         name="porcentajeRetencionGarantia"
-                        value={form.porcentajeRetencionGarantia}
+                        value={form.porcentajeRetencionGarantia ?? ""}
                         onChange={handleChange}
                         min={0}
-                        max={20}
-                        step={0.5}
+                        max={100}
+                        step={0.1}
+                        required
+                        placeholder="Pactada en el contrato"
                         style={inputSt}
                       />
                     </div>

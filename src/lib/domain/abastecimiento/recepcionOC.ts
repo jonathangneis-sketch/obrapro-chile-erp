@@ -174,3 +174,107 @@ export function imputacionSalida(params: {
     stockImputadoResultante: imputado - yaImputada,
   };
 }
+
+/** Stock con costo ya imputado, por partida a la que se imputó al recibir. */
+export type ImputadoPorPartida = Record<string, { cantidad: number; monto: number }>;
+
+export interface ReasignacionCosto {
+  /** Partida a la que se imputó al recibir y desde la que se traslada. */
+  desdePartidaId: string;
+  cantidad: number;
+  monto: number;
+}
+
+/**
+ * Imputación de una salida de bodega con traslado de costo entre partidas.
+ *
+ * Regla de control de costos: el costo del material queda en la partida donde
+ * se CONSUME. Si se recibió contra una OC de la partida X (costo imputado a X
+ * en la recepción) y sale hacia la partida Y, ese costo se traslada de X a Y.
+ *
+ * Orden de consumo del stock ya imputado:
+ *  1. lo imputado a la misma partida de destino (no hay nada que trasladar);
+ *  2. lo imputado sin partida conocida (fichas anteriores a este registro): no
+ *     se sabe dónde quedó, así que no se traslada;
+ *  3. lo imputado a otras partidas, en orden de id: se traslada a destino al
+ *     costo con que se imputó (monto proporcional, no al PPM).
+ * Lo que no estaba imputado se imputa a destino al `costoUnitario` (PPM).
+ *
+ * Sin partida de destino (ajuste, merma) se consume igual pero no se traslada
+ * nada: el costo queda donde se imputó.
+ */
+export function imputacionSalidaConTraslado(params: {
+  cantidad: number;
+  partidaDestinoId: string | null | undefined;
+  stockImputado: number;
+  imputadoPorPartida?: ImputadoPorPartida | null;
+  costoUnitario: number;
+}): {
+  cantidadAImputar: number;
+  monto: number;
+  reasignaciones: ReasignacionCosto[];
+  stockImputadoResultante: number;
+  imputadoPorPartidaResultante: ImputadoPorPartida;
+} {
+  const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+  const cantidad = num(params.cantidad);
+  const costo = num(params.costoUnitario);
+  const destino = params.partidaDestinoId || null;
+
+  const buckets: ImputadoPorPartida = {};
+  let sumaBuckets = 0;
+  for (const [pid, b] of Object.entries(params.imputadoPorPartida ?? {})) {
+    const c = num(b?.cantidad);
+    if (!pid || c <= 0) continue;
+    buckets[pid] = { cantidad: c, monto: num(b?.monto) };
+    sumaBuckets += c;
+  }
+  const imputadoTotal = Math.max(num(params.stockImputado), sumaBuckets);
+  let sinPartida = imputadoTotal - sumaBuckets;
+  let restante = cantidad;
+  const reasignaciones: ReasignacionCosto[] = [];
+
+  const tomarDe = (pid: string, trasladar: boolean) => {
+    const b = buckets[pid];
+    if (!b || restante <= 0) return;
+    const q = Math.min(restante, b.cantidad);
+    const m = b.cantidad > 0 ? Math.round((b.monto * q) / b.cantidad) : 0;
+    b.cantidad -= q;
+    b.monto = Math.max(0, b.monto - m);
+    if (b.cantidad <= 1e-9) delete buckets[pid];
+    restante -= q;
+    if (trasladar && q > 0) reasignaciones.push({ desdePartidaId: pid, cantidad: q, monto: m });
+  };
+
+  if (destino) tomarDe(destino, false);
+  const deSinPartida = Math.min(restante, sinPartida);
+  sinPartida -= deSinPartida;
+  restante -= deSinPartida;
+  for (const pid of Object.keys(buckets).sort()) {
+    if (pid === destino) continue;
+    tomarDe(pid, destino !== null);
+  }
+
+  const cantidadAImputar = restante;
+  const consumidoImputado = cantidad - restante;
+  return {
+    cantidadAImputar,
+    monto: Math.round(cantidadAImputar * costo),
+    reasignaciones,
+    stockImputadoResultante: imputadoTotal - consumidoImputado,
+    imputadoPorPartidaResultante: buckets,
+  };
+}
+
+/** Suma a la partida lo recibido con costo imputado (para el traslado posterior). */
+export function registrarImputadoEnPartida(
+  actual: ImputadoPorPartida | null | undefined,
+  partidaId: string,
+  cantidad: number,
+  monto: number,
+): ImputadoPorPartida {
+  const r: ImputadoPorPartida = { ...(actual ?? {}) };
+  const previo = r[partidaId] ?? { cantidad: 0, monto: 0 };
+  r[partidaId] = { cantidad: previo.cantidad + cantidad, monto: previo.monto + monto };
+  return r;
+}

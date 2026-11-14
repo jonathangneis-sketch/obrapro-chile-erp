@@ -10,6 +10,8 @@ import {
   reversarCompromiso,
 } from "@/lib/services/abastecimientoService";
 import { evaluarDesviacionOC } from "@/lib/domain/abastecimiento/desviacionOC";
+import { evaluarSegregacionAprobacionOC } from "@/lib/domain/abastecimiento/segregacionOC";
+import { organizacionService } from "@/lib/services/organizacionService";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { TRANSICIONES_OC } from "@/types/abastecimiento";
 import type {
@@ -77,6 +79,19 @@ export class AbastecimientoApplicationService {
     const patch: Partial<OrdenCompra> = { estado: nuevoEstado };
 
     if (nuevoEstado === "APROBADA") {
+      // Segregación de funciones: el creador no aprueba su propia OC si hay
+      // otra persona que pueda hacerlo (ver evaluarSegregacionAprobacionOC).
+      // Se valida ANTES de comprometer el presupuesto.
+      if (oc.creadoPor && oc.creadoPor === aprobadorUid) {
+        const org = await organizacionService.obtener(oc.organizationId);
+        const segregacion = evaluarSegregacionAprobacionOC(
+          oc.creadoPor,
+          aprobadorUid,
+          org?.members,
+        );
+        if (!segregacion.permitido) throw new Error(segregacion.motivo);
+        patch.autoaprobada = segregacion.autoaprobada;
+      }
       if (!oc.compromisoAplicado) {
         await procesarAprobacionCascade(
           oc.id,

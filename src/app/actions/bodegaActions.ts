@@ -9,7 +9,10 @@ import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { recalcularCostoPromedio } from "@/lib/domain/abastecimiento/costeoInventario";
 import {
   ESTADOS_RECEPCIONABLES,
-  imputacionSalida,
+  imputacionSalidaConTraslado,
+  registrarImputadoEnPartida,
+  type ImputadoPorPartida,
+  type ReasignacionCosto,
   planificarRecepcion,
   type ItemOCRecepcionable,
 } from "@/lib/domain/abastecimiento/recepcionOC";
@@ -216,13 +219,22 @@ async function ejecutarMovimientoStock(
         : Number(item.precioUnitarioRef ?? 0);
     let stockImputadoNuevo = stockImputadoPrevio;
     let montoAImputar = 0;
+    // Material recibido para la partida X y consumido en la Y: el costo se
+    // traslada de X a Y (queda donde se consume). Ver imputacionSalidaConTraslado.
+    const porPartidaPrevio = (item.imputadoPorPartida ?? null) as ImputadoPorPartida | null;
+    let porPartidaNuevo: ImputadoPorPartida | null = null;
+    let reasignaciones: ReasignacionCosto[] = [];
     if (tipo === "SALIDA") {
-      const imp = imputacionSalida({
+      const imp = imputacionSalidaConTraslado({
         cantidad,
+        partidaDestinoId: mov.partidaId ?? null,
         stockImputado: stockImputadoPrevio,
+        imputadoPorPartida: porPartidaPrevio,
         costoUnitario,
       });
       stockImputadoNuevo = imp.stockImputadoResultante;
+      porPartidaNuevo = imp.imputadoPorPartidaResultante;
+      reasignaciones = imp.reasignaciones;
       if (mov.partidaId) montoAImputar = imp.monto;
     }
     // El saldo "ya imputado" nunca puede superar el stock físico.
@@ -232,9 +244,23 @@ async function ejecutarMovimientoStock(
       throw new Error("La partida seleccionada no existe en el presupuesto de este proyecto.");
     }
 
+    // Partidas de origen del traslado (lecturas antes de cualquier escritura).
+    // Si una ya no existe, ese tramo no se traslada: su costo quedó registrado
+    // en el ledger de la partida eliminada y no se vuelve a cobrar.
+    const partidasCol = adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas");
+    const origenesExisten = await Promise.all(
+      reasignaciones.map(async (r) => (await tx.get(partidasCol.doc(r.desdePartidaId))).exists),
+    );
+    reasignaciones = reasignaciones.filter((r, i) => origenesExisten[i] && r.monto > 0);
+    const montoTrasladado = reasignaciones.reduce((s, r) => s + r.monto, 0);
+    const montoDestino = montoAImputar + montoTrasladado;
+
     tx.update(itemRef, {
       stockActual: FieldValue.increment(delta),
       ...(stockImputadoNuevo !== stockImputadoPrevio ? { stockImputado: stockImputadoNuevo } : {}),
+      ...(porPartidaNuevo && porPartidaPrevio && Object.keys(porPartidaPrevio).length > 0
+        ? { imputadoPorPartida: porPartidaNuevo }
+        : {}),
       actualizadoEn: FieldValue.serverTimestamp(),
       ...(mov.ocId ? { ocReferencia: mov.ocId } : {}),
     });
@@ -242,7 +268,46 @@ async function ejecutarMovimientoStock(
     const movRef = movCol(proyectoId).doc();
     const movId = movRef.id;
 
-    if (tipo === "SALIDA" && mov.partidaId && partidaRef && montoAImputar > 0) {
+    // Traslado: se compensa en la partida de origen (REVERSA, signo −1); el
+    // monto entra a la de destino junto con el costo nuevo de la salida.
+    if (tipo === "SALIDA" && mov.partidaId) {
+      for (const r of reasignaciones) {
+        const idKeyRev = IdempotencyKey.build({
+          origenTipo: CostEntryOriginType.REVERSA,
+          origenId: movId,
+          tipo: CostEntryType.INCURRIDO,
+          obraId: proyectoId,
+          partidaId: r.desdePartidaId,
+          categoria: CostEntryCategory.MATERIALES,
+        });
+        const revRef = adminDb().collection("organizaciones").doc(orgId).collection("cost_ledger").doc();
+        tx.set(revRef, {
+          id: revRef.id,
+          orgId,
+          obraId: proyectoId,
+          partidaId: r.desdePartidaId,
+          tipo: CostEntryType.INCURRIDO,
+          categoria: CostEntryCategory.MATERIALES,
+          monto: r.monto,
+          moneda: "CLP",
+          signo: -1,
+          origenTipo: CostEntryOriginType.REVERSA,
+          origenId: movId,
+          origenNumero: null,
+          descripcion: `Material consumido en la partida ${mov.partidaCodigo ?? mov.partidaId}: costo trasladado`,
+          fecha: fechaISOChile(),
+          creadoEn: FieldValue.serverTimestamp(),
+          creadoPor: mov.responsableUid,
+          idempotencyKey: idKeyRev.value,
+        });
+        tx.update(partidasCol.doc(r.desdePartidaId), {
+          costoIncurridoMateriales: FieldValue.increment(-r.monto),
+          costoIncurridoTotal: FieldValue.increment(-r.monto),
+        });
+      }
+    }
+
+    if (tipo === "SALIDA" && mov.partidaId && partidaRef && montoDestino > 0) {
       // FASE A: Dual-write al Cost Ledger (Fuente de Verdad)
       const idKey = IdempotencyKey.build({
         origenTipo: CostEntryOriginType.SALIDA_BODEGA,
@@ -261,7 +326,7 @@ async function ejecutarMovimientoStock(
         partidaId: mov.partidaId,
         tipo: CostEntryType.INCURRIDO,
         categoria: CostEntryCategory.MATERIALES,
-        monto: montoAImputar,
+        monto: montoDestino,
         moneda: "CLP",
         signo: 1,
         origenTipo: CostEntryOriginType.SALIDA_BODEGA,
@@ -275,8 +340,8 @@ async function ejecutarMovimientoStock(
 
       // FASE A: Dual-write Rollup Legacy (Compatibilidad)
       tx.update(partidaRef, {
-        costoIncurridoMateriales: FieldValue.increment(montoAImputar),
-        costoIncurridoTotal: FieldValue.increment(montoAImputar),
+        costoIncurridoMateriales: FieldValue.increment(montoDestino),
+        costoIncurridoTotal: FieldValue.increment(montoDestino),
       });
     }
 
@@ -297,6 +362,8 @@ async function ejecutarMovimientoStock(
       observacion: mov.observacion ?? null,
       // Costo imputado en este movimiento (0 si ya se había imputado al recibir).
       costoImputado: montoAImputar,
+      // Costo trasladado desde otras partidas (material recibido para ellas).
+      ...(montoTrasladado > 0 ? { costoTrasladado: montoTrasladado, trasladoDesde: reasignaciones } : {}),
       fecha: FieldValue.serverTimestamp(),
     });
   });
@@ -395,6 +462,8 @@ interface EstadoItemBodega {
   costoPromedio: number;
   precioUnitarioRef?: number;
   stockImputado: number;
+  /** Stock con costo imputado, por partida (para trasladarlo si se consume en otra). */
+  imputadoPorPartida: ImputadoPorPartida;
   nombre: string;
   unidad: string;
   recursoId?: string;
@@ -566,6 +635,7 @@ export async function procesarRecepcionOCAction(
           // de 0 valorizaría todo el stock histórico como si fuera gratis.
           costoPromedio: Number(data.costoPromedio ?? 0) || Number(data.precioUnitarioRef ?? 0),
           stockImputado: Number(data.stockImputado ?? 0),
+          imputadoPorPartida: (data.imputadoPorPartida ?? {}) as ImputadoPorPartida,
           nombre: data.nombre ?? enOC.descripcion,
           unidad: data.unidad ?? enOC.unidad ?? "un",
           tocado: false,
@@ -577,6 +647,7 @@ export async function procesarRecepcionOCAction(
           stock: 0,
           costoPromedio: 0,
           stockImputado: 0,
+          imputadoPorPartida: {},
           nombre: enOC.descripcion,
           unidad: enOC.unidad ?? "un",
           recursoId: enOC.recursoId,
@@ -689,6 +760,12 @@ export async function procesarRecepcionOCAction(
           costoImputadoEnRecepcion = l.montoNeto;
           // Este stock ya tiene su costo en la partida: la salida no lo repite.
           st.stockImputado += l.cantidad;
+          st.imputadoPorPartida = registrarImputadoEnPartida(
+            st.imputadoPorPartida,
+            enOC.partidaId,
+            l.cantidad,
+            l.montoNeto,
+          );
         } else {
           advertencias.push(
             `"${enOC.descripcion}": la partida de la OC ya no existe en el presupuesto; no se imputó su costo.`,
@@ -725,6 +802,9 @@ export async function procesarRecepcionOCAction(
       const comunes = {
         stockActual: st.stock,
         stockImputado: st.stockImputado,
+        ...(Object.keys(st.imputadoPorPartida).length > 0
+          ? { imputadoPorPartida: st.imputadoPorPartida }
+          : {}),
         ocReferencia: ocId,
         ...(st.precioUnitarioRef !== undefined ? { precioUnitarioRef: st.precioUnitarioRef } : {}),
         ...(st.costoPromedio > 0 && esCLP ? { costoPromedio: st.costoPromedio } : {}),

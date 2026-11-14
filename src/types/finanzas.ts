@@ -126,6 +126,8 @@ export interface EstadoDePago {
   facturado: boolean;
   folioFacturaVenta?: number | string;
   estadoPago: "pagado" | "pendiente" | "vencido";
+  /** Fecha YYYY-MM-DD en que se cobró (la escribe el cobro de su factura o CxC). */
+  fechaPago?: string;
 
   // Flujo de aprobación
   flujoEstado?:

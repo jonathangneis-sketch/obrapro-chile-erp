@@ -18,7 +18,7 @@ import { FileText } from "lucide-react";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP, formatNumeroDecimal } from "@/lib/formato";
 import { parseNumeroChile } from "@/lib/utils/numeroChile";
-import { generarBorradorEDP, guardarBorradorEDP } from "@/lib/services/edpService";
+import { generarBorradorEDP, guardarBorradorEDP, obtenerRetencionPactada } from "@/lib/services/edpService";
 import type { EstadoDePago } from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -66,10 +66,29 @@ export default function AsistenteCrearEDP() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [fechaCorte, setFechaCorte] = useState(new Date().toISOString().split("T")[0]);
-  const [retencionTexto, setRetencionTexto] = useState("10");
-  const porcentajeRetencion = Math.min(100, Math.max(0, parseNumeroChile(retencionTexto) ?? 0));
+  // La retención es contractual: se toma del último EDP de la obra. En el
+  // primero se pide (vacía y obligatoria), sin suponer un 10 % que nadie pactó.
+  const [retencionTexto, setRetencionTexto] = useState("");
+  const [retencionDeEDPAnterior, setRetencionDeEDPAnterior] = useState(false);
+  const retencionDeclarada = parseNumeroChile(retencionTexto);
+  const retencionValida = retencionDeclarada !== null && retencionDeclarada >= 0 && retencionDeclarada <= 100;
+  const porcentajeRetencion = retencionValida ? retencionDeclarada : 0;
 
   const empresaId = sesion?.organizationId ?? "";
+
+  useEffect(() => {
+    let activo = true;
+    obtenerRetencionPactada(proyectoId)
+      .then((pct) => {
+        if (!activo || pct === null) return;
+        setRetencionTexto((actual) => (actual === "" ? formatNumeroDecimal(pct, pct % 1 === 0 ? 0 : 1) : actual));
+        setRetencionDeEDPAnterior(true);
+      })
+      .catch((err) => console.error("[edp/crear] retención del EDP anterior", err));
+    return () => {
+      activo = false;
+    };
+  }, [proyectoId]);
 
   useEffect(() => {
     let activo = true;
@@ -138,7 +157,7 @@ export default function AsistenteCrearEDP() {
         titulo={`Estado de pago${borrador ? ` N° ${borrador.numeroEdp}` : ""}`}
         descripcion="Cobro del avance físico no facturado, a precio de contrato."
         acciones={
-          <B2BButton cargando={saving} disabled={lineas.length === 0} onClick={handleGuardar}>
+          <B2BButton cargando={saving} disabled={lineas.length === 0 || !retencionValida} onClick={handleGuardar}>
             Generar estado de pago
           </B2BButton>
         }
@@ -211,8 +230,17 @@ export default function AsistenteCrearEDP() {
                 inputMode="decimal"
                 value={retencionTexto}
                 onChange={(e) => setRetencionTexto(e.target.value)}
+                placeholder="Ej.: 5"
+                aria-invalid={!retencionValida}
                 className="min-h-10 text-right"
               />
+              <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                {!retencionValida
+                  ? "Indica la retención pactada en el contrato con el mandante (0 si no hay). Es obligatoria para guardar."
+                  : retencionDeEDPAnterior
+                    ? "Tomada del estado de pago anterior de esta obra."
+                    : "Se usará también en los próximos estados de pago de esta obra."}
+              </span>
             </label>
           </B2BPanel>
 

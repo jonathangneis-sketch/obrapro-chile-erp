@@ -169,6 +169,11 @@ export interface OrdenCompra {
   observaciones: string;
   aprobadoPor: string | null; // uid del aprobador
   creadoPor: string; // uid del creador
+  /**
+   * true si la aprobó su propio creador porque no había otra persona con rol
+   * para aprobarla (ver `evaluarSegregacionAprobacionOC`). Queda para auditoría.
+   */
+  autoaprobada?: boolean;
   creadoEn: Date;
   actualizadoEn: Date;
   tieneDesviacion?: boolean;
