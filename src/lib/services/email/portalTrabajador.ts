@@ -8,6 +8,7 @@
  * una contraseña escrita en un email queda para siempre en la bandeja del
  * destinatario y en los respaldos del servidor de correo.
  */
+import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 
 export interface PortalInviteEmailParams {
   destinatario: string;
@@ -22,15 +23,6 @@ export interface EmailResult {
   ok: boolean;
   error?: string;
   messageId?: string;
-}
-
-function esc(texto: string): string {
-  return texto
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 function buildHtml(p: PortalInviteEmailParams): string {

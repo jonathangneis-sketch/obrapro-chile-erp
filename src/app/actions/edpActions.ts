@@ -1,0 +1,200 @@
+"use server";
+
+import { FieldValue, type DocumentReference, type Transaction } from "firebase-admin/firestore";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { assertAccesoProyecto, type AccesoProyecto } from "@/lib/auth/assertAccesoProyecto";
+import { CONFIGURACION_ECONOMICA_DEFAULT, type ConfiguracionEconomica } from "@/lib/domain/economia";
+import { mayorNumeroEdp, siguienteNumeroEdp } from "@/lib/domain/finanzas/correlativoEdp";
+import {
+  armarEdpDesdeAvance,
+  armarEdpManual,
+  corteDelEdpAnterior,
+  motivoBloqueoPorEdpAnterior,
+  validarSolicitudEdp,
+  type EdpNuevo,
+  type EdpPrevioLectura,
+  type EntradaCrearEdp,
+  type ParteDiarioLectura,
+  type SolicitudEdp,
+} from "@/lib/domain/finanzas/crearEdp";
+import type { Partida } from "@/types/core";
+import { sinUndefined } from "@/lib/utils/firestoreData";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+
+/**
+ * Quién puede crear un estado de pago: quienes ya llegan a la pantalla de EDP
+ * de la obra (administración, gerencia, jefatura de terreno, presupuesto) más
+ * Contabilidad. Quedan fuera por definición ITO, Cliente y Subcontratista (solo
+ * lectura), RRHH y Bodega. Además se rechaza el rol de tenancy `lector`.
+ */
+const ROLES_CREAR_EDP = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "GERENTE_PROYECTO",
+  "JEFE_TERRENO",
+  "PRESUPUESTADOR",
+  "CONTADOR",
+] as const;
+
+const ERROR_GENERICO = "No se pudo crear el estado de pago. No se guardó nada — inténtalo de nuevo.";
+
+export type CrearEdpResultado =
+  | { ok: true; id: string; edp: EdpNuevo }
+  | { ok: false; error: string };
+
+type Db = ReturnType<typeof adminDb>;
+
+/**
+ * Arma el EDP con el número ya asignado. Corre DENTRO de la transacción (puede
+ * volver a leer) y puede ejecutarse más de una vez si Firestore reintenta.
+ */
+type Armador = (
+  tx: Transaction,
+  numeroEdp: number,
+  ultimo: EdpPrevioLectura | null,
+) => Promise<EdpNuevo>;
+
+/**
+ * EDP de monto manual: el neto es dato del usuario; IVA, total, retención y
+ * líquido los calcula `calcularMontosEdp`.
+ */
+function armadorManual(
+  solicitud: Extract<SolicitudEdp, { origen: "manual" }>,
+  acceso: AccesoProyecto,
+  proyectoId: string,
+): Armador {
+  return async (_tx, numeroEdp) =>
+    armarEdpManual({
+      organizationId: acceso.organizationId,
+      projectId: proyectoId,
+      numeroEdp,
+      nombreCorto: solicitud.nombreCorto,
+      fechaCorte: solicitud.fechaCorte,
+      fechaEmision: solicitud.fechaEmision,
+      porcentajeAvanceAcumulado: solicitud.porcentajeAvanceAcumulado,
+      montoNetoCobrado: solicitud.montoNetoCobrado,
+      porcentajeRetencionGarantia: solicitud.porcentajeRetencionGarantia,
+      mandanteId: solicitud.mandanteId,
+      creadoPor: acceso.uid,
+    });
+}
+
+/**
+ * EDP valorizado desde el avance físico. Lo que respalda el cobro sin decidirlo
+ * (partes diarios cerrados y configuración económica: proyecto → global →
+ * semilla, igual que `configuracionEconomicaService.getVigente`) se lee ANTES
+ * de la transacción para no bloquear esos documentos ni repetir la lectura en
+ * cada reintento. Las partidas, que sí deciden el cobro, se leen dentro.
+ */
+async function armadorAvance(
+  db: Db,
+  proyectoRef: DocumentReference,
+  solicitud: Extract<SolicitudEdp, { origen: "avance" }>,
+  acceso: AccesoProyecto,
+): Promise<Armador> {
+  const [partesSnap, propia] = await Promise.all([
+    proyectoRef.collection("partes_diarios").where("estado", "==", "cerrado").get(),
+    proyectoRef.collection("configuracion").doc("economica").get(),
+  ]);
+  let config: ConfiguracionEconomica | null = propia.exists ? (propia.data() as ConfiguracionEconomica) : null;
+  if (!config) {
+    const global = await db.collection("configuracion_economica").doc("global").get();
+    config = global.exists ? (global.data() as ConfiguracionEconomica) : CONFIGURACION_ECONOMICA_DEFAULT;
+  }
+  const partesDiarios: ParteDiarioLectura[] = partesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+  return async (tx, numeroEdp, ultimo) => {
+    // Las partidas se leen en la misma transacción que el EDP anterior: al
+    // aprobar un EDP se sellan sus cantidades facturadas, y leer ambos juntos
+    // impide cobrar de nuevo un avance recién aprobado.
+    const partidasSnap = await tx.get(proyectoRef.collection("presupuesto_partidas"));
+    return armarEdpDesdeAvance({
+      organizationId: acceso.organizationId,
+      projectId: proyectoRef.id,
+      numeroEdp,
+      fechaCorte: solicitud.fechaCorte,
+      fechaEmision: new Date().toISOString(),
+      porcentajeRetencion: solicitud.porcentajeRetencionGarantia,
+      creadoPor: acceso.uid,
+      partidas: partidasSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Partida),
+      partesDiarios,
+      ultimoCorte: corteDelEdpAnterior(ultimo),
+      config,
+    });
+  };
+}
+
+/**
+ * Crea un estado de pago (EDP): ÚNICO camino de creación, usado por el asistente
+ * «Generar desde avance» y por el formulario de monto manual.
+ *
+ * En UNA transacción (Admin SDK):
+ *  1. numera con el contador `proyectos/{id}/contadores/edp`, nunca por debajo
+ *     del mayor `numeroEdp` existente (siembra el contador si falta o quedó
+ *     atrás): dos creaciones simultáneas no reciben el mismo número;
+ *  2. rechaza si el EDP anterior sigue sin aprobar (misma regla que el borrador
+ *     del navegador: si no, el mismo avance se cobraría dos veces);
+ *  3. recalcula todo en el servidor: en «avance» líneas y neto salen de las
+ *     partidas de la obra; en «manual» solo el neto es dato del usuario. IVA,
+ *     total, retención y líquido siempre salen de `calcularMontosEdp`;
+ *  4. escribe el EDP con los mismos campos y estados que ya leen `edpService`,
+ *     `EstadosPagoView`, la facturación DTE y `FinanzasRepository`.
+ *
+ * Del cliente solo se aceptan los campos de `EntradaCrearEdp`: organización,
+ * autor, estado y montos derivados los pone el servidor. Responde `{ ok, error }`
+ * (con mensaje ya apto para pantalla) en vez de lanzar: en producción Next.js
+ * oculta el texto de los errores lanzados por una Server Action.
+ */
+export async function crearEdpAction(
+  idToken: string,
+  proyectoId: string,
+  entrada: EntradaCrearEdp,
+): Promise<CrearEdpResultado> {
+  try {
+    // Guard de tenancy: token válido, proyecto de la organización del llamador
+    // y rol habilitado. Ver src/lib/auth/assertAccesoProyecto.ts.
+    const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_CREAR_EDP);
+    if (acceso.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
+    const solicitud = validarSolicitudEdp(entrada);
+
+    const db = adminDb();
+    const proyectoRef = db.collection("proyectos").doc(proyectoId);
+    const edpCol = proyectoRef.collection("estados_de_pago");
+    const contadorRef = proyectoRef.collection("contadores").doc("edp");
+    const edpRef = edpCol.doc();
+    const armar =
+      solicitud.origen === "avance"
+        ? await armadorAvance(db, proyectoRef, solicitud, acceso)
+        : armadorManual(solicitud, acceso, proyectoId);
+
+    const edp = await db.runTransaction(async (tx) => {
+      // Lecturas (todas antes de escribir). El contador y el EDP de mayor
+      // número se leen DENTRO de la transacción: si otra creación confirma
+      // entre medio, Firestore reintenta esta función con los datos nuevos.
+      const contadorSnap = await tx.get(contadorRef);
+      const ultimoSnap = await tx.get(edpCol.orderBy("numeroEdp", "desc").limit(1));
+      const ultimo = ultimoSnap.empty ? null : ultimoSnap.docs[0].data();
+
+      const bloqueo = motivoBloqueoPorEdpAnterior(ultimo);
+      if (bloqueo) throw new Error(bloqueo);
+
+      const numeroEdp = siguienteNumeroEdp(
+        contadorSnap.exists ? contadorSnap.data() : null,
+        mayorNumeroEdp([ultimo?.numeroEdp]),
+      );
+      const nuevo = await armar(tx, numeroEdp, ultimo);
+
+      // Escrituras: el contador y el EDP se confirman juntos o ninguno.
+      tx.set(contadorRef, { ultimo: numeroEdp, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(edpRef, sinUndefined({ ...nuevo, _ts: FieldValue.serverTimestamp() }));
+      return nuevo;
+    });
+
+    return { ok: true, id: edpRef.id, edp };
+  } catch (err) {
+    console.error("[crearEdpAction]", err);
+    return { ok: false, error: mensajeErrorUsuario(err, ERROR_GENERICO) };
+  }
+}

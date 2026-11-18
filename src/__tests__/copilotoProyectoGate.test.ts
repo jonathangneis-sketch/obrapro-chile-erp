@@ -6,12 +6,16 @@ import { NextRequest } from "next/server";
  * rechazar antes de leer Firestore o llamar a Gemini cuando la organización no
  * tiene IA habilitada.
  */
-const h = vi.hoisted(() => ({ getActivePlan: vi.fn() }));
+const h = vi.hoisted(() => ({
+  getActivePlan: vi.fn(),
+  /** Claim `organizationId` del token simulado; `undefined` = usuario legacy. */
+  organizationId: "org_A" as string | undefined,
+}));
 
 vi.mock("@/lib/auth/apiAuth", () => ({
   verifyRequestAuth: async () => ({
     uid: "u1",
-    organizationId: "org_A",
+    organizationId: h.organizationId,
     role: "owner",
     rolAplicacion: "owner",
     payload: {},
@@ -63,6 +67,7 @@ const req = () =>
 
 beforeEach(() => {
   h.getActivePlan.mockReset();
+  h.organizationId = "org_A";
   delete process.env.GEMINI_API_KEY;
 });
 
@@ -85,5 +90,41 @@ describe("Copiloto IA de obra — enforcement de plan", () => {
     h.getActivePlan.mockResolvedValueOnce("pro");
     const res = await copiloto(req());
     expect(res.status).toBe(503);
+  });
+});
+
+describe("Copiloto IA de obra — falla cerrado sin organización", () => {
+  it("sin organizationId en el claim responde 403, sin consultar plan ni llamar a Gemini", async () => {
+    h.organizationId = undefined;
+    // Con clave configurada, un camino fail-open llegaría hasta Gemini.
+    process.env.GEMINI_API_KEY = "test-key";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const res = await copiloto(req());
+      expect(res.status).toBe(403);
+      const json = await res.json();
+      expect(json.error).toMatch(/organización activa/);
+      // No es un problema de plan: la UI no debe ofrecer mejora de plan.
+      expect(json.upgrade).toBeUndefined();
+      expect(h.getActivePlan).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("el rechazo no depende de que el body traiga o no proyectoId", async () => {
+    h.organizationId = undefined;
+    const sinProyecto = new NextRequest("http://localhost/api/copiloto", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer token-de-prueba",
+      },
+      body: JSON.stringify({ message: "hola" }),
+    });
+    const res = await copiloto(sinProyecto);
+    expect(res.status).toBe(403);
   });
 });

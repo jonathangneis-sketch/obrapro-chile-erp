@@ -47,3 +47,66 @@ describe("Libro de Ventas con facturas emitidas por el proveedor DTE", () => {
     expect(l.lineas[0].rutContraparte).toBe("76430498-5");
   });
 });
+
+describe("Libro de Ventas: un EDP facturado y su factura no se cuentan dos veces", () => {
+  const edp = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "edp1",
+      numeroEdp: 3,
+      fechaEmision: "2026-10-10",
+      facturado: true,
+      montoNetoCobrado: 100000,
+      montoIvaCobrado: 19000,
+      montoTotalCobrado: 119000,
+      ...over,
+    }) as unknown as import("@/types/finanzas").EstadoDePago;
+
+  it("EDP facturado con su factura (origen edp): el IVA es 19.000, no 38.000", () => {
+    const l = buildLibroVentas(
+      "2026-10",
+      [edp()],
+      [factura({ id: "dte_edp_p_edp1", origen: "edp", edpId: "edp1", fechaEmision: "2026-10-10" })],
+      [],
+    );
+    expect(l.cantidadDocumentos).toBe(1);
+    expect(l.totalIva).toBe(19000);
+    expect(l.totalNeto).toBe(100000);
+  });
+
+  it("si la factura del EDP cae en otro mes, el EDP no cuenta en el suyo", () => {
+    const l = buildLibroVentas(
+      "2026-10",
+      [edp()],
+      [factura({ origen: "edp", edpId: "edp1", fechaEmision: "2026-11-02" })],
+      [],
+    );
+    expect(l.cantidadDocumentos).toBe(0);
+  });
+
+  it("si el DTE de esa factura fue rechazado, la venta no cuenta (ni por el EDP)", () => {
+    const l = buildLibroVentas(
+      "2026-10",
+      [edp()],
+      [factura({ origen: "edp", edpId: "edp1", fechaEmision: "2026-10-10", estadoDTE: "rechazado" })],
+      [],
+    );
+    expect(l.cantidadDocumentos).toBe(0);
+    expect(l.totalIva).toBe(0);
+  });
+
+  it("un EDP facturado sin factura vinculada (histórico) sigue contando", () => {
+    const l = buildLibroVentas("2026-10", [edp()], [], []);
+    expect(l.cantidadDocumentos).toBe(1);
+    expect(l.totalIva).toBe(19000);
+  });
+
+  it("una factura de otro EDP o manual no descuenta este EDP", () => {
+    const l = buildLibroVentas(
+      "2026-10",
+      [edp()],
+      [factura({ id: "f9", origen: "edp", edpId: "otro", fechaEmision: "2026-10-12" }), factura({ id: "f8", origen: "manual" })],
+      [],
+    );
+    expect(l.cantidadDocumentos).toBe(3);
+  });
+});

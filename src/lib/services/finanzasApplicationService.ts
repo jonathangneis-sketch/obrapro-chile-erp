@@ -587,6 +587,10 @@ export class FinanzasApplicationService {
     return await this.repo.listEstadosDePago(projectId);
   }
 
+  /**
+   * @deprecated Ver `FinanzasRepository.addEstadoDePago`: usa `crearEdpAction`
+   * (`src/app/actions/edpActions.ts`) para crear un EDP.
+   */
   async addEstadoDePago(
     projectId: string,
     data: Omit<EstadoDePago, "id" | "_ts">,

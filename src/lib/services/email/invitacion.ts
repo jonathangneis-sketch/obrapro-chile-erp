@@ -10,6 +10,8 @@
  */
 
 import { formatFechaConOpciones } from "@/lib/formato";
+import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
+
 interface InvitacionEmailParams {
   destinatario: string; // email del invitado
   organizacionNombre: string;
@@ -26,6 +28,10 @@ interface EmailResult {
 /**
  * Genera el HTML del email de invitación.
  * Diseño minimalista corporativo — coherente con la identidad ObraPro.
+ *
+ * El nombre de la organización y el correo del invitado los escribe una
+ * persona: pasan por `esc`. Los `href` del enlace llevan la URL que arma el
+ * servidor y no se escapan; el texto visible del enlace sí.
  */
 function buildHtml({
   destinatario,
@@ -44,7 +50,7 @@ function buildHtml({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Invitación a ${organizacionNombre} — ObraPro</title>
+  <title>Invitación a ${esc(organizacionNombre)} — ObraPro</title>
 </head>
 <body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
@@ -65,7 +71,7 @@ function buildHtml({
             <td style="padding:36px 36px 28px;">
               <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Invitación de equipo</p>
               <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;line-height:1.3;">
-                Te invitaron a colaborar en<br/><span style="color:#15448C;">${organizacionNombre}</span>
+                Te invitaron a colaborar en<br/><span style="color:#15448C;">${esc(organizacionNombre)}</span>
               </h1>
               <p style="margin:0 0 28px;font-size:14px;color:#4B5563;line-height:1.6;">
                 Haz clic en el botón para aceptar la invitación y unirte al espacio de trabajo. El enlace es válido hasta el <strong>${fechaExp}</strong>.
@@ -88,7 +94,7 @@ function buildHtml({
                 También puedes copiar y pegar este enlace en tu navegador:
               </p>
               <p style="margin:6px 0 0;font-size:11px;color:#6B7280;word-break:break-all;">
-                <a href="${link}" style="color:#15448C;">${link}</a>
+                <a href="${link}" style="color:#15448C;">${esc(link)}</a>
               </p>
             </td>
           </tr>
@@ -98,7 +104,7 @@ function buildHtml({
             <td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
               <p style="margin:0;font-size:11px;color:#9CA3AF;line-height:1.5;">
                 ObraPro Chile · Plataforma de Gestión de Proyectos de Ingeniería<br/>
-                Este correo fue enviado a <a href="mailto:${destinatario}" style="color:#6B7280;">${destinatario}</a>
+                Este correo fue enviado a <a href="mailto:${esc(destinatario)}" style="color:#6B7280;">${esc(destinatario)}</a>
               </p>
             </td>
           </tr>

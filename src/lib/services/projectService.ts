@@ -58,6 +58,9 @@ export const projectService = {
    * Lista los proyectos de la organización (portafolio).
    * Incluye puente legado: documentos pre-backfill (solo userId) se listan
    * mientras el Paso 4 no se complete, sin duplicar los ya migrados.
+   * Cada consulta maneja su propio error: si una falla se registra y se
+   * conservan los resultados de la otra (un puente legado roto no debe vaciar
+   * el portafolio real de la organización).
    */
   async listByOrganization(
     organizationId: string,
@@ -69,10 +72,15 @@ export const projectService = {
       );
       return [];
     }
+    let propios: ProjectRecord[] = [];
     try {
-      const propios = await projectRepo.listByOrganization(organizationId);
-      if (!legacyUserId) return propios;
-      // Puente legado [DEPRECATED→Paso 4]: docs aún sin organizationId
+      propios = await projectRepo.listByOrganization(organizationId);
+    } catch (error) {
+      console.error("Error fetching projects from Firestore:", error);
+    }
+    if (!legacyUserId) return propios;
+    // Puente legado [DEPRECATED→Paso 4]: docs aún sin organizationId
+    try {
       const legados = await projectRepo.listByUserId(legacyUserId);
       const ids = new Set(propios.map((p) => p.id));
       return [
@@ -80,8 +88,11 @@ export const projectService = {
         ...legados.filter((p) => !ids.has(p.id) && !p.organizationId),
       ];
     } catch (error) {
-      console.error("Error fetching projects from Firestore:", error);
-      return [];
+      console.error(
+        "Error fetching legacy (userId bridge) projects from Firestore:",
+        error,
+      );
+      return propios;
     }
   },
 

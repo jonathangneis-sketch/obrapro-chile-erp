@@ -1999,3 +1999,487 @@ describe("ObraPro Firestore Security Rules", () => {
     });
   });
 });
+
+describe("Organizaciones cruzadas en colecciones planas (S-1)", () => {
+  beforeEach(seedOrg);
+
+  it("un editor no puede crear un doc con organizationId de otra org", async () => {
+    await assertFails(
+      ctxEditorA().collection("rdis").doc("cruz1").set({
+        organizationId: ORG_B,
+        empresaId: ORG_A,
+      }),
+    );
+  });
+
+  it("un doc con ambos campos coherentes sigue pudiéndose crear", async () => {
+    await assertSucceeds(
+      ctxEditorA().collection("rdis").doc("ok1").set({
+        organizationId: ORG_A,
+        empresaId: ORG_A,
+      }),
+    );
+  });
+
+  it("un doc con un solo campo de organización sigue pudiéndose crear y editar", async () => {
+    await assertSucceeds(
+      ctxEditorA().collection("rdis").doc("ok2").set({
+        organizationId: ORG_A,
+        estado: "Abierta",
+      }),
+    );
+    await assertSucceeds(
+      ctxEditorA().collection("rdis").doc("ok2").update({
+        estado: "Cerrada",
+      }),
+    );
+  });
+
+  it("un editor no puede cambiar organizationId de un doc propio", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection("rdis").doc("own").set({
+        empresaId: ORG_A,
+      });
+    });
+    await assertFails(
+      ctxEditorA().collection("rdis").doc("own").update({
+        organizationId: ORG_B,
+      }),
+    );
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S-2 — No conformidades de obra y su correlativo
+//   proyectos/{id}/no_conformidades/{ncId}
+//   proyectos/{id}/contadores/no_conformidades
+// Reglas propias, excluidas del comodín de subcolecciones del proyecto (que
+// dejaba a cualquier editor reescribir historial y contador). Los flujos
+// legítimos son los de src/lib/services/noConformidadesService.ts: crear() con
+// el correlativo en una transacción, actualizarTratamiento() y cambiarEstado().
+// ─────────────────────────────────────────────────────────────────────────────
+describe("No conformidades y su correlativo (S-2)", () => {
+  beforeEach(seedOrg);
+
+  const PROY = "proy-nc-a"; // proyecto de ORG_A
+  const PROY_B = "proy-nc-b"; // proyecto de ORG_B
+
+  beforeEach(async () => {
+    // Las reglas resuelven la organización con get() al documento del proyecto.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db
+        .collection("proyectos")
+        .doc(PROY)
+        .set({ organizationId: ORG_A, nombre: "Edificio Alfa" });
+      await db
+        .collection("proyectos")
+        .doc(PROY_B)
+        .set({ organizationId: ORG_B, nombre: "Edificio Beta" });
+    });
+  });
+
+  type Ctx = ReturnType<typeof ctxEditorA>;
+  const ncs = (db: Ctx, proyecto = PROY) =>
+    db.collection("proyectos").doc(proyecto).collection("no_conformidades");
+  const contador = (db: Ctx, proyecto = PROY) =>
+    db
+      .collection("proyectos")
+      .doc(proyecto)
+      .collection("contadores")
+      .doc("no_conformidades");
+
+  /** Misma forma que escribe noConformidadesService.crear(). */
+  const ncAbierta = (
+    extra: Record<string, unknown> = {},
+  ): Record<string, unknown> => ({
+    numero: "NC-001",
+    proyectoId: PROY,
+    organizationId: ORG_A,
+    estado: "Abierta",
+    fechaDeteccion: "2026-11-10",
+    descripcion: "Nidos de piedra en la losa del nivel 2",
+    origen: "inspeccion",
+    gravedad: "menor",
+    responsable: "Jefe de obra",
+    fechaCompromiso: "2026-11-20",
+    creadoPor: EDITOR_A,
+    creadoEn: "2026-11-10T10:00:00.000Z",
+    actualizadoEn: "2026-11-10T10:00:00.000Z",
+    historial: [],
+    ...extra,
+  });
+  const entrada = (de: string, a: string) => ({
+    fecha: "2026-11-11T12:00:00.000Z",
+    uid: EDITOR_A,
+    de,
+    a,
+  });
+  const e1 = entrada("Abierta", "En revisión");
+  const e2 = entrada("En revisión", "Cerrada");
+
+  async function seedNCRaw(
+    id: string,
+    datos: Record<string, unknown>,
+    proyecto = PROY,
+  ) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("proyectos")
+        .doc(proyecto)
+        .collection("no_conformidades")
+        .doc(id)
+        .set(datos);
+    });
+  }
+  const seedNC = (id: string, extra: Record<string, unknown> = {}) =>
+    seedNCRaw(id, ncAbierta(extra));
+  async function seedContador(ultimo: number) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("contadores")
+        .doc("no_conformidades")
+        .set({ ultimo });
+    });
+  }
+
+  describe("alta", () => {
+    it("owner y editor registran una NC en estado 'Abierta'", async () => {
+      await assertSucceeds(ncs(ctxEditorA()).doc("nc-e").set(ncAbierta()));
+      await assertSucceeds(
+        ncs(ctxOwnerA())
+          .doc("nc-o")
+          .set(ncAbierta({ numero: "NC-002", creadoPor: OWNER_A })),
+      );
+    });
+
+    it("RECHAZA una NC que nace cerrada, en revisión o sin estado", async () => {
+      await assertFails(
+        ncs(ctxEditorA()).doc("nc-n0").set(ncAbierta({ estado: "Cerrada" })),
+      );
+      await assertFails(
+        ncs(ctxEditorA())
+          .doc("nc-n1")
+          .set(ncAbierta({ estado: "En revisión" })),
+      );
+      const sinEstado = ncAbierta();
+      delete sinEstado.estado;
+      await assertFails(ncs(ctxEditorA()).doc("nc-n2").set(sinEstado));
+    });
+
+    it("RECHAZA que un lector cree una NC", async () => {
+      await assertFails(ncs(ctxLectorA()).doc("nc-l").set(ncAbierta()));
+    });
+
+    it("RECHAZA crear en el proyecto de otra organización, sin claims o sin sesión", async () => {
+      await assertFails(
+        ncs(ctxOwnerA(), PROY_B)
+          .doc("nc-x")
+          .set(ncAbierta({ proyectoId: PROY_B, organizationId: ORG_B })),
+      );
+      await assertFails(ncs(ctxOutsider()).doc("nc-y").set(ncAbierta()));
+      await assertFails(ncs(ctxAnon()).doc("nc-z").set(ncAbierta()));
+    });
+  });
+
+  describe("lectura", () => {
+    it("cualquier miembro (lector incluido) lee una NC y lista la subcolección", async () => {
+      await seedNC("nc-r");
+      await assertSucceeds(ncs(ctxLectorA()).doc("nc-r").get());
+      await assertSucceeds(ncs(ctxLectorA()).get());
+      await assertSucceeds(ncs(ctxEditorA()).get());
+    });
+
+    it("RECHAZA leer NC de un proyecto de otra organización, sin claims o sin sesión", async () => {
+      await seedNCRaw(
+        "nc-b",
+        ncAbierta({ proyectoId: PROY_B, organizationId: ORG_B }),
+        PROY_B,
+      );
+      await assertFails(ncs(ctxOwnerA(), PROY_B).doc("nc-b").get());
+      await assertFails(ncs(ctxOwnerA(), PROY_B).get());
+      await seedNC("nc-a");
+      await assertFails(ncs(ctxOutsider()).doc("nc-a").get());
+      await assertFails(ncs(ctxAnon()).doc("nc-a").get());
+    });
+  });
+
+  describe("edición", () => {
+    it("actualizar el tratamiento (causa, acción, responsable) está permitido", async () => {
+      await seedNC("nc-t");
+      await assertSucceeds(
+        ncs(ctxEditorA()).doc("nc-t").update({
+          causaRaiz: "Vibrado insuficiente",
+          accionCorrectiva: "Demoler y rehacer el paño",
+          responsable: "Capataz de hormigones",
+          actualizadoEn: "2026-11-11T09:00:00.000Z",
+        }),
+      );
+    });
+
+    it("cambiar de estado agregando UNA entrada al historial está permitido, hasta cerrar", async () => {
+      await seedNC("nc-s");
+      await assertSucceeds(
+        ncs(ctxEditorA())
+          .doc("nc-s")
+          .update({
+            estado: "En revisión",
+            actualizadoEn: "2026-11-11T12:00:00.000Z",
+            historial: [e1],
+          }),
+      );
+      await assertSucceeds(
+        ncs(ctxOwnerA())
+          .doc("nc-s")
+          .update({
+            estado: "Cerrada",
+            fechaCierre: "2026-11-12",
+            cerradaPor: OWNER_A,
+            historial: [e1, e2],
+          }),
+      );
+    });
+
+    it("una NC sin historial previo (anterior al campo) puede iniciarlo", async () => {
+      const legado = ncAbierta();
+      delete legado.historial;
+      await seedNCRaw("nc-legado", legado);
+      await assertSucceeds(
+        ncs(ctxEditorA())
+          .doc("nc-legado")
+          .update({ estado: "En revisión", historial: [e1] }),
+      );
+    });
+
+    it("RECHAZA tocar una NC 'Cerrada' (ni el owner): ni editarla, ni reabrirla", async () => {
+      await seedNC("nc-c", {
+        estado: "Cerrada",
+        fechaCierre: "2026-11-12",
+        cerradaPor: OWNER_A,
+        historial: [e1, e2],
+      });
+      await assertFails(
+        ncs(ctxOwnerA()).doc("nc-c").update({ descripcion: "Reescrita" }),
+      );
+      await assertFails(
+        ncs(ctxEditorA()).doc("nc-c").update({ estado: "Abierta" }),
+      );
+      await assertFails(
+        ncs(ctxEditorA()).doc("nc-c").update({ fechaCierre: "2026-01-01" }),
+      );
+    });
+
+    it("RECHAZA cambiar `numero` o `creadoPor`", async () => {
+      await seedNC("nc-n");
+      await assertFails(
+        ncs(ctxEditorA()).doc("nc-n").update({ numero: "NC-999" }),
+      );
+      await assertFails(
+        ncs(ctxEditorA()).doc("nc-n").update({ creadoPor: "otro-uid" }),
+      );
+    });
+
+    it("el historial solo crece: RECHAZA borrarlo, quitarle entradas o reescribir las anteriores", async () => {
+      await seedNC("nc-h", { estado: "En revisión", historial: [e1] });
+      const nc = () => ncs(ctxEditorA()).doc("nc-h");
+      // Borrar todo el historial, o sacar el campo con un set completo.
+      await assertFails(nc().update({ historial: [] }));
+      const sinHistorial = ncAbierta({ estado: "En revisión" });
+      delete sinHistorial.historial;
+      await assertFails(nc().set(sinHistorial));
+      // Cambiar la entrada anterior (aunque se agregue otra a continuación).
+      await assertFails(
+        nc().update({ historial: [{ ...e1, a: "Cerrada" }, e2] }),
+      );
+      // Reemplazar la entrada anterior por una nueva.
+      await assertFails(nc().update({ historial: [e2] }));
+      // Control: conservar la entrada anterior y agregar una sí pasa.
+      await assertSucceeds(nc().update({ historial: [e1, e2] }));
+    });
+
+    it("RECHAZA que un lector o una organización ajena actualicen una NC", async () => {
+      await seedNC("nc-u");
+      await assertFails(
+        ncs(ctxLectorA()).doc("nc-u").update({ accionCorrectiva: "x" }),
+      );
+      await seedNCRaw(
+        "nc-ub",
+        ncAbierta({ proyectoId: PROY_B, organizationId: ORG_B }),
+        PROY_B,
+      );
+      await assertFails(
+        ncs(ctxEditorA(), PROY_B)
+          .doc("nc-ub")
+          .update({ accionCorrectiva: "x" }),
+      );
+    });
+
+    it("RECHAZA borrar una NC (ni el owner)", async () => {
+      await seedNC("nc-d");
+      await assertFails(ncs(ctxOwnerA()).doc("nc-d").delete());
+      await assertFails(ncs(ctxEditorA()).doc("nc-d").delete());
+    });
+  });
+
+  describe("contador del correlativo (contadores/no_conformidades)", () => {
+    it("la transacción de crear() (leer contador, subirlo, crear la NC) sigue permitida", async () => {
+      const db = ctxEditorA();
+      const crear = (id: string) =>
+        db.runTransaction(async (tx) => {
+          const c = await tx.get(contador(db));
+          const n = (c.exists ? Number(c.data()?.ultimo) || 0 : 0) + 1;
+          tx.set(contador(db), { ultimo: n }, { merge: true });
+          tx.set(
+            ncs(db).doc(id),
+            ncAbierta({ numero: `NC-${String(n).padStart(3, "0")}` }),
+          );
+          return n;
+        });
+      expect(await assertSucceeds(crear("tx-1"))).toBe(1);
+      expect(await assertSucceeds(crear("tx-2"))).toBe(2);
+      const final = await contador(db).get();
+      expect(final.data()?.ultimo).toBe(2);
+    });
+
+    it("RECHAZA bajar o reiniciar el correlativo; subirlo sí", async () => {
+      await seedContador(5);
+      const c = () => contador(ctxEditorA());
+      await assertFails(c().set({ ultimo: 0 }, { merge: true }));
+      await assertFails(c().update({ ultimo: 4 }));
+      await assertFails(c().set({ ultimo: 1 }));
+      await assertSucceeds(c().update({ ultimo: 6 }));
+    });
+
+    it("RECHAZA crearlo con un valor que no sea entero ≥ 1, dejarlo inválido o borrarlo", async () => {
+      // Aún no existe: la primera escritura es un create.
+      await assertFails(contador(ctxEditorA()).set({ ultimo: 0 }));
+      await assertFails(contador(ctxEditorA()).set({ otro: 1 }));
+      await seedContador(3);
+      await assertFails(contador(ctxEditorA()).update({ ultimo: "9" }));
+      await assertFails(contador(ctxEditorA()).update({ ultimo: 7.5 }));
+      await assertFails(contador(ctxOwnerA()).delete());
+    });
+
+    it("un lector lo lee pero no lo escribe; otra organización ni lo lee", async () => {
+      await seedContador(3);
+      await assertSucceeds(contador(ctxLectorA()).get());
+      await assertFails(contador(ctxLectorA()).update({ ultimo: 4 }));
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc(PROY_B)
+          .collection("contadores")
+          .doc("no_conformidades")
+          .set({ ultimo: 3 });
+      });
+      await assertFails(contador(ctxOwnerA(), PROY_B).get());
+      await assertFails(contador(ctxOwnerA(), PROY_B).update({ ultimo: 4 }));
+    });
+  });
+
+  it("las demás subcolecciones del proyecto (cde_documentos) siguen escribibles por owner/editor y no por lector", async () => {
+    const doc1 = (db: Ctx) =>
+      db
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("cde_documentos")
+        .doc("d1");
+    await assertSucceeds(doc1(ctxEditorA()).set({ nombre: "plano.pdf" }));
+    await assertSucceeds(doc1(ctxOwnerA()).update({ estado: "Aprobado" }));
+    await assertFails(doc1(ctxLectorA()).update({ estado: "Rechazado" }));
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Estados de pago: se crean solo desde el servidor (crearEdpAction)
+//   proyectos/{id}/estados_de_pago/{edpId}
+//   proyectos/{id}/contadores/edp
+// El número, la validación del EDP anterior y los montos los fija la Server
+// Action con Admin SDK; desde el navegador solo se puede avanzar/aprobar/editar
+// un EDP existente (update).
+// ─────────────────────────────────────────────────────────────────────────────
+describe("Estados de pago solo se crean desde el servidor", () => {
+  beforeEach(seedOrg);
+
+  const PROY = "proy-edp-a";
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db
+        .collection("proyectos")
+        .doc(PROY)
+        .set({ organizationId: ORG_A, nombre: "Edificio Alfa" });
+      await db
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("estados_de_pago")
+        .doc("edp-1")
+        .set({ numeroEdp: 1, flujoEstado: "borrador", montoNetoCobrado: 1000 });
+    });
+  });
+
+  type Ctx = ReturnType<typeof ctxEditorA>;
+  const edps = (db: Ctx) =>
+    db.collection("proyectos").doc(PROY).collection("estados_de_pago");
+
+  it("RECHAZA que un editor o el owner creen un EDP desde el navegador", async () => {
+    await assertFails(
+      edps(ctxEditorA()).doc("edp-falso").set({ numeroEdp: 99, flujoEstado: "borrador" }),
+    );
+    await assertFails(
+      edps(ctxOwnerA()).add({ numeroEdp: 100, flujoEstado: "borrador" }),
+    );
+  });
+
+  it("el editor sigue pudiendo avanzar y editar un EDP existente; el lector no", async () => {
+    await assertSucceeds(
+      edps(ctxEditorA()).doc("edp-1").update({ flujoEstado: "enviado" }),
+    );
+    await assertFails(
+      edps(ctxLectorA()).doc("edp-1").update({ flujoEstado: "aprobado_mandante" }),
+    );
+  });
+
+  it("los miembros leen los EDP; otra organización no", async () => {
+    await assertSucceeds(edps(ctxLectorA()).doc("edp-1").get());
+    await assertFails(
+      edps(testEnv.authenticatedContext("otro", { organizationId: ORG_B, role: "editor" }).firestore())
+        .doc("edp-1")
+        .get(),
+    );
+  });
+
+  it("otras subcolecciones del proyecto siguen creándose desde el cliente", async () => {
+    await assertSucceeds(
+      ctxEditorA()
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("gastos")
+        .doc("g1")
+        .set({ monto: 1000 }),
+    );
+  });
+
+  it("el contador de EDP no se escribe desde el cliente (ni se adelanta ni se crea)", async () => {
+    const c = (db: Ctx) =>
+      db.collection("proyectos").doc(PROY).collection("contadores").doc("edp");
+    await assertFails(c(ctxEditorA()).set({ ultimo: 50 }));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("contadores")
+        .doc("edp")
+        .set({ ultimo: 3 });
+    });
+    await assertFails(c(ctxEditorA()).update({ ultimo: 50 }));
+    await assertSucceeds(c(ctxLectorA()).get());
+  });
+});

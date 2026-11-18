@@ -7,20 +7,13 @@ import type { OrdenCompra } from "@/types/abastecimiento";
 import { ESTADO_OC_LABELS } from "@/types/abastecimiento";
 import { formatearMonto } from "@/lib/services/abastecimientoService";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { escapeHtml } from "@/lib/utils/escapeHtml";
 
-/**
- * Escapa texto de usuario antes de interpolarlo en el HTML de impresión:
- * descripciones, proveedor y observaciones son texto libre (y pueden venir de
- * una oferta de proveedor), y `document.write` los ejecutaría como HTML.
- */
-export function escapeHtml(valor: unknown): string {
-  return String(valor ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+// Descripciones, proveedor y observaciones son texto libre (y pueden venir de
+// una oferta de proveedor), y `document.write` los ejecutaría como HTML: todo
+// pasa por `escapeHtml`. Se re-exporta para no romper a quien ya lo importa de
+// aquí; la definición vive en `escapeHtml.ts` (la usan también los correos).
+export { escapeHtml };
 
 export function buildOCPrintHTML(oc: OrdenCompra, nombreProyecto?: string): string {
   const itemRows = oc.items

@@ -28,6 +28,13 @@ function clienteResend(): Resend | null {
 }
 
 /**
+ * Tope de solicitudes por correo: 3 cada 15 minutos. Es más estricto que el de
+ * IP (10/min) a propósito: lo que se protege es el buzón de una persona, y
+ * quien pide su enlace legítimamente no necesita más de un par de reintentos.
+ */
+const LIMITE_POR_CORREO = { maxRequests: 3, windowMs: 15 * 60_000 };
+
+/**
  * SEGURIDAD — Prevención de enumeración de cuentas:
  * Esta ruta SIEMPRE responde { success: true } al cliente, exista o no el
  * correo. Si generatePasswordResetLink() falla porque el usuario no existe
@@ -62,6 +69,21 @@ export async function POST(request: Request) {
     );
   }
   const cleanEmail = email.trim().toLowerCase();
+
+  // Segunda cubeta: por CORREO normalizado. El límite por IP no frena a quien
+  // rota IPs para llenarle el buzón a un tercero (mail-bombing). Se cuenta ANTES
+  // de tocar Auth y sin importar si la cuenta existe, así que el 429 es idéntico
+  // para un correo registrado y para uno que no: no revela nada de la cuenta.
+  const rlCorreo = await checkRateLimit(
+    `reset-password-email:${cleanEmail}`,
+    LIMITE_POR_CORREO,
+  );
+  if (!rlCorreo.allowed) {
+    return NextResponse.json(
+      { error: "Demasiados intentos. Espera unos minutos." },
+      { status: 429 },
+    );
+  }
 
   const resend = clienteResend();
   if (!resend) {

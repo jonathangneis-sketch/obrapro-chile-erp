@@ -73,10 +73,33 @@ const SUELDOS_REF: Record<string, number> = {
   AYUD: 30_000,
 };
 
+/**
+ * Sueldo diario de referencia de un cargo, con los valores de SUELDOS_REF.
+ * Si el texto nombra varios cargos gana el que aparece primero, porque el núcleo
+ * del cargo va primero: «AYUD. ALBAÑIL» es un ayudante; «ALBAÑIL + 1 AYUD» es un
+ * albañil (la cuadrilla se valora con el oficial que la encabeza, el ayudante no
+ * se prorratea). Con igual posición gana la clave más larga (la más específica),
+ * así que una coincidencia exacta siempre gana. Sin coincidencia: 35.000.
+ *
+ * Antes ganaba la primera clave según el ORDEN DE LA TABLA: «AYUD» está al final,
+ * y un ayudante («AYUD. ALBAÑIL») se valoraba con el sueldo del oficial.
+ */
 function sueldoDiarioPorCargo(cargo: string): number {
   const cargoNorm = norm(cargo);
-  const key = Object.keys(SUELDOS_REF).find((k) => cargoNorm.includes(norm(k)));
-  return key ? SUELDOS_REF[key] : 35_000;
+  let mejor: { sueldo: number; pos: number; largo: number } | null = null;
+  for (const [clave, sueldo] of Object.entries(SUELDOS_REF)) {
+    const claveNorm = norm(clave);
+    const pos = cargoNorm.indexOf(claveNorm);
+    if (pos === -1) continue;
+    if (
+      !mejor ||
+      pos < mejor.pos ||
+      (pos === mejor.pos && claveNorm.length > mejor.largo)
+    ) {
+      mejor = { sueldo, pos, largo: claveNorm.length };
+    }
+  }
+  return mejor ? mejor.sueldo : 35_000;
 }
 
 // =============================================================================
@@ -344,9 +367,15 @@ export function buscarRecursoCatalogo(
     .slice(0, 20);
 }
 
-/** Devuelve el precio SC referencial de una descripción (para Presupuesto directo). */
+/**
+ * Devuelve el precio SC referencial de una descripción (para Presupuesto directo):
+ * el de la primera fila cuya descripción contiene el texto, o null si ninguna.
+ */
 export function precioPorDescripcionSC(descripcion: string): number | null {
   const q = norm(descripcion);
+  // Todo texto «incluye» la cadena vacía: sin esta guarda, "" o "   " devolvía el
+  // precio de la primera fila para una partida sin nombre.
+  if (!q) return null;
   const match = PRECIOS_SC_MO_AGO2024.find((p) =>
     norm(p.descripcion).includes(q),
   );

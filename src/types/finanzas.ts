@@ -134,6 +134,14 @@ export interface EstadoDePago {
     "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "pagado";
 
   creadoPor: string;
+  /**
+   * Cómo nació el EDP: `avance` (valorizado desde el avance físico de las
+   * partidas) o `manual` (monto neto digitado). Lo escribe `crearEdpAction`;
+   * ausente en los EDP creados antes de unificar la creación.
+   */
+  origen?: "avance" | "manual";
+  /** Mandante de la cuenta por cobrar (EDP manual). Vacío o ausente: se usa el proyecto. */
+  mandanteId?: string;
   _ts?: unknown;
 }
 

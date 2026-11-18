@@ -637,19 +637,32 @@ export async function POST(req: NextRequest) {
 
   // Enforcement de plan server-side. La UI puede esconder el copiloto, pero un
   // cliente manipulado no debe poder consumir IA sin el feature habilitado.
+  //
+  // Falla CERRADO: sin organización en el claim (usuario legacy) no hay plan
+  // que consultar, así que la IA no puede darse por habilitada. Antes el
+  // chequeo era `if (orgId) {...}` y se omitía en silencio; el rechazo solo
+  // llegaba después, de forma indirecta. Sin `upgrade: true`: el problema no es
+  // el plan sino el claim, y la pantalla no debe ofrecer una mejora de plan.
   const orgId = authResult.organizationId;
-  if (orgId) {
-    const plan = await getActivePlan(orgId);
-    if (!planLimits(plan).ia) {
-      return Response.json(
-        {
-          error:
-            "El Copiloto IA esta disponible en el plan Pro. Actualiza tu plan para usarlo.",
-          upgrade: true,
-        },
-        { status: 403, headers: rateLimitHeaders(rl) },
-      );
-    }
+  if (!orgId) {
+    return Response.json(
+      {
+        error:
+          "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión.",
+      },
+      { status: 403, headers: rateLimitHeaders(rl) },
+    );
+  }
+  const plan = await getActivePlan(orgId);
+  if (!planLimits(plan).ia) {
+    return Response.json(
+      {
+        error:
+          "El Copiloto IA esta disponible en el plan Pro. Actualiza tu plan para usarlo.",
+        upgrade: true,
+      },
+      { status: 403, headers: rateLimitHeaders(rl) },
+    );
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -684,11 +697,8 @@ export async function POST(req: NextRequest) {
   // (de cualquier organización) podría pedirle al copiloto el contexto
   // financiero/operacional de OTRA organización con solo cambiar ese campo en
   // el request. Mismo patrón que withOrganizationId() en lib/auth/apiAuth.ts.
+  // (la ausencia de organización ya se rechazó arriba, antes del chequeo de plan)
   if (!proyectoId) return badRequestResponse("proyectoId requerido.");
-  if (!orgId)
-    return badRequestResponse(
-      "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión.",
-    );
 
   // Mensajes de acción rápida predefinidos
   const QUICK_MESSAGES: Record<string, string> = {

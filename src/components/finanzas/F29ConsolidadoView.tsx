@@ -386,9 +386,9 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
             />
             <span>
               <strong>Nota:</strong> Cálculo proyectado basado en los Estados de
-              Pago y Gastos registrados en ObraPro. El cálculo tributario
-              definitivo puede variar según la información contable oficial del
-              SII.
+              Pago facturados y los Gastos registrados en ObraPro. El cálculo
+              tributario definitivo puede variar según la información contable
+              oficial del SII.
             </span>
           </div>
         </div>

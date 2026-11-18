@@ -4,9 +4,7 @@
  * sintético `rut@portal.obrapro.cl`, que no es un buzón).
  */
 import { enviarEmail, type ResultadoEmail } from "@/lib/services/email/enviarEmail";
-
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 
 function plantilla(titulo: string, cuerpoHtml: string): string {
   return `<!doctype html><html lang="es"><body style="margin:0;background:#F4F4F0;font-family:Arial,Helvetica,sans-serif;color:#050505">

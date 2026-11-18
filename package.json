@@ -15,7 +15,7 @@
     "test:responsive": "playwright test -c playwright.responsive.config.ts",
     "test:responsive:informe": "playwright show-report e2e/responsive/informe/html",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run -c vitest.rules.config.ts\"",
-    "test:storage-rules": "firebase emulators:exec --only storage \"vitest run -c vitest.storage.rules.config.ts\"",
+    "test:storage-rules": "firebase emulators:exec --only firestore,storage \"vitest run -c vitest.storage.rules.config.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "auditoria": "playwright test e2e/auditoria/recorrido.spec.ts",

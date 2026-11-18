@@ -17,6 +17,7 @@ import {
   mensajeDispositivoNuevo,
   type AccesoPanel,
 } from "@/lib/auth/registroAccesos";
+import { escapeHtml } from "@/lib/utils/escapeHtml";
 
 export interface DatosAcceso {
   uid: string;
@@ -56,7 +57,12 @@ export async function registrarAccesoPanel(
   // Aviso solo la PRIMERA vez que aparece este dispositivo.
   if (!acceso.dispositivoConocido && acceso.email) {
     const { asunto, cuerpo } = mensajeDispositivoNuevo(acceso);
-    const html = `<p>${cuerpo.replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
+    // `cuerpo` es texto plano con la IP y el user-agent, que controla quien
+    // inicia sesión (son cabeceras). Se escapa ANTES de convertir los saltos de
+    // línea: así las únicas etiquetas del correo son las que pone esta línea, y
+    // un user-agent con `<a href>` no puede colar un enlace en un aviso de
+    // seguridad que llega con el sello de ObraPro.
+    const html = `<p>${escapeHtml(cuerpo).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
     await enviarEmail(acceso.email, asunto, html, "email:acceso-nuevo");
   }
 

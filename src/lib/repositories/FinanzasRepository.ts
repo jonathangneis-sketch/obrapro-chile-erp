@@ -51,6 +51,8 @@ export interface FacturaFinanzas extends CamposDTE {
    *     queda ausente hasta que el usuario confirma la emisión electrónica.
    */
   origen?: "manual" | "recepcion_oc" | "nomina" | "edp";
+  /** EDP que originó la factura (solo `origen: "edp"`). */
+  edpId?: string;
   /** Periodo YYYY-MM de la obligación (solo `origen: "nomina"`). */
   periodo?: string;
   /**
@@ -220,6 +222,13 @@ export class FinanzasRepository {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as EstadoDePago);
   }
 
+  /**
+   * @deprecated Crea el EDP desde el navegador, con el correlativo y los montos
+   * que traiga `data` (sin numeración atómica ni validación del EDP anterior).
+   * Usa `crearEdpAction` (`src/app/actions/edpActions.ts`): numera con un
+   * contador transaccional, valida el EDP anterior y recalcula los montos en el
+   * servidor. Se conserva solo por compatibilidad con otros llamadores.
+   */
   async addEstadoDePago(
     projectId: string,
     data: Omit<EstadoDePago, "id" | "_ts">,

@@ -12,14 +12,17 @@ import {
 import { db } from "@/lib/firebase";
 import { Partida } from "@/types/core";
 import { EstadoDePago } from "@/types/finanzas";
-import { LineaEDP } from "@/types/edp";
 
-import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 import {
-  calcularCierreFinanciero,
-  valorizarAvance,
-  type ConfiguracionEconomica,
-} from "@/lib/domain/economia";
+  armarEdpDesdeAvance,
+  corteDelEdpAnterior,
+  motivoBloqueoPorEdpAnterior,
+} from "@/lib/domain/finanzas/crearEdp";
+import {
+  mayorNumeroEdp,
+  siguienteNumeroEdp,
+} from "@/lib/domain/finanzas/correlativoEdp";
+import { type ConfiguracionEconomica } from "@/lib/domain/economia";
 
 /**
  * Retención de garantía pactada para la obra, tomada del último estado de pago
@@ -46,7 +49,10 @@ export async function obtenerRetencionPactada(
 /**
  * Motor de Cobro: Lee el estado de las partidas y genera el borrador del EDP
  * a partir del avance real del itemizado. Esta función no persiste en base
- * de datos, solo computa el borrador en memoria.
+ * de datos, solo computa el borrador en memoria: sirve de vista previa. Para
+ * crear el EDP se usa `crearEdpAction` (`src/app/actions/edpActions.ts`), que
+ * rehace el cálculo en el servidor con las mismas reglas de dominio
+ * (`lib/domain/finanzas/crearEdp.ts`) y asigna el número definitivo.
  *
  * ⚠ Unificado 4-ago-2026: antes construía un `EstadoPago` (campo `numeroEDP`)
  * que competía con `EstadoDePago` (campo `numeroEdp`) por la misma colección
@@ -67,27 +73,15 @@ export async function generarBorradorEDP(
    */
   configEconomica?: ConfiguracionEconomica | null,
 ): Promise<Omit<EstadoDePago, "id">> {
-  // 1. Determinar el correlativo leyendo el último numeroEdp existente.
+  // 1. Último EDP: número tentativo del borrador (el definitivo lo asigna
+  //    `crearEdpAction`, de forma atómica, al guardar) y bloqueo si sigue sin
+  //    aprobar. La regla vive en el dominio: la misma que aplica el servidor.
   const edpRef = collection(db, "proyectos", proyectoId, "estados_de_pago");
   const qUltimoEDP = query(edpRef, orderBy("numeroEdp", "desc"), limit(1));
   const snapUltimo = await getDocs(qUltimoEDP);
-  let numeroEdp = 1;
-  let ultimoCorte: string | undefined;
-  if (!snapUltimo.empty) {
-    const ultimo = snapUltimo.docs[0].data();
-    // Las cantidades se sellan como facturadas al APROBAR. Si el último EDP
-    // sigue pendiente, un borrador nuevo volvería a cobrar el mismo avance.
-    const pendiente = ultimo.flujoEstado === "borrador" || ultimo.flujoEstado === "enviado";
-    if (pendiente && Array.isArray(ultimo.lineas) && ultimo.lineas.length > 0) {
-      throw new Error(
-        `El estado de pago N° ${ultimo.numeroEdp} todavía no está aprobado por el mandante. ` +
-          "Apruébalo (o elimínalo) antes de generar uno nuevo: si no, el mismo avance se cobraría dos veces.",
-      );
-    }
-    numeroEdp = (ultimo.numeroEdp ?? 0) + 1;
-    const corte = snapUltimo.docs[0].data().fechaCorte;
-    if (typeof corte === "string") ultimoCorte = corte;
-  }
+  const ultimo = snapUltimo.empty ? null : snapUltimo.docs[0].data();
+  const bloqueo = motivoBloqueoPorEdpAnterior(ultimo);
+  if (bloqueo) throw new Error(bloqueo);
 
   // El EDP conserva el rastro de los partes cerrados que respaldan su avance.
   // La consulta queda limitada al proyecto; los borradores nunca respaldan cobro.
@@ -95,29 +89,6 @@ export async function generarBorradorEDP(
   const partesSnap = await getDocs(
     query(partesRef, where("estado", "==", "cerrado")),
   );
-  const referencias = partesSnap.docs
-    .map((d) => {
-      const data = d.data();
-      return {
-        fecha: typeof data.fecha === "string" ? data.fecha : d.id,
-        numero: data.numero,
-        estado: data.estado,
-      };
-    })
-    .filter(
-      (p): p is { fecha: string; numero: number; estado: string } =>
-        p.estado === "cerrado" &&
-        p.fecha <= fechaCorte &&
-        (!ultimoCorte || p.fecha > ultimoCorte) &&
-        Number.isInteger(p.numero),
-    )
-    .sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .map(({ fecha, numero }) => ({ fecha, numero }));
-  const desdeRespaldo = ultimoCorte
-    ? new Date(new Date(`${ultimoCorte}T00:00:00.000Z`).getTime() + 86_400_000)
-        .toISOString()
-        .slice(0, 10)
-    : (referencias[0]?.fecha ?? fechaCorte);
 
   // 2. Leer todas las Partidas del Proyecto
   const partidasRef = collection(
@@ -128,49 +99,9 @@ export async function generarBorradorEDP(
   );
   const partidasSnap = await getDocs(partidasRef);
 
-  const lineas: LineaEDP[] = [];
-  let montoTotalBruto = 0;
-  let costoDirectoPresupuesto = 0;
-  let costoDirectoEjecutado = 0;
-
-  // 3. Procesar las partidas y generar líneas de cobro (delta del periodo)
-  partidasSnap.docs.forEach((d) => {
-    const p = { id: d.id, ...d.data() } as Partida;
-    costoDirectoPresupuesto += (Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0);
-
-    const cantidadEjecutadaTotal = p.cantidadEjecutada || 0;
-    costoDirectoEjecutado +=
-      Math.min(cantidadEjecutadaTotal, Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0);
-    const cantidadFacturadaHist = p.cantidadFacturada || 0;
-    const cantidadEjecutadaPeriodo =
-      cantidadEjecutadaTotal - cantidadFacturadaHist;
-
-    // Tolerancia para flotantes
-    if (cantidadEjecutadaPeriodo > 0.0001) {
-      // CLP sin decimales: cada línea se redondea para que la suma cuadre con
-      // la factura (que también lista las líneas redondeadas).
-      const montoCobrarPeriodo = Math.round(cantidadEjecutadaPeriodo * p.precioUnitario);
-      montoTotalBruto += montoCobrarPeriodo;
-
-      lineas.push({
-        partidaId: p.id,
-        codigoPartida: p.codigo,
-        descripcionPartida: p.descripcion,
-        unidad:
-          (p.unidad as unknown as { codigo?: string })?.codigo ||
-          String(p.unidad),
-        precioUnitario: p.precioUnitario,
-        cantidadTotal: p.cantidad,
-        cantidadEjecutadaAnterior: cantidadFacturadaHist,
-        cantidadEjecutadaPeriodo,
-        cantidadAcumulada: cantidadFacturadaHist + cantidadEjecutadaPeriodo,
-        montoCobrarPeriodo,
-      });
-    }
-  });
-
   // Las líneas valen a costo directo (precio unitario del APU). El cobro al
-  // mandante es a PRECIO: se agrega la parte proporcional del cierre.
+  // mandante es a PRECIO: `armarEdpDesdeAvance` agrega la parte proporcional
+  // del cierre si hay configuración económica.
   let config = configEconomica;
   if (config === undefined) {
     try {
@@ -182,56 +113,31 @@ export async function generarBorradorEDP(
       config = null;
     }
   }
-  const valorizacion = config
-    ? valorizarAvance(
-        montoTotalBruto,
-        calcularCierreFinanciero(costoDirectoPresupuesto, config),
-      )
-    : undefined;
-  const montoNeto = valorizacion?.neto ?? montoTotalBruto;
 
-  const {
-    iva: montoIvaCobrado,
-    total: montoTotalCobrado,
-    retencion: montoRetencionGarantia,
-    liquido: montoLiquidoAPagar,
-  } = calcularMontosEdp(montoNeto, porcentajeRetencion);
-
-  return {
+  // 3. Líneas de cobro (delta del periodo), valorización y montos: dominio puro.
+  return armarEdpDesdeAvance({
     organizationId: empresaId,
     projectId: proyectoId,
-    numeroEdp,
-    nombreCorto: `EDP N° ${numeroEdp}`,
+    numeroEdp: siguienteNumeroEdp(null, mayorNumeroEdp([ultimo?.numeroEdp])),
     fechaCorte,
     fechaEmision: new Date().toISOString(),
-    lineas,
-    respaldoPartesDiarios: {
-      desde: desdeRespaldo,
-      hasta: fechaCorte,
-      cantidad: referencias.length,
-      referencias,
-    },
-    montoTotalBruto,
-    ...(valorizacion ? { valorizacion } : {}),
-    porcentajeAvanceAcumulado:
-      costoDirectoPresupuesto > 0
-        ? Math.round((costoDirectoEjecutado / costoDirectoPresupuesto) * 1000) / 10
-        : 0,
-    montoNetoCobrado: montoNeto,
-    montoIvaCobrado,
-    montoTotalCobrado,
-    porcentajeRetencionGarantia: porcentajeRetencion,
-    montoRetencionGarantia,
-    montoLiquidoAPagar,
-    facturado: false,
-    estadoPago: "pendiente",
-    flujoEstado: "borrador",
+    porcentajeRetencion,
     creadoPor,
-  };
+    partidas: partidasSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Partida),
+    partesDiarios: partesSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    ultimoCorte: corteDelEdpAnterior(ultimo),
+    config,
+  });
 }
 
 /**
  * Persiste el borrador generado en la base de datos de Firestore.
+ *
+ * @deprecated Escribe desde el navegador, con el correlativo y los montos que
+ * trae el borrador (sin validar el EDP anterior en el servidor ni numerar de
+ * forma atómica). Usa `crearEdpAction` (`src/app/actions/edpActions.ts`), que
+ * numera con un contador transaccional, valida el EDP anterior y recalcula los
+ * montos en el servidor. Se conserva solo por compatibilidad con otros llamadores.
  */
 export async function guardarBorradorEDP(
   borrador: Omit<EstadoDePago, "id">,

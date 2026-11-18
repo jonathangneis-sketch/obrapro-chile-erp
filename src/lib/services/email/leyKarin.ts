@@ -12,6 +12,7 @@
  * quedó registrada y el panel de RRHH la muestra igual: el aviso es una ayuda,
  * no la condición para que el hecho quede registrado.
  */
+import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 import { enviarEmail, type ResultadoEmail } from "./enviarEmail";
 
 export interface NotificacionDenunciaKarinParams {
@@ -42,14 +43,9 @@ export function etiquetaTipoDenuncia(tipo: string): string {
   return ETIQUETAS_TIPO[tipo] ?? "Denuncia Ley Karin";
 }
 
-function escapar(texto: string): string {
-  return texto
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
+// Todo texto interpolado pasa por `esc`: la descripción la escribe el denunciante
+// y el nombre de la empresa sale de la ficha de la organización. El `href` del
+// panel lleva una URL que arma el servidor y no se escapa.
 function htmlDenunciaKarin({
   empresaNombre,
   tipoLabel,
@@ -59,7 +55,9 @@ function htmlDenunciaKarin({
   fecha,
   panelUrl,
 }: NotificacionDenunciaKarinParams): string {
-  const resumen = escapar(descripcion.slice(0, 1200));
+  // Primero se recorta y después se escapa: al revés se podría cortar una
+  // entidad a la mitad (`&am`).
+  const resumen = esc(descripcion.slice(0, 1200));
   return `<!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8"/><title>Denuncia Ley Karin - ObraPro</title></head>
@@ -73,13 +71,13 @@ function htmlDenunciaKarin({
       </td></tr>
       <tr><td style="padding:36px;">
         <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Denuncia recibida</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">${tipoLabel}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Se recibió una denuncia en el portal del trabajador de <strong>${empresaNombre}</strong>. La ley 21.719 exige accionar dentro de 3 días hábiles.</p>
+        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">${esc(tipoLabel)}</h1>
+        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Se recibió una denuncia en el portal del trabajador de <strong>${esc(empresaNombre)}</strong>. La ley 21.719 exige accionar dentro de 3 días hábiles.</p>
         <div style="background:#FEF2F2;border:1px solid #EF4444;border-radius:8px;padding:16px;margin-bottom:24px;">
           <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="font-size:13px;color:#991B1B;font-weight:600;">Fecha:</td><td style="font-size:13px;color:#7F1D1D;text-align:right;font-weight:700;">${fecha}</td></tr>
+            <tr><td style="font-size:13px;color:#991B1B;font-weight:600;">Fecha:</td><td style="font-size:13px;color:#7F1D1D;text-align:right;font-weight:700;">${esc(fecha)}</td></tr>
             <tr><td style="font-size:13px;color:#991B1B;font-weight:600;padding-top:8px;">Identidad del denunciante:</td><td style="font-size:13px;color:#7F1D1D;text-align:right;font-weight:700;padding-top:8px;">${anonima ? "Pidió que su identidad no se comunique (anónimo)" : "Identificado en el portal"}</td></tr>
-            <tr><td style="font-size:13px;color:#991B1B;font-weight:600;padding-top:8px;">Código de seguimiento:</td><td style="font-size:13px;color:#7F1D1D;text-align:right;font-weight:700;padding-top:8px;">${escapar(tokenSeguimiento)}</td></tr>
+            <tr><td style="font-size:13px;color:#991B1B;font-weight:600;padding-top:8px;">Código de seguimiento:</td><td style="font-size:13px;color:#7F1D1D;text-align:right;font-weight:700;padding-top:8px;">${esc(tokenSeguimiento)}</td></tr>
           </table>
         </div>
         <p style="margin:0 0 8px;font-size:13px;color:#6B7280;font-weight:600;">Descripción de los hechos</p>

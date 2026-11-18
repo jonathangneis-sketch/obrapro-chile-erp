@@ -696,6 +696,18 @@ service cloud.firestore {
         : ['SUPER_ADMIN', 'ADMIN']; // configuracion_parametros, configuracion_usuarios
     }
 
+    // Una escritura no puede declarar dos organizaciones distintas: sin esto, un
+    // editor de la org B creaba docs con empresaId=B y organizationId=A y
+    // aparecían en los listados de A.
+    function sinOrgsCruzadas(d) {
+      return !('organizationId' in d && 'empresaId' in d) || d.organizationId == d.empresaId;
+    }
+    // En update ninguno de los dos campos de organización puede cambiar.
+    function orgsInmutables() {
+      return request.resource.data.get('organizationId', null) == resource.data.get('organizationId', null)
+        && request.resource.data.get('empresaId', null) == resource.data.get('empresaId', null);
+    }
+
     match /{collectionId}/{docId} {
       // `resource == null`: leer un documento que NO existe (p. ej. el cierre
       // de un período aún abierto, rrhh_periodos_cerrados/{org}_{periodo}).
@@ -713,6 +725,7 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && sinTocarCamposDTECreate(collectionId)
+        && sinOrgsCruzadas(request.resource.data)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
@@ -721,6 +734,7 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && sinTocarCamposDTEUpdate(collectionId)
+        && orgsInmutables()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -758,6 +772,7 @@ service cloud.firestore {
       allow create: if esColeccionPlanaConTenancy(collectionId)
         && collectionId != 'proyectos'
         && planHabilitaEscritura(collectionId)
+        && sinOrgsCruzadas(request.resource.data)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
@@ -772,6 +787,7 @@ service cloud.firestore {
         && collectionId != 'audit_logs'
         // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
         && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
+        && orgsInmutables()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -848,13 +864,115 @@ service cloud.firestore {
       // `recepciones_oc`: registro de cada recepción (guía, foto, rechazos y
       // excedentes). Lo escribe solo procesarRecepcionOCAction (Admin SDK)
       // dentro de la transacción: es la traza de auditoría y no se edita.
-      allow write: if coleccion != 'partes_diarios'
+      //
+      // `no_conformidades` y `contadores` tienen reglas propias más abajo
+      // (S-2): el historial de una NC y su correlativo son evidencia de
+      // trazabilidad (ISO 9001 §10.2) y con este comodín cualquier editor los
+      // podía reescribir desde la consola. Se excluyen acá por el mismo motivo
+      // que `adicionales`: en Firestore las reglas que calzan se combinan con
+      // OR, así que una regla específica más estricta no sirve mientras el
+      // comodín siga dejando escribir.
+      //
+      // `estados_de_pago`: ya NO se crean desde el navegador. El número del EDP,
+      // la validación del EDP anterior y los montos los fija `crearEdpAction`
+      // (Admin SDK, en una transacción): con `create` abierto, un editor podía
+      // escribir desde la consola un EDP con cualquier número y montos. Avanzar,
+      // aprobar y editar siguen siendo `update` del cliente.
+      allow create: if coleccion != 'partes_diarios'
         && coleccion != 'recepciones_oc'
         && coleccion != 'adicionales'
+        && coleccion != 'no_conformidades'
+        && coleccion != 'contadores'
+        && coleccion != 'estados_de_pago'
         && !coleccion.matches('asistente_.*')
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
+      allow update, delete: if coleccion != 'partes_diarios'
+        && coleccion != 'recepciones_oc'
+        && coleccion != 'adicionales'
+        && coleccion != 'no_conformidades'
+        && coleccion != 'contadores'
+        && !coleccion.matches('asistente_.*')
+        && esOwnerOEditor(
+          get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+        );
+    }
+
+    /**
+     * organizationId del documento padre `proyectos/{proyectoId}`. Las
+     * subcolecciones del proyecto no llevan organización propia: la heredan de
+     * acá (un get() por solicitud). Si el proyecto no existe o no declara
+     * organizationId, la expresión falla y la regla deniega (fail-closed).
+     */
+    function orgDelProyecto(proyectoId) {
+      return get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId;
+    }
+
+    /**
+     * El historial de una NC es una bitácora: solo se le AGREGAN entradas y las
+     * anteriores no se tocan, borran ni reordenan.
+     *   - Si el documento aún no tiene `historial`, no hay nada que preservar.
+     *   - Si lo tiene, el nuevo debe ser idéntico (la actualización no lo toca)
+     *     o idéntico MÁS exactamente una entrada al final (un cambio de estado).
+     * Se compara contra `anterior.concat([última])` y no con un recorte
+     * `[0:n]` para no depender de la sintaxis de rangos.
+     */
+    function historialNCSoloCrece() {
+      return !('historial' in resource.data)
+        || ('historial' in request.resource.data
+          && (request.resource.data.historial == resource.data.historial
+            || (request.resource.data.historial.size() == resource.data.historial.size() + 1
+              && request.resource.data.historial == resource.data.historial.concat(
+                [request.resource.data.historial[resource.data.historial.size()]]
+              ))));
+    }
+
+    // No Conformidades de obra (S-2) — proyectos/{proyectoId}/no_conformidades/{ncId}
+    //   - Lectura: cualquier miembro de la organización dueña del proyecto.
+    //   - Alta: owner/editor, y siempre en estado 'Abierta' (no se puede crear
+    //     una NC ya cerrada o "en revisión" saltándose el flujo).
+    //   - Edición: owner/editor, solo si la NC NO está 'Cerrada' (una NC
+    //     cerrada es evidencia: si el problema reaparece se registra otra), sin
+    //     cambiar `numero` ni `creadoPor`, y con el historial solo creciendo.
+    //     Cubre noConformidadesService: actualizarTratamiento (no toca esos
+    //     campos) y cambiarEstado (cambia `estado` y agrega 1 entrada).
+    //   - Nunca se borra.
+    // Ojo: la cola sin conexión (offlineQueueService, tipo `nc_obra`) escribe
+    // aquí con `crearSiNoExiste`; su payload debe traer `estado: 'Abierta'`.
+    match /proyectos/{proyectoId}/no_conformidades/{ncId} {
+      allow read: if isMiembro(orgDelProyecto(proyectoId));
+      allow create: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && request.resource.data.get('estado', null) == 'Abierta';
+      allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && resource.data.get('estado', null) != 'Cerrada'
+        && request.resource.data.get('numero', null) == resource.data.get('numero', null)
+        && request.resource.data.get('creadoPor', null) == resource.data.get('creadoPor', null)
+        && historialNCSoloCrece();
+      allow delete: if false;
+    }
+
+    // Contador del correlativo de NC (S-2) — proyectos/{proyectoId}/contadores/no_conformidades
+    // (único uso de la subcolección `contadores` en src/: noConformidadesService).
+    // Lo sube la transacción de crear(): lee `ultimo`, escribe `ultimo + 1`.
+    // Solo puede AUMENTAR: si un editor lo bajara a 0 los números NC-001… se
+    // repetirían. No se borra (borrarlo y recrearlo también lo reiniciaría).
+    //
+    // Solo el documento `no_conformidades` es escribible desde el navegador: el
+    // resto (p. ej. `contadores/edp`, que numera los estados de pago) lo maneja
+    // únicamente el servidor (Admin SDK), así que un editor no puede adelantar
+    // ni inventar un correlativo.
+    match /proyectos/{proyectoId}/contadores/{contadorId} {
+      allow read: if isMiembro(orgDelProyecto(proyectoId));
+      allow create: if contadorId == 'no_conformidades'
+        && esOwnerOEditor(orgDelProyecto(proyectoId))
+        && request.resource.data.get('ultimo', null) is int
+        && request.resource.data.ultimo >= 1;
+      allow update: if contadorId == 'no_conformidades'
+        && esOwnerOEditor(orgDelProyecto(proyectoId))
+        && request.resource.data.get('ultimo', null) is int
+        && request.resource.data.ultimo >= resource.data.get('ultimo', 0);
+      allow delete: if false;
     }
 
     // Adicionales de obra pactados con el mandante (Oleada 4):

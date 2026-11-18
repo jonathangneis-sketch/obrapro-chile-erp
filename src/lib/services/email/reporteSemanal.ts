@@ -18,10 +18,7 @@
  * Sin RESEND_API_KEY devuelve `ok:false` (no finge un envío).
  */
 import type { CorreoReporte, PuertoCorreo } from "@/lib/domain/asistentes/reporteSemanal";
-
-function esc(t: string): string {
-  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
+import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 
 const AVISO_IA_CORREO = "Resumen redactado con ayuda de IA sobre cifras calculadas por el sistema; revísalo antes de tomar decisiones.";
 const AVISO_BORRADOR = "Borrador generado automáticamente: aún no fue revisado por una persona.";

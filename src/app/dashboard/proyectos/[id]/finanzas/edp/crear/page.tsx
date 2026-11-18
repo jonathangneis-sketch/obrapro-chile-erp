@@ -18,7 +18,9 @@ import { FileText } from "lucide-react";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP, formatNumeroDecimal } from "@/lib/formato";
 import { parseNumeroChile } from "@/lib/utils/numeroChile";
-import { generarBorradorEDP, guardarBorradorEDP, obtenerRetencionPactada } from "@/lib/services/edpService";
+import { generarBorradorEDP, obtenerRetencionPactada } from "@/lib/services/edpService";
+import { crearEdpAction } from "@/app/actions/edpActions";
+import { useAuthToken } from "@/hooks/useAuthToken";
 import type { EstadoDePago } from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -60,6 +62,7 @@ export default function AsistenteCrearEDP() {
   const { id: proyectoId } = useParams() as { id: string };
   const router = useRouter();
   const { user, sesion } = useAuth();
+  const getAuthToken = useAuthToken();
 
   const [borrador, setBorrador] = useState<Omit<EstadoDePago, "id"> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,14 +128,28 @@ export default function AsistenteCrearEDP() {
     [borrador],
   );
 
+  // La vista previa de arriba es solo lectura. Al guardar, el servidor numera
+  // de forma atómica, valida el EDP anterior y vuelve a calcular líneas y
+  // montos desde las partidas de la obra: acá solo se envía lo que decide la
+  // persona (fecha de corte y retención).
   const handleGuardar = async () => {
-    if (!borrador) return;
+    if (!borrador || !retencionValida) return;
     setSaving(true);
     try {
-      await guardarBorradorEDP(borrador);
+      const res = await crearEdpAction(await getAuthToken(), proyectoId, {
+        origen: "avance",
+        fechaCorte,
+        porcentajeRetencionGarantia: porcentajeRetencion,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        setSaving(false);
+        return;
+      }
+      toast.success(`Estado de pago N° ${res.edp.numeroEdp} creado.`);
       router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`);
     } catch (err) {
-      toast.error(mensajeErrorUsuario(err, "No se pudo guardar el borrador."));
+      toast.error(mensajeErrorUsuario(err, "No se pudo guardar el estado de pago. No se guardó nada — inténtalo de nuevo."));
       setSaving(false);
     }
   };

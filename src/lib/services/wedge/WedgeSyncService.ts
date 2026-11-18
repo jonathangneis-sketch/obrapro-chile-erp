@@ -13,6 +13,16 @@ export class WedgeSyncService {
    * a los APUs vinculados (Ej: Excavación o Transporte de escombros).
    */
   async procesarEnsayoSuelos(ensayo: EnsayoSuelos, vinculos: VinculoAPU[], projectId: string) {
+    // Sin un esponjamiento numérico finito no hay factor que calcular. No se
+    // asume un valor por defecto (0 % sería afirmar que el suelo no se
+    // expande): no se calcula ni se guarda el costo y se registra el motivo.
+    if (!Number.isFinite(ensayo.esponjamiento)) {
+      console.warn(
+        `[WEDGE Sync] Ensayo ${ensayo.codigoEnsayo} sin esponjamiento válido (${ensayo.esponjamiento}): no se actualiza ningún APU.`,
+      );
+      return [];
+    }
+
     const factorAjuste = 1 + (ensayo.esponjamiento / 100);
     
     console.log(`[WEDGE Sync] Ensayo Suelos recibido. Esponjamiento: ${ensayo.esponjamiento}% -> Factor = ${factorAjuste}`);
@@ -36,6 +46,15 @@ export class WedgeSyncService {
    * Inyecta la cubicación en el presupuesto actualizando los APUs afectados.
    */
   async inyectarCubicacion(payload: CubicacionPayload) {
+    // Un valor no finito (NaN, ±Infinity) contaminaría el subtotal y el costo
+    // directo del APU maestro (y de todo presupuesto que lo use): no se inyecta.
+    if (!Number.isFinite(payload.valor)) {
+      console.warn(
+        `[WEDGE Sync] Cubicación ${payload.id} (${payload.especialidad}) con valor no finito (${payload.valor}): no se actualiza ningún APU.`,
+      );
+      return [];
+    }
+
     console.log(`[WEDGE Sync] Inyectando cubicación desde ${payload.especialidad}...`);
     
     const apusActualizados = [];

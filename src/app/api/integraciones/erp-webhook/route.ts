@@ -12,11 +12,19 @@ import { denyIfReadOnly } from "@/lib/auth/apiAuth";
  * Flujo:
  *  1. Verifica la sesión del usuario (token Firebase).
  *  2. Lee la configuración del webhook desde Firestore para la org del usuario.
- *  3. Envía el payload al webhookUrl con retry automático (3 intentos, backoff exp).
- *  4. Registra el resultado en Firestore (audit_log de integración).
+ *  3. Carga el EDP desde Firestore (Admin SDK) y verifica que su proyecto
+ *     pertenece a la organización de la sesión.
+ *  4. Envía el payload al webhookUrl con retry automático (3 intentos, backoff exp).
+ *  5. Registra el resultado en Firestore (audit_log de integración).
  *
- * Body: { edp: EdpPayload }
- * EdpPayload incluye todos los campos relevantes del EDP para el ERP receptor.
+ * Body: { edp: { proyectoId, id? , numeroEdp? } }
+ *   El cliente solo indica QUÉ estado de pago es: `proyectoId` más el `id` del
+ *   documento (o, por compatibilidad con el contrato anterior, el correlativo
+ *   `numeroEdp` dentro del proyecto). Todo lo demás que mande se IGNORA: el
+ *   `EdpPayload` que recibe el ERP lo arma el servidor con lo guardado en
+ *   `proyectos/{id}/estados_de_pago/{edpId}`. Antes se reenviaba tal cual el
+ *   objeto del cliente (campos arbitrarios, sin tope de tamaño, sin comprobar
+ *   que el EDP existiera ni fuera de la organización) y se guardaba en el log.
  */
 
 interface EdpPayload {
@@ -56,6 +64,129 @@ interface IntegrationLog {
   errorMsg?: string;
   payload: EdpPayload;
   timestamp: string;
+}
+
+// ── Identificación del EDP pedido por el cliente ─────────────────────────────
+
+/**
+ * Id de documento Firestore acotado: no vacío, sin "/" (no salir de la
+ * colección) y sin los ids que Firestore prohíbe (".", ".." y `__algo__`), que
+ * harían lanzar al SDK y terminarían en un 500 en vez de un 400.
+ */
+function idDocumento(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const id = v.trim();
+  if (!id || id.length > 200 || id.includes("/")) return null;
+  if (id === "." || id === ".." || /^__.*__$/.test(id)) return null;
+  return id;
+}
+
+/** Correlativo del EDP: entero positivo, como número o texto numérico. */
+function correlativo(v: unknown): number | null {
+  const n = typeof v === "string" && v.trim() ? Number(v) : v;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+// ── Armado del payload con datos del servidor ────────────────────────────────
+
+const numero = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Fecha como texto: tolera `Timestamp`/`Date` de EDP antiguos (el contrato es ISO). */
+function texto(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (v instanceof Date) return v.toISOString();
+  if (v && typeof (v as { toDate?: unknown }).toDate === "function") {
+    return (v as { toDate: () => Date }).toDate().toISOString();
+  }
+  return "";
+}
+
+type ResultadoEdp =
+  | { ok: true; edp: EdpPayload }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Lee el EDP con el Admin SDK y lo traduce al contrato `EdpPayload` del ERP.
+ *
+ * Los nombres del contrato no coinciden con los del documento (`iva` ←
+ * `montoIvaCobrado`, `montoTotal` ← `montoTotalCobrado`, `retencion` ←
+ * `montoRetencionGarantia`, `liquidoAPagar` ← `montoLiquidoAPagar`,
+ * `estadoFlujo` ← `flujoEstado`, `proyectoNombre` ← `proyectos/{id}.nombre`):
+ * esos eran los campos que antes armaba el cliente.
+ *
+ * Proyecto inexistente, de otra organización o EDP inexistente dan la MISMA
+ * respuesta 404 (mismo criterio que `/api/proyectos/[id]/partes-diarios`): no se
+ * puede usar la ruta para saber qué ids existen en otras organizaciones.
+ */
+async function cargarEdpDelServidor(
+  organizationId: string,
+  proyectoId: string,
+  pedido: { id: string | null; numeroEdp: number | null },
+): Promise<ResultadoEdp> {
+  const noEncontrado: ResultadoEdp = {
+    ok: false,
+    status: 404,
+    error: "Estado de pago no encontrado.",
+  };
+
+  const proyectoRef = adminDb().collection("proyectos").doc(proyectoId);
+  const proyectoSnap = await proyectoRef.get();
+  const proyecto = proyectoSnap.data();
+  if (!proyectoSnap.exists || proyecto?.organizationId !== organizationId) {
+    return noEncontrado;
+  }
+
+  const edps = proyectoRef.collection("estados_de_pago");
+  let edpDoc: Record<string, unknown> | undefined;
+  if (pedido.id) {
+    const snap = await edps.doc(pedido.id).get();
+    if (!snap.exists) return noEncontrado;
+    edpDoc = snap.data();
+  } else {
+    const snap = await edps.where("numeroEdp", "==", pedido.numeroEdp).limit(2).get();
+    if (snap.empty) return noEncontrado;
+    if (snap.size > 1) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Hay más de un estado de pago con ese número en el proyecto: envía su id.",
+      };
+    }
+    edpDoc = snap.docs[0].data();
+  }
+  if (!edpDoc) return noEncontrado;
+  // El proyecto ya es de la org; si el EDP trae su propia marca, debe coincidir.
+  if (edpDoc.organizationId && edpDoc.organizationId !== organizationId) {
+    return noEncontrado;
+  }
+
+  return {
+    ok: true,
+    edp: {
+      proyectoId,
+      proyectoNombre: typeof proyecto?.nombre === "string" ? proyecto.nombre : "",
+      numeroEdp: numero(edpDoc.numeroEdp),
+      ...(typeof edpDoc.nombreCorto === "string" ? { nombreCorto: edpDoc.nombreCorto } : {}),
+      fechaCorte: texto(edpDoc.fechaCorte),
+      fechaEmision: texto(edpDoc.fechaEmision),
+      porcentajeAvanceAcumulado: numero(edpDoc.porcentajeAvanceAcumulado),
+      montoNetoCobrado: numero(edpDoc.montoNetoCobrado),
+      iva: numero(edpDoc.montoIvaCobrado),
+      montoTotal: numero(edpDoc.montoTotalCobrado),
+      porcentajeRetencionGarantia: numero(edpDoc.porcentajeRetencionGarantia),
+      retencion: numero(edpDoc.montoRetencionGarantia),
+      liquidoAPagar: numero(edpDoc.montoLiquidoAPagar),
+      estadoFlujo:
+        typeof edpDoc.flujoEstado === "string"
+          ? edpDoc.flujoEstado
+          : edpDoc.facturado === true
+            ? "facturado"
+            : "borrador",
+    },
+  };
 }
 
 async function fetchWithRetry(
@@ -137,17 +268,28 @@ export async function POST(request: NextRequest) {
   const soloLectura = denyIfReadOnly(rolTenancy);
   if (soloLectura) return soloLectura;
 
-  // 2. Parsear body
-  let edp: EdpPayload;
+  // 2. Parsear body: del cliente solo se toma QUÉ estado de pago es. El resto
+  //    de lo que mande dentro de `edp` se descarta (ver cabecera del archivo).
+  let proyectoId: string;
+  let pedido: { id: string | null; numeroEdp: number | null };
   try {
-    const body = (await request.json()) as { edp?: EdpPayload };
-    if (!body.edp?.proyectoId || !body.edp?.numeroEdp) {
+    const body = (await request.json()) as {
+      edp?: { proyectoId?: unknown; id?: unknown; numeroEdp?: unknown };
+    } | null;
+    const pid = idDocumento(body?.edp?.proyectoId);
+    const id = idDocumento(body?.edp?.id);
+    const numeroEdp = correlativo(body?.edp?.numeroEdp);
+    if (!pid || (!id && !numeroEdp)) {
       return NextResponse.json(
-        { error: "Payload inválido: falta proyectoId o numeroEdp" },
+        {
+          error:
+            "Payload inválido: falta proyectoId o el identificador del EDP (id o numeroEdp)",
+        },
         { status: 400 },
       );
     }
-    edp = body.edp;
+    proyectoId = pid;
+    pedido = { id, numeroEdp };
   } catch {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
@@ -177,7 +319,25 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // 4. Construir payload estandarizado
+  // 4. Cargar el EDP desde el servidor y comprobar que es de la organización de
+  //    la sesión. Va después del chequeo de configuración para no gastar lecturas
+  //    (ni cambiar la respuesta) en las orgs que no tienen webhook.
+  let edp: EdpPayload;
+  try {
+    const cargado = await cargarEdpDelServidor(organizationId, proyectoId, pedido);
+    if (!cargado.ok) {
+      return NextResponse.json({ error: cargado.error }, { status: cargado.status });
+    }
+    edp = cargado.edp;
+  } catch (err) {
+    console.error("[erp-webhook] Error leyendo el EDP:", err);
+    return NextResponse.json(
+      { error: "No se pudo leer el estado de pago." },
+      { status: 500 },
+    );
+  }
+
+  // 5. Construir payload estandarizado
   const outboundPayload = {
     origen: "ObraPro Chile",
     evento: "EDP_FACTURADO",
@@ -209,7 +369,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 5. Enviar con retry
+  // 6. Enviar con retry
   const timeoutMs = config.timeoutMs ?? 8000;
   const result = await fetchWithRetry(
     destino.url.toString(),
@@ -219,7 +379,7 @@ export async function POST(request: NextRequest) {
     timeoutMs,
   );
 
-  // 6. Guardar log de auditoría
+  // 7. Guardar log de auditoría
   const logEntry: IntegrationLog = {
     tipo: "ERP_WEBHOOK",
     evento: "EDP_FACTURADO",

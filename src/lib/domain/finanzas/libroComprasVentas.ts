@@ -165,9 +165,11 @@ export function buildLibroCompras(
  *
  * Las ventas vienen de:
  *   1. Estados de Pago facturados (`EstadoDePago[]`): la línea principal de
- *      ingresos en construcción — cada EDP facturado genera una línea.
- *   2. Facturas emitidas de org (`FacturaFinanzas[]`): ventas directas no
- *      asociadas a un EDP (poco frecuente en construcción, pero posible).
+ *      ingresos en construcción — cada EDP facturado genera una línea, salvo
+ *      que ya tenga su factura de venta en (2) (no se cuenta dos veces).
+ *   2. Facturas emitidas de org (`FacturaFinanzas[]`): las de un EDP
+ *      (`origen: "edp"`) y las ventas directas no asociadas a un EDP (poco
+ *      frecuente en construcción, pero posible).
  *
  * Las notas de crédito emitidas restan del libro; las de débito suman.
  */
@@ -179,10 +181,25 @@ export function buildLibroVentas(
 ): LibroResumen {
   const lineas: LineaLibro[] = [];
 
+  // Un EDP facturado desde ObraPro («Facturar») deja además una factura de
+  // venta (`origen: "edp"`, `edpId`) en finanzas_facturacion. Esa factura es el
+  // documento tributario —lleva el estado del DTE, el folio y su fecha— y
+  // reemplaza a la línea del EDP: contar las dos duplicaba el IVA débito (un
+  // EDP de $100.000 netos daba IVA 38.000 en vez de 19.000). El conjunto se
+  // arma con TODAS las facturas recibidas (no solo las del período): si la
+  // factura cae en otro mes, el EDP tampoco debe contarse en el suyo. Si el
+  // DTE de esa factura fue rechazado o anulada, la venta no está documentada y
+  // no cuenta en ninguna de las dos formas.
+  const edpIdsConFactura = new Set<string>();
+  for (const f of facturasEmitidas) {
+    if (f.origen === "edp" && f.edpId) edpIdsConFactura.add(f.edpId);
+  }
+
   // ── EDPs facturados del periodo ─────────────────────────────────────────
   for (const e of edps) {
     if (!perteneceAPeriodo(e.fechaEmision, periodo)) continue;
     if (!e.facturado) continue; // Solo los facturados entran al libro de ventas
+    if (edpIdsConFactura.has(e.id)) continue; // ya cuenta como factura (abajo)
     lineas.push({
       documentoId: e.id,
       tipoDocumento: "factura",

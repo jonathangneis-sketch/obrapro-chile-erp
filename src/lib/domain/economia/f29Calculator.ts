@@ -12,7 +12,7 @@ export class F29Calculator {
    *
    * @param mesCorte Formato "YYYY-MM"
    * @param gastos Lista de todos los gastos (se filtrarán internamente por mesCorte)
-   * @param edps Lista de todos los EDPs (se filtrarán internamente por mesCorte)
+   * @param edps Lista de todos los EDPs (solo cuentan los facturados cuya fecha de emisión cae en mesCorte)
    * @param params Parámetros tributarios como PPM y Remanente
    * @returns Resumen F29 calculado
    */
@@ -26,10 +26,17 @@ export class F29Calculator {
     // Las fechas vienen en formato "YYYY-MM-DD", así que comprobamos que empiecen por "YYYY-MM"
     const gastosMes = gastos.filter((g) => g.fechaEmision.startsWith(mesCorte));
 
-    // Para las ventas (EDP), el SII considera la fecha de Emisión de la Factura
-    // Si no está facturado, comercialmente se asume que no entra al F29 (aunque a nivel gerencial puede servir como "proyección").
-    // Aquí asumiremos que todos los EDP de ese mes se proyectan.
-    const edpsMes = edps.filter((e) => e.fechaEmision.startsWith(mesCorte));
+    // Ventas (EDP): solo los EDP facturados generan IVA débito y base del PPM.
+    // `facturado` lo pone únicamente «Facturar» (generarFacturaDesdeEdpAction),
+    // en la misma transacción que crea la factura del EDP; un EDP en borrador,
+    // enviado o solo aprobado no entra al F29. Es el mismo criterio del Libro de
+    // Ventas (`buildLibroVentas`): sin la marca = sin facturar.
+    // Límites conocidos: `facturado` no distingue el borrador de la factura del
+    // DTE ya emitido al SII (la emisión no actualiza el EDP), y el mes sale de
+    // `fechaEmision` del EDP, que no es la fecha de la factura.
+    const edpsMes = edps.filter(
+      (e) => e.facturado === true && e.fechaEmision.startsWith(mesCorte),
+    );
 
     // 2. Calcular IVA Crédito (Compras)
     const totalIvaCredito = gastosMes.reduce((acc, g) => acc + g.montoIva, 0);

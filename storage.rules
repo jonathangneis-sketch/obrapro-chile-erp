@@ -40,9 +40,41 @@ service firebase.storage {
       return isAuth() && request.auth.token.organizationId == orgId;
     }
 
-    /** organizationId del proyecto padre (para rutas ancladas a proyectos/{id}/...). */
-    function orgDelProyecto(proyectoId) {
-      return firestore.get(/databases/(default)/documents/proyectos/$(proyectoId)).data.organizationId;
+    /**
+     * ¿El proyecto `proyectos/{proyectoId}` es de MI organización? (rutas
+     * ancladas a un proyecto: no llevan la org en la ruta, hay que leerla de
+     * Firestore con firestore.get()).
+     *
+     * Un proyecto sin `organizationId` da `false` limpio en vez de un error
+     * (antes `.data.organizationId` reventaba la evaluación). Se usa
+     * `'organizationId' in datos` y no `datos.get('organizationId', null)`:
+     * el `in` sobre un Map ya se usa en isAuth(), y así tampoco hay un `null`
+     * que pudiera igualar a un claim `organizationId` nulo.
+     *
+     * Requiere que la cuenta de servicio de Cloud Storage tenga el rol
+     * `roles/firebaserules.firestoreServiceAgent` (firebase deploy lo ofrece).
+     * Cuesta una lectura de Firestore: por eso quien llama primero descarta con
+     * los claims (isAuth/rol) y solo después llega aquí.
+     */
+    function proyectoEsDeMiOrg(proyectoId) {
+      let datos = firestore.get(/databases/(default)/documents/proyectos/$(proyectoId)).data;
+      return 'organizationId' in datos && isMiembro(datos.organizationId);
+    }
+
+    /** Miembro (cualquier rol) de la organización dueña del proyecto. */
+    function esMiembroDelProyecto(proyectoId) {
+      return isAuth() && proyectoEsDeMiOrg(proyectoId);
+    }
+
+    /**
+     * owner/editor de la organización dueña del proyecto (claim `role`, igual
+     * que esOwnerOEditor() en firestore.rules). El lector queda fuera sin tocar
+     * Firestore.
+     */
+    function esEditorDelProyecto(proyectoId) {
+      return isAuth()
+        && request.auth.token.role in ['owner', 'editor']
+        && proyectoEsDeMiOrg(proyectoId);
     }
 
     function isValidImage() {
@@ -51,6 +83,27 @@ service firebase.storage {
                  || request.resource.contentType.matches('image/webp');
       let isSizeValid = request.resource.size <= 5 * 1024 * 1024; // 5 MB
       return isImage && isSizeValid;
+    }
+
+    /**
+     * CDE: tipos que NO se aceptan (HTML, JavaScript y ejecutables/instaladores).
+     *
+     * LISTA NEGRA a propósito, no blanca: DWG, DXF, IFC, RVT y demás formatos de
+     * ingeniería llegan como `application/octet-stream` o con tipos propios
+     * (`image/vnd.dwg`, `application/x-step`…) y una lista blanca los dejaría
+     * fuera. Los navegadores no distinguen mayúsculas en el tipo MIME
+     * (`Text/HTML` también se interpreta), por eso se normaliza antes de comparar.
+     * `matches` exige coincidencia con toda la cadena, de ahí el `.*` final
+     * (cubre parámetros como `; charset=utf-8`).
+     */
+    function tipoCDEPermitido() {
+      let tipo = request.resource.contentType.lower();
+      let esWeb = tipo.matches('(text/html|application/xhtml).*')
+        || tipo.matches('(text|application)/(x-)?(java|ecma|vb)script.*');
+      let esEjecutable = tipo.matches('application/x-(msdownload|msdos-program|dosexec|executable|elf|mach-binary|sharedlib|sh|csh|shellscript|bat|msi|apple-diskimage|httpd-php).*')
+        || tipo.matches('application/(java-archive|vnd.android.package-archive|vnd.microsoft.portable-executable).*')
+        || tipo.matches('text/x-(sh|shellscript|msdos-batch|php).*');
+      return !esWeb && !esEjecutable;
     }
 
     // Default deny
@@ -100,8 +153,29 @@ service firebase.storage {
 
     // CDE (Control Documental de Entrega) — proyectos/{proyectoId}/cde/{folderId}/{archivo}
     // Antes no tenía ninguna regla — caía siempre en el "Default deny" de arriba.
+    //
+    // S-3 (nov-2026): la primera versión era `allow read, write` para cualquier
+    // miembro, así que un LECTOR podía subir y borrar, sin tope de tamaño ni de
+    // tipo (Firestore sí exige owner/editor para `cde_documentos`).
+    //   · Lectura: cualquier miembro de la organización dueña del proyecto.
+    //   · Alta: solo owner/editor, ≤ 50 MiB y un tipo que no sea HTML,
+    //     JavaScript ni ejecutable (ver tipoCDEPermitido: lista negra). Las
+    //     condiciones baratas (tamaño, tipo, claims) van antes de la consulta a
+    //     Firestore.
+    //   · `resource == null`: no se pisa un archivo existente (el emulador
+    //     evalúa una resubida como `create`, igual que en las rutas de arriba).
+    //   · Nunca se actualiza: cdeService sube cada archivo con un id nuevo
+    //     (`${uuid}_${nombre}`), no existe "reemplazar".
+    //   · Borrado: solo owner/editor (el lector antes podía borrar el blob y
+    //     dejar la metadata de Firestore apuntando a la nada).
     match /proyectos/{proyectoId}/cde/{folderId}/{fileName} {
-      allow read, write: if isMiembro(orgDelProyecto(proyectoId));
+      allow read: if esMiembroDelProyecto(proyectoId);
+      allow create: if resource == null
+        && request.resource.size <= 50 * 1024 * 1024
+        && tipoCDEPermitido()
+        && esEditorDelProyecto(proyectoId);
+      allow update: if false;
+      allow delete: if esEditorDelProyecto(proyectoId);
     }
 
     // Avatares de perfil — avatars/{uid}_{timestamp}

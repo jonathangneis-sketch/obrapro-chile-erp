@@ -17,6 +17,7 @@
  * "notificada". Prometerle a RRHH que se avisó a un trabajador que nunca
  * recibió nada es justo el defecto que se corrigió en `/api/rrhh/notificar`.
  */
+import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 
 export interface LiquidacionEmailParams {
   destinatario: string;
@@ -46,22 +47,6 @@ export function adjuntarPdfHabilitado(): boolean {
   return process.env.LIQUIDACION_EMAIL_ADJUNTAR_PDF !== "false";
 }
 
-/**
- * Escapa texto que se interpola en el HTML del correo.
- *
- * El nombre del trabajador y el de la organización los escribe un humano en el
- * ERP. Sin escapar, un nombre con `<` o `"` rompe el marcado y, en el peor
- * caso, permite inyectar etiquetas en el correo que reciben terceros.
- */
-function esc(texto: string): string {
-  return texto
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 /** Nombre legible del periodo "2026-08" → "agosto de 2026". */
 export function periodoLegible(periodo: string): string {
   const [anio, mes] = periodo.split("-");
@@ -74,6 +59,11 @@ export function periodoLegible(periodo: string): string {
   return `${meses[idx]} de ${anio}`;
 }
 
+// El nombre del trabajador y el de la organización los escribe un humano en el
+// ERP. Todo lo que se interpola en el HTML pasa por `esc` (`escapeHtml`): sin
+// escapar, un nombre con `<` o `"` rompe el marcado y, en el peor caso, permite
+// inyectar etiquetas en el correo que reciben terceros. El texto plano
+// (`buildText`) no es HTML y va sin escapar.
 function buildHtml(p: LiquidacionEmailParams, conAdjunto: boolean): string {
   const periodoTexto = periodoLegible(p.periodo);
   const notaEntrega = conAdjunto

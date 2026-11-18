@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/__tests__/storage.rules.test.ts"],
+    include: ["src/__tests__/storage.rules.test.ts", "src/__tests__/storage.cde.rules.test.ts"],
     globals: true,
     testTimeout: 20000,
   },

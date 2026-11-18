@@ -239,6 +239,14 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
 - `cubicaciones` — Estimaciones y cubicaciones. Usan el motor normativo de 20 especialidades.
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
+- `estados_de_pago` (EDP): se CREA solo con la Server Action `crearEdpAction`
+  (`src/app/actions/edpActions.ts`, Admin SDK) en una transacción que numera con
+  el contador `contadores/edp` (`{ ultimo }`, sembrado con el mayor `numeroEdp`
+  existente), rechaza si el EDP anterior sigue en borrador/enviado cobrando
+  partidas y recalcula los montos con `calcularMontosEdp`. `origen` distingue
+  `avance` (líneas desde las partidas) de `manual` (neto digitado). Avanzar el
+  flujo y aprobar siguen siendo escrituras del cliente (`edpService.aprobarEDP`).
+  `guardarBorradorEDP` y `addEstadoDePago` quedan `@deprecated`.
 - `planillas_electricas` — Planilla Eléctrica SEC (esquema `PlanillaElectricaSEC`
   de `@/lib/domain/electric/secPlanillaTypes`, vía `PlanillaElectricaRepository`,
   ago-2026, Fase 1 de `docs/ARQUITECTURA_PLANILLA_ELECTRICA_SEC.md`). Cubierta

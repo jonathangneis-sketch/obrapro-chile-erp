@@ -38,6 +38,7 @@ import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 import { ModalFacturarEdp } from "./ModalFacturarEdp";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { devolverRetencionEdpAction } from "@/app/actions/edpFacturacionActions";
+import { crearEdpAction } from "@/app/actions/edpActions";
 import {
   puedeRegistrarDevolucionRetencion,
   resumenRetencionesGarantia,
@@ -343,12 +344,16 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     }));
   };
 
-  const {
-    iva,
-    total: montoTotal,
-    retencion,
-    liquido,
-  } = calcularMontosEdp(form.montoNetoCobrado, form.porcentajeRetencionGarantia);
+  // Solo para la vista previa del formulario: el servidor recalcula al guardar.
+  const { iva, retencion, liquido } = calcularMontosEdp(
+    form.montoNetoCobrado,
+    form.porcentajeRetencionGarantia,
+  );
+
+  // Número que se sugiere en el formulario. El definitivo lo asigna el servidor
+  // al crear (contador atómico, nunca por debajo del mayor existente + 1).
+  const siguienteSugerido =
+    edps.reduce((max, e) => Math.max(max, e.numeroEdp || 0), 0) + 1;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -359,42 +364,33 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     }
     setSaving(true);
     try {
-      // Correlativo desde el máximo numeroEdp existente, no desde la
-      // longitud de la lista — con longitud, borrar cualquier EDP hacía que
-      // el siguiente creado reutilizara un número ya usado (auditoría 4-ago-2026).
-      const siguienteNumero =
-        edps.reduce((max, e) => Math.max(max, e.numeroEdp || 0), 0) + 1;
-      const nuevoEdp = {
-        organizationId: sesion.organizationId,
-        projectId,
-        numeroEdp: siguienteNumero,
-        nombreCorto: form.nombreCorto || `EDP N° ${siguienteNumero}`,
+      // El servidor numera el EDP, valida que el anterior esté aprobado y
+      // recalcula IVA, retención y líquido: acá solo se envía lo que digita la
+      // persona. Los montos de la vista previa son informativos.
+      const res = await crearEdpAction(await getAuthToken(), projectId, {
+        origen: "manual",
+        nombreCorto: form.nombreCorto,
         fechaCorte: form.fechaCorte,
         fechaEmision: form.fechaEmision,
         porcentajeAvanceAcumulado: form.porcentajeAvanceAcumulado,
         montoNetoCobrado: form.montoNetoCobrado,
-        montoIvaCobrado: iva,
-        montoTotalCobrado: montoTotal,
         porcentajeRetencionGarantia: form.porcentajeRetencionGarantia,
-        montoRetencionGarantia: retencion,
-        montoLiquidoAPagar: liquido,
-        facturado: false,
-        estadoPago: "pendiente" as const,
-        creadoPor: user?.uid || "",
-        flujoEstado: "borrador" as FlujoEdp,
-        mandanteId: form.mandanteId || "",
-      };
-      const newId = await repo.addEstadoDePago(
-        projectId,
-        nuevoEdp as Omit<EstadoDePago, "id" | "_ts">,
-      );
-      setEdps((p) => [{ ...nuevoEdp, id: newId } as EdpConFlujo, ...p]);
+        mandanteId: form.mandanteId,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setEdps((p) => [{ ...res.edp, id: res.id } as EdpConFlujo, ...p]);
       setShowModal(false);
       setForm(emptyForm);
     } catch (err) {
       console.error(err);
       toast.error(
-        "No se pudo crear el estado de pago. No se guardó nada — inténtalo de nuevo.",
+        mensajeErrorUsuario(
+          err,
+          "No se pudo crear el estado de pago. No se guardó nada — inténtalo de nuevo.",
+        ),
       );
     } finally {
       setSaving(false);
@@ -1045,7 +1041,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         name="nombreCorto"
                         value={form.nombreCorto}
                         onChange={handleChange}
-                        placeholder={`EDP N° ${edps.length + 1}`}
+                        placeholder={`EDP N° ${siguienteSugerido}`}
                         style={inputSt}
                       />
                     </div>

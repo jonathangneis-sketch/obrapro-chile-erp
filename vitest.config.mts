@@ -25,6 +25,8 @@ export default defineConfig({
       "src/__tests__/firestore.rules.test.ts",
       // Necesita el emulador de Storage: `npm run test:storage-rules`.
       "src/__tests__/storage.rules.test.ts",
+      // Idem (necesita Firestore y Storage a la vez): `npm run test:storage-rules`.
+      "src/__tests__/storage.cde.rules.test.ts",
     ],
     coverage: {
       provider: "v8",
