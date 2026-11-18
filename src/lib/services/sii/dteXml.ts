@@ -44,7 +44,8 @@
  * neto/IVA/total antes de emitir.
  */
 
-import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { ivaDesdeNeto, desglosarBruto } from "@/lib/domain/financial/money";
 import { sanitizeString } from "@/lib/security/sanitize";
 
 // ── Tipos de documento ───────────────────────────────────────────────────────
@@ -281,12 +282,11 @@ export function calcularTotales(
     // dejaba neto e iva en 0 y el XML declaraba una boleta afecta con IVA
     // cero, que es el mismo error tributario que se venía a corregir.
     total = montoBase;
-    neto = Math.round(montoBase / IVA_DIVISOR_BRUTO);
-    iva = montoBase - neto;
+    ({ neto, iva } = desglosarBruto(montoBase));
   } else {
     // Facturas y NC afectas (33, 61): el detalle viene NETO.
     neto = montoBase;
-    iva = Math.round(neto * IVA_TASA);
+    iva = ivaDesdeNeto(neto);
     total = neto + iva;
   }
 

@@ -34,7 +34,7 @@ import {
   Calendar,
   Undo2,
 } from "lucide-react";
-import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 import { ModalFacturarEdp } from "./ModalFacturarEdp";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { devolverRetencionEdpAction } from "@/app/actions/edpFacturacionActions";
@@ -343,12 +343,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     }));
   };
 
-  const iva = Math.round(form.montoNetoCobrado * IVA_TASA);
-  const montoTotal = form.montoNetoCobrado + iva;
-  const retencion = Math.round(
-    form.montoNetoCobrado * ((form.porcentajeRetencionGarantia ?? 0) / 100),
-  );
-  const liquido = montoTotal - retencion;
+  const {
+    iva,
+    total: montoTotal,
+    retencion,
+    liquido,
+  } = calcularMontosEdp(form.montoNetoCobrado, form.porcentajeRetencionGarantia);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

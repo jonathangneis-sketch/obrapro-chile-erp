@@ -14,6 +14,7 @@
 import { APUEngine, type APUDetallado } from "@/lib/engines/apuEngine";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import type { ItemItemizado, ConfigCierre } from "./itemizadoService";
+import { calcularSubtotal } from "@/lib/domain/financial/money";
 import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
 
 interface EstadoItemizado {
@@ -75,7 +76,7 @@ export async function enviarAPUAItemizado(
     unidad: calculado.unidad ?? "gl",
     cantidadTotal,
     precioUnitario,
-    totalNeto: cantidadTotal * precioUnitario,
+    totalNeto: calcularSubtotal(cantidadTotal, precioUnitario),
   };
 
   // Cargar estado actual del itemizado (o vacío).

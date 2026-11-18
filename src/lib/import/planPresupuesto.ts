@@ -29,6 +29,8 @@
  * Firestore y el usuario ve un diff ANTES de escribir nada.
  */
 
+import { calcularSubtotal } from "@/lib/domain/financial/money";
+
 /** Una partida del presupuesto maestro tal como vive hoy en Firestore. */
 export interface PartidaExistente {
   id: string;
@@ -325,7 +327,7 @@ export function planearImportacion(
       unidad,
       cantidad,
       precioUnitario,
-      subtotal: redondear2(cantidad * precioUnitario),
+      subtotal: calcularSubtotal(cantidad, precioUnitario),
     };
 
     const actual = porCodigo.get(clave);

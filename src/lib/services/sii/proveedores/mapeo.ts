@@ -17,7 +17,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { ivaDesdeNeto, desglosarBruto } from "@/lib/domain/financial/money";
 import { validarRUT } from "@/lib/security/rut";
 import { sanitizeString } from "@/lib/security/sanitize";
 import { calcularTotales, type DetalleItem } from "../dteXml";
@@ -71,12 +72,12 @@ export function netoDesdeTotal(total: number): {
   total: number;
   exacto: boolean;
 } {
-  const base = Math.round(total / IVA_DIVISOR_BRUTO);
+  const base = desglosarBruto(total).neto;
   for (const neto of [base, base - 1, base + 1, base - 2, base + 2]) {
-    const iva = Math.round(neto * IVA_TASA);
+    const iva = ivaDesdeNeto(neto);
     if (neto > 0 && neto + iva === total) return { neto, iva, total, exacto: true };
   }
-  const iva = Math.round(base * IVA_TASA);
+  const iva = ivaDesdeNeto(base);
   return { neto: base, iva, total: base + iva, exacto: false };
 }
 

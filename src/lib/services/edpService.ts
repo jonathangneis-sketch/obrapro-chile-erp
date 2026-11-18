@@ -14,7 +14,7 @@ import { Partida } from "@/types/core";
 import { EstadoDePago } from "@/types/finanzas";
 import { LineaEDP } from "@/types/edp";
 
-import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 import {
   calcularCierreFinanciero,
   valorizarAvance,
@@ -190,12 +190,12 @@ export async function generarBorradorEDP(
     : undefined;
   const montoNeto = valorizacion?.neto ?? montoTotalBruto;
 
-  const montoIvaCobrado = Math.round(montoNeto * IVA_TASA);
-  const montoTotalCobrado = montoNeto + montoIvaCobrado;
-  const montoRetencionGarantia = Math.round(
-    montoNeto * (porcentajeRetencion / 100),
-  );
-  const montoLiquidoAPagar = montoTotalCobrado - montoRetencionGarantia;
+  const {
+    iva: montoIvaCobrado,
+    total: montoTotalCobrado,
+    retencion: montoRetencionGarantia,
+    liquido: montoLiquidoAPagar,
+  } = calcularMontosEdp(montoNeto, porcentajeRetencion);
 
   return {
     organizationId: empresaId,

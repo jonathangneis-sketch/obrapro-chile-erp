@@ -1,5 +1,6 @@
 import { Money } from "../../../finance/domain/value-objects/Money";
 import { Percentage } from "../../../finance/domain/value-objects/Percentage";
+import { IVA_TASA, IVA_DIVISOR_BRUTO } from "../../../kernel/constants/tributario";
 import { TaxAmount } from "../../../finance/domain/value-objects/TaxAmount";
 
 /**
@@ -8,7 +9,7 @@ import { TaxAmount } from "../../../finance/domain/value-objects/TaxAmount";
  */
 export class IvaCalculator {
   // Actualmente 19% en Chile
-  private static readonly IVA_RATE = new Percentage(19); 
+  private static readonly IVA_RATE = Percentage.fromDecimal(IVA_TASA);
 
   /**
    * Dado un monto neto, calcula el monto de IVA correspondiente.
@@ -23,7 +24,7 @@ export class IvaCalculator {
    */
   public static extractFromGross(grossAmount: Money): { net: Money, tax: TaxAmount } {
     // Neto = Bruto / 1.19
-    const netValue = grossAmount.amount / (1 + this.IVA_RATE.toDecimal());
+    const netValue = grossAmount.amount / IVA_DIVISOR_BRUTO;
     const netMoney = new Money(netValue, grossAmount.currency);
     
     // IVA = Bruto - Neto (Para evitar diferencias por redondeo)

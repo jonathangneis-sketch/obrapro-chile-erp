@@ -13,6 +13,7 @@ import {
   type ParametrosCubicacion,
   type TipoElement,
 } from "@/lib/engines/cubicacion";
+import { calcularSubtotal } from "@/lib/domain/financial/money";
 import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import { presupuestoMaestroService } from "./presupuestoMaestroService";
@@ -90,7 +91,7 @@ export function construirItemsDesdeCubicaciones(
       unidad: res.unidad,
       cantidadTotal: res.cantidadTotal,
       precioUnitario: precio,
-      totalNeto: res.cantidadTotal * precio,
+      totalNeto: calcularSubtotal(res.cantidadTotal, precio),
     };
   });
 }
@@ -126,7 +127,7 @@ function construirItemsDesdeManual(
       unidad: it.unidad || "un",
       cantidadTotal: cantidad,
       precioUnitario: precio,
-      totalNeto: cantidad * precio,
+      totalNeto: calcularSubtotal(cantidad, precio),
     };
   });
 }

@@ -17,7 +17,7 @@
 
 import type { EstadoDePago } from "@/types/finanzas";
 import { formatCLP } from "@/lib/formato";
-import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 
 export interface ReceptorMandanteInput {
   rut: string;
@@ -117,11 +117,12 @@ export function generarBorradorDteDesdeEdp({
   const vencimiento = fechaVencimiento || sumarDias(hoy, 30);
 
   const netoCobrado = Math.round(edp.montoNetoCobrado || edp.montoTotalBruto || 0);
-  const ivaCobrado = afecta ? Math.round(netoCobrado * IVA_TASA) : 0;
-  const totalFactura = netoCobrado + ivaCobrado;
-
   const pctRetencion = edp.porcentajeRetencionGarantia || 0;
-  const montoRetencion = edp.montoRetencionGarantia || Math.round((netoCobrado * pctRetencion) / 100);
+  const calc = calcularMontosEdp(netoCobrado, edp.porcentajeRetencionGarantia, afecta);
+  const ivaCobrado = calc.iva;
+  const totalFactura = calc.total;
+  // Retención 0 legítima se respeta; solo EDP legacy sin campo (undefined/null) se recalcula.
+  const montoRetencion = edp.montoRetencionGarantia ?? calc.retencion;
   const montoLiquido = edp.montoLiquidoAPagar || totalFactura - montoRetencion;
 
   // Construir líneas del DTE

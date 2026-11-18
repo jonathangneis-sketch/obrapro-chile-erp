@@ -154,7 +154,7 @@ export async function procesarAprobacionCascade(
   const { FirestoreCostLedgerRepository } =
     await import("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository");
   const { db } = await import("@/lib/firebase");
-  const { doc, writeBatch, increment, serverTimestamp } =
+  const { doc, runTransaction, increment, serverTimestamp } =
     await import("firebase/firestore");
 
   const repo = new FirestoreCostLedgerRepository();
@@ -204,44 +204,48 @@ export async function procesarAprobacionCascade(
     creadoPor,
   });
 
-  // ── PASO 2: Dual-write legacy rollup (compatibilidad backward) ─────────────
-  // Solo actualizar partidas cuya entrada del Ledger fue CREATED (no deduplicada).
-  // Esto evita que el rollup se doble si la OC se aprueba dos veces.
-  const batch = writeBatch(db);
+  // ── PASO 2: Dual-write legacy rollup (idempotente por marca en la OC) ──────
+  // Ledger y rollup no pueden compartir transacción (el repo del Ledger usa su
+  // propia). Si el paso 2 falló en un intento previo, el reintento ve el Ledger
+  // como DEDUPLICATED: la marca `compromisoAplicado` de la OC decide si el
+  // rollup ya se aplicó. Rollup + marca se escriben en UNA transacción
+  // (lectura de la marca + increments), así que nunca hay doble conteo ni
+  // aplicación parcial, ni siquiera con aprobaciones concurrentes.
+  const aplicables = imputaciones.filter((_, i) => {
+    const st = ledgerResults[i]?.status;
+    return st === "CREATED" || st === "DEDUPLICATED";
+  });
   let montoComprometido = 0;
   const partidasActualizadas = new Set<string>();
 
-  for (let i = 0; i < ledgerResults.length; i++) {
-    const resultado = ledgerResults[i];
-    const imputacion = imputaciones[i];
-
-    if (resultado.status === "CREATED") {
-      batch.update(
-        doc(
-          db,
-          "proyectos",
-          proyectoId,
-          "presupuesto_partidas",
-          imputacion.partidaId,
-        ),
-        {
-          costoComprometido: increment(imputacion.monto),
-          actualizadoEn: serverTimestamp(),
-        },
-      );
-      montoComprometido += imputacion.monto;
-      partidasActualizadas.add(imputacion.partidaId);
-    }
-  }
-
-  // Marca en la OC que su compromiso fue aplicado (guarda de idempotencia legacy).
-  if (montoComprometido > 0) {
-    batch.update(doc(db, "ordenes_compra", ocId), {
-      compromisoAplicado: true,
-      compromisoAplicadoEn: serverTimestamp(),
-      montoComprometido,
+  if (aplicables.length > 0) {
+    const ocRef = doc(db, "ordenes_compra", ocId);
+    await runTransaction(db, async (tx) => {
+      const ocSnap = await tx.get(ocRef);
+      if (ocSnap.exists() && ocSnap.data()?.compromisoAplicado === true) return;
+      let monto = 0;
+      const partidas = new Set<string>();
+      for (const imp of aplicables) {
+        tx.update(
+          doc(db, "proyectos", proyectoId, "presupuesto_partidas", imp.partidaId),
+          {
+            costoComprometido: increment(imp.monto),
+            actualizadoEn: serverTimestamp(),
+          },
+        );
+        monto += imp.monto;
+        partidas.add(imp.partidaId);
+      }
+      tx.update(ocRef, {
+        compromisoAplicado: true,
+        compromisoAplicadoEn: serverTimestamp(),
+        montoComprometido: monto,
+      });
+      // Se asigna solo tras armar todo: si la transacción reintenta, se recalcula.
+      montoComprometido = monto;
+      partidasActualizadas.clear();
+      partidas.forEach((p) => partidasActualizadas.add(p));
     });
-    await batch.commit();
   }
 
   return {
@@ -275,7 +279,7 @@ export async function reversarCompromiso(
   const { db } = await import("@/lib/firebase");
   const {
     doc,
-    writeBatch,
+    runTransaction,
     increment,
     serverTimestamp,
     getDocs,
@@ -300,43 +304,49 @@ export async function reversarCompromiso(
     return { revertidas: 0, montoReversado: 0 };
   }
 
-  const batch = writeBatch(db);
-  let montoReversado = 0;
-
-  for (const docSnap of snap.docs) {
-    const entryData = docSnap.data() as {
-      id: string;
-      partidaId?: string;
-      monto: number;
-    };
-
-    // Crear reversa en el Ledger
-    await appService.reverseEntry({
-      orgId,
-      entryId: entryData.id,
-      reversadoPor,
-    });
-
-    // Rollup legacy: deshacer el increment
-    if (entryData.partidaId) {
-      batch.update(
-        doc(
-          db,
-          "proyectos",
-          proyectoId,
-          "presupuesto_partidas",
-          entryData.partidaId,
-        ),
-        {
-          costoComprometido: increment(-entryData.monto),
-          actualizadoEn: serverTimestamp(),
-        },
-      );
-      montoReversado += entryData.monto;
-    }
+  // PASO 1: reversas en el Ledger (idempotentes: una entrada ya reversada
+  // devuelve ERROR/DEDUPLICATED y se ignora; el reintento continúa).
+  const entradas = snap.docs
+    .map((d) => d.data() as { id: string; partidaId?: string; monto: number })
+    .filter((e) => !!e.id);
+  for (const e of entradas) {
+    await appService.reverseEntry({ orgId, entryId: e.id, reversadoPor });
   }
 
-  await batch.commit();
+  // PASO 2: rollup legacy en UNA transacción guardada por marca en la OC.
+  // - `compromisoReversado`: el rollup ya se deshizo (reintento tras fallo).
+  // - sin `compromisoAplicado`: el rollup nunca se sumó, no hay qué restar.
+  const ocRef = doc(db, "ordenes_compra", ocId);
+  let montoReversado = 0;
+  await runTransaction(db, async (tx) => {
+    const ocSnap = await tx.get(ocRef);
+    const oc = ocSnap.exists() ? ocSnap.data() : undefined;
+    if (oc?.compromisoReversado === true) {
+      montoReversado = 0;
+      return;
+    }
+    let monto = 0;
+    if (!oc || oc.compromisoAplicado === true) {
+      for (const e of entradas) {
+        if (!e.partidaId) continue;
+        tx.update(
+          doc(db, "proyectos", proyectoId, "presupuesto_partidas", e.partidaId),
+          {
+            costoComprometido: increment(-e.monto),
+            actualizadoEn: serverTimestamp(),
+          },
+        );
+        monto += e.monto;
+      }
+    }
+    if (ocSnap.exists()) {
+      tx.update(ocRef, {
+        compromisoReversado: true,
+        compromisoReversadoEn: serverTimestamp(),
+      });
+    }
+    montoReversado = monto;
+  });
 
   return {
     revertidas: snap.size,

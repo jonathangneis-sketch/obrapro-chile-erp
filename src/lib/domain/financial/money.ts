@@ -11,6 +11,8 @@
  * única de verdad para no duplicar la regla de redondeo en cada consumidor.
  */
 
+import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
+
 /** Redondea un monto en CLP al peso entero. Nunca devuelve NaN/Infinity. */
 export function roundMoney(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -23,6 +25,20 @@ export function calcularSubtotal(
   precioUnitario: number,
 ): number {
   return roundMoney(cantidad * precioUnitario);
+}
+
+/** IVA de un neto afecto: round(neto × IVA_TASA). Fuente única. */
+export function ivaDesdeNeto(neto: number): number {
+  return roundMoney(neto * IVA_TASA);
+}
+
+/**
+ * Bruto → neto + IVA (boletas y totales con IVA incluido). Neto = round(bruto/1,19)
+ * e IVA = RESIDUO (bruto - neto) para que neto + IVA cierre exacto en el bruto.
+ */
+export function desglosarBruto(bruto: number): { neto: number; iva: number } {
+  const neto = roundMoney(bruto / IVA_DIVISOR_BRUTO);
+  return { neto, iva: roundMoney(bruto) - neto };
 }
 
 /** Suma una lista de montos redondeando el acumulado en cada paso. */
