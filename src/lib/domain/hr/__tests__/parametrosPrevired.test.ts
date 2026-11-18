@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   CLAVES_AFP_ESPERADAS,
   conTasaVigente,
+  diagnosticoDeLectura,
   htmlATexto,
   leerParametrosPrevired,
+  leerPeriodoDeRemuneraciones,
   parametrosIguales,
   parametrosParaLiquidacion,
   periodosCandidatos,
   resolverVersionParametros,
   validarParametrosPrevired,
+  verificarParametrosContraTexto,
   type ParametrosPreviredPeriodo,
 } from "../parametrosPrevired";
 import { TASAS_AFP_VIGENTES, getTasaAFP } from "../previredIndicadores";
@@ -105,6 +108,152 @@ describe("leerParametrosPrevired", () => {
     const r = leerParametrosPrevired("<html><body>Error 503</body></html>", LEIDO);
     expect(r.parametros).toBeNull();
     expect(r.faltantes.length).toBeGreaterThan(3);
+  });
+});
+
+/**
+ * Formas que puede tomar la página real. Desde el 14-nov-2026 el cron leía el
+ * período pero ninguna cifra (11 faltantes a la vez): el período vive en un
+ * solo bloque y no delata que etiquetas y valores se escriben con entidades o
+ * en bloques separados. Estas pruebas fijan lo que se lee y lo que NO.
+ */
+describe("htmlATexto y lectura con entidades HTML", () => {
+  it("decodifica entidades numéricas, hexadecimales y con nombre, y deja las desconocidas", () => {
+    const texto = htmlATexto(
+      "<p>Cesant&iacute;a&nbsp;($&#160;5.576.680) &#x24;1 &amp; &Uacute;nico &#0; &foo;</p>",
+    );
+    expect(texto).toBe("Cesantía ($ 5.576.680) $1 & Único &foo;");
+  });
+
+  it("no decodifica dos veces (&amp;iacute; queda como texto)", () => {
+    expect(htmlATexto("<p>&amp;iacute;</p>")).toBe("&iacute;");
+  });
+
+  it("quita espacios de ancho cero y guiones blandos que parten una palabra", () => {
+    expect(htmlATexto("<td>Independ​ien­tes</td>")).toBe("Independientes |");
+  });
+
+  it("lee la página completa aunque etiquetas y montos vengan con entidades", () => {
+    const conEntidades = HTML.replace(
+      "Trabajadores dependientes e independientes",
+      "Trab.&nbsp;Dependientes e&#160;Independientes:",
+    )
+      .replace("Seguro de Cesantía (135,2 UF)", "Seguro de Cesant&iacute;a (135,2&nbsp;UF)")
+      .replace(/\$(\d)/g, (_todo, digito: string) => `$&#160;${digito}`)
+      .replace("<td>Capital</td><td>11,44%</td>", "<td>Capital</td><td>11,44&#37;</td>");
+    expect(conEntidades).toContain("&#160;");
+    expect(leer(conEntidades)).toEqual(leer());
+  });
+
+  it("si cada etiqueta y su valor quedan en bloques distintos no lee (falla cerrado) y el diagnóstico lo muestra", () => {
+    const enBloques = `
+<p>Para cotizaciones a pagar en noviembre 2026 (remuneraciones octubre 2026).</p>
+<p>Trab. Dependientes e Independientes:</p><p>$ 553.553</p>
+<p>Para afiliados a una AFP (90 UF):</p><p>$ 3.712.287</p>
+<p>Capital</p><p>11,44%</p><p>0,1%</p><p>11,54%</p>
+<p>Cuprum</p><p>11,44%</p><p>0,1%</p><p>11,54%</p>`;
+    const r = leerParametrosPrevired(enBloques, LEIDO);
+    expect(r.parametros).toBeNull();
+    expect(r.faltantes).toContain("renta mínima imponible (dependientes e independientes)");
+    expect(r.faltantes).not.toContain("período de las remuneraciones");
+
+    const diag = diagnosticoDeLectura(enBloques).join("\n");
+    expect(diag).toContain("⏎"); // se ve que el valor quedó en otra línea
+    expect(diag).toMatch(/«renta mínima»: ….*Independientes:⏎\$ 553\.553/);
+    expect(diag).toMatch(/«tasas AFP»: ….*Cuprum⏎11,44%/);
+  });
+});
+
+describe("leerPeriodoDeRemuneraciones", () => {
+  it("lee el banner actual de Previred", () => {
+    expect(
+      leerPeriodoDeRemuneraciones(
+        "<p>Para cotizaciones a pagar en diciembre 2026 (remuneraciones noviembre 2026).</p>",
+      ),
+    ).toBe("2026-11");
+  });
+
+  it("salta una mención que no es un mes y toma la que sí lo es", () => {
+    expect(
+      leerPeriodoDeRemuneraciones(
+        "<p>Las remuneraciones imponibles 2026 se reajustan.</p><p>Con remuneraciones de octubre de 2026</p>",
+      ),
+    ).toBe("2026-10");
+  });
+
+  it("devuelve null si la página no indica el período", () => {
+    expect(leerPeriodoDeRemuneraciones("<p>Mantenimiento</p>")).toBeNull();
+  });
+});
+
+describe("diagnosticoDeLectura", () => {
+  it("avisa cuando nada de lo buscado aparece en el texto", () => {
+    const lineas = diagnosticoDeLectura("<html>Mantenimiento</html>");
+    expect(lineas[0]).toBe("diagnóstico: la página dejó 13 caracteres de texto en 1 líneas (⏎ marca un salto de línea)");
+    expect(lineas.slice(1)).toEqual([
+      "diagnóstico «período»: no aparece en el texto",
+      "diagnóstico «renta mínima»: no aparece en el texto",
+      "diagnóstico «tope AFP»: no aparece en el texto",
+      "diagnóstico «tasas AFP»: no aparece en el texto",
+    ]);
+  });
+
+  it("con la página buena muestra un extracto de cada dato, corto", () => {
+    const lineas = diagnosticoDeLectura(HTML);
+    expect(lineas).toHaveLength(5);
+    expect(lineas[2]).toContain("independientes | $553.553");
+    for (const l of lineas) expect(l.length).toBeLessThan(300);
+  });
+});
+
+describe("verificarParametrosContraTexto", () => {
+  it("no encuentra problemas cuando la lectura sale de la propia página", () => {
+    expect(verificarParametrosContraTexto(leer(), HTML)).toEqual([]);
+  });
+
+  it("detecta un monto que la página no trae (cifra inventada o confundida)", () => {
+    const p = { ...leer(), rentaMinima: 553_554 };
+    expect(verificarParametrosContraTexto(p, HTML)).toEqual([
+      "renta mínima imponible: el valor leído ($553.554) no aparece en la página",
+    ]);
+  });
+
+  it("detecta una tasa que la página no trae", () => {
+    const p = leer();
+    const tasas = p.tasasAfp.map((t) => (t.clave === "habitat" ? { ...t, tasaTrabajador: 0.1131 } : t));
+    expect(verificarParametrosContraTexto({ ...p, tasasAfp: tasas }, HTML)).toEqual([
+      "tasa de Habitat (cargo del trabajador): el valor leído (11,31%) no aparece en la página",
+    ]);
+  });
+
+  it("detecta un tope en UF que la página no trae", () => {
+    const problemas = verificarParametrosContraTexto({ ...leer(), topeCesantiaUF: 131.3 }, HTML);
+    expect(problemas).toEqual([
+      "tope imponible seguro de cesantía en UF: el valor leído (131.3 UF) no aparece en la página",
+    ]);
+  });
+
+  it("si el encabezado se lee y el período no coincide, lo rechaza", () => {
+    const problemas = verificarParametrosContraTexto({ ...leer(), periodo: "2026-09" }, HTML);
+    expect(problemas).toEqual([
+      "período de las remuneraciones: se leyó 2026-09 pero el encabezado dice 2026-10",
+    ]);
+  });
+
+  it("si el encabezado no se puede leer, acepta un período cuyo mes y año sí están en la página", () => {
+    const sinBanner = HTML.replace(
+      "con remuneraciones de octubre de 2026",
+      "Indicadores de octubre 2026",
+    );
+    expect(leerPeriodoDeRemuneraciones(sinBanner)).toBeNull();
+    expect(verificarParametrosContraTexto(leer(), sinBanner)).toEqual([]);
+  });
+
+  it("si el encabezado no se puede leer y el mes no está en la página, lo rechaza", () => {
+    const sinMes = HTML.replace("con remuneraciones de octubre de 2026", "");
+    expect(verificarParametrosContraTexto(leer(), sinMes)).toEqual([
+      "período de las remuneraciones: 2026-10 no se ve en la página",
+    ]);
   });
 });
 

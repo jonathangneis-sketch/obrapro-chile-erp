@@ -27,12 +27,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import {
+  diagnosticoDeLectura,
   FUENTE_PREVIRED,
   htmlATexto,
   leerParametrosPrevired,
   parametrosIguales,
   validarParametrosPrevired,
 } from "@/lib/domain/hr/parametrosPrevired";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 import { leerParametrosPreviredConIA } from "@/lib/services/parametrosPreviredIaService";
 import {
   confirmarVersionPrevired,
@@ -111,7 +113,11 @@ export async function GET(req: NextRequest) {
       });
       nuevo = lecturaIA.parametros;
       if (!nuevo) {
-        await alertar("La página de Previred cambió de forma", lecturaIA.faltantes, ahora);
+        await alertar(
+          "La página de Previred cambió de forma",
+          [...lecturaIA.faltantes, ...diagnosticoDeLectura(html)],
+          ahora,
+        );
         return NextResponse.json(
           { ok: false, motivo: "lectura_incompleta", faltantes: lecturaIA.faltantes, intentoIA: true },
           { status: 422 },
@@ -124,7 +130,21 @@ export async function GET(req: NextRequest) {
       // IA no disponible (sin GEMINI_API_KEY, timeout, cuota, salida inválida…):
       // se alerta con lo que ya se sabía que faltó por regex, igual que antes.
       console.error("[parametros-legales] respaldo por IA no disponible", e);
-      await alertar("La página de Previred cambió de forma", lectura.faltantes, ahora);
+      // Sin esta línea el aviso dice que la página cambió aunque lo que falló
+      // haya sido la IA (un modelo colgado, sin clave o sin cuota).
+      const motivoIA =
+        e instanceof ErrorAsistente
+          ? `${e.codigo}${e.detalleInterno ? ` (${e.detalleInterno})` : ""}`
+          : String(e);
+      await alertar(
+        "La página de Previred cambió de forma",
+        [
+          ...lectura.faltantes,
+          `el respaldo por IA no pudo leerla: ${motivoIA}`,
+          ...diagnosticoDeLectura(html),
+        ],
+        ahora,
+      );
       return NextResponse.json(
         { ok: false, motivo: "lectura_incompleta", faltantes: lectura.faltantes },
         { status: 422 },

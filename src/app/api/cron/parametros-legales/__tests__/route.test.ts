@@ -178,5 +178,67 @@ describe("GET /api/cron/parametros-legales", () => {
       const detalle = (m.alerta.mock.calls[0] as unknown[])[0] as { detalle: string[] };
       expect(detalle.detalle).toContain("período de las remuneraciones");
     });
+
+    /**
+     * La forma que tenía la página desde el 14-nov-2026: el período se lee,
+     * pero cada etiqueta y su valor quedan en bloques distintos y el regex no
+     * lee ninguna cifra (11 faltantes a la vez). Aquí sí entra la IA.
+     */
+    const HTML_EN_BLOQUES = `<p>Para cotizaciones a pagar en noviembre 2026 (remuneraciones octubre 2026).</p>
+<p>Trab. Dependientes e Independientes:</p><p>$ 553.553</p>
+<p>Para afiliados a una AFP (90 UF):</p><p>$ 3.712.287</p>
+<p>Para afiliados al IPS (ex INP) (60 UF):</p><p>$ 2.463.432</p>
+<p>Para Seguro de Cesantía (135,2 UF):</p><p>$ 5.576.680</p>
+<p>Capital</p><p>11,44%</p><p>0,1%</p><p>11,54%</p>
+<p>Cuprum</p><p>11,44%</p><p>0,1%</p><p>11,54%</p>
+<p>Habitat</p><p>11,27%</p><p>0,1%</p><p>11,37%</p>
+<p>PlanVital</p><p>11,16%</p><p>0,1%</p><p>11,26%</p>
+<p>ProVida</p><p>11,45%</p><p>0,1%</p><p>11,55%</p>
+<p>Modelo</p><p>10,58%</p><p>0,1%</p><p>10,68%</p>
+<p>Uno</p><p>10,46%</p><p>0,1%</p><p>10,56%</p>`;
+
+    function detalleDeLaAlerta(): string[] {
+      return ((m.alerta.mock.calls[0] as unknown[])[0] as { detalle: string[] }).detalle;
+    }
+
+    it("lee con la IA una página que el regex no puede leer y la guarda", async () => {
+      fuente(HTML_EN_BLOQUES);
+      setClienteParaTests({ generar: async () => ({ texto: JSON.stringify(SALIDA_IA_COMPLETA) }) });
+
+      const res = await GET(req());
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ok: true, periodo: "2026-10", cambio: true });
+      expect(m.guardar).toHaveBeenCalledTimes(1);
+      expect(m.alerta).not.toHaveBeenCalled();
+    });
+
+    it("no escribe si la IA devuelve una cifra que la página no trae, y el aviso trae el extracto de lo leído", async () => {
+      fuente(HTML_EN_BLOQUES);
+      setClienteParaTests({
+        generar: async () => ({ texto: JSON.stringify({ ...SALIDA_IA_COMPLETA, rentaMinima: 560_000 }) }),
+      });
+
+      const res = await GET(req());
+      expect(res.status).toBe(422);
+      expect(m.guardar).not.toHaveBeenCalled();
+      expect(m.alerta).toHaveBeenCalledTimes(1);
+      const detalle = detalleDeLaAlerta();
+      expect(detalle).toContain("renta mínima imponible: el valor leído ($560.000) no aparece en la página");
+      expect(detalle.some((l) => l.startsWith("diagnóstico: la página dejó"))).toBe(true);
+      expect(detalle.some((l) => l.startsWith("diagnóstico «renta mínima»") && l.includes("⏎"))).toBe(true);
+    });
+
+    it("si la IA no está disponible, el aviso dice por qué y trae el extracto de la página", async () => {
+      fuente(HTML_EN_BLOQUES);
+      setClienteParaTests({ generar: () => Promise.reject(new Error("401 invalid api key")) });
+
+      const res = await GET(req());
+      expect(res.status).toBe(422);
+      expect(m.guardar).not.toHaveBeenCalled();
+      const detalle = detalleDeLaAlerta();
+      expect(detalle.some((l) => l.startsWith("el respaldo por IA no pudo leerla: ia_no_disponible"))).toBe(true);
+      expect(detalle).toContain("renta mínima imponible (dependientes e independientes)");
+      expect(detalle.some((l) => l.startsWith("diagnóstico «tasas AFP»"))).toBe(true);
+    });
   });
 });

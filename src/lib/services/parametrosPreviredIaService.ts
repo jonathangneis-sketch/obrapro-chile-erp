@@ -35,15 +35,21 @@ import {
   construirSistema,
   esquemaGeminiDesdeZod,
   generarJSON,
+  modelosCandidatos,
+  TIMEOUT_POR_MODELO_MS,
 } from "@/lib/ai/asistentes";
 import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 import {
   CLAVES_AFP_ESPERADAS,
   FUENTE_PREVIRED,
   NOMBRES_AFP,
+  verificarParametrosContraTexto,
   type LecturaPrevired,
   type TasaAfpLeida,
 } from "@/lib/domain/hr/parametrosPrevired";
+
+/** Con menos que esto ya no se abre otra llamada a un modelo: no alcanzaría a responder. */
+const MINIMO_PARA_OTRO_INTENTO_MS = 1_500;
 
 const TasaAfpIaSchema = z.object({
   clave: z.enum([...CLAVES_AFP_ESPERADAS]),
@@ -112,30 +118,88 @@ export async function leerParametrosPreviredConIA(
      * de poder alertar (error en producción del 13-nov-2026).
      */
     presupuestoMs?: number;
+    /** Espera máxima a UN modelo antes de pasar al siguiente (por defecto 12 s). */
+    timeoutPorModeloMs?: number;
   } = {},
 ): Promise<LecturaPrevired> {
   const presupuestoMs = Math.max(1_000, opciones.presupuestoMs ?? 30_000);
+  const timeoutPorModeloMs = Math.max(200, opciones.timeoutPorModeloMs ?? TIMEOUT_POR_MODELO_MS);
+  const limite = Date.now() + presupuestoMs;
+  let agotado = false;
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   const plazo = new Promise<never>((_, rechazar) => {
-    temporizador = setTimeout(
-      () =>
-        rechazar(
-          new ErrorAsistente("ia_timeout", "La lectura de respaldo por IA no terminó a tiempo.", {
-            detalleInterno: `presupuesto ${presupuestoMs} ms`,
-          }),
-        ),
-      presupuestoMs,
-    );
+    temporizador = setTimeout(() => {
+      agotado = true;
+      rechazar(
+        new ErrorAsistente("ia_timeout", "La lectura de respaldo por IA no terminó a tiempo.", {
+          detalleInterno: `presupuesto ${presupuestoMs} ms`,
+        }),
+      );
+    }, presupuestoMs);
   });
   const { datos } = await Promise.race([
-    generarJSONPrevired(textoPlano, Math.min(20_000, presupuestoMs)),
+    generarJSONRotandoModelos(textoPlano, limite, timeoutPorModeloMs, () => agotado),
     plazo,
   ]).finally(() => clearTimeout(temporizador));
-  return interpretarLecturaIA(datos, leidoEl);
+  return verificarLecturaIA(interpretarLecturaIA(datos, leidoEl), textoPlano);
 }
 
-function generarJSONPrevired(textoPlano: string, timeoutMs: number) {
+/**
+ * Un modelo que se cuelga no es motivo para rendirse: `generarJSON` lanza
+ * `ia_timeout` sin probar otro (a propósito, para no multiplicar la espera de
+ * quien espera una respuesta), pero acá nadie espera y el cron tiene tiempo
+ * para varios intentos. Ante un `ia_timeout` se pasa al siguiente modelo de la
+ * cadena (los `lite` responden en ~2 s) mientras quede presupuesto. Los demás
+ * errores (404, 429, 5xx, clave inválida, salida inválida) se propagan: los
+ * de proveedor ya los resuelve `generarJSON` con su propia cadena y el resto no
+ * se arregla cambiando de modelo.
+ *
+ * Antes: el modelo principal se colgaba 20 s cada día, el respaldo se rendía y
+ * el cron solo alertaba (14 al 18-nov-2026).
+ */
+async function generarJSONRotandoModelos(
+  textoPlano: string,
+  limite: number,
+  timeoutPorModeloMs: number,
+  agotado: () => boolean,
+) {
+  let ultimo: unknown;
+  const minimo = Math.min(MINIMO_PARA_OTRO_INTENTO_MS, timeoutPorModeloMs);
+  for (const modelo of modelosCandidatos()) {
+    const restante = limite - Date.now();
+    if (agotado() || restante < minimo) break;
+    try {
+      return await generarJSONPrevired(textoPlano, modelo, Math.min(timeoutPorModeloMs, restante));
+    } catch (error) {
+      ultimo = error;
+      if (!(error instanceof ErrorAsistente) || error.codigo !== "ia_timeout") throw error;
+      console.warn(
+        `[parametros-legales] ${modelo} no respondió en ${timeoutPorModeloMs} ms; se prueba el siguiente modelo.`,
+      );
+    }
+  }
+  throw (
+    ultimo ??
+    new ErrorAsistente("ia_timeout", "La lectura de respaldo por IA no terminó a tiempo.", {
+      detalleInterno: "sin tiempo para abrir un intento con algún modelo",
+    })
+  );
+}
+
+/**
+ * La salida de un modelo se acepta solo si cada cifra está escrita tal cual en
+ * la página (ver `verificarParametrosContraTexto`). Si no, se trata como una
+ * lectura incompleta y el cron falla cerrado igual que con cualquier faltante.
+ */
+function verificarLecturaIA(lectura: LecturaPrevired, textoPlano: string): LecturaPrevired {
+  if (!lectura.parametros) return lectura;
+  const problemas = verificarParametrosContraTexto(lectura.parametros, textoPlano);
+  return problemas.length > 0 ? { parametros: null, faltantes: problemas } : lectura;
+}
+
+function generarJSONPrevired(textoPlano: string, modelo: string, timeoutMs: number) {
   return generarJSON({
+    modelo,
     timeoutMs,
     reintentosValidacion: 0,
     sistema: construirSistema(

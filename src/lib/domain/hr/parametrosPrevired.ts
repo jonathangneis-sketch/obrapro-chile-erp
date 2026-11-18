@@ -87,20 +87,73 @@ const MESES: Record<string, string> = {
   diciembre: "12",
 };
 
+/** Entidades con nombre que pueden aparecer en la página (el resto se deja tal cual). */
+const ENTIDADES_NOMBRADAS: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  aacute: "á",
+  eacute: "é",
+  iacute: "í",
+  oacute: "ó",
+  uacute: "ú",
+  Aacute: "Á",
+  Eacute: "É",
+  Iacute: "Í",
+  Oacute: "Ó",
+  Uacute: "Ú",
+  ntilde: "ñ",
+  Ntilde: "Ñ",
+  uuml: "ü",
+  Uuml: "Ü",
+  ordm: "º",
+  ordf: "ª",
+  ndash: "–",
+  mdash: "—",
+};
+
+/**
+ * Decodifica entidades HTML (`&#160;`, `&#x24;`, `&iacute;`…). Sin esto, una
+ * página que escribe el espacio o la tilde como entidad deja «Cesant&iacute;a»
+ * o «$&#160;553.553» en el texto y ningún patrón matchea.
+ */
+function decodificarEntidades(texto: string): string {
+  return texto.replace(
+    /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z][a-z0-9]{1,8}));/gi,
+    (original, decimal?: string, hex?: string, nombre?: string) => {
+      if (decimal !== undefined || hex !== undefined) {
+        const codigo = decimal !== undefined ? Number(decimal) : parseInt(hex as string, 16);
+        const valido = codigo >= 1 && codigo <= 0x10ffff && !(codigo >= 0xd800 && codigo <= 0xdfff);
+        return valido ? String.fromCodePoint(codigo) : " ";
+      }
+      const clave = nombre as string;
+      return ENTIDADES_NOMBRADAS[clave] ?? ENTIDADES_NOMBRADAS[clave.toLowerCase()] ?? original;
+    },
+  );
+}
+
 /** HTML → texto plano con una sola línea por bloque. */
 export function htmlATexto(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<\/(p|div|tr|li|h[1-6]|table|section)>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(td|th)>/gi, " | ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/[ \t ]+/g, " ")
-    .replace(/\s*\n\s*/g, "\n")
-    .trim();
+  return (
+    decodificarEntidades(
+      html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<\/(p|div|tr|li|h[1-6]|table|section)>/gi, "\n")
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/(td|th)>/gi, " | ")
+        .replace(/<[^>]+>/g, " "),
+    )
+      // Espacios de ancho cero y guiones blandos que algunos editores insertan
+      // en medio de una palabra: partirían «Independientes» para el patrón.
+      .replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, "")
+      .replace(/[ \t\u00a0\u202f]+/g, " ")
+      .replace(/\s*\n\s*/g, "\n")
+      .trim()
+  );
 }
 
 const sinAcentos = (s: string) =>
@@ -121,6 +174,123 @@ function decimal(s: string): number {
   return Number(s.replace(",", "."));
 }
 
+/**
+ * «remuneraciones noviembre 2026» / «remuneraciones de octubre de 2026» → "2026-11".
+ * El texto ya viene sin tildes. Toma la primera mención cuya palabra sea un mes.
+ */
+function periodoDeTexto(textoSinAcentos: string): string | null {
+  for (const pm of textoSinAcentos.matchAll(
+    /remuneraciones\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})/gi,
+  )) {
+    const mes = MESES[pm[1].toLowerCase()];
+    if (mes) return `${pm[2]}-${mes}`;
+  }
+  return null;
+}
+
+/** Período de las remuneraciones que indica la página ("YYYY-MM"), o null si no se lee. */
+export function leerPeriodoDeRemuneraciones(fuenteHtmlOTexto: string): string | null {
+  return periodoDeTexto(sinAcentos(htmlATexto(fuenteHtmlOTexto)));
+}
+
+/**
+ * Qué se ve en la página cuando la lectura falla, en pocas líneas para la
+ * alerta: cuántos caracteres y líneas quedaron y un extracto junto a cada
+ * dato buscado. Los saltos de línea se marcan con «⏎» porque la causa más
+ * frecuente de que el patrón no matchee es que la etiqueta y el valor queden
+ * en líneas distintas. Así el aviso permite corregir sin abrir la página.
+ */
+export function diagnosticoDeLectura(fuenteHtmlOTexto: string): string[] {
+  const texto = sinAcentos(htmlATexto(fuenteHtmlOTexto));
+  const lineas = texto ? texto.split("\n").length : 0;
+  const salida = [
+    `diagnóstico: la página dejó ${texto.length} caracteres de texto en ${lineas} líneas (⏎ marca un salto de línea)`,
+  ];
+  const extracto = (rotulo: string, patron: RegExp, antes: number, despues: number) => {
+    const m = patron.exec(texto);
+    if (!m) {
+      salida.push(`diagnóstico «${rotulo}»: no aparece en el texto`);
+      return;
+    }
+    const desde = Math.max(0, m.index - antes);
+    salida.push(
+      `diagnóstico «${rotulo}»: …${texto.slice(desde, m.index + despues).replace(/\n/g, "⏎")}…`,
+    );
+  };
+  extracto("período", /remuneraciones/i, 40, 100);
+  extracto("renta mínima", /dependientes\s+e\s+independientes/i, 60, 140);
+  extracto("tope AFP", /afiliados\s+a\s+una\s+afp/i, 40, 140);
+  extracto("tasas AFP", /\bcuprum\b/i, 80, 160);
+  return salida;
+}
+
+/**
+ * Comprueba que cada cifra de una lectura aparezca TAL CUAL en el texto de la
+ * página. Es la red del respaldo por IA: un modelo puede inventar o confundir
+ * un número, y `validarParametrosPrevired` solo mira rangos y variaciones.
+ * Devuelve los problemas (vacío si todo calza). No valida rangos.
+ */
+export function verificarParametrosContraTexto(
+  p: ParametrosPreviredPeriodo,
+  fuenteHtmlOTexto: string,
+): string[] {
+  const texto = sinAcentos(htmlATexto(fuenteHtmlOTexto));
+  const clave = (n: number) => Math.round(n * 1e6);
+  // Montos con puntos de miles («553.553») o, por si la página los escribe sin
+  // separador, enteros de 5 o más cifras.
+  const montos = new Set(
+    [...texto.matchAll(/\d{1,3}(?:\.\d{3})+|\d{5,}/g)].map((m) => clave(pesos(m[0]))),
+  );
+  const unidades = new Set(
+    [...texto.matchAll(/(\d+(?:,\d+)?)\s*uf\b/gi)].map((m) => clave(decimal(m[1]))),
+  );
+  const porcentajes = new Set(
+    [...texto.matchAll(/(\d+,\d+)\s*%/g)].map((m) => clave(porcentaje(m[1]))),
+  );
+
+  const problemas: string[] = [];
+  const exigir = (conjunto: Set<number>, valor: number, rotulo: string, formato: string) => {
+    if (!conjunto.has(clave(valor))) {
+      problemas.push(`${rotulo}: el valor leído (${formato}) no aparece en la página`);
+    }
+  };
+  const enPesos = (n: number) => `$${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+  const enPorcentaje = (n: number) => `${String(Math.round(n * 10_000) / 100).replace(".", ",")}%`;
+
+  exigir(montos, p.rentaMinima, "renta mínima imponible", enPesos(p.rentaMinima));
+  exigir(montos, p.topeAfpPesos, "tope imponible AFP en pesos", enPesos(p.topeAfpPesos));
+  exigir(unidades, p.topeAfpUF, "tope imponible AFP en UF", `${p.topeAfpUF} UF`);
+  exigir(unidades, p.topeIpsUF, "tope imponible IPS en UF", `${p.topeIpsUF} UF`);
+  exigir(unidades, p.topeCesantiaUF, "tope imponible seguro de cesantía en UF", `${p.topeCesantiaUF} UF`);
+  for (const t of p.tasasAfp) {
+    const nombre = NOMBRES_AFP[t.clave as keyof typeof NOMBRES_AFP] ?? t.clave;
+    exigir(porcentajes, t.tasaTrabajador, `tasa de ${nombre} (cargo del trabajador)`, enPorcentaje(t.tasaTrabajador));
+    exigir(porcentajes, t.tasaEmpleador, `tasa de ${nombre} (cargo del empleador)`, enPorcentaje(t.tasaEmpleador));
+    exigir(porcentajes, t.tasaTotal, `tasa de ${nombre} (total)`, enPorcentaje(t.tasaTotal));
+  }
+
+  // Período: si el encabezado se lee, tiene que coincidir; si no se lee (que es
+  // justo cuando entra el respaldo por IA), al menos el año y el mes deben estar.
+  const [anio, mm] = p.periodo.split("-");
+  const delEncabezado = periodoDeTexto(texto);
+  if (delEncabezado) {
+    if (delEncabezado !== p.periodo) {
+      problemas.push(
+        `período de las remuneraciones: se leyó ${p.periodo} pero el encabezado dice ${delEncabezado}`,
+      );
+    }
+  } else {
+    const nombresDelMes = Object.entries(MESES)
+      .filter(([, n]) => n === mm)
+      .map(([nombre]) => nombre);
+    const hayMes = nombresDelMes.some((nombre) => new RegExp(`\\b${nombre}\\b`, "i").test(texto));
+    if (!anio || !texto.includes(anio) || !hayMes) {
+      problemas.push(`período de las remuneraciones: ${p.periodo} no se ve en la página`);
+    }
+  }
+  return problemas;
+}
+
 export interface LecturaPrevired {
   parametros: ParametrosPreviredPeriodo | null;
   /** Qué no se pudo leer. Vacío si la lectura está completa. */
@@ -139,13 +309,8 @@ export function leerParametrosPrevired(
   const faltantes: string[] = [];
 
   // Período de las remuneraciones: «con remuneraciones de octubre de 2026».
-  let periodo = "";
-  const pm = /remuneraciones\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})/i.exec(texto);
-  if (pm && MESES[pm[1].toLowerCase()]) {
-    periodo = `${pm[2]}-${MESES[pm[1].toLowerCase()]}`;
-  } else {
-    faltantes.push("período de las remuneraciones");
-  }
+  const periodo = periodoDeTexto(texto) ?? "";
+  if (!periodo) faltantes.push("período de las remuneraciones");
 
   const buscarPesos = (etiqueta: RegExp, rotulo: string): number => {
     const m = new RegExp(etiqueta.source + "[^$\\n]{0,80}\\$\\s*([\\d.]+)", "i").exec(texto);
