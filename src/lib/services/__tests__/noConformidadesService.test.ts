@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const h = vi.hoisted(() => ({
   contador: undefined as undefined | { ultimo: number },
+  ncDoc: undefined as undefined | Record<string, unknown>,
+  updates: [] as Array<[string, Record<string, any>]>,
   sets: [] as Array<[string, unknown, unknown?]>,
   updateDoc: vi.fn(),
   onSnapshot: vi.fn(),
@@ -20,10 +22,13 @@ vi.mock("firebase/firestore", () => {
           : { _path: p.join("/"), id: p[p.length - 1] },
     onSnapshot: h.onSnapshot,
     updateDoc: h.updateDoc,
-    arrayUnion: (...v: unknown[]) => ({ _arrayUnion: v }),
     runTransaction: async (_db: unknown, fn: (tx: unknown) => unknown) =>
       fn({
-        get: async () => ({ exists: () => h.contador !== undefined, data: () => h.contador }),
+        get: async (ref: { _path: string }) =>
+          ref._path.includes("contadores")
+            ? { exists: () => h.contador !== undefined, data: () => h.contador }
+            : { exists: () => h.ncDoc !== undefined, data: () => h.ncDoc },
+        update: (ref: { _path: string }, data: Record<string, unknown>) => h.updates.push([ref._path, data]),
         set: (ref: { _path: string }, data: unknown, opts?: unknown) => h.sets.push([ref._path, data, opts]),
       }),
   };
@@ -44,6 +49,8 @@ const datos = {
 beforeEach(() => {
   h.contador = undefined;
   h.sets = [];
+  h.updates = [];
+  h.ncDoc = undefined;
   h.updateDoc.mockReset().mockResolvedValue(undefined);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -71,26 +78,44 @@ describe("crear", () => {
 });
 
 describe("cambiarEstado", () => {
-  const nc = { id: "n1", numero: "NC-001", estado: "Abierta", gravedad: "menor", accionCorrectiva: "Reparar" } as never;
+  const base = { numero: "NC-001", estado: "Abierta", gravedad: "menor", accionCorrectiva: "Reparar", historial: [] };
+  const nc = { id: "n1", ...base } as never;
 
-  it("aplica la transición válida con historial", async () => {
+  it("aplica la transición válida con historial (en transacción)", async () => {
+    h.ncDoc = base;
     await noConformidadesService.cambiarEstado("p1", nc, "En revisión", "u2");
-    const [ref, patch] = h.updateDoc.mock.calls[0];
-    expect(ref._path).toBe("proyectos/p1/no_conformidades/n1");
+    const [ref, patch] = h.updates[0];
+    expect(ref).toBe("proyectos/p1/no_conformidades/n1");
     expect(patch).toMatchObject({ estado: "En revisión" });
-    expect(patch.historial._arrayUnion[0]).toMatchObject({ uid: "u2", de: "Abierta", a: "En revisión" });
+    expect(patch.historial[0]).toMatchObject({ uid: "u2", de: "Abierta", a: "En revisión" });
   });
 
   it("rechaza una transición inválida sin escribir", async () => {
+    h.ncDoc = base;
     await expect(noConformidadesService.cambiarEstado("p1", nc, "Cerrada", "u2")).rejects.toBeInstanceOf(ErrorNC);
-    expect(h.updateDoc).not.toHaveBeenCalled();
+    expect(h.updates).toHaveLength(0);
   });
 
-  it("al cerrar registra fecha y quién cerró", async () => {
-    const enRev = { ...(nc as object), estado: "En revisión", verificacionEficacia: "Ensayo conforme" } as never;
-    await noConformidadesService.cambiarEstado("p1", enRev, "Cerrada", "u3");
-    expect(h.updateDoc.mock.calls[0][1]).toMatchObject({ estado: "Cerrada", cerradaPor: "u3" });
-    expect(h.updateDoc.mock.calls[0][1].fechaCierre).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it("valida contra el estado vigente: la copia local dice Abierta pero otra sesión ya la cerró", async () => {
+    h.ncDoc = { ...base, estado: "Cerrada", verificacionEficacia: "ok" };
+    await expect(noConformidadesService.cambiarEstado("p1", nc, "En revisión", "u2")).rejects.toBeInstanceOf(ErrorNC);
+    expect(h.updates).toHaveLength(0);
+  });
+
+  it("falla si la NC ya no existe", async () => {
+    await expect(noConformidadesService.cambiarEstado("p1", nc, "En revisión", "u2")).rejects.toThrow(/no existe/);
+  });
+
+  it("al cerrar registra fecha (hoy en Chile) y quién cerró", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-15T02:30:00Z")); // 23:30 del 14 en Chile
+    try {
+      h.ncDoc = { ...base, estado: "En revisión", verificacionEficacia: "Ensayo conforme" };
+      await noConformidadesService.cambiarEstado("p1", nc, "Cerrada", "u3");
+      expect(h.updates[0][1]).toMatchObject({ estado: "Cerrada", cerradaPor: "u3", fechaCierre: "2026-11-14" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

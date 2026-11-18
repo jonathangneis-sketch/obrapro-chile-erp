@@ -29,6 +29,10 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sinUndefined } from "@/lib/utils/firestoreData";
+import {
+  mayorCorrelativoOC,
+  siguienteCorrelativoOC,
+} from "@/lib/domain/abastecimiento/correlativoOC";
 import type {
   SolicitudMaterial,
   SolicitudMaterialInput,
@@ -60,6 +64,33 @@ function toDateOrNull(v: unknown): Date | null {
 }
 
 /**
+ * Mayor correlativo del año ya usado en `coleccion` para el prefijo dado
+ * (0 si no hay o si la lectura falla: no bloquea la creación).
+ */
+async function mayorCorrelativoExistente(
+  coleccion: string,
+  orgId: string,
+  prefijo: string,
+  year: number,
+): Promise<number> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, coleccion), where("organizationId", "==", orgId)),
+    );
+    const numeros = snap.docs.map((d) => {
+      const n = d.data().numero;
+      return typeof n === "string" && n.startsWith(`${prefijo}-`)
+        ? `OC-${n.slice(prefijo.length + 1)}`
+        : n;
+    });
+    return mayorCorrelativoOC(numeros, year);
+  } catch (err) {
+    console.warn(`[solicitudesRepository] No se pudo leer el correlativo existente de ${coleccion}:`, err);
+    return 0;
+  }
+}
+
+/**
  * Crea un documento con correlativo `PREFIJO-YYYY-NNNN` en UNA transacción
  * (contador + documento). Reinicia la numeración cada año calendario, igual
  * que la de OC. Si la escritura del documento falla, el contador no avanza:
@@ -76,13 +107,22 @@ async function crearConCorrelativo(
   const contadorRef = doc(db, "empresas", orgId, "counters", contador);
   const docRef = doc(collection(db, coleccion));
   const year = new Date().getFullYear();
+  // Sin contador del año (datos migrados o año nuevo): sembrar con el mayor
+  // número existente para no repetir uno ya usado.
+  const previo = await getDoc(contadorRef);
+  const contadorPrevio = previo.exists()
+    ? (previo.data() as { ultimo?: number; year?: number })
+    : null;
+  const mayorExistente =
+    contadorPrevio?.year === year
+      ? 0
+      : await mayorCorrelativoExistente(coleccion, orgId, prefijo, year);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(contadorRef);
-    let numero = 1;
-    if (snap.exists()) {
-      const data = snap.data() as { ultimo: number; year?: number };
-      numero = data.year === year ? data.ultimo + 1 : 1;
-    }
+    const contador = snap.exists()
+      ? (snap.data() as { ultimo?: number; year?: number })
+      : null;
+    const numero = siguienteCorrelativoOC(contador, year, mayorExistente);
     tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
     tx.set(
       docRef,
@@ -356,6 +396,15 @@ export async function adjudicarAtomico(
   const ocRef = doc(collection(db, "ordenes_compra"));
   const year = new Date().getFullYear();
 
+  const previo = await getDoc(contadorRef);
+  const contadorPrevio = previo.exists()
+    ? (previo.data() as { ultimo?: number; year?: number })
+    : null;
+  const mayorExistente =
+    contadorPrevio?.year === year
+      ? 0
+      : await mayorCorrelativoExistente("ordenes_compra", orgId, "OC", year);
+
   await runTransaction(db, async (tx) => {
     // Lecturas primero (regla de Firestore: todas las lecturas antes de escribir).
     const [cotSnap, solSnap, contSnap] = await Promise.all([
@@ -384,11 +433,10 @@ export async function adjudicarAtomico(
       );
     }
 
-    let numero = 1;
-    if (contSnap.exists()) {
-      const c = contSnap.data() as { ultimo: number; year?: number };
-      numero = c.year === year ? c.ultimo + 1 : 1;
-    }
+    const contador = contSnap.exists()
+      ? (contSnap.data() as { ultimo?: number; year?: number })
+      : null;
+    const numero = siguienteCorrelativoOC(contador, year, mayorExistente);
 
     tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
     tx.set(

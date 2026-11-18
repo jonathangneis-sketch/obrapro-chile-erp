@@ -12,8 +12,10 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event;
 
   try {
-    // Si no hay firma (modo dev sin proxy) permitimos mock
-    if (!sig && process.env.NODE_ENV === "development") {
+    // Mock sin firma SOLO en desarrollo local Y sin secreto configurado: un
+    // despliegue con NODE_ENV=development mal puesto pero con el secreto real
+    // sigue exigiendo firma.
+    if (!sig && process.env.NODE_ENV === "development" && !endpointSecret) {
       event = JSON.parse(body) as Stripe.Event;
     } else {
       if (!sig) throw new Error("No Stripe signature found");
@@ -34,9 +36,16 @@ export async function POST(req: NextRequest) {
       if (uid) {
         // Provisionar la organización y asignar al usuario
         try {
-          const orgId = `org_${uid}_${Date.now()}`;
+          // Id determinista (sesión de checkout, o id del evento como respaldo):
+          // un reintento de Stripe no duplica la organización.
+          const orgId = `org_${uid}_${session.id || event.id}`;
           const orgRef = adminDb().collection("organizaciones").doc(orgId);
-          
+
+          if ((await orgRef.get()).exists) {
+            console.log(`↩️ Evento ${event.id} ya procesado (org ${orgId}); se ignora.`);
+            break;
+          }
+
           await orgRef.set({
             nombre: razonSocial || `Empresa de ${session.customer_email}`,
             rut: rutEmpresa || "",

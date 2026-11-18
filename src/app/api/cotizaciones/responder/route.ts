@@ -110,6 +110,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (
+      typeof token !== "string" ||
+      token.length > 200 ||
+      items.length > 500 ||
+      (notas != null && (typeof notas !== "string" || notas.length > 2000)) ||
+      (formaPago != null && (typeof formaPago !== "string" || formaPago.length > 200))
+    ) {
+      return NextResponse.json(
+        { error: "Datos inválidos: revisa el largo de las notas, la forma de pago o la cantidad de ítems." },
+        { status: 400 },
+      );
+    }
+    for (const dias of [plazoEntregaDias, validezOfertaDias]) {
+      if (dias != null && (!Number.isFinite(Number(dias)) || Number(dias) < 0 || Number(dias) > 3650)) {
+        return NextResponse.json(
+          { error: "Los plazos deben ser números de días válidos." },
+          { status: 400 },
+        );
+      }
+    }
+
     const tokenData = await tokenCotizacionRepository.obtenerToken(token);
     if (!tokenData) {
       return NextResponse.json(

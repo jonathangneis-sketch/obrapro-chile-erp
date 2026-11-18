@@ -5,9 +5,24 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
 import { randomBytes } from "crypto";
 import { estadoPublicoKarin } from "@/lib/domain/hr/plazosLeyKarin";
+import { headers } from "next/headers";
+import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 
 export async function createDenunciaAction(idToken: string | null, data: Partial<DenunciaKarin>): Promise<string> {
   // Las denuncias pueden ser anónimas sin estar logueado. Si hay idToken, lo validamos.
+  // Canal público: tope por IP contra denuncias masivas/falsas. Si no hay
+  // contexto de request (tests, scripts) no se aplica.
+  let ip: string | null = null;
+  try {
+    ip = getClientIp({ headers: await headers() });
+  } catch {
+    ip = null;
+  }
+  if (ip) {
+    const rl = await checkRateLimit(`karin-denuncia:${ip}`, { maxRequests: 10, windowMs: 10 * 60_000 });
+    if (!rl.allowed) throw new Error("Demasiadas denuncias desde tu conexión. Inténtalo más tarde.");
+  }
+
   let registradoPor = 'anonimo';
   // OJO: el tipo `DenunciaKarin` usa `organizacionId` (en español, sin "z"),
   // a diferencia del resto del sistema que usa `organizationId`. Es una

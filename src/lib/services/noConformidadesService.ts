@@ -16,9 +16,9 @@ import {
   onSnapshot,
   runTransaction,
   updateDoc,
-  arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { fechaISOChile } from "@/lib/formato/fecha";
 import {
   formatearNumeroNC,
   validarNuevaNC,
@@ -112,14 +112,26 @@ export const noConformidadesService = {
     uid: string,
     nota?: string,
   ): Promise<void> {
-    const motivo = validarTransicionNC(nc, a, nota);
-    if (motivo) throw new ErrorNC(motivo);
+    // Valida contra el estado vigente en Firestore (no la copia local): evita
+    // cerrar dos veces o aplicar una transición sobre un estado ya cambiado.
+    const ref = doc(col(proyectoId), nc.id);
     const ahora = new Date().toISOString();
-    await updateDoc(doc(col(proyectoId), nc.id), {
-      estado: a,
-      actualizadoEn: ahora,
-      ...(a === "Cerrada" ? { fechaCierre: ahora.slice(0, 10), cerradaPor: uid } : {}),
-      historial: arrayUnion({ fecha: ahora, uid, de: nc.estado, a, ...(nota?.trim() ? { nota: nota.trim() } : {}) }),
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new ErrorNC("La no conformidad ya no existe.");
+      const actual = { ...(snap.data() as Omit<NoConformidad, "id">), id: nc.id } as NoConformidad;
+      const motivo = validarTransicionNC(actual, a, nota);
+      if (motivo) throw new ErrorNC(motivo);
+      const historial = Array.isArray(actual.historial) ? actual.historial : [];
+      tx.update(ref, {
+        estado: a,
+        actualizadoEn: ahora,
+        ...(a === "Cerrada" ? { fechaCierre: fechaISOChile(), cerradaPor: uid } : {}),
+        historial: [
+          ...historial,
+          { fecha: ahora, uid, de: actual.estado, a, ...(nota?.trim() ? { nota: nota.trim() } : {}) },
+        ],
+      });
     });
   },
 };

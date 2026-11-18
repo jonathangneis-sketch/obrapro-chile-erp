@@ -60,6 +60,23 @@ export async function getSeguimientos(idToken: string) {
   }
 }
 
+const CAMPOS_SEGUIMIENTO = [
+  "etapaLocal", "tareas", "foro", "garantias", "pagos", "notasInternas",
+  "estudioOferta", "preparacion", "experiencia",
+  "responsableTecnico", "responsableEconomico", "responsableLegal",
+] as const;
+
+/** Lista blanca: descarta cualquier campo que no sea de seguimiento (p. ej. proyectoRefId). */
+function soloCamposPermitidos(datos: Partial<SeguimientoLicitacion>): Partial<SeguimientoLicitacion> {
+  const out: Record<string, unknown> = {};
+  const src = (datos && typeof datos === "object" ? datos : {}) as Record<string, unknown>;
+  for (const k of CAMPOS_SEGUIMIENTO) {
+    if (src[k] !== undefined) out[k] = src[k];
+  }
+  if (typeof out.notasInternas === "string") out.notasInternas = out.notasInternas.slice(0, 20000);
+  return out as Partial<SeguimientoLicitacion>;
+}
+
 /**
  * Guarda o actualiza (upsert) datos del seguimiento privado de una licitación.
  */
@@ -79,6 +96,12 @@ export async function upsertSeguimiento({
     if (!orgId) {
       return { success: false, error: "Token sin organizationId." };
     }
+    if (decodedToken.role === "lector") {
+      return { success: false, error: "No autorizado: tu rol es de solo lectura." };
+    }
+    if (typeof licitacionId !== "string" || !licitacionId.trim() || licitacionId.length > 200 || licitacionId.includes("/")) {
+      return { success: false, error: "Licitación inválida." };
+    }
 
     const docRef = adminDb()
       .collection("organizaciones")
@@ -90,7 +113,7 @@ export async function upsertSeguimiento({
     // Firestore (Admin) lanza con `undefined`: los responsables sin asignar
     // hacían fallar TODO guardado de seguimiento (y el error se tragaba).
     await docRef.set(sinUndefined({
-      ...datos,
+      ...soloCamposPermitidos(datos),
       updatedAt: new Date().toISOString()
     }), { merge: true });
 

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
+import { getClientIp } from "@/lib/infrastructure/rateLimiter";
 
 /**
  * GET /api/asistencia/qr/[token]
@@ -37,10 +39,22 @@ interface TrabajadorPublico {
 }
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
+
+  // Ruta pública: tope generoso por IP (una cuadrilla comparte la IP de la obra).
+  const rl = await checkRateLimitAsync(`asistencia-qr:${getClientIp(req)}`, {
+    windowMs: 60_000,
+    max: 120,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes. Intenta en un minuto." },
+      { status: 429, headers: rateLimitHeaders(rl) },
+    );
+  }
 
   if (!token || typeof token !== "string") {
     return NextResponse.json({ error: "Token no válido." }, { status: 400 });

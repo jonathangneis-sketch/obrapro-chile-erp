@@ -19,18 +19,59 @@ import type { CPHSRegistro, CPHSActa } from "@/types/rrhh/compliance";
  * convenciones de tenancy) es el campo real del tipo; se compara tal cual.
  */
 
-async function resolverOrgId(idToken: string): Promise<string> {
+async function resolverOrgId(idToken: string, escritura = false): Promise<string> {
   const decodedToken = await adminAuth().verifyIdToken(idToken);
   const orgId = decodedToken.organizationId as string | undefined;
   if (!orgId) throw new Error("Tu cuenta no tiene una organización activa.");
+  if (escritura && decodedToken.role === "lector") {
+    throw new Error("No autorizado: tu rol es de solo lectura.");
+  }
   return orgId;
 }
 
-export async function createCPHSRegistroAction(idToken: string, data: Partial<CPHSRegistro>): Promise<string> {
-  const orgId = await resolverOrgId(idToken);
+const txt = (v: unknown, max: number): string =>
+  typeof v === "string" ? v.trim().slice(0, max) : "";
 
+/** Lista blanca de los campos editables de un curso de prevención. */
+function sanearCurso(c: unknown): Record<string, unknown> {
+  const o = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (typeof o.realizado === "boolean") out.realizado = o.realizado;
+  if (o.fechaCurso !== undefined && o.fechaCurso !== null) out.fechaCurso = o.fechaCurso;
+  if (typeof o.entidadCapacitadora === "string") out.entidadCapacitadora = txt(o.entidadCapacitadora, 200);
+  if (typeof o.horasAprobadas === "number" && Number.isFinite(o.horasAprobadas) && o.horasAprobadas >= 0 && o.horasAprobadas <= 1000) {
+    out.horasAprobadas = o.horasAprobadas;
+  }
+  if (typeof o.certificadoUrl === "string") out.certificadoUrl = txt(o.certificadoUrl, 2048);
+  return out;
+}
+
+const ROLES_CPHS = ["presidente", "secretario", "representante_empresa", "representante_trabajadores"];
+const TIPOS_MIEMBRO = ["titular", "suplente"];
+
+function sanearMiembros(m: unknown): CPHSRegistro["miembros"] {
+  if (!Array.isArray(m)) return [];
+  return m.slice(0, 50).map((x) => {
+    const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    return {
+      id: txt(o.id, 100),
+      trabajadorId: txt(o.trabajadorId, 100),
+      nombre: txt(o.nombre, 200),
+      rut: txt(o.rut, 20),
+      rol: (ROLES_CPHS.includes(o.rol as string) ? o.rol : "representante_trabajadores") as CPHSRegistro["miembros"][number]["rol"],
+      tipo: (TIPOS_MIEMBRO.includes(o.tipo as string) ? o.tipo : "titular") as CPHSRegistro["miembros"][number]["tipo"],
+      cursoPrevencion: { realizado: false, ...sanearCurso(o.cursoPrevencion) },
+    } as CPHSRegistro["miembros"][number];
+  });
+}
+
+export async function createCPHSRegistroAction(idToken: string, data: Partial<CPHSRegistro>): Promise<string> {
+  const orgId = await resolverOrgId(idToken, true);
+
+  // Lista blanca: antes `...data` dejaba al cliente fijar cualquier campo.
   const docRef = await adminDb().collection("cphs_registro").add({
-    ...data,
+    proyectoId: txt(data?.proyectoId, 100),
+    miembros: sanearMiembros(data?.miembros),
     // La organización SIEMPRE se toma del token verificado, nunca de `data`
     // (que viene del cliente) — evita crear un registro a nombre de otra
     // organización pasando `organizacionId` distinto en el payload.
@@ -44,7 +85,7 @@ export async function createCPHSRegistroAction(idToken: string, data: Partial<CP
 }
 
 export async function updateMiembroCursoAction(idToken: string, cphsId: string, miembroId: string, cursoData: any): Promise<void> {
-  const orgId = await resolverOrgId(idToken);
+  const orgId = await resolverOrgId(idToken, true);
 
   const docRef = adminDb().collection("cphs_registro").doc(cphsId);
   const snapshot = await docRef.get();
@@ -58,7 +99,7 @@ export async function updateMiembroCursoAction(idToken: string, cphsId: string, 
 
   const miembros = data.miembros.map(m => {
     if (m.id === miembroId) {
-      return { ...m, cursoPrevencion: { ...m.cursoPrevencion, ...cursoData } };
+      return { ...m, cursoPrevencion: { ...m.cursoPrevencion, ...sanearCurso(cursoData) } };
     }
     return m;
   });
@@ -67,7 +108,7 @@ export async function updateMiembroCursoAction(idToken: string, cphsId: string, 
 }
 
 export async function createActaCPHSAction(idToken: string, cphsId: string, acta: Partial<CPHSActa>): Promise<string> {
-  const orgId = await resolverOrgId(idToken);
+  const orgId = await resolverOrgId(idToken, true);
 
   const cphsSnap = await adminDb().collection("cphs_registro").doc(cphsId).get();
   if (!cphsSnap.exists || (cphsSnap.data() as CPHSRegistro).organizacionId !== orgId) {
@@ -75,7 +116,22 @@ export async function createActaCPHSAction(idToken: string, cphsId: string, acta
   }
 
   const docRef = await adminDb().collection("cphs_actas").add({
-    ...acta,
+    tipo: acta?.tipo === "extraordinaria" ? "extraordinaria" : "ordinaria",
+    asistentesIds: Array.isArray(acta?.asistentesIds)
+      ? acta.asistentesIds.filter((i): i is string => typeof i === "string").slice(0, 100).map((i) => i.slice(0, 100))
+      : [],
+    temasTratados: Array.isArray(acta?.temasTratados)
+      ? acta.temasTratados.filter((i): i is string => typeof i === "string").slice(0, 100).map((i) => i.slice(0, 1000))
+      : [],
+    acuerdos: Array.isArray(acta?.acuerdos)
+      ? acta.acuerdos.slice(0, 100).map((a) => ({
+          id: txt(a?.id, 100),
+          descripcion: txt(a?.descripcion, 1000),
+          responsableId: txt(a?.responsableId, 100),
+          fechaPlazo: a?.fechaPlazo ?? null,
+          estado: a?.estado === "cumplido" ? "cumplido" : "pendiente",
+        }))
+      : [],
     cphsId,
     organizationId: orgId,
     organizacionId: orgId,
@@ -86,7 +142,7 @@ export async function createActaCPHSAction(idToken: string, cphsId: string, acta
 }
 
 export async function saveActaPDFAction(idToken: string, actaId: string, pdfUrl: string, hash: string): Promise<void> {
-  const orgId = await resolverOrgId(idToken);
+  const orgId = await resolverOrgId(idToken, true);
 
   const actaRef = adminDb().collection("cphs_actas").doc(actaId);
   const actaSnap = await actaRef.get();

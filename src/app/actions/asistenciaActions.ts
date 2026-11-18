@@ -3,6 +3,7 @@
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { Geocerca, QRToken } from "@/types/asistencia";
+import { orgPersonalId } from "@/types/organizacion";
 
 export async function crearQRTokenAction(
   idToken: string,
@@ -14,8 +15,17 @@ export async function crearQRTokenAction(
   }
 ): Promise<QRToken> {
   const decodedToken = await adminAuth().verifyIdToken(idToken);
-  
-  if (decodedToken.organizationId && decodedToken.organizationId !== input.organizationId) {
+
+  if (decodedToken.role === "lector") {
+    throw new Error("No autorizado: tu rol es de solo lectura.");
+  }
+
+  // La organización autorizada es la del claim; un usuario legacy sin claim
+  // solo puede operar sobre su organización personal (org_{uid}). Antes, sin
+  // claim, se aceptaba CUALQUIER organizationId enviado por el cliente.
+  const orgAutorizada =
+    (decodedToken.organizationId as string | undefined) ?? orgPersonalId(decodedToken.uid);
+  if (orgAutorizada !== input.organizationId) {
     throw new Error("No autorizado para esta organización");
   }
 

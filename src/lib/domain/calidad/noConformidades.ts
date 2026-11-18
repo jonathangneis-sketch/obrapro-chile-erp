@@ -156,7 +156,7 @@ export function formatearNumeroNC(n: number): string {
 /** Orden de la lista: primero las no cerradas (vencidas antes), luego por número descendente. */
 export function ordenarNC(lista: readonly NoConformidad[], hoy: string): NoConformidad[] {
   const peso = (nc: NoConformidad) => (nc.estado === "Cerrada" ? 2 : estaVencida(nc, hoy) ? 0 : 1);
-  return [...lista].sort((a, b) => peso(a) - peso(b) || b.numero.localeCompare(a.numero, "es", { numeric: true }));
+  return [...lista].sort((a, b) => peso(a) - peso(b) || (b.numero ?? "").localeCompare(a.numero ?? "", "es", { numeric: true }));
 }
 
 export const nombreOrigenNC = (id: string) => ORIGENES_NC.find((o) => o.id === id)?.nombre ?? id;

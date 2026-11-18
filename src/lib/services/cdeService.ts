@@ -1,4 +1,5 @@
 import { storage, db } from "@/lib/firebase";
+import { fechaISOChile } from "@/lib/formato/fecha";
 import {
   ref,
   uploadBytesResumable,
@@ -64,7 +65,7 @@ export const cdeService = {
               folderId,
               nombre: file.name,
               tipo: file.type.split("/").pop()?.toUpperCase() || "FILE",
-              fecha: new Date().toISOString().split("T")[0],
+              fecha: fechaISOChile(),
               estado: "Pendiente",
               tamanio: `${tamanioMB} MB`,
               storageUrl: downloadURL,

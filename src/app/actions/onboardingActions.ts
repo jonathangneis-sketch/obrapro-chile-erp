@@ -11,6 +11,10 @@ interface OnboardingPayload {
   planKey: string;
 }
 
+const ACTORES = ["persona_natural", "empresa"];
+const ROLES_PERFIL = ["disenio", "ejecucion"];
+const VOLUMENES = ["1-2", "3-15", "15+"];
+
 /**
  * Server Action para procesar el onboarding de un nuevo usuario.
  * Escribe en las colecciones "organizaciones" y "usuarios" usando adminDb,
@@ -21,13 +25,23 @@ export async function createWorkspaceAction(
   payload: OnboardingPayload,
 ) {
   if (!idToken) throw new Error("No autorizado: Falta token de autenticación.");
-  if (!payload.nombreOrg?.trim())
+  if (typeof payload?.nombreOrg !== "string" || !payload.nombreOrg.trim())
     throw new Error("El nombre de la organización es obligatorio.");
+
+  // Lista blanca: el server action es invocable con cualquier payload.
+  const nombreOrg = payload.nombreOrg.trim().slice(0, 200);
+  const actor = ACTORES.includes(payload.actor as string) ? payload.actor : null;
+  const rolPerfil = ROLES_PERFIL.includes(payload.rol as string) ? payload.rol : null;
+  const volumen = VOLUMENES.includes(payload.volumen as string) ? payload.volumen : null;
+  const planKey = typeof payload.planKey === "string" ? payload.planKey.trim().slice(0, 50) : "";
 
   try {
     // 1. Verificar el token y extraer UID de forma segura en el servidor (con verificación de revocación)
     const decodedToken = await adminAuth().verifyIdToken(idToken, true);
     const uid = decodedToken.uid;
+    if (decodedToken.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
 
     const orgId = orgPersonalId(uid);
     const db = adminDb();
@@ -65,7 +79,7 @@ export async function createWorkspaceAction(
       {
         ...datosPrevios,
         id: orgId,
-        nombre: payload.nombreOrg,
+        nombre: nombreOrg,
         members: {
           ...((datosPrevios.members as Record<string, string>) ?? {}),
           [uid]: "owner",
@@ -75,10 +89,10 @@ export async function createWorkspaceAction(
         completadoEn: new Date().toISOString(),
         perfil: {
           ...((datosPrevios.perfil as Record<string, unknown>) ?? {}),
-          actor: payload.actor,
-          rol: payload.rol,
-          volumen: payload.volumen,
-          planSugerido: payload.planKey,
+          actor,
+          rol: rolPerfil,
+          volumen,
+          planSugerido: planKey,
         },
       },
       { merge: true },
@@ -91,9 +105,9 @@ export async function createWorkspaceAction(
         organizationId: orgId,
         role: "SUPER_ADMIN",
         perfil: {
-          actor: payload.actor,
-          rol: payload.rol,
-          volumen: payload.volumen,
+          actor,
+          rol: rolPerfil,
+          volumen,
         },
       },
       { merge: true },

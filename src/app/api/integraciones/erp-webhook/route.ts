@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { validarUrlSaliente } from "@/lib/security/urlSaliente";
+import { denyIfReadOnly } from "@/lib/auth/apiAuth";
 
 /**
  * POST /api/integraciones/erp-webhook
@@ -77,6 +78,9 @@ async function fetchWithRetry(
         headers: { "Content-Type": "application/json", ...headers },
         body: JSON.stringify(body),
         signal: controller.signal,
+        // No seguir redirecciones: validarUrlSaliente solo valida la URL
+        // inicial; un 30x hacia la red interna evadiría la protección SSRF.
+        redirect: "manual",
       });
 
       clearTimeout(timer);
@@ -115,6 +119,7 @@ export async function POST(request: NextRequest) {
 
   let uid: string;
   let organizationId: string;
+  let rolTenancy: string | undefined;
 
   try {
     if (!idToken) throw new Error("Sin token");
@@ -123,9 +128,14 @@ export async function POST(request: NextRequest) {
     organizationId = (decoded as Record<string, unknown>)
       .organizationId as string;
     if (!organizationId) throw new Error("Sin organizationId en el token");
+    rolTenancy = (decoded as Record<string, unknown>).role as string | undefined;
   } catch {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
+
+  // Disparar un webhook hacia un sistema externo es una escritura hacia afuera.
+  const soloLectura = denyIfReadOnly(rolTenancy);
+  if (soloLectura) return soloLectura;
 
   // 2. Parsear body
   let edp: EdpPayload;

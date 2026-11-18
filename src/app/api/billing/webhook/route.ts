@@ -85,7 +85,9 @@ export async function POST(request: NextRequest) {
   }
 
   // Verificar firma HMAC de Flow — si falla, rechazar silenciosamente (200 para no revelar info).
-  if (rawParams && !verifyFlowSignature(rawParams)) {
+  // Flow siempre envía form-urlencoded con `s`: un body JSON no trae firma y
+  // antes se saltaba la verificación por completo.
+  if (!rawParams || !verifyFlowSignature(rawParams)) {
     console.warn(
       "[billing/webhook] Firma HMAC inválida — posible llamada no autorizada",
     );

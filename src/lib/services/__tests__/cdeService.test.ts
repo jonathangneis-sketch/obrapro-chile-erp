@@ -87,6 +87,18 @@ describe("uploadDocument", () => {
     expect(h.setDoc).toHaveBeenCalledWith({ _path: `proyectos/p1/cde_documentos/${r.id}` }, r);
   });
 
+  it("la fecha de subida es la de Chile, no la UTC", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T02:30:00Z")); // 23:30 del 14 en Chile
+    try {
+      tareaQue("ok");
+      const r = await cdeService.uploadDocument("p1", "carpeta1", archivo());
+      expect(r.fecha).toBe("2026-11-14");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("informa el avance en porcentaje", async () => {
     tareaQue("ok", { bytesTransferred: 25, totalBytes: 100 });
     const progreso = vi.fn();

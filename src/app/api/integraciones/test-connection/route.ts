@@ -69,7 +69,7 @@ async function testOpenWeather(
   }
   try {
     // Santiago, Chile — solo para validar que la key responde.
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=-33.45&lon=-70.66&appid=${values.apiKey}&units=metric`;
+    const url = `https://api.openweathermap.org/data/2.5/weather?lat=-33.45&lon=-70.66&appid=${encodeURIComponent(values.apiKey)}&units=metric`;
     const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     if (res.status === 401) {
       return {
@@ -111,7 +111,7 @@ async function testGoogleMaps(
     };
   }
   try {
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=Santiago,Chile&key=${values.apiKey}`;
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=Santiago,Chile&key=${encodeURIComponent(values.apiKey)}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     const d = await res.json();
     if (d.status === "REQUEST_DENIED") {
@@ -148,7 +148,7 @@ async function testWhatsApp(
   const check = formatCheck(values, ["phoneNumberId", "accessToken"]);
   if (!check.ok) return { success: false, message: check.error!, mode: "live" };
   try {
-    const url = `https://graph.facebook.com/v19.0/${values.phoneNumberId}?fields=verified_name,display_phone_number&access_token=${values.accessToken}`;
+    const url = `https://graph.facebook.com/v19.0/${encodeURIComponent(values.phoneNumberId)}?fields=verified_name,display_phone_number&access_token=${encodeURIComponent(values.accessToken)}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     const d = await res.json();
     if (!res.ok || d.error) {

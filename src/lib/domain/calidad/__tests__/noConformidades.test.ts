@@ -86,3 +86,14 @@ describe("resumen, vencimiento y orden", () => {
     expect(formatearNumeroNC(1234)).toBe("NC-1234");
   });
 });
+
+describe("ordenarNC con docs sin numero", () => {
+  it("no revienta y los deja al final del grupo", () => {
+    const l = [
+      { id: "a", estado: "Abierta", fechaCompromiso: "2099-01-01" },
+      { id: "b", estado: "Abierta", numero: "NC-002", fechaCompromiso: "2099-01-01" },
+    ] as never[];
+    expect(() => ordenarNC(l, "2026-11-18")).not.toThrow();
+    expect(ordenarNC(l, "2026-11-18").map((n: { id: string }) => n.id)).toEqual(["b", "a"]);
+  });
+});

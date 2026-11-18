@@ -33,6 +33,15 @@ export async function GET(req: NextRequest) {
     const auth = await verifyRequestAuth(req);
     if (auth.error !== null) return auth.error;
 
+    // Sin claim de organización (usuario legacy) no se consulta: un filtro
+    // `== undefined` no es un filtro de tenant válido.
+    if (!auth.organizationId) {
+      return NextResponse.json(
+        { error: "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión." },
+        { status: 400 },
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const recursoId = searchParams.get("recursoId") || undefined;
     const recursoCodigo = searchParams.get("recursoCodigo") || undefined;

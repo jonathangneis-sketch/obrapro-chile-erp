@@ -82,9 +82,11 @@ export async function pasarAEjecucionE2E({
   mandante?: string;
 }) {
   let orgId: string | undefined;
+  let rol: unknown;
   try {
     const decodedToken = await adminAuth().verifyIdToken(idToken);
     orgId = decodedToken.organizationId as string | undefined;
+    rol = decodedToken.role;
   } catch (error) {
     console.error("[E2E] Token inválido:", error);
     return { success: false, error: "Sesión inválida o expirada. Vuelve a iniciar sesión." };
@@ -92,6 +94,21 @@ export async function pasarAEjecucionE2E({
   if (!orgId) {
     return { success: false, error: "Tu cuenta no tiene una organización activa." };
   }
+
+  if (rol === "lector") {
+    return { success: false, error: "No autorizado: tu rol es de solo lectura." };
+  }
+
+  // Validación de entrada: la acción es invocable con cualquier payload.
+  if (typeof licitacionId !== "string" || !licitacionId.trim() || licitacionId.length > 200 || licitacionId.includes("/")) {
+    return { success: false, error: "Licitación inválida." };
+  }
+  if (typeof objeto !== "string" || !objeto.trim()) {
+    return { success: false, error: "Falta el objeto de la licitación." };
+  }
+  objeto = objeto.trim().slice(0, 500);
+  mandante = typeof mandante === "string" ? mandante.trim().slice(0, 200) : undefined;
+  monto = Number.isFinite(monto) && monto > 0 ? monto : 0;
 
   const db = adminDb();
 
