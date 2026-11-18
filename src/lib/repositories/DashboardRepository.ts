@@ -24,6 +24,15 @@ export interface DashboardProyectoDoc {
   fechaTermino?: string;
 }
 
+export const FUENTE_NC_RAIZ = "raiz";
+export const FUENTE_NC_PROYECTOS = "proyectos";
+
+export interface LecturaNoConformidades<T> {
+  items: (T & { id: string })[];
+  /** Fuentes que fallaron al leerse: el conteo puede estar incompleto. */
+  fuentesConError: string[];
+}
+
 export class DashboardRepository {
   static async getDashboardProyectos<T = Record<string, unknown>>(
     organizationId: string,
@@ -110,5 +119,46 @@ export class DashboardRepository {
     return snap.docs.map(
       (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
     );
+  }
+
+  /**
+   * NC de obra: las nuevas viven en `proyectos/{id}/no_conformidades`; la
+   * colección raíz es la forma antigua. Se leen ambas, el doc del proyecto
+   * gana ante el mismo id. Nunca lanza: informa qué fuentes fallaron.
+   */
+  static async leerNoConformidades<T = Record<string, unknown>>(
+    organizationId: string,
+  ): Promise<LecturaNoConformidades<T>> {
+    const porId = new Map<string, T & { id: string }>();
+    const fuentesConError: string[] = [];
+
+    try {
+      const raiz = await DashboardRepository.getNoConformidades<T>(organizationId);
+      for (const d of raiz) porId.set(d.id, d);
+    } catch {
+      fuentesConError.push(FUENTE_NC_RAIZ);
+    }
+
+    try {
+      const proyectos = await DashboardRepository.getDashboardProyectos(organizationId);
+      const lecturas = await Promise.allSettled(
+        proyectos.map((p) => getDocs(collection(db, "proyectos", p.id, "no_conformidades"))),
+      );
+      let fallo = false;
+      for (const r of lecturas) {
+        if (r.status === "rejected") {
+          fallo = true;
+          continue;
+        }
+        for (const d of r.value.docs) {
+          porId.set(d.id, { id: d.id, ...d.data() } as T & { id: string });
+        }
+      }
+      if (fallo) fuentesConError.push(FUENTE_NC_PROYECTOS);
+    } catch {
+      fuentesConError.push(FUENTE_NC_PROYECTOS);
+    }
+
+    return { items: [...porId.values()], fuentesConError };
   }
 }

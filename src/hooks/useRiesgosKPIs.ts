@@ -19,12 +19,15 @@ export interface RiesgosKPIs {
   rdiAbiertas: number;
   ncrPendientes: number;
   loading: boolean;
+  /** true si alguna fuente falló: el conteo puede estar incompleto. */
+  incompleto: boolean;
 }
 
 const EMPTY: RiesgosKPIs = {
   rdiAbiertas: 0,
   ncrPendientes: 0,
   loading: false,
+  incompleto: false,
 };
 
 export function useRiesgosKPIs(): RiesgosKPIs {
@@ -46,12 +49,13 @@ export function useRiesgosKPIs(): RiesgosKPIs {
     }
 
     try {
-      const [rdisData, ncrsData] = await Promise.all([
+      const [rdisData, lectura] = await Promise.all([
         DashboardRepository.getRdis<{ estado?: string }>(organizationId),
-        DashboardRepository.getNoConformidades<{ estado?: string }>(
+        DashboardRepository.leerNoConformidades<{ estado?: string }>(
           organizationId,
         ),
       ]);
+      const ncrsData = lectura.items;
 
       const rdiAbiertas = rdisData.filter(
         (d) => d.estado === "Abierta",
@@ -64,6 +68,7 @@ export function useRiesgosKPIs(): RiesgosKPIs {
         rdiAbiertas,
         ncrPendientes,
         loading: false,
+        incompleto: lectura.fuentesConError.length > 0,
       });
     } catch {
       // Reglas no desplegadas o colecciones vacías → degradar silenciosamente

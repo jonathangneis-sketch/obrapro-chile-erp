@@ -257,7 +257,7 @@ export default function DashboardPage() {
     facturasPendientesCount,
     loading: loadingFinanzas,
   } = useFinanzasDashboard();
-  const { rdiAbiertas, ncrPendientes } = useRiesgosKPIs();
+  const { rdiAbiertas, ncrPendientes, incompleto: riesgosIncompletos } = useRiesgosKPIs();
   const asistencia = useAsistenciaHoy();
 
   if (loading || authLoading || loadingFinanzas) {
@@ -413,7 +413,7 @@ export default function DashboardPage() {
           etiqueta="Riesgos y calidad"
           valor={rdiAbiertas + ncrPendientes}
           unidad="vigentes"
-          nota={`${rdiAbiertas} RDIs · ${ncrPendientes} NCRs`}
+          nota={`${rdiAbiertas} RDIs · ${ncrPendientes} NCRs${riesgosIncompletos ? " · conteo parcial" : ""}`}
           alerta={rdiAbiertas + ncrPendientes > 0}
           icono={AlertTriangle}
         />
