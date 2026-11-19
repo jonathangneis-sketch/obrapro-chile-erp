@@ -186,6 +186,10 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
   `maxDuration`. Las fallas parciales se informan con `avisarFalla`
   (`src/lib/services/avisoFallos.ts`): una alerta por origen y día y correo a
   `ALERTAS_EMAIL`. Ningún cron responde 500 sin avisar.
+- Proveedor: si están `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` (opcionales
+  `SMTP_PORT`, 465 por defecto, y `SMTP_FROM`), todo sale por SMTP
+  (`transporteSmtp.ts`; pensado para Gmail con contraseña de aplicación, sin
+  dominio propio). Si no, por Resend.
 - Variables: `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (debe ser de un dominio
   VERIFICADO en Resend; `onboarding@resend.dev` solo entrega al dueño de la
   cuenta), `ALERTAS_EMAIL`. `RESEND_FROM_LIQUIDACIONES` y `RESEND_FROM_REPORTES`

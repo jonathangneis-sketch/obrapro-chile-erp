@@ -30,6 +30,32 @@
 - `GET /api/salud/correo` (SUPER_ADMIN/ADMIN): estado de la configuración y lista
   de problemas en castellano.
 
+## Opción sin costo: enviar con Gmail por SMTP (Parte 22)
+
+Sin dominio propio, Resend no puede entregar a terceros. La Parte 22 agrega
+envío por SMTP: con una cuenta de Gmail los correos llegan a cualquier
+destinatario, gratis. Google limita la cantidad diaria de envíos de las cuentas
+gratuitas; para el volumen de una constructora chica alcanza. Pasos (los hace
+el dueño, porque son credenciales de su cuenta):
+
+1. En la cuenta de Google que enviará los correos (idealmente una creada para
+   la empresa, no la personal): Seguridad → activar la **Verificación en dos
+   pasos**.
+2. Seguridad → **Contraseñas de aplicaciones** → crear una llamada «ObraPro».
+   Google muestra un código de 16 letras (se ve una sola vez).
+3. En Vercel → proyecto `obrapro-chile` → Settings → Environment Variables,
+   para *Production*:
+   - `SMTP_HOST` = `smtp.gmail.com`
+   - `SMTP_PORT` = `465`
+   - `SMTP_USER` = la dirección de Gmail
+   - `SMTP_PASS` = el código de 16 letras (marcarla como *Sensitive*)
+4. Volver a desplegar (Deployments → el último → Redeploy).
+5. Configuración → Correo y avisos debe decir «Proveedor: SMTP» y «Todo en
+   orden».
+
+Si algún día hay dominio propio, se borran las cuatro variables `SMTP_*` y el
+sistema vuelve a Resend solo.
+
 ## Lo que falta y es del dueño (no se puede hacer desde el código)
 
 1. **Verificar un dominio propio en Resend** ([guía oficial](https://resend.com/docs/add-a-domain)):

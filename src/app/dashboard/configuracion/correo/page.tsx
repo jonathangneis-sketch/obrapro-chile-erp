@@ -31,6 +31,8 @@ interface SaludCorreo {
   ok: boolean;
   revisadoEn: string;
   configuracion: {
+    /** Ausente en respuestas anteriores a la Parte 22. */
+    proveedor?: "smtp" | "resend" | "ninguno";
     clavePresente: boolean;
     remitente: string;
     remitenteDePrueba: boolean;
@@ -62,6 +64,7 @@ const MOTIVOS: Record<string, string> = {
   remitente_de_prueba: "el remitente es el de pruebas de Resend",
   rechazado: "el proveedor lo rechazó",
   error_proveedor: "el proveedor no respondió tras 3 intentos",
+  credencial_invalida: "el servidor de correo rechazó la cuenta o la contraseña",
 };
 
 function fechaLegible(iso: string): string {
@@ -173,8 +176,10 @@ export default function CorreoAvisosPage() {
 
             <B2BPanel relleno="normal">
               <h2 className="mb-2 text-[0.9375rem] font-semibold text-[var(--text-primary)]">Configuración</h2>
-              <Fila etiqueta="Clave de Resend">
-                <B2BBadge tono={c.clavePresente ? "ok" : "alerta"}>{c.clavePresente ? "Configurada" : "Falta"}</B2BBadge>
+              <Fila etiqueta="Proveedor de correo">
+                <B2BBadge tono={c.clavePresente ? "ok" : "alerta"}>
+                  {c.proveedor === "smtp" ? "SMTP" : c.clavePresente ? "Resend" : "Ninguno"}
+                </B2BBadge>
               </Fila>
               <Fila etiqueta="Remitente">
                 <span className="break-all font-mono text-[0.8125rem]">{c.remitente}</span>
@@ -184,7 +189,8 @@ export default function CorreoAvisosPage() {
                 <span className="font-mono text-[0.8125rem]">{c.dominio ?? "—"}</span>
                 {c.dominioVerificado === true && <B2BBadge tono="ok">Verificado</B2BBadge>}
                 {c.dominioVerificado === false && <B2BBadge tono="alerta">Sin verificar</B2BBadge>}
-                {c.dominioVerificado === null && !c.remitenteDePrueba && (
+                {c.proveedor === "smtp" && <B2BBadge tono="neutro">No aplica con SMTP</B2BBadge>}
+                {c.proveedor !== "smtp" && c.dominioVerificado === null && !c.remitenteDePrueba && (
                   <B2BBadge tono="neutro">{c.dominiosConsultados ? "No está en Resend" : "No se pudo consultar"}</B2BBadge>
                 )}
               </Fila>
@@ -240,8 +246,8 @@ export default function CorreoAvisosPage() {
             </section>
 
             <p className="text-[0.8125rem] text-[var(--text-secondary)]">
-              «Enviado» significa que Resend aceptó el correo. Si llegó a la bandeja, rebotó o se marcó como spam
-              todavía no se sabe: eso requiere el aviso de entrega de Resend, que aún no está conectado.
+              «Enviado» significa que el proveedor aceptó el correo. Si llegó a la bandeja, rebotó o se marcó como spam
+              todavía no se sabe: eso requiere un aviso de entrega del proveedor, que aún no está conectado.
             </p>
           </>
         )}

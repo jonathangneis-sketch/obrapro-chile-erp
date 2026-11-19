@@ -3,6 +3,7 @@
  *
  * Solo SUPER_ADMIN y ADMIN de la organización. Responde, sin exponer ningún
  * secreto:
+ *  - por dónde sale el correo: SMTP (si está configurado), Resend o ninguno;
  *  - si hay clave de Resend (sí/no, nunca la clave);
  *  - el remitente configurado y si es el de PRUEBAS de Resend
  *    (`onboarding@resend.dev`), que solo entrega al correo de la cuenta;
@@ -27,6 +28,7 @@ import {
   remitente,
   remitenteEsDePrueba,
 } from "@/lib/services/email/transporteResend";
+import { configSmtp, remitenteSmtp } from "@/lib/services/email/transporteSmtp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,14 +43,21 @@ export async function GET(req: NextRequest) {
   }
 
   const clave = process.env.RESEND_API_KEY;
-  const clavePresente = Boolean(clave) && clave !== "PENDIENTE";
-  const desde = remitente();
-  const dePrueba = remitenteEsDePrueba(desde);
+  const smtp = configSmtp();
+  // Con SMTP configurado, todo correo sale por SMTP (ver transporteResend.ts).
+  const proveedor: "smtp" | "resend" | "ninguno" = smtp
+    ? "smtp"
+    : Boolean(clave) && clave !== "PENDIENTE"
+      ? "resend"
+      : "ninguno";
+  const clavePresente = proveedor !== "ninguno";
+  const desde = smtp ? remitenteSmtp(remitente(), smtp.direccion) : remitente();
+  const dePrueba = proveedor === "resend" && remitenteEsDePrueba(desde);
   const dominio = dominioDelRemitente(desde);
   const alertasEmailConfigurado = Boolean(process.env.ALERTAS_EMAIL);
 
   const [dominios, bitacora] = await Promise.all([
-    clavePresente ? estadoDominiosResend() : Promise.resolve(null),
+    proveedor === "resend" ? estadoDominiosResend() : Promise.resolve(null),
     resumenCorreos(new Date(Date.now() - SIETE_DIAS_MS).toISOString(), ses.sesion.organizationId),
   ]);
 
@@ -60,12 +69,15 @@ export async function GET(req: NextRequest) {
 
   const problemas: string[] = [];
   if (!clavePresente) {
-    problemas.push("Falta RESEND_API_KEY en Vercel: no sale ningún correo.");
+    problemas.push(
+      "No hay proveedor de correo: falta RESEND_API_KEY (o SMTP_HOST, SMTP_USER y SMTP_PASS) en Vercel. No sale ningún correo.",
+    );
   }
   if (dePrueba) {
     problemas.push(
       "El remitente es el de pruebas de Resend (onboarding@resend.dev): solo le llegan correos al dueño de la cuenta de Resend. " +
-        "Verifica un dominio propio en resend.com/domains y cambia RESEND_FROM_EMAIL a una dirección de ese dominio.",
+        "Verifica un dominio propio en resend.com/domains y cambia RESEND_FROM_EMAIL a una dirección de ese dominio, " +
+        "o configura un correo de Gmail por SMTP (SMTP_HOST, SMTP_USER, SMTP_PASS), que no requiere dominio.",
     );
   } else if (dominios?.consultado && dominio && !dominioRegistrado) {
     problemas.push(`El dominio del remitente (${dominio}) no está agregado en la cuenta de Resend.`);
@@ -85,6 +97,7 @@ export async function GET(req: NextRequest) {
     ok: problemas.length === 0,
     revisadoEn: new Date().toISOString(),
     configuracion: {
+      proveedor,
       clavePresente,
       remitente: desde,
       remitenteDePrueba: dePrueba,

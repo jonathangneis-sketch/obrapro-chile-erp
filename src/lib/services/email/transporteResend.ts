@@ -32,6 +32,12 @@ import {
   type DatosRegistroCorreo,
 } from "./bitacoraCorreos";
 import type { MotivoFalloCorreo } from "./tiposCorreo";
+import {
+  clasificarErrorSmtp,
+  configSmtp,
+  enviarUnaVezPorSmtp,
+  remitenteSmtp,
+} from "./transporteSmtp";
 
 /** Evento reservado: los avisos de falla del propio sistema. */
 export const EVENTO_AVISO_SISTEMA = "aviso_sistema";
@@ -173,6 +179,10 @@ interface IntentoResultado {
   error?: ErrorProveedor | null;
 }
 
+type Intento =
+  | { tipo: "ok"; id?: string }
+  | { tipo: "fallo"; motivo: MotivoFalloCorreo; transitorio: boolean; error: string; crudo: unknown };
+
 async function avisarCorreoFallido(
   contexto: ContextoCorreo,
   mensaje: MensajeCorreo,
@@ -185,6 +195,11 @@ async function avisarCorreoFallido(
     `motivo: ${fallo.motivo}`,
     `detalle del proveedor: ${fallo.error}`,
   ];
+  if (fallo.motivo === "credencial_invalida") {
+    detalle.push(
+      "El servidor SMTP rechazó la cuenta: revisa SMTP_USER y la contraseña de aplicación (SMTP_PASS) en Vercel.",
+    );
+  }
   if (fallo.motivo === "remitente_de_prueba") {
     detalle.push(
       "El remitente es el de pruebas de Resend: solo entrega al correo de la cuenta. " +
@@ -247,8 +262,9 @@ export async function enviarPorResend(
     return { ok: false, motivo, error, intentos, permanente: motivo !== "error_proveedor" };
   };
 
-  if (!apiKey || apiKey === SENTINEL) {
-    // Fail-loud, no fail-silent: sin clave NO se avisó a nadie.
+  const smtp = configSmtp();
+  if (!smtp && (!apiKey || apiKey === SENTINEL)) {
+    // Fail-loud, no fail-silent: sin proveedor NO se avisó a nadie.
     console.warn(
       `[${contexto.etiqueta}] RESEND_API_KEY no configurada — no se envió correo a`,
       destinatarioTexto,
@@ -277,7 +293,9 @@ export async function enviarPorResend(
     );
   }
 
-  const idRegistro = await abrirRegistroCorreo(datosRegistro);
+  const idRegistro = await abrirRegistroCorreo(
+    smtp ? { ...datosRegistro, remitente: remitenteSmtp(mensaje.from, smtp.direccion) } : datosRegistro,
+  );
   const payload = {
     from: mensaje.from,
     to: mensaje.to,
@@ -289,11 +307,18 @@ export async function enviarPorResend(
   const opciones = contexto.claveIdempotencia
     ? { idempotencyKey: contexto.claveIdempotencia }
     : undefined;
+  const nombreProveedor = smtp ? "SMTP" : "Resend";
 
-  let ultimoMotivo: MotivoFalloCorreo = "error_proveedor";
-  let ultimoError = "sin detalle";
-
-  for (let intento = 1; intento <= INTENTOS_MAXIMOS; intento += 1) {
+  /** Un intento con el proveedor que corresponda, ya clasificado. */
+  const unIntento = async (): Promise<Intento> => {
+    if (smtp) {
+      try {
+        const r = await enviarUnaVezPorSmtp(smtp, payload);
+        return { tipo: "ok", id: r.messageId };
+      } catch (err) {
+        return { tipo: "fallo", ...clasificarErrorSmtp(err), error: String(err), crudo: err };
+      }
+    }
     let resultado: IntentoResultado;
     try {
       const { Resend } = await import("resend");
@@ -302,49 +327,50 @@ export async function enviarPorResend(
         ? resend.emails.send(payload as never, opciones)
         : resend.emails.send(payload as never))) as IntentoResultado;
     } catch (err) {
-      const clase = clasificarExcepcion(err);
-      ultimoMotivo = clase.motivo;
-      ultimoError = String(err);
-      console.error(
-        `[${contexto.etiqueta}] excepción al enviar (intento ${intento}/${INTENTOS_MAXIMOS}):`,
-        err,
-      );
-      if (!clase.transitorio || intento === INTENTOS_MAXIMOS) {
-        return fallar(ultimoMotivo, ultimoError, intento, idRegistro);
-      }
-      await espera(ESPERAS_MS[intento - 1] ?? ESPERAS_MS[ESPERAS_MS.length - 1]);
-      continue;
+      return { tipo: "fallo", ...clasificarExcepcion(err), error: String(err), crudo: err };
     }
-
     if (resultado?.error) {
-      const clase = clasificarError(resultado.error, mensaje.from);
-      ultimoMotivo = clase.motivo;
-      ultimoError = resultado.error.message ?? JSON.stringify(resultado.error);
+      return {
+        tipo: "fallo",
+        ...clasificarError(resultado.error, mensaje.from),
+        error: resultado.error.message ?? JSON.stringify(resultado.error),
+        crudo: resultado.error,
+      };
+    }
+    return { tipo: "ok", id: resultado?.data?.id };
+  };
+
+  let ultimoMotivo: MotivoFalloCorreo = "error_proveedor";
+  let ultimoError = "sin detalle";
+
+  for (let intento = 1; intento <= INTENTOS_MAXIMOS; intento += 1) {
+    const r = await unIntento();
+    if (r.tipo === "fallo") {
+      ultimoMotivo = r.motivo;
+      ultimoError = r.error;
       console.error(
-        `[${contexto.etiqueta}] Error Resend (intento ${intento}/${INTENTOS_MAXIMOS}):`,
-        resultado.error,
+        `[${contexto.etiqueta}] Error ${nombreProveedor} (intento ${intento}/${INTENTOS_MAXIMOS}):`,
+        r.crudo,
       );
-      if (!clase.transitorio || intento === INTENTOS_MAXIMOS) {
+      if (!r.transitorio || intento === INTENTOS_MAXIMOS) {
         return fallar(ultimoMotivo, ultimoError, intento, idRegistro);
       }
       await espera(ESPERAS_MS[intento - 1] ?? ESPERAS_MS[ESPERAS_MS.length - 1]);
       continue;
     }
 
-    const messageId = resultado?.data?.id;
-    if (!messageId) {
+    if (!r.id) {
       // Aceptado sin identificador: cuenta como enviado (ver tiposCorreo.ts).
       console.warn(
         `[${contexto.etiqueta}] el proveedor aceptó el correo sin devolver identificador.`,
       );
     }
-
     await cerrarRegistroCorreo(idRegistro, {
       estado: "enviado",
       intentos: intento,
-      proveedorId: messageId ?? null,
+      proveedorId: r.id ?? null,
     });
-    return { ok: true, messageId, intentos: intento };
+    return { ok: true, messageId: r.id, intentos: intento };
   }
 
   return fallar(ultimoMotivo, ultimoError, INTENTOS_MAXIMOS, idRegistro);

@@ -34,6 +34,8 @@ export type EstadoRegistroCorreo = "pendiente" | "enviado" | "fallido";
  *    sin verificar, dirección en lista de supresión, clave restringida).
  *  - `error_proveedor`: fallo transitorio que no se recuperó tras los
  *    reintentos (límite de tasa, 5xx, red cortada).
+ *  - `credencial_invalida`: el servidor SMTP rechazó usuario o contraseña
+ *    (con Gmail: contraseña de aplicación revocada o mal copiada).
  *
  * Una respuesta sin error y sin identificador NO es un fallo: cuenta como
  * enviada (queda `proveedorId: null` y un aviso en el log). Marcarla como
@@ -46,4 +48,4 @@ export type MotivoFalloCorreo =
   | "remitente_de_prueba"
   | "rechazado"
   | "error_proveedor"
-  | "sin_identificador";
+  | "credencial_invalida";

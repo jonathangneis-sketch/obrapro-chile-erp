@@ -51,7 +51,7 @@ admin/Cloud Functions.
   p. ej. `liquidaciones_sueldo/{id}`), `claveIdempotencia` (nullable),
   `conAdjunto`, `estado` (`pendiente|enviado|fallido`), `intentos`,
   `proveedorId` (nullable), `motivo` (`sin_clave|destinatario_invalido|
-  remitente_de_prueba|rechazado|error_proveedor`, nullable), `ultimoError`
+  remitente_de_prueba|rechazado|error_proveedor|credencial_invalida`, nullable), `ultimoError`
   (≤500 caracteres), `creadoEn`, `actualizadoEn`, `enviadoEn` (ISO). **No guarda
   el cuerpo del correo.** `enviado` = Resend lo aceptó; entregado/rebotado
   requieren el webhook de Resend (pendiente).

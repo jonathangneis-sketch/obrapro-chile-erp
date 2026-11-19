@@ -32,6 +32,9 @@ beforeEach(() => {
   vi.stubEnv("RESEND_API_KEY", "re_secreta_123");
   vi.stubEnv("RESEND_FROM_EMAIL", "ObraPro <rrhh@obrapro.cl>");
   vi.stubEnv("ALERTAS_EMAIL", "dueno@correo.cl");
+  vi.stubEnv("SMTP_HOST", "");
+  vi.stubEnv("SMTP_USER", "");
+  vi.stubEnv("SMTP_PASS", "");
   h.sesion.mockResolvedValue({ ok: true, sesion: { uid: "u1", organizationId: "org-a", role: "owner", rolAplicacion: "SUPER_ADMIN" } });
   h.resumen.mockResolvedValue(RESUMEN);
   h.dominios.mockResolvedValue({ consultado: true, dominios: [{ nombre: "obrapro.cl", estado: "verified" }] });
@@ -99,8 +102,27 @@ describe("GET /api/salud/correo", () => {
     h.resumen.mockResolvedValue({ ...RESUMEN, porEstado: { pendiente: 0, enviado: 1, fallido: 2 } });
     const body = await (await GET(req())).json();
     expect(h.dominios).not.toHaveBeenCalled();
-    expect(body.problemas.join(" | ")).toMatch(/Falta RESEND_API_KEY/);
+    expect(body.problemas.join(" | ")).toMatch(/No hay proveedor de correo/);
     expect(body.problemas.join(" | ")).toMatch(/Falta ALERTAS_EMAIL/);
     expect(body.problemas.join(" | ")).toMatch(/2 correo\(s\)/);
+  });
+
+  it("con SMTP configurado (Gmail sin dominio) sale por SMTP y no exige dominio ni marca remitente de pruebas", async () => {
+    vi.stubEnv("RESEND_FROM_EMAIL", "ObraPro <onboarding@resend.dev>");
+    vi.stubEnv("SMTP_HOST", "smtp.gmail.com");
+    vi.stubEnv("SMTP_USER", "empresa@gmail.com");
+    vi.stubEnv("SMTP_PASS", "abcd efgh ijkl mnop");
+    const res = await GET(req());
+    const texto = await res.text();
+    const body = JSON.parse(texto);
+    expect(body.configuracion).toMatchObject({
+      proveedor: "smtp",
+      remitente: "ObraPro <empresa@gmail.com>",
+      remitenteDePrueba: false,
+      dominioVerificado: null,
+    });
+    expect(h.dominios).not.toHaveBeenCalled();
+    expect(body.ok).toBe(true);
+    expect(texto).not.toContain("abcd efgh");
   });
 });

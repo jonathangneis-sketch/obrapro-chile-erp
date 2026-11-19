@@ -22,6 +22,18 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 22 · Correo por Gmail (SMTP) sin dominio propio (2026-11-19)
+
+- **Alternativa gratuita a Resend.** Si están `SMTP_HOST`, `SMTP_USER` y
+  `SMTP_PASS`, el transporte único envía por SMTP (`services/email/transporteSmtp.ts`,
+  `nodemailer` 10.3.1) en vez de Resend. Con una cuenta de Gmail y una
+  contraseña de aplicación los correos llegan a cualquier destinatario sin
+  comprar un dominio. El remitente conserva el nombre visible («ObraPro RRHH»)
+  con la dirección de la cuenta. Mismos reintentos (solo fallas transitorias),
+  bitácora y avisos; nuevo motivo `credencial_invalida`.
+- `/api/salud/correo` y Configuración → Correo y avisos muestran el proveedor
+  (SMTP / Resend / ninguno) y no exigen dominio cuando se usa SMTP.
+
 ## [Sin publicar] - Parte 21 · Pantalla de correo y freno a la conciliación (2026-11-19)
 
 - **Configuración → Correo y avisos** (`/dashboard/configuracion/correo`):
