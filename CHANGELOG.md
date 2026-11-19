@@ -22,6 +22,18 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 23 · Indicadores con tope de tiempo (2026-11-19)
+
+- **El cron de indicadores ya no se queda colgado.** El 19-nov la corrida se
+  agotó a los 45 s esperando a mindicador.cl (el aviso nuevo de la Parte 20 lo
+  detectó y llegó por correo). Cada consulta tiene ahora un tope de 8 s y un
+  reintento; si igual falla, el aviso dice qué indicador no respondió. El día
+  que falte lo rellena la corrida siguiente (backfill de 1 día).
+- Primeras pruebas del cron de indicadores (4).
+- Verificado en producción el 19-nov: el cron de Previred volvió a leer los
+  parámetros (el respaldo por IA rotó de modelo tras 12 s y la lectura pasó la
+  validación), por primera vez desde el 14-nov.
+
 ## [Sin publicar] - Parte 22 · Correo por Gmail (SMTP) sin dominio propio (2026-11-19)
 
 - **Alternativa gratuita a Resend.** Si están `SMTP_HOST`, `SMTP_USER` y

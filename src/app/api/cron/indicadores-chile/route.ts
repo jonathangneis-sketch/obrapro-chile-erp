@@ -44,17 +44,46 @@ interface IndicadorMindicador {
   serie?: { fecha: string; valor: number }[];
 }
 
-async function fetchIndicadorMindicador(codigo: string): Promise<number> {
-  const res = await fetch(`https://mindicador.cl/api/${codigo}`, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
+/**
+ * Tope por consulta. Sin él, una conexión colgada con mindicador.cl dejaba la
+ * función esperando hasta el corte: el 19-nov-2026 la corrida se agotó a los
+ * 45 s sin decir qué faltó. Con el tope, el error nombra el indicador y queda
+ * tiempo para el reintento y el aviso.
+ */
+const TIMEOUT_CONSULTA_MS = 8_000;
+const ESPERA_REINTENTO_MS = 1_500;
+
+async function consultarMindicador(codigo: string): Promise<number> {
+  let res: Response;
+  try {
+    res = await fetch(`https://mindicador.cl/api/${codigo}`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_CONSULTA_MS),
+    });
+  } catch (e) {
+    const nombre = e instanceof Error ? e.name : "";
+    if (nombre === "TimeoutError" || nombre === "AbortError") {
+      throw new Error(`mindicador.cl: ${codigo} no respondió en ${TIMEOUT_CONSULTA_MS / 1000} s`);
+    }
+    throw new Error(`mindicador.cl: ${codigo} → ${String(e)}`);
+  }
   if (!res.ok) throw new Error(`mindicador.cl: ${codigo} → HTTP ${res.status}`);
   const json = (await res.json()) as IndicadorMindicador;
   const valor = json.serie?.[0]?.valor;
   if (typeof valor !== "number")
     throw new Error(`mindicador.cl: valor inválido para ${codigo}`);
   return valor;
+}
+
+/** Un reintento ante falla: un corte puntual de la fuente no deja el día vacío. */
+async function fetchIndicadorMindicador(codigo: string): Promise<number> {
+  try {
+    return await consultarMindicador(codigo);
+  } catch {
+    await new Promise((r) => setTimeout(r, ESPERA_REINTENTO_MS));
+    return consultarMindicador(codigo);
+  }
 }
 
 function formatFecha(d: Date): string {
