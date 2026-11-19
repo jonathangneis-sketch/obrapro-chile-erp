@@ -9,6 +9,7 @@ import {
   Plug,
   Boxes,
   CreditCard,
+  Mail,
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -72,6 +73,11 @@ export default function ConfiguracionHubPage() {
                 label: "Integraciones API",
                 icon: <Plug size={16} />,
                 href: "/dashboard/configuracion/integraciones",
+              },
+              {
+                label: "Correo y avisos",
+                icon: <Mail size={16} />,
+                href: "/dashboard/configuracion/correo",
               },
             ]}
           />

@@ -7,6 +7,17 @@
  * - Detecta drift usando CostLedgerDriftDetector.
  * - Provee una función para corregir (sincronizar) el rollup hacia el
  *   valor del Ledger usando un writeBatch.
+ *
+ * ⚠ CORRECCIÓN AUTOMÁTICA BLOQUEADA (19-nov-2026). Revisado antes de
+ * programarla como cron nocturno: el `cost_ledger` hoy solo recibe materiales
+ * (bodega) y compromisos de OC. La mano de obra (`HRRepository`,
+ * `CostControlSubscriber`) y los equipos (`activosService`) suben
+ * `costoIncurridoTotal` de la partida SIN escribir en el ledger. Si
+ * `reconcileAndFixDrift` igualara el rollup a la suma del ledger, borraría de
+ * cada partida todo el costo de mano de obra y equipos. Por eso lanza un error
+ * en vez de corregir, hasta que esos tres caminos escriban también en el
+ * ledger. `getDriftReport` sigue disponible pero, por la misma razón, marcará
+ * como desvío toda partida con mano de obra o equipos: no usarlo para alertar.
  */
 import {
   collection,
@@ -22,6 +33,12 @@ import {
   DriftReport,
   PartidaSnapshot,
 } from "./CostLedgerDriftDetector";
+
+/**
+ * Se habilita solo cuando TODO costo que sube `costoIncurridoTotal` (materiales,
+ * mano de obra, equipos, subcontratos) escriba también en el `cost_ledger`.
+ */
+export const CORRECCION_HABILITADA = false;
 
 export class CostLedgerReconciliationService {
   constructor(private readonly ledgerRepo: ICostLedgerRepository) {}
@@ -49,6 +66,13 @@ export class CostLedgerReconciliationService {
    * @returns El reporte de drift encontrado antes de arreglarlo.
    */
   async reconcileAndFixDrift(orgId: string, obraId: string): Promise<DriftReport> {
+    if (!CORRECCION_HABILITADA) {
+      throw new Error(
+        "La corrección automática del rollup está bloqueada: la mano de obra y los equipos " +
+          "aún no escriben en el cost_ledger, y corregir borraría ese costo de las partidas. " +
+          "Ver el comentario de CostLedgerReconciliationService.",
+      );
+    }
     const report = await this.getDriftReport(orgId, obraId);
 
     if (report.partidasConDrift === 0) {

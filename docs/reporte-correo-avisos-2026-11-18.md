@@ -42,7 +42,7 @@
 2. En Vercel, cambiar `RESEND_FROM_EMAIL` a una dirección de ese dominio
    (por ejemplo `ObraPro <rrhh@avisos.tudominio.cl>`) en *Production* y
    *Preview*, y volver a desplegar.
-3. Comprobar con `GET /api/salud/correo` que `problemas` quede vacío.
+3. Comprobar en Configuración → Correo y avisos que diga «Todo en orden».
 4. Desplegar las reglas de Firestore (`desplegar-reglas-firestore.bat`): agregan
    la regla de `correos_salientes`. Sin desplegarlas la bitácora igual se
    escribe (Admin SDK); solo no se puede leer desde la aplicación.
@@ -52,7 +52,7 @@
 - Webhook de Resend (entregado / rebotado / queja) y lista de supresión.
 - Centro de notificaciones con servidor (colección `notificaciones`, campana),
   preferencias por usuario y baja de un clic.
-- Pantalla de salud del correo en Configuración (hoy es la ruta API).
-- Conciliación nocturna del ledger: `CostLedgerReconciliationService` usa el SDK
-  de cliente, así que no puede correr en un cron; necesita una versión con Admin
-  SDK antes de programarse.
+- Conciliación nocturna del ledger: bloqueada a propósito (Parte 21). La mano de
+  obra y los equipos suben el costo de la partida sin escribir en el
+  `cost_ledger`; corregir el rollup contra el ledger borraría ese costo. Antes de
+  programarla, esos caminos deben escribir también en el ledger.

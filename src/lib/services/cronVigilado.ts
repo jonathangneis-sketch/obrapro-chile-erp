@@ -78,7 +78,9 @@ export async function ejecutarCronVigilado<T>(
   const sinTiempo = new Promise<"sin_tiempo">((resolver) => {
     temporizador = setTimeout(() => resolver("sin_tiempo"), opciones.presupuestoMs);
     // No mantener vivo el proceso por este temporizador (importante en tests).
-    (temporizador as unknown as { unref?: () => void }).unref?.();
+    if (typeof temporizador === "object" && temporizador !== null && "unref" in temporizador) {
+      temporizador.unref();
+    }
   });
 
   try {

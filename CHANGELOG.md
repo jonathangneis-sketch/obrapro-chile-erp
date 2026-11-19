@@ -22,6 +22,19 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 21 · Pantalla de correo y freno a la conciliación (2026-11-19)
+
+- **Configuración → Correo y avisos** (`/dashboard/configuracion/correo`):
+  muestra lo que responde `/api/salud/correo` — si el remitente es el de
+  pruebas, si el dominio está verificado, si hay `ALERTAS_EMAIL`, cuántos
+  correos de la organización salieron o no en 7 días y el último fallo.
+- **Corrección automática del rollup de costos bloqueada.** Antes de
+  programarla se encontró que `CostLedgerReconciliationService.reconcileAndFixDrift`
+  igualaba `costoIncurridoTotal` a la suma del `cost_ledger`, pero la mano de
+  obra y los equipos suben ese total sin pasar por el ledger: corregir habría
+  borrado ese costo de cada partida. Ahora lanza un error explicativo
+  (`CORRECCION_HABILITADA = false`) y no se programa.
+
 ## [Sin publicar] - Parte 20 · Correo y avisos que no fallan en silencio (2026-11-18)
 
 - **Una sola puerta para el correo.** Había siete lugares que hablaban directo
