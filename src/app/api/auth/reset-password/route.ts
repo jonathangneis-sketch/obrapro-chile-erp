@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebaseAdmin";
-import { Resend } from "resend";
+import { enviarPorResend, remitente } from "@/lib/services/email/transporteResend";
 import { validateEmail } from "@/lib/security";
 import {
   checkRateLimit,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 
 /**
- * Cliente de Resend, construido POR PETICIÓN y solo si hay clave real.
+ * ¿Hay clave real de Resend? Se comprueba POR PETICIÓN, antes de generar el enlace.
  *
  * Antes era `new Resend(process.env.RESEND_API_KEY || "re_123456789_dummy_for_build")`
  * a nivel de módulo. La clave falsa estaba ahí para que el build no reventara,
@@ -21,10 +21,9 @@ import {
  * Ahora la ausencia de clave se detecta antes de intentar nada y se registra
  * como lo que es: un error de configuración de ESTE despliegue.
  */
-function clienteResend(): Resend | null {
+function hayClaveResend(): boolean {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || apiKey === "PENDIENTE") return null;
-  return new Resend(apiKey);
+  return Boolean(apiKey) && apiKey !== "PENDIENTE";
 }
 
 /**
@@ -85,8 +84,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const resend = clienteResend();
-  if (!resend) {
+  if (!hayClaveResend()) {
     // No se genera el enlace siquiera: sin forma de enviarlo, hacerlo solo
     // dejaría un token de recuperación válido flotando sin destinatario.
     console.error(
@@ -143,18 +141,23 @@ export async function POST(request: Request) {
       </div>
     `;
 
-    const fromEmail =
-      process.env.RESEND_FROM_EMAIL &&
-      process.env.RESEND_FROM_EMAIL !== "PENDIENTE"
-        ? process.env.RESEND_FROM_EMAIL
-        : "ObraPro <onboarding@resend.dev>";
-
-    await resend.emails.send({
-      from: fromEmail,
-      to: cleanEmail,
-      subject: "Restablece tu contraseña en ObraPro",
-      html: htmlContent,
-    });
+    // El resultado NO cambia la respuesta: contestar 500 solo cuando el envío
+    // falla delataría qué correos tienen cuenta (es justo lo que esta ruta
+    // evita). Que un correo no salió se sabe por la bitácora
+    // `correos_salientes` y por el aviso a `ALERTAS_EMAIL` del transporte.
+    await enviarPorResend(
+      {
+        from: remitente(),
+        to: cleanEmail,
+        subject: "Restablece tu contraseña en ObraPro",
+        html: htmlContent,
+      },
+      {
+        etiqueta: "auth:reset-password",
+        evento: "restablecer_contrasena",
+        destinatarioTipo: "usuario",
+      },
+    );
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {

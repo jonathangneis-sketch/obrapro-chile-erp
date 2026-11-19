@@ -36,6 +36,8 @@ import {
   dependenciasReporteProduccion,
   obrasCronProduccion,
 } from "@/lib/services/asistentes/reporteSemanalDeps";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,21 +48,36 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  try {
-    const resultado = await ejecutarCronReporteSemanal(
-      dependenciasReporteProduccion(),
-      obrasCronProduccion,
-    );
-    return NextResponse.json({
-      ok: true,
-      ...resultado,
-      errores: resultado.errores.length ? resultado.errores : undefined,
-    });
-  } catch (err) {
-    console.error("[cron/reporte-semanal] Fallo general:", err);
+  // Vigilado (18-nov-2026): antes una falla general o un corte por tiempo solo
+  // quedaban en el log, que en este plan dura 1 hora.
+  const r = await ejecutarCronVigilado(
+    {
+      origen: "reporte-semanal",
+      presupuestoMs: presupuestoDeCron(maxDuration, 30_000),
+      descripcion: "reporte del domingo",
+    },
+    () => ejecutarCronReporteSemanal(dependenciasReporteProduccion(), obrasCronProduccion),
+  );
+  if (r.estado !== "ok") {
     return NextResponse.json(
       { ok: false, error: "Error interno al generar los reportes." },
-      { status: 500 },
+      { status: r.estado === "sin_tiempo" ? 504 : 500 },
     );
   }
+  const resultado = r.valor;
+  if (resultado.errores.length > 0) {
+    // Obras puntuales que fallaron: la corrida siguió con las demás, pero
+    // alguien tiene que saberlo.
+    await avisarFalla({
+      origen: "reporte-semanal",
+      titulo: `El reporte del domingo falló en ${resultado.errores.length} obra(s)`,
+      detalle: resultado.errores.slice(0, 20),
+      gravedad: "aviso",
+    });
+  }
+  return NextResponse.json({
+    ok: true,
+    ...resultado,
+    errores: resultado.errores.length ? resultado.errores : undefined,
+  });
 }

@@ -9,6 +9,7 @@
  * destinatario y en los respaldos del servidor de correo.
  */
 import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
+import { enviarPorResend, remitente } from "./transporteResend";
 
 export interface PortalInviteEmailParams {
   destinatario: string;
@@ -101,28 +102,9 @@ function buildHtml(p: PortalInviteEmailParams): string {
 export async function enviarEmailInvitacionPortal(
   params: PortalInviteEmailParams,
 ): Promise<EmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.RESEND_FROM_LIQUIDACIONES ??
-    process.env.RESEND_FROM_EMAIL ??
-    "ObraPro <no-reply@obrapro.cl>";
-
-  if (!apiKey || apiKey === "PENDIENTE") {
-    console.warn(
-      "[email:portal] RESEND_API_KEY no configurada — no se envió invitación a",
-      params.destinatario,
-    );
-    return {
-      ok: false,
-      error: "RESEND_API_KEY no configurada: no se envió ningún correo.",
-    };
-  }
-
-  try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
-    const { data, error } = await resend.emails.send({
-      from,
+  const resultado = await enviarPorResend(
+    {
+      from: remitente(process.env.RESEND_FROM_LIQUIDACIONES, "ObraPro <no-reply@obrapro.cl>"),
       to: params.destinatario,
       subject: `Activa tu Portal del Trabajador — ${params.organizacionNombre}`,
       html: buildHtml(params),
@@ -135,15 +117,15 @@ export async function enviarEmailInvitacionPortal(
         "",
         `Luego entra en: ${params.portalUrl}`,
       ].join("\n"),
-    });
+    },
+    {
+      etiqueta: "email:portal",
+      evento: "portal_invitacion",
+      destinatarioTipo: "trabajador",
+    },
+  );
 
-    if (error) {
-      console.error("[email:portal] Error Resend:", error);
-      return { ok: false, error: error.message };
-    }
-    return { ok: true, messageId: data?.id };
-  } catch (err) {
-    console.error("[email:portal] Excepción al enviar:", err);
-    return { ok: false, error: String(err) };
-  }
+  return resultado.ok
+    ? { ok: true, messageId: resultado.messageId }
+    : { ok: false, error: resultado.error };
 }

@@ -22,6 +22,39 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 20 · Correo y avisos que no fallan en silencio (2026-11-18)
+
+- **Una sola puerta para el correo.** Había siete lugares que hablaban directo
+  con Resend (liquidación, invitación, portal del trabajador, reporte semanal,
+  actas de reunión, restablecer contraseña y `enviarEmail`). Ahora todos pasan
+  por `services/email/transporteResend.ts`: reintenta hasta 3 veces solo ante
+  fallas transitorias (límite de tasa, 5xx, red), nunca ante un rechazo, y
+  nunca lanza.
+- **Bitácora `correos_salientes`.** Cada correo deja una fila (pendiente →
+  enviado/fallido, intentos, motivo, id del proveedor) escrita con Admin SDK.
+  No guarda el cuerpo (Ley 21.719). No sabe si el correo llegó a la bandeja:
+  eso requiere el webhook de Resend, que aún no existe.
+- **El remitente de pruebas se detecta y se nombra.** Producción enviaba desde
+  `onboarding@resend.dev`, que solo entrega al dueño de la cuenta de Resend: a
+  trabajadores y usuarios no les llegaba nada. El 403 se clasifica como
+  `remitente_de_prueba` y el aviso dice cómo arreglarlo.
+- **Ningún cron falla en silencio.** Los cinco cron corren con
+  `ejecutarCronVigilado`: presupuesto de tiempo menor que `maxDuration` (para
+  avisar antes de que Vercel corte, como pasó el 13-nov con Previred), y aviso
+  por excepción, por indicadores no cargados y por obras/organizaciones que
+  fallaron. Un solo `avisarFalla` deja una alerta por origen y día en
+  `alertas_sistema` y escribe a `ALERTAS_EMAIL`.
+- **`GET /api/salud/correo`** (SUPER_ADMIN/ADMIN): clave presente, remitente,
+  si es el de pruebas, si el dominio está verificado en Resend, si hay
+  `ALERTAS_EMAIL`, resumen de 7 días de la bitácora de SU organización y la
+  lista de problemas en castellano. Nunca devuelve la clave.
+- **Reglas:** `correos_salientes` solo la escribe el servidor; la leen SUPER_ADMIN
+  y ADMIN de la organización dueña del correo (4 pruebas nuevas, 127/127).
+- **Cambio de comportamiento:** en el reporte semanal, una excepción con un
+  destinatario ya no corta el envío a los demás; se cuenta como un fallo más.
+  Restablecer contraseña sigue respondiendo éxito aunque el envío falle (para
+  no delatar qué correos tienen cuenta); el fallo queda en la bitácora y avisa.
+
 ## [Sin publicar] - Oleada 4 (2026-11-01)
 
 - **Migración total de memorias técnicas a `@react-pdf/renderer` — Bloque C (Oleada 4):**

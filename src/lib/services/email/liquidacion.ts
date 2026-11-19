@@ -18,6 +18,7 @@
  * recibió nada es justo el defecto que se corrigió en `/api/rrhh/notificar`.
  */
 import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
+import { enviarPorResend, remitente } from "./transporteResend";
 
 export interface LiquidacionEmailParams {
   destinatario: string;
@@ -32,6 +33,13 @@ export interface LiquidacionEmailParams {
   /** Bytes del PDF. Si viene y el adjunto está habilitado, se envía adjunto. */
   pdfBuffer?: Buffer;
   nombreArchivoPdf: string;
+  /**
+   * Para la bitácora `correos_salientes` (a qué liquidación y organización
+   * corresponde el correo). Opcionales: un llamador que no los tenga manda el
+   * correo igual, solo queda sin la referencia al documento.
+   */
+  liquidacionId?: string;
+  organizationId?: string;
 }
 
 export interface EmailResult {
@@ -181,52 +189,36 @@ function buildText(p: LiquidacionEmailParams, conAdjunto: boolean): string {
 export async function enviarEmailLiquidacion(
   params: LiquidacionEmailParams,
 ): Promise<EmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.RESEND_FROM_LIQUIDACIONES ??
-    process.env.RESEND_FROM_EMAIL ??
-    "ObraPro <no-reply@obrapro.cl>";
-
   const conAdjunto = adjuntarPdfHabilitado() && !!params.pdfBuffer;
 
-  if (!apiKey || apiKey === "PENDIENTE") {
-    // Fail-loud, no fail-silent: sin API key NO se avisó a nadie, y decir lo
-    // contrario es exactamente el defecto documentado en /api/rrhh/notificar.
-    console.warn(
-      "[email:liquidacion] RESEND_API_KEY no configurada — no se envió correo a",
-      params.destinatario,
-    );
-    return {
-      ok: false,
-      error: "RESEND_API_KEY no configurada: no se envió ningún correo.",
-      adjuntoIncluido: false,
-    };
-  }
-
-  try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
-
-    const { data, error } = await resend.emails.send({
-      from,
+  // El envío (clave, reintentos, bitácora, aviso si falla) es del transporte;
+  // aquí solo se arma el mensaje. `RESEND_FROM_LIQUIDACIONES` se sigue
+  // respetando si alguien la configura, con respaldo en `RESEND_FROM_EMAIL`.
+  const resultado = await enviarPorResend(
+    {
+      from: remitente(process.env.RESEND_FROM_LIQUIDACIONES, "ObraPro <no-reply@obrapro.cl>"),
       to: params.destinatario,
       subject: `Tu liquidación de sueldo de ${periodoLegible(params.periodo)} — ${params.organizacionNombre}`,
       html: buildHtml(params, conAdjunto),
       text: buildText(params, conAdjunto),
-      attachments:
-        conAdjunto && params.pdfBuffer
-          ? [{ filename: params.nombreArchivoPdf, content: params.pdfBuffer }]
-          : undefined,
-    });
+      ...(conAdjunto && params.pdfBuffer
+        ? { attachments: [{ filename: params.nombreArchivoPdf, content: params.pdfBuffer }] }
+        : {}),
+    },
+    {
+      etiqueta: "email:liquidacion",
+      evento: "liquidacion_emitida",
+      destinatarioTipo: "trabajador",
+      organizationId: params.organizationId ?? null,
+      entidadRef: params.liquidacionId ? `liquidaciones_sueldo/${params.liquidacionId}` : null,
+      // Sin clave de idempotencia a propósito: re-emitir regenera el PDF, y
+      // Resend rechaza (409) una misma clave con un contenido distinto. El
+      // reenvío duplicado ya lo evita `liquidacionEmisionService` con
+      // `notificadaEn`.
+    },
+  );
 
-    if (error) {
-      console.error("[email:liquidacion] Error Resend:", error);
-      return { ok: false, error: error.message, adjuntoIncluido: false };
-    }
-
-    return { ok: true, messageId: data?.id, adjuntoIncluido: conAdjunto };
-  } catch (err) {
-    console.error("[email:liquidacion] Excepción al enviar:", err);
-    return { ok: false, error: String(err), adjuntoIncluido: false };
-  }
+  return resultado.ok
+    ? { ok: true, messageId: resultado.messageId, adjuntoIncluido: conAdjunto }
+    : { ok: false, error: resultado.error, adjuntoIncluido: false };
 }

@@ -5,8 +5,7 @@ const m = vi.hoisted(() => ({
   versiones: [] as unknown[],
   guardar: vi.fn(async () => undefined),
   confirmar: vi.fn(async () => undefined),
-  alerta: vi.fn(async () => true),
-  email: vi.fn(async () => ({ ok: true })),
+  aviso: vi.fn(async () => ({ alertaNueva: true, correoEnviado: true })),
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
@@ -20,9 +19,10 @@ vi.mock("@/lib/services/parametrosLegalesAdminService", () => ({
   leerVersionesPrevired: async () => m.versiones,
   guardarVersionPrevired: m.guardar,
   confirmarVersionPrevired: m.confirmar,
-  crearAlertaSistema: m.alerta,
 }));
-vi.mock("@/lib/services/email/enviarEmail", () => ({ enviarEmail: m.email }));
+// La alerta del día y el correo a ALERTAS_EMAIL son del aviso común; su
+// deduplicación se prueba en avisoFallos.test.ts.
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: m.aviso }));
 
 import { GET } from "../route";
 
@@ -67,7 +67,7 @@ describe("GET /api/cron/parametros-legales", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, periodo: "2026-10", cambio: true });
     expect(m.guardar).toHaveBeenCalledTimes(1);
-    expect(m.alerta).not.toHaveBeenCalled();
+    expect(m.aviso).not.toHaveBeenCalled();
   });
 
   it("sin novedad solo confirma la fecha de verificación", async () => {
@@ -87,8 +87,11 @@ describe("GET /api/cron/parametros-legales", () => {
     const res = await GET(req());
     expect(res.status).toBe(422);
     expect(m.guardar).not.toHaveBeenCalled();
-    expect(m.alerta).toHaveBeenCalledTimes(1);
-    expect(m.email).toHaveBeenCalledTimes(1);
+    expect(m.aviso).toHaveBeenCalledTimes(1);
+    expect(m.aviso).toHaveBeenCalledWith(
+      expect.objectContaining({ origen: "previred", titulo: "La página de Previred cambió de forma" }),
+      expect.any(String),
+    );
   });
 
   it("si un valor sale de rango no escribe nada y avisa", async () => {
@@ -96,7 +99,7 @@ describe("GET /api/cron/parametros-legales", () => {
     const res = await GET(req());
     expect(res.status).toBe(422);
     expect(m.guardar).not.toHaveBeenCalled();
-    expect(m.alerta).toHaveBeenCalledTimes(1);
+    expect(m.aviso).toHaveBeenCalledTimes(1);
   });
 
   it("si la fuente no responde, avisa y devuelve 502", async () => {
@@ -104,14 +107,17 @@ describe("GET /api/cron/parametros-legales", () => {
     const res = await GET(req());
     expect(res.status).toBe(502);
     expect(m.guardar).not.toHaveBeenCalled();
-    expect(m.alerta).toHaveBeenCalledTimes(1);
+    expect(m.aviso).toHaveBeenCalledTimes(1);
   });
 
-  it("no manda un segundo correo si la alerta del día ya existía", async () => {
-    fuente("<html>x</html>");
-    m.alerta.mockResolvedValueOnce(false);
-    await GET(req());
-    expect(m.email).not.toHaveBeenCalled();
+  it("una excepción inesperada (Firestore caído) también avisa y responde 500", async () => {
+    fuente(HTML);
+    m.guardar.mockRejectedValueOnce(new Error("UNAVAILABLE"));
+    const res = await GET(req());
+    expect(res.status).toBe(500);
+    expect(m.aviso).toHaveBeenCalledWith(
+      expect.objectContaining({ origen: "previred", titulo: expect.stringContaining("falló") }),
+    );
   });
 
   describe("respaldo por IA cuando el regex no matchea", () => {
@@ -151,7 +157,7 @@ describe("GET /api/cron/parametros-legales", () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ ok: true, periodo: "2026-10", cambio: true });
       expect(m.guardar).toHaveBeenCalledTimes(1);
-      expect(m.alerta).not.toHaveBeenCalled();
+      expect(m.aviso).not.toHaveBeenCalled();
     });
 
     it("si el regex no matchea y la IA tampoco está configurada (sin cliente), avisa igual que antes", async () => {
@@ -161,7 +167,7 @@ describe("GET /api/cron/parametros-legales", () => {
       const res = await GET(req());
       expect(res.status).toBe(422);
       expect(m.guardar).not.toHaveBeenCalled();
-      expect(m.alerta).toHaveBeenCalledTimes(1);
+      expect(m.aviso).toHaveBeenCalledTimes(1);
     });
 
     it("si el regex no matchea y la IA tampoco encuentra los datos, avisa con lo que la IA reportó como faltante", async () => {
@@ -174,8 +180,8 @@ describe("GET /api/cron/parametros-legales", () => {
       const res = await GET(req());
       expect(res.status).toBe(422);
       expect(m.guardar).not.toHaveBeenCalled();
-      expect(m.alerta).toHaveBeenCalledTimes(1);
-      const detalle = (m.alerta.mock.calls[0] as unknown[])[0] as { detalle: string[] };
+      expect(m.aviso).toHaveBeenCalledTimes(1);
+      const detalle = (m.aviso.mock.calls[0] as unknown[])[0] as { detalle: string[] };
       expect(detalle.detalle).toContain("período de las remuneraciones");
     });
 
@@ -198,7 +204,7 @@ describe("GET /api/cron/parametros-legales", () => {
 <p>Uno</p><p>10,46%</p><p>0,1%</p><p>10,56%</p>`;
 
     function detalleDeLaAlerta(): string[] {
-      return ((m.alerta.mock.calls[0] as unknown[])[0] as { detalle: string[] }).detalle;
+      return ((m.aviso.mock.calls[0] as unknown[])[0] as { detalle: string[] }).detalle;
     }
 
     it("lee con la IA una página que el regex no puede leer y la guarda", async () => {
@@ -209,7 +215,7 @@ describe("GET /api/cron/parametros-legales", () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ ok: true, periodo: "2026-10", cambio: true });
       expect(m.guardar).toHaveBeenCalledTimes(1);
-      expect(m.alerta).not.toHaveBeenCalled();
+      expect(m.aviso).not.toHaveBeenCalled();
     });
 
     it("no escribe si la IA devuelve una cifra que la página no trae, y el aviso trae el extracto de lo leído", async () => {
@@ -221,7 +227,7 @@ describe("GET /api/cron/parametros-legales", () => {
       const res = await GET(req());
       expect(res.status).toBe(422);
       expect(m.guardar).not.toHaveBeenCalled();
-      expect(m.alerta).toHaveBeenCalledTimes(1);
+      expect(m.aviso).toHaveBeenCalledTimes(1);
       const detalle = detalleDeLaAlerta();
       expect(detalle).toContain("renta mínima imponible: el valor leído ($560.000) no aparece en la página");
       expect(detalle.some((l) => l.startsWith("diagnóstico: la página dejó"))).toBe(true);

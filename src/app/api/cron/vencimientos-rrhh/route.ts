@@ -29,6 +29,8 @@ import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHServi
 import { notificarVencimientosEmpleador } from "@/lib/services/email/rrhhNotificaciones";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 import type { Trabajador } from "@/types/rrhh";
 
 export const runtime = "nodejs";
@@ -42,6 +44,47 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
+  // Vigilado (18-nov-2026): si la revisión revienta o no alcanza el tiempo,
+  // avisa a ALERTAS_EMAIL en vez de quedar solo en el log.
+  const r = await ejecutarCronVigilado(
+    {
+      origen: "vencimientos-rrhh",
+      presupuestoMs: presupuestoDeCron(maxDuration, 30_000),
+      descripcion: "revisión de vencimientos de RR.HH.",
+    },
+    () => revisarVencimientos(),
+  );
+  if (r.estado !== "ok") {
+    return NextResponse.json(
+      { ok: false, motivo: r.estado },
+      { status: r.estado === "sin_tiempo" ? 504 : 500 },
+    );
+  }
+  const resumen = r.valor;
+  if (resumen.errores.length > 0) {
+    // Organizaciones puntuales que fallaron (las demás sí se revisaron). Los
+    // correos que no salieron ya avisan por su cuenta desde el transporte.
+    await avisarFalla({
+      origen: "vencimientos-rrhh",
+      titulo: `La revisión de vencimientos de RR.HH. falló en ${resumen.errores.length} organización(es)`,
+      detalle: resumen.errores.slice(0, 20),
+      gravedad: "aviso",
+    });
+  }
+  return NextResponse.json({
+    ok: true,
+    ...resumen,
+    errores: resumen.errores.length > 0 ? resumen.errores : undefined,
+  });
+}
+
+async function revisarVencimientos(): Promise<{
+  organizacionesRevisadas: number;
+  correosEnviados: number;
+  sinCorreo: number;
+  sinAlertas: number;
+  errores: string[];
+}> {
   const db = adminDb();
   const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl";
 
@@ -140,12 +183,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({
-    ok: true,
-    organizacionesRevisadas,
-    correosEnviados,
-    sinCorreo,
-    sinAlertas,
-    errores: errores.length > 0 ? errores : undefined,
-  });
+  return { organizacionesRevisadas, correosEnviados, sinCorreo, sinAlertas, errores };
 }

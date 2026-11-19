@@ -225,6 +225,8 @@ export const liquidacionEmisionService = {
         codigoVerificacion: pdf.codigoVerificacion,
         pdfBuffer: pdf.buffer,
         nombreArchivoPdf: `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`,
+        liquidacionId,
+        organizationId,
       });
 
       correo.enviado = envio.ok;

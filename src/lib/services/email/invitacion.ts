@@ -11,6 +11,7 @@
 
 import { formatFechaConOpciones } from "@/lib/formato";
 import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
+import { enviarPorResend, remitente } from "./transporteResend";
 
 interface InvitacionEmailParams {
   destinatario: string; // email del invitado
@@ -124,37 +125,25 @@ function buildHtml({
 export async function sendEmailInvitacion(
   params: InvitacionEmailParams,
 ): Promise<EmailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.RESEND_FROM_EMAIL ?? "ObraPro <invitaciones@obrapro.cl>";
-
-  if (!apiKey || apiKey === "PENDIENTE") {
-    console.warn(
-      "[email] RESEND_API_KEY no configurada — link de invitación:",
-      params.link,
-    );
-    return { ok: false, error: "RESEND_API_KEY no configurada" };
-  }
-
-  try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
-
-    const { data, error } = await resend.emails.send({
-      from,
+  const resultado = await enviarPorResend(
+    {
+      from: remitente(undefined, "ObraPro <invitaciones@obrapro.cl>"),
       to: params.destinatario,
       subject: `Te invitaron a ${params.organizacionNombre} en ObraPro`,
       html: buildHtml(params),
-    });
+    },
+    {
+      etiqueta: "email",
+      evento: "invitacion_equipo",
+      destinatarioTipo: "usuario",
+    },
+  );
 
-    if (error) {
-      console.error("[email] Error Resend:", error);
-      return { ok: false, error: error.message };
-    }
-
-    return { ok: true, messageId: data?.id };
-  } catch (err) {
-    console.error("[email] Excepción al enviar:", err);
-    return { ok: false, error: String(err) };
+  if (!resultado.ok) {
+    // El flujo de invitación sigue: el enlace se muestra en la pantalla igual,
+    // así que se deja a la vista en el registro para poder entregarlo a mano.
+    console.warn("[email] invitación no enviada — enlace:", params.link);
+    return { ok: false, error: resultado.error };
   }
+  return { ok: true, messageId: resultado.messageId };
 }

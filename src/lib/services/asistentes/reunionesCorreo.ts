@@ -2,14 +2,15 @@
  * OBRAPRO CHILE — Envío del correo de seguimiento de una reunión (Resend).
  *
  * `/api/email/enviar` está retirado (respondía éxito sin enviar nada), así que,
- * como el resto de los correos reales del ERP (`services/email/*`), este módulo
- * habla directo con Resend. SOLO lo llama la ruta `.../correo/enviar`, y esa
+ * como el resto de los correos reales del ERP este módulo envía por el transporte
+ * único (`services/email/transporteResend.ts`). SOLO lo llama la ruta `.../correo/enviar`, y esa
  * ruta exige `confirmado: true` del usuario: el asistente nunca envía solo.
  *
  * Fail-loud: sin `RESEND_API_KEY` devuelve `ok:false` (la ruta lo informa); no
  * se finge un envío.
  */
 import type { ResultadoEnvio } from "./reunionesService";
+import { enviarPorResend, remitente } from "@/lib/services/email/transporteResend";
 
 function esc(t: string): string {
   return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -36,27 +37,25 @@ export async function enviarCorreoReunion(p: {
   organizacion: string;
 }): Promise<ResultadoEnvio> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL ?? "ObraPro <no-reply@obrapro.cl>";
   if (!apiKey || apiKey === "PENDIENTE") {
     return { ok: false, error: "El envío de correos no está configurado en este entorno: no se envió nada." };
   }
-  try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
-    const { data, error } = await resend.emails.send({
-      from,
+  const resultado = await enviarPorResend(
+    {
+      from: remitente(),
       to: p.destinatarios,
       subject: p.asunto,
       html: htmlDesdeTexto(p.cuerpo, p.organizacion),
       text: p.cuerpo,
-    });
-    if (error) {
-      console.error("[asistentes/reuniones:correo] Error Resend:", error);
-      return { ok: false, error: "El proveedor de correo rechazó el envío." };
-    }
-    return { ok: true, messageId: data?.id };
-  } catch (err) {
-    console.error("[asistentes/reuniones:correo] Excepción al enviar:", err);
-    return { ok: false, error: "No se pudo enviar el correo." };
+    },
+    {
+      etiqueta: "asistentes/reuniones:correo",
+      evento: "acta_reunion",
+      destinatarioTipo: "usuario",
+    },
+  );
+  if (!resultado.ok) {
+    return { ok: false, error: "El proveedor de correo rechazó el envío." };
   }
+  return { ok: true, messageId: resultado.messageId };
 }

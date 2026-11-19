@@ -38,11 +38,11 @@ import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 import { leerParametrosPreviredConIA } from "@/lib/services/parametrosPreviredIaService";
 import {
   confirmarVersionPrevired,
-  crearAlertaSistema,
   guardarVersionPrevired,
   leerVersionesPrevired,
 } from "@/lib/services/parametrosLegalesAdminService";
-import { enviarEmail } from "@/lib/services/email/enviarEmail";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,32 +54,38 @@ const DURACION_MAXIMA_MS = maxDuration * 1000;
 /** Margen reservado para escribir en Firestore, alertar y enviar el correo. */
 const MARGEN_CIERRE_MS = 15_000;
 
+/** Pie del aviso: qué pasa mientras tanto y dónde mirar. */
+const PIE_AVISO = `La liquidación sigue con la última versión válida. Fuente: ${FUENTE_PREVIRED}`;
+
 async function alertar(titulo: string, detalle: string[], ahora: string): Promise<void> {
-  console.error(`[parametros-legales] ${titulo}: ${detalle.join(" · ")}`);
-  try {
-    const nueva = await crearAlertaSistema(
-      { origen: "previred", gravedad: "critica", titulo, detalle },
-      ahora,
-    );
-    const destino = process.env.ALERTAS_EMAIL;
-    if (nueva && destino) {
-      const items = detalle.map((d) => `<li>${d.replace(/</g, "&lt;")}</li>`).join("");
-      await enviarEmail(
-        destino,
-        `ObraPro: ${titulo}`,
-        `<p>${titulo}</p><ul>${items}</ul><p>La liquidación sigue con la última versión válida. Fuente: ${FUENTE_PREVIRED}</p>`,
-        "parametros-legales",
-      );
-    }
-  } catch (e) {
-    console.error("[parametros-legales] no se pudo registrar la alerta", e);
-  }
+  // Una alerta por día y correo a ALERTAS_EMAIL: lo resuelve el aviso común
+  // (`avisoFallos.ts`), el mismo que usan los otros cron.
+  await avisarFalla({ origen: "previred", titulo, detalle, fuente: PIE_AVISO }, ahora);
 }
 
 export async function GET(req: NextRequest) {
   if (!verificarSecretoCron(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
+  // Vigilado: una excepción inesperada (Firestore caído, un bug) o quedarse sin
+  // tiempo también avisan, no solo las lecturas rechazadas.
+  const r = await ejecutarCronVigilado(
+    {
+      origen: "previred",
+      presupuestoMs: presupuestoDeCron(maxDuration, 5_000),
+      descripcion: "parámetros de Previred",
+      fuente: FUENTE_PREVIRED,
+    },
+    () => leerYGuardar(),
+  );
+  if (r.estado === "ok") return r.valor;
+  return NextResponse.json(
+    { ok: false, motivo: r.estado === "sin_tiempo" ? "sin_tiempo" : "error_interno" },
+    { status: r.estado === "sin_tiempo" ? 504 : 500 },
+  );
+}
+
+async function leerYGuardar(): Promise<NextResponse> {
   const inicio = Date.now();
   const ahora = new Date(inicio).toISOString();
 

@@ -28,11 +28,14 @@ import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 
 export const runtime = "nodejs";
-// maxDuration: 30 solo funciona en plan Pro+. En Hobby el límite es 10s.
-// El handler está optimizado para no superar ese límite: Firestore check primero,
-// mindicador.cl en paralelo, backfill máximo de 1 día.
+// 60 s, como los demás cron (con Fluid Compute el límite del plan lo permite).
+// El handler igual está pensado para ser rápido: Firestore primero,
+// mindicador.cl en paralelo y backfill de 1 día como máximo.
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 const COL_INDICADORES = "indicadores_economicos_chile";
@@ -82,11 +85,10 @@ async function capturarYGuardarDia(fecha: string): Promise<void> {
   );
 }
 
-export async function GET(req: NextRequest) {
-  if (!verificarSecretoCron(req)) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
-
+async function capturarIndicadores(): Promise<{
+  huboExito: boolean;
+  resultados: Record<string, "ok" | string>;
+}> {
   const hoy = new Date();
   const resultados: Record<string, "ok" | string> = {};
   const db = adminDb();
@@ -105,8 +107,8 @@ export async function GET(req: NextRequest) {
     resultados[fechaHoy] = String(e);
   }
 
-  // 2. Backfill de 1 día atrás (plan Hobby: límite 10s, no hay margen para más).
-  //    Solo rellena si el doc no existe — hueco por incidente de Vercel.
+  // 2. Backfill de 1 día atrás. Solo rellena si el doc no existe — hueco por
+  //    incidente de Vercel.
   const fechaAyer = formatFecha(new Date(hoy.getTime() - 24 * 60 * 60 * 1000));
   try {
     const existeAyer = (
@@ -123,6 +125,41 @@ export async function GET(req: NextRequest) {
   const huboExito = Object.values(resultados).some((r) =>
     r.toString().startsWith("ok"),
   );
+  return { huboExito, resultados };
+}
+
+export async function GET(req: NextRequest) {
+  if (!verificarSecretoCron(req)) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  // Vigilado (18-nov-2026): sin UF del día, el cron de Previred no puede cruzar
+  // topes y la nómina usa la última UF cargada. Que falle tiene que saberse.
+  const r = await ejecutarCronVigilado(
+    {
+      origen: "indicadores",
+      presupuestoMs: presupuestoDeCron(maxDuration),
+      descripcion: "UF, UTM, dólar, euro e IPC del día",
+      fuente: "https://mindicador.cl",
+    },
+    () => capturarIndicadores(),
+  );
+  if (r.estado !== "ok") {
+    return NextResponse.json(
+      { ok: false, motivo: r.estado },
+      { status: r.estado === "sin_tiempo" ? 504 : 500 },
+    );
+  }
+
+  const { huboExito, resultados } = r.valor;
+  if (!huboExito) {
+    await avisarFalla({
+      origen: "indicadores",
+      titulo: "No se pudieron cargar los indicadores económicos del día",
+      detalle: Object.entries(resultados).map(([fecha, res]) => `${fecha}: ${res}`),
+      fuente: "https://mindicador.cl",
+    });
+  }
   return NextResponse.json(
     { ok: huboExito, resultados },
     { status: huboExito ? 200 : 502 },

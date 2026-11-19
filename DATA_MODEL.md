@@ -39,6 +39,27 @@ admin/Cloud Functions.
   `creadoEn`, `ultimaSolicitudEn` (Timestamp). No hay pantalla que los lea: se
   consultan desde la consola de Firebase hasta que exista un aviso o un panel.
 
+- `correos_salientes` — bitácora de correos del sistema (Parte 20, 18-nov-2026).
+  Una fila por intento, escrita SOLO por el servidor desde
+  `services/email/transporteResend.ts` (Admin SDK; ningún cliente escribe).
+  La leen SUPER_ADMIN y ADMIN de la organización dueña del correo; las filas
+  con `organizationId: null` (avisos del sistema, recuperación de clave,
+  invitaciones) no se leen desde el cliente. Campos: `evento`, `etiqueta`,
+  `destinatario` (varias direcciones separadas por coma si el mensaje fue uno
+  solo para todas), `destinatarioTipo` (`trabajador|usuario|externo|sistema`),
+  `asunto`, `remitente`, `organizationId` (nullable), `entidadRef` (nullable,
+  p. ej. `liquidaciones_sueldo/{id}`), `claveIdempotencia` (nullable),
+  `conAdjunto`, `estado` (`pendiente|enviado|fallido`), `intentos`,
+  `proveedorId` (nullable), `motivo` (`sin_clave|destinatario_invalido|
+  remitente_de_prueba|rechazado|error_proveedor`, nullable), `ultimoError`
+  (≤500 caracteres), `creadoEn`, `actualizadoEn`, `enviadoEn` (ISO). **No guarda
+  el cuerpo del correo.** `enviado` = Resend lo aceptó; entregado/rebotado
+  requieren el webhook de Resend (pendiente).
+- `alertas_sistema/{origen}-{YYYY-MM-DD}` — avisos de los automatismos, una por
+  origen y día (`previred`, `indicadores`, `licitaciones`, `vencimientos-rrhh`,
+  `reporte-semanal`, `correo`). La escribe `avisoFallos.ts` vía
+  `crearAlertaSistema`; la lee solo SUPER_ADMIN.
+
 ### 2. Organización (tenant)
 
 **Patrón canónico: colecciones planas en raíz + campo `organizationId`**

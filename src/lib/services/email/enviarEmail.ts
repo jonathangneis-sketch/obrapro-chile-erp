@@ -1,18 +1,38 @@
 /**
- * OBRAPRO CHILE — Envío de correo (base compartida).
+ * OBRAPRO CHILE — Envío de correo (fachada de uso general).
  *
- * Un solo lugar que sabe cómo se manda un correo: si no hay `RESEND_API_KEY`,
- * NO se lanza una excepción — se avisa por log y se devuelve `ok: false`, para
- * que el flujo que llama (una denuncia, una firma, un aviso) no se caiga por
- * un problema del proveedor de correo.
+ * Es la forma corta de mandar un correo simple (asunto + HTML) y conserva la
+ * firma que ya usaban las denuncias, los avisos de RR.HH. y el acceso al panel:
+ * si no hay `RESEND_API_KEY` NO se lanza una excepción, se devuelve `ok: false`
+ * para que el flujo que llama no se caiga por un problema del proveedor.
  *
- * El aviso va en el log a propósito: un correo que no sale tiene que quedar
- * registrado, no desaparecer en silencio.
+ * Lo que cambió el 18-nov-2026: por debajo ya no habla con Resend, delega en
+ * `transporteResend.ts` — la puerta única donde viven los reintentos, la
+ * clasificación del error, la bitácora `correos_salientes` y el aviso a
+ * `ALERTAS_EMAIL` cuando un correo no sale. El `etiqueta` que ya se pasaba
+ * sigue yendo a los logs, y el `evento` nuevo es el que queda en la bitácora.
  */
+import {
+  enviarPorResend,
+  remitente,
+  type ContextoCorreo,
+} from "./transporteResend";
+
 export interface ResultadoEmail {
   ok: boolean;
   error?: string;
   messageId?: string;
+}
+
+export interface OpcionesEnvio {
+  /** Evento del inventario de notificaciones, p. ej. "denuncia_karin". */
+  evento?: string;
+  destinatarioTipo?: ContextoCorreo["destinatarioTipo"];
+  organizationId?: string | null;
+  /** Documento que originó el correo, p. ej. "denuncias_karin/abc". */
+  entidadRef?: string | null;
+  /** Remitente distinto del configurado (casi nunca hace falta). */
+  remitente?: string;
 }
 
 export async function enviarEmail(
@@ -20,37 +40,25 @@ export async function enviarEmail(
   asunto: string,
   html: string,
   etiqueta = "email",
+  opciones: OpcionesEnvio = {},
 ): Promise<ResultadoEmail> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.RESEND_FROM_EMAIL ?? "ObraPro RRHH <rrhh@obrapro.cl>";
-
-  if (!apiKey || apiKey === "PENDIENTE") {
-    console.warn(
-      `[${etiqueta}] RESEND_API_KEY no configurada — asunto:`,
-      asunto,
-      "para:",
-      destinatario,
-    );
-    return { ok: false, error: "RESEND_API_KEY no configurada" };
-  }
-
-  try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
-    const { data, error } = await resend.emails.send({
-      from,
+  const resultado = await enviarPorResend(
+    {
+      from: remitente(opciones.remitente, "ObraPro RRHH <rrhh@obrapro.cl>"),
       to: destinatario,
       subject: asunto,
       html,
-    });
-    if (error) {
-      console.error(`[${etiqueta}] Error Resend:`, error);
-      return { ok: false, error: error.message };
-    }
-    return { ok: true, messageId: data?.id };
-  } catch (err) {
-    console.error(`[${etiqueta}] Excepción:`, err);
-    return { ok: false, error: String(err) };
-  }
+    },
+    {
+      etiqueta,
+      evento: opciones.evento ?? etiqueta,
+      destinatarioTipo: opciones.destinatarioTipo,
+      organizationId: opciones.organizationId,
+      entidadRef: opciones.entidadRef,
+    },
+  );
+
+  return resultado.ok
+    ? { ok: true, messageId: resultado.messageId }
+    : { ok: false, error: resultado.error };
 }

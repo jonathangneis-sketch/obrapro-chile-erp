@@ -19,6 +19,7 @@
  */
 import type { CorreoReporte, PuertoCorreo } from "@/lib/domain/asistentes/reporteSemanal";
 import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
+import { enviarPorResend, remitente } from "./transporteResend";
 
 const AVISO_IA_CORREO = "Resumen redactado con ayuda de IA sobre cifras calculadas por el sistema; revísalo antes de tomar decisiones.";
 const AVISO_BORRADOR = "Borrador generado automáticamente: aún no fue revisado por una persona.";
@@ -77,24 +78,22 @@ export function construirTextoReporte(c: CorreoReporte): string {
 export const correoReporteSemanal: PuertoCorreo = {
   async enviar(c) {
     const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.RESEND_FROM_REPORTES ?? process.env.RESEND_FROM_EMAIL ?? "ObraPro <no-reply@obrapro.cl>";
+    const from = remitente(process.env.RESEND_FROM_REPORTES, "ObraPro <no-reply@obrapro.cl>");
     if (!apiKey || apiKey === "PENDIENTE") {
       console.warn("[email:reporte-semanal] RESEND_API_KEY no configurada — no se envió el correo.");
       return { ok: false, error: "El envío de correos no está configurado en el servidor." };
     }
     try {
-      const { Resend } = await import("resend");
-      const resend = new Resend(apiKey);
       // Un correo por destinatario: nadie ve las direcciones de los demás.
       const html = construirHtmlReporte(c);
       const text = construirTextoReporte(c);
       let fallidos = 0;
       for (const to of c.destinatarios) {
-        const { error } = await resend.emails.send({ from, to, subject: c.asunto, html, text });
-        if (error) {
-          fallidos++;
-          console.error("[email:reporte-semanal] Error Resend:", error);
-        }
+        const r = await enviarPorResend(
+          { from, to, subject: c.asunto, html, text },
+          { etiqueta: "email:reporte-semanal", evento: "reporte_semanal", destinatarioTipo: "usuario" },
+        );
+        if (!r.ok) fallidos++;
       }
       if (fallidos > 0) {
         return { ok: false, error: `No se pudo enviar a ${fallidos} de ${c.destinatarios.length} destinatarios.` };

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncMercadoPublico } from "@/lib/services/mercadoPublicoSyncService";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
+import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 
 /**
  * GET /api/cron/mercado-publico/licitaciones
@@ -36,22 +37,28 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  try {
-    console.log(
-      "CRON: Iniciando sincronización de Licitaciones desde Mercado Público...",
-    );
-    const result = await syncMercadoPublico("publicada", 3);
+  console.log("CRON: Iniciando sincronización de Licitaciones desde Mercado Público...");
+  // Vigilado (18-nov-2026): una falla o un corte por tiempo avisan a
+  // ALERTAS_EMAIL; antes solo quedaban en un log que dura 1 hora.
+  const r = await ejecutarCronVigilado(
+    {
+      origen: "licitaciones",
+      presupuestoMs: presupuestoDeCron(maxDuration),
+      descripcion: "sincronización de licitaciones de Mercado Público",
+    },
+    () => syncMercadoPublico("publicada", 3),
+  );
 
-    return NextResponse.json({
-      success: true,
-      ...result,
-      message: `Sincronización completada: ${result.nuevas} nuevas, ${result.actualizadas} actualizadas, ${result.sinCambios} sin cambios.`,
-    });
-  } catch (error: unknown) {
-    console.error("Error en CRON Licitaciones:", error);
+  if (r.estado !== "ok") {
     return NextResponse.json(
       { success: false, error: "Falló la sincronización de licitaciones; el detalle está en el registro del servidor." },
-      { status: 500 },
+      { status: r.estado === "sin_tiempo" ? 504 : 500 },
     );
   }
+  const result = r.valor;
+  return NextResponse.json({
+    success: true,
+    ...result,
+    message: `Sincronización completada: ${result.nuevas} nuevas, ${result.actualizadas} actualizadas, ${result.sinCambios} sin cambios.`,
+  });
 }

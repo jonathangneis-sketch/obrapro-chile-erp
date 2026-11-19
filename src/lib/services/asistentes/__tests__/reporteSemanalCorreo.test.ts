@@ -104,8 +104,11 @@ describe("envío", () => {
   });
 
   it("una excepción del proveedor no se propaga ni filtra detalles", async () => {
+    // Desde el transporte único (18-nov-2026) una excepción con un destinatario
+    // ya no corta el envío a los demás: se cuenta como un fallo más.
     send.mockRejectedValue(new Error("clave re_test inválida"));
     const r = await correoReporteSemanal.enviar(BASE);
-    expect(r).toEqual({ ok: false, error: "No se pudo enviar el correo." });
+    expect(r).toEqual({ ok: false, error: "No se pudo enviar a 2 de 2 destinatarios." });
+    expect(JSON.stringify(r)).not.toContain("re_test");
   });
 });

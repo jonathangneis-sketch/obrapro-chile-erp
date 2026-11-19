@@ -1096,6 +1096,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── correos_salientes/{id} — bitácora de correos (Parte 20, 18-nov-2026).
+    //  La escribe SOLO el servidor (transporte único de correo, Admin SDK).
+    //  La leen los administradores de la organización dueña del correo; los
+    //  correos sin organización (avisos del sistema, recuperación de clave)
+    //  no se leen desde el cliente: su destinatario es de otra persona.
+    match /correos_salientes/{docId} {
+      allow read: if isMiembro(resource.data.organizationId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']);
+      allow write: if false;
+    }
+
     // ── Licitaciones (catálogo público de Mercado Público) ──────────────────
     // ⚠ AGREGADO 2026-09-16 — auditoría del módulo de licitaciones: esta
     // colección no tenía regla explícita (caía en el fallback "denegar todo"

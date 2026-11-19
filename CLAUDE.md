@@ -174,6 +174,24 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
 - Los documentos PDF usan `@react-pdf/renderer` y las piezas de `src/lib/pdf/marca/`; no se agregan generadores jsPDF nuevos. Portada, membrete, pie, numeración, títulos protegidos, tablas y datos faltantes siguen ese sistema.
 - El vocabulario de producto es chileno (EDP, cubicación, ITO, mandante, obra, RDI/consulta, OGUC y NCh). Un dato ausente se muestra como «Sin registro» y ninguna interfaz presenta funciones de muestra como disponibles.
 
+## Correo y avisos de sistema (desde 18-nov-2026)
+
+- **Todo correo sale por `src/lib/services/email/transporteResend.ts`.** No
+  importar `resend` en ningún otro archivo: ahí viven los reintentos, la
+  bitácora `correos_salientes` y el aviso cuando un correo no sale. Cada módulo
+  arma su mensaje y llama `enviarPorResend(mensaje, { etiqueta, evento, … })`
+  (o la fachada `enviarEmail`). El remitente se resuelve con `remitente()`.
+- **Toda tarea programada corre con `ejecutarCronVigilado`**
+  (`src/lib/services/cronVigilado.ts`), con un presupuesto menor que su
+  `maxDuration`. Las fallas parciales se informan con `avisarFalla`
+  (`src/lib/services/avisoFallos.ts`): una alerta por origen y día y correo a
+  `ALERTAS_EMAIL`. Ningún cron responde 500 sin avisar.
+- Variables: `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (debe ser de un dominio
+  VERIFICADO en Resend; `onboarding@resend.dev` solo entrega al dueño de la
+  cuenta), `ALERTAS_EMAIL`. `RESEND_FROM_LIQUIDACIONES` y `RESEND_FROM_REPORTES`
+  son opcionales, con respaldo en `RESEND_FROM_EMAIL`.
+- Estado del correo en producción: `GET /api/salud/correo` (SUPER_ADMIN/ADMIN).
+
 ## Motores de cálculo — reglas críticas
 
 Los engines en `src/lib/engines/` implementan normativa chilena oficial:

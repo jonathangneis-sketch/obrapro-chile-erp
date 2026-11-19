@@ -2483,3 +2483,55 @@ describe("Estados de pago solo se crean desde el servidor", () => {
     await assertSucceeds(c(ctxLectorA()).get());
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// correos_salientes — bitácora de correos (Parte 20, 18-nov-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+describe("correos_salientes: la escribe solo el servidor, la leen los administradores de su organización", () => {
+  const sembrar = async (id: string, organizationId: string | null) => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection("correos_salientes").doc(id).set({
+        organizationId,
+        evento: "liquidacion_emitida",
+        destinatario: "ana@correo.cl",
+        asunto: "Tu liquidación",
+        estado: "fallido",
+      });
+    });
+  };
+  const ctxAdminB = () =>
+    testEnv
+      .authenticatedContext("user-admin-b", {
+        organizationId: ORG_B,
+        role: "owner",
+        rolAplicacion: "SUPER_ADMIN",
+      })
+      .firestore();
+
+  it("SUPER_ADMIN y ADMIN de la organización leen sus correos", async () => {
+    await sembrar("c1", ORG_A);
+    await assertSucceeds(ctxOwnerA().collection("correos_salientes").doc("c1").get());
+    await assertSucceeds(ctxEditorA().collection("correos_salientes").doc("c1").get());
+  });
+
+  it("un rol sin administración, otra organización o un anónimo no los leen", async () => {
+    await sembrar("c1", ORG_A);
+    await assertFails(ctxLectorA().collection("correos_salientes").doc("c1").get());
+    await assertFails(ctxAdminB().collection("correos_salientes").doc("c1").get());
+    await assertFails(ctxOutsider().collection("correos_salientes").doc("c1").get());
+    await assertFails(ctxAnon().collection("correos_salientes").doc("c1").get());
+  });
+
+  it("los correos sin organización (avisos del sistema) no se leen desde el cliente", async () => {
+    await sembrar("c2", null);
+    await assertFails(ctxOwnerA().collection("correos_salientes").doc("c2").get());
+  });
+
+  it("nadie escribe desde el cliente: ni crear, ni cambiar el estado", async () => {
+    await assertFails(
+      ctxOwnerA().collection("correos_salientes").doc("c3").set({ organizationId: ORG_A, estado: "enviado" }),
+    );
+    await sembrar("c1", ORG_A);
+    await assertFails(ctxOwnerA().collection("correos_salientes").doc("c1").update({ estado: "enviado" }));
+  });
+});
