@@ -22,6 +22,20 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 30 · DJ 1887: cálculo anual por trabajador (2026-11-25)
+
+- `domain/hr/dj1887.ts` (17 pruebas): agrega las liquidaciones emitidas/pagadas de un
+  año en el cuadro «montos anuales sin actualizar» del F1887 (renta neta = imponible
+  menos AFP, salud y cesantía; IUSC retenido; renta no gravada; monto por mes con su
+  sigla) y un CSV de REVISIÓN para que contabilidad cuadre las cifras.
+  Fuente: instructivo SII del F1887, suplemento 2026, leído con extracción automática
+  (sin contrastar por una persona).
+- **No genera el archivo de importación del SII**: el instructivo no trae columnas,
+  largos ni separador; hace falta el documento de formato. **No actualiza por IPC**
+  (factores no incluidos; se pasan como parámetro y, sin ellos, `actualizado=false`).
+  Renta exenta, rebaja de zonas extremas, 3 % del préstamo y accesorias de enero a
+  abril salen en 0 con aviso. Sin pantalla ni ruta todavía.
+
 ## [Sin publicar] - Parte 29 · Datos de personal: sueldo cerrado, QR sin nómina, fuga entre organizaciones (2026-11-25)
 
 - **La ficha del trabajador (sueldo, AFP, banco, dirección) ya es solo de nómina.**
