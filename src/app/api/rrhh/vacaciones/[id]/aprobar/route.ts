@@ -79,9 +79,10 @@ export async function POST(
     const vacacion = vacacionSnap.data()!;
 
     if (vacacion.organizationId !== sesion.organizationId) {
+      // 404 y no 403: un 403 confirmaría que el id existe en otra organización.
       return NextResponse.json(
-        { error: "No tienes permisos para aprobar esta solicitud." },
-        { status: 403 },
+        { error: "La solicitud no existe o no pertenece a tu organización." },
+        { status: 404 },
       );
     }
     if (vacacion.estado === "Aprobado") {

@@ -78,6 +78,18 @@ service cloud.firestore {
       return isAuth() && request.auth.token.organizationId == orgId;
     }
 
+    /**
+     * ¿Es `orgId` un identificador que la aplicación genera para el usuario
+     * autenticado? `org_{uid}` (organización personal) o
+     * `empresa_{uid}_{marca de tiempo}` (cada empresa que crea).
+     */
+    function esIdDeOrganizacionPropia(orgId) {
+      return orgId == 'org_' + request.auth.uid
+        || (orgId.size() > ('empresa_' + request.auth.uid + '_').size()
+            && orgId[0:('empresa_' + request.auth.uid + '_').size()]
+               == 'empresa_' + request.auth.uid + '_');
+    }
+
 
     /**
      * ¿Puede editar? (owner o editor — mismo criterio que puedeEditar() en
@@ -212,7 +224,14 @@ service cloud.firestore {
       // dispara si el documento NO existe todavía, así que esto nunca permite
       // secuestrar una organización ajena — solo crear una propia desde cero.
       // Ver login/page.tsx, onboarding/page.tsx y organizacionService.crearEmpresa().
+      //
+      // nov-2026: el id también debe ser uno de los que genera la propia app para
+      // ESE usuario (`org_{uid}` o `empresa_{uid}_{marca de tiempo}`). Sin esto,
+      // cualquiera podía crear el documento `org_{uid-de-otro}` antes de que la
+      // víctima iniciara sesión por primera vez: /api/auth/claims vería una
+      // organización existente sin su membresía y le negaría el acceso.
       allow create: if isAuth()
+        && esIdDeOrganizacionPropia(orgId)
         && request.resource.data.members.keys().hasOnly([request.auth.uid])
         && request.resource.data.members[request.auth.uid] == 'owner';
 
@@ -244,13 +263,15 @@ service cloud.firestore {
        * id, nombres y apellidos de los trabajadores del proyecto.
        */
       match /trabajadores/{rut} {
-        allow read: if isMiembro(orgId);
+        // nov-2026: mismo círculo que la colección plana (antes, cualquier miembro).
+        allow read: if isMiembro(orgId) && tieneRolAplicacion(rolesPermitidos('trabajadores'));
         // Ruta LEGACY: RRHHRepo migró a la colección plana `trabajadores` el
         // 04-ago-2026, pero este match siguió abierto. Sin el candado de plan
         // acá, la nómina se podía seguir escribiendo por la puerta vieja aunque
         // la nueva estuviera cerrada. Lectura se mantiene (la usa el QR de
         // asistencia y no se le retienen datos a nadie).
-        allow write: if esOwnerOEditor(orgId) && planIncluyeModulo('rrhh');
+        allow write: if esOwnerOEditor(orgId) && planIncluyeModulo('rrhh')
+          && tieneRolAplicacion(rolesPermitidos('trabajadores'));
       }
 
       // ── ASISTENCIA ─────────────────────────────────────────────────────────
@@ -410,13 +431,21 @@ service cloud.firestore {
       // denegada. Ligando el primer segmento a su propio comodín, `coleccion`
       // siempre tiene valor, en lecturas sueltas y en consultas.
       match /{coleccion}/{resto=**} {
+        // 'config' (nov-2026): guarda la URL y las cabeceras de autorización del
+        // webhook del ERP (config/erp_webhook). Con el comodín, un lector leía
+        // esas credenciales y un editor podía redirigir los envíos. Solo el
+        // servidor (Admin SDK) la lee y la escribe.
+        // 'trabajadores' (nov-2026): ruta antigua con su propio match más
+        // arriba. Las reglas se suman (OR): si el comodín también la cubría, el
+        // candado por rol de ese match no servía de nada.
         allow read: if isMiembro(orgId)
-          && !(coleccion in ['integraciones', 'uso_ia']);
+          && !(coleccion in ['integraciones', 'uso_ia', 'config', 'trabajadores']);
         allow write: if esOwnerOEditor(orgId)
           && !(coleccion in [
             'marcajes_asistencia', 'asistencia_tails',
             'audit_log_asistencia', 'resumen_jornada', 'audit_log',
-            'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia'
+            'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia', 'config',
+            'trabajadores'
           ]);
       }
 
@@ -489,7 +518,14 @@ service cloud.firestore {
       // FIX 27-07-2026: `|| isAuth()` permitía que cualquier anónimo leyera
       // el perfil de cualquier usuario (nombre, email, avatarUrl, plan).
       allow read: if isSelf(uid);
-      allow write: if isSelf(uid);
+      // nov-2026: el rol de aplicación NO lo fija el propio usuario. /api/auth/claims
+      // todavía lo lee de aquí para miembros anteriores a `roles_miembros`; con
+      // `write: isSelf` un editor se hacía ADMIN/RRHH/CONTADOR escribiendo este
+      // documento y refrescando su token. Solo lo escribe el servidor (Admin SDK).
+      allow create: if isSelf(uid) && !('rolAplicacion' in request.resource.data);
+      allow update: if isSelf(uid)
+        && request.resource.data.get('rolAplicacion', null) == resource.data.get('rolAplicacion', null);
+      allow delete: if isSelf(uid);
     }
 
     /**
@@ -501,7 +537,10 @@ service cloud.firestore {
       // Ídem que /usuarios/{uid} — misma corrección.
       // FIX 27-07-2026: `|| isAuth()` permitía lectura pública de perfiles.
       allow read: if isSelf(uid);
-      allow write: if isSelf(uid);
+      allow create: if isSelf(uid) && !('rolAplicacion' in request.resource.data);
+      allow update: if isSelf(uid)
+        && request.resource.data.get('rolAplicacion', null) == resource.data.get('rolAplicacion', null);
+      allow delete: if isSelf(uid);
     }
 
     // ── Colecciones raíz con tenancy plana (campo organizationId) ─────────────
@@ -606,7 +645,7 @@ service cloud.firestore {
         // el flujo real: quien SOLICITA es el jefe de terreno y quien APRUEBA
         // es administración — dos roles distintos sobre el mismo documento.
         'solicitudes_materiales',
-        'subcontratos', 'trabajadores', 'vacaciones'
+        'subcontratos', 'vacaciones'
       ];
     }
 
@@ -626,6 +665,10 @@ service cloud.firestore {
       return collectionId in [
         'liquidaciones_sueldo', 'rrhh_periodos_cerrados', 'rrhh_lre_exports',
         'contratos_trabajo', 'finiquitos', 'rrhh_ausencias',
+        // nov-2026: la ficha del trabajador trae sueldo base, AFP, previsión,
+        // datos bancarios, dirección y nacimiento; en tenancy simple la leía
+        // cualquier miembro (un bodeguero, un lector). Ver rolesPermitidos().
+        'trabajadores',
         'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
@@ -674,6 +717,14 @@ service cloud.firestore {
             // Licencias médicas: dato de salud (Ley 21.719), mismo círculo que la nómina.
             'rrhh_ausencias'
           ]
+        ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
+        // Ficha de trabajadores (sueldo base, AFP, previsión, datos bancarios,
+        // dirección, nacimiento): SOLO nómina. Parte 29 (nov-2026): GERENTE_PROYECTO
+        // y JEFE_TERRENO ya no la leen desde el navegador; lo que necesitan
+        // (directorio de obra, conteo de personal, costo de nómina del flujo de
+        // caja) lo entregan /api/rrhh/dotacion y /api/finanzas/nomina-proyectada
+        // con una lista blanca de campos. Espejo de ROLES_NOMINA (apiSession.ts).
+        : collectionId == 'trabajadores'
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
         : collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',

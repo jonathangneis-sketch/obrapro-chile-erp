@@ -7,6 +7,8 @@ import {
 import { createHmac, timingSafeEqual } from "crypto";
 import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
 import { getClientIP } from "@/lib/security/apiAuth";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+import { sumarUnMes } from "@/lib/utils/sumarUnMes";
 
 /**
  * POST /api/billing/webhook
@@ -17,8 +19,18 @@ import { getClientIP } from "@/lib/security/apiAuth";
  *
  * Flow status codes: 1=pendiente, 2=pagado, 3=rechazado, 4=anulado.
  *
- * Este endpoint debe responder HTTP 200 para que Flow no reintente.
- * NO retornar JSON de error — siempre 200, los errores se loguean internamente.
+ * Respuestas:
+ *   - 200 siempre que la llamada no sea procesable por culpa del emisor (sin
+ *     token, firma inválida, rate limit): Flow no debe reintentar, y no se le
+ *     revela por qué.
+ *   - 500 cuando el pago es legítimo (firma válida) pero NO pudimos procesarlo
+ *     (falló Firestore o la consulta a Flow, o aún no existe la orden). Flow
+ *     reintenta mientras no reciba 200, y el proceso es idempotente (una orden
+ *     "paid" no se activa dos veces). Hasta nov-2026 el catch respondía 200: si
+ *     fallaba la base, el cliente pagaba, Flow daba el aviso por entregado y la
+ *     suscripción no se activaba nunca, sin que nadie se enterara. Ahora además
+ *     se avisa (`avisarFalla`, una alerta por día) para no depender de que el
+ *     cliente reclame.
  */
 /**
  * Verifica la firma HMAC-SHA256 que Flow incluye como parámetro `s` en el body.
@@ -106,10 +118,19 @@ export async function POST(request: NextRequest) {
       .get();
 
     if (ordersSnap.empty) {
-      console.error(
-        `[billing/webhook] Orden no encontrada para token ${token}`,
-      );
-      return new NextResponse("ok", { status: 200 });
+      // Firma válida pero sin orden: o el webhook llegó antes de que el checkout
+      // guardara la orden (carrera real, se resuelve solo en el reintento de
+      // Flow) o hay una orden perdida. Se avisa y se pide reintento.
+      await avisarFalla({
+        origen: "billing-webhook",
+        titulo: "Pago de Flow sin orden asociada",
+        detalle: [
+          `Flow confirmó un pago (token ${token.slice(0, 8)}…) que no calza con ninguna orden en billing_orders.`,
+          "Si se repite, hay un cobro sin suscripción: revisar el panel de Flow.",
+        ],
+        gravedad: "aviso",
+      });
+      return new NextResponse("reintentar", { status: 500 });
     }
 
     const orderDoc = ordersSnap.docs[0];
@@ -149,9 +170,8 @@ export async function POST(request: NextRequest) {
       }
 
       const now = new Date();
-      // Vencimiento: 1 mes desde hoy.
-      const venceEn = new Date(now);
-      venceEn.setMonth(venceEn.getMonth() + 1);
+      // Vencimiento: 1 mes calendario desde hoy.
+      const venceEn = sumarUnMes(now);
 
       const batch = adminDb().batch();
 
@@ -195,8 +215,17 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("[billing/webhook] Error procesando pago:", error);
+    await avisarFalla({
+      origen: "billing-webhook",
+      titulo: "No se pudo confirmar un pago de Flow",
+      detalle: [
+        `Token ${token.slice(0, 8)}…: ${error instanceof Error ? error.message : "error desconocido"}`,
+        "Flow reintentará la confirmación; si sigue fallando, el cliente pagó y su plan no se activa.",
+      ],
+      gravedad: "critica",
+    });
+    return new NextResponse("reintentar", { status: 500 });
   }
 
-  // Siempre 200 para Flow.
   return new NextResponse("ok", { status: 200 });
 }

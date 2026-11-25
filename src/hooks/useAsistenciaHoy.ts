@@ -26,7 +26,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { listarDotacion } from "@/lib/services/dotacionClient";
 import {
   fechaHoyChile,
   resumirAsistenciaDelDia,
@@ -79,7 +79,7 @@ export function useAsistenciaHoy(): AsistenciaHoy {
     try {
       const [marcajes, trabajadores] = await Promise.all([
         asistenciaRepository.getMarcajesPorFecha(organizationId, fechaHoyChile()),
-        FinanzasRepository.getTrabajadoresActivos(organizationId),
+        listarDotacion(),
       ]);
 
       const resumen = resumirAsistenciaDelDia(

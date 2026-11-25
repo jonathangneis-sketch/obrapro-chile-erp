@@ -12,6 +12,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
+import { avisarFalla } from "@/lib/services/avisoFallos";
 
 /**
  * POST /api/auth/delete-account
@@ -173,6 +174,9 @@ export async function POST(request: NextRequest) {
   }
 
   let datosOrganizacionEliminados = false;
+  // Borrados que fallaron: el derecho al olvido no puede quedar incompleto sin
+  // que nadie lo sepa (Ley 21.719). Se avisa al final.
+  const borradosFallidos: string[] = [];
   let coleccionesRetenidas: { coleccion: string; fundamento: string }[] = [];
 
   if (organizationId) {
@@ -245,9 +249,10 @@ export async function POST(request: NextRequest) {
         });
 
         for (const coleccion of purgables) {
-          await purgarColeccionPlana(db, coleccion, organizationId).catch((err) =>
-            console.error(`[delete-account] Error purgando ${coleccion}:`, err),
-          );
+          await purgarColeccionPlana(db, coleccion, organizationId).catch((err) => {
+            console.error(`[delete-account] Error purgando ${coleccion}:`, err);
+            borradosFallidos.push(`colección ${coleccion}`);
+          });
         }
 
         /**
@@ -288,9 +293,28 @@ export async function POST(request: NextRequest) {
   // `usuarios/` es el hogar canónico; `users/` el puente legado (AuthContext lo
   // sigue leyendo como respaldo). Antes la segunda línea repetía "usuarios" y el
   // perfil legado sobrevivía al "derecho al olvido".
-  await db.collection("usuarios").doc(uid).delete().catch(() => {});
-  await db.collection("users").doc(uid).delete().catch(() => {});
+  await db.collection("usuarios").doc(uid).delete().catch((err) => {
+    console.error("[delete-account] Error borrando usuarios/{uid}:", err);
+    borradosFallidos.push("perfil usuarios/{uid}");
+  });
+  await db.collection("users").doc(uid).delete().catch((err) => {
+    console.error("[delete-account] Error borrando users/{uid}:", err);
+    borradosFallidos.push("perfil legado users/{uid}");
+  });
   if (organizationId) await deleteRolAplicacionMiembro(organizationId, uid);
+
+  if (borradosFallidos.length > 0) {
+    await avisarFalla({
+      origen: "eliminar-cuenta",
+      titulo: "Una eliminación de cuenta quedó incompleta",
+      detalle: [
+        `Usuario ${uid}${organizationId ? `, organización ${organizationId}` : ""}.`,
+        `No se pudo borrar: ${borradosFallidos.join(", ")}.`,
+        "Hay que completar el borrado a mano: el titular pidió el derecho al olvido.",
+      ],
+      gravedad: "critica",
+    });
+  }
 
   try {
     await adminAuth().deleteUser(uid);

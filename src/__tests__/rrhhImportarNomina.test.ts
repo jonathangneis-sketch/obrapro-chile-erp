@@ -42,6 +42,8 @@ vi.mock("@/lib/firebaseAdmin", () => {
   });
   return {
     adminDb: () => ({
+      // Las fichas no existen aún: nadie más tiene ese RUT en otra organización.
+      getAll: async (...refs: unknown[]) => refs.map(() => snapDe(undefined)),
       collection: (nombre: string) => ({
         where: () => ({
           select: () => ({

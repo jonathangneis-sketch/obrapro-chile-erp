@@ -75,6 +75,7 @@ admin/Cloud Functions.
 (decisión 03-07-2026; cubierto por `esColeccionPlanaConTenancy()` en rules).
 
 - `trabajadores` — esquema canónico `Trabajador` de `@/types/rrhh` (FORK 1 resuelto)
+  Lectura y escritura desde el cliente solo para SUPER_ADMIN, ADMIN, RRHH, CONTADOR, GERENTE_PROYECTO y JEFE_TERRENO (reglas, nov-2026). La ficha trae sueldo y datos bancarios; separarlos a una subcolección solo-nómina queda pendiente.
 - `liquidaciones_sueldo` — `LiquidacionSueldo` de `@/lib/domain/hr/remuneracionesTypes`,
   id determinístico `${trabajadorId}_${periodo}`, vía `HRRepository` (FORK 2 resuelto;
   la colección `liquidaciones` quedó deprecada)

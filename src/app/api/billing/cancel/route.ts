@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
+import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
+import { MENSAJE_SIN_PERMISO_PLAN, puedeGestionarPlan } from "@/lib/auth/gestionPlan";
 
 /**
  * POST /api/billing/cancel
@@ -13,7 +15,9 @@ import { FieldValue } from "firebase-admin/firestore";
  * Responde:
  *   200 { ok: true }
  *   400 { error: "..." }  — plan ya es free o no hay suscripción activa
- *   401 { error: "..." }  — token inválido o ausente
+ *   401 { error: "..." }  — token inválido, revocado o ausente
+ *   403 { error: "..." }  — cuenta de portal, correo sin verificar o sin rol de
+ *                           dueño/administrador
  *   500 { error: "..." }  — error interno
  */
 export async function POST(request: NextRequest) {
@@ -30,16 +34,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Token de autenticación requerido" }, { status: 401 });
   }
 
-  let organizationId: string;
-  let uid: string;
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    uid = decoded.uid;
-    organizationId =
-      (decoded.organizationId as string | undefined) ?? `org_${decoded.uid}`;
-  } catch {
-    return NextResponse.json({ error: "Token inválido o expirado" }, { status: 401 });
+  // Sesión de staff con revocación comprobada (antes: `verifyIdToken` a secas,
+  // sin rol: cualquier miembro podía cancelar el plan de la empresa).
+  const ses = await verificarSesionStaffPorIdToken(idToken);
+  if (!ses.ok) {
+    return NextResponse.json({ error: ses.error }, { status: ses.status });
   }
+  if (!puedeGestionarPlan(ses.sesion)) {
+    return NextResponse.json({ error: MENSAJE_SIN_PERMISO_PLAN }, { status: 403 });
+  }
+  const { uid, organizationId } = ses.sesion;
 
   // ── 2. Verificar suscripción activa ────────────────────────────────────────
   const db = adminDb();

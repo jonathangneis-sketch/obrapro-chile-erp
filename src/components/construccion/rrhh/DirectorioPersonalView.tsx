@@ -11,6 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { Timestamp } from "firebase/firestore";
 import { Trabajador } from "@/types/rrhh";
+import { listarDotacion } from "@/lib/services/dotacionClient";
+import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import {
   HardHat,
   Plus,
@@ -451,11 +453,10 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
     if (!sesion?.organizationId) return;
     setLoading(true);
     try {
-      const data = await rrhhDocumentosApplicationService.listTrabajadoresPorProyecto(
-        sesion.organizationId,
-        projectId,
-      );
-      setTrabajadores(data);
+      // Por el servidor: nómina ve la ficha completa; jefe de terreno y gerente
+      // de proyecto reciben solo nombre, cargo y obra (sin sueldo ni banco).
+      const data = await listarDotacion<TrabajadorDotacion & Partial<Trabajador>>(projectId);
+      setTrabajadores(data as unknown as Trabajador[]);
     } catch (error: unknown) {
       console.error(error);
     } finally {

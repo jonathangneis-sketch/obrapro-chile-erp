@@ -192,11 +192,32 @@ export async function POST(req: Request) {
 
   // ── Escritura por lotes ───────────────────────────────────────────────────
   const creados: string[] = [];
+  let conflictos = 0;
   try {
     for (let i = 0; i < plan.aCrear.length; i += CHUNK_SIZE) {
       const lote = plan.aCrear.slice(i, i + CHUNK_SIZE);
+
+      /**
+       * El RUT es el id global del documento, así que el mismo RUT en otra
+       * organización apunta a la MISMA ficha. Con `merge: true` y el
+       * `organizationId` de quien importa, la organización B se quedaba con la
+       * ficha de A (sueldo, banco, portal). Antes de escribir se lee el lote y
+       * se saltan las fichas que pertenecen a otra organización: no se tocan
+       * ni se revela de quién son.
+       */
+      const refsLote = lote.map((t) => db.collection("trabajadores").doc(t.rut));
+      const existentes = await db.getAll(...refsLote);
+      const ajenos = new Set<string>();
+      existentes.forEach((snap, idx) => {
+        if (!snap.exists) return;
+        const dueno = (snap.data() as { organizationId?: unknown } | undefined)?.organizationId;
+        if (dueno !== organizationId) ajenos.add(lote[idx].rut);
+      });
+      conflictos += ajenos.size;
+
       const batch = db.batch();
       for (const t of lote) {
+        if (ajenos.has(t.rut)) continue;
         /**
          * El id del documento ES el RUT normalizado.
          *
@@ -293,6 +314,7 @@ export async function POST(req: Request) {
         creados: creados.length,
         omitidosPorDuplicado: plan.yaExistentes.length,
         conError: plan.errores.length,
+        conflictos,
         proyectoId,
       },
       motivo: `Carga masiva de nómina — ${creados.length} creados, ${plan.yaExistentes.length} ya existían, ${plan.errores.length} con error`,
@@ -308,6 +330,14 @@ export async function POST(req: Request) {
   return NextResponse.json({
     creados: creados.length,
     omitidos: plan.yaExistentes.length,
+    // Fichas con ese RUT que ya existen fuera de esta organización: no se
+    // importaron ni se tocaron. No se dice de quién son.
+    ...(conflictos > 0
+      ? {
+          conflictos,
+          aviso: `${conflictos} RUT no se pudieron importar porque ya están registrados en otra cuenta. Contacta a soporte si es un error.`,
+        }
+      : {}),
     errores: plan.errores,
     totalFilas: plan.totalFilas,
   });

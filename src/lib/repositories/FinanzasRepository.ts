@@ -553,38 +553,6 @@ export class FinanzasRepository {
   }
 
   // ── Trabajadores activos (lectura para proyección de nómina en Flujo de Caja) ─
-
-  /**
-   * Lee trabajadores activos de la colección raíz `trabajadores` (flat tenancy).
-   * Distinta de `organizaciones/{orgId}/trabajadores` usada por RRHHRepo.
-   * Se usa solo para calcular costo de nómina proyectada en Flujo de Caja.
-   *
-   * ⚠ FIX BUG (23-jul-2026): filtraba `estado == "Activo"` (mayúscula) y leía
-   * `sueldo_base` (snake_case) — el modelo canónico Trabajador (@/types/rrhh,
-   * usado por el módulo Capital Humano) usa `estado: "activo"` (minúscula) y
-   * `sueldoBase` (camelCase). La query nunca matcheaba nada: la proyección de
-   * nómina en Flujo de Caja estaba silenciosamente vacía siempre.
-   */
-  static async getTrabajadoresActivos(
-    orgId: string,
-  ): Promise<{ id: string; sueldoBase?: number; proyectoId?: string }[]> {
-    const q = query(
-      collection(db, "trabajadores"),
-      where("organizationId", "==", orgId),
-      where("estado", "==", "activo"),
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({
-      id: d.id,
-      sueldoBase: d.data()?.sueldoBase as number | undefined,
-      // Se expone `proyectoId` (07-ago-2026) para que quien necesite la
-      // dotación de UN proyecto pueda filtrar. Esta query es a nivel de
-      // ORGANIZACIÓN a propósito — la usa la proyección de nómina del flujo
-      // de caja, que sí quiere a todos. El filtro por obra es del llamador.
-      proyectoId: d.data()?.proyectoId as string | undefined,
-    }));
-  }
-
   // ── Notas de Crédito / Débito (DTE 61 y 56) ──────────────────────────────
 
   /** Lista todas las notas DTE de la organización, más recientes primero */

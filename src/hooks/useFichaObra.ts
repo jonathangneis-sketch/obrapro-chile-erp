@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { listarDotacion } from "@/lib/services/dotacionClient";
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
@@ -148,7 +148,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
           calcularAvanceFisico(id),
           DashboardRepository.getRdis<{ proyectoId?: string; estado?: string }>(orgId),
           DashboardRepository.getNoConformidades<{ proyectoId?: string; estado?: string }>(orgId),
-          FinanzasRepository.getTrabajadoresActivos(orgId),
+          listarDotacion(),
           asistenciaRepository.getMarcajesPorFecha(orgId, fechaHoyChile(), id),
           new FirestoreCostLedgerRepository().list({ obraId: id, orgId, incluirReversas: true }),
           getOrdenesCompra(orgId, { proyectoId: id }),

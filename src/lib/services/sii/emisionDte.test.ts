@@ -174,6 +174,43 @@ describe("emitirFactura — flujo feliz", () => {
   });
 });
 
+describe("emitirFactura — fallas secundarias tras emitir", () => {
+  it("si la auditoría falla, la emisión sigue y se avisa (no se traga en silencio)", async () => {
+    const e = entorno();
+    const avisos: { origen: string; titulo: string; gravedad?: string }[] = [];
+    e.deps.auditar = async () => {
+      throw new Error("auditoría caída");
+    };
+    e.deps.avisarFalla = async (f) => void avisos.push(f);
+    const r = await emitirFactura(facturaNueva(), e.deps);
+    expect(r.folio).toBe(1001);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toMatchObject({ origen: "dte", gravedad: "aviso" });
+    expect(avisos[0].titulo).toMatch(/auditoría/);
+  });
+
+  it("si no se pueden guardar el PDF/XML, la emisión sigue y se avisa", async () => {
+    const e = entorno();
+    const avisos: { titulo: string }[] = [];
+    e.deps.store.guardarArchivos = async () => {
+      throw new Error("sin espacio");
+    };
+    e.deps.avisarFalla = async (f) => void avisos.push(f);
+    const r = await emitirFactura(facturaNueva(), e.deps);
+    expect(r.folio).toBe(1001);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].titulo).toMatch(/PDF/);
+  });
+
+  it("sin avisarFalla inyectado (tests, entornos sin correo) no se rompe nada", async () => {
+    const e = entorno();
+    e.deps.auditar = async () => {
+      throw new Error("auditoría caída");
+    };
+    await expect(emitirFactura(facturaNueva(), e.deps)).resolves.toMatchObject({ folio: 1001 });
+  });
+});
+
 describe("emitirFactura — idempotencia (no emitir dos veces)", () => {
   it("repetir la misma solicitud devuelve lo ya emitido SIN llamar de nuevo al proveedor", async () => {
     const e = entorno();

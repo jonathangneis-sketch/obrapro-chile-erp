@@ -91,10 +91,15 @@ const h = vi.hoisted(() => {
     verifyIdToken: async (t: string) => {
       if (!t || t === "bad") throw new Error("invalid token");
       const [uid, org, email] = t.split("|");
+      // Token de un dueño verificado: checkout y cancelación ahora exigen sesión
+      // de staff con rol de dueño/administrador y correo verificado.
       return {
         uid,
         organizationId: org || undefined,
         email: email || undefined,
+        email_verified: true,
+        role: "owner",
+        rolAplicacion: "SUPER_ADMIN",
       };
     },
   });

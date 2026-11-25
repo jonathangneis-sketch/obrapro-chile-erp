@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
+import { MENSAJE_SIN_PERMISO_PLAN, puedeGestionarPlan } from "@/lib/auth/gestionPlan";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { createFlowPayment, flowConfigured } from "@/lib/services/flowService";
 import { PLANES } from "@/types/billing";
 import type { Plan } from "@/types/billing";
@@ -60,22 +63,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Verificar token y obtener datos del usuario.
-  let uid: string;
-  let email: string;
-  let organizationId: string;
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    uid = decoded.uid;
-    email = decoded.email ?? "";
-    organizationId =
-      (decoded.organizationId as string | undefined) ?? `org_${uid}`;
-  } catch {
-    return NextResponse.json(
-      { error: "Token inválido o expirado" },
-      { status: 401 },
-    );
+  // Sesión de staff con revocación comprobada y rol de dueño/administrador:
+  // pagar cambia el plan de toda la organización.
+  const ses = await verificarSesionStaffPorIdToken(idToken);
+  if (!ses.ok) {
+    return NextResponse.json({ error: ses.error }, { status: ses.status });
   }
+  if (!puedeGestionarPlan(ses.sesion)) {
+    return NextResponse.json({ error: MENSAJE_SIN_PERMISO_PLAN }, { status: 403 });
+  }
+  const { uid, organizationId } = ses.sesion;
+  const email = ses.sesion.email ?? "";
 
   // Verificar que el usuario pertenece a la organización.
   const orgSnap = await adminDb()
@@ -94,8 +92,10 @@ export async function POST(request: NextRequest) {
   const periodo = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
   const commerceOrder = `OP-${organizationId.slice(-8)}-${periodo}-${Date.now()}`;
 
-  const origin =
-    request.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "";
+  // El origen NO se toma de la cabecera `Origin` de la petición: quien la
+  // controla decidiría a dónde vuelve el pago y dónde Flow confirma. Sale de la
+  // configuración (o del origen canónico en producción).
+  const origin = resolverAppOrigin();
 
   try {
     const payment = await createFlowPayment({

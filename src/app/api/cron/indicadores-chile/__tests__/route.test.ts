@@ -24,7 +24,8 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 }));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.aviso }));
 
-import { GET, valorVigente } from "../route";
+import { GET } from "../route";
+import { valorVigente } from "@/lib/services/indicadores/valorVigente";
 
 const req = (token = "secreto") =>
   ({ headers: { get: (k: string) => (k.toLowerCase() === "authorization" ? `Bearer ${token}` : null) } }) as never;

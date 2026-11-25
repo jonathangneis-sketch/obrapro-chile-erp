@@ -116,11 +116,13 @@ export async function POST(req: NextRequest) {
           });
         } else {
           conError++;
-          errores.push(`${liq.id}: ${resultado.error ?? "error desconocido"}`);
+          console.error(`[rrhh/notificar] ${liq.id}: ${resultado.error ?? "error desconocido"}`);
+          errores.push(`${liq.id}: no se pudo enviar el correo`);
         }
       } catch (err) {
         conError++;
-        errores.push(`${liq.id}: ${String(err)}`);
+        console.error(`[rrhh/notificar] ${liq.id}:`, err);
+        errores.push(`${liq.id}: no se pudo procesar la notificación`);
       }
     }));
   }

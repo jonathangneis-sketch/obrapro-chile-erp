@@ -1,11 +1,12 @@
 "use client";
 
+import { listarDotacion } from "@/lib/services/dotacionClient";
+import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
-import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import {
   Trabajador,
   RegistroAsistenciaMensual,
@@ -240,13 +241,10 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
     setSaved(false);
     try {
       const [tData, aData] = await Promise.all([
-        rrhhDocumentosApplicationService.listTrabajadoresPorProyecto(
-          sesion.organizationId,
-          projectId,
-        ),
+        listarDotacion<TrabajadorDotacion & Partial<Trabajador>>(projectId),
         repo.getAsistenciaMensual(projectId, mesCorte),
       ]);
-      setTrabajadores(tData);
+      setTrabajadores(tData as unknown as Trabajador[]);
       setAsistencia(
         aData ?? {
           id: mesCorte,

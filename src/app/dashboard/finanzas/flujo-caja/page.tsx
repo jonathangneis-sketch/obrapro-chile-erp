@@ -6,9 +6,8 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import { HRRepository } from "@/lib/repositories/HRRepository";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
-import { calcularCostoEmpleador } from "@/lib/domain/hr/costoEmpleador";
+import { obtenerNominaProyectada } from "@/lib/services/dotacionClient";
 import { motion } from "framer-motion";
 import {
   AreaChart,
@@ -150,56 +149,19 @@ function FlujoCajaModule() {
     }
     const fetchData = async () => {
       try {
-        const hrRepo = new HRRepository();
-        const [docs, trabajadores, liquidaciones] = await Promise.all([
+        // La nómina proyectada la calcula el servidor y llega como UNA cifra: el
+        // gerente de proyecto necesita el total, no el sueldo de cada persona
+        // (la ficha del trabajador es solo de nómina en firestore.rules).
+        const [docs, nomina] = await Promise.all([
           finanzasApplicationService.listarFacturas(sesion.organizationId),
-          finanzasApplicationService.getTrabajadoresActivos(sesion.organizationId),
-          hrRepo.listLiquidaciones(sesion.organizationId),
+          obtenerNominaProyectada().catch((e: unknown) => {
+            console.error("[FlujoCaja] No se pudo obtener la nómina proyectada:", e);
+            return null;
+          }),
         ]);
 
-        let totalNomina = 0;
-        let countSinSueldo = 0;
-
-        // Última liquidación de cada trabajador. `listLiquidaciones` NO viene
-        // ordenada (solo where+limit), así que se elige por periodo más reciente;
-        // antes se tomaba la primera que llegara, que podía ser de meses atrás.
-        const liquidacionesPorTrabajador = new Map<
-          string,
-          (typeof liquidaciones)[number]
-        >();
-        for (const liq of liquidaciones) {
-          const previa = liquidacionesPorTrabajador.get(liq.trabajadorId);
-          if (!previa || (liq.periodo ?? "") > (previa.periodo ?? "")) {
-            liquidacionesPorTrabajador.set(liq.trabajadorId, liq);
-          }
-        }
-
-        trabajadores.forEach((t) => {
-          const ultimaLiq = liquidacionesPorTrabajador.get(t.id);
-
-          let imponible = 0;
-          let noImponible = 0;
-
-          if (ultimaLiq) {
-            imponible = ultimaLiq.totalImponible;
-            noImponible = ultimaLiq.totalNoImponible ?? 0;
-          } else if (t.sueldoBase) {
-            imponible = t.sueldoBase;
-          } else {
-            countSinSueldo++;
-          }
-
-          if (imponible > 0 || noImponible > 0) {
-            const costo = calcularCostoEmpleador({
-              totalImponible: imponible,
-              totalNoImponible: noImponible,
-              // getTrabajadoresActivos no expone tipoContrato: se usa el tramo
-              // conservador de contrato indefinido, igual que antes.
-              tipoContrato: "indefinido",
-            });
-            totalNomina += costo.costoTotalEmpleador;
-          }
-        });
+        const totalNomina = nomina?.totalMensual ?? 0;
+        const countSinSueldo = nomina?.sinSueldo ?? 0;
 
         setSinSueldoCount(countSinSueldo);
 

@@ -124,10 +124,13 @@ export async function GET(req: NextRequest) {
         string,
         unknown
       >;
+      // El mensaje del proveedor se registra; al cliente solo un texto propio.
+      console.error(
+        `[openweather] HTTP ${res.status}:`,
+        (err.message as string) ?? res.statusText,
+      );
       return NextResponse.json(
-        {
-          error: `Error OpenWeather: ${(err.message as string) ?? res.statusText}`,
-        },
+        { error: "El servicio de clima no respondió. Intenta de nuevo más tarde." },
         { status: 502, headers: rateLimitHeaders(rl) },
       );
     }

@@ -7,8 +7,10 @@ import { getClientIp } from "@/lib/infrastructure/rateLimiter";
  * GET /api/asistencia/qr/[token]
  *
  * Valida un QR de marcaje y devuelve SOLO lo mínimo que la pantalla pública
- * necesita: datos del proyecto, geocerca y la lista de trabajadores con
- * nombre e id.
+ * necesita: datos del proyecto y geocerca. Desde la Parte 29 (nov-2026) NO
+ * devuelve trabajadores: el QR está pegado en la faena y listaba RUT y nombre
+ * de toda la nómina de la obra a quien lo fotografiara. El trabajador se
+ * identifica escribiendo su RUT en `POST …/identificar`.
  *
  * ── Por qué existe (fix de seguridad, jul-2026) ──────────────────────────────
  * Antes, la página /marca-asistencia/[token] leía Firestore directamente desde
@@ -28,15 +30,8 @@ import { getClientIp } from "@/lib/infrastructure/rateLimiter";
  * protegidos por la Ley 21.719, que la propia aplicación declara cumplir.
  *
  * Ahora la validación ocurre en el servidor con Admin SDK y la respuesta
- * excluye toda esa información. El id del trabajador (su RUT) se mantiene
- * porque es necesario para registrar el marcaje; el resto no sale de aquí.
+ * excluye toda esa información, nómina incluida.
  */
-
-interface TrabajadorPublico {
-  id: string;
-  nombres: string;
-  apellidos: string;
-}
 
 export async function GET(
   req: Request,
@@ -82,40 +77,11 @@ export async function GET(
       );
     }
 
-    // Nómina del proyecto — solo activos o con licencia, y solo nombre + id.
-    // Nunca sueldo, AFP, previsión, mutual ni tipo de contrato.
-    //
-    // ⚠ Fix ago-2026: leía de organizaciones/{orgId}/trabajadores (subcolección
-    // legada) — nadie escribe ahí desde el 23-jul-2026 (RRHHDocumentosRepository,
-    // el escritor canónico real, usa la colección plana). Cualquier trabajador
-    // dado de alta desde esa fecha era invisible para este QR. Ahora lee del
-    // mismo hogar que el CRUD real de RRHH.
-    const nominaSnap = await db
-      .collection("trabajadores")
-      .where("organizationId", "==", organizationId)
-      .where("proyectoId", "==", proyectoId)
-      .get();
-
-    const trabajadores: TrabajadorPublico[] = nominaSnap.docs
-      .map((d) => {
-        const t = d.data() as Record<string, unknown>;
-        return {
-          id: d.id,
-          estado: t.estado as string,
-          nombres: (t.nombres as string) ?? "",
-          apellidos: (t.apellidos as string) ?? "",
-        };
-      })
-      .filter((t) => t.estado === "activo" || t.estado === "licencia")
-      .map(({ id, nombres, apellidos }) => ({ id, nombres, apellidos }))
-      .sort((a, b) => a.apellidos.localeCompare(b.apellidos));
-
     return NextResponse.json({
       organizationId,
       proyectoId,
       proyectoNombre: (data.proyectoNombre as string) ?? "",
       geocerca: data.geocerca ?? null,
-      trabajadores,
     });
   } catch (error) {
     console.error("[api/asistencia/qr] Error validando token:", error);

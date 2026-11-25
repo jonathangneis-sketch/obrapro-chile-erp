@@ -416,7 +416,13 @@ export async function POST(request: NextRequest) {
     {
       ok: false,
       erp: config.nombre,
-      error: result.error,
+      // «HTTP 500» (lo que respondió el ERP) se muestra tal cual; un error de red
+      // (ENOTFOUND, ECONNREFUSED…) no: distingue qué hosts existen y cuáles
+      // aceptan conexión, y quien configura el webhook lo podría usar para
+      // explorar la red desde nuestro servidor.
+      error: /^HTTP \d{3}$/.test(result.error ?? "")
+        ? result.error
+        : "No se pudo conectar con el ERP.",
       intentos: result.intentos,
     },
     { status: 502 },

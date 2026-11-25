@@ -56,10 +56,22 @@ export async function GET(req: NextRequest) {
   const dominio = dominioDelRemitente(desde);
   const alertasEmailConfigurado = Boolean(process.env.ALERTAS_EMAIL);
 
-  const [dominios, bitacora] = await Promise.all([
-    proveedor === "resend" ? estadoDominiosResend() : Promise.resolve(null),
-    resumenCorreos(new Date(Date.now() - SIETE_DIAS_MS).toISOString(), ses.sesion.organizationId),
-  ]);
+  // Es la pantalla que dice si el correo funciona: si ella misma falla (Resend
+  // no responde, la bitácora no se puede leer) no debe dar un 500 mudo.
+  let dominios: Awaited<ReturnType<typeof estadoDominiosResend>> | null;
+  let bitacora: Awaited<ReturnType<typeof resumenCorreos>>;
+  try {
+    [dominios, bitacora] = await Promise.all([
+      proveedor === "resend" ? estadoDominiosResend() : Promise.resolve(null),
+      resumenCorreos(new Date(Date.now() - SIETE_DIAS_MS).toISOString(), ses.sesion.organizationId),
+    ]);
+  } catch (error) {
+    console.error("[salud/correo] No se pudo revisar el estado del correo:", error);
+    return NextResponse.json(
+      { error: "No se pudo revisar el estado del correo. Intenta de nuevo en unos minutos." },
+      { status: 500 },
+    );
+  }
 
   const dominioRegistrado =
     dominio && dominios?.consultado

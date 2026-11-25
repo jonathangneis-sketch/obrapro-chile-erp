@@ -32,6 +32,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
+import { valorVigente } from "@/lib/services/indicadores/valorVigente";
 
 export const runtime = "nodejs";
 // 60 s, como los demás cron (con Fluid Compute el límite del plan lo permite).
@@ -72,26 +73,6 @@ const CODIGOS = [
   { codigo: "ipc", campo: "ipc" },
 ] as const;
 type Campo = (typeof CODIGOS)[number]["campo"];
-
-/**
- * Valor vigente a una fecha: la entrada de la serie con la fecha más reciente
- * que no pase de ese día. Sirve para los diarios (UF, dólar, euro) y para los
- * mensuales (UTM, IPC, que traen el día 1 del mes). Antes se tomaba siempre la
- * primera entrada, así que el relleno de «ayer» guardaba los valores de hoy.
- */
-export function valorVigente(
-  serie: IndicadorMindicador["serie"],
-  fecha: string,
-): number | null {
-  let mejor: { dia: string; valor: number } | null = null;
-  for (const e of serie ?? []) {
-    if (typeof e?.valor !== "number" || typeof e.fecha !== "string") continue;
-    const dia = e.fecha.slice(0, 10);
-    if (dia > fecha) continue;
-    if (!mejor || dia > mejor.dia) mejor = { dia, valor: e.valor };
-  }
-  return mejor ? mejor.valor : null;
-}
 
 async function consultarMindicador(codigo: string, fecha: string): Promise<number> {
   let res: Response;

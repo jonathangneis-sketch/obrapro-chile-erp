@@ -625,14 +625,6 @@ export class FinanzasApplicationService {
     await FinanzasRepository.addCuentaPorCobrar<T>(data);
   }
 
-  /** --- Trabajadores activos (proyección de nómina en Flujo de Caja) --- */
-
-  async getTrabajadoresActivos(
-    orgId: string,
-  ): Promise<{ id: string; sueldoBase?: number; proyectoId?: string }[]> {
-    return await FinanzasRepository.getTrabajadoresActivos(orgId);
-  }
-
   /** --- Tesorería: cuentas bancarias y movimientos --- */
 
   async getCuentasBancarias(orgId: string): Promise<CuentaBancaria[]> {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createTask } from '@/lib/cloudTasks/queueClient';
+import { ColaNoDisponibleError, createTask } from '@/lib/cloudTasks/queueClient';
+import { avisarFalla } from '@/lib/services/avisoFallos';
 import { verificarSesionStaff } from '@/lib/auth/apiSession';
 import type { RolObrasPro } from '@/types/core';
 
@@ -57,16 +58,33 @@ export async function POST(req: NextRequest) {
       createdBy: sesion.uid,
     };
 
-    // Create Cloud Task
+    // Sin la URL del worker no hay a quién entregarle la tarea: antes caía a
+    // una URL de ejemplo («REGION-PROJECT») y la ruta decía 202 igual.
+    const workerUrl = process.env.INVOICE_WORKER_URL;
+    if (!workerUrl) throw new ColaNoDisponibleError('falta INVOICE_WORKER_URL');
+
     const task = await createTask({
       queueName: process.env.CLOUD_TASKS_QUEUE || 'invoices-queue',
-      url: process.env.INVOICE_WORKER_URL || 'https://REGION-PROJECT.cloudfunctions.net/invoiceWorker',
+      url: workerUrl,
       payload,
       scheduleTimeSeconds: 0,
     });
+    if (!task.name) throw new ColaNoDisponibleError('la cola no devolvió el identificador de la tarea');
 
-    return NextResponse.json({ ok: true, taskId: task.name || 'mock-task-id' }, { status: 202 });
-  } catch (err: any) {
+    return NextResponse.json({ ok: true, taskId: task.name }, { status: 202 });
+  } catch (err: unknown) {
+    if (err instanceof ColaNoDisponibleError) {
+      await avisarFalla({
+        origen: 'facturas-cola',
+        titulo: 'No se pudo encolar la emisión de una factura',
+        detalle: [err.message, 'La factura NO quedó en cola; el usuario recibió un error y debe reintentar.'],
+        gravedad: 'critica',
+      });
+      return NextResponse.json(
+        { error: 'La cola de emisión no está disponible. La factura no se envió; intenta de nuevo más tarde.' },
+        { status: 503 },
+      );
+    }
     console.error('Invoice enqueue error', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

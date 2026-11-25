@@ -22,6 +22,114 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 29 · Datos de personal: sueldo cerrado, QR sin nómina, fuga entre organizaciones (2026-11-25)
+
+- **La ficha del trabajador (sueldo, AFP, banco, dirección) ya es solo de nómina.**
+  `firestore.rules`: `trabajadores` pasa de 6 roles a SUPER_ADMIN, ADMIN, RRHH y
+  CONTADOR. GERENTE_PROYECTO y JEFE_TERRENO ya no la leen desde el navegador.
+  Lo que necesitaban lo entrega el servidor con lista blanca:
+  - `GET /api/rrhh/dotacion[?proyectoId]`: nómina ve la ficha completa; los otros
+    dos roles reciben solo id, nombre, cargo, obra y estado (`proyectarDotacion`).
+  - `GET /api/finanzas/nomina-proyectada`: UNA cifra (`totalMensual`,
+    `trabajadoresActivos`, `sinSueldo`) para el Flujo de Caja, que antes sumaba la
+    ficha de cada trabajador en el navegador.
+  - Pantallas migradas: ficha de obra, asistencia de hoy, directorio y matriz de
+    asistencia de la obra, parte diario y flujo de caja.
+  - Se eliminó `FinanzasRepository.getTrabajadoresActivos` (leía la ficha entera).
+  - Reglas: 162 pruebas (GERENTE_PROYECTO y JEFE_TERRENO pasan a «rechazado»).
+- **El QR de asistencia ya no entrega la nómina.** `GET /api/asistencia/qr/[token]`
+  devolvía RUT y nombre de todos los trabajadores de la obra a quien fotografiara
+  el QR de la faena. Ahora el trabajador escribe su RUT y
+  `POST /api/asistencia/qr/[token]/identificar` devuelve solo id y nombre de esa
+  persona (404 idéntico si no existe, es de otra obra o está inactiva; tope por IP
+  aplicado antes de consultar). Se quitó la lista alternativa de la pantalla.
+- **Importar nómina ya no pisa la ficha de otra empresa.** El RUT es el id global
+  del documento y la carga escribía con `merge` y el `organizationId` de quien
+  importaba: si la empresa B importaba un RUT que la A ya tenía, la ficha de A
+  (sueldo, banco, portal) pasaba a B. Ahora se lee el lote antes de escribir, se
+  saltan las fichas ajenas y se informa `conflictos` sin decir de quién son.
+- Otras filtraciones cerradas: `contratos/[id]/notificar` y `finiquitos/[id]/notificar`
+  ya no reenvían al navegador el error crudo del proveedor de correo; las
+  solicitudes de vacaciones de otra organización responden 404, no 403 (el 403
+  confirmaba que el id existía).
+- Depreciación de activos fijos (`domain/finanzas/depreciacion.ts`, 59 pruebas):
+  lineal y acelerada, tabla de vidas útiles del SII (Res. Ex. N°43/2002, secciones
+  A y B). Registrada en `registroVigencias` como «verificar»: se cargó con lectura
+  automática y falta el cotejo humano. Aún sin pantalla.
+- ~340 pruebas nuevas de rutas de RRHH, DTE, contratos, vacaciones y finiquitos.
+
+## [Sin publicar] - Parte 28 · Pruebas de rutas de dinero y RRHH (2026-11-25)
+
+Sin cambios de comportamiento ni de pantalla: solo pruebas nuevas (+40) sobre rutas
+que movían dinero o datos de personal sin ninguna.
+
+- `rrhh/liquidaciones/[id]/pagar` (9): roles de nómina, módulo del plan, límite de
+  solicitudes, organización desde el token, auditoría con el actor, 404/409 y 500
+  sin filtrar el error.
+- `rrhh/liquidaciones/[id]/emitir` (11): mismos candados; ignora una organización
+  enviada en el cuerpo; correo fallido sigue siendo 200 y se informa.
+- `portal/liquidaciones/[id]/firmar` (9): el PIN se verifica contra el trabajador de
+  la sesión; la fecha y la IP las pone el servidor; no se firma un borrador ni la
+  liquidación de otro trabajador.
+- `finance/invoices` (11): solo SUPER_ADMIN, ADMIN y CONTADOR; el tenant sale del
+  token; validación de monto, IVA y retención.
+- Informe de brechas contra software de referencia: `claude/informe-brechas-referentes-2026-11-25.md` (proyecto).
+
+## [Sin publicar] - Parte 27 · Seguridad: éxitos falsos, errores crudos, escalada de rol y avisos (2026-11-25)
+
+Segunda tanda de la auditoría del 25-nov-2026. Sin cambios de pantalla.
+
+- **`/api/v1/finance/invoices` ya no dice «ok» si no encoló.** `createTask` devolvía
+  una tarea inventada (`simulated-task-…`) cuando faltaban credenciales de GCP o la
+  cola fallaba, y la ruta respondía 202; además caía a una URL de worker de
+  ejemplo y a un proyecto `mock-project`. Ahora lanza `ColaNoDisponibleError`, la
+  ruta responde 503 y avisa con `avisarFalla`.
+- **Errores del proveedor ya no llegan al navegador:** `ia/copilot` (cuerpo del
+  error de Anthropic), `rrhh/notificar` (`String(err)` por liquidación),
+  `integraciones/openweather` y `integraciones/erp-webhook` (errores de red como
+  `ENOTFOUND`, que permitían explorar qué hosts existen). Se registran en el log.
+  `salud/correo` ya no da un 500 mudo si Resend o la bitácora fallan.
+- **Reglas de Firestore (hay que desplegarlas):** `usuarios/{uid}` y `users/{uid}`
+  no permiten que el propio usuario escriba `rolAplicacion` (un editor antiguo se
+  hacía ADMIN/RRHH/CONTADOR y refrescaba su token); y `organizaciones/{id}` solo se
+  crea con un id propio (`org_{uid}` o `empresa_{uid}_{marca}`), lo que impide
+  reservar el `org_{uid}` de otra persona antes de su primer ingreso. Reglas: 148 → 162 pruebas.
+- **Avisos en caminos de dinero y datos personales (`avisarFalla`):** emisión de
+  DTE (PDF/XML o auditoría que no se guardan tras emitir, inyectado como
+  `deps.avisarFalla`), Previred (la obligación no queda en Finanzas) y eliminar
+  cuenta (un borrado que falla deja el derecho al olvido incompleto).
+
+## [Sin publicar] - Parte 26 · Seguridad: plan, reglas de nómina, webhook de cobro y Next.js (2026-11-25)
+
+Salida de la auditoría de seguridad del 25-nov-2026. Sin cambios de pantalla.
+
+- **Next.js 16.4.3 → 16.4.6** (y `eslint-config-next`). La 16.4.3 está en el rango
+  afectado por 7 avisos de seguridad (`npm audit`), y `next build` terminaba con
+  `SecurityFatalError` tras generar las páginas. Es un cambio menor, sin ruptura;
+  el build vuelve a cerrar limpio.
+- **Cancelar y pagar el plan exigen dueño o administrador** (`/api/billing/cancel`
+  y `/api/billing/checkout`). Antes bastaba un token válido: un lector o un
+  bodeguero podía bajar el plan de la empresa a gratuito y cortar las escrituras
+  de RRHH y finanzas. Ahora verifican sesión de staff con revocación
+  (`verificarSesionStaffPorIdToken`) y el rol (`gestionPlan.ts`). El pago ya no
+  toma la URL de retorno de la cabecera `Origin`.
+- **Reglas de Firestore (hay que desplegarlas con `desplegar-reglas-firestore.bat`):**
+  `trabajadores` (sueldo, AFP, datos bancarios) deja de ser legible por cualquier
+  miembro: ahora SUPER_ADMIN, ADMIN, RRHH, CONTADOR, GERENTE_PROYECTO y
+  JEFE_TERRENO (quienes la usan hoy desde el navegador); también la ruta antigua
+  anidada, que el comodín de subcolecciones dejaba abierta. `organizaciones/{org}/config`
+  (credenciales del webhook del ERP) queda solo para el servidor. Reglas: 128 → 148 pruebas.
+- **Webhook de Flow:** si falla la base o la consulta a Flow, responde 500 (Flow
+  reintenta) y avisa con `avisarFalla`; antes respondía 200 y el cliente quedaba
+  pagado sin plan activo. El vencimiento de un mes ya no desborda (31-ene + 1 mes
+  era 3-mar).
+- **`/api/rrhh/vencimientos`** exige rol de nómina (antes, cualquier miembro veía
+  las alertas de toda la nómina). **Rutas de IA** (`verifyRequestAuth`): rechazan
+  cuentas del portal; `gemini/chat` y `ai/audit` exigen una cuenta con organización.
+- **Corrección de la Parte 25:** `valorVigente` se exportaba desde el `route.ts`
+  del cron, lo que Next no permite (rompía el build real aunque `tsc` suelto
+  pasara). Se movió a `src/lib/services/indicadores/valorVigente.ts`.
+
 ## [Sin publicar] - Parte 25 · Indicadores tolerantes a fallas de la fuente (2026-11-25)
 
 - **El cron de indicadores falló todos los días del 19 al 24-nov**, siempre por

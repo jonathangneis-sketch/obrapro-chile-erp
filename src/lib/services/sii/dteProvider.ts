@@ -43,12 +43,13 @@ export async function construirDepsEmision(organizationId: string): Promise<Deps
   const integracion = await leerIntegracionDTE(organizationId);
   if (!integracion) throw new DteNoDisponibleError();
 
-  const [{ crearProveedorDTE }, { crearEmisionStoreFirestore }, { fechaISOChile }, { registrarAuditoria }] =
+  const [{ crearProveedorDTE }, { crearEmisionStoreFirestore }, { fechaISOChile }, { registrarAuditoria }, { avisarFalla }] =
     await Promise.all([
       import("./proveedores"),
       import("./emisionStoreFirestore"),
       import("@/lib/utils/fechaChile"),
       import("@/lib/services/auditLogService"),
+      import("@/lib/services/avisoFallos"),
     ]);
 
   return {
@@ -62,6 +63,7 @@ export async function construirDepsEmision(organizationId: string): Promise<Deps
     ahora: () => new Date(),
     hoy: () => fechaISOChile(),
     auditar: (e) => registrarAuditoria(e),
+    avisarFalla: (f) => avisarFalla(f),
   };
 }
 

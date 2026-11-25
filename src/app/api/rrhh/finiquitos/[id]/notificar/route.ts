@@ -75,7 +75,10 @@ export async function POST(
     });
 
     if (!resultado.ok) {
-      return NextResponse.json({ ok: false, error: resultado.error ?? "No se pudo enviar el correo." }, { status: 502 });
+      // El detalle del transporte (host SMTP, usuario, respuesta del proveedor)
+      // queda en el log del servidor; al navegador solo sale un mensaje fijo.
+      console.error("[api/rrhh/notificar] Falló el envío de correo:", resultado.error);
+      return NextResponse.json({ ok: false, error: "No se pudo enviar el correo. Inténtalo de nuevo en unos minutos." }, { status: 502 });
     }
     return NextResponse.json({ ok: true, mensaje: `Aviso enviado a ${destinatario}.` });
   } catch (error) {

@@ -190,8 +190,19 @@ export async function POST(req: NextRequest) {
     });
 
     if (!anthropicRes.ok) {
-      const err = await anthropicRes.text();
-      return NextResponse.json({ error: err }, { status: anthropicRes.status });
+      // El cuerpo del error del proveedor puede traer detalles de la cuenta, del
+      // modelo o de la solicitud: se registra, no se le reenvía al navegador.
+      const detalle = await anthropicRes.text().catch(() => "");
+      console.error(`[ia/copilot] Anthropic respondió ${anthropicRes.status}:`, detalle.slice(0, 500));
+      const sobrecarga = anthropicRes.status === 429 || anthropicRes.status === 529;
+      return NextResponse.json(
+        {
+          error: sobrecarga
+            ? "El asistente está con mucha demanda. Intenta de nuevo en unos minutos."
+            : "El asistente no pudo responder. Intenta de nuevo.",
+        },
+        { status: sobrecarga ? 429 : 502 },
+      );
     }
 
     // Streamear la respuesta de texto al cliente

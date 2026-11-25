@@ -63,6 +63,9 @@ const CON_REGLA_PROPIA = new Set([
   "finanzas_presupuestos",
   "cuentas_por_cobrar",
   "finanzas_notas_dte",
+  // nov-2026: la ficha del trabajador (sueldo, AFP, datos bancarios) sale de
+  // la tenencia simple y se exige además tieneRolAplicacion().
+  "trabajadores",
   // Segunda pasada RBAC (ago-2026): CRM, Legal/DOM/ITO, Empresa, Activos y
   // Configuración — mismo mecanismo, ver rolesPermitidos() en firestore.rules.
   "crm_clientes",

@@ -17,7 +17,8 @@ export type TipoNormaLegal =
   | "decreto"
   | "pliego_ric"
   | "norma_chilena"
-  | "ordenanza";
+  | "ordenanza"
+  | "resolucion";
 
 export type EstadoNormaLegal =
   | "vigente"
@@ -250,6 +251,32 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       {
         articulo: "Título II y III",
         uso: "Principios de minimización, exactitud, conservación restringida y derechos ARCOP (acceso, rectificación, cancelación, oposición).",
+      },
+    ],
+    especialidad: "general",
+  },
+
+  // ─── 7b. Resolución Ex. SII N°43/2002 (vidas útiles de activos fijos) ────────
+  {
+    id: "sii-reso-43-2002",
+    tipo: "resolucion",
+    denominacionOficial:
+      "Fija la nueva Tabla de Vida Útil de los bienes físicos del activo inmovilizado para efectos de su depreciación (art. 31 N°5 de la Ley de Impuesto a la Renta)",
+    numeroAnio: "Resolución Exenta SII N°43 de 2002",
+    organismoEmisor: "Servicio de Impuestos Internos",
+    fechaPublicacion: "2002-12-26",
+    fechaVigencia: "2003-01-01",
+    // Se deja en 'verificar': las secciones A y B se cargaron en
+    // `domain/finanzas/depreciacion.ts` desde una lectura automática de la
+    // página del SII (25-11-2026); falta el cotejo humano contra el documento
+    // oficial y las modificaciones posteriores (p. ej. Res. Ex. N°56/2021).
+    estado: "verificar",
+    ultimaVerificacion: "2026-11-25",
+    urlFuenteOficial: "https://www.sii.cl/documentos/resoluciones/2002/reso43.htm",
+    articulosCitados: [
+      {
+        articulo: "Secciones A y B",
+        uso: "Vida útil normal de activos genéricos y de la industria de la construcción (maquinaria pesada, bombas, grupos electrógenos) en el módulo de depreciación.",
       },
     ],
     especialidad: "general",

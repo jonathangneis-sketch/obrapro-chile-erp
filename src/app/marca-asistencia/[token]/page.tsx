@@ -20,7 +20,8 @@
  *  - Confirmación al trabajador en pantalla (acceso simétrico)
  */
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
+import { esRutValido } from "@/lib/rut";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -32,7 +33,6 @@ import {
   LogIn,
   LogOut,
   Coffee,
-  Search,
   IdCard,
   QrCode,
   Shield,
@@ -96,14 +96,6 @@ function horaActual(): string {
   });
 }
 
-function formatRUT(rut: string): string {
-  if (!rut) return "";
-  const clean = rut.replace(/[.\-]/g, "");
-  const body = clean.slice(0, -1);
-  const dv = clean.slice(-1);
-  return `${Number(body).toLocaleString("es-CL")}-${dv}`;
-}
-
 // ─── Componente GPS Indicator ─────────────────────────────────────────────────
 
 function GPSIndicator({
@@ -157,8 +149,6 @@ export default function MarcaAsistenciaPage() {
 
   const [paso, setPaso] = useState<Paso>("cargando");
   const [qrData, setQrData] = useState<QRToken | null>(null);
-  const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
-  const [search, setSearch] = useState("");
   const [trabajadorSel, setTrabajadorSel] = useState<Trabajador | null>(null);
   const [tipoSel, setTipoSel] = useState<TipoMarcaje>("entrada");
   const [geo, setGeo] = useState<GeoPoint | null>(null);
@@ -185,7 +175,9 @@ export default function MarcaAsistenciaPage() {
    * lista queda como alternativa para quien no tenga su RUT a mano.
    */
   const [rutIngresado, setRutIngresado] = useState("");
-  const [mostrarLista, setMostrarLista] = useState(false);
+  const [buscandoRut, setBuscandoRut] = useState(false);
+  const [errorRut, setErrorRut] = useState<string | null>(null);
+  const timerRut = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hora, setHora] = useState(horaActual());
   const [online, setOnline] = useState(true);
@@ -247,7 +239,6 @@ export default function MarcaAsistenciaPage() {
           activo: true,
         } as QRToken);
 
-        setTrabajadores(data.trabajadores as Trabajador[]);
         setPaso("seleccion");
       } catch (e) {
         console.error("[MarcaAsistencia] Error cargando token:", e);
@@ -366,19 +357,37 @@ export default function MarcaAsistenciaPage() {
     }
   };
 
-  const filtrados = trabajadores.filter((t) => {
-    const s = search.toLowerCase();
-    // `rut` no viene en la respuesta pública del QR (solo `{id, nombres,
-    // apellidos}`), pero `id` ES el RUT según `Trabajador`. Antes este filtro
-    // hacía `t.rut.includes(...)` a secas y reventaba con `rut` indefinido
-    // en cuanto alguien abría la lista alternativa.
-    const rut = t.rut ?? t.id ?? "";
-    return (
-      t.nombres.toLowerCase().includes(s) ||
-      t.apellidos.toLowerCase().includes(s) ||
-      rut.toLowerCase().includes(s)
-    );
-  });
+  /** Confirma en el servidor quién es el dueño de ese RUT (el QR no trae nómina). */
+  async function identificarRut(rut: string) {
+    setBuscandoRut(true);
+    setErrorRut(null);
+    try {
+      const res = await fetch(`/api/asistencia/qr/${encodeURIComponent(token)}/identificar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rut }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        id?: string;
+        nombres?: string;
+        apellidos?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.id) {
+        setErrorRut(data.error ?? "No pudimos validar tu RUT. Inténtalo de nuevo.");
+        return;
+      }
+      setTrabajadorSel({
+        id: data.id,
+        nombres: data.nombres ?? "",
+        apellidos: data.apellidos ?? "",
+      } as Trabajador);
+    } catch {
+      setErrorRut("Sin conexión. Revisa tu señal e inténtalo de nuevo.");
+    } finally {
+      setBuscandoRut(false);
+    }
+  }
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -671,19 +680,14 @@ export default function MarcaAsistenciaPage() {
                     onChange={(e) => {
                       const v = e.target.value;
                       setRutIngresado(v);
-                      // La búsqueda es LOCAL contra la nómina ya cargada: no es una
-                      // consulta nueva al servidor ni una enumeración.
-                      // `rut` puede venir vacío (la respuesta del QR solo manda
-                      // `{id, nombres, apellidos}`), y `id` es el RUT.
-                      const limpio = v.replace(/[.\-\s]/g, "").toUpperCase();
-                      if (limpio.length >= 3) {
-                        const hit = trabajadores.find((t) => {
-                          const rut = t.rut ?? t.id ?? "";
-                          return (
-                            rut.replace(/[.\-\s]/g, "").toUpperCase() === limpio
-                          );
-                        });
-                        if (hit) setTrabajadorSel(hit);
+                      setTrabajadorSel(null);
+                      setErrorRut(null);
+                      // Identificación en el servidor: el QR ya no trae la
+                      // nómina, así que el RUT se confirma allá (solo si el
+                      // dígito verificador es válido, para no consultar al azar).
+                      if (timerRut.current) clearTimeout(timerRut.current);
+                      if (esRutValido(v)) {
+                        timerRut.current = setTimeout(() => void identificarRut(v), 350);
                       }
                     }}
                     style={{
@@ -724,134 +728,15 @@ export default function MarcaAsistenciaPage() {
                     {trabajadorSel.nombres} {trabajadorSel.apellidos}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setMostrarLista((v) => !v)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      marginTop: 10,
-                      background: "none",
-                      border: "none",
-                      color: "#64748b",
-                      fontSize: 13,
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      padding: 0,
-                    }}
-                  >
-                    <Search size={13} />
-                    {mostrarLista
-                      ? "Ocultar la lista"
-                      : "No tengo mi RUT a mano · ver lista"}
-                  </button>
+                  <p style={{ marginTop: 10, fontSize: 13, color: errorRut ? "#fca5a5" : "#64748b" }}>
+                    {buscandoRut
+                      ? "Buscando…"
+                      : errorRut ??
+                        "Escribe tu RUT con dígito verificador. Si no lo recuerdas, pídele ayuda a tu jefe de obra."}
+                  </p>
                 )}
               </div>
 
-              {/* Lista de trabajadores — alternativa, no camino principal */}
-              {mostrarLista && (
-                <div
-                  style={{
-                    background: "#111827",
-                    border: "1px solid #1e293b",
-                    borderRadius: 12,
-                    overflow: "hidden",
-                    maxHeight: 280,
-                    overflowY: "auto",
-                    marginBottom: 20,
-                  }}
-                >
-                  {filtrados.length === 0 ? (
-                    <div
-                      style={{
-                        padding: "24px",
-                        textAlign: "center",
-                        color: "#475569",
-                        fontSize: 13,
-                      }}
-                    >
-                      No se encontró ningún trabajador
-                    </div>
-                  ) : (
-                    filtrados.map((t) => (
-                      <button
-                        key={t.id}
-                        onClick={() => setTrabajadorSel(t)}
-                        style={{
-                          width: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 12,
-                          padding: "13px 16px",
-                          background:
-                            trabajadorSel?.id === t.id
-                              ? "rgba(45,107,228,0.1)"
-                              : "transparent",
-                          border: "none",
-                          borderBottom: "1px solid #1e293b",
-                          cursor: "pointer",
-                          textAlign: "left",
-                          transition: "background 0.1s",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: "50%",
-                            flexShrink: 0,
-                            background:
-                              trabajadorSel?.id === t.id
-                                ? "rgba(45,107,228,0.2)"
-                                : "#1e293b",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <User
-                            size={16}
-                            color={
-                              trabajadorSel?.id === t.id ? "#2D6BE4" : "#475569"
-                            }
-                          />
-                        </div>
-                        <div>
-                          <div
-                            style={{
-                              fontSize: 14,
-                              fontWeight: 600,
-                              color:
-                                trabajadorSel?.id === t.id
-                                  ? "#f1f5f9"
-                                  : "#94a3b8",
-                            }}
-                          >
-                            {t.nombres} {t.apellidos}
-                          </div>
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: "#475569",
-                              fontFamily: "monospace",
-                            }}
-                          >
-                            {formatRUT(t.rut)} · {t.cargoId || "Trabajador"}
-                          </div>
-                        </div>
-                        {trabajadorSel?.id === t.id && (
-                          <CheckCircle2
-                            size={16}
-                            color="#2D6BE4"
-                            style={{ marginLeft: "auto" }}
-                          />
-                        )}
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
 
               {/* Error */}
               {errorMsg && (
@@ -1154,7 +1039,6 @@ export default function MarcaAsistenciaPage() {
               <button
                 onClick={() => {
                   setTrabajadorSel(null);
-                  setSearch("");
                   setConfirmado(null);
                   setErrorMsg(null);
                   setPaso("seleccion");

@@ -120,6 +120,21 @@ export async function verifyRequestAuth(
       };
     }
 
+    // Las cuentas del Portal del Trabajador (`portal: true`) son identidades
+    // reales de Firebase Auth pero NO usuarios del ERP: nunca deben llegar a
+    // las rutas que cuelgan de esta verificación (IA, geocodificación,
+    // mercado público, asistentes…). Mismo criterio que `verificarSesionStaff`.
+    if (payload.portal === true) {
+      return {
+        uid: null,
+        payload: null,
+        error: NextResponse.json(
+          { error: "Esta sección no está disponible para cuentas del portal." },
+          { status: 403 },
+        ),
+      };
+    }
+
     return {
       uid,
       organizationId:

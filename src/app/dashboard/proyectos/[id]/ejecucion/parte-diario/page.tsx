@@ -26,7 +26,7 @@ import {
   ParteDiarioTabs,
   type ParteDiarioTab,
 } from "./components/ParteDiarioNavegacion";
-import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
+import { listarDotacion } from "@/lib/services/dotacionClient";
 import { resolverFotoParteDiario } from "@/lib/services/storageService";
 import { useGuardarParteDiario } from "./useGuardarParteDiario";
 
@@ -75,18 +75,16 @@ export default function ParteDiarioPage() {
         setLoading(true);
         setCerrado(false);
         // 1. Cargar Trabajadores (Dotación)
-        const rrhhRepo = new RRHHRepository();
-        const trabajadoresData = await rrhhRepo.listTrabajadores(
-          sesion.organizationId,
-          id,
-        );
+        // Por el servidor: el jefe de terreno no lee la ficha completa
+        // (sueldo, banco) desde Firestore; recibe solo nombre, cargo y RUT.
+        const trabajadoresData = await listarDotacion(id);
 
         hidratarTrabajadores(
           trabajadoresData.map((t) => ({
             id: t.id,
             nombre: `${t.nombres} ${t.apellidos}`,
             cargo: t.cargoId || "Sin Cargo",
-            rut: t.rut,
+            rut: t.id, // el id de la ficha ES el RUT
             estado: "sin_registro",
           })),
         );
@@ -166,7 +164,7 @@ export default function ParteDiarioPage() {
                   id: t.id,
                   nombre: `${t.nombres} ${t.apellidos}`,
                   cargo: t.cargoId || "Sin Cargo",
-                  rut: t.rut,
+                  rut: t.id, // el id de la ficha es el RUT
                   estado: estadoAsistenciaRegistrada(guardado?.estado),
                 };
               }),

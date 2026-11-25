@@ -2557,3 +2557,212 @@ describe("notificaciones: solo el servidor las lee y las escribe", () => {
     );
   });
 });
+
+// ─────────────────────────────────────────────
+// trabajadores y config — cerrados a quien no los necesita (nov-2026)
+// ─────────────────────────────────────────────
+describe("trabajadores: la ficha (sueldo, AFP, datos bancarios) no la lee cualquier miembro", () => {
+  const ctxRol = (uid: string, role: "editor" | "lector", rolAplicacion: string) =>
+    testEnv
+      .authenticatedContext(uid, { organizationId: ORG_A, role, rolAplicacion })
+      .firestore();
+
+  const sembrarFicha = async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("trabajadores")
+        .doc("t1")
+        .set({ organizationId: ORG_A, nombres: "Ana", sueldoBase: 900000, afp: "Modelo" });
+    });
+  };
+
+  it.each(["SUPER_ADMIN", "ADMIN", "RRHH", "CONTADOR"])(
+    "%s sigue leyendo la ficha",
+    async (rol) => {
+      await sembrarFicha();
+      await assertSucceeds(ctxRol(`u-${rol}`, "editor", rol).collection("trabajadores").doc("t1").get());
+    },
+  );
+
+  // Parte 29: GERENTE_PROYECTO y JEFE_TERRENO ya no leen la ficha (sueldo, banco);
+  // usan /api/rrhh/dotacion y /api/finanzas/nomina-proyectada.
+  it.each(["GERENTE_PROYECTO", "JEFE_TERRENO", "BODEGUERO", "ITO", "CLIENTE", "SUBCONTRATISTA", "PRESUPUESTADOR"])(
+    "RECHAZA a %s leer la ficha del trabajador",
+    async (rol) => {
+      await sembrarFicha();
+      await assertFails(ctxRol(`u-${rol}`, "editor", rol).collection("trabajadores").doc("t1").get());
+    },
+  );
+
+  it("RECHAZA a un lector aunque su rol de aplicación sea de nómina (la escritura sigue siendo de editores)", async () => {
+    await sembrarFicha();
+    // Lectura: el rol de aplicación decide. Escritura: además exige tenancy owner/editor.
+    await assertFails(
+      ctxRol("u-lector-rrhh", "lector", "RRHH").collection("trabajadores").doc("t1").update({ afp: "Otra" }),
+    );
+  });
+
+  it("RECHAZA una sesión sin claim de rol de aplicación (fail-closed)", async () => {
+    await sembrarFicha();
+    const sinRol = testEnv
+      .authenticatedContext("u-sin-rol", { organizationId: ORG_A, role: "editor" })
+      .firestore();
+    await assertFails(sinRol.collection("trabajadores").doc("t1").get());
+  });
+
+  it("RECHAZA a otra organización y a una sesión anónima", async () => {
+    await sembrarFicha();
+    await assertFails(ctxOutsider().collection("trabajadores").doc("t1").get());
+    await assertFails(ctxAnon().collection("trabajadores").doc("t1").get());
+  });
+
+  it("RECHAZA a un bodeguero crear o editar fichas", async () => {
+    await sembrarFicha();
+    const bodeguero = ctxRol("u-bodeguero", "editor", "BODEGUERO");
+    await assertFails(bodeguero.collection("trabajadores").doc("t2").set({ organizationId: ORG_A, nombres: "X" }));
+    await assertFails(bodeguero.collection("trabajadores").doc("t1").update({ sueldoBase: 1 }));
+  });
+
+  it("RRHH crea y edita fichas de su organización", async () => {
+    const rrhh = ctxRol("u-rrhh", "editor", "RRHH");
+    await assertSucceeds(rrhh.collection("trabajadores").doc("t3").set({ organizationId: ORG_A, nombres: "Luis" }));
+    await assertSucceeds(rrhh.collection("trabajadores").doc("t3").update({ nombres: "Luis A." }));
+  });
+
+  it("la ruta antigua anidada organizaciones/{org}/trabajadores sigue el mismo criterio", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("trabajadores")
+        .doc("12345678-9")
+        .set({ nombres: "Ana", sueldoBase: 1 });
+    });
+    const ruta = (c: ReturnType<typeof ctxRol>) =>
+      c.collection("organizaciones").doc(ORG_A).collection("trabajadores").doc("12345678-9").get();
+    await assertSucceeds(ruta(ctxRol("u-rrhh2", "editor", "RRHH")));
+    await assertFails(ruta(ctxRol("u-bod2", "editor", "BODEGUERO")));
+    await assertFails(ruta(ctxLectorA()));
+  });
+});
+
+describe("organizaciones/{org}/config: credenciales del webhook del ERP solo para el servidor", () => {
+  const sembrarConfig = async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("config")
+        .doc("erp_webhook")
+        .set({ webhookUrl: "https://erp.ejemplo.cl/hook", headers: { Authorization: "Bearer x" } });
+    });
+  };
+  const ref = (c: ReturnType<typeof ctxOwnerA>) =>
+    c.collection("organizaciones").doc(ORG_A).collection("config").doc("erp_webhook");
+
+  it("nadie la lee desde el cliente: ni lector, ni editor, ni el dueño", async () => {
+    await sembrarConfig();
+    await assertFails(ref(ctxLectorA()).get());
+    await assertFails(ref(ctxEditorA()).get());
+    await assertFails(ref(ctxOwnerA()).get());
+  });
+
+  it("nadie la escribe desde el cliente: no se puede cambiar la URL de destino", async () => {
+    await sembrarConfig();
+    await assertFails(ref(ctxEditorA()).update({ webhookUrl: "https://atacante.example/x" }));
+    await assertFails(ref(ctxOwnerA()).set({ webhookUrl: "https://atacante.example/x" }));
+    await assertFails(ref(ctxOwnerA()).delete());
+  });
+
+  it("otras subcolecciones de la organización siguen funcionando como antes", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx
+        .firestore()
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("proveedores")
+        .doc("p1")
+        .set({ nombre: "Ferretería" });
+    });
+    await assertSucceeds(
+      ctxLectorA().collection("organizaciones").doc(ORG_A).collection("proveedores").doc("p1").get(),
+    );
+  });
+});
+
+// ─────────────────────────────────────────────
+// usuarios/{uid}.rolAplicacion y alta de organizaciones (nov-2026)
+// ─────────────────────────────────────────────
+describe("usuarios/users: el rol de aplicación no lo fija el propio usuario", () => {
+  const UID = "user-escalador";
+  const ctxEditor = () =>
+    testEnv
+      .authenticatedContext(UID, { organizationId: ORG_A, role: "editor", rolAplicacion: "BODEGUERO" })
+      .firestore();
+
+  it.each(["usuarios", "users"])("%s: RECHAZA crear el perfil con rolAplicacion", async (col) => {
+    await assertFails(ctxEditor().collection(col).doc(UID).set({ email: "a@b.cl", rolAplicacion: "SUPER_ADMIN" }));
+  });
+
+  it.each(["usuarios", "users"])("%s: permite crear el perfil sin rolAplicacion", async (col) => {
+    await assertSucceeds(ctxEditor().collection(col).doc(UID).set({ email: "a@b.cl", cargo: "Bodeguero" }));
+  });
+
+  it.each(["usuarios", "users"])("%s: RECHAZA subir su propio rolAplicacion (merge o update)", async (col) => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection(col).doc(UID).set({ email: "a@b.cl", rolAplicacion: "BODEGUERO" });
+    });
+    await assertFails(ctxEditor().collection(col).doc(UID).update({ rolAplicacion: "ADMIN" }));
+    await assertFails(ctxEditor().collection(col).doc(UID).set({ rolAplicacion: "ADMIN" }, { merge: true }));
+    await assertFails(ctxEditor().collection(col).doc(UID).update({ rolAplicacion: null }));
+  });
+
+  it.each(["usuarios", "users"])("%s: el perfil sigue editable (preferencias, cargo) y se conserva el rol", async (col) => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection(col).doc(UID).set({ email: "a@b.cl", rolAplicacion: "BODEGUERO" });
+    });
+    await assertSucceeds(
+      ctxEditor().collection(col).doc(UID).set({ cargo: "Jefe de bodega", preferencias: { tema: "oscuro" } }, { merge: true }),
+    );
+  });
+
+  it("nadie escribe el perfil de otro usuario", async () => {
+    await assertFails(ctxEditor().collection("usuarios").doc("otro-uid").set({ email: "x@y.cl" }));
+  });
+});
+
+describe("organizaciones: solo se crean con un id propio del usuario", () => {
+  const UID = "user-nuevo";
+  const ctxNuevo = () => testEnv.authenticatedContext(UID).firestore();
+  const datos = { nombre: "Mi empresa", members: { [UID]: "owner" } };
+
+  it("permite crear org_{uid}", async () => {
+    await assertSucceeds(ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set(datos));
+  });
+
+  it("permite crear empresa_{uid}_{marca de tiempo}", async () => {
+    await assertSucceeds(ctxNuevo().collection("organizaciones").doc(`empresa_${UID}_1790000000000`).set(datos));
+  });
+
+  it("RECHAZA reservar el org_{uid} de otra persona antes de que inicie sesión", async () => {
+    await assertFails(ctxNuevo().collection("organizaciones").doc("org_uid-de-la-victima").set(datos));
+  });
+
+  it("RECHAZA empresa_{otro uid}_… y ids arbitrarios", async () => {
+    await assertFails(ctxNuevo().collection("organizaciones").doc("empresa_uid-ajeno_1790000000000").set(datos));
+    await assertFails(ctxNuevo().collection("organizaciones").doc("mi-org-cualquiera").set(datos));
+    await assertFails(ctxNuevo().collection("organizaciones").doc(`empresa_${UID}_`).set(datos));
+  });
+
+  it("sigue exigiendo ser el único dueño", async () => {
+    await assertFails(
+      ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set({ nombre: "X", members: { [UID]: "owner", otro: "owner" } }),
+    );
+    await assertFails(
+      ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set({ nombre: "X", members: { [UID]: "editor" } }),
+    );
+  });
+});

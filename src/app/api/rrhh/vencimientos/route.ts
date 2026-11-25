@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { ROLES_NOMINA, verificarSesionStaff } from "@/lib/auth/apiSession";
 import type { Trabajador } from "@/types/rrhh";
 import {
   calcularVencimientosNomina,
@@ -32,31 +33,22 @@ import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminR
  *
  * `?resumen=1` devuelve solo los conteos, que es lo que necesita el badge.
  *
- * Auth: `Authorization: Bearer <idToken>`. El `organizationId` se resuelve
+ * Auth: `Authorization: Bearer <idToken>` de una sesión de staff con rol de
+ * nómina (SUPER_ADMIN, ADMIN, RRHH, CONTADOR). El `organizationId` se resuelve
  * SIEMPRE desde el claim del token, nunca desde la query string — de lo
  * contrario cualquiera podría leer la nómina de otra organización.
  */
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization") ?? "";
-  const idToken = authHeader.startsWith("Bearer ")
-    ? authHeader.slice(7)
-    : undefined;
-
-  if (!idToken) {
-    return NextResponse.json(
-      { error: "Token de sesión requerido" },
-      { status: 401 },
-    );
+  // Antes: `verifyIdToken` a secas y, sin claim, caía a `org_${uid}`. Cualquier
+  // miembro de la organización (un bodeguero, un lector) o una cuenta de portal
+  // recibía las alertas de TODA la nómina: contratos, visas, exámenes médicos y
+  // cumpleaños con nombre. Ahora exige sesión de staff con revocación
+  // comprobada y un rol de nómina, igual que `/api/rrhh/notificar`.
+  const auth = await verificarSesionStaff(req, ROLES_NOMINA);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
-
-  let organizationId: string;
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    organizationId =
-      (decoded.organizationId as string | undefined) ?? `org_${decoded.uid}`;
-  } catch {
-    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
-  }
+  const { organizationId } = auth.sesion;
 
   try {
     // Se leen todos los trabajadores de la organización, no solo los activos:

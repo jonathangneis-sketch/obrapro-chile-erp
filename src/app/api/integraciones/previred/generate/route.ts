@@ -1,3 +1,4 @@
+import { avisarFalla } from "@/lib/services/avisoFallos";
 import { NextRequest, NextResponse } from "next/server";
 import { PreviredService } from "@/lib/services/PreviredService";
 import { nominaAdminRepository } from "@/lib/repositories/NominaAdminRepository";
@@ -76,6 +77,18 @@ export async function POST(req: NextRequest) {
         "[api/integraciones/previred/generate] No se pudo registrar la obligación en Finanzas:",
         errorFinanzas,
       );
+      // El archivo se entrega igual, pero la obligación con Previred no quedó en
+      // Finanzas: sin aviso, el vencimiento del pago no aparecería en el flujo.
+      await avisarFalla({
+        origen: "previred",
+        titulo: "Previred generado, pero la obligación no quedó registrada en Finanzas",
+        detalle: [
+          `Organización ${orgId}, período ${periodo}.`,
+          errorFinanzas instanceof Error ? errorFinanzas.message : "Error desconocido.",
+          "El archivo sí se entregó. Registra la obligación a mano o vuelve a generar el archivo.",
+        ],
+        gravedad: "aviso",
+      });
     }
 
     return new NextResponse(resultado.csv, {

@@ -98,6 +98,17 @@ export interface DepsEmision {
     realizadoPor: string;
     valorNuevo?: unknown;
   }) => Promise<void>;
+  /**
+   * Avisa de una falla secundaria (PDF/XML o auditoría que no se pudieron guardar
+   * tras emitir). Opcional para que los tests no arrastren el correo; en
+   * producción lo cablea `dteProvider.ts`. Nunca debe lanzar.
+   */
+  avisarFalla?: (f: {
+    origen: string;
+    titulo: string;
+    detalle: string[];
+    gravedad?: "aviso" | "critica";
+  }) => Promise<unknown>;
 }
 
 export interface DatosFacturaNueva {
@@ -321,7 +332,7 @@ async function emitirYPersistir(
         ...(r.pdfBase64 ? { pdfBase64: r.pdfBase64 } : {}),
         ...(r.xmlBase64 ? { xmlBase64: r.xmlBase64 } : {}),
       })
-      .catch(() => undefined);
+      .catch((e: unknown) => avisarSecundario(deps, "el PDF/XML", o, e));
   }
   await deps
     .auditar?.({
@@ -332,7 +343,7 @@ async function emitirYPersistir(
       realizadoPor: o.uid,
       valorNuevo: { folio: r.folio, tipo: r.tipo, estado: r.estado, proveedor: proveedor.id, ambiente: proveedor.ambiente },
     })
-    .catch(() => undefined);
+    .catch((e: unknown) => avisarSecundario(deps, "el registro de auditoría", o, e));
 
   return {
     documento: o.documento,
@@ -612,4 +623,32 @@ export async function obtenerPdfDTE(s: SolicitudDocumento, deps: DepsEmision): P
   });
   await deps.store.guardarArchivos(col, s.id, { pdfBase64: pdf.base64 }).catch(() => undefined);
   return pdf;
+}
+
+
+/**
+ * El DTE ya se emitió y su folio quedó guardado; lo que falló es algo secundario
+ * (el PDF/XML, que se puede volver a pedir al proveedor, o la auditoría). No se
+ * le niega la emisión al usuario, pero tampoco se traga en silencio: antes un
+ * documento tributario podía quedar sin rastro de auditoría sin que nadie lo
+ * supiera. Nunca lanza.
+ */
+async function avisarSecundario(
+  deps: Pick<DepsEmision, "avisarFalla">,
+  que: string,
+  o: { id: string; organizationId: string },
+  e: unknown,
+): Promise<void> {
+  const mensaje = e instanceof Error ? e.message : "Error desconocido.";
+  console.error(`[dte] Emitido ${o.id}, pero no se pudo guardar ${que}: ${mensaje}`);
+  await deps.avisarFalla?.({
+    origen: "dte",
+    titulo: `DTE emitido, pero no se pudo guardar ${que}`,
+    detalle: [
+      `Documento ${o.id} de la organización ${o.organizationId}.`,
+      mensaje,
+      "El folio sí quedó registrado; revisa el documento y vuelve a pedir el PDF si falta.",
+    ],
+    gravedad: "aviso",
+  });
 }

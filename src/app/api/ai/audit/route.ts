@@ -17,6 +17,16 @@ export async function POST(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
 
+  // Consulta de pago por uso (cuota de Gemini): solo cuentas con organización.
+  // Una sesión anónima (modo invitado) o sin organización no tiene plan ni
+  // dueño a quien cargar el consumo, y el único freno era el rate limit.
+  if (!auth.organizationId) {
+    return NextResponse.json(
+      { error: "Esta función requiere una cuenta con organización." },
+      { status: 403 },
+    );
+  }
+
   // ── Rate Limiting ─────────────────────────────────────────────────────────────
   const ip = getClientIp(req);
   const rateLimit = await checkRateLimit(

@@ -65,13 +65,15 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
 
   it("las normas no contrastadas exhaustivamente contra BCN quedan como 'verificar'", () => {
     const reporte = verificarRegistro("2026-11-06");
-    expect(reporte.resumen.verificar).toBe(4);
+    expect(reporte.resumen.verificar).toBe(5);
 
     const pendientesIds = reporte.pendientesVerificacion.map((n) => n.id);
     expect(pendientesIds).toContain("ridaa-ds-50-2002");
     expect(pendientesIds).toContain("nch-1079-2008");
     expect(pendientesIds).toContain("nch-2485-2000");
     expect(pendientesIds).toContain("nch-1105-1999");
+    // Vidas útiles del SII: cargadas desde lectura automática, sin cotejo humano.
+    expect(pendientesIds).toContain("sii-reso-43-2002");
   });
 
   it("genera las leyendas de pie correctas por especialidad", () => {
