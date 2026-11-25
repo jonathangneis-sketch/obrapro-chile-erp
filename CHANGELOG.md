@@ -22,6 +22,51 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 25 · Indicadores tolerantes a fallas de la fuente (2026-11-25)
+
+- **El cron de indicadores falló todos los días del 19 al 24-nov**, siempre por
+  un indicador distinto de mindicador.cl (uf y utm sin responder en 8 s,
+  «euro → HTTP 500», «ipc → fetch failed»). La fuente es intermitente y el cron
+  exigía los cinco a la vez: casi cualquier día fallaba alguno y no se guardaba
+  nada. Ahora cada indicador se reintenta 3 veces; **UF y UTM son obligatorios**
+  (de ellos dependen los topes imponibles y el impuesto único) y, si fallan solo
+  dólar, euro o IPC, el día se guarda con lo que llegó y `faltantes` lo anota
+  para completarlo en la corrida siguiente. Sin UF o UTM no se guarda y el aviso
+  dice cuáles faltaron.
+- Hoy y el relleno de ayer corren a la vez (en serie no cabían los reintentos
+  en el presupuesto de 45 s).
+- **Error corregido:** el relleno de «ayer» guardaba los valores de HOY (tomaba
+  siempre la primera entrada de la serie). Ahora se toma el valor vigente a la
+  fecha pedida (`valorVigente`): sirve para los diarios y para los mensuales.
+- 10 pruebas (antes 4).
+- **Valores legales reconfirmados (25-nov):** el control de vigencia
+  (`vigenciaIndicadores`) volvió a vencer: las tasas AFP y la UTM de respaldo se
+  revisan cada 31 días y llevaban 34, y eso bloquea `npm test` y por lo tanto
+  cualquier publicación. Se leyeron las fuentes oficiales: las siete tasas AFP de
+  `previred.com/indicadores-previsionales` (remuneraciones noviembre 2026) coinciden
+  con las del código; la UTM de noviembre 2026 es $72.440 (SII, tabla UTM-UTA
+  2026, y Previred) y reemplaza al respaldo de octubre ($72.151). Diciembre 2026
+  = $72.802: subir `UTM_VIGENTE` al empezar diciembre.
+
+## [Sin publicar] - Parte 24 · Notificaciones dentro de la aplicación con servidor (2026-11-20)
+
+- **La campana ya no es solo del navegador.** Hasta hoy el centro de
+  notificaciones vivía en el `localStorage` de cada usuario y nada del sistema
+  podía avisarle algo. Ahora hay una colección `notificaciones` (escrita solo
+  por el servidor con `notificar()`, leída solo por `/api/notificaciones`),
+  dirigida por rol, con «leída» por usuario y sin duplicados del mismo día.
+- `NotificationContext` trae las del servidor cada 60 s y al volver a la
+  pestaña; las locales siguen funcionando. «Marcar todas» y «limpiar» marcan
+  como leídas las del servidor (son de todo el equipo, no se borran).
+- Primer evento cableado: el cron de vencimientos de RR.HH. deja el aviso para
+  SUPER_ADMIN/ADMIN/RRHH, **incluso si la organización no tiene correo
+  configurado** (antes esa organización se omitía por completo).
+- `firestore.rules`: `notificaciones` cerrada al cliente (+ prueba). Requiere
+  `desplegar-reglas-firestore.bat`, pero la campana funciona sin ello (todo pasa
+  por la API).
+- Pendiente: más eventos (adicionales de obra, checklist de seguridad,
+  vigencias, alertas CPI/SPI), preferencias por usuario y baja de un clic.
+
 ## [Sin publicar] - Parte 23 · Indicadores con tope de tiempo (2026-11-19)
 
 - **El cron de indicadores ya no se queda colgado.** El 19-nov la corrida se

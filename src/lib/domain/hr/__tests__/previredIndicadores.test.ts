@@ -203,9 +203,9 @@ describe("Reforma previsional Ley 21.735 — cotización del empleador", () => {
 });
 
 describe("Indicadores con fecha de vencimiento", () => {
-  it("UTM de respaldo corresponde a la vigente verificada (octubre 2026)", () => {
-    // Verificada el 2026-10-22 contra la tabla UTM-UTA 2026 del SII.
-    expect(UTM_VIGENTE).toBe(72_151);
+  it("UTM de respaldo corresponde a la vigente verificada (noviembre 2026)", () => {
+    // Verificada el 2026-11-25 contra la tabla UTM-UTA 2026 del SII.
+    expect(UTM_VIGENTE).toBe(72_440);
   });
 
   it("IMM vigente es el de la Ley 21.830 (desde 01-05-2026)", () => {

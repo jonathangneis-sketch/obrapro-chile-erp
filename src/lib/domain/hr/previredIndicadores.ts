@@ -44,9 +44,11 @@ export interface TasaAFP {
 }
 
 /**
- * Tasas totales (10% + comisión) para cotizaciones a pagar julio 2026
- * (remuneraciones devengadas junio 2026). Fuente: boletín Previred.
- * Reconfirmar mensualmente — la comisión de cada AFP puede cambiar.
+ * Tasas totales (10% + comisión), columna «Cargo del Trabajador» de
+ * https://www.previred.com/indicadores-previsionales/ — reconfirmadas el
+ * 2026-11-25 para cotizaciones a pagar en diciembre 2026 (remuneraciones
+ * noviembre 2026): las siete coinciden con las de esta tabla. Reconfirmar
+ * mensualmente — la comisión de cada AFP puede cambiar.
  */
 // ── Códigos Previred CORREGIDOS (auditoría 2026-08-21) ─────────────────────
 // Se verificaron contra el layout oficial de Previred, "Formato Largo
@@ -360,11 +362,13 @@ export function calcularGratificacionLegal(
  * usaba este valor fijo para el impuesto único, sin que nadie lo supiera.
  */
 /**
- * UTM de octubre 2026 = $72.151 (SII, tabla UTM-UTA 2026, consulta 2026-10-22).
- * Antes 71.721 (septiembre 2026): el fallback congelado iba una UTM atrasada y
- * por lo tanto el impuesto unico de respaldo salia mas bajo que el real.
+ * UTM de noviembre 2026 = $72.440 (SII, tabla UTM-UTA 2026, consulta
+ * 2026-11-25; Previred muestra el mismo valor). Antes 72.151 (octubre 2026): el
+ * fallback congelado iba una UTM atrasada y por lo tanto el impuesto unico de
+ * respaldo salia mas bajo que el real. Diciembre 2026 = $72.802 (SII): subir
+ * esta constante cuando empiece diciembre.
  */
-export const UTM_VIGENTE = 72_151;
+export const UTM_VIGENTE = 72_440;
 
 /**
  * Calcula el Impuesto Único de Segunda Categoría.

@@ -1107,6 +1107,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── notificaciones/{id} — campana de la aplicación (Parte 24, 20-nov-2026).
+    //  Se escribe y se lee SOLO desde el servidor (`/api/notificaciones`, Admin
+    //  SDK): la audiencia por rol y el «leída» por usuario se resuelven allí.
+    match /notificaciones/{docId} {
+      allow read, write: if false;
+    }
+
     // ── Licitaciones (catálogo público de Mercado Público) ──────────────────
     // ⚠ AGREGADO 2026-09-16 — auditoría del módulo de licitaciones: esta
     // colección no tenía regla explícita (caía en el fallback "denegar todo"

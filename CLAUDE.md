@@ -16,6 +16,19 @@
 
 ---
 
+## Estado actual (25-nov-2026) — léelo antes de empezar
+
+- **Versión:** `package.json` sigue en `0.34.8`; el `CHANGELOG.md` tiene varias entradas «[Sin publicar]» (Partes 20 a 25). Subir la versión y etiquetar es un paso pendiente (ver «Versionado»).
+- **Partes 20–23 (publicadas):** correo con transporte único (`transporteResend.ts`, SMTP opcional por Gmail), bitácora `correos_salientes`, `avisarFalla` + `ejecutarCronVigilado` en los cinco cron, pantalla Configuración → Correo y avisos (`/api/salud/correo`), indicadores con tope de tiempo, corrección automática del rollup de costos bloqueada (`CORRECCION_HABILITADA = false`).
+- **Parte 24 (local, sin publicar):** campana de notificaciones con servidor — colección `notificaciones`, `notificar()` (`src/lib/services/notificaciones/`), `GET/POST /api/notificaciones`, `NotificationContext` hidratado desde el servidor; primer evento: `vencimientos_rrhh` (cron).
+- **Parte 25 (local, sin publicar):** `indicadores-chile` tolerante a fallas de mindicador.cl (3 intentos; UF y UTM obligatorios; dólar/euro/IPC opcionales con `faltantes`), relleno de «ayer» corregido (`valorVigente`); valores legales reconfirmados el 25-nov (tasas AFP sin cambio, `UTM_VIGENTE` = 72.440).
+- **Verificado en la nube sobre este árbol:** tsc 0, eslint 0 errores (819 avisos de deuda), suite 6067 pruebas, reglas de Firestore 128/128, coherencia sin regresiones.
+- **Pendientes del dueño** (nadie más puede hacerlos): `SMTP_USER` y `SMTP_PASS` en Vercel (Production) y luego Redeploy; ejecutar `desplegar-reglas-firestore.bat`; decidir sobre el posible hueco de UF/UTM del 19 al 24-nov en `indicadores_economicos_chile`; subir `UTM_VIGENTE` a 72.802 al empezar diciembre (y reconfirmar tasas AFP).
+- **Backlog técnico:** webhook de Resend (entregado/rebotado) y lista de supresión; más eventos de notificación (adicionales de obra, checklist de seguridad, vigencias, CPI/SPI); preferencias y baja de un clic; que mano de obra y equipos escriban en `cost_ledger` antes de habilitar la conciliación; los cron de Previred y vigencias dependen de fuentes externas intermitentes.
+- **Cómo se publica:** nunca desde la nube. Se arma un commit local verificado y el dueño (o Claude con su autorización expresa) corre el `.bat` de publicación, que revisa árbol limpio, `git pull --ff-only`, `npm test` y recién ahí hace `push`. Verificar el despliegue en Vercel después.
+
+---
+
 ## Arquitectura de carpetas
 
 > Verificado contra el filesystem real el 2026-08-13 (auditoría en
@@ -87,7 +100,7 @@ src/
 ├── types/                      # Tipos globales TypeScript
 ├── contexts/                   # React Contexts (Auth, Project, Theme)
 ├── hooks/                      # Custom hooks
-└── proxy.ts                    # Middleware de autenticación (NO modificar)
+└── middleware.ts               # Middleware de autenticación (NO modificar; antes proxy.ts)
 ```
 
 Estado operativo vivo (tests pasando, conteo de motores, LOC): ver
@@ -162,6 +175,26 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
 - Identidad ObraPro: tinta, papel y grises con el naranja como único acento (ver `docs/archivo/` y `src/lib/pdf/marca/tokens.ts`). No usar azul, violeta ni verde como decoración; los `--status-*` son solo para estados reales.
 - Las especialidades se distinguen por rótulo e ícono, no por color de marca.
 
+### 6. Bitácora de responsive design y reglas permanentes (nov-2026)
+
+Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 y 1366 px: 0 desbordes laterales, 0 elementos cortados, 0 letra bajo 9.5 px; lo único que fallaba eran áreas táctiles chicas. Se corrigió con `@media (pointer: coarse)` en `globals.css`, enlaces con `min-h-6`/`BackLink`, letra mínima 9.5 px, y dos indicadores nuevos en `coherencia` (`textoBajo95px` = 0, `cuadriculasSinColapsoMovil` = 33, solo pueden bajar). El 9-nov se integró el «diseño calmado» (143 archivos): esqueletos de carga (`EsqueletoPagina`), `PantallaError`, errores con `mensajeErrorUsuario`, botones naranja sólidos pasados a tinta. Las medidas detalladas están en `claude/estado-responsive-2026-11-08.md` y `claude/estado-diseno-calmo-2026-11-08.md` del proyecto, y el método en `e2e/responsive/LEEME.md` y `ARREGLOS.md`.
+
+**Reglas permanentes (valen para toda pantalla nueva o modificada):**
+
+- Se diseña de 320 px hacia arriba; ninguna pantalla puede desplazarse de lado. Anchos con `w-full max-w-*`, nunca `w-[600px]` fijo; hijos de flex/grid con texto largo llevan `min-w-0` y `truncate` o `break-words`; nunca `w-screen`/`100vw`; en celular `min-h-dvh`/`h-dvh`, no `100vh`.
+- Tablas: en celular pasan a tarjetas (patrón `TablasAdaptables` / `grid-tarjeta` de `globals.css`); si deben seguir siendo tabla, `overflow-x-auto` alrededor de la tabla, nunca de la página.
+- Grillas de 3 o más columnas siempre con base `grid-cols-1` o `grid-cols-2` y salto con `sm:`/`lg:`.
+- Texto mínimo 9.5 px (portal del trabajador: 14–16 px, se usa a pleno sol). Áreas táctiles mínimas 24 px (WCAG 2.5.8); botones de solo ícono `min-h-11 min-w-11` (44 px).
+- Modales y paneles laterales: `B2BModal` (en celular a pantalla completa), nunca `fixed inset-0` a mano. Barras inferiores: `padding-bottom` con `env(safe-area-inset-bottom)`.
+- Cargando = `EsqueletoPagina`; error = `PantallaError`/`B2BErrorState` con `mensajeErrorUsuario`; jamás `e.message` crudo en pantalla. Dato sin valor = neutro («Sin registro»/«Sin datos aún»), nunca con color `--status-*`.
+- Enlaces a `/login` o pantallas protegidas desde páginas públicas: `<Link prefetch={false}>` (el proxy deja 10 solicitudes por minuto e IP en `/login` y `/api/auth/*`).
+- Antes de publicar un cambio de layout, tabla, modal o barra lateral: `npm run build && npm run start` y `npm run test:responsive` (8 tamaños de 320 a 1920 px; `RESP_OSCURO=1` para el tema oscuro). Cómo arreglar cada hallazgo: `e2e/responsive/ARREGLOS.md`.
+- Sin medir todavía: `ingenieria/electrico`, `ingenieria/termico`, `abastecimiento/oc`, portal del trabajador y tema oscuro con sesión real.
+
+### 7. Sistema visual vigente
+
+`DESIGN.md` y `src/app/globals.css` son la fuente: papel, tinta y grises con el naranja `--primary` como único acento; tema claro `obrapro-canvas` (por defecto) y `graphite` (oscuro); Sora (títulos), Inter (lectura) y JetBrains Mono (cifras); radios 0 y sin sombras (los diálogos llevan borde de contorno). Componentes canónicos: `src/components/b2b`, `EncabezadoPagina`, `StatusBadge`; catálogo vivo en `/dashboard/sistema`. **No existe en el repo ni en los documentos del proyecto un sistema llamado «Blueprint Glass UI»**: si alguien lo pide, preguntar de dónde sale antes de implementar algo, y no mezclarlo con este sistema (el vidrio/transparencias contradicen «sin sombras ni degradados»).
+
 ---
 
 ## Coherencia del código — guardia automática
@@ -195,6 +228,40 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
   cuenta), `ALERTAS_EMAIL`. `RESEND_FROM_LIQUIDACIONES` y `RESEND_FROM_REPORTES`
   son opcionales, con respaldo en `RESEND_FROM_EMAIL`.
 - Estado del correo en producción: `GET /api/salud/correo` (SUPER_ADMIN/ADMIN).
+- **Notificaciones dentro de la aplicación (campana):** se crean SOLO con
+  `notificar()` (`src/lib/services/notificaciones/notificar.ts`), dirigidas a
+  una audiencia por rol (`{ roles: [...] }`) o por uid, con una `claveUnica`
+  que evita duplicados del día. Se leen por `GET /api/notificaciones` y las
+  marca leídas `POST` (por usuario). El navegador las hidrata en
+  `NotificationContext` (cada 60 s y al volver a la pestaña). Nunca escribir ni
+  leer `notificaciones` desde el cliente: las reglas la cierran. Eventos hoy
+  cableados: `vencimientos_rrhh` (cron).
+
+## Normas y valores legales con su versión (fuente: `registroVigencias.ts`)
+
+Regla: ninguna norma entra al repo sin su ficha en `src/lib/normativa/registroVigencias.ts` (identificador, organismo, vigencia, última verificación, URL oficial y artículos citados); si no se contrastó contra el texto oficial queda en `verificar`. Los valores numéricos legales (UF/UTM de respaldo, tasas AFP, topes, IMM, SIS, mutual) viven en `src/lib/domain/hr/previredIndicadores.ts` y su vigencia en `vigenciaIndicadores.ts`: `vigenciaIndicadores.test.ts` **falla cuando un valor pasa su plazo de revisión** (tasas AFP y UTM de respaldo: cada 31 días), lo que bloquea `npm test` y toda publicación. Reconfirmar contra la fuente oficial (Previred, SII, BCN, DT) y mover `verificadoEl`; nunca mover la fecha sin verificar.
+
+Tabla generada del registro (25-nov-2026): id | denominación | versión | organismo | estado | última verificación | próximo cambio.
+
+| `ds-92-1983` | Reglamento de Instaladores Eléctricos y de Electricistas de Recintos de Espectáculos Públicos | DS N°92/1983 | Ministerio de Minería / SEC | vigente | 2026-11-01 | — |
+| `ds-8-2019` | Reglamento de Seguridad de las Instalaciones de Consumo de Energía Eléctrica | DS N°8/2019 | Ministerio de Energía | vigente | 2026-11-01 | — |
+| `ric-01-19` | Pliegos Técnicos Normativos RIC N°01 a RIC N°19 (Reglamento de Seguridad de Instalaciones de Consumo) | Res. Exenta N°33.877/2020 | Superintendencia de Electricidad y Combustibles (SEC) | vigente | 2026-11-01 | — |
+| `ley-21830` | Reajuste del Ingreso Mínimo Mensual, asignaciones familiar y maternal, y subsidio familiar | Ley N°21.830 | Ministerio del Trabajo y Previsión Social | vigente | 2026-11-01 | 2027-01-01: Reajuste por IPC mayo-diciembre 2026; decreto a más tardar el 15-01-2027. |
+| `ley-21735` | Reforma al Sistema de Pensiones y creación del Fondo Previsional de Seguridad Social | Ley N°21.735 | Ministerio del Trabajo y Previsión Social | vigente | 2026-11-01 | 2027-07-01: Termina el tramo del 3,5%; comienza el alza gradual hacia 8,5% (vigente desde agosto de 2033). |
+| `ley-21561` | Modifica el Código del Trabajo con el objeto de reducir la jornada laboral ordinaria a 40 horas semanales | Ley N°21.561 | Ministerio del Trabajo y Previsión Social | vigente | 2026-11-01 | 2028-04-26: La jornada ordinaria baja de 42 a 40 horas semanales. |
+| `ley-21719` | Regula la protección y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales | Ley N°21.719 | Ministerio de Hacienda | por_entrar_en_vigencia | 2026-11-06 | — |
+| `oguc-ds-47-1992` | Ordenanza General de Urbanismo y Construcciones (OGUC) | DS N°47/1992 | Ministerio de Vivienda y Urbanismo (MINVU) | vigente | 2026-11-06 | — |
+| `ridaa-ds-50-2002` | Reglamento de Instalaciones Domiciliarias de Agua Potable y de Alcantarillado (RIDAA) | DS N°50/2002 | Ministerio de Obras Públicas (MOP) | verificar | 2026-11-01 | — |
+| `ds-66-2007` | Reglamento de Instalaciones Interiores y Medidores de Gas | DS N°66/2007 | Ministerio de Economía, Fomento y Reconstrucción / SEC | vigente | 2026-11-06 | — |
+| `nch-853-2007` | Acondicionamiento térmico - Envolvente térmica de edificios - Cálculo de resistencias y transmitancias térmicas | NCh853:2007 | Instituto Nacional de Normalización (INN) | derogada | 2026-11-06 | — |
+| `nch-853-2021` | Acondicionamiento térmico - Envolvente térmica de edificios - Métodos de cálculo | NCh853:2021 | Instituto Nacional de Normalización (INN) / declarada oficial por MINVU | vigente | 2026-11-06 | — |
+| `nch-1079-2008` | Arquitectura y construcción - Zonificación climático habitacional para Chile y recomendaciones para el diseño arquitectónico | NCh1079:2008 | Instituto Nacional de Normalización (INN) | verificar | 2026-11-01 | — |
+| `nch-2485-2000` | Instalaciones domiciliarias de agua potable - Diseño y cálculo | NCh2485:2000 | Instituto Nacional de Normalización (INN) | verificar | 2026-11-01 | — |
+| `nch-1105-1999` | Ingeniería sanitaria - Alcantarillado de aguas residuales - Diseño y cálculo de redes | NCh1105:1999 | Instituto Nacional de Normalización (INN) | verificar | 2026-11-01 | — |
+
+Valores legales verificados el 2026-11-25: tasas AFP (Previred, remuneraciones noviembre 2026: Capital 11,44 · Cuprum 11,44 · Habitat 11,27 · PlanVital 11,16 · ProVida 11,45 · Modelo 10,58 · Uno 10,46), UTM noviembre 2026 $72.440 (SII) y diciembre $72.802. NCh2485 (agua potable) está integrada con sus cifras citadas (§5.6.1, §5.6.2, §4.1.1, §5.3) pero figura `verificar` en el registro; DS66 Tabla VIII y CEV grados-día siguen `verificar` por falta de la fuente.
+
+---
 
 ## Motores de cálculo — reglas críticas
 
@@ -240,7 +307,7 @@ El archivo `claude/auditoria-motores-ingenieria.md` no está presente en este re
 
 ## Autenticación y middleware
 
-`src/proxy.ts` — **NO modificar**.
+`src/middleware.ts` (antes `proxy.ts`; no existe `src/proxy.ts`) — **NO modificar**.
 
 Cookies de sesión reconocidas:
 
@@ -430,11 +497,44 @@ técnica, no una marca colándose en el producto.
 
 ---
 
+## Subagentes y modelo (Claude Code)
+
+- Modelo del proyecto: `opusplan` (`.claude/settings.json`): Opus planifica y revisa, Sonnet ejecuta.
+- `.claude/agents/mecanico.md` (`model: haiku`): tareas mecánicas y de bajo riesgo — inventarios con grep, codemods ya documentados en `scratch/codemods/`, renombres, correr `npm run coherencia`/`lint`/`typecheck`, actualizar tablas de documentación. No toca motores, reglas, `middleware.ts`, variables de entorno ni lógica de negocio.
+- `.claude/agents/revisor.md` (`model: opus`): revisión de solo lectura de cambios o módulos (seguridad multi-tenant, reglas de Firestore, errores, normativa, diseño). Entrega hallazgos priorizados con archivo y línea; no edita.
+- Usar subagentes para trabajo acotado y paralelo; las decisiones de publicación, Vercel, Firestore y credenciales las confirma siempre el dueño.
+
+---
+
 ## Lo que NO hacer
 
 - No usar `bg-white`, `text-black`, `bg-gray-*` ni ningún color estático de Tailwind
-- No modificar `src/proxy.ts`
+- No modificar `src/middleware.ts`
 - No cambiar constantes en `src/lib/engines/` sin verificar contra normativa chilena
 - No hacer llamadas a Firestore directamente desde componentes UI
 - No crear componentes contenedor desde cero si existe uno en `kernel/` o `ui/`
 - No commitear con build fallido o tests rotos
+
+### Nunca hacer esto (lista consolidada, nov-2026)
+
+**Datos y normativa**
+- Nunca inventar una cifra normativa, un plazo legal ni una fuente: sin texto oficial queda `verificar`. Nunca mover un `verificadoEl` sin haber leído la fuente.
+- Nunca borrar ni reescribir datos de producción (Firestore) desde un script o un cron «para corregir»; la conciliación del `cost_ledger` está bloqueada a propósito (`CORRECCION_HABILITADA = false`) hasta que mano de obra y equipos escriban en él.
+- Nunca guardar el cuerpo de los correos en la bitácora, ni datos personales sensibles en el cuerpo de una notificación (el detalle va tras el enlace con sesión).
+
+**Seguridad y secretos**
+- Nunca imprimir, copiar a archivos, commits o chat valores de variables de entorno, claves, contraseñas de aplicación ni tokens; solo sus nombres. Nunca copiar secretos de Production a Preview.
+- Nunca desplegar reglas de Firestore/Storage ni cambiar permisos o configuración de seguridad sin que el dueño lo ordene y lo ejecute (`desplegar-reglas-firestore.bat`).
+- Nunca leer o escribir `notificaciones`, `correos_salientes` ni `alertas_sistema` desde el cliente: solo por rutas API con `verificarSesionStaff` (el Admin SDK salta las reglas, así que la sesión es la única barrera). La organización sale del token, nunca de la petición.
+- Nunca dar al trabajador del portal el claim `organizationId` (usa `portalOrgId`); nunca devolver errores crudos (`e.message`, `String(error)`) en una respuesta de API.
+- Nunca importar `resend` ni `nodemailer` fuera de `src/lib/services/email/`; nunca enviar correos reales desde pruebas ni desde Preview.
+
+**Publicación y git**
+- Nunca publicar (`git push`, Redeploy, `vercel deploy`) sin la orden expresa del dueño; nunca `push --force` ni `reset --hard` sobre trabajo ajeno; no usar `--no-verify` salvo en la rutina de publicación, que ya corrió las pruebas.
+- Nunca commitear con build, tipos o tests en rojo, ni subir un indicador de `coherencia.base.json` (solo pueden bajar). Nunca mezclar dos partes no relacionadas en un mismo commit.
+- Nunca dejar un cron sin `ejecutarCronVigilado` ni responder 500 sin avisar con `avisarFalla`.
+
+**Código y diseño**
+- Nunca tocar `src/middleware.ts` ni constantes de `src/lib/engines/` sin verificar la norma. Nunca crear documentos de estado/auditoría en la raíz (van en `docs/archivo/` o aquí).
+- Nunca colores estáticos de Tailwind ni hex en `.tsx`; nunca esquinas redondeadas, sombras ni degradados; nunca `fixed inset-0` a mano ni `w-[Npx]` fijo; nunca letra bajo 9.5 px.
+- Nunca `any`, `as unknown as`, `@ts-ignore` ni `eslint-disable` sin justificación escrita; nunca llamar a Firestore desde componentes de UI.

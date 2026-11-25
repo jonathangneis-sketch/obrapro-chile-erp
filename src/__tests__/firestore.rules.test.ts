@@ -2535,3 +2535,25 @@ describe("correos_salientes: la escribe solo el servidor, la leen los administra
     await assertFails(ctxOwnerA().collection("correos_salientes").doc("c1").update({ estado: "enviado" }));
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// notificaciones — campana de la aplicación (Parte 24, 20-nov-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+describe("notificaciones: solo el servidor las lee y las escribe", () => {
+  it("ningún cliente las lee ni las escribe, ni siquiera el dueño de la organización", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection("notificaciones").doc("n1").set({
+        organizationId: ORG_A,
+        evento: "vencimientos_rrhh",
+        audienciaRoles: ["ADMIN"],
+        leidaPor: [],
+      });
+    });
+    await assertFails(ctxOwnerA().collection("notificaciones").doc("n1").get());
+    await assertFails(ctxAnon().collection("notificaciones").doc("n1").get());
+    await assertFails(ctxOwnerA().collection("notificaciones").doc("n1").update({ leidaPor: ["x"] }));
+    await assertFails(
+      ctxOwnerA().collection("notificaciones").doc("n2").set({ organizationId: ORG_A, leidaPor: [] }),
+    );
+  });
+});

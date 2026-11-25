@@ -23,9 +23,14 @@
  * meta-test `cableado.test.ts` rompe el build si alguien miente sobre el DTE.
  * Notificaciones fingidas eran la excepción que desmentía esa fama.
  *
- * Ahora arranca vacío y no inventa nada. Cuando exista el backend (Firestore +
- * cron leyendo las mismas fuentes que RRHH), este provider pasa a hidratar desde
- * ahí y el resto de la app no cambia.
+ * Ahora arranca vacío y no inventa nada.
+ *
+ * ── Con servidor desde la Parte 24 (20-nov-2026) ────────────────────────────
+ * El provider además trae las notificaciones REALES de `/api/notificaciones`
+ * (colección `notificaciones`, escrita por `notificar()` desde los cron y los
+ * servicios) cada 60 s y al volver a la pestaña. Sus ids llevan el prefijo
+ * `srv:`; marcarlas como leídas se guarda en el servidor, por usuario. Las
+ * locales (las que crea `addNotification`) siguen en `localStorage`.
  *
  * Para saber qué hay de verdad detrás, mira `lib/workers/AlertWorker.ts`:
  * existe la lógica, no el disparo.
@@ -37,7 +42,18 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useMemo,
+  useRef,
 } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  marcarLeidasEnServidor,
+  pedirNotificaciones,
+} from "@/lib/notificaciones/cliente";
+import type { NotificacionDto } from "@/lib/services/notificaciones/tipos";
+
+const PREFIJO_SERVIDOR = "srv:";
+const CADA_MS = 60_000;
 
 export type NotificationType = "info" | "warning" | "success" | "error";
 
@@ -66,13 +82,37 @@ const NotificationContext = createContext<NotificationContextType | undefined>(
   undefined,
 );
 
+function desdeServidor(n: NotificacionDto): AppNotification {
+  return {
+    id: `${PREFIJO_SERVIDOR}${n.id}`,
+    title: n.titulo,
+    message: n.cuerpo,
+    type: n.tipo,
+    read: n.leida,
+    createdAt: new Date(n.creadaEn),
+    link: n.enlace,
+  };
+}
+
 export function NotificationProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const { user } = useAuth();
+  /** Las que crea `addNotification` en este navegador (localStorage). */
+  const [locales, setLocales] = useState<AppNotification[]>([]);
+  /** Las del servidor, ya con el estado «leída» de ESTE usuario. */
+  const [delServidor, setDelServidor] = useState<AppNotification[]>([]);
   const [mounted, setMounted] = useState(false);
+  const userRef = useRef(user);
+  const servidorRef = useRef<AppNotification[]>([]);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+  useEffect(() => {
+    servidorRef.current = delServidor;
+  }, [delServidor]);
 
   useEffect(() => {
     setMounted(true);
@@ -81,16 +121,17 @@ export function NotificationProvider({
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setNotifications(
-            parsed.map((n: AppNotification) => ({
-              ...n,
-              createdAt: new Date(n.createdAt),
-            })),
+          setLocales(
+            parsed
+              .filter((n: AppNotification) => !String(n.id).startsWith(PREFIJO_SERVIDOR))
+              .map((n: AppNotification) => ({
+                ...n,
+                createdAt: new Date(n.createdAt),
+              })),
           );
         }
       }
-      // Sin backend, sin datos iniciales. Un centro de notificaciones vacío es
-      // la verdad; uno lleno de,false es una promesa que el producto no cumple.
+      // Sin datos iniciales inventados: un centro vacío es la verdad.
     } catch (e) {
       console.error("Error parsing notifications", e);
     }
@@ -99,19 +140,66 @@ export function NotificationProvider({
   useEffect(() => {
     if (mounted) {
       try {
-        localStorage.setItem(
-          "obrapro:notifications",
-          JSON.stringify(notifications),
-        );
+        localStorage.setItem("obrapro:notifications", JSON.stringify(locales));
       } catch (e) {
         console.error("Error saving notifications", e);
       }
     }
-  }, [notifications, mounted]);
+  }, [locales, mounted]);
+
+  // ── Notificaciones del servidor ──────────────────────────────────────────
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    let activo = true;
+    const traer = async () => {
+      const actual = userRef.current;
+      if (!actual) return;
+      try {
+        const token = await actual.getIdToken();
+        const lista = await pedirNotificaciones(token);
+        if (activo && lista) setDelServidor(lista.map(desdeServidor));
+      } catch {
+        // Sin red o sin sesión: se queda con lo último que tenía.
+      }
+    };
+    void traer();
+    const intervalo = setInterval(() => void traer(), CADA_MS);
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void traer();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      activo = false;
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [uid]);
+
+  const guardarLeidasEnServidor = useCallback(
+    async (que: { ids: string[] } | { todas: true }) => {
+      const actual = userRef.current;
+      if (!actual) return;
+      try {
+        await marcarLeidasEnServidor(await actual.getIdToken(), que);
+      } catch {
+        // La próxima consulta trae el estado real.
+      }
+    },
+    [],
+  );
+
+  const notifications = useMemo(
+    () =>
+      [...(uid ? delServidor : []), ...locales].sort(
+        (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+      ),
+    [uid, delServidor, locales],
+  );
 
   const addNotification = useCallback(
     (notif: Omit<AppNotification, "id" | "read" | "createdAt">) => {
-      setNotifications((prev) => [
+      setLocales((prev) => [
         {
           ...notif,
           id: crypto.randomUUID(),
@@ -124,19 +212,31 @@ export function NotificationProvider({
     [],
   );
 
-  const markAsRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
-    );
-  }, []);
+  const markAsRead = useCallback(
+    (id: string) => {
+      if (id.startsWith(PREFIJO_SERVIDOR)) {
+        setDelServidor((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+        void guardarLeidasEnServidor({ ids: [id.slice(PREFIJO_SERVIDOR.length)] });
+      } else {
+        setLocales((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+      }
+    },
+    [guardarLeidasEnServidor],
+  );
 
   const markAllAsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
+    setLocales((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (servidorRef.current.some((n) => !n.read)) {
+      void guardarLeidasEnServidor({ todas: true });
+    }
+    setDelServidor((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, [guardarLeidasEnServidor]);
 
   const clearAll = useCallback(() => {
-    setNotifications([]);
-  }, []);
+    setLocales([]);
+    // Las del servidor son de todo el equipo: no se borran, se marcan leídas.
+    markAllAsRead();
+  }, [markAllAsRead]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

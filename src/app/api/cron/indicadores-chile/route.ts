@@ -21,10 +21,12 @@ import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
  * Authorization: Bearer {CRON_SECRET}. Vercel Cron lo inyecta solo.
  *
  * ── Resiliencia ──────────────────────────────────────────────────────────────
- * Si mindicador.cl falla para HOY, se intenta rellenar cualquier hueco de
- * los últimos 3 días (por si el cron no corrió un día por un incidente de
- * Vercel) antes de responder con error — así un solo día caído no deje un
- * hueco permanente en el historial que después bloquee un cierre de nómina.
+ * Si mindicador.cl falla para HOY, se intenta rellenar el hueco de AYER (por si
+ * el cron no corrió un día por un incidente de Vercel) antes de responder con
+ * error — así un solo día caído no deja un hueco permanente en el historial
+ * que después bloquee un cierre de nómina. Cada indicador se reintenta 3 veces
+ * y, si fallan solo dólar/euro/IPC, el día se guarda igual (ver
+ * `capturarYGuardarDia`).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -45,15 +47,53 @@ interface IndicadorMindicador {
 }
 
 /**
- * Tope por consulta. Sin él, una conexión colgada con mindicador.cl dejaba la
- * función esperando hasta el corte: el 19-nov-2026 la corrida se agotó a los
- * 45 s sin decir qué faltó. Con el tope, el error nombra el indicador y queda
- * tiempo para el reintento y el aviso.
+ * Tope por consulta y reintentos. Sin tope, una conexión colgada con
+ * mindicador.cl dejaba la función esperando hasta el corte: el 19-nov-2026 la
+ * corrida se agotó a los 45 s sin decir qué faltó. Con el tope, el error nombra
+ * el indicador y queda tiempo para reintentar y avisar.
+ *
+ * Desde el 25-nov-2026: 3 intentos por indicador. Entre el 19 y el 24-nov el
+ * cron falló todos los días y siempre por un indicador distinto (uf, utm,
+ * «euro → HTTP 500», «ipc → fetch failed»): la fuente es intermitente, y con
+ * cinco consultas que debían salir todas juntas, casi cualquier día fallaba
+ * alguna. Ver `capturarYGuardarDia`.
  */
 const TIMEOUT_CONSULTA_MS = 8_000;
-const ESPERA_REINTENTO_MS = 1_500;
+const ESPERA_REINTENTO_MS = 1_000;
+const INTENTOS = 3;
 
-async function consultarMindicador(codigo: string): Promise<number> {
+/** Indicadores que la nómina necesita sí o sí. Sin ellos no se guarda el día. */
+const OBLIGATORIOS = ["uf", "utm"] as const;
+const CODIGOS = [
+  { codigo: "uf", campo: "uf" },
+  { codigo: "utm", campo: "utm" },
+  { codigo: "dolar", campo: "usd" },
+  { codigo: "euro", campo: "eur" },
+  { codigo: "ipc", campo: "ipc" },
+] as const;
+type Campo = (typeof CODIGOS)[number]["campo"];
+
+/**
+ * Valor vigente a una fecha: la entrada de la serie con la fecha más reciente
+ * que no pase de ese día. Sirve para los diarios (UF, dólar, euro) y para los
+ * mensuales (UTM, IPC, que traen el día 1 del mes). Antes se tomaba siempre la
+ * primera entrada, así que el relleno de «ayer» guardaba los valores de hoy.
+ */
+export function valorVigente(
+  serie: IndicadorMindicador["serie"],
+  fecha: string,
+): number | null {
+  let mejor: { dia: string; valor: number } | null = null;
+  for (const e of serie ?? []) {
+    if (typeof e?.valor !== "number" || typeof e.fecha !== "string") continue;
+    const dia = e.fecha.slice(0, 10);
+    if (dia > fecha) continue;
+    if (!mejor || dia > mejor.dia) mejor = { dia, valor: e.valor };
+  }
+  return mejor ? mejor.valor : null;
+}
+
+async function consultarMindicador(codigo: string, fecha: string): Promise<number> {
   let res: Response;
   try {
     res = await fetch(`https://mindicador.cl/api/${codigo}`, {
@@ -70,48 +110,77 @@ async function consultarMindicador(codigo: string): Promise<number> {
   }
   if (!res.ok) throw new Error(`mindicador.cl: ${codigo} → HTTP ${res.status}`);
   const json = (await res.json()) as IndicadorMindicador;
-  const valor = json.serie?.[0]?.valor;
-  if (typeof valor !== "number")
-    throw new Error(`mindicador.cl: valor inválido para ${codigo}`);
+  const valor = valorVigente(json.serie, fecha);
+  if (valor === null) throw new Error(`mindicador.cl: sin valor de ${codigo} a ${fecha}`);
   return valor;
 }
 
-/** Un reintento ante falla: un corte puntual de la fuente no deja el día vacío. */
-async function fetchIndicadorMindicador(codigo: string): Promise<number> {
-  try {
-    return await consultarMindicador(codigo);
-  } catch {
-    await new Promise((r) => setTimeout(r, ESPERA_REINTENTO_MS));
-    return consultarMindicador(codigo);
+/** Reintenta ante falla: un corte puntual de la fuente no deja el día vacío. */
+async function fetchIndicadorMindicador(codigo: string, fecha: string): Promise<number> {
+  let ultimo: unknown;
+  for (let intento = 1; intento <= INTENTOS; intento++) {
+    try {
+      return await consultarMindicador(codigo, fecha);
+    } catch (e) {
+      ultimo = e;
+      if (intento < INTENTOS) await new Promise((r) => setTimeout(r, ESPERA_REINTENTO_MS));
+    }
   }
+  throw ultimo;
 }
 
 function formatFecha(d: Date): string {
   return d.toISOString().split("T")[0];
 }
 
-async function capturarYGuardarDia(fecha: string): Promise<void> {
-  const [uf, utm, usd, eur, ipc] = await Promise.all([
-    fetchIndicadorMindicador("uf"),
-    fetchIndicadorMindicador("utm"),
-    fetchIndicadorMindicador("dolar"),
-    fetchIndicadorMindicador("euro"),
-    fetchIndicadorMindicador("ipc"),
-  ]);
-
-  await adminDb().collection(COL_INDICADORES).doc(fecha).set(
-    {
-      fecha,
-      uf,
-      utm,
-      usd,
-      eur,
-      ipc,
-      fuente: "mindicador.cl (Banco Central de Chile)",
-      actualizadoEn: new Date().toISOString(),
-    },
-    { merge: true },
+/**
+ * Captura los cinco indicadores de un día. UF y UTM son obligatorios (de ellos
+ * dependen los topes imponibles y el impuesto único): si falta alguno, el día
+ * NO se guarda y el error dice cuáles. Dólar, euro e IPC son informativos: si
+ * alguno falla, el día se guarda con los que llegaron y queda `faltantes` para
+ * que la próxima corrida lo complete. Resultado: «ok» o «ok (faltan: eur)».
+ */
+async function capturarYGuardarDia(fecha: string): Promise<string> {
+  const respuestas = await Promise.allSettled(
+    CODIGOS.map((c) => fetchIndicadorMindicador(c.codigo, fecha)),
   );
+  const valores: Partial<Record<Campo, number>> = {};
+  const fallas: string[] = [];
+  respuestas.forEach((r, i) => {
+    if (r.status === "fulfilled") valores[CODIGOS[i].campo] = r.value;
+    else fallas.push(r.reason instanceof Error ? r.reason.message : String(r.reason));
+  });
+
+  const sinObligatorios = OBLIGATORIOS.filter((c) => valores[c] === undefined);
+  if (sinObligatorios.length > 0) {
+    throw new Error(
+      `no se guardó: faltan ${sinObligatorios.join(" y ")} (${fallas.join("; ")})`,
+    );
+  }
+
+  const faltantes = CODIGOS.map((c) => c.campo).filter((c) => valores[c] === undefined);
+  await adminDb()
+    .collection(COL_INDICADORES)
+    .doc(fecha)
+    .set(
+      {
+        fecha,
+        ...valores,
+        faltantes,
+        fuente: "mindicador.cl (Banco Central de Chile)",
+        actualizadoEn: new Date().toISOString(),
+      },
+      { merge: true },
+    );
+  return faltantes.length > 0 ? `ok (faltan: ${faltantes.join(", ")})` : "ok";
+}
+
+/** ¿El día ya está completo? Con `faltantes` se vuelve a intentar. */
+async function diaCompleto(fecha: string): Promise<boolean> {
+  const snap = await adminDb().collection(COL_INDICADORES).doc(fecha).get();
+  if (!snap.exists) return false;
+  const faltantes = (snap.data() as { faltantes?: unknown } | undefined)?.faltantes;
+  return !(Array.isArray(faltantes) && faltantes.length > 0);
 }
 
 async function capturarIndicadores(): Promise<{
@@ -119,41 +188,34 @@ async function capturarIndicadores(): Promise<{
   resultados: Record<string, "ok" | string>;
 }> {
   const hoy = new Date();
-  const resultados: Record<string, "ok" | string> = {};
-  const db = adminDb();
-
-  // 1. Día de hoy — verificar si ya existe antes de llamar a mindicador.cl.
-  //    En ejecuciones manuales o reintentos evita llamadas externas redundantes.
   const fechaHoy = formatFecha(hoy);
-  try {
-    const existeHoy = (await db.collection(COL_INDICADORES).doc(fechaHoy).get())
-      .exists;
-    if (!existeHoy) {
-      await capturarYGuardarDia(fechaHoy);
-    }
-    resultados[fechaHoy] = "ok";
-  } catch (e) {
-    resultados[fechaHoy] = String(e);
-  }
-
-  // 2. Backfill de 1 día atrás. Solo rellena si el doc no existe — hueco por
-  //    incidente de Vercel.
   const fechaAyer = formatFecha(new Date(hoy.getTime() - 24 * 60 * 60 * 1000));
-  try {
-    const existeAyer = (
-      await db.collection(COL_INDICADORES).doc(fechaAyer).get()
-    ).exists;
-    if (!existeAyer) {
-      await capturarYGuardarDia(fechaAyer);
-      resultados[fechaAyer] = "ok (backfill)";
-    }
-  } catch (e) {
-    resultados[fechaAyer] = `backfill falló: ${String(e)}`;
-  }
+  const resultados: Record<string, "ok" | string> = {};
 
-  const huboExito = Object.values(resultados).some((r) =>
-    r.toString().startsWith("ok"),
-  );
+  // Hoy y el relleno de ayer (hueco por un incidente de Vercel) corren a la vez:
+  // en serie, dos días con reintentos no caben en el presupuesto de 45 s.
+  await Promise.all([
+    (async () => {
+      try {
+        // En ejecuciones manuales o reintentos evita llamadas externas redundantes.
+        resultados[fechaHoy] = (await diaCompleto(fechaHoy)) ? "ok" : await capturarYGuardarDia(fechaHoy);
+      } catch (e) {
+        resultados[fechaHoy] = String(e);
+      }
+    })(),
+    (async () => {
+      try {
+        if (!(await diaCompleto(fechaAyer))) {
+          const r = await capturarYGuardarDia(fechaAyer);
+          resultados[fechaAyer] = `${r} (backfill)`;
+        }
+      } catch (e) {
+        resultados[fechaAyer] = `backfill falló: ${String(e)}`;
+      }
+    })(),
+  ]);
+
+  const huboExito = Object.values(resultados).some((r) => r.toString().startsWith("ok"));
   return { huboExito, resultados };
 }
 

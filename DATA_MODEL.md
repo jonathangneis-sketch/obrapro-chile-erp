@@ -59,6 +59,15 @@ admin/Cloud Functions.
   origen y día (`previred`, `indicadores`, `licitaciones`, `vencimientos-rrhh`,
   `reporte-semanal`, `correo`). La escribe `avisoFallos.ts` vía
   `crearAlertaSistema`; la lee solo SUPER_ADMIN.
+- `notificaciones/{AAAAMMDDinvertido}_{hash}` — campana de la aplicación
+  (Parte 24, 20-nov-2026). Campos: `organizationId`, `evento`, `titulo`
+  (≤120), `cuerpo` (≤400), `tipo` (`info|warning|success|error`), `enlace`
+  (ruta interna o null), `audienciaRoles[]` y `audienciaUids[]` (a quién va),
+  `leidaPor[]` (uids que ya la leyeron), `creadaEn` (ISO). El id lleva
+  `99999999 − AAAAMMDD` primero: ordenar por id da lo más nuevo sin índice
+  compuesto, y el hash de la `claveUnica` evita duplicados del mismo día. La
+  escribe SOLO `notificar()` y la lee SOLO `/api/notificaciones` (Admin SDK);
+  las reglas la cierran al cliente.
 
 ### 2. Organización (tenant)
 

@@ -3,7 +3,9 @@
  *
  * Tarea programada (Vercel Cron, schedule en vercel.json: 0 12 * * * = 08:00 Chile)
  * que revisa los vencimientos de TODA la nómina de TODAS las organizaciones activas
- * y envía un correo de resumen al responsable RRHH de cada una.
+ * y envía un correo de resumen al responsable RRHH de cada una. Desde la Parte 24
+ * (20-nov-2026) también deja un aviso en la campana (colección `notificaciones`,
+ * audiencia SUPER_ADMIN/ADMIN/RRHH), incluso si la organización no tiene correo.
  *
  * ── Autenticación ────────────────────────────────────────────────────────────
  * Vercel Cron inyecta el header Authorization: Bearer {CRON_SECRET}. Sin este
@@ -17,7 +19,7 @@
  * ── Correo del responsable ───────────────────────────────────────────────────
  * Se lee de organizaciones/{orgId}.emailRrhh. Si no existe, se usa el campo
  * emailContacto y como último fallback emailAdmin. Si ninguno está disponible
- * se omite esa organización y se loguea en consola.
+ * no se envía correo (se loguea) pero el aviso en la aplicación sí se crea.
  *
  * ── Escalabilidad ────────────────────────────────────────────────────────────
  * Para decenas de organizaciones funciona perfectamente. Para cientos, separar
@@ -28,6 +30,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHService";
 import { notificarVencimientosEmpleador } from "@/lib/services/email/rrhhNotificaciones";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { notificar } from "@/lib/services/notificaciones/notificar";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
@@ -101,16 +104,17 @@ async function revisarVencimientos(): Promise<{
     const orgData = orgDoc.data();
     const orgId = orgDoc.id;
 
-    // Correo de destino: intentar emailRrhh → emailContacto → emailAdmin
+    // Correo de destino: intentar emailRrhh → emailContacto → emailAdmin.
+    // Sin correo la organización igual se revisa: el aviso dentro de la
+    // aplicación (campana) no lo necesita.
     const emailDestino: string | null =
       orgData.emailRrhh ?? orgData.emailContacto ?? orgData.emailAdmin ?? null;
 
     if (!emailDestino) {
       sinCorreo++;
       console.warn(
-        `[cron/vencimientos] org ${orgId} sin correo RRHH configurado — omitida.`,
+        `[cron/vencimientos] org ${orgId} sin correo RRHH configurado — solo aviso en la aplicación.`,
       );
-      continue;
     }
 
     try {
@@ -157,7 +161,25 @@ async function revisarVencimientos(): Promise<{
         continue;
       }
 
-      // ── 5. Enviar correo ──────────────────────────────────────────────────
+      // ── 5. Aviso dentro de la aplicación (campana) ───────────────────────
+      // Una por organización y día: si el cron corre dos veces no se duplica.
+      const hoy = new Date().toISOString().slice(0, 10);
+      const vencidos = alertasUrgentes.filter((a) => a.nivel === "vencido").length;
+      const criticos = alertasUrgentes.filter((a) => a.nivel === "critico").length;
+      const urgentes = alertasUrgentes.length - vencidos - criticos;
+      await notificar({
+        organizationId: orgId,
+        evento: "vencimientos_rrhh",
+        titulo: `Vencimientos de RR.HH.: ${alertasUrgentes.length} por atender`,
+        cuerpo: `${vencidos} vencido(s), ${criticos} crítico(s) y ${urgentes} urgente(s). Revisa el detalle en el panel.`,
+        tipo: vencidos > 0 ? "error" : "warning",
+        enlace: "/dashboard/rrhh/vencimientos",
+        audiencia: { roles: ["SUPER_ADMIN", "ADMIN", "RRHH"] },
+        claveUnica: `vencimientos_rrhh:${orgId}:${hoy}`,
+      });
+
+      // ── 6. Enviar correo ──────────────────────────────────────────────────
+      if (!emailDestino) continue;
       const resultado = await notificarVencimientosEmpleador({
         destinatario: emailDestino,
         empresaNombre: orgData.razonSocial ?? orgData.nombre ?? orgId,

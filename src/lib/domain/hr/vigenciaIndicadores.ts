@@ -63,7 +63,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "tasas_afp",
     descripcion:
       "Tasa total del trabajador por AFP (10% obligatorio + comisión)",
-    verificadoEl: "2026-10-22",
+    verificadoEl: "2026-11-25",
     fuente: "https://www.previred.com/indicadores-previsionales/",
     revisarCadaDias: REVISION.MENSUAL,
   },
@@ -90,7 +90,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "utm_fallback",
     descripcion:
       "UTM de respaldo para el impuesto único si falla el cron de indicadores",
-    verificadoEl: "2026-10-22",
+    verificadoEl: "2026-11-25",
     fuente: "https://www.sii.cl/valores_y_fechas/utm/utm2026.htm",
     revisarCadaDias: REVISION.MENSUAL,
   },
