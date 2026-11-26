@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useFinanzasDashboard } from "@/hooks/useFinanzasDashboard";
+import { usePermissions } from "@/hooks/usePermissions";
+import { FilaAccion, AccesoRapido } from "@/components/dashboard/inicio/AccionesInicio";
 import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
 import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
@@ -155,80 +157,6 @@ function KPI({
   );
 }
 
-/** Fila del panel "Requieren acción": etiqueta + contador, destacado si hay algo que hacer. */
-function FilaAccion({
-  icono: Icono,
-  etiqueta,
-  cantidad,
-  href,
-}: {
-  icono: React.ElementType;
-  etiqueta: string;
-  cantidad: number;
-  href: string;
-}) {
-  const pendiente = cantidad > 0;
-  return (
-    <Link
-      href={href}
-      className="group flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--bg-elevated)]"
-    >
-      <span className="flex min-w-0 items-center gap-3">
-        <Icono
-          size={16}
-          strokeWidth={1.5}
-          className={cn(
-            "shrink-0",
-            pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
-          )}
-        />
-        <span className="min-w-0 break-words text-[13px] text-[var(--text-secondary)] group-hover:underline">
-          {etiqueta}
-        </span>
-      </span>
-      <span
-        className={cn(
-          "flex h-6 min-w-[28px] shrink-0 items-center justify-center border px-1.5 font-mono text-[11px] font-bold tabular-nums",
-          pendiente
-            ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]"
-            : "border-[var(--border-subtle)] text-[var(--text-muted)]",
-        )}
-      >
-        {cantidad}
-      </span>
-    </Link>
-  );
-}
-
-function AccesoRapido({
-  icono: Icono,
-  etiqueta,
-  href,
-  destacado,
-}: {
-  icono: React.ElementType;
-  etiqueta: string;
-  href: string;
-  destacado?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "flex min-w-[6.75rem] shrink-0 snap-start flex-col items-center justify-center gap-3 border px-2 py-4 text-center transition-colors @md:min-w-0",
-        destacado
-          ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]"
-          : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_40%,transparent)]",
-      )}
-    >
-      <Icono size={20} strokeWidth={1.5} />
-      <span className="max-w-full break-words font-mono text-[9.5px] font-bold uppercase leading-tight tracking-widest">
-        {etiqueta}
-      </span>
-    </Link>
-  );
-}
-
 /* ══════════════════════ Página ══════════════════════ */
 
 export default function DashboardPage() {
@@ -259,6 +187,7 @@ export default function DashboardPage() {
   } = useFinanzasDashboard();
   const { rdiAbiertas, ncrPendientes, incompleto: riesgosIncompletos } = useRiesgosKPIs();
   const asistencia = useAsistenciaHoy();
+  const puedeVerFinanzas = usePermissions().canAccess("finanzas");
 
   if (loading || authLoading || loadingFinanzas) {
     return (
@@ -401,14 +330,14 @@ export default function DashboardPage() {
             alerta={asistencia.sinMarca > 0}
             icono={Users}
           />
-        ) : (
+        ) : puedeVerFinanzas ? (
           <KPI
             etiqueta="Pendiente de cobro"
             valor={fmtM(pendienteCobro || 0)}
             nota={`${facturasPendientesCount} facturas emitidas`}
             icono={DollarSign}
           />
-        )}
+        ) : null}
         <KPI
           etiqueta="Riesgos y calidad"
           valor={rdiAbiertas + ncrPendientes}
@@ -623,6 +552,7 @@ export default function DashboardPage() {
 
       {/* ══ 03 Finanzas · 04 Requieren acción ══ */}
       <div className="order-3 grid grid-cols-1 gap-6 @5xl:grid-cols-3 @max-5xl:contents">
+        {puedeVerFinanzas && (
         <B2BPanel className="min-w-0 @5xl:col-span-2 @max-5xl:order-6">
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle
@@ -681,8 +611,14 @@ export default function DashboardPage() {
             ))}
           </div>
         </B2BPanel>
+        )}
 
-        <B2BPanel className="min-w-0 @5xl:col-span-1 @max-5xl:order-2">
+        <B2BPanel
+          className={cn(
+            "min-w-0 @max-5xl:order-2",
+            puedeVerFinanzas ? "@5xl:col-span-1" : "@5xl:col-span-3",
+          )}
+        >
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle numero="04" titulo="Requieren acción" />
           </div>

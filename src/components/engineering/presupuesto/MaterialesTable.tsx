@@ -100,6 +100,7 @@ export default function MaterialesTable({
                         />
                       )}
                       <input
+                        aria-label="Descripción del material"
                         value={m.descripcion}
                         onChange={(e) =>
                           onUpdate(m.id, { descripcion: e.target.value })
@@ -125,6 +126,7 @@ export default function MaterialesTable({
                     }}
                   >
                     <input
+                      aria-label="Unidad del material"
                       value={m.unidad}
                       onChange={(e) => onUpdate(m.id, { unidad: e.target.value })}
                       style={{
@@ -143,6 +145,7 @@ export default function MaterialesTable({
                   <td style={{ padding: "3px 6px" }}>
                     <input
                       type="number"
+                      aria-label="Precio comercial ($)"
                       value={m.precioComercial}
                       onChange={(e) =>
                         onUpdate(m.id, {
@@ -162,6 +165,7 @@ export default function MaterialesTable({
                     <input
                       type="number"
                       step="0.01"
+                      aria-label="Consumo (insumo/UO)"
                       value={m.consumo}
                       onChange={(e) =>
                         onUpdate(m.id, {
@@ -204,6 +208,7 @@ export default function MaterialesTable({
                   >
                     <button
                       onClick={() => onRemove(m.id)}
+                      aria-label="Eliminar material"
                       style={{
                         color: "var(--text-muted)",
                         display: "flex",
@@ -216,7 +221,7 @@ export default function MaterialesTable({
                         (e.currentTarget.style.color = "var(--text-muted)")
                       }
                     >
-                      <Trash2 size={9} />
+                      <Trash2 size={9} aria-hidden />
                     </button>
                   </td>
                 </tr>

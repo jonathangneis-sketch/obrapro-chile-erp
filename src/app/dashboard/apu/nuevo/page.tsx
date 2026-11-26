@@ -293,6 +293,7 @@ export default function NuevoApuEditorPage() {
                     </label>
                     <input
                       type="text"
+                      aria-label="Unidad de medida"
                       value={apuCore.unidad}
                       onChange={(e) =>
                         setApuCore({ ...apuCore, unidad: e.target.value })
@@ -308,6 +309,7 @@ export default function NuevoApuEditorPage() {
                       type="number"
                       step="any"
                       min="0.1"
+                      aria-label="Rendimiento diario"
                       value={rendimientoDiario}
                       onChange={(e) =>
                         setRendimientoDiario(Number(e.target.value))
@@ -327,6 +329,7 @@ export default function NuevoApuEditorPage() {
                       min="40"
                       max="85"
                       step="1"
+                      aria-label="Factor de leyes sociales (%)"
                       value={leyesSociales * 100}
                       onChange={(e) =>
                         setLeyesSociales(Number(e.target.value) / 100)

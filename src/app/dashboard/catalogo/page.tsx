@@ -236,6 +236,7 @@ export default function CatalogoRecursosPage() {
             />
           </div>
           <select
+            aria-label="Filtrar por categoría"
             value={categoria}
             onChange={(e) => setCategoria(toCategoryFilter(e.target.value))}
             className={`${fieldCls} w-full @md:w-auto`}

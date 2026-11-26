@@ -396,6 +396,7 @@ export default function GuiasDespachoPage() {
             </label>
             <input
               type="date"
+              aria-label="Desde"
               value={desde}
               onChange={(e) => setDesde(e.target.value)}
               style={inputFechaStyle}
@@ -405,6 +406,7 @@ export default function GuiasDespachoPage() {
             </label>
             <input
               type="date"
+              aria-label="Hasta"
               value={hasta}
               onChange={(e) => setHasta(e.target.value)}
               style={inputFechaStyle}
@@ -412,6 +414,7 @@ export default function GuiasDespachoPage() {
           </div>
 
           <select
+            aria-label="Filtrar por origen"
             value={filtro}
             onChange={(e) => setFiltro(e.target.value as FiltroOrigen)}
             style={inputFechaStyle}

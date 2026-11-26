@@ -607,6 +607,7 @@ export function ClimaTab({
             whileTap={{ scale: 0.93 }}
             onClick={handleAgregarNovedad}
             disabled={!novTexto.trim()}
+            aria-label="Agregar novedad"
             style={{
               width: "48px",
               borderRadius: "12px",
@@ -623,7 +624,7 @@ export function ClimaTab({
               transition: "all 0.15s",
             }}
           >
-            <Plus size={20} />
+            <Plus size={20} aria-hidden />
           </motion.button>
         </div>
 

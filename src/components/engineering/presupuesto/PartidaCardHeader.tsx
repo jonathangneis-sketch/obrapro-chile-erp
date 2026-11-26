@@ -94,6 +94,7 @@ export default function PartidaCardHeader({
         />
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
           <select
+            aria-label="Unidad de la partida"
             value={partida.unidad}
             onChange={(e) => onUpdateField("unidad", e.target.value)}
             className="text-[10.5px] focus:outline-none rounded px-1 py-0.5"
@@ -114,6 +115,7 @@ export default function PartidaCardHeader({
           </span>
           <input
             type="number"
+            aria-label="Cantidad de la partida"
             value={partida.cantidad}
             onChange={(e) => onUpdateField("cantidad", Number(e.target.value))}
             className="text-[10.5px] text-center rounded px-2 py-0.5 focus:outline-none"
@@ -294,12 +296,13 @@ export default function PartidaCardHeader({
         </button>
         <button
           onClick={onRemove}
+          aria-label="Eliminar partida"
           className="p-1.5 min-h-9 min-w-9 @3xl:min-h-0 @3xl:min-w-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
           style={{ color: "var(--text-muted)" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "var(--status-error)")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
         >
-          <Trash2 size={12} />
+          <Trash2 size={12} aria-hidden />
         </button>
       </div>
 

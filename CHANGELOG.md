@@ -22,6 +22,30 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 31 · Auditoría de las 178 pantallas (2026-11-26)
+
+Recorrido automático con navegador real y emuladores de Firebase, con cuatro roles
+(SUPER_ADMIN, JEFE_TERRENO, portal del trabajador) y axe-core (WCAG 2 A/AA).
+Resultado base: ninguna pantalla rota, sin «Próximamente», sin desbordes.
+
+- **RouteGuard decide en el render**: antes montaba un instante la página vedada,
+  que disparaba sus consultas (permission-denied) antes de redirigir. Con jefe de
+  terreno, pantallas con errores de consola: 91 → 7 (las restantes son 404/503
+  esperados de enlaces inválidos o servicios externos sin clave en local).
+- Inicio: el panel «Finanzas y Tesorería», el KPI de cobro, «Facturas vencidas» y los
+  accesos rápidos se ocultan si el rol no tiene ese módulo; `useFinanzasDashboard`
+  no consulta facturas sin permiso. Ficha de obra: no pide vencimientos de RRHH a
+  roles sin RRHH.
+- Empresa: auditoría, directorio y estrategia pasan al módulo `empresa`
+  (SUPER_ADMIN/ADMIN); antes eran públicas y mostraban pantallas vacías con errores.
+- APU inexistente: aviso «no existe o no tienes acceso» en vez de pantalla en blanco.
+- Marcación por QR: el reloj ya no provoca error de hidratación.
+- Accesibilidad: 150 hallazgos corregidos (campos sin etiqueta, selects y botones sin
+  nombre, regiones con scroll sin foco, listas de definición mal formadas) en ~35
+  pantallas. Pendiente: contraste del naranja de marca y textos atenuados (67
+  pantallas) — decisión de diseño.
+- Pruebas: `RouteGuard.test.tsx` (5) y `permissions.test.ts` (+1). 6736 pruebas OK.
+
 ## [Sin publicar] - Parte 30 · DJ 1887: cálculo anual por trabajador (2026-11-25)
 
 - `domain/hr/dj1887.ts` (17 pruebas): agrega las liquidaciones emitidas/pagadas de un

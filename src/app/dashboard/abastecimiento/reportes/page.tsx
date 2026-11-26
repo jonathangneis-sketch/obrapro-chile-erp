@@ -251,6 +251,7 @@ export default function ReportesAbastecimientoPage() {
               </label>
               <input
                 type="date"
+                aria-label="Desde"
                 value={desde}
                 onChange={(e) => setDesde(e.target.value)}
                 style={inputSt}
@@ -262,6 +263,7 @@ export default function ReportesAbastecimientoPage() {
               </label>
               <input
                 type="date"
+                aria-label="Hasta"
                 value={hasta}
                 onChange={(e) => setHasta(e.target.value)}
                 style={inputSt}

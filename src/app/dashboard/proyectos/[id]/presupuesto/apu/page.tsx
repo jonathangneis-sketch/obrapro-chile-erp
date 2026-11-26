@@ -525,6 +525,7 @@ export default function APUPage() {
               </span>
               <input
                 type="number"
+                aria-label="Factor leyes sociales (%)"
                 min={Math.round(LEYES_SOCIALES.minAcademico * 100)}
                 max={Math.round(LEYES_SOCIALES.max * 100)}
                 step={5}

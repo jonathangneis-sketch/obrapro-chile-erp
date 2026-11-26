@@ -329,7 +329,7 @@ export default function RolesRBACPage() {
         }}
       >
         <div style={{ overflowX: "auto" }}>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Matriz de permisos por rol">
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: "var(--bg-elevated)" }}>

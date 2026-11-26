@@ -199,6 +199,7 @@ export default function DirectorioTrabajadoresPage() {
         <div className="flex flex-wrap items-center gap-2 w-full @md:w-auto">
           <div className="relative w-full @md:w-auto">
             <select
+              aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
               className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
@@ -218,6 +219,7 @@ export default function DirectorioTrabajadoresPage() {
           {obras.length > 0 && (
             <div className="relative w-full @md:w-auto">
               <select
+                aria-label="Filtrar por obra"
                 value={filtroObra}
                 onChange={(e) => setFiltroObra(e.target.value)}
                 className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"

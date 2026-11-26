@@ -16,6 +16,7 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { EmpresaCompliancePanel } from "@/components/empresa/EmpresaCompliancePanel";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import { validarRUT } from "@/lib/security/rut";
 
@@ -152,6 +153,9 @@ function PerfilEmpresaEstado() {
 }
 
 export default function EmpresaHubPage() {
+  // Estrategia, directorio, auditoría y el panel de cumplimiento leen
+  // colecciones de gobierno corporativo reservadas a SUPER_ADMIN/ADMIN.
+  const gobierno = usePermissions().canAccess("empresa");
   return (
     <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
@@ -182,6 +186,7 @@ export default function EmpresaHubPage() {
               ]}
             />
 
+            {gobierno && (
             <PremiumModuleCard
               title="Visión y Objetivos"
               icon={<Target size={22} />}
@@ -190,7 +195,9 @@ export default function EmpresaHubPage() {
                 { label: "Estrategia y Metas", href: "/dashboard/empresa/estrategia", icon: <Target size={18} />, badge: "KPIs Corporativos" },
               ]}
             />
+            )}
 
+            {gobierno && (
             <PremiumModuleCard
               title="Gobierno Corporativo"
               icon={<FileSignature size={22} />}
@@ -199,7 +206,9 @@ export default function EmpresaHubPage() {
                 { label: "Directorio y Actas", href: "/dashboard/empresa/directorio", icon: <FileSignature size={18} />, badge: "Gobernanza" },
               ]}
             />
+            )}
 
+            {gobierno && (
             <PremiumModuleCard
               title="Control y Auditoría"
               icon={<ShieldAlert size={22} />}
@@ -208,11 +217,19 @@ export default function EmpresaHubPage() {
                 { label: "Auditoría Interna", href: "/dashboard/empresa/auditoria", icon: <ShieldAlert size={18} />, badge: "ISO 9001 / Compliance" },
               ]}
             />
+            )}
           </div>
 
           {/* Compliance Panel (Right Column) */}
           <div className="min-w-0 @6xl:col-span-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] overflow-hidden">
-            <EmpresaCompliancePanel />
+            {gobierno ? (
+              <EmpresaCompliancePanel />
+            ) : (
+              <p className="p-5 text-[13px] text-[var(--text-muted)]">
+                El panel de cumplimiento corporativo está disponible para los
+                administradores de la empresa.
+              </p>
+            )}
           </div>
         </div>
       </div>

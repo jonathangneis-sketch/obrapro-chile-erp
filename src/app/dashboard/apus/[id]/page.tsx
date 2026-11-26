@@ -1,6 +1,5 @@
 "use client";
 import { BackLink } from "@/components/kernel/BackLink";
-import { toast } from "sonner";
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -15,6 +14,7 @@ export default function APUBuilderPage() {
   const router = useRouter();
   const [apu, setApu] = useState<APU | null>(null);
   const [loading, setLoading] = useState(true);
+  const [noDisponible, setNoDisponible] = useState(false);
 
   useEffect(() => {
     const fetchApu = async () => {
@@ -25,11 +25,14 @@ export default function APUBuilderPage() {
         if (data) {
           setApu(data);
         } else {
-          router.push("/dashboard/apus");
+          setNoDisponible(true);
         }
       } catch (error) {
-        console.error(error);
-        toast.error("Ocurrió un error en la operación.");
+        // Las reglas niegan la lectura de un APU que no existe o que es de
+        // otra organización: para el usuario ambos casos significan lo mismo.
+        // Antes esto dejaba la pantalla en blanco con un aviso genérico.
+        console.warn("[APU] no se pudo cargar", error);
+        setNoDisponible(true);
       } finally {
         setLoading(false);
       }
@@ -48,7 +51,23 @@ export default function APUBuilderPage() {
     );
   }
 
-  if (!apu) return null;
+  if (!apu) {
+    if (!noDisponible) return null;
+    return (
+      <div className="p-6 text-center">
+        <p className="mb-4 text-[var(--text-secondary)]">
+          Este APU no existe o no tienes acceso a él.
+        </p>
+        <button
+          type="button"
+          onClick={() => router.push("/dashboard/apus")}
+          className="font-medium text-[var(--primary)]"
+        >
+          Volver al catálogo de APU
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 @md:p-6 max-w-[1600px] mx-auto @3xl:h-full @3xl:min-h-[560px] flex flex-col">

@@ -184,10 +184,11 @@ export default function AsistenciaPage() {
           style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
         >
           <div className="@3xl:col-span-4 space-y-1.5">
-            <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+            <label htmlFor="asistencia-obra" className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <MapPin size={16} className="text-[var(--status-info)]"/> Centro de Costo / Obra
             </label>
             <select 
+              id="asistencia-obra"
               value={obraActiva}
               onChange={(e) => setObraActiva(e.target.value)}
               disabled={obras.length === 0}
@@ -202,10 +203,11 @@ export default function AsistenciaPage() {
           </div>
 
           <div className="@3xl:col-span-3 space-y-1.5">
-            <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+            <label htmlFor="asistencia-fecha" className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <Calendar size={16} className="text-[var(--status-info)]"/> Fecha
             </label>
             <input 
+              id="asistencia-fecha"
               type="date" 
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}

@@ -37,16 +37,16 @@ export function Security() {
         >
           Esto es lo que podemos afirmar hoy.
         </SectionHeader>
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CAPACIDADES.map((c, i) => (
             <Reveal key={c.titulo} delay={i * 0.05} className="h-full">
               <div className="lp-card h-full">
-                <dt className="lp-h3">{c.titulo}</dt>
-                <dd className="lp-body mt-2">{c.detalle}</dd>
+                <h3 className="lp-h3">{c.titulo}</h3>
+                <p className="lp-body mt-2">{c.detalle}</p>
               </div>
             </Reveal>
           ))}
-        </dl>
+        </div>
       </div>
     </section>
   );

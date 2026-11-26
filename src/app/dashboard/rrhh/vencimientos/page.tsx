@@ -229,6 +229,7 @@ export default function VencimientosPage() {
           <div className="flex items-center gap-2">
             <Filter size={14} className="text-[var(--text-muted)]" />
             <select
+              aria-label="Filtrar por tipo de documento"
               value={filtroTipo}
               onChange={(e) => setFiltroTipo(e.target.value as TipoVencimiento | "todos")}
               className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-[var(--primary)]"

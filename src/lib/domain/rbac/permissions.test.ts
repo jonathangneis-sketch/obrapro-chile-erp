@@ -38,6 +38,15 @@ describe("moduloDeRuta", () => {
     expect(moduloDeRuta("/dashboard/perfil")).toBe("publico");
   });
 
+  it("reserva el gobierno corporativo de Empresa al módulo empresa", () => {
+    expect(moduloDeRuta("/dashboard/empresa")).toBe("publico");
+    expect(moduloDeRuta("/dashboard/empresa/perfil")).toBe("publico");
+    expect(moduloDeRuta("/dashboard/empresa/auditoria")).toBe("empresa");
+    expect(moduloDeRuta("/dashboard/empresa/directorio")).toBe("empresa");
+    expect(moduloDeRuta("/dashboard/empresa/estrategia")).toBe("empresa");
+    expect(PERMISSIONS.empresa).not.toContain("JEFE_TERRENO");
+  });
+
   it("todo alias apunta a una clave existente de PERMISSIONS", () => {
     for (const destino of Object.values(ALIAS_MODULO_RUTA)) {
       expect(PERMISSIONS[destino], destino).toBeDefined();

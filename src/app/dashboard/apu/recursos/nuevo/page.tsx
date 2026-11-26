@@ -74,7 +74,7 @@ export default function NuevoRecursoPage() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Categoría</label>
-                <select value={formData.categoria} onChange={e => setFormData({...formData, categoria: e.target.value as ResourceCategory})} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm">
+                <select aria-label="Categoría" value={formData.categoria} onChange={e => setFormData({...formData, categoria: e.target.value as ResourceCategory})} className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm">
                   <option value="MATERIAL">Material</option>
                   <option value="MANO_OBRA">Mano de Obra</option>
                   <option value="EQUIPO">Equipo o Maquinaria</option>
@@ -92,7 +92,7 @@ export default function NuevoRecursoPage() {
               <div>
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Precio Costo Directo Neto</label>
                 <div className="flex gap-2">
-                  <select value={formData.moneda} onChange={e => setFormData({...formData, moneda: e.target.value as "CLP"|"UF"})} className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-3 text-sm w-24 shrink-0">
+                  <select aria-label="Moneda" value={formData.moneda} onChange={e => setFormData({...formData, moneda: e.target.value as "CLP"|"UF"})} className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-3 text-sm w-24 shrink-0">
                     <option value="CLP">$ CLP</option>
                     <option value="UF">UF</option>
                   </select>

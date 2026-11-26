@@ -81,9 +81,9 @@ function Tarjeta({
               {f.valor}
             </dd>
             {f.nota && (
-              <p className="text-[11px] text-[var(--text-muted)] mt-1">
+              <dd className="text-[11px] text-[var(--text-muted)] mt-1">
                 {f.nota}
-              </p>
+              </dd>
             )}
           </div>
         ))}

@@ -234,8 +234,9 @@ export default function EmpresaPerfilPage() {
 
           <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
             <div>
-              <label className={labelClass}>Razón Social</label>
+              <label htmlFor="empresa-razonSocial" className={labelClass}>Razón Social</label>
               <Input
+                id="empresa-razonSocial"
                 name="razonSocial"
                 value={data.razonSocial}
                 onChange={handleChange}
@@ -244,8 +245,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
-              <label className={labelClass}>RUT Empresa</label>
+              <label htmlFor="empresa-rut" className={labelClass}>RUT Empresa</label>
               <Input
+                id="empresa-rut"
                 name="rut"
                 value={data.rut}
                 onChange={handleChange}
@@ -256,8 +258,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div className="@xl:col-span-2">
-              <label className={labelClass}>Giro o Actividad Económica</label>
+              <label htmlFor="empresa-giro" className={labelClass}>Giro o Actividad Económica</label>
               <Input
+                id="empresa-giro"
                 name="giro"
                 value={data.giro}
                 onChange={handleChange}
@@ -265,8 +268,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div className="@xl:col-span-2">
-              <label className={labelClass}>Código Actividad Económica (SII)</label>
+              <label htmlFor="empresa-codigoActividadSII" className={labelClass}>Código Actividad Económica (SII)</label>
               <Input
+                id="empresa-codigoActividadSII"
                 name="codigoActividadSII"
                 value={data.codigoActividadSII}
                 onChange={handleChange}
@@ -308,8 +312,9 @@ export default function EmpresaPerfilPage() {
 
           <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-x-8 gap-y-6">
             <div className="@xl:col-span-2 @4xl:col-span-3">
-              <label className={labelClass}>Dirección Casa Matriz</label>
+              <label htmlFor="empresa-direccion" className={labelClass}>Dirección Casa Matriz</label>
               <Input
+                id="empresa-direccion"
                 name="direccion"
                 value={data.direccion}
                 onChange={handleChange}
@@ -317,8 +322,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
-              <label className={labelClass}>Comuna</label>
+              <label htmlFor="empresa-comuna" className={labelClass}>Comuna</label>
               <Input
+                id="empresa-comuna"
                 name="comuna"
                 value={data.comuna}
                 onChange={handleChange}
@@ -326,8 +332,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
-              <label className={labelClass}>Región</label>
+              <label htmlFor="empresa-region" className={labelClass}>Región</label>
               <Input
+                id="empresa-region"
                 name="region"
                 value={data.region}
                 onChange={handleChange}
@@ -335,10 +342,11 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
-              <label className={labelClass}>Teléfono Principal</label>
+              <label htmlFor="empresa-telefono" className={labelClass}>Teléfono Principal</label>
               <div className="relative">
                 <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
                 <Input
+                  id="empresa-telefono"
                   name="telefono"
                   type="tel"
                   value={data.telefono}
@@ -349,8 +357,9 @@ export default function EmpresaPerfilPage() {
             </div>
             <div className="@xl:col-span-2 @4xl:col-span-3 grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
               <div>
-                <label className={labelClass}>Correo Electrónico Comercial</label>
+                <label htmlFor="empresa-email" className={labelClass}>Correo Electrónico Comercial</label>
                 <Input
+                  id="empresa-email"
                   name="email"
                   type="email"
                   value={data.email}
@@ -359,10 +368,11 @@ export default function EmpresaPerfilPage() {
                 />
               </div>
               <div>
-                <label className={labelClass}>Sitio Web</label>
+                <label htmlFor="empresa-website" className={labelClass}>Sitio Web</label>
                 <div className="relative">
                   <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
                   <Input
+                    id="empresa-website"
                     name="website"
                     type="url"
                     value={data.website}
@@ -389,8 +399,9 @@ export default function EmpresaPerfilPage() {
 
           <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-8 gap-y-6">
             <div>
-              <label className={labelClass}>Nombre Completo</label>
+              <label htmlFor="empresa-representanteLegal" className={labelClass}>Nombre Completo</label>
               <Input
+                id="empresa-representanteLegal"
                 name="representanteLegal"
                 value={data.representanteLegal}
                 onChange={handleChange}
@@ -398,8 +409,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
-              <label className={labelClass}>RUT Representante Legal</label>
+              <label htmlFor="empresa-rutRepresentanteLegal" className={labelClass}>RUT Representante Legal</label>
               <Input
+                id="empresa-rutRepresentanteLegal"
                 name="rutRepresentanteLegal"
                 value={data.rutRepresentanteLegal}
                 onChange={handleChange}
@@ -414,8 +426,9 @@ export default function EmpresaPerfilPage() {
               />
             </div>
             <div>
-              <label className={labelClass}>Cargo</label>
+              <label htmlFor="empresa-cargoRL" className={labelClass}>Cargo</label>
               <Input
+                id="empresa-cargoRL"
                 name="cargoRL"
                 value={data.cargoRL}
                 onChange={handleChange}

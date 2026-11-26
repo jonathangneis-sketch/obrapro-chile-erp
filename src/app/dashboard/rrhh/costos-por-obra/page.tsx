@@ -227,6 +227,7 @@ export default function CostosPorObraPage() {
             <Filter size={14} aria-hidden className="text-[var(--text-muted)]"/>
             <input 
               type="month" 
+              aria-label="Período"
               value={filtroPeriodo} 
               onChange={e => setFiltroPeriodo(e.target.value)} 
               className="min-h-8 bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none" 

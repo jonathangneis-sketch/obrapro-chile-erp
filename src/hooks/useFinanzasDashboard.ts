@@ -14,6 +14,7 @@ interface FacturaFinanzasResumen {
   fechaVencimiento?: string;
 }
 import { useAuth } from "@/contexts/AuthContext";
+import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import { aFechaLocal, esFechaVencida } from "@/lib/utils/fechaChile";
 
 export interface FinanzasDashboard {
@@ -76,6 +77,15 @@ export function useFinanzasDashboard(): FinanzasDashboard {
 
         const organizationId = sesion?.organizationId;
         if (!organizationId) {
+          setData({ ...EMPTY, loading: false });
+          return;
+        }
+
+        // Un rol sin el módulo Finanzas (jefe de terreno, RRHH, bodeguero…)
+        // no puede leer facturas: las reglas lo niegan y la consulta solo
+        // ensuciaba la consola en cada visita al inicio.
+        const rol = sesion?.rolAplicacion;
+        if (!rol || !PERMISSIONS.finanzas.includes(rol)) {
           setData({ ...EMPTY, loading: false });
           return;
         }

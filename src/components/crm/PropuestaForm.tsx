@@ -404,6 +404,7 @@ export function PropuestaForm() {
                 type="range"
                 min="5"
                 max="30"
+                aria-label="Gastos generales (%)"
                 value={gastosGenerales}
                 onChange={(e) => setGastosGenerales(Number(e.target.value))}
                 className="w-full accent-[var(--status-success)]"
@@ -421,6 +422,7 @@ export function PropuestaForm() {
                 type="range"
                 min="5"
                 max="30"
+                aria-label="Utilidad (%)"
                 value={utilidad}
                 onChange={(e) => setUtilidad(Number(e.target.value))}
                 className="w-full accent-[var(--status-success)]"

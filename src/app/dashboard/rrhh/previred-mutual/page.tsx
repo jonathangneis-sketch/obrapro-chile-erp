@@ -530,10 +530,11 @@ export default function PreviredMutualPage() {
                   La Tasa de Cotización Básica es del {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% de las remuneraciones imponibles. La cotización adicional (DS 67) depende de la siniestralidad de TU empresa — configúrala aquí cuando tu mutualidad te la informe.
                 </p>
                 <div className="space-y-2 mb-3">
-                  <label className="text-[11px] font-bold text-[var(--text-muted)] block">
+                  <label htmlFor="previred-tasa-mutual-adicional" className="text-[11px] font-bold text-[var(--text-muted)] block">
                     Tasa adicional diferenciada (%)
                   </label>
                   <input
+                    id="previred-tasa-mutual-adicional"
                     type="number"
                     min={0}
                     max={TASA_MUTUAL_ADICIONAL_TOPE * 100}
@@ -614,7 +615,7 @@ export default function PreviredMutualPage() {
                 {detalles.length} registros
               </span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Detalle por trabajador">
               <table className="w-full min-w-[1000px] text-left border-collapse [&_td]:whitespace-nowrap">
                 <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                   <tr>

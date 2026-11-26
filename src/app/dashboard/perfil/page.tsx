@@ -422,8 +422,9 @@ export default function PerfilPage() {
                           <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Paleta de colores</div>
                         </div>
                       </div>
-                      <select 
-                        value={theme} 
+                      <select
+                        aria-label="Tema visual"
+                        value={theme}
                         onChange={(e) => setTheme(e.target.value as ThemeId)}
                         className="bg-[var(--bg-surface)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] px-4 py-2 outline-none cursor-pointer max-w-[140px] uppercase"
                       >

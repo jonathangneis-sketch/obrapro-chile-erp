@@ -297,6 +297,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
           <span style={sty.label}>Período</span>
           <input
             type="month"
+            aria-label="Período"
             value={mesCorte}
             onChange={(e) => setMesCorte(e.target.value)}
             style={sty.input}
@@ -339,8 +340,9 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
               }}
             >
               <div>
-                <label style={sty.label}>Tasa PPM (%)</label>
+                <label htmlFor="f29-tasa-ppm" style={sty.label}>Tasa PPM (%)</label>
                 <input
+                  id="f29-tasa-ppm"
                   type="number"
                   step="0.1"
                   value={tasaPPM}
@@ -363,8 +365,9 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                 </p>
               </div>
               <div>
-                <label style={sty.label}>Remanente Mes Anterior (CLP)</label>
+                <label htmlFor="f29-remanente" style={sty.label}>Remanente Mes Anterior (CLP)</label>
                 <input
+                  id="f29-remanente"
                   type="number"
                   value={remanente}
                   onChange={(e) => setRemanente(parseInt(e.target.value) || 0)}

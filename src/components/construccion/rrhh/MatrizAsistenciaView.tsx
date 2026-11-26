@@ -357,6 +357,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
             )}
             <input
               type="month"
+              aria-label="Mes de asistencia"
               value={mesCorte}
               onChange={(e) => setMesCorte(e.target.value)}
               style={sty.monthInput}
@@ -414,7 +415,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
       ) : (
         <div style={sty.tableWrap}>
           <div style={sty.tableScroll}>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Matriz de asistencia">
               <table style={sty.table}>
                 <thead style={sty.thead}>
                   <tr>

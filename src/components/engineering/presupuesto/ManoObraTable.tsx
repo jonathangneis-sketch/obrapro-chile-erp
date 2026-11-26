@@ -121,6 +121,7 @@ export default function ManoObraTable({
                         />
                       )}
                       <input
+                        aria-label="Cargo"
                         value={m.cargo}
                         onChange={(e) => onUpdate(m.id, { cargo: e.target.value })}
                         style={{
@@ -140,6 +141,7 @@ export default function ManoObraTable({
                   <td style={{ padding: "3px 6px" }}>
                     <input
                       type="number"
+                      aria-label="Jornada/HD ($)"
                       value={m.sueldoDiarioCLP}
                       onChange={(e) =>
                         onUpdate(m.id, {
@@ -159,6 +161,7 @@ export default function ManoObraTable({
                     <input
                       type="number"
                       step="0.01"
+                      aria-label="Rendimiento (HD/UO)"
                       value={m.rendimientoHD}
                       onChange={(e) =>
                         onUpdate(m.id, {
@@ -201,6 +204,7 @@ export default function ManoObraTable({
                   >
                     <button
                       onClick={() => onRemove(m.id)}
+                      aria-label="Eliminar mano de obra"
                       style={{
                         color: "var(--text-muted)",
                         display: "flex",
@@ -213,7 +217,7 @@ export default function ManoObraTable({
                         (e.currentTarget.style.color = "var(--text-muted)")
                       }
                     >
-                      <Trash2 size={9} />
+                      <Trash2 size={9} aria-hidden />
                     </button>
                   </td>
                 </tr>

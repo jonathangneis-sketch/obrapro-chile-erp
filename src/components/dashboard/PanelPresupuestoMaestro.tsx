@@ -381,7 +381,7 @@ function PartidasTab({
 
       <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
         {/* Header — AdO: Subtotal | Incurrido | Comprometido OC | Desviación */}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Partidas del presupuesto">
           <div className="min-w-[1200px] grid grid-cols-12 gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono">
             <div className="col-span-1">CÓDIGO</div>
             <div className="col-span-2">DESCRIPCIÓN</div>

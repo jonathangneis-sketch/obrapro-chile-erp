@@ -427,10 +427,11 @@ export default function FiscalizacionDTPage() {
 
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
+              <label htmlFor="fiscalizacion-periodo-lre" className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
                 Período
               </label>
               <input
+                id="fiscalizacion-periodo-lre"
                 type="month"
                 value={periodoLRE}
                 onChange={(e) => { setPeriodoLRE(e.target.value); setLreStats(null); }}
@@ -508,10 +509,11 @@ export default function FiscalizacionDTPage() {
           </p>
           <div className="flex flex-wrap items-end gap-3 shrink-0">
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
+              <label htmlFor="fiscalizacion-mes-asistencia" className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
                 Mes
               </label>
               <input
+                id="fiscalizacion-mes-asistencia"
                 type="month"
                 value={mesAsistencia}
                 onChange={(e) => setMesAsistencia(e.target.value)}

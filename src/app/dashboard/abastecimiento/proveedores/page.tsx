@@ -389,6 +389,7 @@ export default function ProveedoresPage() {
           />
         </div>
         <select
+          aria-label="Filtrar por especialidad"
           value={filtros.especialidad}
           onChange={(e) =>
             setFiltros({
@@ -405,6 +406,7 @@ export default function ProveedoresPage() {
           ))}
         </select>
         <select
+          aria-label="Filtrar por estado"
           value={filtros.estado}
           onChange={(e) =>
             setFiltros({ estado: e.target.value as EstadoProveedor | "" })

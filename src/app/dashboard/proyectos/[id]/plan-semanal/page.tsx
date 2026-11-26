@@ -277,7 +277,7 @@ export default function PlanSemanalPage() {
           onMover={handleMobileMove}
         />
 
-        <div className="hidden snap-x items-start gap-4 overflow-x-auto pb-8 md:flex">
+        <div className="hidden snap-x items-start gap-4 overflow-x-auto pb-8 md:flex" tabIndex={0} role="region" aria-label="Plan semanal por día">
           {COLUMNAS.map((columna) => {
             const tareasColumna = tarjetas.filter(
               (tarea) => tarea.estado === columna.id,

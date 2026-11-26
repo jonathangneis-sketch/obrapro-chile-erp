@@ -81,6 +81,13 @@ export const MODULOS_PUBLICOS: readonly string[] = [
  * expulsaba al inicio a cualquiera que entrara a Licitaciones y Estudios,
  * Reportes, APU o Presupuestos.
  */
+/** Subpantallas de `/dashboard/empresa` reservadas al módulo `empresa`. */
+export const SUBRUTAS_EMPRESA_RESTRINGIDAS: readonly string[] = [
+  "auditoria",
+  "directorio",
+  "estrategia",
+];
+
 export const ALIAS_MODULO_RUTA: Readonly<Record<string, string>> = {
   "licitaciones-estudios": "licitaciones",
   licitacion: "licitaciones",
@@ -101,6 +108,13 @@ export function moduloDeRuta(pathname: string): string | null {
   const partes = pathname.split("/").filter(Boolean);
   if (partes.length < 2 || partes[0] !== "dashboard") return null;
   const segmento = partes[1];
+  // Dentro de «Empresa» (pública: perfil, sucursales, documentos) hay tres
+  // pantallas de gobierno corporativo que leen colecciones solo para
+  // SUPER_ADMIN/ADMIN. Antes eran públicas: cualquier rol entraba y veía la
+  // pantalla vacía con errores de permisos (auditoría 26-nov-2026).
+  if (segmento === "empresa" && SUBRUTAS_EMPRESA_RESTRINGIDAS.includes(partes[2] ?? "")) {
+    return "empresa";
+  }
   if (MODULOS_PUBLICOS.includes(segmento)) return "publico";
   return ALIAS_MODULO_RUTA[segmento] ?? segmento;
 }

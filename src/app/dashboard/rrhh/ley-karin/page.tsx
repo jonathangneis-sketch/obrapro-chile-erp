@@ -270,8 +270,8 @@ export default function LeyKarinPage() {
                     className={CAMPO} placeholder="Ej. Jornal" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)]">Obra o Faena</label>
-                  <select value={form.obra} onChange={(e) => set("obra", e.target.value)} className={CAMPO}>
+                  <label htmlFor="karin-obra" className="text-sm font-semibold text-[var(--text-secondary)]">Obra o Faena</label>
+                  <select id="karin-obra" value={form.obra} onChange={(e) => set("obra", e.target.value)} className={CAMPO}>
                     <option value="">Sin especificar</option>
                     {obras.map((o) => (<option key={o.id} value={o.nombre}>{o.nombre}</option>))}
                   </select>
@@ -301,8 +301,8 @@ export default function LeyKarinPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-[var(--text-secondary)]">Tipo de Infracción</label>
-              <select value={form.tipo}
+              <label htmlFor="karin-tipo" className="text-sm font-semibold text-[var(--text-secondary)]">Tipo de Infracción</label>
+              <select id="karin-tipo" value={form.tipo}
                 onChange={(e) => set("tipo", e.target.value as DenunciaKarin["tipo"])}
                 className="w-full px-4 py-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors">
                 {TIPOS.map((t) => (<option key={t.valor} value={t.valor}>{t.etiqueta}</option>))}

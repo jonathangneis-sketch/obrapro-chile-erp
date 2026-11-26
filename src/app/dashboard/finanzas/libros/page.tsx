@@ -134,10 +134,11 @@ function LibrosModule() {
         acciones={
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className="block mb-1 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
+              <label htmlFor="libros-periodo" className="block mb-1 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
                 Periodo
               </label>
               <input
+                id="libros-periodo"
                 type="month"
                 value={periodo}
                 onChange={(e) => e.target.value && setPeriodo(e.target.value)}

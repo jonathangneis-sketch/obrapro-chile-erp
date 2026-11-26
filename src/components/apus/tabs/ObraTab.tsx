@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { useApuPptoStore } from "@/hooks/useApuPptoStore";
 
 export function ObraTab() {
@@ -16,10 +16,11 @@ export function ObraTab() {
       
       <div className="p-4 pt-6">
         <div className="mb-4">
-          <label className="block font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">
+          <label htmlFor="obra-proyecto" className="block font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">
             Proyecto
           </label>
           <input 
+            id="obra-proyecto"
             type="text" 
             value={obra}
             onChange={(e) => setField("obra", e.target.value)}
@@ -52,12 +53,14 @@ export function ObraTab() {
 }
 
 function Field({ label, value, onChange, placeholder, type = "text" }: { label: string, value: string, onChange: (v: string) => void, placeholder?: string, type?: string }) {
+  const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+      <label htmlFor={id} className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
         {label}
       </label>
       <input 
+        id={id}
         type={type} 
         value={value}
         onChange={(e) => onChange(e.target.value)}

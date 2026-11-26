@@ -230,6 +230,7 @@ export default function MisProyectosPage() {
           </div>
           <div className="w-full @2xl:w-48">
             <B2BSelect
+              aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
             >

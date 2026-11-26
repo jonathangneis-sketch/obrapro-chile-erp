@@ -179,11 +179,14 @@ export default function MarcaAsistenciaPage() {
   const [errorRut, setErrorRut] = useState<string | null>(null);
   const timerRut = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [hora, setHora] = useState(horaActual());
+  // Vacío en el servidor: la hora del servidor nunca coincide con la del
+  // navegador y React lo reportaba como error de hidratación.
+  const [hora, setHora] = useState("");
   const [online, setOnline] = useState(true);
 
   // Reloj en tiempo real
   useEffect(() => {
+    setHora(horaActual());
     const iv = setInterval(() => setHora(horaActual()), 1000);
     return () => clearInterval(iv);
   }, []);

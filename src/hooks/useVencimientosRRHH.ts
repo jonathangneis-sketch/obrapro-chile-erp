@@ -37,12 +37,21 @@ const INICIAL: VencimientosRRHH = {
   trabajadoresAfectados: 0,
 };
 
-export function useVencimientosRRHH(): VencimientosRRHH {
+/**
+ * @param habilitado `false` para no consultar (rol sin acceso a RRHH: la ruta
+ *   respondería 403). La ficha de obra la usa con todos los roles y antes
+ *   dejaba un 403 en consola a cada jefe de terreno (auditoría 26-nov-2026).
+ */
+export function useVencimientosRRHH(habilitado = true): VencimientosRRHH {
   const { user, loading: authLoading } = useAuth();
   const [datos, setDatos] = useState<VencimientosRRHH>(INICIAL);
 
   useEffect(() => {
     if (authLoading) return;
+    if (!habilitado) {
+      setDatos({ ...INICIAL, loading: false, error: "Sin acceso a RRHH." });
+      return;
+    }
     if (!user) {
       setDatos({ ...INICIAL, loading: false, error: "Sesión no iniciada." });
       return;
@@ -80,7 +89,7 @@ export function useVencimientosRRHH(): VencimientosRRHH {
     return () => {
       cancelado = true;
     };
-  }, [user, authLoading]);
+  }, [user, authLoading, habilitado]);
 
   return datos;
 }

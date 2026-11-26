@@ -7,7 +7,7 @@ import { formatFechaConOpciones } from "@/lib/formato";
  * Store: useThermalStore (Zustand)
  */
 
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useId, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -459,10 +459,12 @@ function ConfigZona({
             display: "block",
             marginBottom: 4,
           }}
+          htmlFor="termico-comuna"
         >
           COMUNA
         </label>
         <select
+          id="termico-comuna"
           value={comuna}
           onChange={(e) => setComuna(e.target.value)}
           style={{
@@ -491,10 +493,12 @@ function ConfigZona({
             display: "block",
             marginBottom: 4,
           }}
+          htmlFor="termico-zona"
         >
           ZONA TÉRMICA (REFERENCIA LOCAL A–I)
         </label>
         <select
+          id="termico-zona"
           value={zonaTermica}
           onChange={(e) => setZonaManual(e.target.value as never)}
           style={{
@@ -599,6 +603,7 @@ function ElementoCard({
   onRemoveSeccion,
   onUpdateSeccion,
 }: ElementoCardProps) {
+  const idBase = useId();
   const Icon = TIPO_ICONS[el.tipo];
   const borderColor = resultado
     ? "var(--status-warning)"
@@ -687,6 +692,7 @@ function ElementoCard({
         {/* Controles */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
           <select
+            aria-label="Tipo de elemento"
             value={el.tipo}
             onChange={(e) => onUpdate({ tipo: e.target.value as TipoElemento })}
             style={{
@@ -707,6 +713,7 @@ function ElementoCard({
           </select>
           {(el.tipo === "MURO" || el.tipo === "VENTANA") && (
             <select
+              aria-label="Orientación de la fachada"
               value={el.orientacion ?? "NORTE"}
               onChange={(e) =>
                 onUpdate({ orientacion: e.target.value as OrientacionFachada })
@@ -731,6 +738,7 @@ function ElementoCard({
             </select>
           )}
           <select
+            aria-label="Tipo de solución constructiva"
             value={el.solucion}
             onChange={(e) =>
               onUpdate({ solucion: e.target.value as TipoSolucion })
@@ -750,6 +758,7 @@ function ElementoCard({
           </select>
           <button
             onClick={onRemove}
+            aria-label="Eliminar elemento"
             style={{
               background: "rgba(220,38,38,0.08)",
               color: "var(--status-error)",
@@ -761,7 +770,7 @@ function ElementoCard({
               minHeight: 28,
             }}
           >
-            <Trash2 size={12} />
+            <Trash2 size={12} aria-hidden />
           </button>
         </div>
       </div>
@@ -786,10 +795,12 @@ function ElementoCard({
                 display: "block",
                 marginBottom: 2,
               }}
+              htmlFor={`${idBase}-superficie`}
             >
               SUPERFICIE (m²)
             </label>
             <input
+              id={`${idBase}-superficie`}
               type="number"
               min={0}
               step={0.5}
@@ -820,10 +831,12 @@ function ElementoCard({
                   display: "block",
                   marginBottom: 2,
                 }}
+                htmlFor={`${idBase}-u-ventana`}
               >
                 U VENTANA (W/m²K)
               </label>
               <input
+                id={`${idBase}-u-ventana`}
                 type="number"
                 min={0}
                 step={0.1}
@@ -1058,6 +1071,7 @@ function CapasTable({
                         placeholder="Material..."
                       />
                       <select
+                        aria-label="Material del catálogo"
                         onChange={(e) => {
                           const mat = mats.find(
                             (m) => m.nombre === e.target.value,
@@ -1095,6 +1109,7 @@ function CapasTable({
                       type="number"
                       min={0}
                       step={0.001}
+                      aria-label="Espesor e (m)"
                       value={c.espesormM}
                       onChange={(e) =>
                         onUpdate(c.id, {
@@ -1120,6 +1135,7 @@ function CapasTable({
                       type="number"
                       min={0}
                       step={0.001}
+                      aria-label="Conductividad λ (W/mK)"
                       value={c.lambdaWmK}
                       onChange={(e) =>
                         onUpdate(c.id, {
@@ -1159,7 +1175,7 @@ function CapasTable({
                         aria-label="Subir capa"
                         title="Subir capa"
                       >
-                        <ChevronUp size={10} />
+                        <ChevronUp size={10} aria-hidden />
                       </button>
                       <button
                         onClick={() => onMove(c.id, "DOWN")}
@@ -1167,7 +1183,7 @@ function CapasTable({
                         aria-label="Bajar capa"
                         title="Bajar capa"
                       >
-                        <ChevronDown size={10} />
+                        <ChevronDown size={10} aria-hidden />
                       </button>
                       <button
                         onClick={() => onRemove(c.id)}
@@ -1175,7 +1191,7 @@ function CapasTable({
                         aria-label="Eliminar capa"
                         title="Eliminar capa"
                       >
-                        <Trash2 size={10} />
+                        <Trash2 size={10} aria-hidden />
                       </button>
                     </div>
                   </td>
@@ -1317,6 +1333,7 @@ function SeccionesTable({
                   <td style={{ padding: "4px 6px" }}>
                     <div style={{ display: "flex", gap: 4 }}>
                       <input
+                        aria-label="Nombre de la sección"
                         value={s.nombre}
                         onChange={(e) =>
                           onUpdate(s.id, { nombre: e.target.value })
@@ -1332,6 +1349,7 @@ function SeccionesTable({
                         }}
                       />
                       <select
+                        aria-label="Material del catálogo"
                         onChange={(e) => {
                           const mat = mats.find(
                             (m) => m.nombre === e.target.value,
@@ -1370,6 +1388,7 @@ function SeccionesTable({
                       min={0}
                       max={100}
                       step={1}
+                      aria-label="Fracción (%)"
                       value={Math.round(s.fraccion * 100)}
                       onChange={(e) =>
                         onUpdate(s.id, {
@@ -1395,6 +1414,7 @@ function SeccionesTable({
                       type="number"
                       min={0}
                       step={0.001}
+                      aria-label="Espesor e (m)"
                       value={s.espesormM}
                       onChange={(e) =>
                         onUpdate(s.id, {
@@ -1420,6 +1440,7 @@ function SeccionesTable({
                       type="number"
                       min={0}
                       step={0.001}
+                      aria-label="Conductividad λ (W/mK)"
                       value={s.lambdaWmK}
                       onChange={(e) =>
                         onUpdate(s.id, {
@@ -1458,7 +1479,7 @@ function SeccionesTable({
                       aria-label="Eliminar sección"
                       title="Eliminar sección"
                     >
-                      <Trash2 size={10} />
+                      <Trash2 size={10} aria-hidden />
                     </button>
                   </td>
                 </tr>

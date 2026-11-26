@@ -266,8 +266,8 @@ export default function NuevoProyectoPage() {
                   </div>
 
                   <div>
-                    <label className={labelClasses}>Tipo de Obra</label>
-                    <select name="tipoProyecto" value={formData.tipoProyecto} onChange={handleChange} className={inputClasses} required>
+                    <label htmlFor="proyecto-tipo" className={labelClasses}>Tipo de Obra</label>
+                    <select id="proyecto-tipo" name="tipoProyecto" value={formData.tipoProyecto} onChange={handleChange} className={inputClasses} required>
                       <option value="EDIFICACION">Edificación</option>
                       <option value="VIAL">Vial / Infraestructura</option>
                       <option value="MINERIA">Minería</option>
@@ -278,8 +278,8 @@ export default function NuevoProyectoPage() {
                   </div>
 
                   <div>
-                    <label className={labelClasses}>Modalidad de Contrato</label>
-                    <select name="modalidadContrato" value={formData.modalidadContrato} onChange={handleChange} className={inputClasses} required>
+                    <label htmlFor="proyecto-modalidad" className={labelClasses}>Modalidad de Contrato</label>
+                    <select id="proyecto-modalidad" name="modalidadContrato" value={formData.modalidadContrato} onChange={handleChange} className={inputClasses} required>
                       <option value="SUMA_ALZADA">Suma Alzada</option>
                       <option value="SERIE_PRECIOS_UNITARIOS">Serie de Precios Unitarios</option>
                       <option value="ADMINISTRACION_DELEGADA">Administración Delegada</option>
@@ -300,8 +300,8 @@ export default function NuevoProyectoPage() {
                 <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
                   <div className="@xl:col-span-2 flex flex-col @md:flex-row gap-4">
                     <div className="w-full @md:w-1/3 min-w-0">
-                      <label className={labelClasses}>Moneda</label>
-                      <select name="moneda" value={formData.moneda} onChange={handleChange} className={inputClasses}>
+                      <label htmlFor="proyecto-moneda" className={labelClasses}>Moneda</label>
+                      <select id="proyecto-moneda" name="moneda" value={formData.moneda} onChange={handleChange} className={inputClasses}>
                         <option value="CLP">Pesos (CLP)</option>
                         <option value="UF">Unidad de Fomento (UF)</option>
                       </select>

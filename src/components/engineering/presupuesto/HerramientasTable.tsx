@@ -96,6 +96,7 @@ export default function HerramientasTable({
                 >
                   <td style={{ padding: "3px 6px" }}>
                     <input
+                      aria-label="Descripción de la herramienta"
                       value={h.descripcion}
                       onChange={(e) =>
                         onUpdate(h.id, {
@@ -114,6 +115,7 @@ export default function HerramientasTable({
                   <td style={{ padding: "3px 6px" }}>
                     <input
                       type="number"
+                      aria-label="Precio herramienta ($)"
                       value={h.precioHerramienta}
                       onChange={(e) =>
                         onUpdate(h.id, {
@@ -133,6 +135,7 @@ export default function HerramientasTable({
                     <input
                       type="number"
                       step="0.001"
+                      aria-label="Factor de desgaste"
                       value={h.factorDesgaste}
                       onChange={(e) =>
                         onUpdate(h.id, {
@@ -180,6 +183,7 @@ export default function HerramientasTable({
                   >
                     <button
                       onClick={() => onRemove(h.id)}
+                      aria-label="Eliminar herramienta"
                       style={{
                         color: "var(--text-muted)",
                         display: "flex",
@@ -192,7 +196,7 @@ export default function HerramientasTable({
                         (e.currentTarget.style.color = "var(--text-muted)")
                       }
                     >
-                      <Trash2 size={9} />
+                      <Trash2 size={9} aria-hidden />
                     </button>
                   </td>
                 </tr>

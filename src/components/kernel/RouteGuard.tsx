@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,42 +17,33 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { canAccess } = usePermissions();
   const { loading, user } = useAuth();
-  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
 
+  // Sin usuario o cargando: DashboardShell decide (loader, login o sesión de
+  // demostración). El guard solo actúa sobre un usuario ya resuelto.
+  const evaluable = !loading && !!user;
+
+  // Módulo de permisos que protege la ruta. Ej: "/dashboard/rrhh/liquidaciones"
+  // -> "rrhh"; "/dashboard/licitaciones-estudios" -> "licitaciones" (alias).
+  const modulo = moduloDeRuta(pathname);
+  const autorizado =
+    !evaluable || modulo === null || modulo === "publico" || canAccess(modulo);
+
+  /**
+   * La decisión se calcula EN EL RENDER, no en un efecto. Antes se guardaba en
+   * un estado que arrancaba en `null` y se resolvía en un useEffect; mientras
+   * tanto se montaba la página no autorizada, que alcanzaba a disparar sus
+   * consultas (permission-denied en consola, y en Cumpleaños una excepción sin
+   * capturar) antes de la redirección. Auditoría de pantallas, 26-nov-2026.
+   */
   useEffect(() => {
-    // Si está cargando o no hay usuario autenticado (se manejará en DashboardShell)
-    if (loading || !user) {
-      setIsAuthorized(null);
-      return;
-    }
+    if (autorizado) return;
+    console.warn(`[RBAC] Acceso denegado a módulo: ${modulo}`);
+    toast.error("No tienes permisos para acceder a esta sección.", {
+      icon: <ShieldAlert size={16} className="text-[var(--status-error)]" />,
+    });
+    router.replace("/dashboard");
+  }, [autorizado, modulo, router]);
 
-    // Módulo de permisos que protege la ruta. Ej: "/dashboard/rrhh/liquidaciones"
-    // -> "rrhh"; "/dashboard/licitaciones-estudios" -> "licitaciones" (alias).
-    const modulo = moduloDeRuta(pathname);
-    if (modulo === null || modulo === "publico") {
-      setIsAuthorized(true);
-      return;
-    }
-
-    // Validar RBAC
-    const acceso = canAccess(modulo);
-    setIsAuthorized(acceso);
-
-    if (!acceso) {
-      console.warn(`[RBAC] Acceso denegado a módulo: ${modulo}`);
-      toast.error("No tienes permisos para acceder a esta sección.", {
-        icon: <ShieldAlert size={16} className="text-[var(--status-error)]" />,
-      });
-      // Redirigir al inicio del dashboard
-      router.replace("/dashboard");
-    }
-  }, [pathname, canAccess, loading, user, router]);
-
-  // Mostrar fallback o nada mientras evalúa para evitar parpadeo de UI no autorizada
-  if (isAuthorized === false) {
-    return null; // El redirect ya fue despachado
-  }
-
-  // Aún evaluando, o autorizado
+  if (!autorizado) return null; // La redirección ya fue despachada
   return <>{children}</>;
 }

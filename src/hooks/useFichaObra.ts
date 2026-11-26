@@ -28,6 +28,7 @@ import {
   type ResumenCostoObra,
 } from "@/lib/domain/proyectos/fichaObra";
 import { useVencimientosRRHH } from "@/hooks/useVencimientosRRHH";
+import { usePermissions } from "@/hooks/usePermissions";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
 import { garantiaPorVencer } from "@/lib/domain/legal/vigenciaGarantias";
 import { IngenieriaRepository, type DisciplinaIngenieria } from "@/lib/repositories/IngenieriaRepository";
@@ -97,7 +98,7 @@ const ESTADOS_PENDIENTES = new Set(["Abierta", "abierta", "ABIERTA", "pendiente"
 
 export function useFichaObra(id: string | undefined): FichaObra {
   const { sesion, isAnonymous } = useAuth();
-  const vencimientos = useVencimientosRRHH();
+  const vencimientos = useVencimientosRRHH(usePermissions().canAccess("rrhh"));
   const [base, setBase] = useState<Omit<FichaObra, "alertas"> & {
     trabajadorIds: string[];
     rdi: number;

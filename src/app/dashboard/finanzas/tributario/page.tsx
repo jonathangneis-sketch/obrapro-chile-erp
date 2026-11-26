@@ -157,10 +157,11 @@ function TributarioModule() {
           className="grid grid-cols-1 @3xl:grid-cols-3 gap-5"
         >
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tributario-mes-corte" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Mes de Corte
             </label>
             <input
+              id="tributario-mes-corte"
               type="month"
               value={mesCorte}
               onChange={(e) => setMesCorte(e.target.value)}
@@ -168,10 +169,11 @@ function TributarioModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tributario-tasa-ppm" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Tasa PPM (%)
             </label>
             <input
+              id="tributario-tasa-ppm"
               type="number"
               step="0.01"
               placeholder="Ej. 1.00"
@@ -182,10 +184,11 @@ function TributarioModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tributario-remanente" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Remanente Mes Anterior
             </label>
             <input
+              id="tributario-remanente"
               type="number"
               value={remanente}
               onChange={(e) => setRemanente(e.target.value)}

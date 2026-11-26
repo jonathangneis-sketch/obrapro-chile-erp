@@ -1672,6 +1672,7 @@ function LiquidacionesInner() {
             <Filter size={14} className="text-[var(--text-muted)]" />
             <input
               type="month"
+              aria-label="Período"
               value={filtroPeriodo}
               onChange={(e) => setFiltroPeriodo(e.target.value)}
               className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none"
@@ -1690,6 +1691,7 @@ function LiquidacionesInner() {
           </button>
           <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2">
             <select
+              aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as "todas" | EstadoLiquidacion)}
               className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none appearance-none pr-2"

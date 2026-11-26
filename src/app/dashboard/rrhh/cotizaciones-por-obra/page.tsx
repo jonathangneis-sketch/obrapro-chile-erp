@@ -239,7 +239,7 @@ export default function CotizacionesPorObraPage() {
             liquidaciones emitidas después de que ese campo se agregó al motor — filas marcadas &quot;incompleto&quot; abajo
             tienen ese cargo subestimado, no cero real. Para ver el desglose de un solo período por obra (con el mismo
             criterio del archivo Previred, que recalcula el cargo empleador cuando la liquidación no lo trae), usa{" "}
-            <Link href="/dashboard/rrhh/costos-por-obra" style={{ color: "var(--primary)" }}>Costos por Obra</Link>.
+            <Link href="/dashboard/rrhh/costos-por-obra" className="underline" style={{ color: "var(--primary)" }}>Costos por Obra</Link>.
             {topeAlcanzado && (
               <>
                 {" "}

@@ -26,7 +26,7 @@
  * mostrar una estimación, no declarar que el elemento está libre de riesgo.
  */
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Droplets, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import {
@@ -76,6 +76,7 @@ export default function VerificacionCondensacion({
   tipo,
   tExteriorDefault = 5,
 }: Props) {
+  const idBase = useId();
   const [tInterior, setTInterior] = useState(20);
   const [tExterior, setTExterior] = useState(tExteriorDefault);
   const [hrInterior, setHrInterior] = useState(65);
@@ -222,8 +223,9 @@ export default function VerificacionCondensacion({
         }}
       >
         <div>
-          <label style={labelStyle}>T° interior (°C)</label>
+          <label htmlFor={`${idBase}-t-interior`} style={labelStyle}>T° interior (°C)</label>
           <input
+            id={`${idBase}-t-interior`}
             type="number"
             value={tInterior}
             onChange={(e) => setTInterior(Number(e.target.value))}
@@ -231,8 +233,9 @@ export default function VerificacionCondensacion({
           />
         </div>
         <div>
-          <label style={labelStyle}>T° exterior (°C)</label>
+          <label htmlFor={`${idBase}-t-exterior`} style={labelStyle}>T° exterior (°C)</label>
           <input
+            id={`${idBase}-t-exterior`}
             type="number"
             value={tExterior}
             onChange={(e) => setTExterior(Number(e.target.value))}
@@ -240,8 +243,9 @@ export default function VerificacionCondensacion({
           />
         </div>
         <div>
-          <label style={labelStyle}>HR interior (%)</label>
+          <label htmlFor={`${idBase}-hr-interior`} style={labelStyle}>HR interior (%)</label>
           <input
+            id={`${idBase}-hr-interior`}
             type="number"
             value={hrInterior}
             onChange={(e) => setHrInterior(Number(e.target.value))}
