@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 32 · Pruebas de rutas sensibles y agentes (2026-11-29)
+
+- 9 archivos `__tests__/route.test.ts` nuevos (142 pruebas): `auth/claims`, `org/members/role`, `org/invite`, `portal/perfil/pin`, `portal/contratos/[id]/firmar`, `rrhh/ley-karin` (+`[id]`), `rrhh/derechos-arcop` (+`[id]`).
+- Correcciones halladas por las pruebas: cuerpo no JSON responde 400 (no 500) en `auth/claims`, `ley-karin/[id]` y `derechos-arcop/[id]`; `portal/perfil/pin` responde 423 con el mensaje de bloqueo.
+- Subagentes nuevos en `.claude/agents/`: `probador-rutas`, `privacidad-personal`, `verificador-final`.
+
 ## [Sin publicar] - Parte 31 · Auditoría de las 178 pantallas (2026-11-26)
 
 Recorrido automático con navegador real y emuladores de Firebase, con cuatro roles

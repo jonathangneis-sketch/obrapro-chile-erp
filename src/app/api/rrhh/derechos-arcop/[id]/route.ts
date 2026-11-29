@@ -73,7 +73,11 @@ export async function PATCH(
   }
 
   try {
-    const body = await request.json();
+    // Body que no es JSON (o `null`) → "Acción no reconocida" (400), no 500.
+    const body = ((await request.json().catch(() => null)) ?? {}) as {
+      accion?: unknown;
+      [k: string]: unknown;
+    };
     const accion = body.accion as string;
     if (!["responder", "rechazar", "prorrogar"].includes(accion)) {
       return NextResponse.json(

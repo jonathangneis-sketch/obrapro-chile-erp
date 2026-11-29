@@ -24,7 +24,8 @@ import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRe
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as {
+    // Un body que no es JSON es error del cliente (400), no del servidor.
+    const body = ((await request.json().catch(() => null)) ?? {}) as {
       idToken?: string;
       organizationId?: string;
     };

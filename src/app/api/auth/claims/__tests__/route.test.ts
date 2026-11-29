@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+const m = vi.hoisted(() => ({
+  verificar: vi.fn(),
+  setClaims: vi.fn(),
+  leer: vi.fn(),
+  escribir: vi.fn(),
+  rolMiembro: vi.fn(),
+  plan: vi.fn(),
+}));
+
+vi.mock("@/lib/firebaseAdmin", () => ({
+  adminAuth: () => ({ verifyIdToken: m.verificar, setCustomUserClaims: m.setClaims }),
+  adminDb: () => ({
+    collection: (col: string) => ({
+      doc: (id: string) => ({
+        get: () => m.leer(`${col}/${id}`),
+        set: (datos: unknown) => m.escribir(`${col}/${id}`, datos),
+      }),
+    }),
+  }),
+}));
+vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.plan }));
+vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
+  getRolAplicacionMiembro: m.rolMiembro,
+}));
+
+import { POST } from "../route";
+
+type Datos = Record<string, unknown>;
+let docs: Map<string, Datos>;
+
+const llamar = (cuerpo: unknown = { idToken: "tok", organizationId: "org1" }) =>
+  POST(
+    new NextRequest("http://localhost/api/auth/claims", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo),
+    }),
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  docs = new Map<string, Datos>([
+    ["organizaciones/org1", { nombre: "Constructora", members: { u1: "editor", u9: "owner" } }],
+  ]);
+  m.leer.mockImplementation(async (ruta: string) => {
+    const d = docs.get(ruta);
+    return { exists: d !== undefined, data: () => d };
+  });
+  m.escribir.mockResolvedValue(undefined);
+  m.verificar.mockResolvedValue({ uid: "u1" });
+  m.setClaims.mockResolvedValue(undefined);
+  m.rolMiembro.mockResolvedValue(undefined);
+  m.plan.mockResolvedValue("pro");
+});
+
+describe("POST /api/auth/claims", () => {
+  it("faltan idToken u organizationId: 400 sin verificar nada", async () => {
+    expect((await llamar({ organizationId: "org1" })).status).toBe(400);
+    expect((await llamar({ idToken: "tok" })).status).toBe(400);
+    expect(m.verificar).not.toHaveBeenCalled();
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  // Corregido en la Parte 32: antes respondía 500.
+  it("body que no es JSON: 400", async () => {
+    const res = await llamar("{no-es-json");
+    expect(res.status).toBe(400);
+  });
+
+  it("token inválido: 401 y no se asignan claims", async () => {
+    m.verificar.mockRejectedValue(new Error("auth/argument-error detalle-interno"));
+    const res = await llamar();
+    expect(res.status).toBe(401);
+    expect(JSON.stringify(await res.json())).not.toContain("detalle-interno");
+    expect(m.setClaims).not.toHaveBeenCalled();
+    expect(m.leer).not.toHaveBeenCalled();
+  });
+
+  it("token del Portal del Trabajador: 403, no puede tomar identidad de staff", async () => {
+    m.verificar.mockResolvedValue({ uid: "p1", portal: true, portalOrgId: "org1", trabajadorId: "15000000-9" });
+    const res = await llamar({ idToken: "tok", organizationId: "org_p1" });
+    expect(res.status).toBe(403);
+    expect(m.leer).not.toHaveBeenCalled();
+    expect(m.escribir).not.toHaveBeenCalled();
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  it("organizationId del body de una org ajena (uid no es miembro): 403 sin claims", async () => {
+    docs.set("organizaciones/org2", { members: { otro: "owner" } });
+    const res = await llamar({ idToken: "tok", organizationId: "org2" });
+    expect(res.status).toBe(403);
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  it("org compartida inexistente: 403 y no se crea", async () => {
+    const res = await llamar({ idToken: "tok", organizationId: "org-que-no-existe" });
+    expect(res.status).toBe(403);
+    expect(m.escribir).not.toHaveBeenCalled();
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  it("bootstrap: no se puede auto-crear la org personal de OTRO uid", async () => {
+    const res = await llamar({ idToken: "tok", organizationId: "org_victima" });
+    expect(res.status).toBe(403);
+    expect(m.escribir).not.toHaveBeenCalled();
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  it("bootstrap: crea SU org personal org_{uid} y lo deja como owner", async () => {
+    const res = await llamar({ idToken: "tok", organizationId: "org_u1" });
+    expect(res.status).toBe(200);
+    expect(m.escribir).toHaveBeenCalledWith(
+      "organizaciones/org_u1",
+      expect.objectContaining({ id: "org_u1", members: { u1: "owner" }, creadoPor: "u1" }),
+    );
+    expect(m.setClaims).toHaveBeenCalledWith("u1", {
+      organizationId: "org_u1",
+      role: "owner",
+      rolAplicacion: "SUPER_ADMIN",
+      plan: "pro",
+    });
+  });
+
+  it("el uid sale del token verificado, nunca del body", async () => {
+    await llamar({ idToken: "tok", organizationId: "org1", uid: "u9" });
+    expect(m.setClaims).toHaveBeenCalledWith("u1", expect.objectContaining({ role: "editor" }));
+  });
+
+  it("escalada bloqueada: un editor que se puso SUPER_ADMIN en usuarios/{uid} recibe el default del tenancy", async () => {
+    docs.set("usuarios/u1", { rolAplicacion: "SUPER_ADMIN" });
+    const res = await llamar();
+    expect(res.status).toBe(200);
+    expect(m.setClaims).toHaveBeenCalledWith("u1", expect.objectContaining({ role: "editor", rolAplicacion: "JEFE_TERRENO" }));
+  });
+
+  it("un lector no obtiene un rol con escritura aunque lo pida", async () => {
+    docs.set("organizaciones/org1", { members: { u1: "lector" } });
+    docs.set("usuarios/u1", { rolAplicacion: "ADMIN" });
+    await llamar();
+    expect(m.setClaims).toHaveBeenCalledWith("u1", expect.objectContaining({ role: "lector", rolAplicacion: "CLIENTE" }));
+  });
+
+  it("el registro server-side (roles_miembros) manda sobre usuarios/{uid}", async () => {
+    m.rolMiembro.mockResolvedValue("BODEGUERO");
+    docs.set("usuarios/u1", { rolAplicacion: "ADMIN" });
+    await llamar();
+    expect(m.rolMiembro).toHaveBeenCalledWith("org1", "u1");
+    expect(m.leer).not.toHaveBeenCalledWith("usuarios/u1");
+    expect(m.setClaims).toHaveBeenCalledWith("u1", expect.objectContaining({ rolAplicacion: "BODEGUERO" }));
+  });
+
+  it("si falla la lectura del rol, cae al de menor privilegio y sigue", async () => {
+    m.rolMiembro.mockRejectedValue(new Error("firestore caído"));
+    const res = await llamar();
+    expect(res.status).toBe(200);
+    expect(m.setClaims).toHaveBeenCalledWith("u1", expect.objectContaining({ rolAplicacion: "JEFE_TERRENO" }));
+  });
+
+  it("camino feliz: claims con plan y respuesta con la forma esperada", async () => {
+    m.rolMiembro.mockResolvedValue("RRHH");
+    const res = await llamar();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({
+      ok: true,
+      organizationId: "org1",
+      role: "editor",
+      rolAplicacion: "RRHH",
+      plan: "pro",
+    });
+    expect(m.plan).toHaveBeenCalledWith("org1");
+    expect(m.setClaims).toHaveBeenCalledWith("u1", {
+      organizationId: "org1",
+      role: "editor",
+      rolAplicacion: "RRHH",
+      plan: "pro",
+    });
+  });
+
+  it("falla interna: 500 genérico sin filtrar el error", async () => {
+    m.leer.mockRejectedValueOnce(new Error("secreto-interno"));
+    const res = await llamar();
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain("secreto-interno");
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+});

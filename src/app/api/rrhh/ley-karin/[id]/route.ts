@@ -39,7 +39,8 @@ export async function PATCH(
   }
 
   try {
-    const body = (await request.json()) as {
+    // Body que no es JSON → cae en la validación de estado (400), no en el 500.
+    const body = ((await request.json().catch(() => null)) ?? {}) as {
       estado?: unknown;
       medidasResguardo?: unknown;
       resolucion?: unknown;

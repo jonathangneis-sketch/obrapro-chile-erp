@@ -68,6 +68,15 @@ export async function POST(request: NextRequest) {
         body?.pinActual,
       );
       if (!verificacion.ok) {
+        // Un PIN bloqueado por intentos (423) se informa como tal: antes
+        // decía "no coincide" y el trabajador seguía probando sin saber que
+        // estaba bloqueado.
+        if (verificacion.status === 423) {
+          return json(
+            { error: verificacion.error, requierePinActual: true },
+            423,
+          );
+        }
         const mensaje =
           verificacion.status === 400
             ? "Para cambiar tu PIN, ingresa primero tu PIN actual."

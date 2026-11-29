@@ -507,6 +507,9 @@ técnica, no una marca colándose en el producto.
 - Modelo del proyecto: `opusplan` (`.claude/settings.json`): Opus planifica y revisa, Sonnet ejecuta.
 - `.claude/agents/mecanico.md` (`model: haiku`): tareas mecánicas y de bajo riesgo — inventarios con grep, codemods ya documentados en `scratch/codemods/`, renombres, correr `npm run coherencia`/`lint`/`typecheck`, actualizar tablas de documentación. No toca motores, reglas, `middleware.ts`, variables de entorno ni lógica de negocio.
 - `.claude/agents/revisor.md` (`model: opus`): revisión de solo lectura de cambios o módulos (seguridad multi-tenant, reglas de Firestore, errores, normativa, diseño). Entrega hallazgos priorizados con archivo y línea; no edita.
+- `.claude/agents/probador-rutas.md` (`model: sonnet`): escribe pruebas Vitest de rutas API sin cobertura (401/403, aislamiento de organizacion, cuerpo no JSON, errores sin `e.message`); comprueba que cada prueba falla al romper la proteccion; reporta bugs con `ruta:linea`.
+- `.claude/agents/privacidad-personal.md` (`model: opus`): revision de solo lectura de datos de personal (ficha de nomina, portal, QR, Ley Karin, ARCOP): campos de mas por rol, aislamiento, retencion, logs. Las citas legales van con `verificar` si no estan en `registroVigencias.ts`.
+- `.claude/agents/verificador-final.md` (`model: opus`): compuerta esceptica antes de publicar; veredicto LISTO / NO LISTO / LISTO CON RESERVAS segun tsc, lint, coherencia, vitest, reglas y build ejecutados por el, no por lo que otro afirme.
 - Usar subagentes para trabajo acotado y paralelo; las decisiones de publicación, Vercel, Firestore y credenciales las confirma siempre el dueño.
 
 ---
