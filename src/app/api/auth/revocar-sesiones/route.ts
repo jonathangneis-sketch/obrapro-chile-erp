@@ -44,11 +44,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Token de sesión requerido." }, { status: 401 });
   }
 
+  // Un token inválido, vencido o ya revocado es un 401 (no un 500 "reintenta":
+  // reintentar con el mismo token nunca va a funcionar).
+  let decoded;
   try {
     // checkRevoked: true — si el token ya fue revocado en otro dispositivo, esta
     // petición no debe aceptarse aunque el token siga sin expirar.
-    const decoded = await adminAuth().verifyIdToken(header.slice(7).trim(), true);
+    decoded = await adminAuth().verifyIdToken(header.slice(7).trim(), true);
+  } catch {
+    return NextResponse.json({ error: "Sesión inválida o expirada." }, { status: 401 });
+  }
 
+  try {
     await adminAuth().revokeRefreshTokens(decoded.uid);
 
     // Se registra DESPUÉS de revocar y sin bloquear la respuesta si falla: el

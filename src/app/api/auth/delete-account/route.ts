@@ -131,7 +131,10 @@ export async function POST(request: NextRequest) {
 
   let body: { idToken?: string; confirmacion?: string };
   try {
-    body = (await request.json()) as { idToken?: string; confirmacion?: string };
+    // `?? {}`: un cuerpo JSON `null` es JSON válido pero hacía fallar `body.idToken`
+    // (TypeError sin capturar) en vez de responder 400.
+    body =
+      ((await request.json()) as { idToken?: string; confirmacion?: string } | null) ?? {};
   } catch {
     return NextResponse.json({ error: "Body inválido" }, { status: 400 });
   }

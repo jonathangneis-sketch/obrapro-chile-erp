@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 33 · Piloto del agente probador-rutas (2026-11-30)
+
+- 6 archivos `__tests__/route.test.ts` nuevos (102 pruebas): `auth/delete-account`, `auth/revocar-sesiones`, `auth/accesos`, `auth/actividad`, `org/members`, `email/enviar`. Cada protección se rompió a propósito (43 mutaciones, las 43 hicieron fallar alguna prueba).
+- `auth/delete-account`: un cuerpo JSON `null` responde 400 (antes 500).
+- `auth/revocar-sesiones`: token inválido, vencido o revocado responde 401 (antes 500 «reintenta»). La pantalla de sesiones solo muestra `data.error`, no depende del código.
+- Observaciones sin cambiar (decide el dueño): `delete-account` acepta tokens del portal; una purga parcial responde `ok: true` pero avisa como crítica.
+
 ## [Sin publicar] - Parte 32 · Pruebas de rutas sensibles y agentes (2026-11-29)
 
 - 9 archivos `__tests__/route.test.ts` nuevos (142 pruebas): `auth/claims`, `org/members/role`, `org/invite`, `portal/perfil/pin`, `portal/contratos/[id]/firmar`, `rrhh/ley-karin` (+`[id]`), `rrhh/derechos-arcop` (+`[id]`).
