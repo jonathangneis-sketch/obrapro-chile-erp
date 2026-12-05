@@ -6,6 +6,8 @@ import type { DenunciaKarin } from "@/types/rrhh/compliance";
 import { randomBytes } from "crypto";
 import { estadoPublicoKarin } from "@/lib/domain/hr/plazosLeyKarin";
 import { headers } from "next/headers";
+import { avisarDenunciaKarinARrhh } from "@/lib/services/email/avisoDenunciaKarin";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 
 export async function createDenunciaAction(idToken: string | null, data: Partial<DenunciaKarin>): Promise<string> {
@@ -88,6 +90,23 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
     estado: 'ingresada',
     fechaDenuncia: FieldValue.serverTimestamp(),
     registradoPor: data.anonima ? 'auto' : registradoPor
+  });
+
+  // Aviso inmediato a RRHH (el plazo legal corre desde el ingreso). No lanza.
+  let appOrigin = "";
+  try {
+    appOrigin = resolverAppOrigin({ headers: await headers() });
+  } catch {
+    appOrigin = resolverAppOrigin(null);
+  }
+  await avisarDenunciaKarinARrhh({
+    organizationId: organizacionId,
+    tipo: data.tipo as string,
+    tokenSeguimiento,
+    descripcion,
+    anonima: data.anonima === true,
+    canal: "canal-publico",
+    appOrigin,
   });
 
   return tokenSeguimiento;

@@ -18,6 +18,7 @@
 import type { EstadoDePago } from "@/types/finanzas";
 import { formatCLP } from "@/lib/formato";
 import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 export interface ReceptorMandanteInput {
   rut: string;
@@ -113,7 +114,7 @@ export function generarBorradorDteDesdeEdp({
     throw new Error("La dirección y comuna del mandante son obligatorias ante el SII.");
   }
 
-  const hoy = fechaEmision || new Date().toISOString().slice(0, 10);
+  const hoy = fechaEmision || fechaISOChile();
   const vencimiento = fechaVencimiento || sumarDias(hoy, 30);
 
   const netoCobrado = Math.round(edp.montoNetoCobrado || edp.montoTotalBruto || 0);

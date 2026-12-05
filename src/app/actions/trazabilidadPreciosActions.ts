@@ -23,6 +23,24 @@ const ROLES_APROBACION_ADICIONALES = [
   "director_obra",
 ] as const;
 
+// Quién puede registrar un adicional (modifica el monto del contrato). Quedan
+// fuera CLIENTE, SUBCONTRATISTA, ITO, RRHH, CONTADOR y BODEGUERO.
+const ROLES_CREAR_ADICIONAL = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "GERENTE_PROYECTO",
+  "JEFE_TERRENO",
+  "PRESUPUESTADOR",
+] as const;
+
+// Quién puede ver los adicionales: lo anterior más ITO y CONTADOR. CLIENTE y
+// SUBCONTRATISTA no ven montos de adicionales de obras ajenas por esta vía.
+const ROLES_VER_ADICIONAL = [
+  ...ROLES_CREAR_ADICIONAL,
+  "ITO",
+  "CONTADOR",
+] as const;
+
 /**
  * Valida acceso y pertenencia de un presupuesto a la organización del usuario.
  */
@@ -122,11 +140,20 @@ export async function crearAdicionalAction(
   adicional: Omit<AdicionalObra, "id">,
 ): Promise<{ success: boolean; id?: string; error?: string }> {
   try {
-    const sesion = await assertAccesoProyecto(idToken, proyectoId);
+    const sesion = await assertAccesoProyecto(
+      idToken,
+      proyectoId,
+      ROLES_CREAR_ADICIONAL,
+    );
+    // El estado y quién aprobó NO se aceptan del cliente: todo adicional nace
+    // "solicitado" y solo `cambiarEstadoAdicionalAction` (con rol aprobador)
+    // puede aprobarlo.
+    const { aprobadoPor: _ignorado, ...resto } = adicional;
+    void _ignorado;
     const id = await trazabilidadPreciosRepository.crearAdicional(
       proyectoId,
       sesion.organizationId,
-      adicional,
+      { ...resto, estado: "solicitado" },
     );
     return { success: true, id };
   } catch (err) {
@@ -148,7 +175,11 @@ export async function cambiarEstadoAdicionalAction(
   nuevoEstado: EstadoAdicional,
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const sesion = await assertAccesoProyecto(idToken, proyectoId);
+    const sesion = await assertAccesoProyecto(
+      idToken,
+      proyectoId,
+      ROLES_CREAR_ADICIONAL,
+    );
 
     if (nuevoEstado === "aprobado") {
       const tieneRolAprobador =
@@ -189,7 +220,11 @@ export async function obtenerAdicionalesAction(
   proyectoId: string,
 ): Promise<{ success: boolean; adicionales: AdicionalObra[]; error?: string }> {
   try {
-    const sesion = await assertAccesoProyecto(idToken, proyectoId);
+    const sesion = await assertAccesoProyecto(
+      idToken,
+      proyectoId,
+      ROLES_VER_ADICIONAL,
+    );
     const adicionales = await trazabilidadPreciosRepository.obtenerAdicionales(
       proyectoId,
       sesion.organizationId,

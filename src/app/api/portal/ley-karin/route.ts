@@ -5,12 +5,10 @@ import { FieldValue } from "firebase-admin/firestore";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { randomBytes } from "crypto";
 import { json } from "@/lib/portal/perfil/respuesta";
-import {
-  etiquetaTipoDenuncia,
-  notificarDenunciaKarinRecibida,
-} from "@/lib/services/email/leyKarin";
-import { resolverAppOrigin } from "@/lib/utils/appOrigin";
+import { avisarDenunciaKarinARrhh } from "@/lib/services/email/avisoDenunciaKarin";
+import { etiquetaTipoDenuncia } from "@/lib/services/email/leyKarin";
 import { fechaCorta } from "@/lib/portal/fechas";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 
@@ -224,47 +222,18 @@ export async function POST(request: NextRequest) {
     });
 
     // ── Aviso a RRHH ─────────────────────────────────────────────────────────
-    // La Ley 21.719 obliga a la empresa a accionar dentro de 3 días hábiles
-    // desde la denuncia. El aviso va en el MISMO instante en que la denuncia
-    // queda registrada: un correo que llega al día siguiente ya come un día
-    // de plazo legal.
-    //
-    // Si el correo falla, la denuncia YA quedó guardada y el panel de RRHH la
-    // muestra igual: el aviso es una ayuda, no la condición para que el hecho
-    // quede registrado.
-    const orgSnap = await db
-      .collection("organizaciones")
-      .doc(sesion.organizationId)
-      .get();
-    const orgData = orgSnap.exists ? orgSnap.data() : undefined;
-    const emailRRHH: string | null =
-      (typeof orgData?.emailRrhh === "string" && orgData.emailRrhh.trim()) ||
-      (typeof orgData?.emailContacto === "string" &&
-        orgData.emailContacto.trim()) ||
-      (typeof orgData?.emailAdmin === "string" && orgData.emailAdmin.trim()) ||
-      null;
-
-    if (emailRRHH) {
-      try {
-        await notificarDenunciaKarinRecibida({
-          destinatario: emailRRHH,
-          empresaNombre:
-            orgData?.razonSocial ?? orgData?.nombre ?? "tu empresa",
-          tipoLabel: etiquetaTipoDenuncia(tipo),
-          tokenSeguimiento,
-          descripcion: descripcion.trim(),
-          anonima: esAnonima,
-          fecha: fechaCorta(new Date()),
-          panelUrl: `${resolverAppOrigin(request)}/dashboard/rrhh/ley-karin`,
-        });
-      } catch (err) {
-        console.error("[api/portal/ley-karin] Error notificando a RRHH:", err);
-      }
-    } else {
-      console.warn(
-        `[api/portal/ley-karin] organización ${sesion.organizationId} sin correo de RRHH configurado (emailRrhh/emailContacto/emailAdmin) — nadie fue notificado.`,
-      );
-    }
+    // La denuncia YA quedó guardada; el aviso es inmediato porque el plazo legal
+    // corre desde el ingreso. Si no hay correo o falla, queda una alerta crítica
+    // del sistema (ver avisarDenunciaKarinARrhh).
+    await avisarDenunciaKarinARrhh({
+      organizationId: sesion.organizationId,
+      tipo,
+      tokenSeguimiento,
+      descripcion,
+      anonima: esAnonima,
+      canal: "portal",
+      appOrigin: resolverAppOrigin(request),
+    });
 
     return json({ ok: true, id: docRef.id, tokenSeguimiento });
   } catch (error) {

@@ -42,7 +42,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="Liquidacion_${resultado.periodo}_${resultado.rut}.pdf"`,
+        "Content-Disposition": `inline; filename="Liquidacion_${String(resultado.periodo).replace(/[^0-9-]/g, "")}_${String(resultado.rut).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 12)}.pdf"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },

@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 36 · Primeros arreglos del barrido total (2026-12-05)
+
+- **Permisos:** registrar, ver o cambiar el estado de un adicional de obra ahora exige rol de gestión (antes bastaba pertenecer a la organización, incluso como cliente o subcontratista). El adicional siempre nace "solicitado"; el cliente ya no puede mandarlo como "aprobado".
+- **Ley Karin:** el formulario público de denuncias ahora avisa a RRHH por correo (antes solo lo hacía el portal). Si no hay correo configurado o el envío falla, queda una alerta crítica del sistema en vez de solo un mensaje en consola.
+- **Facturación electrónica:** la fecha de emisión por defecto del DTE (factura de estado de pago y XML) usa hora de Chile; pasadas las 20:00 podía salir con fecha del día siguiente.
+- **PDF:** nombres de archivo de finiquito, liquidación y DTE se sanean antes de ir en la cabecera.
+- **EPP:** cuerpo inválido responde 400 (antes 500) y se valida el detalle.
+- Pruebas nuevas: permisos de adicionales (4) y aviso de denuncia (3). Informes del barrido en el proyecto: `claude/informe-barrido-coherencia-2026-12-05.md`.
+
 ## [Sin publicar] - Parte 35 · Equipo de agentes y flujo por GitHub (2026-12-05)
 
 - Subagentes nuevos `disenador-ui` y `normativa-chile`; `verificador-final` y `privacidad-personal` reforzados; `.claude/agents/NOTICE.md` reconoce la inspiración (agency-agents, MIT).

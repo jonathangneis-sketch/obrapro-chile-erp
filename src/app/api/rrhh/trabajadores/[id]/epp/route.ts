@@ -53,7 +53,29 @@ export async function POST(
     }
     const sesion = authResult.sesion;
 
-    const { eppDetalle } = await req.json();
+    const cuerpo = (await req.json().catch(() => null)) as {
+      eppDetalle?: unknown;
+    } | null;
+    if (!cuerpo || typeof cuerpo !== "object") {
+      return NextResponse.json(
+        { error: "El cuerpo de la solicitud no es válido." },
+        { status: 400 },
+      );
+    }
+    const eppDetalle = cuerpo.eppDetalle;
+    const detalleValido =
+      eppDetalle === undefined ||
+      eppDetalle === null ||
+      (typeof eppDetalle === "string" && eppDetalle.length <= 2000) ||
+      (Array.isArray(eppDetalle) &&
+        eppDetalle.length <= 100 &&
+        eppDetalle.every((x) => typeof x === "string" && x.length <= 200));
+    if (!detalleValido) {
+      return NextResponse.json(
+        { error: "El detalle de EPP no tiene un formato válido." },
+        { status: 400 },
+      );
+    }
     const ahora = new Date().toISOString();
 
     const actualizado = await liquidacionAdminRepository.actualizarTrabajador(
@@ -62,7 +84,7 @@ export async function POST(
       {
         "seguridad.eppEntregado": true,
         "seguridad.fechaEntregaEPP": ahora,
-        "seguridad.eppDetalle": eppDetalle,
+        "seguridad.eppDetalle": eppDetalle ?? null,
         // Campo legado, mantenido por compatibilidad con lecturas antiguas.
         fechaEntregaEPP: ahora,
       },

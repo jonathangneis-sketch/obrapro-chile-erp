@@ -115,7 +115,7 @@ describe("POST /api/rrhh/trabajadores/[id]/epp", () => {
   it("cuerpo que no es JSON: no escribe y no filtra detalles", async () => {
     const res = await llamar("{no-json");
     const texto = JSON.stringify(await res.json());
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(400);
     expect(texto).not.toContain("JSON");
     expect(m.actualizar).not.toHaveBeenCalled();
   });

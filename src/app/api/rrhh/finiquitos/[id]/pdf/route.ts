@@ -106,7 +106,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="Finiquito_${trabajador.rut}.pdf"`,
+        "Content-Disposition": `inline; filename="Finiquito_${String(trabajador.rut).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 12)}.pdf"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
         "X-PDF-Hash": resultado.pdfHash,

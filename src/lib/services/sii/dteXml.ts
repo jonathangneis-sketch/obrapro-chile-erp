@@ -44,6 +44,7 @@
  * neto/IVA/total antes de emitir.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import { ivaDesdeNeto, desglosarBruto } from "@/lib/domain/financial/money";
 import { sanitizeString } from "@/lib/security/sanitize";
@@ -181,7 +182,7 @@ function formatRutSII(rut: string): string {
 }
 
 function isoDate(d?: string): string {
-  return d ? d.slice(0, 10) : new Date().toISOString().slice(0, 10);
+  return d ? d.slice(0, 10) : fechaISOChile();
 }
 
 /**

@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="dte-${documento}-${id.slice(0, 20)}.pdf"`,
+        "Content-Disposition": `inline; filename="dte-${String(documento).replace(/[^A-Za-z0-9_-]/g, "")}-${String(id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20)}.pdf"`,
         "Cache-Control": "private, no-store",
       },
     });
