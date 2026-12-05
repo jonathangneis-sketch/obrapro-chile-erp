@@ -1,5 +1,7 @@
 # EQUIPO.md — Coordinación entre agentes
 
+> **Desde diciembre de 2026 el flujo vigente es `docs/equipo/EQUIPO-NUBE.md`** (GitHub como fuente de verdad, ramas por agente, revisión independiente y Merge del dueño). Lo que sigue describe el reparto histórico entre tres agentes que editaban el mismo disco y se conserva por las lecciones que contiene.
+
 En este proyecto trabajan tres agentes sobre los mismos archivos. Este documento
 dice **quién toca qué** y **cómo se pasan el trabajo**. Las reglas técnicas
 (diseño, capas, tipos, colecciones) están en `CLAUDE.md` y `DATA_MODEL.md`; acá

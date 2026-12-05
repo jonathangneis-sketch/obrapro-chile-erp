@@ -510,6 +510,9 @@ técnica, no una marca colándose en el producto.
 - `.claude/agents/probador-rutas.md` (`model: sonnet`): escribe pruebas Vitest de rutas API sin cobertura (401/403, aislamiento de organizacion, cuerpo no JSON, errores sin `e.message`); comprueba que cada prueba falla al romper la proteccion; reporta bugs con `ruta:linea`.
 - `.claude/agents/privacidad-personal.md` (`model: opus`): revision de solo lectura de datos de personal (ficha de nomina, portal, QR, Ley Karin, ARCOP): campos de mas por rol, aislamiento, retencion, logs. Las citas legales van con `verificar` si no estan en `registroVigencias.ts`.
 - `.claude/agents/verificador-final.md` (`model: opus`): compuerta esceptica antes de publicar; veredicto LISTO / NO LISTO / LISTO CON RESERVAS segun tsc, lint, coherencia, vitest, reglas y build ejecutados por el, no por lo que otro afirme.
+- `.claude/agents/disenador-ui.md` (`model: opus`): compuerta de acabado de pantallas (solo lectura): PASS/HOLD con evidencia contra las reglas de diseño, responsive y accesibilidad.
+- `.claude/agents/normativa-chile.md` (`model: sonnet`): verifica UTM, AFP, IMM y normas contra fuentes oficiales y prepara el cambio y las pruebas; no publica.
+- Equipo, flujo por ramas y PR, horario de oficina y barandas: `docs/equipo/EQUIPO-NUBE.md`; cómo conectar GitHub y los agentes: `docs/equipo/GUIA_GITHUB.md`. Inspiración de los agentes: `.claude/agents/NOTICE.md`.
 - Usar subagentes para trabajo acotado y paralelo; las decisiones de publicación, Vercel, Firestore y credenciales las confirma siempre el dueño.
 
 ---

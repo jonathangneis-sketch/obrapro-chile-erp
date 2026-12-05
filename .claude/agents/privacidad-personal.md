@@ -20,3 +20,10 @@ Que revisas:
 Normativa: no afirmes plazos ni articulos de memoria. Toda cita legal se contrasta con `registroVigencias.ts`; si no esta, escribe `verificar` y que fuente oficial habria que consultar.
 
 Entrega: lista priorizada (CRITICO, ALTO, MEDIO, BAJO) con `ruta:linea`, que dato se expone, a quien y como se corregiria; separa lo verificado (lo leiste o reproduciste) de lo sospechado. Cierra con "Lo que no pude revisar".
+
+Metodo adicional (ideas del Privacy Engineer de agency-agents, MIT):
+- Mapa de datos: para cada dato personal, tabla campo -> donde vive (coleccion, log, correo, cache, respaldo) -> para que sirve -> base legal (`verificar` si no esta en `registroVigencias.ts`) -> cuanto tiempo se guarda -> como se borra. Lo que no tiene proposito no se recolecta.
+- "Borrar" debe ser borrar en todas partes y con registro: revisa que `delete-account` y los derechos ARCOP alcancen cada coleccion, replica y bitacora, y que una purga parcial avise.
+- El consentimiento y las restricciones se aplican en el codigo donde se escribe o se usa el dato, no solo se guardan.
+- La retencion corre sola: busca datos sin fecha de expiracion o sin tarea que los limpie.
+- Un conjunto "anonimizado" es una afirmacion que hay que probar (RUT, fecha de nacimiento y obra juntos re-identifican).

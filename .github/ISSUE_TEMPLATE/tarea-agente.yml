@@ -1,0 +1,43 @@
+name: Tarea para un agente
+description: Pide un trabajo acotado al equipo de agentes
+title: "[Tarea] "
+labels: ["tarea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Una tarea = un resultado verificable. El agente trabaja en su propia rama y abre una propuesta (PR); nada se publica sin el Merge del dueño.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Qué quieres lograr
+      description: En tus palabras, sin jerga.
+    validations:
+      required: true
+  - type: textarea
+    id: terminado
+    attributes:
+      label: Cómo sabremos que está terminado
+      description: Qué se debe poder ver o comprobar.
+    validations:
+      required: true
+  - type: dropdown
+    id: agente
+    attributes:
+      label: Agente sugerido
+      options:
+        - Claude (backend, seguridad, normativa, pruebas difíciles)
+        - OpenCode (lotes repetitivos, pruebas de rutas)
+        - Antigravity (pantallas, en el PC del dueño)
+        - Que decida la jefa de proyecto
+    validations:
+      required: true
+  - type: dropdown
+    id: riesgo
+    attributes:
+      label: Toca datos de personal, dinero o cifras legales
+      options:
+        - "No"
+        - "Sí (revisión reforzada del dueño)"
+    validations:
+      required: true

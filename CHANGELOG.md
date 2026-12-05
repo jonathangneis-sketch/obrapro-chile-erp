@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 35 · Equipo de agentes y flujo por GitHub (2026-12-05)
+
+- Subagentes nuevos `disenador-ui` y `normativa-chile`; `verificador-final` y `privacidad-personal` reforzados; `.claude/agents/NOTICE.md` reconoce la inspiración (agency-agents, MIT).
+- `AGENTS.md`: sección «Code Review Rules» (para Codex y otros revisores) con las reglas críticas de ObraPro.
+- `.github/CODEOWNERS` reescrito: cuentas reales (el dueño) en rutas de seguridad, dinero, cifras legales, pruebas y CI; antes nombraba usuarios genéricos (@CEO, @Claude, @Antigravity).
+- Plantilla de PR actualizada, plantilla de issue «Tarea para un agente», `scripts/crear-etiquetas.sh`.
+- `docs/equipo/`: `EQUIPO-NUBE.md` (equipo, flujo, horario, barandas), `GUIA_GITHUB.md` (5 pasos) y plantillas de flujo para Claude y OpenCode **sin activar** (`*.yml.ejemplo`).
+- `EQUIPO.md` apunta al flujo vigente.
+
 ## [Sin publicar] - Parte 34 · UTM de respaldo de diciembre (2026-12-02)
 
 - `UTM_VIGENTE` 72.440 → 72.802 (UTM de diciembre 2026, tabla UTM-UTA 2026 del SII, consultada el 2026-12-02). `utm_fallback` verificado el 2026-12-02 en `vigenciaIndicadores.ts`; pruebas actualizadas.

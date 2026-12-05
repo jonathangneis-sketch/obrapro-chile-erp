@@ -1,14 +1,44 @@
-# Propietarios de código por módulo
+# Responsables de revisión (CODEOWNERS)
+# Un agente (Claude, Codex, OpenCode, Antigravity) puede proponer cambios, pero en estas rutas
+# nada se une a `main` sin la aprobación del dueño. Requiere activar en GitHub:
+# Settings > Branches > main > "Require review from Code Owners".
+#
+# Importante: aquí van solo cuentas reales de GitHub. Los nombres genéricos (@CEO, @Claude,
+# @Antigravity) que había antes podían corresponder a personas ajenas al proyecto.
 
-# CTO (Antigravity / Infraestructura / Seguridad / Backend)
-src/lib/finance/*       @Antigravity
-src/app/api/finance/*   @Antigravity
-src/lib/domain/*        @Antigravity
+# Por defecto, todo lo revisa el dueño
+*                               @jonathangneis-sketch
 
-# Lead Frontend (Claude / UX / UI)
-src/app/(finanzas)/*    @Claude
-src/components/*        @Claude
-src/app/dashboard/*     @Claude
+# Seguridad, acceso y datos de personal
+/firestore.rules                @jonathangneis-sketch
+/storage.rules                  @jonathangneis-sketch
+/src/middleware.ts              @jonathangneis-sketch
+/src/lib/auth/                  @jonathangneis-sketch
+/src/app/api/auth/              @jonathangneis-sketch
+/src/app/api/org/               @jonathangneis-sketch
+/src/app/api/portal/            @jonathangneis-sketch
+/src/app/api/rrhh/              @jonathangneis-sketch
+/src/lib/repositories/          @jonathangneis-sketch
 
-# CEO (Validación de Negocio)
-*                       @CEO
+# Dinero, planes y cifras legales
+/src/app/api/billing/           @jonathangneis-sketch
+/src/app/api/finance/           @jonathangneis-sketch
+/src/lib/finance/               @jonathangneis-sketch
+/src/lib/domain/                @jonathangneis-sketch
+/src/lib/normativa/             @jonathangneis-sketch
+/src/lib/engines/               @jonathangneis-sketch
+
+# Las pruebas y la configuración de las comprobaciones: un agente no debe poder borrarlas
+# ni debilitarlas sin que el dueño lo vea.
+**/__tests__/                   @jonathangneis-sketch
+/vitest.config.ts               @jonathangneis-sketch
+/vitest.rules.config.ts         @jonathangneis-sketch
+/eslint.config.mjs              @jonathangneis-sketch
+/coherencia.base.json           @jonathangneis-sketch
+/scripts/coherencia.mjs         @jonathangneis-sketch
+
+# El equipo de agentes y los flujos automáticos
+/.github/                       @jonathangneis-sketch
+/.claude/                       @jonathangneis-sketch
+/AGENTS.md                      @jonathangneis-sketch
+/CLAUDE.md                      @jonathangneis-sketch

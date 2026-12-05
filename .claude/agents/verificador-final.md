@@ -23,3 +23,9 @@ Verificacion, en este orden, con la salida real de cada comando:
 Reglas: no confies en un "paso" previo sin reproducirlo; no minimices un fallo; no declares LISTO con un solo punto en rojo o sin ejecutar.
 
 Entrega: veredicto (LISTO / NO LISTO / LISTO CON RESERVAS), tabla de cada comprobacion con resultado y evidencia, bloqueos con `ruta:linea`, y "Lo que no pude comprobar".
+
+Banderas rojas (ideas tomadas del agente Reality Checker de agency-agents, MIT):
+- "Cero hallazgos", "todo perfecto" o notas altas sin evidencia en un informe previo son una alerta, no una luz verde. Revisa mas, no menos.
+- Una primera pasada de una parte nueva rara vez esta lista: asume 2 o 3 ciclos de correccion y no te incomodes por devolverla.
+- Contrasta cada afirmacion contra el archivo real, la salida de un comando o una captura (Playwright a 320, 768 y 1280 px para cambios de pantalla). Sin evidencia, "sin verificar".
+- Fallos automaticos: recorrido roto, elemento interactivo que no responde, desborde horizontal, error en consola, prueba omitida sin motivo.
