@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { ROLES_NOMINA, verificarSesionStaff } from "@/lib/auth/apiSession";
 import type { Trabajador } from "@/types/rrhh";
 import {
@@ -47,6 +48,11 @@ export async function GET(req: NextRequest) {
   const auth = await verificarSesionStaff(req, ROLES_NOMINA);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
   }
   const { organizationId } = auth.sesion;
 

@@ -10,6 +10,9 @@ const { verificarSesionStaff, verificarSesionPortal, dbMock, leerPdfTolerante } 
   leerPdfTolerante: vi.fn(),
 }));
 
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 vi.mock("@/lib/auth/apiSession", () => ({
   verificarSesionStaff,
   verificarSesionPortal,

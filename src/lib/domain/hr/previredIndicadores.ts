@@ -101,6 +101,27 @@ export const TOPE_IMPONIBLE_UF = 90.0;
 /** Tope imponible seguro de cesantía (Ley 19.728) — 135,2 UF vigente 2026. */
 export const TOPE_IMPONIBLE_CESANTIA_UF = 135.2;
 
+/** Topes imponibles (en UF) que rigen un período. */
+export interface TopesPrevisionales {
+  topeImponibleUF: number;
+  topeCesantiaUF: number;
+}
+
+/**
+ * ÚNICA fuente de topes para liquidación, archivo Previred, resumen
+ * previsional, pantalla previred-mutual y costo empleador. Recibe los
+ * parámetros "vivos" del período (`parametrosParaLiquidacion`, versión por
+ * vigencia) y cae a las constantes del código solo si no hay versión.
+ */
+export function resolverTopesPrevisionales(
+  vivos?: Partial<TopesPrevisionales> | null,
+): TopesPrevisionales {
+  return {
+    topeImponibleUF: vivos?.topeImponibleUF ?? TOPE_IMPONIBLE_UF,
+    topeCesantiaUF: vivos?.topeCesantiaUF ?? TOPE_IMPONIBLE_CESANTIA_UF,
+  };
+}
+
 /**
  * Aplica el tope imponible a una renta en CLP. Por sobre el tope, la renta
  * excedente no paga cotización (DL 3.500 Art. 16 / Ley 16.744 / Ley 19.728).

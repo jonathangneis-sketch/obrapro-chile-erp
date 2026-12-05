@@ -10,6 +10,10 @@
       "schedule": "0 14 * * *"
     },
     {
+      "path": "/api/cron/plazos-legales",
+      "schedule": "15 11 * * 1-5"
+    },
+    {
       "path": "/api/cron/indicadores-chile",
       "schedule": "0 12 * * *"
     },

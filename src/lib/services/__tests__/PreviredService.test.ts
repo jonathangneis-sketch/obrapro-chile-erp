@@ -13,6 +13,9 @@ vi.mock("@/lib/repositories/OrganizacionRepository", () => ({
 import { PreviredService, type FuenteDatosPrevired } from "../PreviredService";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
+import { calcularLiquidacionCompleta } from "@/lib/domain/hr/liquidacionEngine";
+import { filasPrevisionalesDesdeLiquidaciones } from "@/lib/domain/hr/resumenPrevisional";
+import { getTasaAFP, resolverTopesPrevisionales, TASA_SIS_EMPLEADOR } from "@/lib/domain/hr/previredIndicadores";
 
 const UF = 40000;
 
@@ -169,5 +172,51 @@ describe("PreviredService utilidades", () => {
       codigo: undefined,
       origen: "ninguno",
     });
+  });
+});
+
+describe("D07-02 — una sola fuente de topes entre liquidación, archivo Previred y resumen", () => {
+  // Topes de PRUEBA (no legales) distintos de 90 / 135,2 para que el test
+  // falle si algún camino volviera a leer la constante fija.
+  const vivos = { topeImponibleUF: 80, topeCesantiaUF: 120 };
+
+  it("liquidación, archivo Previred y resumen usan el mismo tope vivo del período", async () => {
+    const liquidacion = calcularLiquidacionCompleta({
+      sueldoBase: 10_000_000,
+      diasTrabajados: 30,
+      tasaAFP: getTasaAFP("Habitat")!,
+      tipoContrato: "indefinido",
+      valorUF: UF,
+      periodo: "2026-10",
+      horasExtras: 0,
+      ...vivos,
+    });
+    expect(liquidacion.baseCotizableAFP).toBe(80 * UF);
+    expect(liquidacion.baseCotizableAFC).toBe(120 * UF);
+
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-10",
+      fuente([liq({ totalImponible: liquidacion.totalImponible })]),
+      UF,
+      vivos,
+    );
+    const cols = r.csv.split(";");
+    expect(cols).toContain(String(liquidacion.baseCotizableAFP));
+    expect(cols).toContain(String(liquidacion.baseCotizableAFC));
+    expect(cols).not.toContain(String(90 * UF));
+
+    const [fila] = filasPrevisionalesDesdeLiquidaciones(
+      [liq({ totalImponible: liquidacion.totalImponible, costoEmpleador: undefined })],
+      UF,
+      vivos,
+    );
+    // Sin snapshot de costo empleador, el SIS se recalcula sobre la base topeada.
+    expect(fila.sis).toBe(Math.round(liquidacion.baseCotizableAFP * TASA_SIS_EMPLEADOR));
+    expect(fila.sis).toBe(liquidacion.costoEmpleador.sis);
+  });
+
+  it("sin versión viva, todos caen a las constantes del código", () => {
+    expect(resolverTopesPrevisionales(null)).toEqual({ topeImponibleUF: 90, topeCesantiaUF: 135.2 });
   });
 });

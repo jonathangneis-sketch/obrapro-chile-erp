@@ -3,6 +3,12 @@ import { NextRequest } from "next/server";
 
 type Doc = { data: () => { rut?: unknown } };
 
+vi.mock("@/lib/infrastructure/rateLimiter", () => ({
+  checkRateLimit: vi.fn(async () => ({ allowed: true })),
+}));
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   auditoria: vi.fn(),

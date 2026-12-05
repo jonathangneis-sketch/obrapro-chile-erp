@@ -35,7 +35,7 @@ import {
   TASA_SIS_EMPLEADOR,
   aplicarTopeImponible,
   calcularAporteReformaEmpleador,
-  TOPE_IMPONIBLE_UF,
+  resolverTopesPrevisionales,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
 import {
@@ -43,6 +43,7 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
 import { PreviredService } from "@/lib/services/PreviredService";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
@@ -163,16 +164,19 @@ export default function PreviredMutualPage() {
         setLoading(true);
         const orgId = sesion.organizationId;
 
-        const [activos, liquidacionesPeriodo] = await Promise.all([
+        const [activos, liquidacionesPeriodo, parametrosVivos] = await Promise.all([
           rrhhDocumentosApplicationService.listTrabajadoresActivos(orgId),
           new HRRepository().listLiquidacionesPorPeriodo(orgId, periodo),
+          parametrosLegalesService.getParaLiquidacion(periodo),
         ]);
         if (cancelado) return;
+        // Mismos topes vivos del período que usa la liquidación (D07-02).
+        const topes = resolverTopesPrevisionales(parametrosVivos);
 
         // Fuente real: las liquidaciones emitidas del período, la misma que usa
         // el archivo Previred. Sin ninguna, se estima desde la ficha y el
         // archivo no se puede generar (el servidor lo rechaza igual).
-        const filasReales = filasPrevisionalesDesdeLiquidaciones(liquidacionesPeriodo, valorUF);
+        const filasReales = filasPrevisionalesDesdeLiquidaciones(liquidacionesPeriodo, valorUF, topes);
         if (filasReales.length > 0) {
           const declarados = new Set(
             liquidacionesPeriodo.filter((l) => l.estado !== "borrador").map((l) => l.trabajadorId),
@@ -207,7 +211,7 @@ export default function PreviredMutualPage() {
           // Tope imponible real (90 UF) — sin UF del día, se calcula sobre
           // el 100% de la renta (mejor sobreestimar que fallar en silencio).
           const baseCotizable = valorUF
-            ? aplicarTopeImponible(base, TOPE_IMPONIBLE_UF, valorUF)
+            ? aplicarTopeImponible(base, topes.topeImponibleUF, valorUF)
             : base;
 
           const tasaAFPInfo = getTasaAFP(trab.afp);

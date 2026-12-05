@@ -5,6 +5,7 @@ import { calcularMontosEdp } from "../calcularMontosEdp";
 import {
   armarEdpDesdeAvance,
   armarEdpManual,
+  advertenciasDeExceso,
   armarRespaldoPartes,
   calcularAvanceDelPeriodo,
   corteDelEdpAnterior,
@@ -80,8 +81,11 @@ describe("calcularAvanceDelPeriodo", () => {
       montoCobrarPeriodo: 30_000,
       unidad: "m3",
     });
-    expect(a.lineas.map((l) => l.montoCobrarPeriodo)).toEqual([30_000, 333, 1_200]);
-    expect(a.montoTotalBruto).toBe(31_533);
+    expect(a.lineas.map((l) => l.montoCobrarPeriodo)).toEqual([30_000, 333, 1_000]);
+    // D07-03: la sobre-ejecución de D (12 u sobre 10 contratadas) se limita al contrato (10 u × 100)
+    // y el exceso queda como advertencia, no se cobra.
+    expect(a.excesos.map((x) => [x.partidaId, x.cantidadExcedida])).toEqual([["D", 2]]);
+    expect(a.montoTotalBruto).toBe(31_333);
     expect(a.montoTotalBruto).toBe(a.lineas.reduce((s, l) => s + l.montoCobrarPeriodo, 0));
     expect(a.costoDirectoPresupuesto).toBeCloseTo(106_999.999, 3);
     // lo ejecutado se acota a la cantidad presupuestada (D: 10 u, no 12)
@@ -338,5 +342,64 @@ describe("validarSolicitudEdp", () => {
 
   it("una solicitud de avance no exige los campos del modo manual", () => {
     expect(() => validarSolicitudEdp({ origen: "avance", fechaCorte: "2026-11-15", porcentajeRetencionGarantia: 5 })).not.toThrow();
+  });
+});
+
+describe("D07-04 — IVA del EDP desde avance respeta la configuración", () => {
+  const base: DatosEdpAvance = {
+    organizationId: "o1",
+    projectId: "p1",
+    numeroEdp: 1,
+    fechaCorte: "2026-10-31",
+    fechaEmision: "2026-11-01T12:00:00.000Z",
+    porcentajeRetencion: 0,
+    creadoPor: "u1",
+    partidas: [partida()],
+    partesDiarios: [],
+    config: null,
+  };
+
+  it("con ivaPct 0 no cobra IVA", () => {
+    const e = armarEdpDesdeAvance({ ...base, config: { ...CONFIGURACION_ECONOMICA_DEFAULT, ivaPct: 0 } });
+    expect(e.montoIvaCobrado).toBe(0);
+    expect(e.montoTotalCobrado).toBe(e.montoNetoCobrado);
+  });
+
+  it("con ivaPct 19 cobra IVA 19%", () => {
+    const e = armarEdpDesdeAvance({ ...base, config: { ...CONFIGURACION_ECONOMICA_DEFAULT, ivaPct: 19 } });
+    expect(e.montoIvaCobrado).toBe(Math.round(e.montoNetoCobrado * 0.19));
+  });
+
+  it("sin configuración mantiene 19%", () => {
+    const e = armarEdpDesdeAvance(base);
+    expect(e.montoIvaCobrado).toBe(Math.round(e.montoNetoCobrado * 0.19));
+  });
+});
+
+describe("D07-03 — el EDP no cobra sobre la cantidad contratada", () => {
+  it("limita al saldo contractual y deja el exceso como advertencia", () => {
+    const a = calcularAvanceDelPeriodo([
+      partida({ cantidad: 100, cantidadEjecutada: 130, cantidadFacturada: 60, precioUnitario: 1000 }),
+    ]);
+    expect(a.lineas[0].cantidadEjecutadaPeriodo).toBe(40);
+    expect(a.lineas[0].cantidadAcumulada).toBe(100);
+    expect(a.lineas[0].montoCobrarPeriodo).toBe(40_000);
+    expect(a.lineas[0].cantidadExcedidaSinCobrar).toBe(30);
+    expect(a.montoTotalBruto).toBe(40_000);
+    expect(a.excesos).toHaveLength(1);
+    expect(a.excesos[0].montoSinCobrar).toBe(30_000);
+    expect(advertenciasDeExceso(a.excesos)[0]).toMatch(/adicional aprobado/);
+  });
+
+  it("sin exceso no marca nada", () => {
+    const a = calcularAvanceDelPeriodo([partida({ cantidadEjecutada: 40 })]);
+    expect(a.excesos).toEqual([]);
+    expect(a.lineas[0].cantidadExcedidaSinCobrar).toBeUndefined();
+  });
+
+  it("partida ya facturada completa no vuelve a cobrar", () => {
+    const a = calcularAvanceDelPeriodo([partida({ cantidadEjecutada: 120, cantidadFacturada: 100 })]);
+    expect(a.lineas).toEqual([]);
+    expect(a.excesos[0].cantidadExcedida).toBe(20);
   });
 });

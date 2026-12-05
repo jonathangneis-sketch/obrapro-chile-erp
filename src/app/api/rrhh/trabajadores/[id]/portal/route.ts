@@ -8,6 +8,7 @@
  * en `portalTrabajadorService.ts` y en `apiSession.ts`.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { portalTrabajadorService } from "@/lib/services/portalTrabajadorService";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
@@ -24,6 +25,11 @@ export async function POST(
   const { id } = await params;
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
   const { sesion } = auth;
 
   const limite = await checkRateLimit(`portal-invite:${sesion.uid}`, LIMITE_INVITACION);
@@ -55,7 +61,33 @@ export async function POST(
       });
 
       if (!resultado.ok) {
-        return NextResponse.json({ error: "No se pudo habilitar por RUT. " + (resultado.motivo || "") }, { status: 400 });
+        // Se traduce el motivo interno (igual que el flujo por correo): no se
+        // devuelve el código crudo y "no existe / es de otra organización" es 404.
+        const mensajesRut: Record<string, { status: number; error: string }> = {
+          trabajador_no_encontrado: {
+            status: 404,
+            error: "El trabajador no existe o no pertenece a tu organización.",
+          },
+          trabajador_inactivo: {
+            status: 409,
+            error: "El trabajador está inactivo o suspendido. Regulariza su estado antes de dar acceso.",
+          },
+          trabajador_sin_rut: { status: 400, error: "El trabajador no tiene RUT registrado." },
+          rut_invalido: { status: 400, error: "El RUT del trabajador no es válido." },
+          rut_duplicado: {
+            status: 409,
+            error: "Ya existe una cuenta de portal asociada a ese RUT.",
+          },
+          email_pertenece_a_staff: {
+            status: 409,
+            error: "Ese RUT ya pertenece a una cuenta de usuario del ERP.",
+          },
+        };
+        const detalleRut = mensajesRut[resultado.motivo ?? ""] ?? {
+          status: 400,
+          error: "No se pudo habilitar el portal por RUT.",
+        };
+        return NextResponse.json({ error: detalleRut.error }, { status: detalleRut.status });
       }
 
       return NextResponse.json({
@@ -129,6 +161,11 @@ export async function DELETE(
   const { id } = await params;
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
   const { sesion } = auth;
 
   try {

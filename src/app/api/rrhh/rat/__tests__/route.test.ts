@@ -16,6 +16,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { dbFalsa } from "@/lib/portal/perfil/__tests__/dbFalsa";
 
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 const h = vi.hoisted(() => ({
   verificarSesionStaff: vi.fn(),
   auditar: vi.fn(),

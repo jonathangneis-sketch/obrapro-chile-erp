@@ -23,6 +23,12 @@ const h = vi.hoisted(() => ({
   failEnBatch: null as number | null,
 }));
 
+vi.mock("@/lib/infrastructure/rateLimiter", () => ({
+  checkRateLimit: vi.fn(async () => ({ allowed: true })),
+}));
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 vi.mock("@/lib/auth/apiSession", () => ({
   verificarSesionStaff: h.verificarSesionStaff,
 }));

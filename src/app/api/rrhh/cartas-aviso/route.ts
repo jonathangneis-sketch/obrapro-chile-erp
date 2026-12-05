@@ -7,10 +7,12 @@
  * Requiere rol RRHH / ADMIN / SUPER_ADMIN.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
-import type { CausalFiniquito } from "@/lib/domain/hr/finiquitoCalculos";
+import { CAUSAL_FINIQUITO_LABELS, type CausalFiniquito } from "@/lib/domain/hr/finiquitoCalculos";
 
 export const runtime = "nodejs";
 
@@ -31,7 +33,17 @@ export async function POST(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok)
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
   const { sesion } = auth;
+
+  const limite = await checkRateLimit(`crear-carta-aviso:${auth.sesion.uid}`, { maxRequests: 20, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiadas cartas creadas seguidas. Espera un momento." }, { status: 429 });
+  }
 
   let body: CartaAvisoPayload;
   try {
@@ -50,6 +62,11 @@ export async function POST(request: NextRequest) {
       { error: "Faltan campos obligatorios." },
       { status: 400 },
     );
+  }
+
+  // La causal debe existir en el dominio (la misma lista de los finiquitos).
+  if (typeof body.causal !== "string" || !Object.hasOwn(CAUSAL_FINIQUITO_LABELS, body.causal)) {
+    return NextResponse.json({ error: "Causal de término no válida." }, { status: 400 });
   }
 
   try {
@@ -86,7 +103,8 @@ export async function POST(request: NextRequest) {
       ...(body.folioInspeccion && {
         folioInspeccion: body.folioInspeccion.trim(),
       }),
-      firmado: body.firmado ?? false,
+      // La firma la registra el flujo de firma; nunca se acepta del cliente.
+      firmado: false,
       creadoEn: FieldValue.serverTimestamp(),
       creadoPor: sesion.uid,
     };

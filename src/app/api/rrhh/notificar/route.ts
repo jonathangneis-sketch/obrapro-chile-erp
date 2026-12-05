@@ -22,6 +22,7 @@
  * - Devuelve conteo: notificados, sin correo, con error.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { notificarLiquidacion } from "@/lib/services/email/rrhhNotificaciones";
@@ -37,6 +38,11 @@ export async function POST(req: NextRequest) {
   const auth = await verificarSesionStaff(req, ROLES_NOMINA);
   if (!auth.ok) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
+  }
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
   }
   const { sesion } = auth;
 

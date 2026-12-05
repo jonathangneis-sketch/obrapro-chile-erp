@@ -19,6 +19,7 @@
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import {
@@ -87,6 +88,11 @@ export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
+
+  const limite = await checkRateLimit(`portal-arcop:${auth.sesion.trabajadorId}`, { maxRequests: 10, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return json({ error: "Demasiadas solicitudes seguidas. Espera un momento." }, 429);
+  }
 
   try {
     const body = (await request.json().catch(() => ({}))) ?? {};

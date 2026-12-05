@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
@@ -65,6 +66,11 @@ export async function POST(
     );
   }
 
+  const limite = await checkRateLimit(`aprobar-vacaciones:${auth.sesion.uid}`, { maxRequests: 30, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiadas aprobaciones seguidas. Espera un momento." }, { status: 429 });
+  }
+
   try {
     const db = adminDb();
     const vacacionRef = db.collection("vacaciones").doc(id);
@@ -91,9 +97,21 @@ export async function POST(
         { status: 400 },
       );
     }
+    if (vacacion.estado === "Rechazado") {
+      // Una solicitud rechazada no se revive aprobándola: el trabajador debe
+      // ingresar una nueva (queda trazabilidad de ambas decisiones).
+      return NextResponse.json(
+        { error: "La solicitud fue rechazada; el trabajador debe ingresar una nueva." },
+        { status: 409 },
+      );
+    }
 
     const trabajadorId = vacacion.trabajadorId as string;
-    const diasADescontar = Number(vacacion.dias) || 0;
+    const diasSolicitados = Number(vacacion.dias) || 0;
+    // Solo el feriado legal descuenta saldo (Art. 67 CT). Un permiso de otro
+    // tipo se aprueba sin exigir ni descontar días de vacaciones.
+    const esFeriado = esSolicitudDeFeriado(vacacion.tipo);
+    const diasADescontar = esFeriado ? diasSolicitados : 0;
 
     // Admin SDK en los dos: `organizacionService` (SDK de cliente) no
     // funciona server-side — sin `request.auth`, la lectura fallaba o caía
@@ -179,7 +197,7 @@ export async function POST(
       aprobadoPorNombre: sesion.email || empresaDoc.representante || "RRHH",
       fechaInicio: vacacion.fechaInicio ?? "—",
       fechaFin: vacacion.fechaFin ?? "—",
-      diasHabiles: diasADescontar,
+      diasHabiles: diasSolicitados,
       saldoAnterior: saldoActual,
       saldoRestante,
       aprobadoEn,
@@ -194,6 +212,12 @@ export async function POST(
         throw new ErrorAprobacion("La solicitud no existe.", 404);
       if (freshSnap.data()!.estado === "Aprobado") {
         throw new ErrorAprobacion("La solicitud ya fue aprobada.", 400);
+      }
+      if (freshSnap.data()!.estado === "Rechazado") {
+        throw new ErrorAprobacion(
+          "La solicitud fue rechazada; el trabajador debe ingresar una nueva.",
+          409,
+        );
       }
 
       const aprobadasQuery = db
@@ -247,7 +271,7 @@ export async function POST(
           `${trabajador.nombres} ${trabajador.apellidos}`,
         fechaInicio: vacacion.fechaInicio ?? "—",
         fechaFin: vacacion.fechaFin ?? "—",
-        diasHabiles: diasADescontar,
+        diasHabiles: diasSolicitados,
         saldoRestante,
         comprobanteUrl: `${appOrigin}${comprobanteApiUrl}`,
       }).catch((err) =>

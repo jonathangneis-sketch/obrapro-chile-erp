@@ -30,6 +30,7 @@
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { cargoLabel } from "@/lib/shared/trabajador";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { CAJAS_COMPENSACION } from "@/lib/domain/hr/parametrosLiquidacion";
@@ -149,6 +150,11 @@ export async function PATCH(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
+
+  const limite = await checkRateLimit(`portal-perfil:${auth.sesion.trabajadorId}`, { maxRequests: 20, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return json({ error: "Demasiados cambios seguidos. Espera un momento." }, 429);
+  }
 
   try {
     const payload = await request.json().catch(() => null);

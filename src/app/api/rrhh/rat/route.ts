@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import {
@@ -90,6 +91,11 @@ export async function GET(req: NextRequest) {
         { error: "No autorizado" },
         { status: authResult.status },
       );
+    }
+    // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+    const accesoModulo = await verificarModuloDelPlan(authResult.sesion.organizationId, "rrhh");
+    if (!accesoModulo.ok) {
+      return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
     }
     const sesion = authResult.sesion;
 
@@ -187,6 +193,11 @@ export async function PATCH(req: NextRequest) {
         { error: "No autorizado" },
         { status: authResult.status },
       );
+    }
+    // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+    const accesoModulo = await verificarModuloDelPlan(authResult.sesion.organizationId, "rrhh");
+    if (!accesoModulo.ok) {
+      return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
     }
     const sesion = authResult.sesion;
 

@@ -22,6 +22,17 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 37 · Tanda 2 del equipo de agentes (2026-12-05)
+
+- **RRHH (plan):** 20 rutas de RRHH que no revisaban si el plan incluye el módulo ahora lo revisan (responden 402 si no).
+- **Abuso:** límite de intentos en aprobar/rechazar vacaciones, cartas de aviso, anexos, importar nómina, PDF de finiquito y liquidación, y en el portal (ARCOP, observaciones, solicitudes, perfil, asistencia).
+- **Cartas de aviso:** la causal se valida contra la lista legal y el cliente ya no puede marcarla como firmada. Acceso al portal por RUT responde 404/409/400 según el caso en vez de un 400 genérico.
+- **Previred:** liquidación, archivo Previred, resumen previsional, costo empleador y la pantalla Previred-Mutual leen el MISMO tope vivo del período (antes algunos usaban 90/135,2 UF fijos). No cambió ninguna cifra.
+- **Estados de pago desde avance:** respetan IVA 0 cuando la configuración lo dice y no cobran más de lo contratado; el exceso queda marcado como advertencia.
+- **Finiquito masivo:** no deja generar mientras no cargó la UF.
+- **Automatización nueva:** cron diario `plazos-legales` (lun–vie ~08:15) que avisa a RRHH de denuncias Ley Karin y solicitudes ARCOP por vencer o vencidas, sin datos personales en el correo; si no hay correo de RRHH, alerta crítica.
+- Verificación: tsc 0 errores, lint 0 errores, coherencia sin regresiones, vitest 6.995 pruebas verdes.
+
 ## [Sin publicar] - Parte 36 · Primeros arreglos del barrido total (2026-12-05)
 
 - **Permisos:** registrar, ver o cambiar el estado de un adicional de obra ahora exige rol de gestión (antes bastaba pertenecer a la organización, incluso como cliente o subcontratista). El adicional siempre nace "solicitado"; el cliente ya no puede mandarlo como "aprobado".

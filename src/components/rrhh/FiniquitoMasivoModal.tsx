@@ -189,6 +189,8 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
 
   const handleGenerar = async () => {
     if (!organizationId || !fechaTermino || cantidadIncluidos === 0) return;
+    // Sin UF no se puede aplicar el tope de 90 UF (Art. 172): no se calcula ni se guarda.
+    if (!valorUF || valorUF <= 0) return;
     setGenerando(true);
 
     // Al reintentar no se vuelve a generar lo que ya salió bien (el trabajador
@@ -287,7 +289,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             icon={Save}
             onClick={handleGenerar}
             cargando={generando}
-            disabled={!fechaTermino || cantidadIncluidos === 0}
+            disabled={!fechaTermino || cantidadIncluidos === 0 || !valorUF}
           >
             {generando ? "Generando…" : `Generar ${cantidadIncluidos || ""} finiquito(s)`}
           </B2BButton>
@@ -295,6 +297,12 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       }
     >
       <div className="space-y-6">
+        {!valorUF && (
+          <div role="alert" className="border-l-4 border-[var(--status-error)] pl-3 py-2 text-[12px] font-bold text-[var(--text-primary)]">
+            Falta el valor de la UF: sin ella no se puede aplicar el tope de 90 UF a las indemnizaciones.
+            No se generan finiquitos hasta que cargue.
+          </div>
+        )}
         {indicadoresEnRespaldo && (
           <AvisoIndicadoresRespaldo
             periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}

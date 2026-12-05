@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/** R03-02: el cron avisa de plazos Ley Karin / ARCOP por vencer o vencidos. */
+const h = vi.hoisted(() => ({
+  autorizado: true,
+  org: {} as Record<string, unknown>,
+  karin: [] as Record<string, unknown>[],
+  arcop: [] as Record<string, unknown>[],
+  marcadorExiste: false,
+  correo: vi.fn(async (...args: unknown[]) => ({ ok: args.length >= 0 })),
+  notificar: vi.fn(async () => ({ creada: true })),
+  avisarFalla: vi.fn(async () => ({})),
+  marcadorSet: vi.fn(async () => undefined),
+}));
+
+const ts = (d: Date) => ({ toDate: () => d });
+const haceDias = (n: number) => new Date(Date.now() - n * 86_400_000);
+
+vi.mock("@/lib/firebaseAdmin", () => ({
+  adminDb: () => ({
+    collection: (nombre: string) => ({
+      get: async () => ({ docs: [{ id: "org-a", data: () => h.org }] }),
+      where: () => ({
+        get: async () => ({
+          docs: (nombre === "denuncias_karin" ? h.karin : h.arcop).map((d, i) => ({
+            id: `doc${i}`,
+            data: () => d,
+          })),
+        }),
+      }),
+      doc: () => ({
+        get: async () => ({ exists: h.marcadorExiste }),
+        set: h.marcadorSet,
+      }),
+    }),
+  }),
+}));
+vi.mock("@/lib/infrastructure/apiError", () => ({ verificarSecretoCron: () => h.autorizado }));
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
+vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: h.notificar }));
+vi.mock("@/lib/services/email/plazosLegales", () => ({ notificarPlazosLegales: h.correo }));
+
+import { GET } from "../route";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.autorizado = true;
+  h.org = { emailRrhh: "rrhh@empresa.cl", nombre: "Constructora A" };
+  h.karin = [];
+  h.arcop = [];
+  h.marcadorExiste = false;
+});
+
+describe("GET /api/cron/plazos-legales", () => {
+  it("sin secreto responde 401 y no hace nada", async () => {
+    h.autorizado = false;
+    const res = await GET({} as never);
+    expect(res.status).toBe(401);
+    expect(h.correo).not.toHaveBeenCalled();
+  });
+
+  it("denuncia Karin vencida: envía un correo con código y tipo, sin descripción ni nombres", async () => {
+    h.karin = [
+      {
+        estado: "ingresada",
+        fechaDenuncia: ts(haceDias(40)),
+        tokenSeguimiento: "KARIN-2026-ABC",
+        tipo: "acoso_laboral",
+        descripcion: "texto sensible",
+        denuncianteNombre: "Ana Pérez",
+      },
+    ];
+    const res = await GET({} as never);
+    expect(res.status).toBe(200);
+    expect(h.correo).toHaveBeenCalledTimes(1);
+    const p = (h.correo.mock.calls[0] as unknown[])[0] as { items: Record<string, unknown>[]; destinatario: string };
+    expect(p.destinatario).toBe("rrhh@empresa.cl");
+    expect(p.items).toHaveLength(1);
+    expect(p.items[0]).toMatchObject({ origen: "karin", codigo: "KARIN-2026-ABC", severidad: "vencido" });
+    expect(JSON.stringify(p)).not.toMatch(/Ana|sensible/);
+    expect(h.marcadorSet).toHaveBeenCalledTimes(1);
+  });
+
+  it("solicitud ARCOP vencida entra al resumen", async () => {
+    h.arcop = [{ derecho: "rectificacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    await GET({} as never);
+    const p = (h.correo.mock.calls[0] as unknown[])[0] as { items: Record<string, unknown>[] };
+    expect(p.items[0]).toMatchObject({ origen: "arcop", severidad: "vencido" });
+  });
+
+  it("nada pendiente (denuncia resuelta, ARCOP respondida o con plazo holgado): no envía", async () => {
+    h.karin = [{ estado: "resuelta", fechaDenuncia: ts(haceDias(90)), tipo: "acoso_laboral" }];
+    h.arcop = [
+      { derecho: "oposicion", estado: "respondida", creadoEn: ts(haceDias(90)) },
+      { derecho: "oposicion", estado: "pendiente", creadoEn: ts(haceDias(1)) },
+    ];
+    const res = await GET({} as never);
+    expect(h.correo).not.toHaveBeenCalled();
+    expect(h.notificar).not.toHaveBeenCalled();
+    expect((await res.json()).sinAlertas).toBe(1);
+  });
+
+  it("sin destinatario: avisarFalla crítica y no envía correo", async () => {
+    h.org = { nombre: "Sin correo" };
+    h.arcop = [{ derecho: "cancelacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    await GET({} as never);
+    expect(h.correo).not.toHaveBeenCalled();
+    expect(h.avisarFalla).toHaveBeenCalledWith(
+      expect.objectContaining({ origen: "plazos-legales", gravedad: "critica" }),
+    );
+  });
+
+  it("si ya se avisó hoy, no reenvía", async () => {
+    h.marcadorExiste = true;
+    h.arcop = [{ derecho: "cancelacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    const res = await GET({} as never);
+    expect(h.correo).not.toHaveBeenCalled();
+    expect((await res.json()).yaAvisadas).toBe(1);
+  });
+});

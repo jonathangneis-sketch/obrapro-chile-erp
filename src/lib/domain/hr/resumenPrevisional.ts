@@ -21,8 +21,8 @@ import {
   getTasaCesantiaEmpleador,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   TASA_SIS_EMPLEADOR,
-  TOPE_IMPONIBLE_CESANTIA_UF,
-  TOPE_IMPONIBLE_UF,
+  resolverTopesPrevisionales,
+  type TopesPrevisionales,
 } from "./previredIndicadores";
 
 export interface FilaPrevisional {
@@ -51,16 +51,18 @@ export interface FilaPrevisional {
 export function filasPrevisionalesDesdeLiquidaciones(
   liquidaciones: readonly LiquidacionSueldo[],
   valorUF: number | null,
+  topesVivos?: Partial<TopesPrevisionales> | null,
 ): FilaPrevisional[] {
+  const topes = resolverTopesPrevisionales(topesVivos);
   return liquidaciones
     .filter(esLiquidacionDeclarable)
     .map((liq) => {
       const tasaAdicional = liq.tasaMutualAdicional ?? TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL;
       const baseAFP = valorUF
-        ? aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_UF, valorUF)
+        ? aplicarTopeImponible(liq.totalImponible, topes.topeImponibleUF, valorUF)
         : liq.totalImponible;
       const baseAFC = valorUF
-        ? aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_CESANTIA_UF, valorUF)
+        ? aplicarTopeImponible(liq.totalImponible, topes.topeCesantiaUF, valorUF)
         : liq.totalImponible;
 
       const afp = liq.descuentoAFP?.monto ?? 0;
@@ -153,6 +155,7 @@ export function resumenPrevisionalPorObra(
   liquidaciones: readonly LiquidacionSueldo[],
   valorUF: number | null,
   obraActualDeTrabajador?: (trabajadorId: string) => string | undefined,
+  topesVivos?: Partial<TopesPrevisionales> | null,
 ): ResumenPrevisionalObra[] {
   const grupos = new Map<string, { proyectoId: string | null; liqs: LiquidacionSueldo[] }>();
   for (const liq of liquidaciones) {
@@ -166,7 +169,7 @@ export function resumenPrevisionalPorObra(
   return Array.from(grupos.values())
     .map((g) => ({
       proyectoId: g.proyectoId,
-      ...totalizarFilasPrevisionales(filasPrevisionalesDesdeLiquidaciones(g.liqs, valorUF)),
+      ...totalizarFilasPrevisionales(filasPrevisionalesDesdeLiquidaciones(g.liqs, valorUF, topesVivos)),
     }))
     .sort((a, b) => b.totalAPagar - a.totalAPagar);
 }

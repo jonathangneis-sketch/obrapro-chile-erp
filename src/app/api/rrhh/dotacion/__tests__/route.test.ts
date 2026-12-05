@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   limite: vi.fn(),
@@ -58,6 +62,13 @@ describe("GET /api/rrhh/dotacion", () => {
     expect(roles).toEqual(expect.arrayContaining(["SUPER_ADMIN", "ADMIN", "RRHH", "CONTADOR", "GERENTE_PROYECTO", "JEFE_TERRENO"]));
     expect(roles).not.toContain("BODEGUERO");
     expect(roles).not.toContain("CLIENTE");
+  });
+
+  it("plan sin el módulo RRHH: 402 y no procesa nada", async () => {
+    vi.mocked(verificarModuloDelPlan).mockResolvedValueOnce({ ok: false, status: 402, error: "Tu plan no incluye RRHH." });
+    const res = await llamar();
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({ error: "Tu plan no incluye RRHH." });
   });
 
   it("sin permiso: no lee nada", async () => {

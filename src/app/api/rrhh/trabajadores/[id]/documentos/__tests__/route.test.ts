@@ -3,6 +3,9 @@ import { NextRequest } from "next/server";
 
 type Fila = Record<string, unknown>;
 
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   datos: {} as Record<string, Array<{ id: string; data: Record<string, unknown> }>>,

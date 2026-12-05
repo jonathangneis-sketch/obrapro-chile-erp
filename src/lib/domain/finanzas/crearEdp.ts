@@ -76,6 +76,31 @@ export interface AvanceDelPeriodo {
   costoDirectoPresupuesto: number;
   /** Lo ejecutado acumulado (acotado a la cantidad presupuestada), a costo directo. */
   costoDirectoEjecutado: number;
+  /**
+   * Partidas ejecutadas por sobre la cantidad contratada. El exceso NO se
+   * cobra: requiere un adicional aprobado (decisión del dueño, D07-03).
+   */
+  excesos: ExcesoContractual[];
+}
+
+export interface ExcesoContractual {
+  partidaId: string;
+  codigoPartida: string;
+  descripcionPartida: string;
+  /** Cantidad ejecutada acumulada por sobre la contratada. */
+  cantidadExcedida: number;
+  /** Monto a precio unitario que quedó sin cobrar. */
+  montoSinCobrar: number;
+}
+
+/** Mensajes listos para mostrar, uno por partida excedida. */
+export function advertenciasDeExceso(excesos: readonly ExcesoContractual[]): string[] {
+  return excesos.map(
+    (e) =>
+      `La partida ${e.codigoPartida} (${e.descripcionPartida}) supera la cantidad contratada en ` +
+      `${e.cantidadExcedida}: ese exceso ($${e.montoSinCobrar.toLocaleString("es-CL")}) no se cobra en este estado de pago. ` +
+      "Tramita un adicional aprobado por el mandante para cobrarlo.",
+  );
 }
 
 /**
@@ -88,6 +113,7 @@ export function calcularAvanceDelPeriodo(partidas: readonly Partida[]): AvanceDe
   let montoTotalBruto = 0;
   let costoDirectoPresupuesto = 0;
   let costoDirectoEjecutado = 0;
+  const excesos: ExcesoContractual[] = [];
 
   for (const p of partidas) {
     costoDirectoPresupuesto += (Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0);
@@ -96,7 +122,22 @@ export function calcularAvanceDelPeriodo(partidas: readonly Partida[]): AvanceDe
     costoDirectoEjecutado +=
       Math.min(cantidadEjecutadaTotal, Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0);
     const cantidadFacturadaHist = p.cantidadFacturada || 0;
-    const cantidadEjecutadaPeriodo = cantidadEjecutadaTotal - cantidadFacturadaHist;
+    // Tope contractual: lo cobrable es el saldo por facturar del contrato; lo
+    // que pasa de ahí se informa como exceso en vez de cobrarse en silencio.
+    const cantidadContratada = Number(p.cantidad) || 0;
+    const saldoContractual = Math.max(0, cantidadContratada - cantidadFacturadaHist);
+    const cantidadEjecutadaPeriodoBruta = cantidadEjecutadaTotal - cantidadFacturadaHist;
+    const cantidadExcedida = Math.max(0, cantidadEjecutadaPeriodoBruta - saldoContractual);
+    const cantidadEjecutadaPeriodo = Math.min(cantidadEjecutadaPeriodoBruta, saldoContractual);
+    if (cantidadExcedida > 0.0001) {
+      excesos.push({
+        partidaId: p.id,
+        codigoPartida: p.codigo,
+        descripcionPartida: p.descripcion,
+        cantidadExcedida,
+        montoSinCobrar: Math.round(cantidadExcedida * p.precioUnitario),
+      });
+    }
 
     // Tolerancia para flotantes
     if (cantidadEjecutadaPeriodo > 0.0001) {
@@ -114,11 +155,12 @@ export function calcularAvanceDelPeriodo(partidas: readonly Partida[]): AvanceDe
         cantidadEjecutadaPeriodo,
         cantidadAcumulada: cantidadFacturadaHist + cantidadEjecutadaPeriodo,
         montoCobrarPeriodo,
+        ...(cantidadExcedida > 0.0001 ? { cantidadExcedidaSinCobrar: cantidadExcedida } : {}),
       });
     }
   }
 
-  return { lineas, montoTotalBruto, costoDirectoPresupuesto, costoDirectoEjecutado };
+  return { lineas, montoTotalBruto, costoDirectoPresupuesto, costoDirectoEjecutado, excesos };
 }
 
 /** Parte diario tal como se lee de Firestore (`id` = fecha cuando el doc no la trae). */
@@ -196,7 +238,10 @@ export function armarEdpDesdeAvance(d: DatosEdpAvance): EdpNuevo {
     ? valorizarAvance(avance.montoTotalBruto, calcularCierreFinanciero(avance.costoDirectoPresupuesto, d.config))
     : undefined;
   const montoNeto = valorizacion?.neto ?? avance.montoTotalBruto;
-  const montos = calcularMontosEdp(montoNeto, d.porcentajeRetencion);
+  // IVA según la configuración de la obra (0 = exenta/no afecta, 19 = afecta),
+  // igual que el cierre financiero; sin configuración se mantiene 19%.
+  const afectaIva = d.config ? d.config.ivaPct > 0 : true;
+  const montos = calcularMontosEdp(montoNeto, d.porcentajeRetencion, afectaIva);
 
   return {
     organizationId: d.organizationId,

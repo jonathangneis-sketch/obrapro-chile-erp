@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import {
   planearCargaNómina,
@@ -69,6 +71,16 @@ export async function POST(req: Request) {
   const auth = await verificarSesionStaff(req, ROLES_QUE_CARGAN_NOMINA);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
+
+  const limite = await checkRateLimit(`importar-trabajadores:${auth.sesion.uid}`, { maxRequests: 5, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiadas importaciones seguidas. Espera un momento." }, { status: 429 });
   }
   const { organizationId } = auth.sesion;
 

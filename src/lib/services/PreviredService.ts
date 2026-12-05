@@ -14,8 +14,8 @@ import {
   TASA_SIS_EMPLEADOR,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   aplicarTopeImponible,
-  TOPE_IMPONIBLE_UF,
-  TOPE_IMPONIBLE_CESANTIA_UF,
+  resolverTopesPrevisionales,
+  type TopesPrevisionales,
   CODIGO_FONASA_PREVIRED,
 } from "@/lib/domain/hr/previredIndicadores";
 import {
@@ -114,7 +114,10 @@ export class PreviredService {
     periodo: string,
     fuente: FuenteDatosPrevired,
     valorUF: number,
+    topesVivos?: Partial<TopesPrevisionales> | null,
   ): Promise<ResultadoArchivoPrevired> {
+    // Mismos topes del período que usa la liquidación (D07-02).
+    const topes = resolverTopesPrevisionales(topesVivos);
     const todasDelPeriodo = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
 
     /**
@@ -239,10 +242,10 @@ export class PreviredService {
         (typeof proyecto?.nombre === "string" && proyecto.nombre) ||
         undefined;
 
-      const baseCotizableAFP = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_UF, valorUF);
+      const baseCotizableAFP = aplicarTopeImponible(liq.totalImponible, topes.topeImponibleUF, valorUF);
       const baseCotizableCesantia = aplicarTopeImponible(
         liq.totalImponible,
-        TOPE_IMPONIBLE_CESANTIA_UF,
+        topes.topeCesantiaUF,
         valorUF,
       );
 

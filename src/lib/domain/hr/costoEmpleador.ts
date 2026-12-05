@@ -15,8 +15,7 @@
  */
 import {
   TASA_SIS_EMPLEADOR,
-  TOPE_IMPONIBLE_UF,
-  TOPE_IMPONIBLE_CESANTIA_UF,
+  resolverTopesPrevisionales,
   aplicarTopeImponible,
   calcularAporteReformaEmpleador,
   calcularTasaMutualTotal,
@@ -27,6 +26,9 @@ import {
 } from "./previredIndicadores";
 
 export interface InputCostoEmpleador {
+  /** Topes vivos del período (si faltan, constantes del código). */
+  topeImponibleUF?: number;
+  topeCesantiaUF?: number;
   /** Base imponible del trabajador en el periodo (sueldo + horas extra + gratificación + haberes imponibles). */
   totalImponible: number;
   /** Haberes NO imponibles del periodo (movilización, colación, viáticos, bonos no imponibles). No genera leyes sociales. */
@@ -93,13 +95,14 @@ export function calcularCostoEmpleador(input: InputCostoEmpleador): CostoEmplead
   // todo sueldo sobre el tope (~90 UF). Si el llamador no pasa `valorUF` no
   // hay con qué convertir el tope a pesos y se mantiene el comportamiento
   // anterior, sin topar.
+  const topes = resolverTopesPrevisionales(input);
   const baseTopeadaPrevisional =
     input.valorUF && input.valorUF > 0
-      ? aplicarTopeImponible(totalImponible, TOPE_IMPONIBLE_UF, input.valorUF)
+      ? aplicarTopeImponible(totalImponible, topes.topeImponibleUF, input.valorUF)
       : totalImponible;
   const baseTopeadaAFC =
     input.valorUF && input.valorUF > 0
-      ? aplicarTopeImponible(totalImponible, TOPE_IMPONIBLE_CESANTIA_UF, input.valorUF)
+      ? aplicarTopeImponible(totalImponible, topes.topeCesantiaUF, input.valorUF)
       : totalImponible;
 
   const tasaMutualTotal = calcularTasaMutualTotal(input.tasaMutualAdicional ?? 0);

@@ -60,7 +60,7 @@ export async function GET(
       );
     }
 
-    const nombre = `Liquidacion_${resultado.periodo}_${resultado.rut}.pdf`;
+    const nombre = `Liquidacion_${String(resultado.periodo)}_${String(resultado.rut)}.pdf`.replace(/[^A-Za-z0-9._-]/g, "");
     return new NextResponse(new Uint8Array(resultado.buffer), {
       status: 200,
       headers: {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { calculateChileanVacationDays, pushToNextBusinessDay, getFeriados } from "@/lib/utils/vacaciones";
@@ -129,6 +130,11 @@ export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
+
+  const limite = await checkRateLimit(`portal-solicitudes:${auth.sesion.trabajadorId}`, { maxRequests: 20, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiadas solicitudes seguidas. Espera un momento." }, { status: 429 });
+  }
 
   try {
     const body = await request.json();

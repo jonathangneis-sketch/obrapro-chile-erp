@@ -7,6 +7,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, verificarSesionPortal, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import { generarYSubirComprobanteFeriado } from "@/lib/services/pdf/comprobanteFeriadoPdfService";
@@ -41,6 +42,12 @@ export async function GET(
 
   if (!organizationId) {
     return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+  }
+
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
   }
 
   try {
@@ -101,7 +108,7 @@ export async function GET(
       });
       buffer = regenerado.buffer;
     }
-    const nombre = `ComprobanteFeriado_${id.slice(-8).toUpperCase()}.pdf`;
+    const nombre = `ComprobanteFeriado_${id.replace(/[^A-Za-z0-9._-]/g, "").slice(-8).toUpperCase()}.pdf`;
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,

@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   getTrabajador: vi.fn(),
@@ -44,7 +48,7 @@ const llamar = (cuerpo: unknown, crudo = false) =>
 
 const valido = {
   trabajadorId: "t1",
-  causal: "necesidades_empresa",
+  causal: "161",
   hechos: "  Reducción de faenas.  ",
   fechaTermino: "2026-12-31",
 };
@@ -61,6 +65,13 @@ beforeEach(() => {
 });
 
 describe("POST /api/rrhh/cartas-aviso", () => {
+  it("plan sin el módulo RRHH: 402 y no procesa nada", async () => {
+    vi.mocked(verificarModuloDelPlan).mockResolvedValueOnce({ ok: false, status: 402, error: "Tu plan no incluye RRHH." });
+    const res = await llamar(valido);
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({ error: "Tu plan no incluye RRHH." });
+  });
+
   it("exige sesión de staff con los roles de nómina", async () => {
     await llamar(valido);
     const roles = m.sesion.mock.calls[0][1] as string[];
@@ -119,7 +130,7 @@ describe("POST /api/rrhh/cartas-aviso", () => {
       organizationId: "org1",
       creadoPor: "u1",
       trabajadorId: "t1",
-      causal: "necesidades_empresa",
+      causal: "161",
       hechos: "Reducción de faenas.",
       fechaTermino: "2026-12-31",
       cotizacionesPagadas: true,
@@ -127,6 +138,13 @@ describe("POST /api/rrhh/cartas-aviso", () => {
       creadoEn: "TS",
     });
     expect(JSON.stringify(doc)).not.toContain("orgAjena");
+  });
+
+  it("causal que no existe en el dominio: 400 y no escribe", async () => {
+    const res = await llamar({ ...valido, causal: "inventada" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Causal de término no válida.");
+    expect(m.set).not.toHaveBeenCalled();
   });
 
   it("guarda los opcionales solo si vienen y normaliza el monto a número", async () => {
@@ -144,7 +162,8 @@ describe("POST /api/rrhh/cartas-aviso", () => {
       montoSustitutiva: 450000,
       cotizacionesPagadas: false,
       folioInspeccion: "F-123",
-      firmado: true,
+      // `firmado` enviado por el cliente se ignora: la firma la registra su propio flujo.
+      firmado: false,
     });
   });
 

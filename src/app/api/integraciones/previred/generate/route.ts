@@ -1,4 +1,6 @@
 import { avisarFalla } from "@/lib/services/avisoFallos";
+import { parametrosParaLiquidacion, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
+import { leerVersionesPrevired } from "@/lib/services/parametrosLegalesAdminService";
 import { NextRequest, NextResponse } from "next/server";
 import { PreviredService } from "@/lib/services/PreviredService";
 import { nominaAdminRepository } from "@/lib/repositories/NominaAdminRepository";
@@ -50,11 +52,20 @@ export async function POST(req: NextRequest) {
     // La fuente de datos se inyecta con Admin SDK: acá no hay sesión de
     // navegador, y los repositorios del SDK cliente salían sin autenticar
     // (PERMISSION_DENIED disfrazado de 500 genérico). Ver NominaAdminRepository.
+    // Topes vivos del período: los MISMOS que usó la liquidación (D07-02).
+    // Sin versión utilizable, el servicio cae a las constantes del código.
+    let topesVivos: ParametrosLiquidacionVivos | null = null;
+    try {
+      topesVivos = parametrosParaLiquidacion(periodo, await leerVersionesPrevired());
+    } catch (errorTopes) {
+      console.error("[api/integraciones/previred/generate] No se pudieron leer los topes vivos:", errorTopes);
+    }
     const resultado = await PreviredService.generarArchivoCSV(
       orgId,
       periodo,
       nominaAdminRepository,
       valorUF,
+      topesVivos,
     );
 
     // Puente nómina → finanzas (Fase 4): el archivo que se acaba de generar

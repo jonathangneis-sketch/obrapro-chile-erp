@@ -21,4 +21,10 @@ export interface LineaEDP {
   cantidadEjecutadaPeriodo: number; // Avance real a cobrar (Progreso de este mes)
   cantidadAcumulada: number; // Anterior + Periodo
   montoCobrarPeriodo: number; // cantidadEjecutadaPeriodo * precioUnitario
+  /**
+   * Cantidad ejecutada por sobre lo contratado que NO se cobró (D07-03).
+   * Si existe, la partida pasó el contrato: hay que tramitar un adicional
+   * aprobado por el mandante antes de cobrar ese exceso.
+   */
+  cantidadExcedidaSinCobrar?: number;
 }

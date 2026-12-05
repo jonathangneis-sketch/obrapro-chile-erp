@@ -15,6 +15,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import {
   ROLES_DOTACION,
@@ -30,6 +31,11 @@ const LIMITE = { maxRequests: 120, windowMs: 60_000 };
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_DOTACION);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
   const { sesion } = auth;
 
   const limite = await checkRateLimit(`dotacion:${sesion.uid}`, LIMITE);

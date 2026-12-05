@@ -1,0 +1,225 @@
+/**
+ * GET /api/cron/plazos-legales
+ *
+ * Vigila los plazos de las denuncias Ley Karin y de las solicitudes de derechos
+ * ARCOP que siguen abiertas, y avisa a RRHH de lo que está por vencer o ya
+ * venció. Antes el semáforo solo se veía si alguien abría la bandeja.
+ *
+ * ── Autenticación ────────────────────────────────────────────────────────────
+ * Igual que los demás crons: `Authorization: Bearer {CRON_SECRET}`.
+ *
+ * ── Qué avisa ────────────────────────────────────────────────────────────────
+ * Reutiliza `calcularPlazoLeyKarin` y `calcularPlazoArcop` (no define plazos
+ * propios). Solo entra lo que está `por_vencer` o `vencido` y no cerrado. Un
+ * correo resumen por organización (más un aviso en la campana), sin nombres ni
+ * descripción: código, tipo y plazo.
+ *
+ * ── Destinatario ─────────────────────────────────────────────────────────────
+ * organizaciones/{orgId}.emailRrhh → emailContacto → emailAdmin. Si no hay
+ * ninguno, `avisarFalla` crítica: es un plazo legal corriendo.
+ *
+ * ── Idempotencia ─────────────────────────────────────────────────────────────
+ * Un marcador `cron_plazos_legales/{orgId}_{AAAA-MM-DD}` (se escribe solo tras
+ * enviar con éxito) evita reenviar el correo si el cron corre dos veces el mismo
+ * día; la campana usa `claveUnica` por organización y día.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
+import { notificar } from "@/lib/services/notificaciones/notificar";
+import { etiquetaTipoDenuncia } from "@/lib/services/email/leyKarin";
+import {
+  notificarPlazosLegales,
+  type ItemPlazoLegal,
+} from "@/lib/services/email/plazosLegales";
+import {
+  calcularPlazoLeyKarin,
+  describirPlazo,
+  esEstadoDenunciaKarin,
+} from "@/lib/domain/hr/plazosLeyKarin";
+import {
+  calcularPlazoArcop,
+  describirPlazoArcop,
+  LABEL_DERECHO,
+  type DerechoArcop,
+  type EstadoSolicitudArcop,
+} from "@/lib/domain/legal/derechosArcop";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+const COLECCION_MARCADOR = "cron_plazos_legales";
+
+function comoFecha(valor: unknown): Date | null {
+  const v = valor as { toDate?: () => Date } | Date | string | undefined;
+  if (v instanceof Date) return v;
+  if (typeof v === "string") {
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return typeof v?.toDate === "function" ? v.toDate() : null;
+}
+
+export async function GET(req: NextRequest) {
+  if (!verificarSecretoCron(req)) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  const r = await ejecutarCronVigilado(
+    {
+      origen: "plazos-legales",
+      presupuestoMs: presupuestoDeCron(maxDuration, 30_000),
+      descripcion: "vigilancia de plazos legales (Ley Karin y ARCOP)",
+    },
+    () => revisarPlazos(),
+  );
+  if (r.estado !== "ok") {
+    return NextResponse.json(
+      { ok: false, motivo: r.estado },
+      { status: r.estado === "sin_tiempo" ? 504 : 500 },
+    );
+  }
+  const resumen = r.valor;
+  if (resumen.errores.length > 0) {
+    await avisarFalla({
+      origen: "plazos-legales",
+      titulo: `La vigilancia de plazos legales falló en ${resumen.errores.length} organización(es)`,
+      detalle: resumen.errores.slice(0, 20),
+      gravedad: "aviso",
+    });
+  }
+  return NextResponse.json({
+    ok: true,
+    ...resumen,
+    errores: resumen.errores.length > 0 ? resumen.errores : undefined,
+  });
+}
+
+async function revisarPlazos() {
+  const db = adminDb();
+  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl";
+  const hoy = new Date();
+  const dia = hoy.toISOString().slice(0, 10);
+
+  const orgsSnap = await db.collection("organizaciones").get();
+  let organizacionesRevisadas = 0;
+  let correosEnviados = 0;
+  let sinAlertas = 0;
+  let yaAvisadas = 0;
+  let sinDestinatario = 0;
+  const errores: string[] = [];
+
+  for (const orgDoc of orgsSnap.docs) {
+    const orgId = orgDoc.id;
+    const org = orgDoc.data();
+    try {
+      const items: ItemPlazoLegal[] = [];
+
+      // ── Ley Karin (el campo de organización de esta colección es `organizacionId`) ──
+      const karinSnap = await db
+        .collection("denuncias_karin")
+        .where("organizacionId", "==", orgId)
+        .get();
+      for (const doc of karinSnap.docs) {
+        const d = doc.data();
+        const estado = esEstadoDenunciaKarin(d.estado) ? d.estado : "ingresada";
+        const fecha = comoFecha(d.fechaDenuncia);
+        if (!fecha) continue;
+        const plazo = calcularPlazoLeyKarin(fecha, estado, hoy);
+        if (plazo.cerrado || plazo.severidad === "ok") continue;
+        items.push({
+          origen: "karin",
+          codigo: typeof d.tokenSeguimiento === "string" && d.tokenSeguimiento ? d.tokenSeguimiento : doc.id,
+          tipo: etiquetaTipoDenuncia(String(d.tipo ?? "")),
+          severidad: plazo.severidad,
+          plazoTexto: describirPlazo(plazo),
+        });
+      }
+
+      // ── Derechos ARCOP ───────────────────────────────────────────────────
+      const arcopSnap = await db
+        .collection("solicitudes_arcop")
+        .where("organizationId", "==", orgId)
+        .get();
+      for (const doc of arcopSnap.docs) {
+        const d = doc.data();
+        const derecho = d.derecho as DerechoArcop;
+        const fecha = comoFecha(d.creadoEn);
+        if (!fecha || !(derecho in LABEL_DERECHO)) continue;
+        const plazo = calcularPlazoArcop(fecha, derecho, d.estado as EstadoSolicitudArcop, hoy);
+        if (plazo.cerrado || plazo.severidad === "ok") continue;
+        items.push({
+          origen: "arcop",
+          codigo: doc.id,
+          tipo: LABEL_DERECHO[derecho],
+          severidad: plazo.severidad,
+          plazoTexto: describirPlazoArcop(plazo),
+        });
+      }
+
+      organizacionesRevisadas++;
+      if (items.length === 0) {
+        sinAlertas++;
+        continue;
+      }
+      items.sort((a, b) => (a.severidad === b.severidad ? 0 : a.severidad === "vencido" ? -1 : 1));
+
+      const marcador = db.collection(COLECCION_MARCADOR).doc(`${orgId}_${dia}`);
+      if ((await marcador.get()).exists) {
+        yaAvisadas++;
+        continue;
+      }
+
+      const vencidos = items.filter((i) => i.severidad === "vencido").length;
+      await notificar({
+        organizationId: orgId,
+        evento: "plazos_legales",
+        titulo: `Plazos legales: ${items.length} caso(s) por atender`,
+        cuerpo: `${vencidos} vencido(s) y ${items.length - vencidos} por vencer (Ley Karin y derechos ARCOP). Revisa el detalle en el panel.`,
+        tipo: vencidos > 0 ? "error" : "warning",
+        enlace: "/dashboard/rrhh/ley-karin",
+        audiencia: { roles: ["SUPER_ADMIN", "ADMIN", "RRHH"] },
+        claveUnica: `plazos_legales:${orgId}:${dia}`,
+      });
+
+      const destinatario: string | null =
+        (typeof org.emailRrhh === "string" && org.emailRrhh.trim()) ||
+        (typeof org.emailContacto === "string" && org.emailContacto.trim()) ||
+        (typeof org.emailAdmin === "string" && org.emailAdmin.trim()) ||
+        null;
+      if (!destinatario) {
+        sinDestinatario++;
+        await avisarFalla({
+          origen: "plazos-legales",
+          titulo: "Hay plazos legales por vencer y no hay correo de RRHH configurado",
+          detalle: [
+            `Organización ${orgId} · ${items.length} caso(s) (${vencidos} vencido(s)).`,
+            "Nadie fue notificado por correo. Revisa Ley Karin y derechos ARCOP y configura el correo de RRHH.",
+          ],
+          gravedad: "critica",
+        });
+        continue;
+      }
+
+      const resultado = await notificarPlazosLegales({
+        destinatario,
+        empresaNombre: org.razonSocial ?? org.nombre ?? orgId,
+        items,
+        appOrigin,
+        organizationId: orgId,
+      });
+      if (resultado.ok) {
+        correosEnviados++;
+        await marcador.set({ organizationId: orgId, dia, enviadoEn: hoy.toISOString(), casos: items.length });
+      } else {
+        errores.push(`org ${orgId}: ${resultado.error ?? "error desconocido"}`);
+      }
+    } catch (err) {
+      errores.push(`org ${orgId}: ${String(err)}`);
+    }
+  }
+
+  return { organizacionesRevisadas, correosEnviados, sinAlertas, yaAvisadas, sinDestinatario, errores };
+}

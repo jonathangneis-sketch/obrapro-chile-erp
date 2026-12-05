@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   limite: vi.fn(),
@@ -143,12 +146,28 @@ describe("POST /api/rrhh/trabajadores/[id]/portal", () => {
     expect(body).toEqual({ ok: true, modo: "rut", claveInicial: "Clave-123" });
   });
 
-  it("modo rut rechazado (p. ej. trabajador de otra organización): 400 sin clave", async () => {
+  it("modo rut con trabajador inexistente o de otra organización: 404 sin clave ni código interno", async () => {
     m.porRut.mockResolvedValue({ ok: false, motivo: "trabajador_no_encontrado" });
     const res = await post({ modo: "rut" });
     const body = await res.json();
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(404);
     expect(body.claveInicial).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain("trabajador_no_encontrado");
+  });
+
+  it("modo rut: traduce los demás motivos internos (409 / 400) sin exponer el código", async () => {
+    for (const [motivo, status] of [
+      ["trabajador_inactivo", 409],
+      ["rut_duplicado", 409],
+      ["trabajador_sin_rut", 400],
+      ["rut_invalido", 400],
+      ["motivo_desconocido", 400],
+    ] as const) {
+      m.porRut.mockResolvedValue({ ok: false, motivo });
+      const res = await post({ modo: "rut" });
+      expect(res.status).toBe(status);
+      expect(JSON.stringify(await res.json())).not.toContain(motivo);
+    }
   });
 
   it("falla interna al invitar: 500 sin filtrar el error", async () => {

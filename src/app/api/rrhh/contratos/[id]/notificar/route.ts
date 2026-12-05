@@ -7,6 +7,7 @@
  * Acción explícita de RRHH, no automática al crear el borrador.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
@@ -27,6 +28,11 @@ export async function POST(
   const { id } = await params;
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
   const { sesion } = auth;
 
   const limite = await checkRateLimit(`notificar-contrato:${sesion.uid}`, LIMITE);

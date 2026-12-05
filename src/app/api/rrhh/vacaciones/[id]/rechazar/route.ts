@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
@@ -50,6 +51,11 @@ export async function POST(
       { error: accesoModulo.error },
       { status: accesoModulo.status },
     );
+  }
+
+  const limite = await checkRateLimit(`rechazar-vacaciones:${auth.sesion.uid}`, { maxRequests: 30, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiados rechazos seguidos. Espera un momento." }, { status: 429 });
   }
 
   // Motivo opcional del rechazo, para incluir en el correo al trabajador.

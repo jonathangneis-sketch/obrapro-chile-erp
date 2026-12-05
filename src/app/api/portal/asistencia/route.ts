@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import type { GeoPoint } from "@/types/asistencia";
 import { resolverHoraMarcaje } from "@/lib/domain/hr/jornadaDiaria";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
@@ -78,6 +79,11 @@ export async function POST(request: NextRequest) {
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return responder({ error: auth.error }, auth.status);
   const { sesion } = auth;
+
+  const limite = await checkRateLimit(`portal-asistencia:${auth.sesion.trabajadorId}`, { maxRequests: 30, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiados marcajes seguidos. Espera un momento." }, { status: 429 });
+  }
   const organizationId = sesion.organizationId;
   const trabajadorId = sesion.trabajadorId;
 

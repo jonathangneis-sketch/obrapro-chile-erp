@@ -7,7 +7,9 @@
  * Requiere rol RRHH / ADMIN / SUPER_ADMIN.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { TipoAnexo } from "@/lib/services/pdf/generators/AnexoContratoPdfDocument";
@@ -38,7 +40,17 @@ export async function POST(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok)
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
+  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
+  }
   const { sesion } = auth;
+
+  const limite = await checkRateLimit(`crear-anexo:${auth.sesion.uid}`, { maxRequests: 20, windowMs: 60_000 });
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiados anexos creados seguidos. Espera un momento." }, { status: 429 });
+  }
 
   let body: AnexoPayload;
   try {

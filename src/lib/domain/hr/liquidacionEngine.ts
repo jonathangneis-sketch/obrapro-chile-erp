@@ -40,8 +40,7 @@
  */
 import {
   TASA_SALUD_LEGAL,
-  TOPE_IMPONIBLE_UF,
-  TOPE_IMPONIBLE_CESANTIA_UF,
+  resolverTopesPrevisionales,
   aplicarTopeImponible,
   calcularGratificacionLegal,
   calcularImpuestoUnico,
@@ -245,8 +244,7 @@ export function calcularLiquidacionCompleta(
   const totalNoImponible = sumarHaberesNoImponibles(itemsHaberesNoImponibles);
   const totalHaberes = totalImponible + totalNoImponible;
 
-  const topeImponibleUF = input.topeImponibleUF ?? TOPE_IMPONIBLE_UF;
-  const topeCesantiaUF = input.topeCesantiaUF ?? TOPE_IMPONIBLE_CESANTIA_UF;
+  const { topeImponibleUF, topeCesantiaUF } = resolverTopesPrevisionales(input);
   const baseCotizableAFP = aplicarTopeImponible(
     totalImponible,
     topeImponibleUF,
@@ -323,6 +321,9 @@ export function calcularLiquidacionCompleta(
     // empleador salga topado y con la cotización de la Ley 21.735 incluida.
     valorUF: input.valorUF,
     periodo: input.periodo,
+    // Mismos topes vivos que usa la liquidación (D07-02).
+    topeImponibleUF,
+    topeCesantiaUF,
   });
 
   return {
