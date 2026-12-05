@@ -90,7 +90,7 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "utm_fallback",
     descripcion:
       "UTM de respaldo para el impuesto único si falla el cron de indicadores",
-    verificadoEl: "2026-11-25",
+    verificadoEl: "2026-12-02",
     fuente: "https://www.sii.cl/valores_y_fechas/utm/utm2026.htm",
     revisarCadaDias: REVISION.MENSUAL,
   },

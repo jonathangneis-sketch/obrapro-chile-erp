@@ -38,8 +38,8 @@ import {
 const VERIFICADO = "2026-10-22";
 
 describe("valores legales verificados contra la fuente oficial (2026-10-22)", () => {
-  it("UTM de respaldo = la de noviembre 2026 (SII, tabla UTM-UTA 2026)", () => {
-    expect(UTM_VIGENTE).toBe(72_440);
+  it("UTM de respaldo = la de diciembre 2026 (SII, tabla UTM-UTA 2026)", () => {
+    expect(UTM_VIGENTE).toBe(72_802);
   });
 
   it("IMM = el de la Ley 21.830, vigente desde el 01-05-2026 (DT)", () => {
@@ -132,11 +132,11 @@ describe("registro de vigencia: las fechas reflects la verificacion real", () =>
     ]) {
       expect(porClave[clave], clave).toBe(VERIFICADO);
     }
-    // Reconfirmados el 2026-11-25 contra Previred (tasas AFP, remuneraciones
-    // noviembre 2026) y la tabla UTM-UTA 2026 del SII (UTM de noviembre).
-    for (const clave of ["tasas_afp", "utm_fallback"]) {
-      expect(porClave[clave], clave).toBe("2026-11-25");
-    }
+    // Tasas AFP reconfirmadas el 2026-11-25 contra Previred (remuneraciones
+    // noviembre 2026); la UTM de respaldo, el 2026-12-02 contra la tabla
+    // UTM-UTA 2026 del SII (UTM de diciembre).
+    expect(porClave["tasas_afp"], "tasas_afp").toBe("2026-11-25");
+    expect(porClave["utm_fallback"], "utm_fallback").toBe("2026-12-02");
   });
 
   it("ninguna fuente del registro esta rota (404) — se comprobo al verificar", () => {

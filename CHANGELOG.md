@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 34 · UTM de respaldo de diciembre (2026-12-02)
+
+- `UTM_VIGENTE` 72.440 → 72.802 (UTM de diciembre 2026, tabla UTM-UTA 2026 del SII, consultada el 2026-12-02). `utm_fallback` verificado el 2026-12-02 en `vigenciaIndicadores.ts`; pruebas actualizadas.
+- Pendiente: reconfirmar tasas AFP de diciembre (Previred) y subir la UTM en enero.
+
 ## [Sin publicar] - Parte 33 · Piloto del agente probador-rutas (2026-11-30)
 
 - 6 archivos `__tests__/route.test.ts` nuevos (102 pruebas): `auth/delete-account`, `auth/revocar-sesiones`, `auth/accesos`, `auth/actividad`, `org/members`, `email/enviar`. Cada protección se rompió a propósito (43 mutaciones, las 43 hicieron fallar alguna prueba).

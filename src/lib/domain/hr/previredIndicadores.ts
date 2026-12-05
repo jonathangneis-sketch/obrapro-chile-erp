@@ -362,13 +362,12 @@ export function calcularGratificacionLegal(
  * usaba este valor fijo para el impuesto único, sin que nadie lo supiera.
  */
 /**
- * UTM de noviembre 2026 = $72.440 (SII, tabla UTM-UTA 2026, consulta
- * 2026-11-25; Previred muestra el mismo valor). Antes 72.151 (octubre 2026): el
- * fallback congelado iba una UTM atrasada y por lo tanto el impuesto unico de
- * respaldo salia mas bajo que el real. Diciembre 2026 = $72.802 (SII): subir
- * esta constante cuando empiece diciembre.
+ * UTM de diciembre 2026 = $72.802 (SII, tabla UTM-UTA 2026, consulta
+ * 2026-12-02). Antes 72.440 (noviembre 2026): el fallback congelado iba una UTM
+ * atrasada y por lo tanto el impuesto unico de respaldo salia mas bajo que el
+ * real. Enero 2027: subir esta constante cuando el SII publique la UTM de enero.
  */
-export const UTM_VIGENTE = 72_440;
+export const UTM_VIGENTE = 72_802;
 
 /**
  * Calcula el Impuesto Único de Segunda Categoría.
