@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { localizarExtracto } from "@/lib/domain/asistentes/contratos/presentacion";
@@ -43,9 +44,7 @@ export function VisorPaginaContrato({
           error:
             status === 404 || status === 400
               ? "No se encontró esa página: el documento ya no está en la revisión o la página no existe."
-              : e instanceof Error
-                ? e.message
-                : "No se pudo cargar la página.",
+              : mensajeErrorUsuario(e, "No se pudo cargar la página."),
         });
       });
     return () => {

@@ -22,6 +22,7 @@ import {
   SanitarioMemoGenerator,
   type SanitarioMemoPayload,
 } from "@/lib/services/pdf/generators/SanitarioMemoGenerator";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 // jsPDF necesita Node.js runtime — NO usar Edge
 export const runtime = "nodejs";
@@ -102,11 +103,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const doc = generator.generate(payload);
     const buffer = await doc.toBuffer();
 
-    const safeName = payload.projectName
-      .replace(/[^a-zA-Z0-9_\-áéíóúñÁÉÍÓÚÑ ]/g, "")
-      .trim()
-      .replace(/\s+/g, "_")
-      .slice(0, 60);
+    const safeName = nombreArchivoSeguro(payload.projectName, "obra").slice(0, 60);
     const filename = `memoria_sanitaria_${safeName}_${Date.now()}.pdf`;
 
     return new NextResponse(new Uint8Array(buffer), {

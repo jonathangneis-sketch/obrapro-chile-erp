@@ -316,9 +316,10 @@ export default function FacturacionPage() {
       // escribir, así que su mensaje es accionable para el usuario — se muestra
       // tal cual en vez de un texto genérico.
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar la factura. No se registró nada — revisa los datos e inténtalo de nuevo.",
+        mensajeErrorUsuario(
+          error,
+          "No se pudo guardar la factura. No se registró nada — revisa los datos e inténtalo de nuevo.",
+        ),
       );
     } finally {
       setSaving(false);
@@ -341,9 +342,7 @@ export default function FacturacionPage() {
       );
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "No se pudo reintentar la emisión.",
+        mensajeErrorUsuario(err, "No se pudo reintentar la emisión."),
       );
       await cargarFacturas().catch(() => undefined);
     } finally {
@@ -402,9 +401,10 @@ export default function FacturacionPage() {
       toast.success(`Factura marcada como ${nuevoEstado}.`);
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : `No se pudo marcar la factura como ${nuevoEstado}. El estado no cambió — vuelve a intentarlo.`,
+        mensajeErrorUsuario(
+          error,
+          `No se pudo marcar la factura como ${nuevoEstado}. El estado no cambió — vuelve a intentarlo.`,
+        ),
       );
     }
   };

@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -598,9 +599,10 @@ function TesoreriaModule() {
       }
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar la conciliación. Vuelve a intentarlo.",
+        mensajeErrorUsuario(
+          error,
+          "No se pudo guardar la conciliación. Vuelve a intentarlo.",
+        ),
       );
     } finally {
       setLoading(false);

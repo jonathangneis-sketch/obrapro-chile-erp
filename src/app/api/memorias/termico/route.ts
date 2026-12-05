@@ -13,6 +13,7 @@ import {
   TermicoMemoGenerator,
   type ThermalMemoPayload,
 } from "@/lib/services/pdf/generators/TermicoMemoGenerator";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,11 +93,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const doc = generator.generate(payload);
     const buffer = await doc.toBuffer();
 
-    const safeName = payload.projectName
-      .replace(/[^a-zA-Z0-9_\-áéíóúñÁÉÍÓÚÑ ]/g, "")
-      .trim()
-      .replace(/\s+/g, "_")
-      .slice(0, 60);
+    const safeName = nombreArchivoSeguro(payload.projectName, "obra").slice(0, 60);
     const filename = `memoria_termica_${safeName}_${Date.now()}.pdf`;
 
     return new NextResponse(new Uint8Array(buffer), {

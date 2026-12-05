@@ -11,6 +11,7 @@
  *   coordenadas para revisión de RR.HH.
  * - Confirmación protegida para evitar marcajes accidentales con guantes o en bolsillo.
  */
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useRef, useState } from "react";
 import {
   LogIn,
@@ -271,9 +272,10 @@ export function MarcarAsistencia({
       }
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "No se pudo registrar tu marca. Inténtalo de nuevo.",
+        mensajeErrorUsuario(
+          e,
+          "No se pudo registrar tu marca. Inténtalo de nuevo.",
+        ),
       );
     } finally {
       setEnviando(false);

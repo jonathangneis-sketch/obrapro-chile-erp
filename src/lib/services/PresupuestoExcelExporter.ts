@@ -32,6 +32,7 @@ import type {
   EpRow,
   CtrlRecurso,
 } from "@/hooks/useApuPptoStore";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 // ─── Paleta ObraPro ────────────────────────────────────────────────────────
 const COLORS = {
@@ -909,7 +910,7 @@ export async function downloadPresupuestoExcel(
   const a = document.createElement("a");
   const cod =
     state.cod || state.obra.slice(0, 20).replace(/\s+/g, "_") || "presupuesto";
-  const date = new Date().toISOString().slice(0, 10);
+  const date = fechaISOChile();
   a.href = url;
   a.download = `ObraPro_${cod}_${date}.xlsx`;
   document.body.appendChild(a);

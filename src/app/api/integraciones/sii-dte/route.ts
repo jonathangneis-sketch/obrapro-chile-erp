@@ -23,6 +23,7 @@ import { checkRateLimitAsync, rateLimitHeaders, EXPORT_RATE_LIMIT } from "@/lib/
 import { rateLimitedResponse, badRequestResponse } from "@/lib/security/apiAuth";
 import { denyIfReadOnly } from "@/lib/auth/apiAuth";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { emitirDTEReal, type SolicitudEmision } from "@/lib/services/sii/dteProvider";
 import { respuestaDeErrorDte } from "@/lib/services/sii/errorHttp";
 
@@ -73,6 +74,10 @@ export async function POST(req: NextRequest) {
   // un miembro de solo lectura no puede emitir documentos tributarios.
   const forbidden = denyIfReadOnly(sesion.role);
   if (forbidden) return forbidden;
+
+  // Emitir DTE es del módulo Finanzas: el rol solo no alcanza (402 si el plan no lo incluye).
+  const acceso = await verificarModuloDelPlan(sesion.organizationId, "finanzas");
+  if (!acceso.ok) return NextResponse.json({ error: acceso.error }, { status: acceso.status });
 
   const rl = await checkRateLimitAsync(`dte:${sesion.organizationId}`, EXPORT_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));

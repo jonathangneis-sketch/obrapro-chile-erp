@@ -9,6 +9,7 @@ import {
   renderParteDiarioPdf,
   sha256BufferParteDiario,
 } from "@/lib/services/parteDiarioPdfService";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 
@@ -144,7 +145,7 @@ export async function GET(
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="RDO-BORRADOR-${fecha}.pdf"`,
+        "Content-Disposition": `inline; filename="RDO-BORRADOR-${nombreArchivoSeguro(fecha, "sin-fecha")}.pdf"`,
         "Cache-Control": "private, no-store",
       },
     });

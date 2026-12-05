@@ -1,6 +1,8 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
-import { toast } from "sonner";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { AvisoCarga } from "@/components/ui/AvisoCarga";
+import { PantallaError } from "@/components/ui/PantallaError";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -138,6 +140,11 @@ function FlujoCajaModule() {
   const [facturas, setFacturas] = useState<FacturaFinanzas[]>([]);
   const [loading, setLoading] = useState(true);
   const [sinSueldoCount, setSinSueldoCount] = useState(0);
+  // Cargas parciales que fallaron: las cifras se muestran, pero con aviso.
+  const [avisosCarga, setAvisosCarga] = useState<string[]>([]);
+  // Falla total: no se muestran ceros que parezcan «sin datos».
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -148,17 +155,23 @@ function FlujoCajaModule() {
       return;
     }
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
+      setAvisosCarga([]);
       try {
         // La nómina proyectada la calcula el servidor y llega como UNA cifra: el
         // gerente de proyecto necesita el total, no el sueldo de cada persona
         // (la ficha del trabajador es solo de nómina en firestore.rules).
+        const avisos: string[] = [];
         const [docs, nomina] = await Promise.all([
           finanzasApplicationService.listarFacturas(sesion.organizationId),
           obtenerNominaProyectada().catch((e: unknown) => {
             console.error("[FlujoCaja] No se pudo obtener la nómina proyectada:", e);
+            avisos.push("la nómina proyectada");
             return null;
           }),
         ]);
+        setAvisosCarga(avisos);
 
         const totalNomina = nomina?.totalMensual ?? 0;
         const countSinSueldo = nomina?.sinSueldo ?? 0;
@@ -209,14 +222,16 @@ function FlujoCajaModule() {
         setFacturas(docs);
       } catch (err) {
         console.error("[FlujoCaja] Error Firestore:", err);
-        toast.error("Ocurrió un error en la operación.");
         setFacturas([]);
+        setErrorCarga(
+          mensajeErrorUsuario(err, "No se pudo cargar el flujo de caja."),
+        );
       } finally {
         setLoading(false);
       }
     };
     void fetchData();
-  }, [user?.uid, sesion?.organizationId]);
+  }, [user?.uid, sesion?.organizationId, reintento]);
 
   // ── Pendientes ordenadas por vencimiento ───────────────────────────────────
   const pendientesOrdenadas = useMemo(() => {
@@ -376,6 +391,16 @@ function FlujoCajaModule() {
     );
   }
 
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar el flujo de caja"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
       {/* ── Header ──────────────────────────────────────────────────────── */}
@@ -390,6 +415,14 @@ function FlujoCajaModule() {
           descripcion="Proyección global de ingresos y egresos, incluida la nómina de RRHH proyectada."
           className="!mb-0"
         >
+          {avisosCarga.length > 0 && (
+            <div className="mt-4">
+              <AvisoCarga>
+                No se pudo cargar {avisosCarga.join(" ni ")}; las cifras pueden
+                estar incompletas.
+              </AvisoCarga>
+            </div>
+          )}
           {sinSueldoCount > 0 && (
             <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
               <AlertTriangle

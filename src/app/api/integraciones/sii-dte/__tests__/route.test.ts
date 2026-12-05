@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   limite: vi.fn(),
   emitir: vi.fn(),
+  modulo: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/apiSession", async () => {
@@ -25,6 +26,7 @@ vi.mock("@/lib/security/rateLimit", () => ({
   EXPORT_RATE_LIMIT: { windowMs: 60_000, max: 5 },
   API_RATE_LIMIT: { windowMs: 60_000, max: 100 },
 }));
+vi.mock("@/lib/auth/moduloGuard", () => ({ verificarModuloDelPlan: m.modulo }));
 vi.mock("@/lib/services/sii/dteProvider", () => ({ emitirDTEReal: m.emitir }));
 
 import { POST } from "../route";
@@ -50,6 +52,7 @@ const facturaNueva = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.modulo.mockResolvedValue({ ok: true });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   m.sesion.mockResolvedValue({
     ok: true,
@@ -90,6 +93,14 @@ describe("POST /api/integraciones/sii-dte", () => {
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("30");
     expect(m.limite.mock.calls[0][0]).toBe("dte:org1");
+    expect(m.emitir).not.toHaveBeenCalled();
+  });
+
+  it("plan sin módulo Finanzas: 402 y no emite", async () => {
+    m.modulo.mockResolvedValue({ ok: false, status: 402, error: "Finanzas y Tesorería no está incluido en el plan." });
+    const res = await llamar(facturaNueva);
+    expect(res.status).toBe(402);
+    expect(m.modulo).toHaveBeenCalledWith("org1", "finanzas");
     expect(m.emitir).not.toHaveBeenCalled();
   });
 

@@ -24,6 +24,7 @@
 import { presupuestoMaestroService } from "./presupuestoMaestroService";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import type { PuntoCurvaS } from "@/lib/engines/motor-gantt";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 export interface HitoProximo {
   id: string;
@@ -147,7 +148,7 @@ export const evmService = {
         real: null, // se completa solo hasta la fecha de hoy, más abajo
       }));
     // Insertar/actualizar el punto de "hoy" con el avance real conocido
-    const hoyStr = hoy.toISOString().slice(0, 10);
+    const hoyStr = fechaISOChile(hoy);
     const idxHoy = curvaS.findIndex((p) => p.fecha === hoyStr);
     if (idxHoy >= 0) {
       curvaS[idxHoy].real = avanceReal;
@@ -179,7 +180,7 @@ export const evmService = {
     // ── Próximos hitos leídos de la programación ──
     const rawProgramacion = programacionResult.estado?.data as { tareas?: Array<{ tareaId: string; partidaId: string; avanceReal?: number; holgura?: number; inicioEstimado?: string | Date; terminoEstimado?: string | Date }> } | undefined;
     const tareasProgramadas = rawProgramacion?.tareas ?? [];
-    const hoyISO = hoy.toISOString().slice(0, 10);
+    const hoyISO = fechaISOChile(hoy);
     const proximosHitos: HitoProximo[] = tareasProgramadas
       .filter((t) => (t.avanceReal || 0) < 100 && (t.terminoEstimado || t.inicioEstimado))
       .map((t) => {

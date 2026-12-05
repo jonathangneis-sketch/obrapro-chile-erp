@@ -1,4 +1,6 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PantallaError } from "@/components/ui/PantallaError";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -21,6 +23,8 @@ export default function SucursalesPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<Sucursal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState<Omit<Sucursal, "id">>({
     nombre: "",
@@ -42,6 +46,8 @@ export default function SucursalesPage() {
     }
 
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
       try {
         const data = await organizacionRepository.listSucursales(
           sesion.organizationId,
@@ -49,14 +55,16 @@ export default function SucursalesPage() {
         setItems(data as Sucursal[]);
       } catch (error) {
         console.error("Error fetching sucursales:", error);
-        toast.error("Ocurrió un error en la operación.");
+        setErrorCarga(
+          mensajeErrorUsuario(error, "No se pudo cargar las sucursales."),
+        );
         setItems([]);
       } finally {
         setLoading(false);
       }
     };
     void fetchData();
-  }, [user, sesion]);
+  }, [user, sesion, reintento]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -90,7 +98,7 @@ export default function SucursalesPage() {
       });
     } catch (error) {
       console.error("Error añadiendo sucursal:", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo agregar la sucursal."));
     } finally {
       setSaving(false);
     }
@@ -116,6 +124,16 @@ export default function SucursalesPage() {
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
   };
+
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar las sucursales"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
 
   if (loading) {
     return (

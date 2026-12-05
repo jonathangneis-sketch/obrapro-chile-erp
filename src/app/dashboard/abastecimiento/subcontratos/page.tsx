@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   FileText,
@@ -179,9 +180,7 @@ export default function SubcontratosPage() {
     } catch (error) {
       console.error("Error creando subcontrato:", error);
       toast.error(
-        error instanceof Error && error.message
-          ? error.message
-          : "No se pudo guardar el subcontrato.",
+        mensajeErrorUsuario(error, "No se pudo guardar el subcontrato."),
       );
     } finally {
       setSaving(false);

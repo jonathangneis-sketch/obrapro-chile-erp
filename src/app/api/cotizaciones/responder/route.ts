@@ -7,14 +7,26 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { tokenCotizacionRepository } from "@/lib/repositories/tokenCotizacionRepository";
-import { getCotizacion, getSolicitud } from "@/lib/repositories/solicitudesRepository";
+import {
+  obtenerCotizacionParaProveedor,
+  obtenerSolicitudParaProveedor,
+  registrarOfertaProveedor,
+} from "@/lib/repositories/cotizacionPublicaAdminRepository";
 import {
   validarTokenActivo,
   construirVistaPublicaCotizacion,
   type OfertaProveedorPublicaInput,
 } from "@/lib/domain/abastecimiento/tokenCotizacion";
-import { solicitudesApplicationService } from "@/lib/services/solicitudesApplicationService";
 import type { OfertaProveedor, ItemOferta } from "@/types/abastecimiento";
+
+/**
+ * Los tokens los genera `generarTokenSeguro` (64 hex). Se exige un formato
+ * razonable antes de usarlo como id de documento: un token con "/" haría
+ * lanzar al SDK y el proveedor vería un 500 en vez de "enlace inválido".
+ */
+const FORMATO_TOKEN = /^[A-Za-z0-9_-]{16,200}$/;
+
+const ENLACE_INVALIDO = "Enlace de cotización no encontrado o inválido.";
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,6 +38,9 @@ export async function GET(request: NextRequest) {
         { error: "Falta el token de cotización." },
         { status: 400 },
       );
+    }
+    if (!FORMATO_TOKEN.test(token)) {
+      return NextResponse.json({ error: ENLACE_INVALIDO }, { status: 404 });
     }
 
     const tokenData = await tokenCotizacionRepository.obtenerToken(token);
@@ -44,8 +59,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const cotizacion = await getCotizacion(tokenData.cotizacionId);
-    if (!cotizacion) {
+    const cotizacion = await obtenerCotizacionParaProveedor(tokenData.cotizacionId);
+    // El token solo vale para una cotización de SU organización.
+    if (!cotizacion || cotizacion.organizationId !== tokenData.organizationId) {
       return NextResponse.json(
         { error: "La cotización solicitada no existe o fue archivada." },
         { status: 404 },
@@ -59,7 +75,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const solicitud = await getSolicitud(cotizacion.solicitudId);
+    const solicitudLeida = await obtenerSolicitudParaProveedor(cotizacion.solicitudId);
+    const solicitud =
+      solicitudLeida && solicitudLeida.organizationId === tokenData.organizationId
+        ? solicitudLeida
+        : null;
     const itemsSolicitud = solicitud?.items ?? [];
 
     const vista = construirVistaPublicaCotizacion(
@@ -131,10 +151,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (!FORMATO_TOKEN.test(token)) {
+      return NextResponse.json({ error: ENLACE_INVALIDO }, { status: 404 });
+    }
+
     const tokenData = await tokenCotizacionRepository.obtenerToken(token);
     if (!tokenData) {
       return NextResponse.json(
-        { error: "Enlace de cotización no encontrado o inválido." },
+        { error: ENLACE_INVALIDO },
         { status: 404 },
       );
     }
@@ -150,8 +174,8 @@ export async function POST(request: NextRequest) {
     // Registrar intento para protección contra abuso
     await tokenCotizacionRepository.registrarIntento(token);
 
-    const cotizacion = await getCotizacion(tokenData.cotizacionId);
-    if (!cotizacion) {
+    const cotizacion = await obtenerCotizacionParaProveedor(tokenData.cotizacionId);
+    if (!cotizacion || cotizacion.organizationId !== tokenData.organizationId) {
       return NextResponse.json(
         { error: "La cotización ya no está disponible." },
         { status: 404 },
@@ -165,8 +189,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const solicitud = await getSolicitud(cotizacion.solicitudId);
-    if (!solicitud) {
+    const solicitud = await obtenerSolicitudParaProveedor(cotizacion.solicitudId);
+    if (!solicitud || solicitud.organizationId !== tokenData.organizationId) {
       return NextResponse.json(
         { error: "La solicitud de materiales asociada ya no existe." },
         { status: 404 },
@@ -178,6 +202,7 @@ export async function POST(request: NextRequest) {
     const ofertaItems: ItemOferta[] = [];
 
     for (const it of items) {
+      if (it === null || typeof it !== "object") continue;
       const enSolicitud = itemsMap.get(it.itemSolicitudId);
       if (!enSolicitud) continue;
 
@@ -218,8 +243,26 @@ export async function POST(request: NextRequest) {
       items: ofertaItems,
     };
 
-    // Registrar en el servicio de cotizaciones
-    await solicitudesApplicationService.registrarOferta(cotizacion, oferta);
+    // Registro transaccional con Admin SDK: solo escribe la oferta de ESTE
+    // proveedor (el del token) y revalida estado y organización dentro de la
+    // transacción. El total lo recalcula el servidor desde las líneas.
+    const resultado = await registrarOfertaProveedor(
+      cotizacion.id,
+      tokenData.organizationId,
+      oferta,
+    );
+    if (resultado === "cerrada") {
+      return NextResponse.json(
+        { error: "Esta cotización ya no admite ofertas." },
+        { status: 410 },
+      );
+    }
+    if (resultado !== "ok") {
+      return NextResponse.json(
+        { error: "La cotización ya no está disponible." },
+        { status: 404 },
+      );
+    }
 
     // Marcar token como respondido
     await tokenCotizacionRepository.marcarRespondida(token);

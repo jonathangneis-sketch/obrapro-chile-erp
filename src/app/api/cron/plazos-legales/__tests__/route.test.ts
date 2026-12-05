@@ -110,6 +110,20 @@ describe("GET /api/cron/plazos-legales", () => {
     );
   });
 
+  it("sin destinatario: la alerta lleva la organización como discriminador (no tapa a otra org)", async () => {
+    h.org = { nombre: "Sin correo" };
+    h.arcop = [{ derecho: "cancelacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    await GET({} as never);
+    expect(h.avisarFalla).toHaveBeenCalledWith(expect.objectContaining({ claveExtra: "org-a" }));
+  });
+
+  it("emailRrhh vacío cae a emailContacto (misma regla que los demás avisos de RRHH)", async () => {
+    h.org = { emailRrhh: "  ", emailContacto: "contacto@empresa.cl" };
+    h.arcop = [{ derecho: "cancelacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    await GET({} as never);
+    expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "contacto@empresa.cl" });
+  });
+
   it("si ya se avisó hoy, no reenvía", async () => {
     h.marcadorExiste = true;
     h.arcop = [{ derecho: "cancelacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];

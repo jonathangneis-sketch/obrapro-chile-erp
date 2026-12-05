@@ -7,6 +7,7 @@
 
 import { crearRutaAsistente } from "@/lib/ai/asistentes";
 import { servicioExpediente } from "@/lib/services/asistentes/expedienteService";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,7 @@ export function GET(req: Request, contexto: Contexto) {
     async handler({ proyectoId }) {
       const { docId } = await contexto.params;
       const { bytes, nombre } = await (await servicioExpediente()).archivo(proyectoId, docId);
-      const seguro = nombre.replace(/[^\w.\- ]+/g, "_");
+      const seguro = nombreArchivoSeguro(nombre, "documento.pdf");
       return new Response(new Uint8Array(bytes), {
         headers: {
           "Content-Type": "application/pdf",

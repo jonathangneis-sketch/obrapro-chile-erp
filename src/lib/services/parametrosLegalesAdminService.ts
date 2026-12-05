@@ -65,15 +65,25 @@ export interface AlertaSistema {
 /**
  * Una alerta por origen y por día: si el cron falla cada hora no se llena la
  * bandeja. Se devuelve `true` si se creó, `false` si ya existía.
+ *
+ * `claveExtra` (opcional) es un discriminador —organización, código de
+ * denuncia— para que dos casos distintos del mismo origen el mismo día NO se
+ * tapen entre sí. Sin ella la clave es la de siempre (`origen-día`).
  */
 export async function crearAlertaSistema(
   a: Omit<AlertaSistema, "creadaEn" | "resuelta">,
   hoyISO: string,
+  claveExtra?: string,
 ): Promise<boolean> {
-  const ref = adminDb()
-    .collection(COL_ALERTAS_SISTEMA)
-    .doc(`${a.origen}-${hoyISO.slice(0, 10)}`);
+  const extra = claveExtra ? sanearClaveExtra(claveExtra) : "";
+  const id = `${a.origen}${extra ? `-${extra}` : ""}-${hoyISO.slice(0, 10)}`;
+  const ref = adminDb().collection(COL_ALERTAS_SISTEMA).doc(id);
   if ((await ref.get()).exists) return false;
   await ref.set({ ...a, creadaEn: hoyISO, resuelta: false } satisfies AlertaSistema);
   return true;
+}
+
+/** Los ids de Firestore no admiten "/" y conviene acotar el largo. */
+function sanearClaveExtra(v: string): string {
+  return v.replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 80);
 }

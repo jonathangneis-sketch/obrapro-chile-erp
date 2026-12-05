@@ -140,9 +140,9 @@ export async function sendEmailInvitacion(
   );
 
   if (!resultado.ok) {
-    // El flujo de invitación sigue: el enlace se muestra en la pantalla igual,
-    // así que se deja a la vista en el registro para poder entregarlo a mano.
-    console.warn("[email] invitación no enviada — enlace:", params.link);
+    // El flujo de invitación sigue: el enlace se muestra en la pantalla igual.
+    // NO se escribe el enlace en el log: lleva el token de un solo uso.
+    console.warn("[email] invitación generada pero no enviada por correo (el enlace se entrega desde la pantalla).");
     return { ok: false, error: resultado.error };
   }
   return { ok: true, messageId: resultado.messageId };

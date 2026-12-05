@@ -1,5 +1,6 @@
 'use client';
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect } from "react";
 import {
   Clock, ShieldCheck, Globe, Palette, Lock, KeyRound, Save, LogOut,
@@ -236,9 +237,10 @@ export default function PerfilPage() {
     } catch (error) {
       console.error("Error al eliminar cuenta:", error);
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Hubo un problema al eliminar la cuenta. Contáctanos para asistencia manual."
+        mensajeErrorUsuario(
+          error,
+          "Hubo un problema al eliminar la cuenta. Contáctanos para asistencia manual.",
+        )
       );
     } finally {
       setDeleting(false);

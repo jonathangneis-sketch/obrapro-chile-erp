@@ -11,6 +11,7 @@ import {
 import { db } from "../firebase";
 import { TareaGantt, TareaGanttInput } from "@/types/programacion";
 import { Partida } from "@/types/core";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 // ── UTILIDADES DE FECHAS (Días Hábiles) ──────────────────────────────────────
 
@@ -145,7 +146,7 @@ export async function generarCronogramaDesdeItemizado(
 
   const DURACION_DEFECTO_DIAS = 5;
   const batch = writeBatch(db);
-  let inicio = sumarDiasHabiles(new Date().toISOString().split("T")[0], 0);
+  let inicio = sumarDiasHabiles(fechaISOChile(), 0);
   let predecesoraId: string | null = null;
   let creadas = 0;
 
@@ -376,7 +377,7 @@ export async function actualizarAvanceReal(
 
   // Si llega a 100 y no tenía fecha final real
   if (avanceCalculado >= 100 && !tarea.fechaFinReal) {
-    payload.fechaFinReal = new Date().toISOString().split("T")[0]; // Hoy
+    payload.fechaFinReal = fechaISOChile(); // Hoy (hora de Chile)
   }
   // Si bajó de 100, quitar la fecha final real
   else if (avanceCalculado < 100 && tarea.fechaFinReal) {
@@ -385,7 +386,7 @@ export async function actualizarAvanceReal(
 
   // Si empezó (avance > 0) y no tenía fecha de inicio real
   if (avanceCalculado > 0 && !tarea.fechaInicioReal) {
-    payload.fechaInicioReal = new Date().toISOString().split("T")[0];
+    payload.fechaInicioReal = fechaISOChile();
   }
 
   await updateDoc(ref, payload);

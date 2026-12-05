@@ -8,6 +8,24 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorSolicitud } from "@/lib/api/respuestaError";
+import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
+import type { Resource } from "@/types/apu";
+
+/**
+ * Campos que el cliente puede editar en un recurso. Quedan fuera `id`,
+ * `organizationId`, `codigo` (lo asigna el servidor), `activo` (solo vía
+ * `action`) y `actualizadoEn`.
+ */
+const CAMPOS_EDITABLES_RECURSO = [
+  "descripcion",
+  "categoria",
+  "unidad",
+  "precioBase",
+  "moneda",
+  "codigoClasificacion",
+  "proveedor",
+  "observaciones",
+] as const;
 
 const resourceService = new ResourceService();
 
@@ -50,7 +68,8 @@ export async function PUT(
     } else if (body.action === "deactivate") {
       await resourceService.deactivateResource(organizationId, id);
     } else {
-      await resourceService.updateResource(organizationId, id, body);
+      const cambios = soloCamposPermitidos(body, CAMPOS_EDITABLES_RECURSO) as Partial<Resource>;
+      await resourceService.updateResource(organizationId, id, cambios);
     }
 
     return NextResponse.json({ success: true }, { status: 200 });

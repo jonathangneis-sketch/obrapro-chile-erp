@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -236,8 +237,7 @@ function UnirseContenido() {
       toast.success("¡Te uniste a la organización!");
       window.location.href = "/dashboard";
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Error al unirse";
-      toast.error(msg);
+      toast.error(mensajeErrorUsuario(e, "No se pudo aceptar la invitación."));
       setEstado("lista");
     }
   };

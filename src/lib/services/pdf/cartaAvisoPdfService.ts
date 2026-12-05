@@ -15,6 +15,7 @@ import {
 } from "./generators/CartaAvisoPdfDocument";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import type { CausalFiniquito } from "@/lib/domain/hr/finiquitoCalculos";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -91,7 +92,7 @@ export function numeroDocumentoCarta(
   const fecha =
     typeof ts.toDate === "function"
       ? ts.toDate().toISOString().slice(0, 7)
-      : new Date().toISOString().slice(0, 7);
+      : fechaISOChile().slice(0, 7);
   return `AVISO162-${fecha}-${sufijo}`;
 }
 

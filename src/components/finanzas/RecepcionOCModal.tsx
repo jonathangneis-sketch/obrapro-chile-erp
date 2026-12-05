@@ -21,6 +21,7 @@
  * proveedores (Ley 21.131 / 21.217). Permite recepción PARCIAL.
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Camera, PackageCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -190,9 +191,10 @@ export default function RecepcionOCModal({
     } catch (e) {
       console.error("[RecepcionOCModal] error al recibir OC:", e);
       toast.error(
-        e instanceof Error && e.message
-          ? `No se pudo registrar la recepción: ${e.message}`
-          : "No se pudo registrar la recepción. El stock no fue modificado.",
+        mensajeErrorUsuario(
+          e,
+          "No se pudo registrar la recepción. El stock no fue modificado.",
+        ),
       );
     } finally {
       setGuardando(false);

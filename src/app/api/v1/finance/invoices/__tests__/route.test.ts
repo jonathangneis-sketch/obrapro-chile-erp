@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const m = vi.hoisted(() => ({ sesion: vi.fn(), crear: vi.fn(), avisar: vi.fn() }));
+const m = vi.hoisted(() => ({ sesion: vi.fn(), crear: vi.fn(), avisar: vi.fn(), modulo: vi.fn() }));
 
 vi.mock('@/lib/auth/apiSession', () => ({ verificarSesionStaff: m.sesion }));
+vi.mock('@/lib/auth/moduloGuard', () => ({ verificarModuloDelPlan: m.modulo }));
 vi.mock('@/lib/services/avisoFallos', () => ({ avisarFalla: m.avisar }));
 vi.mock('@/lib/cloudTasks/queueClient', async () => {
   const real = await vi.importActual<typeof import('@/lib/cloudTasks/queueClient')>('@/lib/cloudTasks/queueClient');
@@ -18,6 +19,7 @@ const llamar = (body: unknown = { receptor_rut: '76.543.210-K', monto_total: 150
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.modulo.mockResolvedValue({ ok: true });
   process.env.INVOICE_WORKER_URL = 'https://worker.ejemplo.cl/invoice';
   m.sesion.mockResolvedValue({ ok: true, sesion: { uid: 'u1', organizationId: 'org1', rolAplicacion: 'CONTADOR' } });
   m.crear.mockResolvedValue({ name: 'projects/p/tasks/t1' });
@@ -61,5 +63,13 @@ describe('POST /api/v1/finance/invoices — no declara éxito si no encoló', ()
 
   it('payload inválido: 400', async () => {
     expect((await llamar({ receptor_rut: 'x' })).status).toBe(400);
+  });
+
+  it('plan sin módulo Finanzas: 402 y no encola', async () => {
+    m.modulo.mockResolvedValue({ ok: false, status: 402, error: 'Finanzas y Tesorería no está incluido en el plan.' });
+    const res = await llamar();
+    expect(res.status).toBe(402);
+    expect(m.modulo).toHaveBeenCalledWith('org1', 'finanzas');
+    expect(m.crear).not.toHaveBeenCalled();
   });
 });

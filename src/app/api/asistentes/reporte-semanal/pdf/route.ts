@@ -14,6 +14,7 @@ import { leerOrganizacion } from "@/lib/repositories/asistentes/ReporteSemanalAd
 import { ASISTENTE_REPORTE_SEMANAL, leerReporte } from "@/lib/services/asistentes/reporteSemanalService";
 import { dependenciasReporteProduccion } from "@/lib/services/asistentes/reporteSemanalDeps";
 import { generarPdfReporteSemanal, nombreArchivoReporteSemanal } from "@/lib/services/asistentes/reporteSemanalPdfService";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -37,7 +38,7 @@ export const GET = crearRutaAsistente({
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${nombreArchivoReporteSemanal(doc)}"`,
+        "Content-Disposition": `inline; filename="${nombreArchivoSeguro(nombreArchivoReporteSemanal(doc), "reporte.pdf")}"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },

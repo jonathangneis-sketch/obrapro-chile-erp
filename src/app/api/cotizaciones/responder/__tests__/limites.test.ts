@@ -4,14 +4,17 @@ const obtenerToken = vi.hoisted(() => vi.fn(async () => null));
 vi.mock("@/lib/repositories/tokenCotizacionRepository", () => ({
   tokenCotizacionRepository: { obtenerToken, registrarIntento: vi.fn(), marcarRespondida: vi.fn() },
 }));
-vi.mock("@/lib/repositories/solicitudesRepository", () => ({ getCotizacion: vi.fn(), getSolicitud: vi.fn() }));
-vi.mock("@/lib/services/solicitudesApplicationService", () => ({ solicitudesApplicationService: {} }));
+vi.mock("@/lib/repositories/cotizacionPublicaAdminRepository", () => ({
+  obtenerCotizacionParaProveedor: vi.fn(),
+  obtenerSolicitudParaProveedor: vi.fn(),
+  registrarOfertaProveedor: vi.fn(),
+}));
 
 import { POST } from "../route";
 
 const post = (b: unknown) =>
   POST(new Request("http://x/api/cotizaciones/responder", { method: "POST", body: JSON.stringify(b) }) as never);
-const base = { token: "t", items: [{ itemSolicitudId: "i", precioUnitario: 1 }] };
+const base = { token: "a".repeat(64), items: [{ itemSolicitudId: "i", precioUnitario: 1 }] };
 
 describe("POST /api/cotizaciones/responder — límites", () => {
   it("rechaza notas demasiado largas", async () => {

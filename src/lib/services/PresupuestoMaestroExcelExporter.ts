@@ -26,6 +26,7 @@ import {
   ETIQUETA_GRUPO,
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 // ─── Paleta ObraPro (Blueprint) ─────────────────────────────────────────────
 const C = {
@@ -653,7 +654,7 @@ export async function exportarPresupuestoMaestroExcel(
 
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const date = new Date().toISOString().slice(0, 10);
+  const date = fechaISOChile();
   a.href = url;
   a.download = `ObraPro_${nombre.replace(/\s+/g, "_").slice(0, 30)}_${date}.xlsx`;
   document.body.appendChild(a);

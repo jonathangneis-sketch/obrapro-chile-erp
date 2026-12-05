@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { crearRutaAsistente } from "@/lib/ai/asistentes/ruta";
 import { generarPdfActa, nombreArchivoActa } from "@/lib/services/asistentes/reunionesPdfService";
 import { BASE_DATOS, ctxServicio, reunionIdDeUrl, servicioReuniones } from "@/lib/services/asistentes/reunionesRutas";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -30,7 +31,7 @@ export const GET = crearRutaAsistente({
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${nombreArchivoActa(d.reunion)}"`,
+        "Content-Disposition": `inline; filename="${nombreArchivoSeguro(nombreArchivoActa(d.reunion), "acta.pdf")}"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },

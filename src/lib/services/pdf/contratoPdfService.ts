@@ -17,6 +17,7 @@ import { createHash } from "node:crypto";
 import { guardarPdfTolerante, leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { ContratoPdfDocument } from "./generators/ContratoPdfDocument";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 /* ── Tipos exportados ──────────────────────────────────────────────────────── */
 
@@ -107,7 +108,7 @@ export function numeroDocumentoContrato(c: ContratoTrabajo): string {
   const sufijo = (c.id ?? "").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase() || "000000";
   const fecha = c.fechaInicio?.toDate?.()
     ? c.fechaInicio.toDate().toISOString().slice(0, 7)
-    : new Date().toISOString().slice(0, 7);
+    : fechaISOChile().slice(0, 7);
   return `CONTRATO-${fecha}-${sufijo}`;
 }
 

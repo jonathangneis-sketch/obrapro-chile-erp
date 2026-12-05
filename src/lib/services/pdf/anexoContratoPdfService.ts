@@ -18,6 +18,7 @@ import {
   type AnexoContrato,
 } from "./generators/AnexoContratoPdfDocument";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -98,7 +99,7 @@ export function numeroDocumentoAnexo(
   const fecha =
     typeof ts.toDate === "function"
       ? ts.toDate().toISOString().slice(0, 7)
-      : new Date().toISOString().slice(0, 7);
+      : fechaISOChile().slice(0, 7);
   return `ANEXO-${fecha}-${sufijo}`;
 }
 

@@ -14,6 +14,7 @@ import { crearRutaAsistente } from "@/lib/ai/asistentes/ruta";
 import { nombreArchivoInforme } from "@/lib/domain/asistentes/contratos/presentacion";
 import { generarInformeContrato } from "@/lib/services/asistentes/revisorContratosPdfService";
 import { idSeguro } from "@/lib/services/asistentes/revisorContratosService";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -31,7 +32,7 @@ export const GET = crearRutaAsistente({
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${nombreArchivoInforme(revision.titulo)}"`,
+        "Content-Disposition": `inline; filename="${nombreArchivoSeguro(nombreArchivoInforme(revision.titulo), "revision.pdf")}"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },

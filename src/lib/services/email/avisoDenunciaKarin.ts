@@ -4,6 +4,7 @@ import {
   etiquetaTipoDenuncia,
   notificarDenunciaKarinRecibida,
 } from "@/lib/services/email/leyKarin";
+import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
 import { fechaCorta } from "@/lib/portal/fechas";
 
 export interface AvisoDenunciaKarin {
@@ -32,11 +33,7 @@ export async function avisarDenunciaKarinARrhh(p: AvisoDenunciaKarin): Promise<b
   try {
     const snap = await adminDb().collection("organizaciones").doc(p.organizationId).get();
     const org = snap.exists ? snap.data() : undefined;
-    const destinatario: string | null =
-      (typeof org?.emailRrhh === "string" && org.emailRrhh.trim()) ||
-      (typeof org?.emailContacto === "string" && org.emailContacto.trim()) ||
-      (typeof org?.emailAdmin === "string" && org.emailAdmin.trim()) ||
-      null;
+    const destinatario = resolverDestinatarioRrhh(org);
 
     if (!destinatario) {
       await avisarFalla({
@@ -47,6 +44,8 @@ export async function avisarDenunciaKarinARrhh(p: AvisoDenunciaKarin): Promise<b
           "Nadie fue notificado. Revisa la bandeja de Ley Karin y configura el correo de RRHH.",
         ],
         gravedad: "critica",
+        // Dos denuncias distintas el mismo día no se tapan entre sí.
+        claveExtra: `${p.organizationId}-${p.tokenSeguimiento}`,
       });
       return false;
     }
@@ -72,6 +71,7 @@ export async function avisarDenunciaKarinARrhh(p: AvisoDenunciaKarin): Promise<b
         err instanceof Error ? err.message : String(err),
       ],
       gravedad: "critica",
+      claveExtra: `${p.organizationId}-${p.tokenSeguimiento}`,
     }).catch(() => undefined);
     return false;
   }

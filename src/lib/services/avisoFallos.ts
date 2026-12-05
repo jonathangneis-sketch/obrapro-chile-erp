@@ -10,7 +10,7 @@
  * ejecución cinco días después.
  *
  * Esta función es el único lugar que sabe avisar: deja una alerta en
- * `alertas_sistema` (UNA por origen y por día, para no inundar) y, si está
+ * `alertas_sistema` (UNA por origen —y `claveExtra` si se pasa— y por día, para no inundar) y, si está
  * configurado `ALERTAS_EMAIL`, manda el correo.
  *
  * ── Nunca estorba ───────────────────────────────────────────────────────────
@@ -36,6 +36,12 @@ export interface Falla {
   gravedad?: "aviso" | "critica";
   /** Enlace o fuente para revisar, se agrega al pie del correo. */
   fuente?: string;
+  /**
+   * Discriminador opcional (organización, código de denuncia…) para que dos
+   * casos distintos del mismo origen el mismo día no se tapen entre sí. Sin
+   * él, el aviso sigue siendo uno por origen y por día.
+   */
+  claveExtra?: string;
 }
 
 export interface ResultadoAviso {
@@ -61,6 +67,7 @@ export async function avisarFalla(
           detalle: falla.detalle,
         },
         ahoraISO,
+        ...(falla.claveExtra ? [falla.claveExtra] : []),
       );
     } catch (e) {
       // Si no se pudo registrar, el correo igual sale: vale más un aviso

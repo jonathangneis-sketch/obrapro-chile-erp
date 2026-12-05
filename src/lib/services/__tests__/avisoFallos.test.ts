@@ -55,6 +55,11 @@ describe("avisarFalla", () => {
     expect(contexto).toMatchObject({ evento: "aviso_sistema", destinatarioTipo: "sistema" });
   });
 
+  it("pasa claveExtra a la alerta para no tapar casos distintos del mismo origen", async () => {
+    await avisarFalla({ ...FALLA, claveExtra: "org-1" }, HOY);
+    expect(h.crearAlerta).toHaveBeenCalledWith(expect.objectContaining({ origen: "licitaciones" }), HOY, "org-1");
+  });
+
   it("si la alerta del día ya existía, no manda otro correo", async () => {
     h.crearAlerta.mockResolvedValueOnce(false);
     const r = await avisarFalla(FALLA, HOY);

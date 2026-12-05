@@ -10,6 +10,32 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
+import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
+import type { APU } from "@/types/apu";
+
+/**
+ * Campos que el cliente puede editar en un APU. Quedan fuera `id`,
+ * `organizationId`, `creadoEn`, `actualizadoEn` (los pone el servidor) y
+ * `costoDirecto` / `recursosIds` (los recalcula el servidor desde `detalles`).
+ */
+const CAMPOS_EDITABLES_APU = [
+  "codigo",
+  "version",
+  "estado",
+  "descripcion",
+  "unidad",
+  "codigoClasificacion",
+  "rendimientoDiario",
+  "unidadRendimiento",
+  "duracion",
+  "leyesSocialesPct",
+  "dependencies",
+  "predecesoras",
+  "sucesoras",
+  "cuadrillaSugerida",
+  "tipoActividad",
+  "detalles",
+] as const;
 
 const apuService = new APUService();
 
@@ -84,10 +110,21 @@ export async function PUT(
     
     // Instead of using apuService.updateAPU, we need to do the update via adminDb
     // Calculate new values:
-    const mergedAPU = { ...existing, ...body };
+    // Lista blanca: el body nunca puede cambiar organizationId, id ni creadoEn.
+    const editable = soloCamposPermitidos(body, CAMPOS_EDITABLES_APU);
+    const mergedAPU = {
+      ...existing,
+      ...editable,
+      id: existing.id,
+      organizationId: existing.organizationId,
+    } as APU;
     const recalculated = apuService.calculateDirectCost(mergedAPU);
-    
-    const { detalles, ...cabecera } = recalculated;
+
+    // La cabecera no reescribe campos de identidad ni de tenencia.
+    const { detalles, id: _id, organizationId: _org, creadoEn: _creado, ...cabecera } = recalculated;
+    void _id;
+    void _org;
+    void _creado;
     
     const batch = db.batch();
     if (Object.keys(cabecera).length > 0) {

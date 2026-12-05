@@ -12,6 +12,7 @@ import type {
 } from "@/types/abastecimiento";
 import { TRANSICIONES_OC } from "@/types/abastecimiento";
 import { esRutValido, formatearRut as formatearRutCanonico } from "@/lib/rut";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 // ── Cálculos OC ───────────────────────────────────────────────────────────────
 
@@ -184,7 +185,7 @@ export async function procesarAprobacionCascade(
     };
   }
 
-  const fechaHoy = new Date().toISOString().split("T")[0];
+  const fechaHoy = fechaISOChile();
   const imputaciones = Array.from(porPartida.entries()).map(
     ([partidaId, monto]) => ({
       partidaId,

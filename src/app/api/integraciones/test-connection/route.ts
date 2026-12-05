@@ -117,7 +117,7 @@ async function testGoogleMaps(
     if (d.status === "REQUEST_DENIED") {
       return {
         success: false,
-        message: `Google rechazó la key: ${d.error_message ?? "verifica restricciones y APIs habilitadas"}.`,
+        message: "Google rechazó la key: verifica sus restricciones y que la API de Geocoding esté habilitada.",
         mode: "live",
       };
     }
@@ -152,9 +152,11 @@ async function testWhatsApp(
     const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     const d = await res.json();
     if (!res.ok || d.error) {
+      // El detalle de Meta queda en el registro del servidor, no en la respuesta.
+      console.error("[test-connection] Meta rechazó las credenciales:", d.error?.message ?? res.statusText);
       return {
         success: false,
-        message: `Meta rechazó las credenciales: ${d.error?.message ?? res.statusText}.`,
+        message: "Meta rechazó las credenciales: revisa el token y el ID del número de teléfono.",
         mode: "live",
       };
     }

@@ -1,4 +1,6 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PantallaError } from "@/components/ui/PantallaError";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -29,6 +31,8 @@ export default function DocumentosEmpresaPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<DocumentoEmpresa[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState<Omit<DocumentoEmpresa, "id">>({
     nombre: "",
@@ -49,6 +53,8 @@ export default function DocumentosEmpresaPage() {
     }
 
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
       try {
         const data = await organizacionRepository.listDocumentos(
           sesion.organizationId,
@@ -56,14 +62,16 @@ export default function DocumentosEmpresaPage() {
         setItems(data as DocumentoEmpresa[]);
       } catch (error) {
         console.error("Error fetching documentos:", error);
-        toast.error("Ocurrió un error en la operación.");
+        setErrorCarga(
+          mensajeErrorUsuario(error, "No se pudo cargar los documentos de la empresa."),
+        );
         setItems([]);
       } finally {
         setLoading(false);
       }
     };
     void fetchData();
-  }, [user, sesion]);
+  }, [user, sesion, reintento]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -110,7 +118,7 @@ export default function DocumentosEmpresaPage() {
       });
     } catch (error) {
       console.error("Error añadiendo documento:", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo agregar el documento."));
     } finally {
       setSaving(false);
     }
@@ -136,6 +144,16 @@ export default function DocumentosEmpresaPage() {
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
   };
+
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar los documentos de la empresa"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
 
   if (loading) {
     return (

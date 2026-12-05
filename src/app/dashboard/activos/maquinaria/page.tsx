@@ -1,4 +1,6 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PantallaError } from "@/components/ui/PantallaError";
 import { diasHastaFecha, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
 import { toast } from "sonner";
 
@@ -24,6 +26,8 @@ export default function MaquinariaPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<Maquinaria[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
   const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] = useState(false);
@@ -49,6 +53,8 @@ export default function MaquinariaPage() {
     }
 
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
       try {
         const orgId = sesion.organizationId;
         const docs = await activosRepository.listMaquinaria(orgId);
@@ -60,13 +66,15 @@ export default function MaquinariaPage() {
         setItems(docs);
       } catch (error) {
         console.error("Error fetching maquinaria", error);
-        toast.error("Ocurrió un error en la operación.");
+        setErrorCarga(
+          mensajeErrorUsuario(error, "No se pudo cargar la flota."),
+        );
       } finally {
         setLoading(false);
       }
     };
     void fetchData();
-  }, [user, sesion]);
+  }, [user, sesion, reintento]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -116,7 +124,7 @@ export default function MaquinariaPage() {
       });
     } catch (error) {
       console.error("Error guardando maquinaria", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo guardar la máquina."));
     } finally {
       setSaving(false);
     }
@@ -134,7 +142,7 @@ export default function MaquinariaPage() {
       );
     } catch (error) {
       console.error("Error actualizando", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo cambiar el estado de la máquina. El estado no cambió."));
     }
   };
 
@@ -164,6 +172,16 @@ export default function MaquinariaPage() {
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
   };
+
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar la flota"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
 
   if (loading) {
     return (

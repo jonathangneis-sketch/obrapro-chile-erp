@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ColaNoDisponibleError, createTask } from '@/lib/cloudTasks/queueClient';
 import { avisarFalla } from '@/lib/services/avisoFallos';
 import { verificarSesionStaff } from '@/lib/auth/apiSession';
+import { verificarModuloDelPlan } from '@/lib/auth/moduloGuard';
 import type { RolObrasPro } from '@/types/core';
 
 export const runtime = 'nodejs';
@@ -35,6 +36,10 @@ export async function POST(req: NextRequest) {
   const auth = await verificarSesionStaff(req, ROLES_FACTURACION);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
+
+  // La emisión de facturas es del módulo Finanzas: el rol solo no alcanza.
+  const acceso = await verificarModuloDelPlan(sesion.organizationId, 'finanzas');
+  if (!acceso.ok) return NextResponse.json({ error: acceso.error }, { status: acceso.status });
 
   try {
     const body = await req.json();

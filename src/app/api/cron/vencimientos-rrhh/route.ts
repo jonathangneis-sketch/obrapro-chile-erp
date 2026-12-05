@@ -17,9 +17,14 @@
  * quien quiera ver el cuadro completo usa el panel.
  *
  * ── Correo del responsable ───────────────────────────────────────────────────
- * Se lee de organizaciones/{orgId}.emailRrhh. Si no existe, se usa el campo
- * emailContacto y como último fallback emailAdmin. Si ninguno está disponible
- * no se envía correo (se loguea) pero el aviso en la aplicación sí se crea.
+ * Lo resuelve `resolverDestinatarioRrhh` (emailRrhh → emailContacto →
+ * emailAdmin, ignorando campos vacíos). Si ninguno está disponible no se envía
+ * correo: el aviso en la aplicación sí se crea y se deja `avisarFalla` (una vez
+ * por organización y día).
+ *
+ * ── Idempotencia ─────────────────────────────────────────────────────────────
+ * Marcador `cron_vencimientos_rrhh/{orgId}_{AAAA-MM-DD}` (solo tras envío
+ * exitoso): si el cron corre dos veces el mismo día no repite el correo.
  *
  * ── Escalabilidad ────────────────────────────────────────────────────────────
  * Para decenas de organizaciones funciona perfectamente. Para cientos, separar
@@ -28,6 +33,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHService";
+import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
 import { notificarVencimientosEmpleador } from "@/lib/services/email/rrhhNotificaciones";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificar } from "@/lib/services/notificaciones/notificar";
@@ -38,6 +44,8 @@ import type { Trabajador } from "@/types/rrhh";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // 5 min — suficiente para N organizaciones
+
+const COLECCION_MARCADOR = "cron_vencimientos_rrhh";
 
 const NIVELES_QUE_NOTIFICAN = new Set(["vencido", "critico", "urgente"]);
 
@@ -85,6 +93,7 @@ async function revisarVencimientos(): Promise<{
   organizacionesRevisadas: number;
   correosEnviados: number;
   sinCorreo: number;
+  yaAvisadas: number;
   sinAlertas: number;
   errores: string[];
 }> {
@@ -97,6 +106,7 @@ async function revisarVencimientos(): Promise<{
   let organizacionesRevisadas = 0;
   let correosEnviados = 0;
   let sinCorreo = 0;
+  let yaAvisadas = 0;
   let sinAlertas = 0;
   const errores: string[] = [];
 
@@ -104,18 +114,11 @@ async function revisarVencimientos(): Promise<{
     const orgData = orgDoc.data();
     const orgId = orgDoc.id;
 
-    // Correo de destino: intentar emailRrhh → emailContacto → emailAdmin.
+    // Correo de destino: emailRrhh → emailContacto → emailAdmin (ignora vacíos).
     // Sin correo la organización igual se revisa: el aviso dentro de la
-    // aplicación (campana) no lo necesita.
-    const emailDestino: string | null =
-      orgData.emailRrhh ?? orgData.emailContacto ?? orgData.emailAdmin ?? null;
-
-    if (!emailDestino) {
-      sinCorreo++;
-      console.warn(
-        `[cron/vencimientos] org ${orgId} sin correo RRHH configurado — solo aviso en la aplicación.`,
-      );
-    }
+    // aplicación (campana) no lo necesita. Si además hay alertas urgentes, más
+    // abajo se avisa al sistema (una vez por organización y día).
+    const emailDestino = resolverDestinatarioRrhh(orgData);
 
     try {
       // ── 3. Cargar la nómina de la organización ─────────────────────────────
@@ -179,7 +182,29 @@ async function revisarVencimientos(): Promise<{
       });
 
       // ── 6. Enviar correo ──────────────────────────────────────────────────
-      if (!emailDestino) continue;
+      if (!emailDestino) {
+        sinCorreo++;
+        await avisarFalla({
+          origen: "vencimientos-rrhh",
+          titulo: "Hay vencimientos de RR.HH. urgentes y no hay correo de RRHH configurado",
+          detalle: [
+            `Organización ${orgId} · ${alertasUrgentes.length} alerta(s) urgente(s) (${vencidos} vencido(s)).`,
+            "Solo se avisó en la campana. Configura el correo de RRHH de la organización.",
+          ],
+          gravedad: "aviso",
+          claveExtra: orgId,
+        });
+        continue;
+      }
+
+      // Idempotencia diaria del correo: si el cron corre dos veces el mismo día
+      // (reintento de Vercel o disparo manual) no se duplica. El marcador se
+      // escribe solo tras un envío exitoso.
+      const marcador = db.collection(COLECCION_MARCADOR).doc(`${orgId}_${hoy}`);
+      if ((await marcador.get()).exists) {
+        yaAvisadas++;
+        continue;
+      }
       const resultado = await notificarVencimientosEmpleador({
         destinatario: emailDestino,
         empresaNombre: orgData.razonSocial ?? orgData.nombre ?? orgId,
@@ -197,6 +222,12 @@ async function revisarVencimientos(): Promise<{
 
       if (resultado.ok) {
         correosEnviados++;
+        await marcador.set({
+          organizationId: orgId,
+          dia: hoy,
+          enviadoEn: new Date().toISOString(),
+          alertas: alertasUrgentes.length,
+        });
       } else {
         errores.push(`org ${orgId}: ${resultado.error ?? "error desconocido"}`);
       }
@@ -205,5 +236,5 @@ async function revisarVencimientos(): Promise<{
     }
   }
 
-  return { organizacionesRevisadas, correosEnviados, sinCorreo, sinAlertas, errores };
+  return { organizacionesRevisadas, correosEnviados, sinCorreo, yaAvisadas, sinAlertas, errores };
 }

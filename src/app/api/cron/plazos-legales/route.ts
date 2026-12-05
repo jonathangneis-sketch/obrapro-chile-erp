@@ -29,6 +29,7 @@ import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 import { notificar } from "@/lib/services/notificaciones/notificar";
+import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
 import { etiquetaTipoDenuncia } from "@/lib/services/email/leyKarin";
 import {
   notificarPlazosLegales,
@@ -184,11 +185,7 @@ async function revisarPlazos() {
         claveUnica: `plazos_legales:${orgId}:${dia}`,
       });
 
-      const destinatario: string | null =
-        (typeof org.emailRrhh === "string" && org.emailRrhh.trim()) ||
-        (typeof org.emailContacto === "string" && org.emailContacto.trim()) ||
-        (typeof org.emailAdmin === "string" && org.emailAdmin.trim()) ||
-        null;
+      const destinatario = resolverDestinatarioRrhh(org);
       if (!destinatario) {
         sinDestinatario++;
         await avisarFalla({
@@ -199,6 +196,9 @@ async function revisarPlazos() {
             "Nadie fue notificado por correo. Revisa Ley Karin y derechos ARCOP y configura el correo de RRHH.",
           ],
           gravedad: "critica",
+          // Una alerta por organización y día: una org sin correo no tapa a otra
+          // ni a una falla real del cron.
+          claveExtra: orgId,
         });
         continue;
       }

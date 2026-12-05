@@ -1,4 +1,5 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import React, { use, useState, useEffect } from "react";
@@ -144,8 +145,7 @@ export default function LoginPage({
         toast.error(`Demasiados intentos. Espera ${espera}s.`);
       } else {
         toast.error(
-          (err instanceof Error ? err.message : null) ||
-            "Correo o contraseña incorrectos.",
+          mensajeErrorUsuario(err, "Correo o contraseña incorrectos."),
         );
       }
     } finally {
@@ -236,7 +236,7 @@ export default function LoginPage({
       }
     } catch (err: unknown) {
       toast.error(
-        (err instanceof Error ? err.message : null) || "Error al registrar.",
+        mensajeErrorUsuario(err, "No se pudo crear la cuenta. Inténtalo de nuevo."),
       );
     } finally {
       setLoading(false);
@@ -255,7 +255,10 @@ export default function LoginPage({
       toast.success("Correo de recuperación enviado");
     } catch (err: unknown) {
       toast.error(
-        (err instanceof Error ? err.message : null) || "Error al recuperar",
+        mensajeErrorUsuario(
+          err,
+          "No se pudo enviar el correo de recuperación. Inténtalo de nuevo.",
+        ),
       );
     } finally {
       setLoading(false);
@@ -286,9 +289,10 @@ export default function LoginPage({
       await signInAsGuest();
     } catch (err) {
       toast.error(
-        err instanceof Error && err.message
-          ? err.message
-          : "No se pudo abrir el entorno de demostración.",
+        mensajeErrorUsuario(
+          err,
+          "No se pudo abrir el entorno de demostración.",
+        ),
       );
     } finally {
       setLoading(false);

@@ -17,9 +17,6 @@ import {
   Clock3,
   CheckCircle2,
   Loader2,
-  ShieldCheck,
-  ShieldAlert,
-  ShieldX,
 } from "lucide-react";
 import { esFechaVencida, formatFechaCL } from "@/lib/utils/fechaChile";
 import {
@@ -27,6 +24,10 @@ import {
   montoVigente,
 } from "@/lib/domain/finanzas/notasAjuste";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { MatchBadge } from "@/components/finanzas/MatchBadge";
+import { AvisoCarga } from "@/components/ui/AvisoCarga";
+import { PantallaError } from "@/components/ui/PantallaError";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BKpi } from "@/components/b2b";
 import { AgingSaldos } from "@/components/finanzas/AgingSaldos";
 import { calcularAgingSaldos } from "@/lib/domain/finanzas/agingSaldos";
@@ -45,35 +46,6 @@ interface FacturaRecibida {
   ocNumero?: string;
 }
 
-/** Badge del 3-way match (Factura ↔ OC ↔ Recepción). */
-function MatchBadge({ r }: { r: ThreeWayMatchResult | undefined }) {
-  if (!r)
-    return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
-  const cfg = {
-    ok: { tok: "--status-success", Icon: ShieldCheck, label: "Coincide" },
-    warning: { tok: "--status-warning", Icon: ShieldAlert, label: "Revisar" },
-    error: { tok: "--status-error", Icon: ShieldX, label: "Discrepancia" },
-  }[r.severidadMaxima];
-  const detalle = r.issues
-    .filter((i) => i.severity !== "ok" || r.issues.length === 1)
-    .map((i) => i.mensaje)
-    .join("\n");
-  return (
-    <span
-      title={detalle}
-      className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded-md border whitespace-nowrap"
-      style={{
-        color: `var(${cfg.tok})`,
-        background: `color-mix(in srgb, var(${cfg.tok}) 10%, transparent)`,
-        borderColor: `color-mix(in srgb, var(${cfg.tok}) 25%, transparent)`,
-      }}
-    >
-      <cfg.Icon size={12} aria-hidden />
-      {cfg.label}
-    </span>
-  );
-}
-
 const fmt = (n: number) => formatCLPCanonical(n);
 
 function CxpModule() {
@@ -83,20 +55,30 @@ function CxpModule() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [pagando, setPagando] = useState<string | null>(null);
-  const [matches, setMatches] = useState<Record<string, ThreeWayMatchResult>>(
-    {},
-  );
+  // Falla parcial: sin notas de crédito/débito los saldos quedan sin ajustar.
+  const [notasFallaron, setNotasFallaron] = useState(false);
+  // Falla total: no se muestra una lista vacía que parezca «sin facturas».
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
+  const [matches, setMatches] = useState<Record<string, ThreeWayMatchResult>>({});
 
   useEffect(() => {
     if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setErrorCarga(null);
+    setNotasFallaron(false);
     Promise.all([
       finanzasApplicationService.listarFacturasRecibidas(organizationId),
       // Las notas de crédito/débito ajustan el saldo; si no se pueden leer se
-      // muestra el monto original en vez de dejar la pantalla vacía.
-      finanzasApplicationService.listarNotasDTE(organizationId).catch(() => []),
+      // muestra el monto original, pero con un aviso visible (ver franja).
+      finanzasApplicationService.listarNotasDTE(organizationId).catch((e) => {
+        console.error("Error cargando notas de crédito/débito:", e);
+        setNotasFallaron(true);
+        return [];
+      }),
     ])
       .then(([docs, notas]) => {
         const ajustes = ajustesPorFactura(notas);
@@ -139,10 +121,13 @@ function CxpModule() {
       })
       .catch((err) => {
         console.error("Error cargando facturas recibidas:", err);
-        toast.error("No se pudieron cargar las cuentas por pagar.");
+        setFacturas([]);
+        setErrorCarga(
+          mensajeErrorUsuario(err, "No se pudieron cargar las cuentas por pagar."),
+        );
       })
       .finally(() => setLoading(false));
-  }, [organizationId, authLoading, isAnonymous]);
+  }, [organizationId, authLoading, isAnonymous, reintento]);
 
   const marcarPagada = async (f: FacturaRecibida) => {
     setPagando(f.id);
@@ -154,9 +139,10 @@ function CxpModule() {
       toast.success(`Factura ${f.numeroFactura} marcada como pagada.`);
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar. El estado no cambió.",
+        mensajeErrorUsuario(
+          error,
+          "No se pudo actualizar. El estado no cambió.",
+        ),
       );
     } finally {
       setPagando(null);
@@ -191,8 +177,24 @@ function CxpModule() {
     [facturas],
   );
 
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar las cuentas por pagar"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {notasFallaron && (
+        <AvisoCarga>
+          No se pudieron cargar las notas de crédito/débito; las cifras pueden
+          estar incompletas (saldos sin ajustar).
+        </AvisoCarga>
+      )}
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
         <B2BKpi
           className="min-w-0"

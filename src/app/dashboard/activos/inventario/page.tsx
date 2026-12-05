@@ -1,4 +1,6 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PantallaError } from "@/components/ui/PantallaError";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -21,6 +23,8 @@ export default function InventarioPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<ArticuloInventario[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
   const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] = useState(false);
@@ -45,6 +49,8 @@ export default function InventarioPage() {
     }
 
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
       try {
         const orgId = sesion.organizationId;
         const docs = await activosRepository.listInventario(orgId);
@@ -54,13 +60,15 @@ export default function InventarioPage() {
         setItems(docs);
       } catch (error) {
         console.error("Error fetching inventario", error);
-        toast.error("Ocurrió un error en la operación.");
+        setErrorCarga(
+          mensajeErrorUsuario(error, "No se pudo cargar el inventario."),
+        );
       } finally {
         setLoading(false);
       }
     };
     void fetchData();
-  }, [user, sesion]);
+  }, [user, sesion, reintento]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -98,7 +106,7 @@ export default function InventarioPage() {
       });
     } catch (error) {
       console.error("Error guardando articulo", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo guardar el artículo."));
     } finally {
       setSaving(false);
     }
@@ -125,7 +133,7 @@ export default function InventarioPage() {
       );
     } catch (error) {
       console.error("Error actualizando stock", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo ajustar el stock. El stock no cambió."));
     }
   };
 
@@ -155,6 +163,16 @@ export default function InventarioPage() {
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
   };
+
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar el inventario"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
 
   if (loading) {
     return (

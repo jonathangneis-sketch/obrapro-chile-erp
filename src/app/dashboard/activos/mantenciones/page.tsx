@@ -212,11 +212,7 @@ export default function MantencionesPage() {
       setForm(emptyForm());
       void fetchData();
     } catch (err) {
-      toast.error(
-        err instanceof Error && err.message
-          ? `Error al guardar: ${err.message}`
-          : "Error al guardar.",
-      );
+      toast.error(mensajeErrorUsuario(err, "No se pudo guardar la mantención."));
     } finally {
       setSaving(false);
     }
@@ -238,7 +234,8 @@ export default function MantencionesPage() {
           toast.error("El costo real debe ser un número mayor o igual a 0.");
           return;
         }
-        await mantencionRepository.actualizarEstado(item.id, estado, {
+        // Cierra la mantención y actualiza `ultimaMantencion` de la máquina.
+        await mantencionRepository.completar(item.id, item.maquinariaId, {
           fechaEjecucion: fechaISOLocal(),
           costoReal,
         });

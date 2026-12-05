@@ -29,6 +29,7 @@ import {
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { toast, Toaster } from "sonner";
 
 // ── Paleta por plan ────────────────────────────────────────────────────────────
@@ -458,6 +459,8 @@ function BillingContent() {
   const router = useRouter();
   const [sub, setSub] = useState<Partial<Suscripcion> | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
+  const [reintento, setReintento] = useState(0);
   const [pagando, setPagando] = useState<Plan | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
@@ -475,25 +478,36 @@ function BillingContent() {
     }
   }, [params, router]);
 
-  // Cargar estado de suscripción
+  // Cargar estado de suscripción. Si falla NO se supone plan «Gratuito»: un
+  // cliente que paga vería botones de contratar y podría pagar dos veces.
   useEffect(() => {
     if (!user) return;
+    let vigente = true;
     async function cargarEstado() {
+      setCargando(true);
+      setErrorCarga(false);
       try {
         const idToken = await user!.getIdToken();
         const res = await fetch("/api/billing/status", {
           headers: { Authorization: `Bearer ${idToken}` },
         });
+        if (!res.ok) throw new Error(`status ${res.status}`);
         const data = (await res.json()) as Partial<Suscripcion>;
-        setSub(data);
+        if (vigente) setSub(data);
       } catch {
-        setSub({ plan: "free", estado: "active" });
+        if (vigente) {
+          setSub(null);
+          setErrorCarga(true);
+        }
       } finally {
-        setCargando(false);
+        if (vigente) setCargando(false);
       }
     }
     void cargarEstado();
-  }, [user]);
+    return () => {
+      vigente = false;
+    };
+  }, [user, reintento]);
 
   async function handleUpgrade(planId: Plan) {
     if (!user) return;
@@ -549,6 +563,8 @@ function BillingContent() {
     }
   }
 
+  // Solo se ofrece contratar cuando se sabe cuál es el plan vigente.
+  const planConocido = sub !== null && !errorCarga;
   const planActual = (sub?.plan ?? "free") as Plan;
   const estadoActivo = sub?.estado === "active" || sub?.estado === "trialing";
   const puedeCancel = planActual !== "free" && estadoActivo;
@@ -584,6 +600,37 @@ function BillingContent() {
             <Loader2 size={16} className="animate-spin" aria-hidden />
             <span className="text-[13px]">Cargando estado de suscripción…</span>
           </div>
+        ) : errorCarga ? (
+          <B2BPanel
+            role="alert"
+            relleno="normal"
+            className="mb-8 flex flex-wrap items-center gap-4 !border-[var(--status-error)]"
+          >
+            <AlertTriangle
+              size={20}
+              aria-hidden
+              style={{ color: "var(--status-error)", flexShrink: 0 }}
+            />
+            <div className="min-w-[200px] flex-1">
+              <p
+                className="text-[14px] font-bold"
+                style={{ color: "var(--text-primary)" }}
+              >
+                No pudimos cargar el estado de tu suscripción
+              </p>
+              <p
+                className="mt-0.5 text-[12px]"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Mientras no sepamos tu plan actual no mostramos opciones de
+                pago, para evitar que pagues dos veces. Reintenta en unos
+                segundos.
+              </p>
+            </div>
+            <B2BButton onClick={() => setReintento((n) => n + 1)}>
+              Reintentar
+            </B2BButton>
+          </B2BPanel>
         ) : (
           <div
             className="flex flex-wrap items-center gap-4 p-5 rounded-2xl mb-8"
@@ -681,7 +728,8 @@ function BillingContent() {
           }}
         >
           {PLANES.map((plan) => {
-            const esActual = plan.id === planActual && estadoActivo;
+            const esActual =
+              planConocido && plan.id === planActual && estadoActivo;
             const esEnterprise = plan.id === "enterprise";
 
             return (
@@ -801,7 +849,7 @@ function BillingContent() {
                   >
                     Contactar ventas →
                   </a>
-                ) : plan.precioCLP > 0 ? (
+                ) : plan.precioCLP > 0 && planConocido ? (
                   <button
                     onClick={() => void handleUpgrade(plan.id)}
                     disabled={pagando !== null}

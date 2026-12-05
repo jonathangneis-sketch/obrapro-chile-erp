@@ -6,6 +6,7 @@
  * SII DTE, Previred, DT, SENCE, OpenWeather, Google Maps, WhatsApp
  */
 
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
@@ -575,9 +576,10 @@ function ConfigModal({
     } catch (error) {
       console.error("Error guardando integracion:", error);
       toast.error(
-        esProveedorDte && error instanceof Error
-          ? error.message
-          : "No se pudo guardar la configuración. No se guardó nada — revisa los datos e inténtalo de nuevo.",
+        mensajeErrorUsuario(
+          error,
+          "No se pudo guardar la configuración. No se guardó nada — revisa los datos e inténtalo de nuevo.",
+        ),
       );
     } finally {
       setSaving(false);
@@ -1142,7 +1144,7 @@ export default function IntegracionesPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))",
           gap: 12,
           marginBottom: 24,
         }}

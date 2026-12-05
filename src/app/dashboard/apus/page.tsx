@@ -2,6 +2,8 @@
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { toast } from "sonner";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PantallaError } from "@/components/ui/PantallaError";
 
 import { useState, useEffect, useCallback } from "react";
 import { APU } from "@/types/apu";
@@ -16,11 +18,14 @@ import { motion } from "framer-motion";
 export default function APUsListPage() {
   const [apus, setApus] = useState<APU[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const { user, sesion } = useAuth();
 
   const fetchApus = useCallback(async () => {
+    setLoading(true);
+    setErrorCarga(null);
     try {
       if (!sesion?.organizationId) return;
       const repo = new APURepository();
@@ -28,7 +33,9 @@ export default function APUsListPage() {
       setApus(data);
     } catch (error) {
       console.error("Error fetching APUs:", error);
-      toast.error("Ocurrió un error en la operación.");
+      setErrorCarga(
+        mensajeErrorUsuario(error, "No se pudo cargar el maestro de APU."),
+      );
     } finally {
       setLoading(false);
     }
@@ -76,6 +83,16 @@ export default function APUsListPage() {
   );
   const totalPartidas = apus.length;
   const avgCosto = totalPartidas > 0 ? totalCostoDirecto / totalPartidas : 0;
+
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar el maestro de APU"
+        mensaje={errorCarga}
+        onReintentar={() => void fetchApus()}
+      />
+    );
+  }
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">

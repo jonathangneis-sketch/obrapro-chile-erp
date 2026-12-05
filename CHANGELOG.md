@@ -22,6 +22,16 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 38 · Tanda 3 del equipo: API, servicios y pantallas (2026-12-05)
+
+- **Seguridad de datos:** editar un APU o un recurso ya no permite cambiar su organización desde el cuerpo de la solicitud (lista blanca de campos). La respuesta pública de cotizaciones del proveedor pasó a Admin SDK con validación del token del enlace (antes las reglas la bloqueaban). Facturación y DTE ahora exigen el módulo de finanzas del plan.
+- **Alertas que no se tapan:** dos organizaciones o dos denuncias distintas el mismo día ya no se esconden entre sí (alerta por origen + organización + día). Sin correo de RRHH, el cron de vencimientos ahora deja alerta y no duplica el correo si corre dos veces. Una sola regla para elegir el destinatario de RRHH.
+- **Automatizaciones:** el cron de licitaciones ya no responde "éxito" cuando falló; el reporte semanal funciona con solo SMTP; si el límite de intentos cae al respaldo en memoria, se avisa. El enlace de invitación ya no se escribe en el log.
+- **Fechas:** PDF de contrato, carta de aviso, anexos, EVM, abastecimiento, programación y nombres de Excel usan hora de Chile.
+- **Pantallas:** facturación ya no asume plan "gratuito" si falla la carga; flujo de caja y cuentas por pagar avisan cuando una carga parcial falló; 7 pantallas muestran error con Reintentar en vez de lista vacía; se quitaron mensajes técnicos crudos en ~20 lugares; completar una mantención actualiza `ultimaMantencion`.
+- **PDF:** nombres de archivo saneados en memorias, partes diarios y asistentes.
+- Verificación: tsc 0 errores, lint 0 errores, coherencia sin regresiones, vitest completo en verde.
+
 ## [Sin publicar] - Parte 37 · Tanda 2 del equipo de agentes (2026-12-05)
 
 - **RRHH (plan):** 20 rutas de RRHH que no revisaban si el plan incluye el módulo ahora lo revisan (responden 402 si no).

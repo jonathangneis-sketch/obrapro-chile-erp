@@ -5,10 +5,12 @@ const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   crear: vi.fn(),
   orgConstruida: vi.fn(),
+  modulo: vi.fn(),
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => ({}), adminAuth: () => ({}) }));
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionStaff: m.sesion }));
+vi.mock("@/lib/auth/moduloGuard", () => ({ verificarModuloDelPlan: m.modulo }));
 vi.mock("@/lib/finance/financeRepository", () => ({
   FinanceRepository: class {
     constructor(org: string) {
@@ -33,6 +35,7 @@ const valido = { montoNeto: 100000, tasaIva: 0.19, retencion: 0.1 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.modulo.mockResolvedValue({ ok: true });
   m.sesion.mockResolvedValue({
     ok: true,
     sesion: { uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "CONTADOR" },
@@ -84,5 +87,13 @@ describe("POST /api/finance/invoices", () => {
     const res = await llamar(valido);
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("secreto-interno");
+  });
+
+  it("plan sin módulo Finanzas: 402 y no crea la factura", async () => {
+    m.modulo.mockResolvedValue({ ok: false, status: 402, error: "Finanzas y Tesorería no está incluido en el plan." });
+    const res = await llamar(valido);
+    expect(res.status).toBe(402);
+    expect(m.modulo).toHaveBeenCalledWith("org1", "finanzas");
+    expect(m.crear).not.toHaveBeenCalled();
   });
 });

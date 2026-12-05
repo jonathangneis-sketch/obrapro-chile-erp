@@ -1,3 +1,4 @@
+import { avisarLimitadorDegradado } from "./avisoLimitadorDegradado";
 import { IRateLimiter } from "./IRateLimiter";
 import { InMemoryRateLimiter } from "./inMemoryRateLimiter";
 import { UpstashRateLimiter } from "./upstashRateLimiter";
@@ -35,6 +36,10 @@ export function createRateLimiter(): IRateLimiter {
       "[RateLimiter] Ninguna var de Upstash configurada " +
         "(UPSTASH_REDIS_REST_URL/TOKEN ni KV_REST_API_URL/TOKEN) — usando InMemory. " +
         "El rate limiting no funcionará correctamente en producción multi-instancia.",
+    );
+    avisarLimitadorDegradado(
+      "sin_upstash_en_produccion",
+      "No hay variables de Upstash/KV en producción: el limitador usa memoria por instancia.",
     );
   }
 

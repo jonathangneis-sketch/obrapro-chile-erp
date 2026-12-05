@@ -8,6 +8,7 @@ import {
   updateDoc,
   doc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { sinUndefined } from "@/lib/utils/firestoreData";
 
@@ -102,6 +103,40 @@ export class MantencionRepository {
       doc(db, MANTENCIONES_COLLECTION, id),
       sinUndefined({ estado, ...extra, _ts: serverTimestamp() }),
     );
+  }
+
+  /**
+   * Cierra una mantención y deja al día la ficha de la máquina en un solo
+   * lote (todo o nada): estado «Completada», fecha de ejecución y costo real
+   * de la mantención + `ultimaMantencion` de la máquina.
+   *
+   * REQUIERE-DUEÑO: `proximaMantencion` NO se recalcula aquí. La ficha no
+   * guarda una periodicidad por equipo (el alta propone +180 días solo como
+   * valor inicial del formulario), así que inventar el intervalo cambiaría
+   * alertas de vencimiento sin que nadie lo haya definido. Cuando exista el
+   * campo de periodicidad, se calcula aquí a partir de `fechaEjecucion`.
+   */
+  async completar(
+    id: string,
+    maquinariaId: string,
+    datos: { fechaEjecucion: string; costoReal: number },
+  ): Promise<void> {
+    const batch = writeBatch(db);
+    batch.update(
+      doc(db, MANTENCIONES_COLLECTION, id),
+      sinUndefined({
+        estado: "Completada" as EstadoMantencion,
+        fechaEjecucion: datos.fechaEjecucion,
+        costoReal: datos.costoReal,
+        _ts: serverTimestamp(),
+      }),
+    );
+    if (maquinariaId) {
+      batch.update(doc(db, MAQUINARIA_COLLECTION, maquinariaId), {
+        ultimaMantencion: datos.fechaEjecucion,
+      });
+    }
+    await batch.commit();
   }
 
   /** Maquinaria de la organización, para poblar el selector de equipos del formulario. */

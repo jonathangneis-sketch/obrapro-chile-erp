@@ -61,6 +61,9 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionStaff: h.verificarSesionStaff }));
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: vi.fn(async () => ({ ok: true as const })),
+}));
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: h.adminDb }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "TS" } }));
 vi.mock("@/lib/security/rateLimit", () => ({

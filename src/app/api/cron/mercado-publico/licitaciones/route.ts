@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncMercadoPublico } from "@/lib/services/mercadoPublicoSyncService";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
+import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 
 /**
@@ -56,6 +57,35 @@ export async function GET(request: NextRequest) {
     );
   }
   const result = r.valor;
+
+  // Resultado parcial: el servicio devuelve `errores` sin lanzar (p. ej. sin
+  // ticket de Mercado Público o un lote que no se pudo guardar). Eso NO es un
+  // éxito: se avisa y se responde con error en vez de "funcionar" cada día sin
+  // traer nada.
+  if (result.errores.length > 0 || result.deadLetters.length > 0) {
+    await avisarFalla({
+      origen: "licitaciones",
+      titulo: "La sincronización de licitaciones terminó con errores",
+      detalle: [
+        ...result.errores.slice(0, 15),
+        ...(result.deadLetters.length > 0
+          ? [`${result.deadLetters.length} licitación(es) quedaron en licitaciones_dead_letter.`]
+          : []),
+      ],
+      gravedad: "critica",
+    });
+    const guardoAlgo = result.nuevas + result.actualizadas + result.sinCambios > 0;
+    return NextResponse.json(
+      {
+        success: false,
+        ok: false,
+        error: "La sincronización de licitaciones terminó con errores; se avisó al administrador.",
+        ...result,
+      },
+      // 207 si igual se procesó algo; 500 si no se guardó nada.
+      { status: guardoAlgo ? 207 : 500 },
+    );
+  }
   return NextResponse.json({
     success: true,
     ...result,

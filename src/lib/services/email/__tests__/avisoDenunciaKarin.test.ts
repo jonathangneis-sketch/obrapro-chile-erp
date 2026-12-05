@@ -48,6 +48,15 @@ describe("avisarDenunciaKarinARrhh", () => {
     expect(await avisarDenunciaKarinARrhh(p)).toBe(false);
     expect(m.enviar).not.toHaveBeenCalled();
     expect(m.falla.mock.calls[0][0].gravedad).toBe("critica");
+    // A1: la clave incluye organización y código para que dos denuncias el mismo día no se tapen.
+    expect(m.falla.mock.calls[0][0].claveExtra).toBe("org1-KARIN-2026-AAAAAAAAAA");
+  });
+
+  it("un emailRrhh vacío no gana sobre emailContacto (A5)", async () => {
+    m.get.mockResolvedValue({ exists: true, data: () => ({ emailRrhh: "  ", emailContacto: "c@x.cl" }) });
+    m.enviar.mockResolvedValue({ ok: true });
+    expect(await avisarDenunciaKarinARrhh(p)).toBe(true);
+    expect(m.enviar.mock.calls[0][0].destinatario).toBe("c@x.cl");
   });
 
   it("si el correo falla deja alerta crítica y no lanza", async () => {

@@ -1,4 +1,6 @@
 "use client";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PantallaError } from "@/components/ui/PantallaError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { toast } from "sonner";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
@@ -132,6 +134,8 @@ export default function CRMPipelinePage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<OportunidadComercial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState<FormState>(emptyForm());
@@ -146,6 +150,8 @@ export default function CRMPipelinePage() {
     }
 
     const fetchData = async () => {
+      setLoading(true);
+      setErrorCarga(null);
       try {
         const data = await CRMRepository.getOportunidades(
           sesion.organizationId,
@@ -153,13 +159,15 @@ export default function CRMPipelinePage() {
         setItems(data);
       } catch (error: unknown) {
         console.error("Error cargando pipeline", error);
-        toast.error("Ocurrió un error en la operación.");
+        setErrorCarga(
+          mensajeErrorUsuario(error, "No se pudo cargar el pipeline de oportunidades."),
+        );
       } finally {
         setLoading(false);
       }
     };
     void fetchData();
-  }, [user, sesion]);
+  }, [user, sesion, reintento]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -261,10 +269,20 @@ export default function CRMPipelinePage() {
       await CRMRepository.saveOportunidad(sesion.organizationId, updated);
     } catch (error: unknown) {
       console.error("Error moviendo oportunidad", error);
-      toast.error("Ocurrió un error en la operación.");
+      toast.error(mensajeErrorUsuario(error, "No se pudo mover la oportunidad. No se guardó el cambio."));
       setItems((prev) => prev.map((it) => (it.id === id ? current : it)));
     }
   };
+
+  if (errorCarga) {
+    return (
+      <PantallaError
+        titulo="No pudimos cargar el pipeline de oportunidades"
+        mensaje={errorCarga}
+        onReintentar={() => setReintento((n) => n + 1)}
+      />
+    );
+  }
 
   if (loading) {
     return (

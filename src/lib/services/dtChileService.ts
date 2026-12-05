@@ -30,6 +30,7 @@
 
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 import { esRutValido, formatearRut as formatearRutCanonico } from "@/lib/rut";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 const DT_MINDICADOR_BASE = "https://mindicador.cl/api";
 
@@ -51,7 +52,7 @@ export interface IndicadoresLaborales {
  * para que el motor de liquidaciones siempre use el valor del día.
  */
 export async function obtenerIndicadoresLaborales(): Promise<IndicadoresLaborales> {
-  const fecha = new Date().toISOString().slice(0, 10);
+  const fecha = fechaISOChile();
 
   try {
     const [resUF, resUTM] = await Promise.allSettled([

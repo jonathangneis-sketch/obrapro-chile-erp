@@ -77,23 +77,29 @@ export function construirTextoReporte(c: CorreoReporte): string {
 
 export const correoReporteSemanal: PuertoCorreo = {
   async enviar(c) {
-    const apiKey = process.env.RESEND_API_KEY;
     const from = remitente(process.env.RESEND_FROM_REPORTES, "ObraPro <no-reply@obrapro.cl>");
-    if (!apiKey || apiKey === "PENDIENTE") {
-      console.warn("[email:reporte-semanal] RESEND_API_KEY no configurada — no se envió el correo.");
-      return { ok: false, error: "El envío de correos no está configurado en el servidor." };
-    }
+    // Sin proveedor (ni Resend ni SMTP) el transporte único responde ok:false
+    // con el motivo y avisa; no se exige aquí RESEND_API_KEY porque con solo
+    // SMTP configurado el correo sí sale.
     try {
       // Un correo por destinatario: nadie ve las direcciones de los demás.
       const html = construirHtmlReporte(c);
       const text = construirTextoReporte(c);
       let fallidos = 0;
+      let sinProveedor = 0;
       for (const to of c.destinatarios) {
         const r = await enviarPorResend(
           { from, to, subject: c.asunto, html, text },
           { etiqueta: "email:reporte-semanal", evento: "reporte_semanal", destinatarioTipo: "usuario" },
         );
-        if (!r.ok) fallidos++;
+        if (!r.ok) {
+          fallidos++;
+          if (r.motivo === "sin_clave") sinProveedor++;
+        }
+      }
+      if (fallidos > 0 && sinProveedor === fallidos) {
+        // Ni Resend ni SMTP configurados: lo dice el transporte único.
+        return { ok: false, error: "El envío de correos no está configurado en el servidor." };
       }
       if (fallidos > 0) {
         return { ok: false, error: `No se pudo enviar a ${fallidos} de ${c.destinatarios.length} destinatarios.` };

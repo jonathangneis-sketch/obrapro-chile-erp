@@ -1,3 +1,4 @@
+import { avisarLimitadorDegradado } from "./avisoLimitadorDegradado";
 import { IRateLimiter, RateLimitConfig, RateLimitResult } from "./IRateLimiter";
 
 /**
@@ -64,6 +65,10 @@ export class UpstashRateLimiter implements IRateLimiter {
     } catch (err) {
       // Si Upstash falla, permitir la request para no bloquear el servicio
       console.error("[UpstashRateLimiter] Error — permitiendo request:", err);
+      avisarLimitadorDegradado(
+        "upstash_fallo",
+        `Upstash respondió con error y se dejó pasar la petición: ${err instanceof Error ? err.message : String(err)}`,
+      );
       return { allowed: true, remaining: config.maxRequests - 1, resetInMs: 0 };
     }
   }

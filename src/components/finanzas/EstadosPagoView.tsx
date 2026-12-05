@@ -513,9 +513,10 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       setEdpADevolver(null);
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "No se pudo registrar la devolución. El estado no cambió.",
+        mensajeErrorUsuario(
+          err,
+          "No se pudo registrar la devolución. El estado no cambió.",
+        ),
       );
     } finally {
       setDevolviendo(false);

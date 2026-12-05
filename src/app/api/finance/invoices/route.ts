@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { FinanceRepository } from "@/lib/finance/financeRepository";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import type { RolObrasPro } from "@/types/core";
 
 /**
@@ -26,6 +27,12 @@ export async function POST(req: NextRequest) {
   const auth = await verificarSesionStaff(req, ROLES_FACTURACION);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  // La emisión de facturas es del módulo Finanzas: el rol solo no alcanza.
+  const acceso = await verificarModuloDelPlan(auth.sesion.organizationId, "finanzas");
+  if (!acceso.ok) {
+    return NextResponse.json({ error: acceso.error }, { status: acceso.status });
   }
 
   try {

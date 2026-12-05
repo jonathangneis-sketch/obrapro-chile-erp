@@ -263,14 +263,14 @@ function NotasModule() {
       const e = err as ErrorDTEApi;
       if (e.resultadoIncierto) {
         toast.error(
-          `${e.message} La nota quedó registrada como "Emitiendo": usa "Reintentar emisión".`,
+          `${mensajeErrorUsuario(e, "No se pudo emitir la nota.")} La nota quedó registrada como "Emitiendo": usa "Reintentar emisión".`,
         );
       } else {
         await finanzasApplicationService
           .anularNotaDTE(nota.id)
           .catch(() => undefined);
         toast.error(
-          `${e.message} La nota se anuló (no se emitió ningún documento).`,
+          `${mensajeErrorUsuario(e, "No se pudo emitir la nota.")} La nota se anuló (no se emitió ningún documento).`,
         );
       }
     } finally {
