@@ -840,7 +840,7 @@ export default function LicitacionesEstudiosPage() {
                   <option value="Valparaíso">Valparaíso</option>
                   <option value="Biobío">Biobío</option>
                   <option value="Araucanía">Araucanía</option>
-                  <option value="O'Higgins">O'Higgins</option>
+                  <option value="O'Higgins">{"O'Higgins"}</option>
                   <option value="Maule">Maule</option>
                 </select>
               </div>

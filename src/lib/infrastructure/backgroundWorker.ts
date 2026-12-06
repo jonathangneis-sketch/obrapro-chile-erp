@@ -35,7 +35,7 @@ function getClient(): CloudTasksClient {
 
 export async function enqueueBackgroundJob(
   workerRoute: string, // ej: "/api/tasks/procesar-licitacion"
-  payload: Record<string, any>,
+  payload: Record<string, unknown>,
   delaySeconds: number = 0
 ) {
   const projectId = process.env.GCP_PROJECT_ID;
@@ -52,7 +52,15 @@ export async function enqueueBackgroundJob(
   const parent = client.queuePath(projectId, location, queue);
   const url = `${baseUrl}${workerRoute}`;
 
-  const task: any = {
+  const task: {
+    httpRequest: {
+      httpMethod: "POST";
+      url: string;
+      headers: Record<string, string>;
+      body: string;
+    };
+    scheduleTime?: { seconds: number };
+  } = {
     httpRequest: {
       httpMethod: "POST",
       url,

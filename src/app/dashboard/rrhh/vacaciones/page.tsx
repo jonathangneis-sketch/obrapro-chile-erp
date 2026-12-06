@@ -10,13 +10,27 @@ import { rrhhDocumentosApplicationService as RRHHDocumentosService } from "@/lib
 import { motion } from "framer-motion";
 import { B2BHeader, B2BButton, B2BModal, B2BTable, B2BTableHeader, B2BTableBody, B2BTableRow } from "@/components/b2b";
 
+interface SolicitudVacacionUI {
+  id: string;
+  trabajadorNombre?: string;
+  trabajadorRut?: string;
+  tipo: string;
+  diasHabiles?: number;
+  dias?: number;
+  fechaInicio?: string;
+  fechaFin?: string;
+  observaciones?: string;
+  estado?: string;
+  creadoEn?: { seconds?: number };
+}
+
 export default function VacacionesPage() {
   // Las solicitudes viven por organización (colección `vacaciones` con
   // organizationId). Antes se consultaban con el id del proyecto activo y la
   // pantalla salía siempre vacía.
   const { sesion } = useAuth();
   const orgId = sesion?.organizationId;
-  const [solicitudes, setSolicitudes] = useState<any[]>([]);
+  const [solicitudes, setSolicitudes] = useState<SolicitudVacacionUI[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -37,9 +51,9 @@ export default function VacacionesPage() {
     if (!orgId) return;
     setCargando(true);
     try {
-      const data = await RRHHDocumentosService.listVacaciones(orgId);
+      const data = (await RRHHDocumentosService.listVacaciones(orgId)) as SolicitudVacacionUI[];
 
-      const ordenadas = data.sort((a: any, b: any) => {
+      const ordenadas = data.sort((a, b) => {
         const timeA = a.creadoEn?.seconds || 0;
         const timeB = b.creadoEn?.seconds || 0;
         return timeB - timeA;

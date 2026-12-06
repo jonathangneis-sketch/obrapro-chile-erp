@@ -101,8 +101,8 @@ export class ExportService {
             rutObra,
           }).join(";"),
         );
-      } catch (error: any) {
-        errores.push(`Error en LRE ${liq.trabajadorRut}: ${error.message}`);
+      } catch (error: unknown) {
+        errores.push(`Error en LRE ${liq.trabajadorRut}: ${error instanceof Error ? error.message : String(error)}`);
       }
     });
 

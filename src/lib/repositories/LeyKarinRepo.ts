@@ -58,7 +58,7 @@ export class LeyKarinRepo {
       estadoPublico = 'resuelta';
     }
 
-    const updates: any = {
+    const updates: Record<string, unknown> = {
       estado: nuevoEstado,
       estadoPublico
     };

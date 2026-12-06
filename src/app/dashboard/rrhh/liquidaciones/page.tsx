@@ -602,7 +602,7 @@ function LiquidacionesInner() {
           ? "Período cerrado exitosamente"
           : "Período reabierto exitosamente",
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(mensajeErrorUsuario(err, "No se pudo cambiar el estado del período."));
     }
   };

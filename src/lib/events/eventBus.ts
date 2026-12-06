@@ -6,12 +6,12 @@ import { sinUndefined } from "@/lib/utils/firestoreData";
 export interface DomainEvent {
   eventId: string;
   eventType: string;
-  timestamp: any;
+  timestamp: unknown;
   payload: any;
   context: {
     tenantId: string;
-    obraId?: string;
-    centroCostoId?: string;
+    obraId?: string | null;
+    centroCostoId?: string | null;
     actor: {
       userId: string;
       source: string;
@@ -31,7 +31,7 @@ class EventBus {
     this.handlers.get(eventType)!.push(handler);
   }
 
-  async publish(eventType: string, payload: any, context: any) {
+  async publish(eventType: string, payload: Record<string, unknown>, context: DomainEvent["context"]) {
     const eventId = `evt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const event: DomainEvent = {
       eventId,
@@ -85,8 +85,8 @@ import { registerEventHandlers } from "./handlers/index";
 // Wrapper compatible con el código existente
 export async function publishEvent(
   eventType: string,
-  payload: any,
-  context: any,
+  payload: Record<string, unknown>,
+  context: DomainEvent["context"],
 ) {
   registerEventHandlers();
   return eventBus.publish(eventType, payload, context);

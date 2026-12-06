@@ -185,7 +185,6 @@ function PropuestasModule() {
 
   const cambiarEstado = async (p: Propuesta, estado: EstadoPropuesta) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await CRMRepository.updatePropuesta(p.id, { estado: ESTADO_A_CANON[estado as keyof typeof ESTADO_A_CANON] ?? "ENVIADA", actualizadoEn: new Date().toISOString() });
       setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, estado } : x)));
       // Mantener el pipeline coherente: aceptar/rechazar la propuesta mueve su oportunidad.

@@ -144,7 +144,7 @@ export async function POST(req: Request) {
       success: true, 
       message: `Sembrados 10 trabajadores y sus registros de asistencia para ${fechaStr}.` 
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return respuestaErrorInterno("api/dev/seed-rrhh", error, "No se pudo sembrar los datos de prueba.");
   }
 }

@@ -11,16 +11,52 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { store, fakeDb, resetStore } = vi.hoisted(() => {
-  const store = new Map<string, Record<string, any>>();
+  type DocData = Record<string, unknown>;
+  interface FakeSnap {
+    exists: boolean;
+    id: string | undefined;
+    ref: FakeDocRef;
+    data: () => DocData | undefined;
+  }
+  interface FakeDocRef {
+    path: string;
+    id: string | undefined;
+    collection: (c: string) => FakeColRef;
+    get: () => Promise<FakeSnap>;
+    set: (d: DocData) => Promise<void>;
+    update: (d: DocData) => Promise<void>;
+  }
+  interface FakeQueryResult {
+    empty: boolean;
+    docs: FakeSnap[];
+  }
+  interface FakeQuery {
+    where: (f: string, _op: string, v: unknown) => FakeQuery;
+    limit: (n: number) => FakeQuery;
+    __query: true;
+    __run: () => FakeQueryResult;
+    get: () => Promise<FakeQueryResult>;
+  }
+  interface FakeColRef extends FakeQuery {
+    doc: (id?: string) => FakeDocRef;
+    add: (d: DocData) => Promise<FakeDocRef>;
+  }
+  interface FakeTx {
+    get: (x: FakeQuery | FakeDocRef) => Promise<FakeQueryResult | FakeSnap>;
+    set: (ref: FakeDocRef, d: DocData) => void;
+    update: (ref: FakeDocRef, d: DocData) => void;
+  }
+
+  const store = new Map<string, DocData>();
   let seq = 0;
   const INC = "__inc";
   const SERVER_TS = "__ts";
   const DEL = "__del";
 
-  const apply = (prev: Record<string, any> | undefined, patch: Record<string, any>, merge: boolean) => {
-    const base: Record<string, any> = merge ? { ...(prev ?? {}) } : {};
+  const apply = (prev: DocData | undefined, patch: DocData, merge: boolean): DocData => {
+    const base: DocData = merge ? { ...(prev ?? {}) } : {};
     for (const [k, v] of Object.entries(patch)) {
-      if (v && typeof v === "object" && INC in v) base[k] = Number(base[k] ?? 0) + v[INC];
+      if (v && typeof v === "object" && INC in v) base[k] = Number(base[k] ?? 0) + Number((v as Record<string, unknown>)[INC]);
       else if (v && typeof v === "object" && SERVER_TS in v) base[k] = "TS";
       else if (v && typeof v === "object" && DEL in v) delete base[k];
       else if (v !== undefined) base[k] = structuredClone(v);
@@ -28,26 +64,26 @@ const { store, fakeDb, resetStore } = vi.hoisted(() => {
     return base;
   };
 
-  const docRef = (path: string): any => ({
+  const docRef = (path: string): FakeDocRef => ({
     path,
     id: path.split("/").pop(),
     collection: (c: string) => colRef(`${path}/${c}`),
     get: async () => snap(path),
-    set: async (d: any) => void store.set(path, apply(undefined, d, false)),
-    update: async (d: any) => {
+    set: async (d: DocData) => void store.set(path, apply(undefined, d, false)),
+    update: async (d: DocData) => {
       if (!store.has(path)) throw new Error("NOT_FOUND " + path);
       store.set(path, apply(store.get(path), d, true));
     },
   });
-  const snap = (path: string) => ({
+  const snap = (path: string): FakeSnap => ({
     exists: store.has(path),
     id: path.split("/").pop(),
     ref: docRef(path),
     data: () => (store.has(path) ? structuredClone(store.get(path)) : undefined),
   });
-  const colRef = (path: string): any => {
-    const q = (filtros: Array<[string, any]>, lim?: number): any => ({
-      where: (f: string, _op: string, v: any) => q([...filtros, [f, v]], lim),
+  const colRef = (path: string): FakeColRef => {
+    const q = (filtros: Array<[string, unknown]>, lim?: number): FakeQuery => ({
+      where: (f: string, _op: string, v: unknown) => q([...filtros, [f, v]], lim),
       limit: (n: number) => q(filtros, n),
       __query: true,
       __run: () => {
@@ -63,7 +99,7 @@ const { store, fakeDb, resetStore } = vi.hoisted(() => {
     return {
       ...q([]),
       doc: (id?: string) => docRef(`${path}/${id ?? `auto${++seq}`}`),
-      add: async (d: any) => {
+      add: async (d: DocData) => {
         const p = `${path}/auto${++seq}`;
         store.set(p, apply(undefined, d, false));
         return docRef(p);
@@ -73,12 +109,12 @@ const { store, fakeDb, resetStore } = vi.hoisted(() => {
 
   const fakeDb = {
     collection: (c: string) => colRef(c),
-    runTransaction: async (fn: (tx: any) => Promise<void>) => {
+    runTransaction: async (fn: (tx: FakeTx) => Promise<void>) => {
       const ops: Array<() => void> = [];
-      const tx = {
-        get: async (x: any) => (x.__query ? x.__run() : snap(x.path)),
-        set: (ref: any, d: any) => void ops.push(() => store.set(ref.path, apply(undefined, d, false))),
-        update: (ref: any, d: any) =>
+      const tx: FakeTx = {
+        get: async (x: FakeQuery | FakeDocRef) => ("__query" in x ? x.__run() : snap(x.path)),
+        set: (ref: FakeDocRef, d: DocData) => void ops.push(() => store.set(ref.path, apply(undefined, d, false))),
+        update: (ref: FakeDocRef, d: DocData) =>
           void ops.push(() => {
             if (!store.has(ref.path)) throw new Error("NOT_FOUND " + ref.path);
             store.set(ref.path, apply(store.get(ref.path), d, true));
@@ -117,8 +153,8 @@ function ledger() {
 const neto = (partidaId: string, tipo: string) =>
   ledger()
     .filter((e) => e.partidaId === partidaId && e.tipo === tipo)
-    .reduce((s, e) => s + e.signo * e.monto, 0);
-const totalIncurrido = () => ledger().filter((e) => e.tipo === "INCURRIDO").reduce((s, e) => s + e.signo * e.monto, 0);
+    .reduce((s, e) => s + Number(e.signo) * Number(e.monto), 0);
+const totalIncurrido = () => ledger().filter((e) => e.tipo === "INCURRIDO").reduce((s, e) => s + Number(e.signo) * Number(e.monto), 0);
 
 /** Invariante central: el ledger y los rollups legacy de cada partida coinciden. */
 function assertLedgerIgualRollups(ids: string[]) {

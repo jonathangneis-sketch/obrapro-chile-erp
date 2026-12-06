@@ -21,7 +21,6 @@ export class FinanceRepository {
     return snapshot.docs.map((doc: FirebaseFirestore.QueryDocumentSnapshot) => ({ id: doc.id, ...doc.data() }));
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async createInvoice(data: Record<string, unknown>) {
     const newDoc = {
       ...data,

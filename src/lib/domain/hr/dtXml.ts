@@ -23,7 +23,6 @@ export function escapeXml(valor: unknown): string {
   return (
     texto
       // Caracteres de control no permitidos por XML 1.0 (excepto tab, LF, CR).
-      // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")

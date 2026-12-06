@@ -1508,7 +1508,11 @@ export default function TabReporteGlobal() {
                         key={t.id}
                         onClick={() => {
                           const n = new Set(seleccionados);
-                          n.has(t.id) ? n.delete(t.id) : n.add(t.id);
+                          if (n.has(t.id)) {
+                            n.delete(t.id);
+                          } else {
+                            n.add(t.id);
+                          }
                           setSeleccionados(n);
                         }}
                         style={{

@@ -4,20 +4,21 @@ import { IObraForecastRepository } from "../../domain/repositories/ObraForecastR
 import { ObraForecast, ObraForecastProps } from "../../domain/entities/ObraForecast";
 import { Money } from "../../domain/value-objects/Money";
 
-function toDate(val: any): Date {
+function toDate(val: unknown): Date {
   if (val instanceof Timestamp) return val.toDate();
   if (val instanceof Date) return val;
   if (typeof val === "string") return new Date(val);
   return new Date();
 }
 
-function parseMoney(val: any, defaultCurrency: "CLP" | "UF" | "USD" = "CLP"): Money | undefined {
+function parseMoney(val: unknown, defaultCurrency: "CLP" | "UF" | "USD" = "CLP"): Money | undefined {
   if (val == null) return undefined;
   if (typeof val === "number") return new Money(val, defaultCurrency);
-  return new Money(val.amount, val.currency ?? defaultCurrency);
+  const obj = val as { amount: number; currency?: "CLP" | "UF" | "USD" };
+  return new Money(obj.amount, obj.currency ?? defaultCurrency);
 }
 
-function fromFirestore(data: any, obraId: string, orgId: string): ObraForecast {
+function fromFirestore(data: Record<string, unknown>, obraId: string, orgId: string): ObraForecast {
   const props: ObraForecastProps = {
     obraId,
     orgId,

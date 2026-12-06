@@ -61,7 +61,7 @@ export async function sincronizarMercadoPublico(idToken: string) {
       errores: result.errores.length,
       deadLetters: result.deadLetters.length,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error sincronizando MP:", error);
     return { success: false, error: mensajeErrorUsuario(error, "No se pudo sincronizar con Mercado Público.") };
   }

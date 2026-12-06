@@ -75,7 +75,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
         const invalidas: { rut: string; motivo: string }[] = [];
         const vistos = new Set<string>();
 
-        results.data.forEach((row: any, index: number) => {
+        (results.data as Array<Record<string, string | undefined>>).forEach((row, index: number) => {
           const rawRut = row["RUT"] || row["rut"] || row["Rut"];
           if (!rawRut) {
             invalidas.push({ rut: `Fila ${index + 2}`, motivo: "RUT no especificado" });
@@ -136,7 +136,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
 
         setPreview({ validas, invalidas });
       },
-      error: (error: any) => {
+      error: (error: unknown) => {
         toast.error(mensajeErrorUsuario(error, "No se pudo procesar el archivo CSV."));
       }
     });

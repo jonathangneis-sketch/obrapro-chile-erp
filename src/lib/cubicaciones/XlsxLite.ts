@@ -33,12 +33,22 @@ export const colName = (c: number) => {
   return s;
 };
 
-function cellXml(cell: any, r: number, c: number) {
+type XlsxCellValue = string | number | null | undefined;
+type XlsxCellObject = { v?: XlsxCellValue; f?: string | null; s?: number };
+export type XlsxCell = XlsxCellValue | XlsxCellObject;
+export interface XlsxSheet {
+  name: string;
+  cols?: number[];
+  freeze?: number;
+  rows: XlsxCell[][];
+}
+
+function cellXml(cell: XlsxCell, r: number, c: number) {
   if (cell === null || cell === undefined || cell === "") return "";
   const ref = colName(c) + (r + 1);
-  let v = cell,
-    f = null,
-    s = 0;
+  let v: XlsxCellValue = typeof cell === "object" ? cell.v : cell;
+  let f: string | null | undefined = null;
+  let s = 0;
   if (typeof cell === "object") {
     v = cell.v;
     f = cell.f;
@@ -53,7 +63,7 @@ function cellXml(cell: any, r: number, c: number) {
   return `<c r="${ref}" t="inlineStr"${sa}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
 }
 
-function sheetXml(sh: any) {
+function sheetXml(sh: XlsxSheet) {
   const cols = sh.cols
     ? `<cols>${sh.cols.map((w: number, i: number) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
     : "";
@@ -61,7 +71,7 @@ function sheetXml(sh: any) {
     ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
     : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
   const rows = sh.rows
-    .map((row: any[], r: number) => {
+    .map((row: XlsxCell[], r: number) => {
       const cs = row.map((c, i) => cellXml(c, r, i)).join("");
       return cs ? `<row r="${r + 1}">${cs}</row>` : "";
     })
@@ -104,10 +114,10 @@ const crc32 = (u8: Uint8Array) => {
   return (c ^ 0xffffffff) >>> 0;
 };
 
-function zip(files: any[]) {
+function zip(files: Array<{ name: string; data: string | Uint8Array }>) {
   const enc = new TextEncoder(),
-    parts: any[] = [],
-    central: any[] = [];
+    parts: Uint8Array[] = [],
+    central: Uint8Array[] = [];
   let offset = 0;
   const d = new Date(),
     dosTime =
@@ -170,7 +180,7 @@ const safeName = (s: string, i: number) =>
     .trim()
     .slice(0, 31) || "Hoja" + (i + 1);
 
-export function build(sheets: any[]) {
+export function build(sheets: XlsxSheet[]) {
   const names = sheets.map((s, i) => safeName(s.name, i));
   const files = [
     {
