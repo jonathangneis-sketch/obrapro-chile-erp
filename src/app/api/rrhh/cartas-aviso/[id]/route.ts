@@ -23,6 +23,7 @@ import type { CartaAviso162 } from "@/lib/services/pdf/generators/CartaAvisoPdfD
 import { FieldValue } from "firebase-admin/firestore";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -67,7 +68,7 @@ export async function GET(
       );
     }
 
-    const nombre = `CartaAviso_${numeroDocumentoCarta(carta)}.pdf`;
+    const nombre = nombreArchivoSeguro(`CartaAviso_${numeroDocumentoCarta(carta)}.pdf`, "CartaAviso.pdf");
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
@@ -174,7 +175,7 @@ export async function POST(
     });
 
     // 5. Servir el PDF
-    const nombre = `CartaAviso_${numeroDocumentoCarta(carta)}.pdf`;
+    const nombre = nombreArchivoSeguro(`CartaAviso_${numeroDocumentoCarta(carta)}.pdf`, "CartaAviso.pdf");
     return new NextResponse(new Uint8Array(resultado.buffer), {
       status: 200,
       headers: {

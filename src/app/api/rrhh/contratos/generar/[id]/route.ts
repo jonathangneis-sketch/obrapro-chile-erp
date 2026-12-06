@@ -22,6 +22,7 @@
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { NextRequest, NextResponse } from "next/server";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -70,7 +71,7 @@ export async function GET(
       return NextResponse.json({ error: "El PDF aún no ha sido generado. Usa POST para generarlo." }, { status: 409 });
     }
 
-    const nombre = `Contrato_${numeroDocumentoContrato(contrato)}.pdf`;
+    const nombre = nombreArchivoSeguro(`Contrato_${numeroDocumentoContrato(contrato)}.pdf`, "Contrato.pdf");
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
@@ -173,7 +174,7 @@ export async function POST(
     });
 
     // 5. Servir el PDF directamente (descarga/preview en el navegador)
-    const nombre = `Contrato_${numeroDocumentoContrato(contrato)}.pdf`;
+    const nombre = nombreArchivoSeguro(`Contrato_${numeroDocumentoContrato(contrato)}.pdf`, "Contrato.pdf");
     return new NextResponse(new Uint8Array(resultado.buffer), {
       status: 200,
       headers: {

@@ -7,6 +7,7 @@ import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BField } from "@/components/b2b/B2BField";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { B2BModal } from "@/components/b2b/B2BModal";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import type { NuevaTareaPlanSemanal, TareaGanttOpcion } from "./tipos";
 
 interface Props {
@@ -22,7 +23,7 @@ function formInicial(): NuevaTareaPlanSemanal {
     nombreTarea: "",
     descripcion: "",
     cuadrilla: "",
-    fechaInicioPropuesta: new Date().toISOString().slice(0, 10),
+    fechaInicioPropuesta: fechaISOChile(),
     fechaFinPropuesta: "",
   };
 }
