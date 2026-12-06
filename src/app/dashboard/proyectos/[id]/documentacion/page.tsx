@@ -7,6 +7,7 @@ import { CheckCircle2, Clock, FileText, Loader2, Trash2, Upload, XCircle } from 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { B2BKpi } from "@/components/b2b/B2BKpi";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { cdeService, type CDEDocumento } from "@/lib/services/cdeService";
@@ -35,6 +36,8 @@ export default function DocumentacionPage() {
   const [docs, setDocs] = useState<CDEDocumento[]>([]);
   const [cargando, setCargando] = useState(true);
   const [subiendo, setSubiendo] = useState<{ nombre: string; pct: number } | null>(null);
+  const [docAEliminar, setDocAEliminar] = useState<CDEDocumento | null>(null);
+  const [eliminando, setEliminando] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // La lista se mantiene sola: cada cambio (subida, estado, borrado) llega por la suscripción.
@@ -45,6 +48,7 @@ export default function DocumentacionPage() {
     }
     const t = setTimeout(() => setCargando(true), 0);
     const cancelar = cdeService.subscribeToDocuments(proyectoId, carpeta, (lista) => {
+      clearTimeout(t);
       setDocs(lista);
       setCargando(false);
     });
@@ -94,19 +98,25 @@ export default function DocumentacionPage() {
     [proyectoId],
   );
 
-  const eliminar = useCallback(
-    async (d: CDEDocumento) => {
-      if (!window.confirm(`¿Eliminar «${d.nombre}»? El archivo se borra del almacenamiento y no se puede recuperar.`)) return;
-      try {
-        await cdeService.deleteDocument(proyectoId, d.id, d.nombre, d.folderId);
-        toast.success("Documento eliminado.");
-      } catch (err) {
-        console.error("[documentacion] error al eliminar", err);
-        toast.error("No se pudo eliminar el documento.");
-      }
-    },
-    [proyectoId],
-  );
+  const confirmarEliminacion = useCallback(async () => {
+    if (!docAEliminar) return;
+    setEliminando(true);
+    try {
+      await cdeService.deleteDocument(
+        proyectoId,
+        docAEliminar.id,
+        docAEliminar.nombre,
+        docAEliminar.folderId,
+      );
+      toast.success("Documento eliminado.");
+      setDocAEliminar(null);
+    } catch (err) {
+      console.error("[documentacion] error al eliminar", err);
+      toast.error("No se pudo eliminar el documento.");
+    } finally {
+      setEliminando(false);
+    }
+  }, [proyectoId, docAEliminar]);
 
   const resumen = resumirDocumentosCDE(docs);
 
@@ -236,7 +246,7 @@ export default function DocumentacionPage() {
                     variant="ghost"
                     icon={Trash2}
                     aria-label={`Eliminar ${d.nombre}`}
-                    onClick={() => void eliminar(d)}
+                    onClick={() => setDocAEliminar(d)}
                   />
                 </div>
               </B2BPanel>
@@ -244,6 +254,20 @@ export default function DocumentacionPage() {
           ))}
         </ul>
       )}
+
+      <B2BConfirmModal
+        abierto={docAEliminar !== null}
+        onCerrar={() => setDocAEliminar(null)}
+        onConfirmar={confirmarEliminacion}
+        titulo="Eliminar documento"
+        mensaje={
+          docAEliminar
+            ? `¿Eliminar «${docAEliminar.nombre}»? El archivo se borra del almacenamiento y no se puede recuperar.`
+            : ""
+        }
+        textoConfirmar="Eliminar"
+        cargando={eliminando}
+      />
     </div>
   );
 }

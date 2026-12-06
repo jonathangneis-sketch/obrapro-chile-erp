@@ -9,3 +9,4 @@ export * from "./B2BKpi";
 export * from "./B2BField";
 export * from "./B2BStates";
 export * from "./B2BModal";
+export * from "./B2BConfirmModal";

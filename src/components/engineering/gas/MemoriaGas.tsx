@@ -50,6 +50,7 @@ import EnterpriseDataGrid, {
 import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
 import { TablaResultados } from "@/components/ui/TablaResultados";
 import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
@@ -299,6 +300,7 @@ export default function MemoriaGas({
   >("IDLE");
   const [isoUri, setIsoUri] = useState("");
   const [resumenGLP, setResumenGLP] = useState<ResumenEquipoGLP | null>(null);
+  const [confirmarLimpiar, setConfirmarLimpiar] = useState(false);
 
   // ── Persistencia Firestore ────────────────────────────────────────────────
   const {
@@ -1110,10 +1112,9 @@ export default function MemoriaGas({
             </button>
 
             <button
-              onClick={() => {
-                if (confirm("¿Limpiar todos los tramos?"))
-                  setEstado(construirEstadoInicial(), "Reset");
-              }}
+              type="button"
+              onClick={() => setConfirmarLimpiar(true)}
+              aria-label="Limpiar todos los tramos"
               className="flex items-center justify-center gap-2 px-3 py-2 min-h-9 min-w-9 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs font-bold transition-colors"
             >
               <Trash2 size={12} />
@@ -2081,6 +2082,18 @@ export default function MemoriaGas({
         </PlanillaTecnica>
         )}
       </div>
+
+      <B2BConfirmModal
+        abierto={confirmarLimpiar}
+        onCerrar={() => setConfirmarLimpiar(false)}
+        onConfirmar={() => {
+          setEstado(construirEstadoInicial(), "Reset");
+          setConfirmarLimpiar(false);
+        }}
+        titulo="Limpiar todos los tramos"
+        mensaje="¿Limpiar todos los tramos de la memoria de gas? Se restablecerá el estado inicial."
+        textoConfirmar="Limpiar tramos"
+      />
     </div>
   );
 }

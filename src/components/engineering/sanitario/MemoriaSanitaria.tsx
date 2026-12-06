@@ -73,6 +73,7 @@ import {
 
 // UI Components
 import { StatusBadge } from "@/components/kernel/BaseElements";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import EnterpriseDataGrid, {
   DataGridColumn,
 } from "@/components/ui/EnterpriseDataGrid";
@@ -189,6 +190,7 @@ export default function MemoriaSanitaria({
     "SALA DE INGENIERÍA SANITARIA",
   );
   const [showPreview, setShowPreview] = useState(false);
+  const [confirmarLimpiar, setConfirmarLimpiar] = useState(false);
   const [activeNetwork, setActiveNetwork] =
     useState<SanitaryNetworkType>(initialNetwork);
 
@@ -1032,11 +1034,8 @@ export default function MemoriaSanitaria({
               </button>
             )}
             <button
-              onClick={() => {
-                if (confirm("¿Limpiar todos los tramos?")) {
-                  setEstado(construirEstadoInicial(), "Limpieza de tramos");
-                }
-              }}
+              type="button"
+              onClick={() => setConfirmarLimpiar(true)}
               className={cn(
                 "flex items-center gap-2 px-4 py-2 bg-[var(--status-error)] text-[var(--bg-surface)] text-xs font-bold uppercase hover:brightness-110 transition-colors",
                 botonFlujo,
@@ -1409,6 +1408,18 @@ export default function MemoriaSanitaria({
       </div>
         </>
       )}
+
+      <B2BConfirmModal
+        abierto={confirmarLimpiar}
+        onCerrar={() => setConfirmarLimpiar(false)}
+        onConfirmar={() => {
+          setEstado(construirEstadoInicial(), "Limpieza de tramos");
+          setConfirmarLimpiar(false);
+        }}
+        titulo="Limpiar todos los tramos"
+        mensaje="¿Limpiar todos los tramos de la memoria sanitaria? Se restablecerá el estado inicial."
+        textoConfirmar="Limpiar tramos"
+      />
     </div>
   );
 }

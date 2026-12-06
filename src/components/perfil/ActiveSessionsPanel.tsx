@@ -20,20 +20,27 @@ import React, { useState } from "react";
 import { Globe, LogOut, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 
 export function ActiveSessionsPanel() {
   const { user, signOut } = useAuth();
   const [cerrando, setCerrando] = useState(false);
+  const [confirmarAbierto, setConfirmarAbierto] = useState(false);
 
-  const cerrarTodas = async () => {
+  const solicitarCierre = () => {
     if (!user) {
       toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
       return;
     }
-    const confirmado = window.confirm(
-      "Se cerrará la sesión en todos los dispositivos, incluido este. Tendrás que volver a iniciar sesión. ¿Continuar?",
-    );
-    if (!confirmado) return;
+    setConfirmarAbierto(true);
+  };
+
+  const cerrarTodas = async () => {
+    if (!user) {
+      setConfirmarAbierto(false);
+      toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
+      return;
+    }
 
     setCerrando(true);
     try {
@@ -47,6 +54,7 @@ export function ActiveSessionsPanel() {
         toast.error(data.error ?? "No se pudieron cerrar las sesiones.");
         return;
       }
+      setConfirmarAbierto(false);
       toast.success("Sesiones cerradas en todos los dispositivos.");
       // Esta sesión también quedó revocada: se cierra localmente para no dejar
       // la interfaz operando con un token que el servidor ya no acepta.
@@ -80,13 +88,24 @@ export function ActiveSessionsPanel() {
       </p>
 
       <button
-        onClick={cerrarTodas}
+        type="button"
+        onClick={solicitarCierre}
         disabled={cerrando}
         className="mt-auto w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-[14px] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-[var(--status-error)]"
       >
         {cerrando ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
         {cerrando ? "Cerrando sesiones…" : "Cerrar sesión en todos los dispositivos"}
       </button>
+
+      <B2BConfirmModal
+        abierto={confirmarAbierto}
+        onCerrar={() => setConfirmarAbierto(false)}
+        onConfirmar={cerrarTodas}
+        titulo="Cerrar sesión en todos los dispositivos"
+        mensaje="Se cerrará la sesión en todos los dispositivos, incluido este. Tendrás que volver a iniciar sesión. ¿Continuar?"
+        textoConfirmar="Cerrar sesiones"
+        cargando={cerrando}
+      />
     </div>
   );
 }

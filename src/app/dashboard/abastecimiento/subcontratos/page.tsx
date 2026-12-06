@@ -25,6 +25,7 @@ import {
   TelemetryCard,
 } from "@/components/kernel/BaseElements";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import {
   Dialog,
@@ -73,6 +74,7 @@ export default function SubcontratosPage() {
   // si fueran reales. Ahora lee los subcontratos reales de la organización.
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmarSinF30, setConfirmarSinF30] = useState(false);
 
   const cargar = () => {
     const orgId = sesion?.organizationId;
@@ -121,6 +123,42 @@ export default function SubcontratosPage() {
       vencimientoF30: "",
     });
 
+  const persistirSubcontrato = async () => {
+    const orgId = sesion?.organizationId;
+    if (!orgId || !user) return;
+    const monto = Number(form.monto);
+    const retencion = form.retencion.trim() === "" ? 5 : Number(form.retencion);
+    const rutLimpio = form.rut.replace(/[.\s]/g, "").toUpperCase();
+    setSaving(true);
+    try {
+      const repo = new SubcontratoRepository();
+      await repo.addSubcontrato(form.proyectoId, rutLimpio, {
+        organizationId: orgId,
+        projectId: form.proyectoId,
+        razonSocial: form.proveedor.trim(),
+        especialidad: form.especialidad as Subcontrato["especialidad"],
+        montoContratoNeto: monto,
+        porcentajeRetencionGarantia: retencion,
+        tieneF30AlDia: form.tieneF30AlDia,
+        tieneF30_1AlDia: form.tieneF30_1AlDia,
+        vencimientoF30: form.vencimientoF30 || undefined,
+        creadoPor: user.uid,
+      });
+      toast.success("Subcontrato registrado.");
+      setConfirmarSinF30(false);
+      setModalOpen(false);
+      resetForm();
+      cargar();
+    } catch (error) {
+      console.error("Error creando subcontrato:", error);
+      toast.error(
+        mensajeErrorUsuario(error, "No se pudo guardar el subcontrato."),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleCrear = async (e: React.FormEvent) => {
     e.preventDefault();
     const orgId = sesion?.organizationId;
@@ -150,41 +188,11 @@ export default function SubcontratosPage() {
       return;
     }
     if (!form.tieneF30AlDia || !form.tieneF30_1AlDia) {
-      const continuar = window.confirm(
-        "Este subcontratista NO tiene F30 y/o F30-1 al día. Por responsabilidad solidaria " +
-          "(Ley 20.123) no podrás emitir su Estado de Pago hasta regularizarlo. ¿Deseas crearlo igual?",
-      );
-      if (!continuar) return;
+      setConfirmarSinF30(true);
+      return;
     }
 
-    const rutLimpio = form.rut.replace(/[.\s]/g, "").toUpperCase();
-    setSaving(true);
-    try {
-      const repo = new SubcontratoRepository();
-      await repo.addSubcontrato(form.proyectoId, rutLimpio, {
-        organizationId: orgId,
-        projectId: form.proyectoId,
-        razonSocial: form.proveedor.trim(),
-        especialidad: form.especialidad as Subcontrato["especialidad"],
-        montoContratoNeto: monto,
-        porcentajeRetencionGarantia: retencion,
-        tieneF30AlDia: form.tieneF30AlDia,
-        tieneF30_1AlDia: form.tieneF30_1AlDia,
-        vencimientoF30: form.vencimientoF30 || undefined,
-        creadoPor: user.uid,
-      });
-      toast.success("Subcontrato registrado.");
-      setModalOpen(false);
-      resetForm();
-      cargar();
-    } catch (error) {
-      console.error("Error creando subcontrato:", error);
-      toast.error(
-        mensajeErrorUsuario(error, "No se pudo guardar el subcontrato."),
-      );
-    } finally {
-      setSaving(false);
-    }
+    await persistirSubcontrato();
   };
 
   // View-model: mapea el dominio Subcontrato a las columnas de la tabla.
@@ -834,6 +842,16 @@ export default function SubcontratosPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <B2BConfirmModal
+        abierto={confirmarSinF30}
+        onCerrar={() => setConfirmarSinF30(false)}
+        onConfirmar={persistirSubcontrato}
+        titulo="Crear subcontrato sin F30 / F30-1 al día"
+        mensaje="Este subcontratista NO tiene F30 y/o F30-1 al día. Por responsabilidad solidaria (Ley 20.123) no podrás emitir su Estado de Pago hasta regularizarlo. ¿Deseas crearlo igual?"
+        textoConfirmar="Crear de todas formas"
+        cargando={saving}
+      />
     </div>
   );
 }
