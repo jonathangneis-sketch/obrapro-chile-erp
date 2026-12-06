@@ -463,7 +463,7 @@ export default function Sidebar() {
           <Link
             href="/dashboard"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center text-[var(--text-primary)] outline-none min-w-0"
+            className="flex items-center text-[var(--text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] min-w-0"
             aria-label="Ir al inicio"
           >
             <span className="sb-logo-completo block transition-opacity duration-200">
@@ -481,7 +481,7 @@ export default function Sidebar() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Cerrar menú"
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors lg:hidden"
+              className="flex h-11 w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] lg:hidden"
             >
               <X size={17} />
             </button>
@@ -508,7 +508,7 @@ export default function Sidebar() {
             onClick={() => setMobileOpen(false)}
             title="Centro de Operaciones"
             className={cn(
-              "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-all duration-200 text-left outline-none cursor-pointer group",
+              "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer group",
               pathname === "/dashboard"
                 ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-semibold shadow-xs"
                 : "hover:bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -556,7 +556,7 @@ export default function Sidebar() {
                   aria-expanded={abierta}
                   title={seccion.name}
                   className={cn(
-                    "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-all duration-200 text-left outline-none cursor-pointer",
+                    "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
                     tieneSubActivo
                       ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
                       : "hover:bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -614,7 +614,7 @@ export default function Sidebar() {
                           onClick={() => setMobileOpen(false)}
                           aria-current={activo ? "page" : undefined}
                           className={cn(
-                            "relative flex items-center justify-between h-9 px-3 rounded-lg text-[12.5px] transition-all duration-150 outline-none",
+                            "relative flex items-center justify-between h-9 px-3 rounded-lg text-[12.5px] transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
                             activo
                               ? "bg-[var(--bg-subtle)] font-bold text-[var(--text-primary)] shadow-xs"
                               : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70",
@@ -750,12 +750,13 @@ export default function Sidebar() {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setTemaAbierto(true)}
                 title="Cambiar tema de color"
-                className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                aria-label="Cambiar tema de color"
+                className="inline-flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
               >
                 <Palette size={15} strokeWidth={1.75} />
               </button>
@@ -764,7 +765,8 @@ export default function Sidebar() {
                 type="button"
                 onClick={() => signOut?.()}
                 title="Cerrar sesión"
-                className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] hover:text-[var(--status-error)] transition-colors cursor-pointer"
+                aria-label="Cerrar sesión"
+                className="inline-flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center hover:bg-[var(--bg-subtle)] hover:text-[var(--status-error)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
               >
                 <LogOut size={15} strokeWidth={1.75} />
               </button>
