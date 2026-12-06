@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Reglas de seguridad Firestore y Storage (2026-12-06)
+
+- **H5 (`cubicaciones`):** excluida del comodín `proyectos/{id}/{coleccion}/**` (lectura y escritura) para que el OR de Firestore no anule la restricción de rol; escritura exigiendo `esOwnerOEditor` y rol de proyectos (`PRESUPUESTADOR`, `GERENTE_PROYECTO`, `JEFE_TERRENO`, `ADMIN`, `SUPER_ADMIN`), `ITO` solo lectura.
+- **H6 (`estados_de_pago`):** excluida también de `update`/`delete` del comodín; `delete` y `create` bloqueados al cliente; `update` acotado a roles autorizados, EDPs en `borrador`/`enviado` y únicamente campos de transición de estado (`flujoEstado`, `aprobadoPor`, `aprobadoEn`, `_ts`), sin alterar montos ni números.
+- **H7/H8 (datos de personal y asistencia):** `vacaciones`, `rrhh_tratos`, `rrhh_produccion`, `documentos_empresa` y `asistencia_diaria` movidas a `esColeccionSensibleConRol` (conservando la inmutabilidad de `rrhh_produccion` liquidado/validado); `marcajes_asistencia` y `resumen_jornada` restringidos a nómina y jefaturas de obra; `asistencia_tails` cerrado al cliente.
+- **H9 (`storage.rules`):** `legal_docs`, `documentos_empresa` y `cotizaciones` exigen `esOwnerOEditor` (y rol de aplicación en `legal_docs`/`documentos_empresa`) para subir y borrar; `lector` ya no puede escribir ni eliminar.
+- **H2 (`storage.rules`):** habilitada la subida de fotos de «Levantar observación» en `obras/{empresaId}/{proyectoId}/observaciones/{fileName}` para `esOwnerOEditor` (imágenes ≤ 5 MB, solo creación).
+- **Verificación:** 170/170 pruebas de Firestore Rules (+8 nuevas), 21/21 de Storage Rules (+5 nuevas), cobertura de colecciones, tipos, lint y coherencia en verde.
+
 ## [Sin publicar] - Parte 40 · Pagos, IA, cubicación y documentación (2026-12-06)
 
 - **Pagos (Flow):** un pago pendiente (status 1) ya no se marca como cancelado ni cierra la idempotencia, así que el aviso posterior de "pagado" activa el plan. Una firma inválida o ausente sigue descartándose pero deja alerta. El webhook residual de Stripe ya no traga el error.

@@ -41,6 +41,24 @@ service firebase.storage {
     }
 
     /**
+     * ¿Puede editar en la organización? (owner o editor — mismo criterio que
+     * esOwnerOEditor() en firestore.rules). Excluye al rol `lector`.
+     */
+    function esOwnerOEditor(orgId) {
+      return isMiembro(orgId) && request.auth.token.role in ['owner', 'editor'];
+    }
+
+    /**
+     * ¿Tiene alguno de los roles de aplicación (RolObrasPro) permitidos?
+     * Fail-closed si el claim `rolAplicacion` falta (igual que firestore.rules).
+     */
+    function tieneRolAplicacion(roles) {
+      return isAuth()
+        && 'rolAplicacion' in request.auth.token
+        && request.auth.token.rolAplicacion in roles;
+    }
+
+    /**
      * ¿El proyecto `proyectos/{proyectoId}` es de MI organización? (rutas
      * ancladas a un proyecto: no llevan la org en la ruta, hay que leerla de
      * Firestore con firestore.get()).
@@ -151,6 +169,15 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // Foto de observación de terreno ("Levantar observación" / QuickObservation, H2) —
+    // obras/{empresaId}/{proyectoId}/observaciones/{observacionId}.{ext}
+    // Solo owner/editor crea imágenes válidas (≤ 5 MB), sin sobrescribir ni borrar evidencia.
+    match /obras/{empresaId}/{proyectoId}/observaciones/{fileName} {
+      allow read: if isMiembro(empresaId);
+      allow create: if resource == null && esOwnerOEditor(empresaId) && isValidImage();
+      allow update, delete: if false;
+    }
+
     // CDE (Control Documental de Entrega) — proyectos/{proyectoId}/cde/{folderId}/{archivo}
     // Antes no tenía ninguna regla — caía siempre en el "Default deny" de arriba.
     //
@@ -193,12 +220,15 @@ service firebase.storage {
     // {tipo}: garantias | contratos | permisos_dom | recepciones |
     //         expediente | ito | auditorias | juicios
     //
-    // Solo miembros de la misma organización pueden leer y escribir.
-    // Máx. 20 MB por archivo (contratos y planos pueden ser pesados).
-    // Tipos permitidos: PDF, Word (.doc/.docx), Excel (.xlsx), imágenes.
+    // H9 (dic-2026): lectura solo para roles del módulo legal (SUPER_ADMIN,
+    // ADMIN, GERENTE_PROYECTO, ITO); escritura/borrado solo owner/editor con rol
+    // legal (excluye lector/ITO y roles ajenos como BODEGUERO o RRHH).
+    // Máx. 20 MB por archivo. Tipos: PDF, Word, Excel, imágenes.
     match /legal_docs/{orgId}/{tipo}/{fileName} {
-      allow read: if isMiembro(orgId);
-      allow create, update: if isMiembro(orgId)
+      allow read: if isMiembro(orgId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'ITO']);
+      allow create, update: if esOwnerOEditor(orgId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO'])
         && request.resource.size <= 20 * 1024 * 1024
         && (
           request.resource.contentType.matches('application/pdf')
@@ -206,52 +236,47 @@ service firebase.storage {
           || request.resource.contentType.matches('application/vnd.openxmlformats.*')
           || request.resource.contentType.matches('image/.*')
         );
-      allow delete: if isMiembro(orgId);
+      allow delete: if esOwnerOEditor(orgId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']);
     }
 
     // Documento de respaldo de una oferta de proveedor (Cotización) —
     // cotizaciones/{organizationId}/{cotizacionId}/{fileName}
     //
-    // Por qué existe (19-ago-2026): antes `OfertaProveedor` era puro dato
-    // tipeado por quien registraba la oferta, sin respaldo documental. Para
-    // que una auditoría confíe en la comparación de ofertas, tiene que poder
-    // ver el PDF/imagen real que envió el proveedor, no solo los números
-    // transcritos.
-    //
-    // Mismo criterio de tenancy que legal_docs: anclado a organizationId
-    // (no a proyectoId), para no pagar una lectura extra a Firestore
-    // (firestore.get) por request de Storage.
+    // H9 (dic-2026): lectura para miembros; escritura/borrado solo owner/editor
+    // (el rol lector no puede subir ni borrar respaldos de ofertas).
     // Máx. 10 MB. Tipos permitidos: PDF, JPG, PNG.
     match /cotizaciones/{orgId}/{cotizacionId}/{fileName} {
       allow read: if isMiembro(orgId);
-      allow create, update: if isMiembro(orgId)
+      allow create, update: if esOwnerOEditor(orgId)
         && request.resource.size <= 10 * 1024 * 1024
         && (
           request.resource.contentType.matches('application/pdf')
           || request.resource.contentType.matches('image/jpeg')
           || request.resource.contentType.matches('image/png')
         );
-      allow delete: if isMiembro(orgId);
+      allow delete: if esOwnerOEditor(orgId);
     }
 
     // Documentos de cumplimiento de EMPRESA (F30-1, Reglamento Interno/RIOHS,
     // póliza de mutual) — documentos_empresa/{organizationId}/{tipo}.ext
     //
-    // AGREGADO 2026-08-21: reemplaza el mock hardcodeado de
-    // `documentos-empresa/page.tsx` (auditoría de Documentación Laboral,
-    // gap #3). Mismo criterio de tenancy que `legal_docs`/`cotizaciones`:
-    // solo miembros de la organización pueden leer y escribir.
+    // H9 (dic-2026): alineado con `documentos_empresa` en firestore.rules —
+    // solo roles de nómina/RRHH leen, y solo owner/editor con ese rol suben o borran.
     // Máx. 15 MB. Tipos permitidos: PDF, JPG, PNG.
     match /documentos_empresa/{orgId}/{fileName} {
-      allow read: if isMiembro(orgId);
-      allow create, update: if isMiembro(orgId)
+      allow read: if isMiembro(orgId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']);
+      allow create, update: if esOwnerOEditor(orgId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR'])
         && request.resource.size <= 15 * 1024 * 1024
         && (
           request.resource.contentType.matches('application/pdf')
           || request.resource.contentType.matches('image/jpeg')
           || request.resource.contentType.matches('image/png')
         );
-      allow delete: if isMiembro(orgId);
+      allow delete: if esOwnerOEditor(orgId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']);
     }
   }
 }

@@ -2766,3 +2766,202 @@ describe("organizaciones: solo se crean con un id propio del usuario", () => {
     );
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Endurecimiento de reglas de seguridad (auditoría 2026-12-05: H5, H6, H7/H8)
+// ─────────────────────────────────────────────────────────────────────────────
+describe("H5 — cubicaciones: el comodín de proyectos no anula la restricción de rol", () => {
+  const PROY = "proy-cub-h5";
+  const ctxRol = (uid: string, role: "owner" | "editor" | "lector", rolAplicacion: string) =>
+    testEnv.authenticatedContext(uid, { organizationId: ORG_A, role, rolAplicacion }).firestore();
+
+  beforeEach(async () => {
+    await seedOrg();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.collection("proyectos").doc(PROY).set({ organizationId: ORG_A, nombre: "Obra Cubicación" });
+      await db
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("cubicaciones")
+        .doc("cub-1")
+        .set({ organizationId: ORG_A, proyectoId: PROY, nombre: "Losa piso 1" });
+    });
+  });
+
+  it("RECHAZA que un BODEGUERO o RRHH (editor sin rol de proyectos) lea o escriba cubicaciones", async () => {
+    const bodeguero = ctxRol("u-bod", "editor", "BODEGUERO");
+    const rrhh = ctxRol("u-rrhh", "editor", "RRHH");
+    await assertFails(bodeguero.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-1").get());
+    await assertFails(
+      bodeguero.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-2").set({
+        organizationId: ORG_A,
+        nombre: "Indebida",
+      }),
+    );
+    await assertFails(
+      rrhh.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-1").update({
+        nombre: "Editada",
+      }),
+    );
+    await assertFails(
+      bodeguero.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-1").delete(),
+    );
+  });
+
+  it("PERMITE a PRESUPUESTADOR y JEFE_TERRENO leer/escribir y a ITO solo leer", async () => {
+    const pres = ctxRol("u-pres", "editor", "PRESUPUESTADOR");
+    const jefe = ctxRol("u-jefe", "editor", "JEFE_TERRENO");
+    const ito = ctxRol("u-ito", "lector", "ITO");
+
+    await assertSucceeds(pres.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-1").get());
+    await assertSucceeds(
+      pres.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-2").set({
+        organizationId: ORG_A,
+        nombre: "Pilares",
+      }),
+    );
+    await assertSucceeds(
+      jefe.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-1").update({
+        organizationId: ORG_A,
+        nombre: "Losa piso 1 v2",
+      }),
+    );
+    await assertSucceeds(ito.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-1").get());
+    await assertFails(
+      ito.collection("proyectos").doc(PROY).collection("cubicaciones").doc("cub-3").set({
+        organizationId: ORG_A,
+        nombre: "ITO no escribe",
+      }),
+    );
+  });
+});
+
+describe("H6 — estados_de_pago: sin borrado ni alteración de montos o EDPs cerrados desde el cliente", () => {
+  const PROY = "proy-edp-h6";
+  const ctxRol = (uid: string, role: "owner" | "editor" | "lector", rolAplicacion: string) =>
+    testEnv.authenticatedContext(uid, { organizationId: ORG_A, role, rolAplicacion }).firestore();
+
+  beforeEach(async () => {
+    await seedOrg();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.collection("proyectos").doc(PROY).set({ organizationId: ORG_A, nombre: "Obra EDP" });
+      await db
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("estados_de_pago")
+        .doc("edp-borrador")
+        .set({ numeroEdp: 1, flujoEstado: "borrador", montoNetoCobrado: 1000000 });
+      await db
+        .collection("proyectos")
+        .doc(PROY)
+        .collection("estados_de_pago")
+        .doc("edp-aprobado")
+        .set({ numeroEdp: 2, flujoEstado: "aprobado_mandante", montoNetoCobrado: 2000000 });
+    });
+  });
+
+  const edp = (db: ReturnType<typeof ctxEditorA>, id: string) =>
+    db.collection("proyectos").doc(PROY).collection("estados_de_pago").doc(id);
+
+  it("RECHAZA borrar un EDP desde el cliente (incluso owner o admin)", async () => {
+    await assertFails(edp(ctxEditorA(), "edp-borrador").delete());
+    await assertFails(edp(ctxOwnerA(), "edp-aprobado").delete());
+  });
+
+  it("RECHAZA alterar montos o número de EDP, o modificar un EDP ya aprobado", async () => {
+    await assertFails(edp(ctxEditorA(), "edp-borrador").update({ montoNetoCobrado: 99999999 }));
+    await assertFails(edp(ctxEditorA(), "edp-borrador").update({ numeroEdp: 99 }));
+    await assertFails(edp(ctxEditorA(), "edp-aprobado").update({ flujoEstado: "borrador" }));
+  });
+
+  it("RECHAZA que un BODEGUERO o RRHH avance un EDP", async () => {
+    const bodeguero = ctxRol("u-bod", "editor", "BODEGUERO");
+    await assertFails(edp(bodeguero, "edp-borrador").update({ flujoEstado: "enviado" }));
+  });
+
+  it("PERMITE a roles autorizados (ADMIN, CONTADOR, GERENTE_PROYECTO) avanzar borrador -> enviado -> aprobado_mandante", async () => {
+    const contador = ctxRol("u-cont", "editor", "CONTADOR");
+    await assertSucceeds(edp(contador, "edp-borrador").update({ flujoEstado: "enviado" }));
+    await assertSucceeds(
+      edp(ctxEditorA(), "edp-borrador").update({
+        flujoEstado: "aprobado_mandante",
+        aprobadoPor: EDITOR_A,
+        aprobadoEn: "2026-12-06T12:00:00.000Z",
+      }),
+    );
+  });
+});
+
+describe("H7/H8 — datos de personal restringidos por rol (vacaciones, tratos, producción, documentos_empresa, asistencia)", () => {
+  const ctxRol = (uid: string, role: "owner" | "editor" | "lector", rolAplicacion: string) =>
+    testEnv.authenticatedContext(uid, { organizationId: ORG_A, role, rolAplicacion }).firestore();
+
+  beforeEach(async () => {
+    await seedOrg();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.collection("vacaciones").doc("v1").set({ organizationId: ORG_A, trabajadorId: "t1", dias: 5 });
+      await db.collection("rrhh_tratos").doc("tr1").set({ organizationId: ORG_A, trabajadorId: "t1", monto: 50000 });
+      await db.collection("rrhh_produccion").doc("pr1").set({ organizationId: ORG_A, trabajadorId: "t1", monto: 80000 });
+      await db.collection("documentos_empresa").doc(`${ORG_A}_f30_1`).set({ organizationId: ORG_A, tipo: "f30_1" });
+      await db.collection("asistencia_diaria").doc("ad1").set({ organizationId: ORG_A, trabajadorId: "t1", estado: "presente" });
+      await db
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("marcajes_asistencia")
+        .doc("m1")
+        .set({ organizationId: ORG_A, trabajadorId: "t1", tipo: "entrada" });
+      await db
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("resumen_jornada")
+        .doc("rj1")
+        .set({ organizationId: ORG_A, trabajadorId: "t1" });
+      await db
+        .collection("organizaciones")
+        .doc(ORG_A)
+        .collection("asistencia_tails")
+        .doc("t1")
+        .set({ hash: "abc" });
+    });
+  });
+
+  it("RECHAZA a BODEGUERO y CLIENTE leer vacaciones, rrhh_tratos, rrhh_produccion, documentos_empresa y asistencia", async () => {
+    const bodeguero = ctxRol("u-bod", "editor", "BODEGUERO");
+    const cliente = ctxLectorA();
+    for (const ctx of [bodeguero, cliente]) {
+      await assertFails(ctx.collection("vacaciones").doc("v1").get());
+      await assertFails(ctx.collection("rrhh_tratos").doc("tr1").get());
+      await assertFails(ctx.collection("rrhh_produccion").doc("pr1").get());
+      await assertFails(ctx.collection("documentos_empresa").doc(`${ORG_A}_f30_1`).get());
+      await assertFails(ctx.collection("asistencia_diaria").doc("ad1").get());
+      await assertFails(ctx.collection("organizaciones").doc(ORG_A).collection("marcajes_asistencia").doc("m1").get());
+      await assertFails(ctx.collection("organizaciones").doc(ORG_A).collection("resumen_jornada").doc("rj1").get());
+    }
+    // asistencia_tails es solo puntero interno del servidor
+    await assertFails(ctxOwnerA().collection("organizaciones").doc(ORG_A).collection("asistencia_tails").doc("t1").get());
+  });
+
+  it("PERMITE a RRHH leer/escribir personal y a JEFE_TERRENO leer asistencia y producción de obra", async () => {
+    const rrhh = ctxRol("u-rrhh", "editor", "RRHH");
+    const jefe = ctxRol("u-jefe", "editor", "JEFE_TERRENO");
+
+    await assertSucceeds(rrhh.collection("vacaciones").doc("v1").get());
+    await assertSucceeds(rrhh.collection("rrhh_tratos").doc("tr1").get());
+    await assertSucceeds(rrhh.collection("rrhh_produccion").doc("pr1").get());
+    await assertSucceeds(rrhh.collection("documentos_empresa").doc(`${ORG_A}_f30_1`).get());
+    await assertSucceeds(rrhh.collection("asistencia_diaria").doc("ad1").get());
+    await assertSucceeds(rrhh.collection("organizaciones").doc(ORG_A).collection("marcajes_asistencia").doc("m1").get());
+    await assertSucceeds(rrhh.collection("organizaciones").doc(ORG_A).collection("resumen_jornada").doc("rj1").get());
+
+    // Jefe de terreno opera producción y asistencia en obra, pero no documentos de empresa ni vacaciones
+    await assertSucceeds(jefe.collection("rrhh_produccion").doc("pr1").get());
+    await assertSucceeds(jefe.collection("asistencia_diaria").doc("ad1").get());
+    await assertSucceeds(jefe.collection("organizaciones").doc(ORG_A).collection("marcajes_asistencia").doc("m1").get());
+    await assertSucceeds(jefe.collection("organizaciones").doc(ORG_A).collection("resumen_jornada").doc("rj1").get());
+    await assertFails(jefe.collection("vacaciones").doc("v1").get());
+    await assertFails(jefe.collection("documentos_empresa").doc(`${ORG_A}_f30_1`).get());
+  });
+});

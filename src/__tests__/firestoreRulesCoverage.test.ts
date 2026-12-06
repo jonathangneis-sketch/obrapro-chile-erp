@@ -66,6 +66,13 @@ const CON_REGLA_PROPIA = new Set([
   // nov-2026: la ficha del trabajador (sueldo, AFP, datos bancarios) sale de
   // la tenencia simple y se exige además tieneRolAplicacion().
   "trabajadores",
+  // dic-2026 (H7/H8): datos de personal y asistencia salen de tenencia simple
+  // a esColeccionSensibleConRol() con control por rolAplicacion.
+  "vacaciones",
+  "rrhh_tratos",
+  "rrhh_produccion",
+  "documentos_empresa",
+  "asistencia_diaria",
   // Segunda pasada RBAC (ago-2026): CRM, Legal/DOM/ITO, Empresa, Activos y
   // Configuración — mismo mecanismo, ver rolesPermitidos() en firestore.rules.
   "crm_clientes",

@@ -294,7 +294,8 @@ service cloud.firestore {
        * Lectura solo para miembros de la organización.
        */
       match /marcajes_asistencia/{marcajeId} {
-        allow read: if isMiembro(orgId);
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR', 'GERENTE_PROYECTO', 'JEFE_TERRENO']);
         allow create: if false; // Solo Admin SDK vía /api/asistencia/marcar
         allow update: if false; // INMUTABLE — nunca modificar
         allow delete: if false; // INMUTABLE — nunca borrar
@@ -311,8 +312,7 @@ service cloud.firestore {
        * flujo público de marcaje por QR estaba roto en producción.
        */
       match /asistencia_tails/{trabajadorId} {
-        allow read: if isMiembro(orgId);
-        allow write: if false; // Solo Admin SDK vía /api/asistencia/marcar
+        allow read, write: if false; // Puntero técnico interno — solo Admin SDK vía /api/asistencia/marcar
       }
 
       /**
@@ -350,7 +350,8 @@ service cloud.firestore {
        * Lectura para todos los miembros de la organización.
        */
       match /resumen_jornada/{resumenId} {
-        allow read: if isMiembro(orgId);
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR', 'GERENTE_PROYECTO', 'JEFE_TERRENO']);
         allow write: if false; // Solo Admin SDK vía /api/asistencia/marcar
       }
 
@@ -439,7 +440,10 @@ service cloud.firestore {
         // arriba. Las reglas se suman (OR): si el comodín también la cubría, el
         // candado por rol de ese match no servía de nada.
         allow read: if isMiembro(orgId)
-          && !(coleccion in ['integraciones', 'uso_ia', 'config', 'trabajadores']);
+          && !(coleccion in [
+            'integraciones', 'uso_ia', 'config', 'trabajadores',
+            'marcajes_asistencia', 'asistencia_tails', 'resumen_jornada'
+          ]);
         allow write: if esOwnerOEditor(orgId)
           && !(coleccion in [
             'marcajes_asistencia', 'asistencia_tails',
@@ -618,14 +622,10 @@ service cloud.firestore {
 
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
-        'apus', 'asistencia_diaria', 'audit_logs',
+        'apus', 'audit_logs',
         'cotizaciones',
         // Comité Paritario (DS 54): registro de comités y actas. Tenancy simple.
         'cphs_registro', 'cphs_actas',
-        // Documentos de cumplimiento a nivel empresa (F30-1, RIOHS, póliza
-        // mutual) — ver @/types/documentosEmpresa. Mismo tenancy simple que
-        // el resto de documentos de RRHH (contratos_trabajo, finiquitos).
-        'documentos_empresa',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
         'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
@@ -638,14 +638,14 @@ service cloud.firestore {
         // leer las remuneraciones de todos. Vuelven a esColeccionSensibleConRol,
         // junto con contratos, finiquitos y exportaciones del LRE, que también
         // traen sueldos (Ley 21.719: acceso limitado a quien lo necesita).
-        'resources', 'rrhh_seguridad', 'rrhh_tratos', 'rrhh_produccion', 'sence_capacitaciones',
+        'resources', 'rrhh_seguridad', 'sence_capacitaciones',
         // Solicitudes de materiales y cotizaciones (ago-2026): mismo tenancy
         // simple que ordenes_compra, con la que forman una sola cadena
         // (solicitud → cotización → OC). Acotarlas por rolAplicacion rompería
         // el flujo real: quien SOLICITA es el jefe de terreno y quien APRUEBA
         // es administración — dos roles distintos sobre el mismo documento.
         'solicitudes_materiales',
-        'subcontratos', 'vacaciones'
+        'subcontratos'
       ];
     }
 
@@ -669,6 +669,9 @@ service cloud.firestore {
         // datos bancarios, dirección y nacimiento; en tenancy simple la leía
         // cualquier miembro (un bodeguero, un lector). Ver rolesPermitidos().
         'trabajadores',
+        // dic-2026 (H7/H8): datos de personal y asistencia restringidos por rol.
+        'vacaciones', 'rrhh_tratos', 'rrhh_produccion',
+        'documentos_empresa', 'asistencia_diaria',
         'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
@@ -726,6 +729,12 @@ service cloud.firestore {
         // con una lista blanca de campos. Espejo de ROLES_NOMINA (apiSession.ts).
         : collectionId == 'trabajadores'
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
+        // H7/H8 (dic-2026): vacaciones, tratos y documentos de cumplimiento de empresa
+        // comparten el círculo de nómina; producción y asistencia diaria incluyen operación de obra.
+        : collectionId in ['vacaciones', 'rrhh_tratos', 'documentos_empresa']
+        ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
+        : collectionId in ['rrhh_produccion', 'asistencia_diaria']
+        ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR', 'GERENTE_PROYECTO', 'JEFE_TERRENO']
         : collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',
             'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
@@ -785,6 +794,8 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && sinTocarCamposDTEUpdate(collectionId)
+        // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
+        && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
         && orgsInmutables()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
@@ -799,6 +810,8 @@ service cloud.firestore {
       allow delete: if esColeccionSensibleConRol(collectionId)
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
+        // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
+        && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
         && !esDocumentoCerrado()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
@@ -887,17 +900,39 @@ service cloud.firestore {
       // contra el payload entrante (`request.resource`), y la modificación lo
       // valida contra el documento existente (`resource`). Ambos exigen sesión
       // con rol de aplicación habilitado.
-      allow read: if resource != null
-        && resource.data.organizationId == request.auth.token.organizationId
-        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
+      allow read: if isMiembro(orgDelProyecto(proyectoId))
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR', 'ITO'])
+        && (resource == null || !('organizationId' in resource.data) || resource.data.organizationId == request.auth.token.organizationId);
 
-      allow create: if request.resource.data.organizationId == request.auth.token.organizationId
-        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
+      allow create: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && request.resource.data.organizationId == request.auth.token.organizationId
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR']);
 
-      allow update, delete: if resource != null
-        && resource.data.organizationId == request.auth.token.organizationId
-        && request.resource.data.organizationId == resource.data.organizationId
-        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
+      allow update: if resource != null
+        && esOwnerOEditor(orgDelProyecto(proyectoId))
+        && (!('organizationId' in resource.data) || resource.data.organizationId == request.auth.token.organizationId)
+        && request.resource.data.organizationId == request.auth.token.organizationId
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR']);
+
+      allow delete: if resource != null
+        && esOwnerOEditor(orgDelProyecto(proyectoId))
+        && (!('organizationId' in resource.data) || resource.data.organizationId == request.auth.token.organizationId)
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR']);
+    }
+
+    // Estados de pago (H6, dic-2026) — proyectos/{proyectoId}/estados_de_pago/{edpId}
+    // Se crean exclusivamente desde el servidor (`crearEdpAction`, Admin SDK) y
+    // nunca se borran desde el cliente. El cliente solo puede avanzar el flujo
+    // de un EDP en estado borrador/enviado tocando únicamente los campos de flujo.
+    match /proyectos/{proyectoId}/estados_de_pago/{edpId} {
+      allow read: if isMiembro(orgDelProyecto(proyectoId));
+      allow create: if false; // Solo crearEdpAction (Admin SDK)
+      allow delete: if false; // Nunca se borra un EDP desde el cliente
+      allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR'])
+        && resource.data.get('flujoEstado', 'borrador') in ['borrador', 'enviado']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flujoEstado', 'aprobadoPor', 'aprobadoEn', '_ts'])
+        && request.resource.data.flujoEstado in ['enviado', 'aprobado_mandante'];
     }
 
     // Subcolecciones del proyecto. Las que empiezan con `asistente_` (Asistentes
@@ -909,9 +944,10 @@ service cloud.firestore {
     // Firestore las reglas que coinciden se combinan con OR: una regla más
     // específica no restringe a una más general.
     match /proyectos/{proyectoId}/{coleccion}/{resto=**} {
-      allow read: if isMiembro(
-        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-      );
+      allow read: if coleccion != 'cubicaciones'
+        && isMiembro(
+          get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+        );
       // `recepciones_oc`: registro de cada recepción (guía, foto, rechazos y
       // excedentes). Lo escribe solo procesarRecepcionOCAction (Admin SDK)
       // dentro de la transacción: es la traza de auditoría y no se edita.
@@ -927,14 +963,15 @@ service cloud.firestore {
       // `estados_de_pago`: ya NO se crean desde el navegador. El número del EDP,
       // la validación del EDP anterior y los montos los fija `crearEdpAction`
       // (Admin SDK, en una transacción): con `create` abierto, un editor podía
-      // escribir desde la consola un EDP con cualquier número y montos. Avanzar,
-      // aprobar y editar siguen siendo `update` del cliente.
+      // escribir desde la consola un EDP con cualquier número y montos. Su update
+      // y delete quedan gobernados por su regla específica más arriba (H6).
       allow create: if coleccion != 'partes_diarios'
         && coleccion != 'recepciones_oc'
         && coleccion != 'adicionales'
         && coleccion != 'no_conformidades'
         && coleccion != 'contadores'
         && coleccion != 'estados_de_pago'
+        && coleccion != 'cubicaciones'
         && !coleccion.matches('asistente_.*')
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
@@ -944,6 +981,8 @@ service cloud.firestore {
         && coleccion != 'adicionales'
         && coleccion != 'no_conformidades'
         && coleccion != 'contadores'
+        && coleccion != 'estados_de_pago'
+        && coleccion != 'cubicaciones'
         && !coleccion.matches('asistente_.*')
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
