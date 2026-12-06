@@ -280,7 +280,10 @@ function PartidasTab({
     await presupuestoMaestroService.deletePartida(proyectoId, id);
   };
 
-  const total = partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
+  const total = partidas.reduce(
+    (s, p) => s + (Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0),
+    0,
+  );
   // Cierre financiero real (CD → GG → Imprevistos → Utilidad → IVA),
   // usando el único motor de dominio (calcularCierreFinanciero). Antes esta
   // pestaña calculaba "Total con IVA" como costoDirecto*1.19 directo, sin
@@ -1186,7 +1189,10 @@ export function PanelPresupuestoMaestro({
     };
   }, [proyectoId]);
 
-  const total = partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
+  const total = partidas.reduce(
+    (s, p) => s + (Number(p.cantidad) || 0) * (Number(p.precioUnitario) || 0),
+    0,
+  );
 
   // Cierre financiero (CD → GG → Imprevistos → Utilidad → IVA).
   // Debe declararse ANTES de avanceFinanciero para evitar ReferenceError.

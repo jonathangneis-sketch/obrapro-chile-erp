@@ -65,6 +65,11 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      name: 'emulador',
+      testDir: './e2e/emulador',
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
   webServer: USAR_SERVIDOR_LOCAL
     ? {

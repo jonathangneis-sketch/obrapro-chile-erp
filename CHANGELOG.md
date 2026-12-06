@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Auditoría visual/DOM y flujos E2E en emulador (2026-12-06)
+
+- **Áreas táctiles en móvil (`globals.css`, `B2BButton.tsx`, `Sidebar.tsx`, `ley-karin/page.tsx`):** se envolvió el piso `@media (pointer: coarse)` en `@layer base` para que deje de aplastar utilidades `min-h-10`/`min-h-11` de Tailwind v4 a 24 px; `B2BButton` (`md`/`icono`), pestañas de Ley Karin y botones de cerrar/tema/salir del menú lateral alcanzan 44 px en pantallas táctiles.
+- **Accesibilidad y contraste (`Sidebar.tsx`, `CookieNotice.tsx`):** foco visible por teclado en todos los enlaces y acordeones del menú lateral, `aria-label` en botones de ícono del pie del menú, y reemplazo del botón naranja del aviso de cookies por `B2BButton` con contraste AA y esquinas rectas.
+- **Estabilidad en Presupuesto Maestro (`PanelPresupuestoMaestro.tsx`):** resguardo numérico en el total de partidas (`Number(p.cantidad) || 0`) para evitar `NaN` y error de cierre financiero si una partida viene incompleta.
+- **Pruebas E2E en emulador (`e2e/emulador/flujos-criticos.spec.ts`, `e2e/auditoria/scripts/sembrar-flujos-e2e.mjs`, `playwright.config.ts`):** proyecto Playwright `emulador` (sin datos reales) con 3 flujos críticos en verde: inicio de sesión y creación de obra, emisión de estado de pago en borrador y marcaje de asistencia por QR con RUT y PIN.
+
 ## [Sin publicar] - Pruebas de rutas API sin cobertura y cierre de fugas (2026-12-06)
 
 - **Seguridad multi-tenant (`/api/copiloto`):** cuando el proyecto no existe o pertenece a otra organización, la ruta ahora corta y responde 404 antes de leer `partes_diarios` o `estados_de_pago` (antes tragaba el error y continuaba leyendo esas subcolecciones sin filtro de organización). También responde 400 ante cuerpo JSON `null` o arreglo.

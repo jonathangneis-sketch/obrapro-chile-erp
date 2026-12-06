@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const STORAGE_KEY = "obrapro:cookie-notice-visto";
 
@@ -65,7 +66,7 @@ export function CookieNotice() {
         zIndex: 200,
         background: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
-        borderRadius: "16px",
+        borderRadius: 0,
         padding: "14px 16px",
         boxShadow: "0 8px 32px rgba(0,0,0,0.16)",
         display: "flex",
@@ -93,23 +94,9 @@ export function CookieNotice() {
           Ver política de privacidad
         </Link>
       </p>
-      <button
-        onClick={cerrar}
-        style={{
-          flexShrink: 0,
-          minHeight: 44,
-          padding: "10px 18px",
-          background: "var(--primary)",
-          color: "#fff",
-          border: "none",
-          borderRadius: 0,
-          fontSize: "13px",
-          fontWeight: 700,
-          cursor: "pointer",
-        }}
-      >
+      <B2BButton type="button" onClick={cerrar} tamano="md">
         Entendido
-      </button>
+      </B2BButton>
     </div>
   );
 }

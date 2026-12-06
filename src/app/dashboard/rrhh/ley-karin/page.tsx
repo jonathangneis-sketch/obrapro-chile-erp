@@ -206,7 +206,7 @@ export default function LeyKarinPage() {
                 key={clave}
                 type="button"
                 onClick={() => setVista(clave)}
-                className={"shrink-0 whitespace-nowrap px-4 py-2 text-sm font-bold rounded-lg transition-all " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+                className={"shrink-0 whitespace-nowrap min-h-10 pointer-coarse:min-h-11 px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
               >
                 {etiqueta}
               </button>
