@@ -166,6 +166,13 @@ function calcularHealthScore(p: {
 
 // ── Context Builder ───────────────────────────────────────────────────────────
 
+class ProyectoNoAutorizadoError extends Error {
+  constructor() {
+    super("Proyecto no encontrado para la organización autenticada.");
+    this.name = "ProyectoNoAutorizadoError";
+  }
+}
+
 async function buildProjectContext(
   proyectoId: string,
   orgId: string,
@@ -202,9 +209,7 @@ async function buildProjectContext(
     // fallaba en silencio (auditoría ago-2026).
     const pSnap = await adminDb().collection("proyectos").doc(safeId).get();
     if (!pSnap.exists || pSnap.data()?.organizationId !== safeOrg) {
-      throw new Error(
-        "Proyecto no encontrado para la organización autenticada.",
-      );
+      throw new ProyectoNoAutorizadoError();
     }
     {
       const d = pSnap.data()!;
@@ -223,6 +228,7 @@ async function buildProjectContext(
       };
     }
   } catch (err) {
+    if (err instanceof ProyectoNoAutorizadoError) throw err;
     // Se continúa con valores por defecto, pero se deja constancia.
     registrarFalta("los datos base del proyecto", err);
   }
@@ -739,6 +745,10 @@ export async function POST(req: NextRequest) {
     return badRequestResponse("Body JSON inválido.");
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return badRequestResponse("Body JSON inválido.");
+  }
+
   const b = body as {
     proyectoId?: string;
     message?: string;
@@ -784,6 +794,12 @@ export async function POST(req: NextRequest) {
     context = result.context;
     health = result.health;
   } catch (err) {
+    if (err instanceof ProyectoNoAutorizadoError) {
+      return Response.json(
+        { error: "Proyecto no encontrado." },
+        { status: 404, headers: rateLimitHeaders(rl) },
+      );
+    }
     console.error("[copiloto] Error building context:", err);
     context = `Error al leer datos del proyecto. Responde indicando que no tienes datos suficientes.`;
   }
