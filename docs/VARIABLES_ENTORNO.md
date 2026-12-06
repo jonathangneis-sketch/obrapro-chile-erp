@@ -6,6 +6,10 @@ Obligatorias para que la aplicación arranque (las valida `src/env.ts`): `FIREBA
 
 Las variables `NEXT_PUBLIC_*` viajan al navegador: jamás pongas un secreto en ellas.
 
+La plantilla para un clon nuevo es `.env.example` (en la raíz, versionada, sin secretos): cópiala a `.env.local` y completa los valores. Las que pone la plataforma (`NODE_ENV`, `NEXT_RUNTIME`, `VERCEL_ENV`) no van en la plantilla.
+
+**Recomendadas en producción** aunque el código las trate como opcionales: `ALERTAS_EMAIL`, `CRON_SECRET`, `FLOW_BASE_URL` (si se cobra), `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` (o `KV_REST_API_*`).
+
 ## Firebase
 
 | Variable | Obligatoria | Se lee en |
@@ -34,7 +38,7 @@ Las variables `NEXT_PUBLIC_*` viajan al navegador: jamás pongas un secreto en e
 
 | Variable | Obligatoria | Se lee en |
 |---|---|---|
-| `ALERTAS_EMAIL` | no | `src/app/api/salud/correo/route.ts (+1)` |
+| `ALERTAS_EMAIL` | **sí en producción** (el código no la exige): sin ella los avisos de fallas se pierden en un log de 1 hora | `src/app/api/salud/correo/route.ts (+1)` |
 | `LIQUIDACION_EMAIL_ADJUNTAR_PDF` | no | `src/lib/services/email/liquidacion.ts` |
 | `RESEND_API_KEY` | no | `src/app/api/auth/reset-password/route.ts (+4)` |
 | `RESEND_FROM_EMAIL` | no | `src/lib/services/email/transporteResend.ts` |
@@ -51,10 +55,12 @@ Las variables `NEXT_PUBLIC_*` viajan al navegador: jamás pongas un secreto en e
 | Variable | Obligatoria | Se lee en |
 |---|---|---|
 | `FLOW_API_KEY` | no | `src/lib/services/flowService.ts` |
-| `FLOW_BASE_URL` | no | `src/lib/services/flowService.ts` |
+| `FLOW_BASE_URL` | no (ver nota abajo) | `src/lib/services/flowService.ts` |
 | `FLOW_SECRET_KEY` | no | `src/app/api/billing/webhook/route.ts (+1)` |
 | `STRIPE_SECRET_KEY` | no | `src/env.ts` |
 | `STRIPE_WEBHOOK_SECRET` | no | `src/app/api/webhooks/stripe/route.ts (+1)` |
+
+Nota sobre `FLOW_BASE_URL`: si falta, `flowService.ts` cae al sandbox (`https://sandbox.flow.cl/api`) aunque `FLOW_API_KEY`/`FLOW_SECRET_KEY` sean de producción; el cobro falla con un error engañoso. Producción debería usar `https://www.flow.cl/api`. Decisión del dueño: ¿se vuelve obligatoria en producción (y se incluye en `flowConfigured()`)? Mientras tanto, definirla siempre al activar el cobro.
 
 ## IA
 
@@ -111,6 +117,22 @@ Las variables `NEXT_PUBLIC_*` viajan al navegador: jamás pongas un secreto en e
 | Variable | Obligatoria | Se lee en |
 |---|---|---|
 | `FIRESTORE_EMULATOR_HOST` | no | `src/lib/infrastructure/credencialesAdmin.ts (+1)` |
+
+## Solo scripts y pruebas
+
+Estas no las lee la aplicación en ejecución; solo `scripts/`, `next.config.ts` o las pruebas.
+
+| Variable | Obligatoria | Se lee en |
+|---|---|---|
+| `BASE_URL` | no | `scripts/humo.mjs` (URL base de la prueba de humo; por defecto `http://localhost:3000`) |
+| `DRY_RUN` | no | scripts de migración y backfill en `scripts/` (`DRY_RUN=true` simula sin escribir) |
+| `GCLOUD_PROJECT` | no | `scripts/migrar-fotos-rdo-storage.mjs` (id del proyecto para Storage) |
+| `GENERAR_MUESTRA_PDF` | no | `src/lib/services/pdf/generators/__tests__/memoriaElectricaReactPdf.test.ts` (con `1` la prueba escribe un PDF de muestra a disco; no usar en CI) |
+| `GOOGLE_APPLICATION_CREDENTIALS` | no | `scripts/count-rrhh-forks.cjs`, `scripts/migrate-clientes-archivado.cjs` (ruta al JSON de cuenta de servicio) |
+| `SENTRY_AUTH_TOKEN` | no | `next.config.ts` (sube sourcemaps a Sentry; sin él esa subida queda desactivada) |
+| `SENTRY_ORG` | no | `next.config.ts` (organización de Sentry para la subida de sourcemaps) |
+| `SENTRY_PROJECT` | no | `next.config.ts` (proyecto de Sentry para la subida de sourcemaps) |
+| `TZ` | no | pruebas de fechas (`lreArchivo.test.ts`, `obligacionPrevisional.test.ts`, `f29Calculator.test.ts`) la cambian a propósito para comprobar que los cálculos no dependen de la zona horaria; en el servidor la fija el proveedor |
 
 ## Mantener esta lista
 

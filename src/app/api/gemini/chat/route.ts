@@ -10,6 +10,16 @@ import {
   modelosCandidatos,
   debeProbarOtroModelo,
 } from "@/lib/ai/asistentes/gemini";
+import { sanitizeString } from "@/lib/security/sanitize";
+import { getActivePlan } from "@/lib/services/planService";
+import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
+
+/** Tope de la consulta: evita gastar tokens con textos gigantes. */
+const MAX_PROMPT_CHARS = 8_000;
+const MAX_SUBJECT_CHARS = 120;
+/** Slug con que se cuenta esta ruta en `uso_ia/{mes}.porAsistente`. */
+const ASISTENTE_CUOTA = "academia";
 
 /**
  * ObraPro Chile — Ruta de IA Académica (Gemini)
@@ -59,14 +69,54 @@ export async function POST(req: Request) {
     );
   }
 
-  try {
-    const { prompt, subject } = await req.json();
+  // Cuota consumida (para devolverla si el modelo falla sin responder).
+  const parametrosCuota = {
+    organizationId: auth.organizationId,
+    asistente: ASISTENTE_CUOTA,
+    uid: auth.uid,
+  };
+  let cuotaConsumida = false;
 
+  try {
+    const { prompt: promptCrudo, subject: subjectCrudo } = await req.json();
+
+    if (typeof promptCrudo !== "string" || !promptCrudo.trim()) {
+      return NextResponse.json(
+        { error: "La consulta es requerida." },
+        { status: 400 },
+      );
+    }
+    if (promptCrudo.length > MAX_PROMPT_CHARS) {
+      return NextResponse.json(
+        {
+          error: `La consulta no puede superar ${MAX_PROMPT_CHARS.toLocaleString("es-CL")} caracteres.`,
+        },
+        { status: 400 },
+      );
+    }
+    const prompt = sanitizeString(promptCrudo, MAX_PROMPT_CHARS);
+    const subject = sanitizeString(subjectCrudo, MAX_SUBJECT_CHARS);
     if (!prompt) {
       return NextResponse.json(
         { error: "La consulta es requerida." },
         { status: 400 },
       );
+    }
+
+    // Plan con IA + cuota mensual (IA-02): antes una organización free podía
+    // consumir Gemini sin límite. Se consume ANTES de llamar al modelo.
+    try {
+      const plan = await getActivePlan(auth.organizationId);
+      await consumirCuotaIA({ ...parametrosCuota, plan });
+      cuotaConsumida = true;
+    } catch (err) {
+      if (err instanceof ErrorAsistente) {
+        return NextResponse.json(
+          { error: err.message, upgrade: err.codigo === "plan_sin_ia" || undefined },
+          { status: err.status },
+        );
+      }
+      throw err;
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
@@ -101,7 +151,9 @@ Responde de manera precisa y técnica, referenciando normativas chilenas cuando 
       }
     }
     throw ultimoError;
-  } catch {
+  } catch (error) {
+    if (cuotaConsumida) await devolverCuotaIA(parametrosCuota);
+    console.error("[gemini/chat] Error al contactar con el motor de IA:", error);
     return NextResponse.json(
       { error: "Error interno al contactar con el motor de IA." },
       { status: 500 },

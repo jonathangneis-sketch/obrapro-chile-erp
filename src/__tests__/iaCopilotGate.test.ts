@@ -6,7 +6,12 @@ import { NextRequest } from "next/server";
  * El copiloto es feature Pro: un usuario en plan free debe recibir 403, sin que la
  * petición llegue a Anthropic.
  */
-const h = vi.hoisted(() => ({ getActivePlan: vi.fn() }));
+const h = vi.hoisted(() => ({
+  getActivePlan: vi.fn(),
+  avisarFalla: vi.fn(async () => ({ alertaNueva: true, correoEnviado: false })),
+}));
+// avisarFalla arrastra firebase-admin (valida entorno al cargarse): se simula.
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
 
 vi.mock("@/lib/auth/apiAuth", () => ({
   verifyRequestAuth: async () => ({
@@ -36,6 +41,7 @@ const req = (body: unknown) =>
 
 beforeEach(() => {
   h.getActivePlan.mockReset();
+  h.avisarFalla.mockClear();
   delete process.env.ANTHROPIC_API_KEY;
 });
 
@@ -48,9 +54,24 @@ describe("Copiloto IA — enforcement de plan", () => {
     expect(json.upgrade).toBe(true);
   });
 
-  it("plan pro → pasa el gate (sin API key responde 200 informativo, nunca 403)", async () => {
+  it("plan pro → pasa el gate (sin API key responde 503, nunca 403)", async () => {
     h.getActivePlan.mockResolvedValueOnce("pro");
     const res = await copilot(req({ toolId: "memoria", input: "revisa esto" }));
     expect(res.status).not.toBe(403);
+    expect(res.status).toBe(503);
+  });
+
+  // IA-04: antes respondía 200 con instrucciones de .env.local al usuario final.
+  it("sin API key: mensaje genérico al usuario (sin jerga de .env) y aviso al administrador", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await copilot(req({ toolId: "memoria", input: "revisa esto" }));
+    expect(res.status).toBe(503);
+    const texto = JSON.stringify(await res.json());
+    expect(texto).toContain("El asistente no está disponible en este momento.");
+    expect(texto).not.toMatch(/\.env|ANTHROPIC_API_KEY|npm run dev/);
+    expect(h.avisarFalla).toHaveBeenCalledTimes(1);
+    const [falla] = h.avisarFalla.mock.calls[0] as unknown as [{ gravedad?: string; detalle: string[] }];
+    expect(falla.gravedad).toBe("aviso");
+    expect(falla.detalle.join(" ")).toContain("ANTHROPIC_API_KEY");
   });
 });

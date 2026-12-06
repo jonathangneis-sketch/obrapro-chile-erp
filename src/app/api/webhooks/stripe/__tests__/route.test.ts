@@ -77,4 +77,15 @@ describe("POST /api/webhooks/stripe", () => {
     expect((await POST(peticion("t=1,v1=x"))).status).toBe(200);
     expect(m.set).not.toHaveBeenCalled();
   });
+
+  // P-07 (dic-2026): antes el catch tragaba el error y respondía 200.
+  it("si falla el aprovisionamiento responde 500 para que Stripe reintente", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_real");
+    m.constructEvent.mockReturnValue(evento);
+    m.set.mockRejectedValueOnce(new Error("firestore caído"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const POST = await cargarRuta();
+    expect((await POST(peticion("t=1,v1=x"))).status).toBe(500);
+  });
 });

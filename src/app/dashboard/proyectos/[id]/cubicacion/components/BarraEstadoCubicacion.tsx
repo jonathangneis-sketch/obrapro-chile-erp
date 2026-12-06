@@ -43,7 +43,7 @@ export function BarraEstadoCubicacion({
         <span>
           {total.unidad}: {formatNumeroDecimal(total.subtotalNeto, 2)}
         </span>
-        <span>{formatNumeroDecimal(total.mermaPromedio * 100, 0)} % merma</span>
+        <span>{formatNumeroDecimal(total.mermaPromedio, 0)} % merma</span>
         <span className="text-[var(--text-primary)]">
           Total c/m: {formatNumeroDecimal(total.totalConMerma, 2)}
         </span>

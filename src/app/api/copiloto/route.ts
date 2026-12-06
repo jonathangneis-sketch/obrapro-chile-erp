@@ -40,6 +40,11 @@ import {
 } from "@/lib/ai/asistentes/gemini";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
+import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
+
+/** Slug con que se cuenta el copiloto de obra en `uso_ia/{mes}.porAsistente`. */
+const ASISTENTE_CUOTA = "copiloto";
 
 const COPILOTO_RATE_LIMIT = { windowMs: 60 * 60_000, max: 60 }; // 60 req/hora
 export const maxDuration = 60;
@@ -171,6 +176,17 @@ async function buildProjectContext(
   const safeId = sanitizeFirestoreValue(proyectoId, 64);
   const safeOrg = sanitizeFirestoreValue(orgId, 64);
 
+  // Secciones del contexto que no se pudieron leer (IA-05): se avisan al modelo
+  // para que no presente cifras vacías como si fueran completas.
+  const faltantes: string[] = [];
+  const registrarFalta = (seccion: string, err: unknown) => {
+    faltantes.push(seccion);
+    console.warn(
+      `[copiloto] No se pudo leer ${seccion} (proyecto ${safeId}); el contexto queda incompleto:`,
+      err instanceof Error ? err.message : err,
+    );
+  };
+
   // ── Proyecto base ──
   let proyecto: ProyectoData = {
     nombre: "Sin nombre",
@@ -206,8 +222,9 @@ async function buildProjectContext(
         superficie: Number(d.superficie ?? 0),
       };
     }
-  } catch {
-    /* continuar con defaults */
+  } catch (err) {
+    // Se continúa con valores por defecto, pero se deja constancia.
+    registrarFalta("los datos base del proyecto", err);
   }
 
   // ── APUs (top 8 por costo) ──
@@ -230,8 +247,8 @@ async function buildProjectContext(
       });
     });
     apus.sort((a, b) => b.costoDirecto - a.costoDirecto);
-  } catch {
-    /* apus vacíos */
+  } catch (err) {
+    registrarFalta("los APUs", err);
   }
 
   // ── Partes diarios (últimos 15) ──
@@ -246,18 +263,51 @@ async function buildProjectContext(
       .get();
     partesSnap.docs.forEach((d) => {
       const p = d.data();
+      // El parte diario actual guarda `clima` como objeto, `avance[]`,
+      // `asistencia[]` y `clima.novedades[]`; los campos planos de abajo son del
+      // esquema antiguo y se conservan como respaldo.
+      const climaObj =
+        p.clima && typeof p.clima === "object"
+          ? (p.clima as Record<string, unknown>)
+          : null;
+      const condicion =
+        typeof climaObj?.condicion === "string"
+          ? climaObj.condicion
+          : typeof p.condicionClimatica === "string"
+            ? p.condicionClimatica
+            : typeof p.clima === "string"
+              ? p.clima
+              : "";
+      const avance = Array.isArray(p.avance)
+        ? (p.avance as Array<Record<string, unknown>>)
+        : [];
+      const actividades = avance.length
+        ? avance
+            .map((a) => `${String(a.nombre ?? "")} (${Number(a.cantidadHoy ?? 0)} ${String(a.unidad ?? "")})`.trim())
+            .join("; ")
+        : String(p.actividades ?? p.descripcionActividades ?? "");
+      const asistencia = Array.isArray(p.asistencia)
+        ? (p.asistencia as Array<Record<string, unknown>>)
+        : null;
+      const dotacion = asistencia
+        ? asistencia.length
+        : Number(p.totalTrabajadores ?? p.dotacion ?? 0);
+      const novedades = Array.isArray(climaObj?.novedades)
+        ? (climaObj.novedades as Array<Record<string, unknown>>)
+            .map((n) => String(n.texto ?? ""))
+            .filter(Boolean)
+            .join("; ")
+        : "";
       partes.push({
         fecha: String(p.fecha ?? ""),
-        condicionClimatica: String(p.condicionClimatica ?? p.clima ?? ""),
-        actividades: String(
-          p.actividades ?? p.descripcionActividades ?? "",
-        ).slice(0, 300),
-        totalTrabajadores: Number(p.totalTrabajadores ?? p.dotacion ?? 0),
-        observaciones: String(p.observaciones ?? "").slice(0, 200),
+        condicionClimatica: condicion,
+        actividades: actividades.slice(0, 300),
+        totalTrabajadores: Number.isFinite(dotacion) ? dotacion : 0,
+        observaciones: (novedades || String(p.observaciones ?? "")).slice(0, 200),
       });
     });
-  } catch {
-    /* partes vacíos */
+  } catch (err) {
+    registrarFalta("los partes diarios", err);
   }
 
   // ── RDIs ──
@@ -283,8 +333,8 @@ async function buildProjectContext(
         diasAbierto: dias,
       });
     });
-  } catch {
-    /* rdis vacíos */
+  } catch (err) {
+    registrarFalta("los RDIs", err);
   }
 
   // ── Estados de pago ──
@@ -310,8 +360,8 @@ async function buildProjectContext(
         fecha: String(e.fechaEmision ?? e.fechaCorte ?? ""),
       });
     });
-  } catch {
-    /* pagos vacíos */
+  } catch (err) {
+    registrarFalta("los estados de pago", err);
   }
 
   // ── Health Score ──
@@ -356,7 +406,13 @@ async function buildProjectContext(
         100
       : 0;
 
-  const context = `=== CONTEXTO DEL PROYECTO — ${today} ===
+  const notaIncompleto = faltantes.length
+    ? `\n⚠️ CONTEXTO INCOMPLETO: no se pudieron leer ${faltantes.join(", ")}. ` +
+      `Las cifras y listas de esas secciones aparecen vacías o en cero por una falla de lectura, NO porque no existan datos. ` +
+      `Indícalo al usuario y no concluyas nada sobre esas secciones.\n`
+    : "";
+
+  const context = `=== CONTEXTO DEL PROYECTO — ${today} ===${notaIncompleto}
 
 PROYECTO: ${proyecto.nombre}
 Tipo: ${proyecto.tipo} | Fase: ${proyecto.fase} | Avance: ${pctFmt(proyecto.avance)}
@@ -742,6 +798,31 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Cuota mensual de IA (IA-01): se consume ANTES de llamar al modelo, para que
+  // dos solicitudes simultáneas no pasen el tope, y se devuelve si el modelo
+  // falla sin entregar nada. El health score (arriba) no usa IA y no cuenta.
+  const parametrosCuota = {
+    organizationId: orgId,
+    plan,
+    asistente: ASISTENTE_CUOTA,
+    uid: authResult.uid,
+  };
+  try {
+    await consumirCuotaIA(parametrosCuota);
+  } catch (err) {
+    if (err instanceof ErrorAsistente) {
+      return Response.json(
+        { error: err.message, upgrade: err.codigo === "plan_sin_ia" || undefined },
+        { status: err.status, headers: rateLimitHeaders(rl) },
+      );
+    }
+    console.error("[copiloto] No se pudo verificar la cuota de IA:", err);
+    return Response.json(
+      { error: "No pudimos verificar tu cuota de IA. Intenta de nuevo en unos minutos." },
+      { status: 503, headers: rateLimitHeaders(rl) },
+    );
+  }
+
   // Stream response
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -770,6 +851,7 @@ export async function POST(req: NextRequest) {
         abortController.abort(new Error("Tiempo de espera agotado"));
       }, 50000);
 
+      let entregado = false;
       try {
         for await (const chunk of streamGemini(
           context,
@@ -780,9 +862,18 @@ export async function POST(req: NextRequest) {
           if (abortController.signal.aborted) {
             throw abortController.signal.reason || new Error("Tiempo de espera agotado");
           }
+          entregado = true;
           enviar(`data: ${JSON.stringify({ type: "text", text: chunk })}\n\n`);
         }
       } catch (err: unknown) {
+        // El usuario no recibió nada útil: se devuelve la consulta de la cuota.
+        if (!entregado) {
+          await devolverCuotaIA({
+            organizationId: orgId,
+            asistente: ASISTENTE_CUOTA,
+            uid: authResult.uid,
+          });
+        }
         const error = err as {
           name?: string;
           code?: string;

@@ -7,6 +7,12 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
+import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
+import { avisarFalla } from "@/lib/services/avisoFallos";
+
+/** Slug con que se cuenta esta ruta en `uso_ia/{mes}.porAsistente`. */
+const ASISTENTE_CUOTA = "copilot-herramientas";
 
 const MAX_INPUT_CHARS = 8_000;
 
@@ -124,7 +130,8 @@ export async function POST(req: NextRequest) {
 
   // 2.5. Enforcement de plan (server-side, a prueba de bypass): el copiloto IA es
   // una feature del plan Pro. El plan se resuelve desde la suscripción real.
-  const plan = await getActivePlan(auth.organizationId ?? `org_${auth.uid}`);
+  const orgId = auth.organizationId ?? `org_${auth.uid}`;
+  const plan = await getActivePlan(orgId);
   if (!planLimits(plan).ia) {
     return NextResponse.json(
       {
@@ -165,31 +172,66 @@ export async function POST(req: NextRequest) {
 
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
-      return new Response(
-        "⚠️ El copiloto IA requiere una clave ANTHROPIC_API_KEY en las variables de entorno (.env.local).\n\n" +
-          "Para configurarlo:\n1. Crea un archivo .env.local en la raíz del proyecto\n2. Agrega: ANTHROPIC_API_KEY=tu_clave_aqui\n3. Reinicia el servidor con npm run dev",
-        { status: 200, headers: { "Content-Type": "text/plain" } },
+      // El usuario final no debe ver instrucciones de configuración: el detalle
+      // va al log y a un aviso para quien administra el sistema (IA-04).
+      await avisarFalla({
+        origen: "ia-copilot",
+        titulo: "Copiloto de herramientas sin clave de IA",
+        detalle: [
+          "Falta la variable de entorno ANTHROPIC_API_KEY en este entorno: /api/ia/copilot responde 503 a los usuarios.",
+        ],
+        gravedad: "aviso",
+      });
+      return NextResponse.json(
+        { error: "El asistente no está disponible en este momento." },
+        { status: 503 },
       );
     }
 
+    // 3.5. Cuota mensual de IA (IA-01): se consume ANTES de llamar al modelo y
+    // se devuelve si el modelo falla sin entregar nada.
+    const parametrosCuota = {
+      organizationId: orgId,
+      asistente: ASISTENTE_CUOTA,
+      uid: auth.uid,
+    };
+    try {
+      await consumirCuotaIA({ ...parametrosCuota, plan });
+    } catch (err) {
+      if (err instanceof ErrorAsistente) {
+        return NextResponse.json(
+          { error: err.message, upgrade: err.codigo === "plan_sin_ia" || undefined },
+          { status: err.status },
+        );
+      }
+      throw err;
+    }
+
     // Llamada a la API de Anthropic con streaming
-    const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-        "x-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        model: MODELO_ANTHROPIC,
-        max_tokens: 2048,
-        stream: true,
-        system: systemPrompt,
-        messages: [{ role: "user", content: input }],
-      }),
-    });
+    let anthropicRes: Response;
+    try {
+      anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+          "x-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          model: MODELO_ANTHROPIC,
+          max_tokens: 2048,
+          stream: true,
+          system: systemPrompt,
+          messages: [{ role: "user", content: input }],
+        }),
+      });
+    } catch (err) {
+      await devolverCuotaIA(parametrosCuota);
+      throw err;
+    }
 
     if (!anthropicRes.ok) {
+      await devolverCuotaIA(parametrosCuota);
       // El cuerpo del error del proveedor puede traer detalles de la cuenta, del
       // modelo o de la solicitud: se registra, no se le reenvía al navegador.
       const detalle = await anthropicRes.text().catch(() => "");

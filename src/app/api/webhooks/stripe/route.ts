@@ -68,7 +68,14 @@ export async function POST(req: NextRequest) {
           console.log(`✅ Organización aprovisionada exitosamente para ${uid}`);
         } catch (error) {
           console.error("Error provisioning organization:", error);
-          // Opcional: Enviar una alerta interna para aprovisionamiento manual
+          // P-07: antes se tragaba el error y se respondía 200, así que Stripe
+          // daba el evento por entregado y no reintentaba. Se responde 500 para
+          // que reintente; es seguro porque el id de la organización es
+          // determinista (sesión de checkout) y un reintento no duplica nada.
+          return NextResponse.json(
+            { error: "No se pudo aprovisionar la organización" },
+            { status: 500 },
+          );
         }
       }
       break;

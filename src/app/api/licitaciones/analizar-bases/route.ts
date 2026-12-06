@@ -14,6 +14,12 @@ import {
   MIN_CHARS_TEXTO_VALIDO,
 } from "@/lib/services/licitacionBasesAiService";
 import { modeloActual } from "@/lib/ai/asistentes/gemini";
+import { getActivePlan } from "@/lib/services/planService";
+import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
+
+/** Slug con que se cuenta esta ruta en `uso_ia/{mes}.porAsistente`. */
+const ASISTENTE_CUOTA = "bases-licitacion";
 
 /**
  * POST /api/licitaciones/analizar-bases
@@ -143,7 +149,32 @@ export async function POST(req: Request) {
       });
     }
 
-    const analisis = await analizarBasesConIA(texto);
+    // Plan con IA + cuota mensual (IA-03). Solo se descuenta cuando de verdad
+    // se va a llamar al modelo (el resultado en caché de arriba no cuesta), y
+    // se devuelve si el modelo falla. Sin organización en el claim se usa la
+    // organización personal, que no tiene plan con IA (402).
+    const orgId = auth.organizationId ?? `org_${auth.uid}`;
+    const parametrosCuota = { organizationId: orgId, asistente: ASISTENTE_CUOTA, uid: auth.uid };
+    try {
+      const plan = await getActivePlan(orgId);
+      await consumirCuotaIA({ ...parametrosCuota, plan });
+    } catch (err) {
+      if (err instanceof ErrorAsistente) {
+        return NextResponse.json(
+          { error: err.message, upgrade: err.codigo === "plan_sin_ia" || undefined },
+          { status: err.status },
+        );
+      }
+      throw err;
+    }
+
+    let analisis: Awaited<ReturnType<typeof analizarBasesConIA>>;
+    try {
+      analisis = await analizarBasesConIA(texto);
+    } catch (err) {
+      await devolverCuotaIA(parametrosCuota);
+      throw err;
+    }
     const analisisIA = {
       generadoEn: new Date().toISOString(),
       modelo: analisis.modeloUsado ?? modeloActual(),

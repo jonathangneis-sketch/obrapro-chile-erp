@@ -8,6 +8,8 @@ import { NextRequest } from "next/server";
  */
 const h = vi.hoisted(() => ({
   getActivePlan: vi.fn(),
+  consumirCuotaIA: vi.fn(),
+  devolverCuotaIA: vi.fn(),
   modelos: [] as string[],
   opciones: [] as unknown[],
   fallarTodos: { valor: false },
@@ -62,6 +64,12 @@ vi.mock("@/lib/services/planService", () => ({
   getActivePlan: h.getActivePlan,
 }));
 
+// IA-01 (dic-2026): /api/ai descuenta cuota mensual; el contador se simula acá.
+vi.mock("@/lib/ai/asistentes/cuota", () => ({
+  consumirCuotaIA: h.consumirCuotaIA,
+  devolverCuotaIA: h.devolverCuotaIA,
+}));
+
 import { POST as asistente } from "@/app/api/ai/route";
 
 const req = () =>
@@ -76,6 +84,10 @@ const req = () =>
 
 beforeEach(() => {
   h.getActivePlan.mockReset();
+  h.consumirCuotaIA.mockReset();
+  h.devolverCuotaIA.mockReset();
+  h.consumirCuotaIA.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });
+  h.devolverCuotaIA.mockResolvedValue(undefined);
   h.modelos.length = 0;
   h.opciones.length = 0;
   h.fallarTodos.valor = false;
@@ -108,3 +120,36 @@ describe("Asistente IA Normativo — fallback de modelo", () => {
     expect(h.modelos.length).toBeGreaterThan(1);
   });
 });
+
+describe("Asistente IA Normativo — cuota mensual de IA (IA-01)", () => {
+  it("descuenta una consulta y no la devuelve si el modelo responde", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await asistente(req());
+    expect(res.status).toBe(200);
+    expect(h.consumirCuotaIA).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_A", plan: "pro", uid: "u1" }),
+    );
+    expect(h.devolverCuotaIA).not.toHaveBeenCalled();
+  });
+
+  it("cuota agotada: 429 en español y no se llama al modelo", async () => {
+    const { ErrorAsistente } = await import("@/lib/ai/asistentes/tipos");
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    h.consumirCuotaIA.mockRejectedValueOnce(
+      new ErrorAsistente("cuota_agotada", "Tu organización agotó las 500 consultas de IA de este mes."),
+    );
+    const res = await asistente(req());
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/agotó/);
+    expect(h.modelos).toEqual([]);
+  });
+
+  it("si toda la cadena de modelos falla, la cuota se devuelve", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    h.fallarTodos.valor = true;
+    const res = await asistente(req());
+    expect(res.status).toBe(503);
+    expect(h.devolverCuotaIA).toHaveBeenCalledTimes(1);
+  });
+});
+

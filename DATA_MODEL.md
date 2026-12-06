@@ -335,6 +335,125 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no
 paga el costo. Es la segunda raíz de agregado del sistema y la única excepción.
 
+## Colecciones de servidor y otras no descritas antes (barrido 05-dic-2026)
+
+> Cada entrada se verificó con `grep` en `src/`. Los campos son solo los que el
+> código escribe hoy; si la colección crece, actualiza esta sección. "Admin SDK"
+> = solo el servidor (rutas `/api`, acciones de servidor, cron, workers). Las
+> colecciones sin `match` propio en `firestore.rules` quedan cerradas al cliente
+> por el catch-all final (`match /{document=**}`).
+
+### Facturación de planes (Flow), solo Admin SDK
+
+El plan efectivo de una organización sale siempre de aquí, en el servidor
+(`planService.getActivePlan`), nunca del cliente. Sin `match` en las reglas.
+
+- `subscriptions/{orgId}`: una por organización. Escriben el webhook de Flow
+  (`/api/billing/webhook`, al confirmar el pago), `/api/billing/cancel` y
+  `/api/billing/status` (marca `past_due` al detectar vencimiento). Leen esas
+  mismas rutas y `planService`. Campos (`Suscripcion` en `src/types/billing.ts`):
+  `orgId`, `plan` (`free|estudio|pro|enterprise`), `estado`
+  (`active|trialing|past_due|cancelled`), `ciclo` (opcional), `flowCommerceOrder`,
+  `flowToken`, `activadoEn`, `venceEn`, `creadoEn`, `actualizadoEn` (ISO) y, al
+  cancelar, `cancelledAt` (server timestamp). Sin documento, con estado distinto
+  de `active` o con `venceEn` pasado, el plan efectivo es `free`.
+  - `subscriptions/{orgId}/cancellations/{autoId}`: bitácora de cancelaciones,
+    escrita en la misma transacción que la cancelación. Campos: `uid`,
+    `planAnterior`, `reason`, `comment`, `cancelledAt`.
+- `billing_orders/{commerceOrder}`: una orden por cada clic de pago. La crea
+  `/api/billing/checkout` en estado `pending`; el webhook la busca por
+  `flowToken` y la pasa a `paid` o `rejected` (una orden ya resuelta no se
+  reprocesa). Campos: `commerceOrder`, `orgId`, `uid`, `plan`, `amount`,
+  `flowToken`, `estado`, `creadoEn` y, al procesar, `flowStatus`, `procesadoEn`,
+  `motivo` (p. ej. `monto_o_orden_no_coincide`).
+
+### Facturación electrónica (DTE), solo Admin SDK
+
+- `invoices/{autoId}` (raíz): la lee y escribe `FinanceRepository`
+  (`src/lib/finance/financeRepository.ts`), usado por `/api/finance/invoices`.
+  Guarda el cuerpo recibido más `organizationId` (inyectado en servidor) y
+  `createdAt`. No es la factura contable del módulo de finanzas, que vive en
+  `finanzas_facturacion` (ver "Facturación electrónica" más arriba). Sin `match`.
+- `tenants/{tenantId}/invoices/{invoiceId}`: hogar que usa el worker de DTE
+  (`src/workers/invoiceProcessor.ts`) para registrar el desenlace: `status`
+  (p. ej. `ERROR`), `errorRazon`, `errorDetalle`, `actualizadoEn`. Es un tercer
+  camino de facturas (deuda: unificar con `finanzas_facturacion`).
+- `{coleccion}/{id}/dte_archivos/emision`: PDF y XML del DTE, ya descrita arriba;
+  la escribe `emisionStoreFirestore.ts`.
+
+### Integraciones, marcadores de cron y alertas, solo Admin SDK
+
+- `integration_logs/{autoId}`: bitácora de cada envío de un EDP facturado al ERP
+  del cliente. La escribe `/api/integraciones/erp-webhook` (si falla el log, el
+  envío no se aborta). Campos: `evento` (`EDP_FACTURADO`), `organizationId`,
+  `webhookNombre`, `webhookUrl`, `intento`, `statusCode`, `exito`, `errorMsg`,
+  `payload` (el EDP completo), `timestamp`, `_uid`. Ninguna pantalla la lee hoy.
+- `cron_plazos_legales/{orgId}_{AAAA-MM-DD}` y
+  `cron_vencimientos_rrhh/{orgId}_{AAAA-MM-DD}`: marcadores de idempotencia diaria
+  de `/api/cron/plazos-legales` y `/api/cron/vencimientos-rrhh`. Se escriben solo
+  tras un envío exitoso, para no duplicar el correo si el cron corre dos veces el
+  mismo día. Campos del primero: `organizationId`, `dia`, `enviadoEn`, `casos`.
+- `alertas_sistema/{origen}-{AAAA-MM-DD}`: ya descrita en el nivel Global; la
+  escriben `avisoFallos.ts` y `parametrosLegalesAdminService.ts`
+  (constante `COL_ALERTAS_SISTEMA`).
+
+### RRHH
+
+- `contratos_anexos/{autoId}` (plana, con `organizationId`): anexos de contrato.
+  Los crea `POST /api/rrhh/contratos/anexos` solo si el contrato
+  (`contratos_trabajo/{contratoId}`) pertenece a la organización de la sesión;
+  `/api/rrhh/contratos/anexos/[id]` genera el PDF y agrega `pdfStoragePath`,
+  `pdfHash`, `contenidoHash`, `codigoVerificacion`, `pdfGeneradoEn`,
+  `pdfGeneradoPor`. Campos de origen: `organizationId`, `trabajadorId`,
+  `contratoId`, `tipo`, `fechaModificacion` y opcionales `cargoAnterior`,
+  `cargoNuevo`, `funcionesNuevas`, `sueldoBaseAnterior`, `sueldoBaseNuevo`,
+  `bonoColacionNuevo`, `bonoMovilizacionNuevo`, `jornadaNueva`,
+  `horasSemanalesNuevo`, `horarioNuevo`, `lugarNuevo`, `fechaTerminoNuevo`,
+  `clausulaLibre`. Escribe solo el servidor.
+- `portal_trabajadores`: **solo se lee** (en `/api/rrhh/notificar`, por
+  `trabajadorId`, para sacar el `correo` antes de caer a `trabajadores/{id}.correo`).
+  En `src/` ninguna ruta la escribe: si no la puebla un proceso externo, esa
+  consulta siempre vuelve vacía. No usarla para datos nuevos del portal.
+
+### Licitaciones, proyectos y obra
+
+- `organizaciones/{orgId}/oportunidades_seguimiento/{licitacionId}`: seguimiento
+  PRIVADO de cada organización sobre una licitación (Admin SDK). Lo lee
+  `getSeguimientos` y lo escriben `licitacionesSeguimiento.ts` (lista blanca:
+  `etapaLocal`, `tareas`, `foro`, `garantias`, `pagos`, `notasInternas`,
+  `estudioOferta`, `preparacion`, `experiencia`, `responsableTecnico`,
+  `responsableEconomico`, `responsableLegal`) y `adjudicarLicitacion`
+  (`licitaciones.ts`), que además fija `etapaLocal: "Adjudicadas"`,
+  `proyectoRefId`, `centroCostoRefId` y `fechaAdjudicacion`. `proyectoRefId` nunca
+  viene del cliente: su presencia impide adjudicar dos veces.
+- `organizaciones/{orgId}/historico_licitaciones/{codigo}`: histórico de
+  licitaciones de obra de Mercado Público (id = código con `/` cambiado por `_`).
+  Lo escribe `historicoLicitacionesService.ts` (Admin SDK): `codigo` + `registro`
+  + `guardadoEn`, o `codigo` + `descarte` + `guardadoEn`. El estado de la ingesta
+  vive en `organizaciones/{orgId}/integraciones/historico-mp` (cursor, contadores,
+  `ultimaCorrida`, `ultimoError`).
+- `centros_costo/{autoId}` (plana): la crea en servidor `adjudicarLicitacion`
+  junto con el proyecto, en una transacción. Campos: `proyectoId`,
+  `organizationId`, `nombreCosto`, `presupuestoAprobado`, `saldoDisponible`,
+  `gastosTotales`, `estado` (`Abierto`), `origenLicitacionId`, `fechaApertura`.
+  Sin `match` en las reglas: solo Admin SDK.
+- `apus/{apuId}/detalles/{detalleId}`: líneas (recursos) de cada APU. Las escriben
+  `/api/apus` y `/api/apus/[id]` (el servidor recalcula `costoDirecto` desde ellas);
+  lee `APURepository`.
+- `proyectos/{id}/observaciones_terreno/{autoId}`: punchlist de terreno (nivel
+  Proyecto). Crea y lista el portal del trabajador (`/api/portal/observaciones`,
+  `estado: "abierta"` al crear) y también `ObservacionTerrenoRepository`. Campos
+  (`src/types/observaciones.ts`): `organizationId`, `proyectoId`, `descripcion`,
+  `ubicacion`, `fotoUrl`, `estado` (`abierta|en_proceso|resuelta|cerrada`),
+  `prioridad` (`baja|media|alta|critica`), `asignadoA`, `creadoPor`, `creadoEn`,
+  `resueltoPor`, `resueltoEn`.
+- `proyectos/{id}/sso_accidentes/{autoId}`: registro de accidentes (SSO). Escribe
+  el cliente vía `ssoRepository` (con `proyectoId` y `creadoEn`); lo lee también
+  el servidor (`ReporteSemanalAdminRepository`) para el reporte del domingo.
+- `proyectos/{id}/plan_semanal/{tarjetaId}`: tarjetas Lean (`TarjetaLean`), ya
+  descritas en el Asistente 01. Las crean `leanService` (cliente) y
+  `lookaheadService` (servidor, id determinístico).
+
 ## Reglas transversales
 
 1. **Un solo hogar por entidad.** Prohibido crear una colección nueva para una

@@ -100,11 +100,13 @@ export default function CubicacionExcelPage() {
     },
     inputs: Record<string, unknown>,
   ) => {
-    const unidadNormalizada = (
-      ["m", "m2", "m3", "kg", "un", "gl"].includes(resultado.unidad)
-        ? resultado.unidad
-        : "m3"
-    ) as "m" | "m2" | "m3" | "kg" | "un" | "gl";
+    // El motor de cálculo emite "m²", "m³" y "ml"; el modelo de cubicación usa
+    // "m2", "m3" y "m". Se traduce sin asumir una unidad que no corresponde.
+    const MAPA_UNIDADES: Record<string, "m" | "m2" | "m3" | "kg" | "un" | "gl"> = {
+      m: "m", ml: "m", m2: "m2", "m²": "m2", m3: "m3", "m³": "m3",
+      kg: "kg", un: "un", gl: "gl",
+    };
+    const unidadNormalizada = MAPA_UNIDADES[resultado.unidad.trim().toLowerCase()] ?? "un";
 
     const newLinea: LineaCubicacion = {
       id: `calc-${Date.now()}`,

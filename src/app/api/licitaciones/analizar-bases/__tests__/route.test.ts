@@ -5,11 +5,18 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verifyRequestAuth, analizarBasesConIA, set } = vi.hoisted(() => ({
+const { verifyRequestAuth, analizarBasesConIA, set, getActivePlan, consumirCuotaIA, devolverCuotaIA } = vi.hoisted(() => ({
   verifyRequestAuth: vi.fn(),
   analizarBasesConIA: vi.fn(),
   set: vi.fn(),
+  getActivePlan: vi.fn(),
+  consumirCuotaIA: vi.fn(),
+  devolverCuotaIA: vi.fn(),
 }));
+
+// IA-03 (dic-2026): la ruta ahora exige plan con IA y descuenta cuota mensual.
+vi.mock("@/lib/services/planService", () => ({ getActivePlan }));
+vi.mock("@/lib/ai/asistentes/cuota", () => ({ consumirCuotaIA, devolverCuotaIA }));
 
 vi.mock("@/lib/auth/apiAuth", () => ({ verifyRequestAuth, denyIfReadOnly: () => null }));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
@@ -41,7 +48,10 @@ function pedido(pdf: Buffer, tipo = "application/pdf"): Request {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  verifyRequestAuth.mockResolvedValue({ uid: "u1", role: "editor", error: null });
+  verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", error: null });
+  getActivePlan.mockResolvedValue("pro");
+  consumirCuotaIA.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });
+  devolverCuotaIA.mockResolvedValue(undefined);
   analizarBasesConIA.mockResolvedValue({ resumenIA: "ok", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
 });
 
@@ -79,5 +89,48 @@ describe("POST /api/licitaciones/analizar-bases", () => {
   it("rechaza lo que no es PDF con 415", async () => {
     const res = await POST(pedido(Buffer.from("hola"), "text/plain"));
     expect(res.status).toBe(415);
+  });
+});
+
+describe("POST /api/licitaciones/analizar-bases — plan y cuota de IA (IA-03)", () => {
+  const pdfValido = () =>
+    crearPdfReal([
+      [LINEA, "Las multas por atraso seran del cinco por mil diario del monto del contrato adjudicado."],
+      ["ARTICULO 13. La garantia de fiel cumplimiento sera de diez por ciento del monto total del contrato."],
+    ]);
+
+  it("descuenta una consulta de la organización antes de llamar al modelo", async () => {
+    const res = await POST(pedido(pdfValido()));
+    expect(res.status).toBe(200);
+    expect(consumirCuotaIA).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org1", plan: "pro", uid: "u1" }),
+    );
+    expect(devolverCuotaIA).not.toHaveBeenCalled();
+  });
+
+  it("cuota agotada → 429 con mensaje en español y no llama al modelo", async () => {
+    const { ErrorAsistente } = await import("@/lib/ai/asistentes/tipos");
+    consumirCuotaIA.mockRejectedValueOnce(
+      new ErrorAsistente("cuota_agotada", "Tu organización agotó las 500 consultas de IA de este mes."),
+    );
+    const res = await POST(pedido(pdfValido()));
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/agotó/);
+    expect(analizarBasesConIA).not.toHaveBeenCalled();
+  });
+
+  it("plan sin IA → 402 y no llama al modelo", async () => {
+    const { ErrorAsistente } = await import("@/lib/ai/asistentes/tipos");
+    consumirCuotaIA.mockRejectedValueOnce(new ErrorAsistente("plan_sin_ia", "Plan sin IA."));
+    const res = await POST(pedido(pdfValido()));
+    expect(res.status).toBe(402);
+    expect(analizarBasesConIA).not.toHaveBeenCalled();
+  });
+
+  it("si el modelo falla, la cuota se devuelve", async () => {
+    analizarBasesConIA.mockRejectedValueOnce(new Error("Gemini caído"));
+    const res = await POST(pedido(pdfValido()));
+    expect(res.status).toBe(500);
+    expect(devolverCuotaIA).toHaveBeenCalledTimes(1);
   });
 });

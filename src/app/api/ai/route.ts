@@ -15,6 +15,11 @@ import {
 } from "@/lib/ai/asistentes/gemini";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
+import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
+
+/** Slug con que se cuenta esta ruta en `uso_ia/{mes}.porAsistente`. */
+const ASISTENTE_CUOTA = "normativo";
 
 /**
  * ObraPro Chile - proxy del Asistente IA Normativo.
@@ -55,9 +60,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const plan = await getActivePlan(
-    auth.organizationId ?? `org_${auth.uid}`,
-  );
+  const orgId = auth.organizationId ?? `org_${auth.uid}`;
+  const plan = await getActivePlan(orgId);
   if (!planLimits(plan).ia) {
     return NextResponse.json(
       {
@@ -131,6 +135,29 @@ export async function POST(req: Request) {
     `[CONTEXTO DE LA CONSULTA - solo como referencia]\n${safeContext}\n[FIN CONTEXTO]\n\n` +
     `[CONSULTA]\n${safeQuery}\n[FIN CONSULTA]`;
 
+  // Cuota mensual de IA (IA-01): se consume ANTES de llamar al modelo y se
+  // devuelve si el modelo falla sin entregar respuesta.
+  const parametrosCuota = {
+    organizationId: orgId,
+    asistente: ASISTENTE_CUOTA,
+    uid: auth.uid,
+  };
+  try {
+    await consumirCuotaIA({ ...parametrosCuota, plan });
+  } catch (err) {
+    if (err instanceof ErrorAsistente) {
+      return NextResponse.json(
+        { error: err.message, upgrade: err.codigo === "plan_sin_ia" || undefined },
+        { status: err.status },
+      );
+    }
+    console.error("[api/ai] No se pudo verificar la cuota de IA:", err);
+    return NextResponse.json(
+      { error: "No pudimos verificar tu cuota de IA. Intenta de nuevo en unos minutos." },
+      { status: 503 },
+    );
+  }
+
   try {
     const genAI = new GoogleGenerativeAI(genaiApiKey);
 
@@ -176,6 +203,7 @@ export async function POST(req: Request) {
     throw ultimoError;
   } catch (error) {
     console.error("[api/ai] Error al generar la respuesta:", error);
+    await devolverCuotaIA(parametrosCuota);
     /**
      * Un 404/429/500/503/red del proveedor es transitorio: se informa como
      * saturación temporal (503) con un mensaje accionable. Antes caía en un

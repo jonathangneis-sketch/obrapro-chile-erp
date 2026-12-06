@@ -22,6 +22,17 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 40 · Pagos, IA, cubicación y documentación (2026-12-06)
+
+- **Pagos (Flow):** un pago pendiente (status 1) ya no se marca como cancelado ni cierra la idempotencia, así que el aviso posterior de "pagado" activa el plan. Una firma inválida o ausente sigue descartándose pero deja alerta. El webhook residual de Stripe ya no traga el error.
+- **IA:** el copiloto, el asistente de IA, el chat de la Academia y el análisis de bases descuentan la cuota mensual del plan (antes solo los frenaba el límite por hora). El chat limita y sanea el texto. Sin clave configurada, el asistente responde 503 sin mostrar instrucciones internas. El copiloto avisa al modelo cuando su contexto quedó incompleto.
+- **Cubicación:** la barra mostraba la merma multiplicada por 100 (20 % como "2.000 %"); las unidades m² y ml del cálculo paramétrico se guardaban como m³.
+- **Obra activa:** en /proyectos/[id]/... la obra de la dirección web manda de inmediato (presupuesto y permisos podían leer y guardar en otra obra).
+- **Copiloto:** lee el parte diario real (clima, avance, asistencia y novedades) en vez de campos que ya no existen.
+- **Documentación:** `.env.example` nuevo; VARIABLES_ENTORNO.md y DATA_MODEL.md completados.
+- Pruebas nuevas: webhook de Flow (5 estados), cuota de IA, hook de obra activa, LRE, Dirección del Trabajo, rrhh/notificar y asistencia/marcar. Verificación: tsc 0 errores, lint 0 errores, coherencia sin regresiones, vitest 7.184 verdes.
+- Pendiente de decisión del dueño: renovación y vencimiento de suscripciones, firma de Flow en sandbox, plan Pro para chat de la Academia y análisis de bases.
+
 ## [Sin publicar] - Parte 38 · Tanda 3 del equipo: API, servicios y pantallas (2026-12-05)
 
 - **Seguridad de datos:** editar un APU o un recurso ya no permite cambiar su organización desde el cuerpo de la solicitud (lista blanca de campos). La respuesta pública de cotizaciones del proveedor pasó a Admin SDK con validación del token del enlace (antes las reglas la bloqueaban). Facturación y DTE ahora exigen el módulo de finanzas del plan.

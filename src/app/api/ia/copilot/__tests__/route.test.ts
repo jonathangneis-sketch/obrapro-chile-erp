@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const m = vi.hoisted(() => ({ auth: vi.fn(), limite: vi.fn(), plan: vi.fn() }));
+const m = vi.hoisted(() => ({
+  auth: vi.fn(),
+  limite: vi.fn(),
+  plan: vi.fn(),
+  consumir: vi.fn(),
+  devolver: vi.fn(),
+}));
+
+// IA-01 (dic-2026): la ruta descuenta cuota mensual; el contador se simula acá.
+vi.mock("@/lib/ai/asistentes/cuota", () => ({ consumirCuotaIA: m.consumir, devolverCuotaIA: m.devolver }));
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: vi.fn(async () => ({ alertaNueva: true, correoEnviado: false })) }));
 
 vi.mock("@/lib/auth/apiAuth", () => ({ verifyRequestAuth: m.auth }));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
@@ -24,6 +34,8 @@ beforeEach(() => {
   m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
   m.limite.mockResolvedValue({ allowed: true });
   m.plan.mockResolvedValue("pro");
+  m.consumir.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });
+  m.devolver.mockResolvedValue(undefined);
   process.env.ANTHROPIC_API_KEY = "clave-de-prueba";
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -48,3 +60,43 @@ describe("POST /api/ia/copilot — errores del proveedor", () => {
     expect((await res.json()).error).toMatch(/demanda/i);
   });
 });
+
+describe("POST /api/ia/copilot — cuota mensual de IA (IA-01)", () => {
+  it("descuenta una consulta de la organización antes de llamar a Anthropic", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("data: [DONE]\n\n", { status: 200 })));
+    const res = await POST(req());
+    expect(res.status).toBe(200);
+    expect(m.consumir).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "o1", plan: "pro", uid: "u1" }),
+    );
+    expect(m.devolver).not.toHaveBeenCalled();
+  });
+
+  it("cuota agotada: 429 en español y no se llama a Anthropic", async () => {
+    const { ErrorAsistente } = await import("@/lib/ai/asistentes/tipos");
+    m.consumir.mockRejectedValueOnce(
+      new ErrorAsistente("cuota_agotada", "Tu organización agotó las 500 consultas de IA de este mes."),
+    );
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await POST(req());
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/agotó/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("si Anthropic falla, la cuota se devuelve", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 500 })));
+    const res = await POST(req());
+    expect(res.status).toBe(502);
+    expect(m.devolver).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin clave de Anthropic: 503 genérico, sin consumir cuota", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const res = await POST(req());
+    expect(res.status).toBe(503);
+    expect(m.consumir).not.toHaveBeenCalled();
+  });
+});
+

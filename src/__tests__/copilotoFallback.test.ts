@@ -6,7 +6,18 @@ import { NextRequest } from "next/server";
  * devuelve 503, el usuario tiene que recibir la respuesta del respaldo, no un
  * mensaje de saturación.
  */
-const h = vi.hoisted(() => ({ getActivePlan: vi.fn() }));
+const h = vi.hoisted(() => ({
+  getActivePlan: vi.fn(),
+  consumirCuotaIA: vi.fn(),
+  devolverCuotaIA: vi.fn(),
+}));
+
+// IA-01 (dic-2026): el copiloto descuenta cuota mensual. Se simula el contador
+// (la lógica real está probada en src/lib/ai/asistentes/__tests__/cuota.test.ts).
+vi.mock("@/lib/ai/asistentes/cuota", () => ({
+  consumirCuotaIA: h.consumirCuotaIA,
+  devolverCuotaIA: h.devolverCuotaIA,
+}));
 
 vi.mock("@/lib/auth/apiAuth", () => ({
   verifyRequestAuth: async () => ({
@@ -62,6 +73,10 @@ const sseOk =
 
 beforeEach(() => {
   h.getActivePlan.mockReset();
+  h.consumirCuotaIA.mockReset();
+  h.devolverCuotaIA.mockReset();
+  h.consumirCuotaIA.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });
+  h.devolverCuotaIA.mockResolvedValue(undefined);
   process.env.GEMINI_API_KEY = "test-key";
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -168,3 +183,93 @@ describe("Copiloto IA — fallback de modelo en streaming", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Copiloto IA — cuota mensual de IA (IA-01)", () => {
+  const respuestaOk = () =>
+    new Response(sseOk, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+
+  it("descuenta una consulta de la organización antes de llamar al modelo", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const fetchMock = vi.fn(async () => respuestaOk());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await copiloto(req());
+    await res.text();
+
+    expect(h.consumirCuotaIA).toHaveBeenCalledTimes(1);
+    expect(h.consumirCuotaIA).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_A", plan: "pro", uid: "u1" }),
+    );
+    expect(h.devolverCuotaIA).not.toHaveBeenCalled();
+  });
+
+  it("cuota agotada: 429 en español y el modelo no se llama", async () => {
+    const { ErrorAsistente } = await import("@/lib/ai/asistentes/tipos");
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    h.consumirCuotaIA.mockRejectedValueOnce(
+      new ErrorAsistente("cuota_agotada", "Tu organización agotó las 500 consultas de IA de este mes."),
+    );
+    const fetchMock = vi.fn(async () => respuestaOk());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await copiloto(req());
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/agotó/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("si todos los modelos fallan sin entregar texto, la cuota se devuelve", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("high demand", { status: 503 })));
+
+    const res = await copiloto(req());
+    const body = await res.text();
+
+    expect(body).toContain('"type":"error"');
+    expect(h.devolverCuotaIA).toHaveBeenCalledTimes(1);
+    expect(h.devolverCuotaIA).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_A", uid: "u1" }),
+    );
+  });
+
+  it("el health score (sin IA) no consume cuota", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await copiloto(
+      new NextRequest("http://localhost/api/copiloto", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer t" },
+        body: JSON.stringify({ proyectoId: "proyecto-1", action: "health_score" }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(h.consumirCuotaIA).not.toHaveBeenCalled();
+  });
+});
+
+describe("Copiloto IA — contexto incompleto (IA-05)", () => {
+  it("si Firestore falla, avisa al modelo que el contexto está incompleto y lo registra", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    let cuerpoModelo = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        cuerpoModelo = String(init?.body ?? "");
+        return new Response(sseOk, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+      }),
+    );
+
+    const res = await copiloto(req());
+    await res.text();
+
+    expect(cuerpoModelo).toContain("CONTEXTO INCOMPLETO");
+    expect(cuerpoModelo).toContain("los APUs");
+    expect(cuerpoModelo).toContain("los partes diarios");
+    expect(cuerpoModelo).toContain("los RDIs");
+    expect(cuerpoModelo).toContain("los estados de pago");
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining("No se pudo leer"),
+      expect.anything(),
+    );
+  });
+});
+

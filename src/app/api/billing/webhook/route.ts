@@ -103,6 +103,20 @@ export async function POST(request: NextRequest) {
     console.warn(
       "[billing/webhook] Firma HMAC inválida — posible llamada no autorizada",
     );
+    // Se sigue descartando con 200 (no se revela nada al emisor), pero ya no en
+    // silencio: si Flow no mandara `s` en la confirmación real, todos los pagos
+    // se descartarían sin que nadie lo notara. Un aviso por día (origen+clave).
+    const orden = rawParams?.get("commerceOrder") ?? undefined;
+    await avisarFalla({
+      origen: "billing-webhook",
+      titulo: "Webhook de Flow descartado por firma inválida o ausente",
+      detalle: [
+        `Llegó una confirmación con token ${token.slice(0, 8)}… sin firma HMAC válida y se descartó.`,
+        "Si coincide con un pago real, revisar que Flow envíe el parámetro `s` en la URL de confirmación.",
+      ],
+      gravedad: "aviso",
+      claveExtra: orden ? `firma-${orden}` : "firma",
+    });
     return new NextResponse("ok", { status: 200 });
   }
 
@@ -205,14 +219,17 @@ export async function POST(request: NextRequest) {
       console.log(
         `[billing/webhook] Suscripción activada: org=${order.orgId} plan=${order.plan}`,
       );
-    } else {
-      // Pago rechazado o anulado — actualizar solo la orden.
+    } else if (status.status === 3 || status.status === 4) {
+      // Pago rechazado (3) o anulado (4) — actualizar solo la orden.
       await orderDoc.ref.update({
         estado: status.status === 3 ? "rejected" : "cancelled",
         flowStatus: status.status,
         procesadoEn: new Date().toISOString(),
       });
     }
+    // status 1 (pendiente: transferencia o pago diferido) u otro código: no se
+    // toca la orden. Queda `pending` y NO se cierra la idempotencia, para que el
+    // aviso posterior de "pagado" sí se procese. Se responde 200 (más abajo).
   } catch (error) {
     console.error("[billing/webhook] Error procesando pago:", error);
     await avisarFalla({
