@@ -42,16 +42,26 @@ export async function POST(req: Request) {
     );
   }
 
+  let formData: FormData;
   try {
-    const formData = await req.formData();
-    const file = formData.get("file") as File | null;
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json(
+      { error: "La solicitud no contiene un formulario de subida válido." },
+      { status: 400 },
+    );
+  }
 
-    if (!file) {
+  try {
+    const entry = formData.get("file");
+
+    if (!(entry instanceof File)) {
       return NextResponse.json(
         { error: "No se proporcionó ningún archivo para subir." },
         { status: 400 },
       );
     }
+    const file = entry;
 
     // ── Validación de tipo de archivo ─────────────────────────────────────────
     const ALLOWED_MIME_TYPES = new Set([

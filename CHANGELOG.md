@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Pruebas de rutas API sin cobertura y cierre de fugas (2026-12-06)
+
+- **Seguridad multi-tenant (`/api/copiloto`):** cuando el proyecto no existe o pertenece a otra organización, la ruta ahora corta y responde 404 antes de leer `partes_diarios` o `estados_de_pago` (antes tragaba el error y continuaba leyendo esas subcolecciones sin filtro de organización). También responde 400 ante cuerpo JSON `null` o arreglo.
+- **Validación (`/api/academia/upload`):** cuerpo no multipart/form-data o campo `file` que no es un archivo ahora responden 400 (antes 500 o 415).
+- **Cobertura de rutas API (+87 pruebas en 14 archivos):** `copiloto`, `ai`, `ia/sugerir-partidas`, `academia/rag`, `academia/upload`, `geocode`, `integraciones/openweather`, `mercadopublico`, `memorias/gas`, `memorias/sanitario`, `memorias/termico`, `dev/seed-rrhh`, `proyectos/[id]/partes-diarios/[fecha]` y `proyectos/[id]/partes-diarios/[fecha]/pdf` (comprobando 401, roles/planes, 400, camino feliz y aislamiento multi-tenant; `asistentes/cuota`, `leads` y `cron/reporte-semanal` ya contaban con pruebas).
+
 ## [Sin publicar] - Parte 41 · Pruebas de rutas API, acciones de bodega y pendientes seguros (2026-12-06)
 
 - **Pruebas de rutas API (+78 pruebas en 12 rutas):** cobertura de autenticación, roles, validación de JSON, aislamiento entre organizaciones y errores sin fugas en `org/invitations`, `org/invitations/revoke`, `org/invite/preview`, `org/remove`, `projects`, `apus`, `resources`, `webhooks/n8n` y 4 rutas de `proyectos/[id]/partes-diarios` (historial, consolidado PDF, anotaciones y cierre).
