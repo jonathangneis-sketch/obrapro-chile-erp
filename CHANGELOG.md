@@ -22,6 +22,14 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Dependencias seguras y limpieza de lint (2026-12-06)
+
+- **Dependencias (`npm audit fix` sin `--force`):** bajaron las alertas de seguridad de 80 (6 críticas, 34 altas, 37 moderadas, 3 bajas) a 49 (3 críticas, 21 altas, 25 moderadas, 0 bajas) actualizando solo `package-lock.json` sin cambios mayores en `package.json` (Next, React, Firebase y Tailwind intactos). Se mantuvo `zod` en `4.4.3` porque `4.6.7` cambia el formato JSON Schema de campos `nullable` y rompe `esquemaGeminiDesdeZod`.
+- **Limpieza de avisos ESLint (-44 %):** bajaron de 821 a 458 avisos (0 errores) sin alterar lógica ni pruebas: `@typescript-eslint/no-unused-vars` 356 → 78 (-278), `@typescript-eslint/no-explicit-any` 248 → 169 (-79), directivas `eslint-disable` sin usar 4 → 0, `react/no-unescaped-entities` 1 → 0 y `no-unused-expressions` 3 → 2.
+- **Coherencia:** 0 regresiones; bajaron `anyExplicitos` (163 → 127), `eslintDisable` (58 → 55) e `importacionesFirestoreEnUi` (11 → 10).
+- Verificación: `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (458 avisos), `node scripts/coherencia.mjs` 0 regresiones, `vitest` y `next build` en verde.
+- Pendiente de decisión del dueño: actualizaciones mayores de seguridad (`jspdf` 3→4, `langchain` 0.3→1.x, `firebase-admin` 13→14, `exceljs`, `glob`, `vitest` 3→5, `vite` 5→8, `puppeteer` 24→26), reemplazo de `xlsx` (sin parche oficial) y adaptar `esquemaGeminiDesdeZod` para subir `zod` a `4.6.7+`.
+
 ## [Sin publicar] - Parte 40 · Pagos, IA, cubicación y documentación (2026-12-06)
 
 - **Pagos (Flow):** un pago pendiente (status 1) ya no se marca como cancelado ni cierra la idempotencia, así que el aviso posterior de "pagado" activa el plan. Una firma inválida o ausente sigue descartándose pero deja alerta. El webhook residual de Stripe ya no traga el error.
