@@ -20,7 +20,6 @@ import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import type {
   FacturaFinanzas,
-  FacturaInput,
 } from "@/lib/repositories/FinanzasRepository";
 import {
   Plus,

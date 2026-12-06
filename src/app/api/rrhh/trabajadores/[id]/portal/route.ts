@@ -46,7 +46,7 @@ export async function POST(
     const body = (await request.json()) as { email?: string; modo?: string };
     email = (body?.email ?? "").trim();
     if (body?.modo === "rut") modo = "rut";
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "Body inválido." }, { status: 400 });
   }
 

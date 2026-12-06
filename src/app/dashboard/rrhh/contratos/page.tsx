@@ -40,7 +40,6 @@ export default function ContratosPage() {
   const { sesion } = useAuth();
   const router = useRouter();
   const organizationId = sesion?.organizationId;
-  const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTrabajadorId, setSelectedTrabajadorId] = useState<
     string | undefined

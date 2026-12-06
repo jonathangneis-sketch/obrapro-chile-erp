@@ -37,7 +37,7 @@ export const activosService = {
     const { FirestoreCostLedgerRepository } = await import(
       "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository"
     );
-    const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import(
+    const { CostEntryCategory, CostEntryOriginType } = await import(
       "@/lib/finance/domain/enums/CostLedgerTypes"
     );
 

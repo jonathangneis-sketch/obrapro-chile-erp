@@ -18,7 +18,7 @@ interface PasswordFormModalProps {
   userId?: string;
 }
 
-export function PasswordFormModal({ isOpen, onClose, userId }: PasswordFormModalProps) {
+export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
   const [current, setCurrent] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confirm, setConfirm] = useState("");

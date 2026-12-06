@@ -14,7 +14,6 @@ interface DataBridgeButtonProps {
 
 export function DataBridgeButton({
   projectId,
-  moduleType,
   currentData,
 }: DataBridgeButtonProps) {
   const [synced, setSynced] = useState(false);

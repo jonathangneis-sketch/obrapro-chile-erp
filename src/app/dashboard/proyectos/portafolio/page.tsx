@@ -24,8 +24,6 @@ import {
   FolderOpen,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   B2BHeader,

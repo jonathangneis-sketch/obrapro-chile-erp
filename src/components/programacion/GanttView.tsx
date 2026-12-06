@@ -6,7 +6,6 @@ import {
 
 import React, { useState } from "react";
 import { useGanttSimulator } from "@/hooks/useGanttSimulator";
-import { useAuth } from "@/contexts/AuthContext";
 import {
   Calendar,
   Play,
@@ -14,13 +13,10 @@ import {
   X,
   AlertTriangle,
   ArrowRight,
-  Activity,
   Download,
   ListTodo,
 } from "lucide-react";
 import { toast, Toaster } from "sonner";
-import { cn } from "@/lib/utils";
-import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import dynamic from "next/dynamic";
@@ -28,7 +24,6 @@ import dynamic from "next/dynamic";
 const GanttChart = dynamic(() => import("./DhtmlxGantt"), { ssr: false });
 
 export default function GanttView({ projectId }: { projectId: string }) {
-  const { sesion } = useAuth();
   const [importing, setImporting] = useState(false);
 
   const {
@@ -38,9 +33,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
     scheduleGuardarTareas,
     tareasSimuladas,
     modoSimulacion,
-    rutaCritica,
     impactoEstimado,
-    simularAtraso,
     confirmarReplanificacion,
     activarSimulacion,
     cancelarSimulacion,
@@ -178,7 +171,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
     try {
       await confirmarReplanificacion();
       toast.success("Replanificación guardada y alertas generadas.");
-    } catch (e) {
+    } catch {
       toast.error("Error al guardar la nueva programación.");
     }
   };

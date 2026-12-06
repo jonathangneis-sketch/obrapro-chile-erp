@@ -2,8 +2,13 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Banknote, AlertTriangle, CheckCircle, Clock, ExternalLink,
-  FileText, Plus, RefreshCw, TrendingDown, CreditCard,
+  Banknote,
+  AlertTriangle,
+  CheckCircle,
+  ExternalLink,
+  FileText,
+  Plus,
+  CreditCard,
 } from "lucide-react";
 import {
   useLicitacionesStore,

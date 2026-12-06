@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import type { RolObrasPro } from "@/types/core";
 import { registrarAuditoria } from "@/lib/services/auditLogService";

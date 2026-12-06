@@ -3,7 +3,7 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, ShoppingCart } from "lucide-react";
+import { Loader2, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
 import { useProyectosOrg } from "@/hooks/useProyectosOrg";

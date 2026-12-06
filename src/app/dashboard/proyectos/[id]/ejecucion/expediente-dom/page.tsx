@@ -7,7 +7,6 @@ import { use, useEffect, useState, useCallback } from "react";
 import { expedienteService } from "@/lib/services/expedienteService";
 import type { ExpedienteDOM } from "@/lib/domain/permisos/tipos";
 import { parsearFechaLocal, plazoLegalDias } from "@/lib/domain/permisos/plazos";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -20,7 +19,6 @@ export default function ExpedienteDOMPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: proyectoId } = use(params);
-  const router = useRouter();
   const { user, sesion } = useAuth();
 
   const [expediente, setExpediente] = useState<ExpedienteDOM | null>(null);

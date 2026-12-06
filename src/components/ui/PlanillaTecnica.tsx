@@ -319,7 +319,6 @@ export const SeccionPlanilla: React.FC<SeccionProps> = ({
   titulo,
   descripcion,
   children,
-  variant = "default",
 }) => (
   <div style={{ marginBottom: 32 }}>
     <div style={{ marginBottom: 16 }}>

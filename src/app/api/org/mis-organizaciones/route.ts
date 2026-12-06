@@ -18,7 +18,6 @@ import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 import {
   aWorkspaceResumen,
-  type WorkspaceResumen,
 } from "@/lib/org/workspaceResumen";
 
 export const runtime = "nodejs";

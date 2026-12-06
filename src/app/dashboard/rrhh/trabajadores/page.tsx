@@ -10,15 +10,11 @@ import { projectApplicationService } from "@/lib/services/projectApplicationServ
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   Search,
-  Filter,
-  Plus,
   Eye,
   CheckCircle2,
   XCircle,
-  Building2,
   Briefcase,
   CalendarDays,
-  FileText,
   Loader2,
   UserPlus,
   Download,

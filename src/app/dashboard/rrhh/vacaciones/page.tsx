@@ -2,7 +2,7 @@
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect, useCallback } from "react";
-import { Calendar as CalendarIcon, CheckCircle2, XCircle, FileText, RefreshCw, AlertTriangle, InfoIcon } from "lucide-react";
+import { Calendar as CalendarIcon, CheckCircle2, XCircle, FileText, RefreshCw, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useAuth } from "@/contexts/AuthContext";

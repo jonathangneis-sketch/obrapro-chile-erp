@@ -4,12 +4,10 @@ import { formatFechaConOpciones } from "@/lib/formato";
 import React from "react";
 import { useGroundingState } from "@/hooks/useGroundingState";
 import {
-  Download,
   Calculator,
   CheckCircle2,
   AlertTriangle,
   Info,
-  FileText,
 } from "lucide-react";
 import { GroundingMemoGenerator } from "@/lib/services/pdf/generators/GroundingMemoGenerator";
 import { B2BButton } from "@/components/b2b/B2BButton";

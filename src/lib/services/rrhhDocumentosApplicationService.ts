@@ -1,6 +1,5 @@
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { Trabajador, DocumentosTrabajador } from "@/types/rrhh";
-import type { LreExport, SeguridadRRHH } from "@/types/rrhh";
 import type { DocumentoEmpresa, TipoDocumentoEmpresa } from "@/types/documentosEmpresa";
 
 /**

@@ -2,7 +2,6 @@
  * OBRAPRO CHILE — Definiciones de tablas y formateo para Memoria Sanitaria PDF.
  */
 import type { ColumnaTabla } from "@/lib/pdf/marca/componentes";
-import type { BOMItemV1 } from "@/types/engineering";
 import type { ChequeoRIDAA, CuadroTramosAgua } from "@/lib/sanitario/ridaa";
 import type {
   RedAPResult,

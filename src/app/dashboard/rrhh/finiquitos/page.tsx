@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Finiquito } from "@/types/rrhh";
-import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2, Mail } from "lucide-react";
+import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, CheckCircle2, Mail } from "lucide-react";
 import { motion } from "framer-motion";
 import { B2BPanel, B2BButton } from "@/components/b2b";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";

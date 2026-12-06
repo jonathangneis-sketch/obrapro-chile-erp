@@ -14,7 +14,6 @@ import {
   onSnapshot,
   query,
   where,
-  orderBy,
 } from "firebase/firestore";
 
 export interface CDEDocumento {

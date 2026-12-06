@@ -8,7 +8,6 @@
  */
 
 import {
-  getCapituloNombre,
   CAPITULOS_NCH1156,
   siguienteCodigoEnPrefijo,
 } from "../data/apuData";

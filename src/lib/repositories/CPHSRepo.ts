@@ -1,6 +1,6 @@
-import { collection, doc, addDoc, updateDoc, getDoc, getDocs, query, where, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, addDoc, updateDoc, getDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { CPHSRegistro, CPHSMiembro, CPHSActa } from "@/types/rrhh/compliance";
+import { CPHSRegistro, CPHSActa } from "@/types/rrhh/compliance";
 
 export class CPHSRepo {
   private static REGISTROS_COL = "cphs_registro";

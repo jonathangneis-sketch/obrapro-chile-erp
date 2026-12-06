@@ -1,4 +1,4 @@
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 

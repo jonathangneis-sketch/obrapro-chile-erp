@@ -11,7 +11,6 @@ import {
   where,
   orderBy,
   serverTimestamp,
-  Query,
   DocumentData,
   onSnapshot,
 } from "firebase/firestore";

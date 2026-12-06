@@ -201,8 +201,6 @@ export function hasPermission(role: UserRole, permission: Permission): boolean {
 // PARA AGREGAR UN MÓDULO AL MENÚ: editar `MAIN_NAV` o `PROJECT_GROUPS` en
 // `src/components/kernel/Sidebar.tsx`. No aquí.
 import {
-  LayoutDashboard,
-  Box,
   DollarSign,
   Wrench,
   FileText,
@@ -230,20 +228,13 @@ import {
   ShieldAlert,
   MapPin,
   FileSpreadsheet,
-  HeadphonesIcon,
-  Shield,
   BarChart4,
   Link as LinkIcon,
-  Headphones,
-  // Agregados 07-ago-2026: NAV_MODULES pasó a usarlos al reemplazar los
-  // `icon: Target` repetidos, pero no se habían importado — el typecheck
-  // fallaba con "Cannot find name" en 6 iconos.
   FolderKanban,
   ScrollText,
   Boxes,
   Landmark,
   BarChart3,
-  Sparkles
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 

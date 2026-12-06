@@ -1,4 +1,4 @@
-import { InvoiceId, ProviderId, OrganizationId } from "../value-objects/Ids";
+import { InvoiceId, OrganizationId } from "../value-objects/Ids";
 import { Money } from "../value-objects/Money";
 import { DocumentNumber } from "../value-objects/DocumentNumber";
 import { TaxAmount } from "../value-objects/TaxAmount";

@@ -10,7 +10,6 @@ import {
   Settings,
   Database,
   Calculator,
-  FileText,
   Printer,
   Bot,
   AlertTriangle,
@@ -93,7 +92,6 @@ const DecimalInput = ({
 };
 
 export default function NuevaPartidaAPUModal({
-  proyectoId,
   onClose,
   onSave,
 }: Props) {

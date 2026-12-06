@@ -81,7 +81,7 @@ export default function ResourceModal({
         const errData = await res.json();
         setError(errData.error || "Ocurrió un error al guardar.");
       }
-    } catch (err) {
+    } catch {
       setError("Error de red. Verifica tu conexión.");
     } finally {
       setLoading(false);

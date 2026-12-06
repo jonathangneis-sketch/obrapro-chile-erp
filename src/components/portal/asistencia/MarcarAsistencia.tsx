@@ -23,7 +23,6 @@ import {
   RefreshCw,
   CheckCircle2,
   WifiOff,
-  Radio,
 } from "lucide-react";
 import { Aviso, Boton, Tarjeta } from "@/components/portal/ui";
 import { hora, claveDia } from "@/lib/portal/fechas";

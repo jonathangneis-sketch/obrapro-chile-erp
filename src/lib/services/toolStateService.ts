@@ -1,4 +1,4 @@
-import { doc, setDoc, getDoc, collection } from "firebase/firestore";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { type User } from "firebase/auth";
 

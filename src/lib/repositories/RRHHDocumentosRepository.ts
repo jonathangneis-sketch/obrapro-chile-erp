@@ -37,7 +37,6 @@ import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
 import type {
   Trabajador,
-  EstadoTrabajador,
   DocumentosTrabajador,
 } from "@/types/rrhh";
 import type { DocumentoEmpresa, TipoDocumentoEmpresa } from "@/types/documentosEmpresa";

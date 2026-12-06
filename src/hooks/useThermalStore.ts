@@ -10,7 +10,6 @@ import type {
   ZonaTermicaLetra,
   TipoElemento,
   TipoSolucion,
-  OrientacionFachada,
   ElementoTermico,
   CapaHomogenea,
   SeccionHeterogenea,

@@ -28,7 +28,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
@@ -111,7 +110,6 @@ export default function BodegaCentralPage() {
   const { partidas, loading: cargandoPartidas } = usePartidasProyecto(proyectoId);
   const sinProyecto = !proyectoId;
   const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
-  const itemSeleccionado = items.find((it) => it.id === form.item);
 
   // View-model: dominio ItemBodega → columnas de la tabla (mismos nombres que
   // usaba la versión con datos de ejemplo, para no tocar el render).

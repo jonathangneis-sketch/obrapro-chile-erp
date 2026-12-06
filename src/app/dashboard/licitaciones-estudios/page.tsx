@@ -33,12 +33,9 @@ import {
   ShieldAlert,
   CheckCircle,
   RefreshCw,
-  Layers,
   FileSignature,
   CreditCard,
   Filter,
-  ChevronDown,
-  X,
   BarChart2,
   TrendingDown,
   AlertOctagon,
@@ -51,7 +48,7 @@ import CopilotoDrawer from "@/components/licitaciones/CopilotoDrawer";
 import { CountdownBadge } from "@/components/licitaciones/CountdownBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { formatCLP, formatCLPCompacto } from "@/lib/utils/formatoMoneda";
+import { formatCLPCompacto } from "@/lib/utils/formatoMoneda";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 
@@ -107,7 +104,6 @@ function diasHasta(fechaISO: string): number {
   return diasHastaFecha(fechaISO) ?? 999;
 }
 
-const fmtMoneda = (n: number) => formatCLP(n);
 
 // Compacto con formato chileno (coma decimal): "$1,2 M"; bajo 1 millón, pesos completos.
 const fmtMillones = (n: number) => formatCLPCompacto(n);
@@ -184,7 +180,6 @@ function KanbanCard({
   onClick: () => void;
   isDragging: boolean;
 }) {
-  const dias = diasHasta(op.fechaCierre);
   const totalTareas = op.tareas?.length || 0;
   const tareasOk = op.tareas?.filter((t) => t.completada).length || 0;
   const progreso =
@@ -400,9 +395,9 @@ export default function LicitacionesEstudiosPage() {
   >(new Set(["Perdidas"]));
   const [selectedOp, setSelectedOp] = useState<Oportunidad | null>(null);
   const [documentosEmpresa, setDocumentosEmpresa] = useState<any[]>([]);
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [isSyncing, setIsSyncing] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
 
   // ── Carga inicial ──
@@ -1010,7 +1005,6 @@ export default function LicitacionesEstudiosPage() {
                           ) : (
                             <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
                               {ops.map((op) => {
-                                const dias = diasHasta(op.fechaCierre);
                                 const totalTareas = op.tareas?.length || 0;
                                 const tareasOk =
                                   op.tareas?.filter((t) => t.completada)
@@ -1531,13 +1525,6 @@ export default function LicitacionesEstudiosPage() {
           {oportunidades
             .filter((o) => o.etapaLocal === "Adjudicadas")
             .map((op) => {
-              const pagosPendientes = (op.pagos || []).filter(
-                (p) => p.estado !== "pagada",
-              );
-              const montoTotal = (op.pagos || []).reduce(
-                (s, p) => s + p.monto,
-                0,
-              );
               const hayVencido = (op.pagos || []).some(
                 (p) => p.estado === "vencida",
               );

@@ -2,8 +2,15 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CheckSquare, Square, Plus, Clock, AlertTriangle,
-  User, ChevronDown, Trash2, Target, Zap, ClipboardList,
+  CheckSquare,
+  Square,
+  Plus,
+  Clock,
+  AlertTriangle,
+  User,
+  Target,
+  Zap,
+  ClipboardList,
 } from "lucide-react";
 import {
   useLicitacionesStore,

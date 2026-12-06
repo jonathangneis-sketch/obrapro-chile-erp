@@ -12,7 +12,6 @@ import {
   FileText,
   Calendar,
   ExternalLink,
-  Download,
   FileArchive,
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";

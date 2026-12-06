@@ -9,7 +9,6 @@ import {
   fmtNum,
 } from "@/lib/cubicaciones/CivilEngine";
 import { Calculator, Check, Info, Settings2, Plus, Trash2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 
 export function CivilCalculator({
   onInsert,

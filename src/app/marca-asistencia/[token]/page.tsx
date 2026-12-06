@@ -29,7 +29,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
-  User,
   LogIn,
   LogOut,
   Coffee,
@@ -41,7 +40,6 @@ import {
 } from "lucide-react";
 import { signInAnonymously } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { QRToken, TipoMarcaje, GeoPoint } from "@/types/asistencia";
 import type { Trabajador } from "@/types/rrhh";
 

@@ -13,17 +13,13 @@ import {
   Droplets,
   Plus,
   CheckCircle2,
-  AlertTriangle,
-  Info,
   ChevronLeft,
   Activity,
-  FileDown,
   Layout,
   Eye,
   X,
   Database,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
 // Engines
@@ -31,15 +27,12 @@ import {
   SanitaryEngine,
   SanitarySegment,
   SanitaryNetworkType,
-  NetworkAuditResult,
   SANITARY_ARTIFACTS,
 } from "@/lib/engines/sanitary";
 import {
   SewerEngine,
   CamaraSewer,
-  CamaraSewerResult,
   SewerTramo,
-  SewerTramoResult,
 } from "@/lib/engines/sewer";
 import { LogicQMPExcepciones } from "@/lib/engines/logic-qmp-excepciones";
 import VerificacionRIDAA from "./VerificacionRIDAA";
@@ -72,21 +65,15 @@ import {
 } from "@/lib/data/equivalentLengthData";
 
 // UI Components
-import { StatusBadge } from "@/components/kernel/BaseElements";
 import EnterpriseDataGrid, {
   DataGridColumn,
 } from "@/components/ui/EnterpriseDataGrid";
-import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
 import { BOMItemV1 } from "@/types/engineering";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
 import {
   TablaResultados,
-  FilaResultado,
 } from "@/components/ui/TablaResultados";
-import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
-import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
-import { MemoriaExplicativa } from "@/lib/memoria-template";
 import { projectService } from "@/lib/services/projectService";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import AvisoMotorObsoleto from "@/components/engineering/AvisoMotorObsoleto";

@@ -15,7 +15,6 @@ import PasoCircuitosElectrico from "@/components/engineering/electrico/flujo/Pas
 import { FlujoPasos } from "@/components/engineering/flujo/FlujoPasos";
 import CuadroCargasAnexo184 from "@/components/engineering/electrico/flujo/CuadroCargasAnexo184";
 import {
-  CircuitType,
   ComplianceStatus,
   type CircuitCalculated,
   type CircuitRow,
@@ -31,7 +30,7 @@ vi.mock("@/components/engineering/AvisoMotorObsoleto", () => ({
 type Electrico = ReturnType<typeof useElectricalState>;
 
 function crearEstadoElectricoMock(rows: CircuitRow[] = []): Electrico {
-  const calculados: CircuitCalculated[] = rows.map((r, i) => {
+  const calculados: CircuitCalculated[] = rows.map((r) => {
     const p = parseFloat(r.powerW) || 1000;
     const q = parseInt(r.quantity, 10) || 1;
     const l = parseFloat(r.lengthM) || 10;

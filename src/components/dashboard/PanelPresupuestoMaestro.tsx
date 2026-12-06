@@ -1,31 +1,22 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   DollarSign,
-  CalendarRange,
-  Receipt,
   Plus,
   Trash2,
-  ChevronDown,
-  ChevronUp,
   Check,
   FileText,
-  TrendingUp,
-  AlertTriangle,
   Download,
   Edit3,
-  Save,
   X,
   RefreshCw,
   Sheet,
-  Calculator,
   BarChart3,
   Layers,
-  ExternalLink,
   Settings2,
   Info,
 } from "lucide-react";
@@ -36,8 +27,6 @@ import { B2BButton, B2BModal, B2BPanel } from "@/components/b2b";
 import {
   presupuestoMaestroService,
   Partida,
-  EDP,
-  EDPPartida,
 } from "@/lib/services/presupuestoMaestroService";
 import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
 import { PLANTILLAS, type LineaCubicacion } from "@/lib/engines/cubicacionEngine";
@@ -58,35 +47,15 @@ import type { OrdenCompra } from "@/types/abastecimiento";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
 import { PDFService } from "@/lib/services/pdfService";
 import type { Presupuesto } from "@/types/presupuestos";
-import ResumenDisponibleObra from "@/components/finanzas/ResumenDisponibleObra";
 import NuevaPartidaAPUModal from "./NuevaPartidaAPUModal";
 import {
   calcularCierreFinanciero,
   CONFIGURACION_ECONOMICA_DEFAULT,
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
-import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 import { nombreCapituloNCh } from "@/lib/data/apuData";
 
 type ActiveTab = "partidas" | "resumen" | "pie";
-
-const ESTADO_COLORS: Record<EDP["estado"], string> = {
-  borrador:
-    "bg-[var(--bg-base)] text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
-  enviado:
-    "bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)]",
-  aprobado:
-    "bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)]",
-  pagado:
-    "bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)]",
-};
-
-const ESTADO_LABELS: Record<EDP["estado"], string> = {
-  borrador: "Borrador",
-  enviado: "Enviado",
-  aprobado: "Aprobado",
-  pagado: "Pagado ✓",
-};
 
 function formatCLP(n: number) {
   return formatCLPCanonical(n);
@@ -94,7 +63,6 @@ function formatCLP(n: number) {
 
 // ─── SUB-COMPONENTS ──────────────────────────────────────────────────────────
 function TabButton({
-  id,
   label,
   icon: Icon,
   active,

@@ -4,7 +4,7 @@ import { formatFechaConOpciones } from "@/lib/formato";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { aFechaLocal, formatFechaCL } from "@/lib/utils/fechaChile";
-import { useRouter, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
 import {
@@ -61,7 +61,6 @@ const ESTADO_CFG = {
 export default function TrabajadorDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { sesion } = useAuth();
-  const router = useRouter();
   const [trabajador, setTrabajador] = useState<Trabajador | null>(null);
   // Pestaña inicial desde `?tab=` (p. ej. desde Contratos → "Continuar
   // contrato"). Se lee al montar para no desalinear el render del servidor.

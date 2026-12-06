@@ -19,11 +19,8 @@
 "use client";
 
 import {
-  useState,
-  useEffect,
   useCallback,
   useMemo,
-  startTransition,
 } from "react";
 import { ElectricalEngine, RICTableroInput } from "@/lib/engines/electric";
 import type {

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
-import { Plus, MapPin, Store, Trash2, Building, Phone, User } from "lucide-react";
+import { Plus, MapPin, Store, Building, Phone, User } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 interface Sucursal {

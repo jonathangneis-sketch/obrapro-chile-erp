@@ -18,7 +18,6 @@
  * NO prueba que el SII acepte el DTE: su esquema y sus requisitos de
  * referencia se validan solo contra el ambiente de certificación del SII.
  */
-import { readFileSync } from 'fs';
 import forge from 'node-forge';
 import { SignedXml } from 'xml-crypto';
 import { create } from 'xmlbuilder2';

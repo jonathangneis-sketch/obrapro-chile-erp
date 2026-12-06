@@ -13,7 +13,6 @@
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import * as dotenv from "dotenv";
-import { createRequire } from "module";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 
@@ -461,9 +460,7 @@ const trabajadores = [
 // ── 4.b Tareas Gantt (Cronograma) ────────────────────────────────────────────
 function generarGanttTasks(proyectoId: string) {
   const isLasCondes = proyectoId === PROYECTO_LAS_CONDES_ID;
-  const hoyStr = new Date().toISOString().split("T")[0];
   const ayerStr = fechaHaceNDias(1);
-  const m1Str = fechaHaceNDias(-1);
   const m3Str = fechaHaceNDias(-3);
   const m7Str = fechaHaceNDias(-7);
   const m10Str = fechaHaceNDias(-10);

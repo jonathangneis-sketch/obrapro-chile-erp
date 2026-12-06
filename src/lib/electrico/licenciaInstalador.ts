@@ -25,7 +25,6 @@
  *   clase D → F, G.
  */
 
-import { REGISTRO_NORMAS_VIGENTES } from "@/lib/normativa/registroVigencias";
 
 export type ClaseInstalador = "A" | "B" | "C" | "D";
 export type TipoInstalacionSEC = "A" | "B" | "C1" | "C2" | "D" | "E" | "F" | "G";

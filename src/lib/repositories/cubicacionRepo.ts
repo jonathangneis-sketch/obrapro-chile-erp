@@ -8,7 +8,7 @@ import {
   orderBy,
 } from "firebase/firestore";
 import { db } from "../firebase";
-import type { TotalCubicacion, LineaCubicacion } from "../engines/cubicacionEngine";
+import type { TotalCubicacion } from "../engines/cubicacionEngine";
 
 const COLLECTION_NAME = "proyectos";
 

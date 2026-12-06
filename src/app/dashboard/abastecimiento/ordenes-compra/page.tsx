@@ -2,21 +2,17 @@
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { Suspense, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
   ShoppingCart,
   Search,
   Plus,
-  FileText,
   CheckCircle2,
   Loader2,
   AlertCircle,
   Trash2,
   ChevronRight,
-  Printer,
 } from "lucide-react";
-import { EngineeringCard } from "@/components/kernel/BaseElements";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +33,6 @@ import {
   ItemOC,
   MonedaOC,
 } from "@/types/abastecimiento";
-import { ESTADO_OC_LABELS } from "@/types/abastecimiento";
 import { useAuth } from "@/contexts/AuthContext";
 import RecepcionOCModal from "@/components/finanzas/RecepcionOCModal";
 import { DataGridOC } from "@/components/abastecimiento/oc/DataGridOC";
@@ -172,7 +167,6 @@ export default function OrdenesCompraPage() {
     actualizarEstado,
     calcularTotales,
     calcularItem,
-    transicionesDisponibles,
     recargar,
   } = useOrdenesCompra();
 

@@ -118,7 +118,6 @@ export async function pasarAEjecucionE2E({
     // Generar IDs para las nuevas entidades
     const proyectoRef = db.collection("proyectos").doc();
     const centroCostoRef = db.collection("centros_costo").doc();
-    const licitacionRef = db.collection("licitaciones").doc(licitacionId);
 
     // Ejecutar Transacción Atómica
     await db.runTransaction(async (transaction) => {

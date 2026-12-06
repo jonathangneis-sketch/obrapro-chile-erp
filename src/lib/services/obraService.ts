@@ -15,9 +15,7 @@
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import type {
   ParteDiario,
-  ActividadParte,
   LineaDotacion,
-  LineaEquipo,
 } from "@/lib/domain/obra/tipos";
 import { ObraError } from "@/lib/domain/obra/tipos";
 import { defaultParteDiario } from "@/lib/domain/obra/defaults";
@@ -42,7 +40,6 @@ export type EstadoParteDiario = {
   partes: Record<string, ParteDiario>;
 };
 
-const DEFAULT_ESTADO: EstadoParteDiario = { partes: {} };
 
 export const obraService = {
   // ---------------------------------------------------------------------------
@@ -53,7 +50,7 @@ export const obraService = {
    * Carga todos los partes diarios del proyecto leyendo la subcolección.
    */
   async cargar(proyectoId: string): Promise<EstadoParteDiario> {
-    const estadoRes = await estadoHerramientaService.cargar<
+    await estadoHerramientaService.cargar<
       Omit<EstadoParteDiario, "partes">
     >(proyectoId, HERRAMIENTA);
 

@@ -5,7 +5,7 @@ import {
   SanitarySegment,
   NetworkAuditResult,
 } from "../engines/sanitary";
-import { SewerEngine, CamaraSewer, CamaraSewerResult } from "../engines/sewer";
+import { CamaraSewer, CamaraSewerResult } from "../engines/sewer";
 import { BOMItemV1, ValidationResult } from "@/types/engineering";
 import { FittingCount, fittingsToBOMItems } from "../data/equivalentLengthData";
 

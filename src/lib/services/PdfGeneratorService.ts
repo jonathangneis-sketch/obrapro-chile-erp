@@ -4,7 +4,7 @@ import {
 } from "@/lib/formato";
 import pdfMake from "pdfmake";
 import { Timestamp } from "firebase/firestore";
-import { Trabajador, ContratoTrabajo, SeguridadTrabajador } from "@/types/rrhh";
+import { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { CPHSActa, CPHSMiembro } from "@/types/rrhh/compliance";
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
@@ -307,8 +307,6 @@ export class PdfGeneratorService {
       (sum, l) => sum + l.totalImponible,
       0,
     );
-    const promedioImponible =
-      liquidaciones.length > 0 ? totalImponible / liquidaciones.length : 0;
 
     const documentDefinition = {
       content: [
@@ -524,7 +522,7 @@ export class PdfGeneratorService {
 
     return new Promise((resolve, reject) => {
       pdfDoc.on("end", () => {
-        const pdfBuffer = Buffer.concat(chunks);
+        Buffer.concat(chunks);
         // Aquí deberías subir a Firebase Storage y devolver URL
         resolve({ pdfUrl: "url_del_pdf_en_storage", hash });
       });

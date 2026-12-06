@@ -32,7 +32,6 @@ import type {
 import { ComplianceStatus } from "./useElectricalState";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
 import {
-  construirEstadoInicial,
   normalizarEstado,
 } from "@/lib/electrico/estadoVerificacionRIC";
 import {

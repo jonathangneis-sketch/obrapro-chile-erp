@@ -2,7 +2,6 @@
 
 import React, { useState, useRef } from "react";
 import { Camera, ImagePlus, X, UploadCloud, MapPin, HardHat } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";

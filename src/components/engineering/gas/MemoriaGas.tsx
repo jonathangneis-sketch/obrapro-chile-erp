@@ -1604,7 +1604,7 @@ export default function MemoriaGas({
                 </thead>
                 <tbody>
                   {tipoAResultados.map(
-                    ({ tramo, input, resultado: r }, idx) => {
+                    ({ tramo, resultado: r }, idx) => {
                       const item = tipoAData[tramo.id] ?? defaultTipoAItem();
                       const rowBg =
                         idx % 2 === 0

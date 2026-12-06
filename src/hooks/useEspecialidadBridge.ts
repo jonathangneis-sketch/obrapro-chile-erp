@@ -11,7 +11,7 @@ export function useEspecialidadBridge(proyectoId: string) {
   const { isPro } = useSubscription();
   const canAutomateApu = isPro;
   const [isExporting, setIsExporting] = useState(false);
-  const [lastExport, setLastExport] = useState<Date | null>(null);
+  const [lastExport] = useState<Date | null>(null);
 
   // ⚠ HALLAZGO (jul-2026): esta función fingía éxito — simulaba un delay de
   // red de 1.5s, solo hacía console.log() de los datos, y devolvía `true`

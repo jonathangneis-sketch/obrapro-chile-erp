@@ -3,7 +3,6 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { toast, Toaster } from "sonner";
@@ -17,7 +16,6 @@ import {
   HardHat,
   Building2,
   Briefcase,
-  Users,
 } from "lucide-react";
 
 const SPRING = {
@@ -103,7 +101,6 @@ function OptionCard({
 }
 
 export default function OnboardingPage() {
-  const router = useRouter();
   const { user } = useAuth();
   const [step, setStep] = useState(1); // 1, 2, 3, 4 (confirmar)
   const [actor, setActor] = useState<ActorType>(null);
@@ -195,7 +192,7 @@ export default function OnboardingPage() {
 
       toast.success("¡Bienvenido a ObraPro!");
       window.location.href = "/dashboard";
-    } catch (error) {
+    } catch {
       toast.error("Error al crear la organización. Por favor reintenta.");
       setLoading(false);
     }

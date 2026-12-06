@@ -38,7 +38,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
           toast.error("El APU vinculado ya no existe en el catálogo.");
           onClose();
         }
-      } catch (e) {
+      } catch {
         toast.error("Error al cargar el APU.");
         onClose();
       } finally {
@@ -63,7 +63,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
         toast.success("Precio unitario actualizado en el Presupuesto.");
         onClose();
       }
-    } catch (e) {
+    } catch {
       toast.error("Error al sincronizar");
     }
   };

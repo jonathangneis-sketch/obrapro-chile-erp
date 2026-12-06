@@ -1,4 +1,4 @@
-import { TableroAuditResult, RICCircuitComputed } from "./electric";
+import { RICCircuitComputed } from "./electric";
 
 export type ConformitySeverity = "bloqueante" | "advertencia" | "desviacion" | "omitir";
 export type ConformityStatus = "conforme" | "no_conforme" | "advertencia" | "desviacion" | "pendiente";
@@ -181,7 +181,7 @@ export function runRicRules(ctx: RicRuleContext) {
     if (!R.activa) continue;
     if (!R.aplica.includes(ctx.meta.tipo_trabajo)) continue;
     let res;
-    try { res = R.eval(ctx); } catch (e) { res = null; }
+    try { res = R.eval(ctx); } catch { res = null; }
     if (!res) continue;
 
     let sevBase = R.sev;

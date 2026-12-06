@@ -29,7 +29,6 @@ import {
   rutaStorageFiniquito,
 } from "@/lib/services/pdf/finiquitoPdfService";
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
-import { adminStorage } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
 

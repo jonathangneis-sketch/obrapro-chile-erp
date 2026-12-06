@@ -9,7 +9,7 @@ export async function onRemuneracionLiquidada(event: DomainEvent) {
   const { FirestoreCostLedgerRepository } = await import(
     "../../finance/infrastructure/repositories/FirestoreCostLedgerRepository"
   );
-  const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import(
+  const { CostEntryCategory, CostEntryOriginType } = await import(
     "../../finance/domain/enums/CostLedgerTypes"
   );
 
