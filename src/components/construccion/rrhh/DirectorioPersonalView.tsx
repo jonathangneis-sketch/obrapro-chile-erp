@@ -1,7 +1,6 @@
 "use client";
 import {
   formatFechaConOpciones,
-  formatCLP as formatCLPCanonical,
 } from "@/lib/formato";
 
 import React, { useState, useEffect } from "react";
@@ -339,7 +338,6 @@ const emptyForm = (): FormData => ({
   discapacidad: false,
 });
 
-const formatCLP = (n: number) => formatCLPCanonical(n);
 
 function TrabajadorCard({ t }: { t: Trabajador }) {
   const est = ESTADO_STYLES[t.estado] ?? ESTADO_STYLES.finiquitado;
@@ -447,7 +445,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
   const [form, setForm] = useState<FormData>(emptyForm());
   const [saving, setSaving] = useState(false);
 
-  const { sesion, user } = useAuth();
+  const { sesion } = useAuth();
 
   async function loadTrabajadores() {
     if (!sesion?.organizationId) return;

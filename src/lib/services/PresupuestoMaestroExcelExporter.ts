@@ -46,7 +46,6 @@ const C = {
 type Workbook = InstanceType<ExcelJSModule["Workbook"]>;
 type Worksheet = ReturnType<Workbook["addWorksheet"]>;
 type Cell = ReturnType<Worksheet["getCell"]>;
-type Row = ReturnType<Worksheet["getRow"]>;
 type Border = { style: "thin" | "medium" | "thick"; color: { argb: string } };
 
 // ─── Style helpers ──────────────────────────────────────────────────────────

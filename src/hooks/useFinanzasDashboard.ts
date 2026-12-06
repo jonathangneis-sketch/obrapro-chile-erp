@@ -1,6 +1,5 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect } from "react";
-import { db } from "@/lib/firebase";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 

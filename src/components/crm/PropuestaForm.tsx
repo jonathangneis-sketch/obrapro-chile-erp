@@ -7,10 +7,7 @@ import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import {
-  Building2,
   User,
-  Mail,
-  Phone,
   Calculator,
   FileText,
   Plus,

@@ -21,15 +21,12 @@ import {
   FileText,
   Cloud,
   Map,
-  MessageSquare,
   AlertCircle,
   ExternalLink,
-  Copy,
   ChevronRight,
   Loader2,
   Shield,
   Building2,
-  Users,
   BookOpen,
   Phone,
   Plug,
@@ -1055,7 +1052,7 @@ function IntegCard({
 // ── Página principal ──────────────────────────────────────────────────────────
 
 export default function IntegracionesPage() {
-  const { sesion, loading: authLoading , isAnonymous } = useAuth();
+  const { sesion, isAnonymous } = useAuth();
   const [modalOpen, setModalOpen] = useState<IntegConfig | null>(null);
   const [savedConfigs, setSavedConfigs] = useState<Record<string, boolean>>({});
   const [catActiva, setCatActiva] = useState<string | null>(null);

@@ -119,7 +119,7 @@ export default function CatalogoPicker({
   }, []);
 
   const [resultados, setResultados] = useState<APUSeed[]>([]);
-  const [loadingSeed, setLoadingSeed] = useState(false);
+  const [, setLoadingSeed] = useState(false);
 
   useEffect(() => {
     let activo = true;

@@ -18,7 +18,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import Link from "next/link";
 import { Timestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import {
   Plus,
   ClipboardCheck,
@@ -195,7 +194,6 @@ function KpiCard({
   label,
   value,
   icon: Icon,
-  color,
   delay,
 }: {
   label: string;

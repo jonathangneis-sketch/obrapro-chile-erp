@@ -71,7 +71,7 @@ app.post('/', async (req, res) => {
     const { tenantId, invoiceId } = payload ?? {};
     if (!tenantId || !invoiceId) return res.status(400).send('Missing tenant or invoiceId');
 
-    const result = await processInvoiceTask(payload);
+    const result = await processInvoiceTask({ ...payload, tenantId, invoiceId });
 
     if (result.ok) {
       return res.status(200).send('Processed');

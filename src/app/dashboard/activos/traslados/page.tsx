@@ -12,7 +12,6 @@ import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
-import { B2BButton } from "@/components/b2b/B2BButton";
 import { MapPin, Search, Plus, X, Loader2, Truck, PackageCheck } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }

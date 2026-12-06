@@ -18,9 +18,6 @@ import {
   PASOS_GAS,
   pendientesGas,
   plantillaGasPorId,
-  type TipoGas,
-  type EtapaPresion,
-  type TipoInstalacionGLP,
 } from "@/lib/gas/flujo";
 import {
   estadoDePasos,
@@ -78,7 +75,6 @@ export default function FlujoGas({ projectId }: { projectId: string }) {
     pendientes,
   });
 
-  const hayRedCalculada = flujo.artefactosCount > 0 && flujo.tramosCount > 0;
 
   const bloqueoDocumentos = pendientes.some((p) => p.pasoId === "datos")
     ? "Completa los datos del proyecto en el paso «Datos» antes de generar la memoria."

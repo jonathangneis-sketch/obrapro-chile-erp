@@ -22,7 +22,7 @@ export const BOMSerializer = {
         );
       }
       return items;
-    } catch (e) {
+    } catch {
       throw new Error("Invalid BOM JSON Format");
     }
   },

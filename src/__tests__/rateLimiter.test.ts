@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { InMemoryRateLimiter } from "../lib/infrastructure/rateLimiter";
-import { RATE_LIMIT_CONFIGS } from "../lib/infrastructure/rateLimiter";
 
 describe("Estudios MVP - Rate Limiter (Phase 2 Light)", () => {
   let rateLimiter: InMemoryRateLimiter;

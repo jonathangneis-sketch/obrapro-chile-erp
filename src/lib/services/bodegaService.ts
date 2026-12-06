@@ -6,7 +6,6 @@
 import * as repo from "@/lib/repositories/bodegaRepository";
 import type {
   ItemBodega,
-  MovimientoBodega,
   AlertaBodega,
 } from "@/types/bodega";
 

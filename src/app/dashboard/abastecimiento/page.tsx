@@ -31,7 +31,6 @@ import {
 import { B2BPanel } from "@/components/b2b";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
-import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
 import { useProveedores } from "@/hooks/useProveedores";
 import { ESTADO_OC_LABELS, ESPECIALIDAD_LABELS, type EstadoOC, type EspecialidadProveedor } from "@/types/abastecimiento";

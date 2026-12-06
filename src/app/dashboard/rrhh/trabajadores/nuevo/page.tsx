@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useRouter } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse, Building2, ChevronLeft } from "lucide-react";
+import { Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
@@ -121,7 +121,6 @@ export default function NuevoTrabajadorPage() {
 
     setLoading(true);
     try {
-      const afpSeleccionada = AFPS.find(a => a.value === formData.afp);
 
       const dataToSave: Omit<Trabajador, "id" | "organizationId"> = {
         rut: formData.rut,

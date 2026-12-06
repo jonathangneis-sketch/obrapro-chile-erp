@@ -21,7 +21,7 @@
 
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
-import type { OrdenCompra, ItemOC } from "@/types/abastecimiento";
+import type { OrdenCompra } from "@/types/abastecimiento";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 
 // ── Tipos de resultado ──────────────────────────────────────────────────────

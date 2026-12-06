@@ -1,7 +1,3 @@
-import {
-  calcularCierreFinanciero,
-  CONFIGURACION_ECONOMICA_DEFAULT,
-} from "@/lib/domain/economia";
 
 export interface BudgetItem {
   id: string;

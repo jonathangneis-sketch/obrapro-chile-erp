@@ -1,6 +1,6 @@
 import { Invoice } from "../entities/Invoice";
 import { InvoiceId, OrganizationId } from "../value-objects/Ids";
-import { DTEStatusSII, CommercialStatus } from "../enums/DocumentStatus";
+import { CommercialStatus } from "../enums/DocumentStatus";
 
 export interface InvoiceRepository {
   findById(id: InvoiceId): Promise<Invoice | null>;

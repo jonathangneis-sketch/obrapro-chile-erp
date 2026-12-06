@@ -10,7 +10,6 @@ import {
   MapPin,
   Building,
   ChevronRight,
-  Activity,
   Ruler,
   Cuboid,
 } from "lucide-react";
@@ -20,7 +19,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export default function CubicacionesBIMHubPage() {
-  const { user, sesion } = useAuth();
+  const { sesion } = useAuth();
   const router = useRouter();
   const [proyectos, setProyectos] = useState<VistaProyecto[]>([]);
   const [error, setError] = useState(false);
@@ -60,7 +59,6 @@ export default function CubicacionesBIMHubPage() {
     );
   });
 
-  const totalProyectos = proyectos.length;
   
   if (loading) {
     return (

@@ -9,7 +9,7 @@ export async function onRemuneracionLiquidada(event: DomainEvent) {
   const { FirestoreCostLedgerRepository } = await import(
     "../../finance/infrastructure/repositories/FirestoreCostLedgerRepository"
   );
-  const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import(
+  const { CostEntryCategory, CostEntryOriginType } = await import(
     "../../finance/domain/enums/CostLedgerTypes"
   );
 
@@ -69,8 +69,8 @@ export async function onRemuneracionLiquidada(event: DomainEvent) {
       console.log(`[CostControlSubscriber] Costo de liquidación duplicado, omitido (Key: ${result.idempotencyKey})`);
     }
 
-  } catch (error: any) {
-    if (error.code === 'not-found') {
+  } catch (error: unknown) {
+    if ((error as { code?: string })?.code === 'not-found') {
        console.warn(`[CostControlSubscriber] Partida ${payload.partidaId || 'mo_general'} no encontrada en presupuesto de obra ${obraId}. No se imputó el costo.`);
     } else {
        console.error("[CostControlSubscriber] Fallo al actualizar presupuesto:", error);

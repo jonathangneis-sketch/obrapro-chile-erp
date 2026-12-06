@@ -118,7 +118,7 @@ export async function upsertSeguimiento({
     }), { merge: true });
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error upsertSeguimiento:", error);
     return { success: false, error: mensajeErrorUsuario(error, "No se pudo guardar el seguimiento.") };
   }

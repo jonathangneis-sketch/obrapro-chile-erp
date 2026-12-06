@@ -36,7 +36,6 @@ export default function EnterpriseDataGrid({
   columns,
   data,
   onChange,
-  onAddRow,
   onDeleteRow,
   className = "",
   emptyMessage = "No hay registros disponibles.",
@@ -64,7 +63,7 @@ export default function EnterpriseDataGrid({
       ) {
         try {
           (inputRef.current as HTMLInputElement).select();
-        } catch (_) {}
+        } catch {}
       }
     }
   }, [editingCell]);

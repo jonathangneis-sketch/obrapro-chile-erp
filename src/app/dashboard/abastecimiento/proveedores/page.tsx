@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { EngineeringCard } from "@/components/kernel/BaseElements";
 import {
   Dialog,
   DialogContent,

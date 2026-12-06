@@ -7,13 +7,8 @@ import {
   type AlimentadorDeclarado,
 } from "@/hooks/useAlimentadorState";
 import {
-  Download,
-  Zap,
   CheckCircle2,
-  AlertTriangle,
-  Info,
   ShieldAlert,
-  FileText,
 } from "lucide-react";
 import type { EvaluacionLicenciaElectrica } from "@/lib/electrico/licenciaInstalador";
 import { AlimentadorMemoGenerator } from "@/lib/services/pdf/generators/AlimentadorMemoGenerator";

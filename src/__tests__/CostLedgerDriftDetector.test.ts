@@ -4,57 +4,87 @@ import {
   aggregateLedger,
   type PartidaSnapshot,
 } from "@/lib/finance/application/CostLedgerDriftDetector";
-import type { CostLedgerEntry } from "@/lib/finance/domain/entities/CostLedgerEntry";
-import { CostEntryType } from "@/lib/finance/domain/enums/CostLedgerTypes";
+import { CostLedgerEntry, type CostEntrySigno } from "@/lib/finance/domain/entities/CostLedgerEntry";
+import {
+  CostEntryCategory,
+  CostEntryOriginType,
+  CostEntryType,
+} from "@/lib/finance/domain/enums/CostLedgerTypes";
+import { Money } from "@/lib/finance/domain/value-objects/Money";
+import { IdempotencyKey } from "@/lib/finance/domain/value-objects/IdempotencyKey";
+
+function makeEntry(input: {
+  id: string;
+  obraId: string;
+  tipo: CostEntryType;
+  partidaId: string;
+  monto: number;
+  fecha: string;
+  origenTipo: CostEntryOriginType;
+  origenId: string;
+  signo?: CostEntrySigno;
+}): CostLedgerEntry {
+  return CostLedgerEntry.create({
+    id: input.id,
+    orgId: "ORG-1",
+    obraId: input.obraId,
+    partidaId: input.partidaId,
+    tipo: input.tipo,
+    categoria: CostEntryCategory.MATERIALES,
+    monto: new Money(input.monto, "CLP"),
+    signo: input.signo ?? 1,
+    origenTipo: input.origenTipo,
+    origenId: input.origenId,
+    fecha: input.fecha,
+    creadoPor: "test",
+    idempotencyKey: new IdempotencyKey(input.id),
+  });
+}
 
 describe("CostLedgerDriftDetector", () => {
   it("debe agregar correctamente las entradas del ledger por partida", () => {
     const entries: CostLedgerEntry[] = [
-      {
+      makeEntry({
         id: "1",
         obraId: "O-1",
         tipo: CostEntryType.COMPROMETIDO,
         partidaId: "P-1",
-        monto: { amount: 100000, currency: "CLP" } as any,
+        monto: 100000,
         fecha: "2026-08-01",
-        origenTipo: "OC",
+        origenTipo: CostEntryOriginType.OC,
         origenId: "OC-1",
-        idempotencyKey: { value: "1" } as any,
-      } as any,
-      {
+      }),
+      makeEntry({
         id: "2",
         obraId: "O-1",
         tipo: CostEntryType.INCURRIDO,
         partidaId: "P-1",
-        monto: { amount: 50000, currency: "CLP" } as any,
+        monto: 50000,
         fecha: "2026-08-02",
-        origenTipo: "RECEPCION",
+        origenTipo: CostEntryOriginType.RECEPCION,
         origenId: "SALIDA-1",
-        idempotencyKey: { value: "2" } as any,
-      } as any,
-      {
+      }),
+      makeEntry({
         id: "3",
         obraId: "O-1",
         tipo: CostEntryType.COMPROMETIDO,
         partidaId: "P-1",
-        monto: { amount: 10000, currency: "CLP" } as any,
+        monto: 10000,
         fecha: "2026-08-03",
-        origenTipo: "OC",
+        origenTipo: CostEntryOriginType.OC,
         origenId: "OC-2",
-        idempotencyKey: { value: "3" } as any,
         signo: -1, // Reversa
-      } as any,
-      {
+      }),
+      makeEntry({
         id: "4",
         obraId: "O-1",
         tipo: CostEntryType.PAGADO, // No suma al comprometido ni incurrido (solo control de caja)
         partidaId: "P-1",
-        monto: { amount: 10000, currency: "CLP" } as any,
+        monto: 10000,
         fecha: "2026-08-04",
-        origenTipo: "FACTURA",
+        origenTipo: CostEntryOriginType.FACTURA,
         origenId: "PAGO-1",
-        idempotencyKey: { value: "4" } as any,
-      } as any,
+      }),
     ];
 
     const map = aggregateLedger(entries);
@@ -67,17 +97,16 @@ describe("CostLedgerDriftDetector", () => {
 
   it("debe reportar severidad OK si no hay drift", () => {
     const entries: CostLedgerEntry[] = [
-      {
+      makeEntry({
         id: "1",
         obraId: "O-1",
         tipo: CostEntryType.COMPROMETIDO,
         partidaId: "P-1",
-        monto: { amount: 100000, currency: "CLP" } as any,
+        monto: 100000,
         fecha: "2026-08-01",
-        origenTipo: "OC",
+        origenTipo: CostEntryOriginType.OC,
         origenId: "OC-1",
-        idempotencyKey: { value: "1" } as any,
-      } as any,
+      }),
     ];
     const snapshots: PartidaSnapshot[] = [
       {
@@ -94,17 +123,16 @@ describe("CostLedgerDriftDetector", () => {
 
   it("debe detectar drift si la diferencia supera los umbrales", () => {
     const entries: CostLedgerEntry[] = [
-      {
+      makeEntry({
         id: "1",
         obraId: "O-1",
         tipo: CostEntryType.COMPROMETIDO,
         partidaId: "P-1",
-        monto: { amount: 100000, currency: "CLP" } as any, // Ledger dice 100k
+        monto: 100000, // Ledger dice 100k
         fecha: "2026-08-01",
-        origenTipo: "OC",
+        origenTipo: CostEntryOriginType.OC,
         origenId: "OC-1",
-        idempotencyKey: { value: "1" } as any,
-      } as any,
+      }),
     ];
     const snapshots: PartidaSnapshot[] = [
       {
@@ -125,17 +153,16 @@ describe("CostLedgerDriftDetector", () => {
 
   it("debe reportar fuga silenciosa si la partida está en ledger pero no en rollup", () => {
     const entries: CostLedgerEntry[] = [
-      {
+      makeEntry({
         id: "1",
         obraId: "O-1",
         tipo: CostEntryType.INCURRIDO,
         partidaId: "P-FANTASMA",
-        monto: { amount: 70000, currency: "CLP" } as any,
+        monto: 70000,
         fecha: "2026-08-01",
-        origenTipo: "RECEPCION",
+        origenTipo: CostEntryOriginType.RECEPCION,
         origenId: "SAL-1",
-        idempotencyKey: { value: "1" } as any,
-      } as any,
+      }),
     ];
     const snapshots: PartidaSnapshot[] = [];
 

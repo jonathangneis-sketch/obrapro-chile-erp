@@ -22,7 +22,7 @@ export class ColaNoDisponibleError extends Error {
 type CreateTaskParams = {
   queueName: string; // e.g. 'invoices-queue'
   url: string; // worker endpoint
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
   scheduleTimeSeconds?: number;
 };
 
@@ -36,7 +36,15 @@ export async function createTask({ queueName, url, payload, scheduleTimeSeconds 
     // Optionally sign or encrypt payload here (recommended)
     const body = Buffer.from(JSON.stringify(payload)).toString('base64');
 
-    const task: any = {
+    const task: {
+      httpRequest: {
+        httpMethod: 'POST';
+        url: string;
+        headers: Record<string, string>;
+        body: string;
+      };
+      scheduleTime?: { seconds: number };
+    } = {
       httpRequest: {
         httpMethod: 'POST',
         url,

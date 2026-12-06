@@ -6,7 +6,6 @@
  * ejecutó.
  */
 import { describe, expect, it } from "vitest";
-import type { jsPDF } from "jspdf";
 import { SanitarioMemoGenerator } from "../SanitarioMemoGenerator";
 import type { SanitarioMemoPayload } from "../SanitarioMemoGenerator";
 import {

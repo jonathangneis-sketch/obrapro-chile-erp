@@ -46,7 +46,6 @@ import {
   Users,
   Eye,
   Briefcase,
-  BarChart3,
   Package,
   HardHat,
   UserCheck,

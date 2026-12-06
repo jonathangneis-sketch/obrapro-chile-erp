@@ -96,7 +96,6 @@ function Kpi({
   label,
   value,
   icon: Icon,
-  color,
   delay,
 }: {
   label: string;

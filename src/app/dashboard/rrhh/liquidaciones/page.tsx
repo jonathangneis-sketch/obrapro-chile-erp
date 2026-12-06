@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { B2BModal, B2BButton } from "@/components/b2b";
 import LiquidacionFormModal, {
@@ -602,7 +602,7 @@ function LiquidacionesInner() {
           ? "Período cerrado exitosamente"
           : "Período reabierto exitosamente",
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(mensajeErrorUsuario(err, "No se pudo cambiar el estado del período."));
     }
   };

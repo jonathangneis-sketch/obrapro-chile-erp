@@ -37,7 +37,7 @@ import {
   mantencionRepository,
   type Mantencion,
 } from "@/lib/repositories/MantencionRepository";
-import type { Maquinaria, Traslado, TipoMaquinaria } from "@/types/activos";
+import type { Maquinaria, Traslado } from "@/types/activos";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 // Paleta de colores para gráficos y estados

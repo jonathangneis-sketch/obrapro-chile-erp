@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { vistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";

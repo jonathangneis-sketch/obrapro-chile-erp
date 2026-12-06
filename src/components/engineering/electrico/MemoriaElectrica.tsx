@@ -32,7 +32,6 @@ import {
   AlertTriangle,
   ShieldAlert,
   Gauge,
-  Download,
 } from "lucide-react";
 import {
   useElectricalState,
@@ -109,7 +108,6 @@ function KpiCard({
   value,
   unit,
   icon: Icon,
-  accent,
 }: {
   label: string;
   value: string;

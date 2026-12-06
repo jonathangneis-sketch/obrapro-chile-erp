@@ -10,7 +10,6 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  contarPendientesOffline,
   eliminarMarcaOffline,
   obtenerMarcasOffline,
   registrarFalloSincronizacion,

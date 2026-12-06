@@ -49,7 +49,6 @@ describe('Simulación de Obra E2E: Edificio Santiago', () => {
     expect(cashFlow.closingCash).toBe(1000000 - paymentAmount);
 
     // 6. Generar Estado de Pago (Genera Revenue)
-    const revenue = 300000; // Avance comercial de 30% del contrato
     
     // 7. Correr Cost Control Engine
     // Avance Físico real = 20%

@@ -61,7 +61,7 @@ export async function sincronizarMercadoPublico(idToken: string) {
       errores: result.errores.length,
       deadLetters: result.deadLetters.length,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error sincronizando MP:", error);
     return { success: false, error: mensajeErrorUsuario(error, "No se pudo sincronizar con Mercado Público.") };
   }
@@ -118,7 +118,6 @@ export async function pasarAEjecucionE2E({
     // Generar IDs para las nuevas entidades
     const proyectoRef = db.collection("proyectos").doc();
     const centroCostoRef = db.collection("centros_costo").doc();
-    const licitacionRef = db.collection("licitaciones").doc(licitacionId);
 
     // Ejecutar Transacción Atómica
     await db.runTransaction(async (transaction) => {

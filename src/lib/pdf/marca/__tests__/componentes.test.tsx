@@ -4,7 +4,6 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import pdfParse from "pdf-parse";
 import {
   DocumentoObraPro,
-  PortadaDocumento,
   Seccion,
   Tabla,
 } from "../componentes";

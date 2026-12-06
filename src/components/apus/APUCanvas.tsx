@@ -4,7 +4,7 @@ import {
   formatCLPConDecimales as formatCLPExacto,
 } from "@/lib/formato";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   APU,
   APUDetail,
@@ -235,11 +235,6 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     });
   };
 
-  const inlineInputCls = "w-full bg-transparent focus:outline-none py-1";
-  const inlineInputStyle = {
-    color: "var(--text-primary)",
-    borderBottom: "1px dashed var(--border-default)",
-  };
 
   const renderCategory = (title: string, category: ResourceCategory) => {
     const items = apu.detalles.filter((d) => d.recurso.categoria === category);

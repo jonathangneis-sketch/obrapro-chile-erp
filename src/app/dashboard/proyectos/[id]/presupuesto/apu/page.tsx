@@ -30,7 +30,6 @@ import {
   FileDown,
   Calculator,
   BookOpen,
-  TrendingUp,
   Users,
 } from "lucide-react";
 import jsPDF from "jspdf";
@@ -134,7 +133,7 @@ export default function APUPage() {
   // inicial real y el filtro sí se aplica a la lista renderizada.
   const [capituloFiltro, setCapituloFiltro] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [flashGlobal, setFlashGlobal] = useState(false);
+  const [, setFlashGlobal] = useState(false);
   const [recursoPicker, setRecursoPicker] = useState<{
     open: boolean;
     type: ResourceCategory | null;

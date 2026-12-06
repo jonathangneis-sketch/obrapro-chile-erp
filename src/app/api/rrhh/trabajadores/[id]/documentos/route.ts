@@ -73,10 +73,20 @@ export async function GET(
       return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
     }
 
-    const trab = { id: trabSnap.id, ...trabSnap.data() } as any;
+    const trabData = trabSnap.data() ?? {};
+    const trab: {
+      id: string;
+      nombres?: string;
+      apellidos?: string;
+      rut?: string;
+      cargo?: string;
+      cargoId?: string;
+      estado?: string;
+      documentos?: { eppUrl?: string; eppFecha?: string; odiUrl?: string; odiFecha?: string };
+    } = { id: trabSnap.id, ...trabData };
 
     // ── Unificar documentos ───────────────────────────────────────────────
-    const documentos: object[] = [];
+    const documentos: Array<Record<string, unknown> & { firmado: boolean }> = [];
 
     // Contratos
     contratosSnap.docs.forEach((d) => {
@@ -174,8 +184,8 @@ export async function GET(
     // ── Estadísticas del expediente ────────────────────────────────────────
     const stats = {
       total:           documentos.length,
-      firmados:        documentos.filter((d: any) => d.firmado).length,
-      pendientes:      documentos.filter((d: any) => !d.firmado).length,
+      firmados:        documentos.filter((d) => d.firmado).length,
+      pendientes:      documentos.filter((d) => !d.firmado).length,
       contratos:       contratosSnap.size,
       liquidaciones:   liquidacionesSnap.size,
       finiquitos:      finiquitosSnap.size,

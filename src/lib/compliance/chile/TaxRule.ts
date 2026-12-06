@@ -7,7 +7,7 @@ export interface TaxRule {
   readonly authority: string;
   readonly source: string;
   readonly version: string;
-  readonly parameters?: Record<string, any>;
+  readonly parameters?: Record<string, unknown>;
   
   isValidAt(date: Date): boolean;
 }

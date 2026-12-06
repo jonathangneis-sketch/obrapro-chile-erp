@@ -3,7 +3,6 @@ import {
   query,
   where,
   getDocs,
-  Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 

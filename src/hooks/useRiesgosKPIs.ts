@@ -10,7 +10,6 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { db } from "@/lib/firebase";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { useAuth } from "@/contexts/AuthContext";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";

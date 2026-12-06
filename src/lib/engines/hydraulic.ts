@@ -14,7 +14,6 @@ import { seleccionMedidor, perdidaMedidorMca } from "@/lib/sanitario/ridaa";
 import {
   FittingCount,
   calculateTotalEquivalentLength,
-  fittingsToBOMItems,
 } from "../data/equivalentLengthData";
 
 export type UEH = number; // unidad de equivalencia hidráulica

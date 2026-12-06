@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { BackLink } from "./BackLink";
 
 /**
  * ModuleBackBar — retorno estándar para las sub-páginas de un módulo top-level.
@@ -12,7 +11,6 @@ import { BackLink } from "./BackLink";
  */
 export function ModuleBackBar({
   root,
-  label,
   skip = [],
 }: {
   /** Ruta raíz del módulo, ej. "/dashboard/finanzas" */

@@ -11,7 +11,6 @@ import {
   CloudLightning,
   Camera,
   X,
-  FileImage,
   Upload,
   AlertCircle,
   Plus,
@@ -20,7 +19,6 @@ import {
 import {
   useParteDiarioStore,
   CondicionClima,
-  FotoReporte,
   NovedadItem,
 } from "../store";
 import { useWeather } from "@/hooks/useWeather";
@@ -220,7 +218,7 @@ export function ClimaTab({
       } else {
         toast.dismiss("clima");
       }
-    } catch (e) {
+    } catch {
       toast.error("Error al obtener clima desde OpenWeather", { id: "clima" });
     }
   };

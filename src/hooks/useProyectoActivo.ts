@@ -10,10 +10,6 @@
  * - `mandante`, `cliente` y metadatos viajan SIEMPRE en la misma estructura.
  */
 
-import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db, isFirebaseReady } from "@/lib/firebase";
-import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
 
 // ---------------------------------------------------------------------------
 // CONTRATO ÚNICO
@@ -51,32 +47,6 @@ export interface ProyectoActivo {
 
 /** @deprecated Alias de compatibilidad — usar ProyectoActivo. */
 export type ProyectoActivoMeta = ProyectoActivo;
-
-const LS_KEY = "obraproActiveProject";
-
-/** Normaliza datos legados (estructura plana antigua) al contrato único. */
-function normalizar(
-  raw: Record<string, unknown> | null,
-): ProyectoActivo | null {
-  if (!raw || typeof raw.id !== "string" || typeof raw.nombre !== "string") {
-    return null;
-  }
-  return {
-    id: raw.id,
-    nombre: raw.nombre,
-    mandante: typeof raw.mandante === "string" ? raw.mandante : undefined,
-    cliente: typeof raw.cliente === "string" ? raw.cliente : undefined,
-    direccion: typeof raw.direccion === "string" ? raw.direccion : undefined,
-    comuna: typeof raw.comuna === "string" ? raw.comuna : undefined,
-    region: typeof raw.region === "string" ? raw.region : undefined,
-    tipo: typeof raw.tipo === "string" ? raw.tipo : undefined,
-    estado: typeof raw.estado === "string" ? raw.estado : undefined,
-    metadatos:
-      typeof raw.metadatos === "object" && raw.metadatos !== null
-        ? (raw.metadatos as ProyectoActivo["metadatos"])
-        : undefined,
-  };
-}
 
 import { useContext } from "react";
 import { useParams, usePathname } from "next/navigation";

@@ -58,7 +58,6 @@ import {
   Palette,
   LogOut,
   X,
-  Search,
   Check,
 } from "lucide-react";
 import {
@@ -72,8 +71,6 @@ import {
 } from "@/components/kernel/sidebarColapso";
 import {
   EVENTO_ABRIR_MENU,
-  EVENTO_ABRIR_BUSQUEDA,
-  emitirEventoShell,
 } from "@/components/kernel/eventosShell";
 import { CARPETAS_FIJAS_PROYECTOS } from "@/lib/navegacion/volver";
 

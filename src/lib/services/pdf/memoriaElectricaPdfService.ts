@@ -3,7 +3,7 @@
  * Funciona en servidor (renderToBuffer) y cliente (toBlob).
  */
 import React from "react";
-import { renderToBuffer, pdf } from "@/lib/pdf/marca/componentes";
+import { renderToBuffer } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import {
   type ElectricalMemoPayload,

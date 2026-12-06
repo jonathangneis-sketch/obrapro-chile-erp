@@ -19,7 +19,6 @@ import {
   User,
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
   getRedirectResult,
   signInAnonymously,
   signOut as firebaseSignOut,
@@ -496,10 +495,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Error al iniciar sesión con Google";
       console.error("[AuthContext] Error en Google Sign-In:", err);
       setError("No se pudo iniciar sesión con Google. Intenta nuevamente.");
       throw err;

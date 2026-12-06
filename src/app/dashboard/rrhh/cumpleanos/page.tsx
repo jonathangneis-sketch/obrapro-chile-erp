@@ -5,8 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
 import { nombreCompleto, inicial, cargoLabel, toDate } from "@/lib/shared/trabajador";
-import { Cake, ChevronLeft, Loader2, Search, Gift, CalendarDays } from "lucide-react";
-import Link from "next/link";
+import { Loader2, Search, Gift, CalendarDays } from "lucide-react";
 import {
   B2BHeader,
   B2BTable,

@@ -89,7 +89,7 @@ export class OrganizacionRepository {
       );
       const snap = await getDocs(q);
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch (error) {
+    } catch {
       // Fallback without orderBy if index is missing
       const fallbackQ = query(
         collection(db, "organizaciones", orgId, "documentos"),

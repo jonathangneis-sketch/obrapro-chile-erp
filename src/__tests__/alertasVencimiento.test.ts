@@ -5,7 +5,7 @@
  * Lógica pura — sin Firebase, sin mocks de red.
  */
 
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   calcularDiasRestantes,
   clasificarAlerta,

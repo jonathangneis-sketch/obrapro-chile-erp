@@ -27,7 +27,6 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import {
   checkRateLimit,
   getClientIp,
-  RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 
 export const runtime = "nodejs";

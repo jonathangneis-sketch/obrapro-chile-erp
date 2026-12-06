@@ -38,7 +38,6 @@ import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   AlertTriangle,
   ArrowRight,
-  ArrowUpRight,
   Building2,
   CalendarDays,
   ClipboardX,
@@ -55,7 +54,6 @@ import {
   QrCode,
   ShieldAlert,
   ShoppingCart,
-  TrendingUp,
   UserPlus,
   Users,
 } from "lucide-react";

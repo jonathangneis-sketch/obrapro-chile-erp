@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { APUService } from "../lib/services/APUService";
-import { APUDetail, ResourceSnapshot } from "../types/apu";
+import { APUDetail } from "../types/apu";
 import {
   LEYES_SOCIALES_PCT,
   LEYES_SOCIALES,

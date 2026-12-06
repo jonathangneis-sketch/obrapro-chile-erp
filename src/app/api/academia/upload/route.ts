@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     }
     // ─────────────────────────────────────────────────────────────────────────
 
-    const _bytes = await file.arrayBuffer();
+    await file.arrayBuffer();
 
     return NextResponse.json({
       success: true,

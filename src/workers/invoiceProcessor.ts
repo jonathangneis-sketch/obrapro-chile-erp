@@ -124,7 +124,12 @@ function endpointSii(): string | null {
   return endpoint;
 }
 
-export async function processInvoiceTask(payload: any): Promise<ResultadoProcesoDte> {
+export interface InvoiceTaskPayload extends Record<string, unknown> {
+  tenantId: string;
+  invoiceId: string;
+}
+
+export async function processInvoiceTask(payload: InvoiceTaskPayload): Promise<ResultadoProcesoDte> {
   const { tenantId, invoiceId } = payload;
   const invoiceRef = firestore
     .collection('tenants')
@@ -198,9 +203,10 @@ export async function processInvoiceTask(payload: any): Promise<ResultadoProceso
   try {
     const p12Buffer = Buffer.from(p12Base64, 'base64');
     signedXml = await signInvoiceXml(datosDte, p12Buffer, p12Password);
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Antes esto caía en `signedXml = "<mock>...</mock>"` y seguía como si nada.
-    return rechazar('signing_failed', `Error al firmar el DTE: ${err?.message ?? String(err)}`);
+    const msg = err instanceof Error ? err.message : String(err);
+    return rechazar('signing_failed', `Error al firmar el DTE: ${msg}`);
   }
 
   // ── Envío al SII ──────────────────────────────────────────────────────────
@@ -214,7 +220,7 @@ export async function processInvoiceTask(payload: any): Promise<ResultadoProceso
       return rechazar('sii_rejected', `El SII rechazó el DTE: ${JSON.stringify(resp.result)}`);
     }
 
-    const trackId = (resp.result as any)?.receptionResponse?.trackId ?? null;
+    const trackId = (resp.result as { receptionResponse?: { trackId?: string } } | null)?.receptionResponse?.trackId ?? null;
     await registrar({
       status: 'ENVIADA',
       siiResponse: resp.result,
@@ -223,13 +229,15 @@ export async function processInvoiceTask(payload: any): Promise<ResultadoProceso
     });
     console.log(`[dte] ${invoiceId} enviada al SII. trackId=${trackId ?? 'sin trackId'}`);
     return { ok: true, trackId: trackId ?? undefined };
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Un error transitorio se relanza para que Cloud Tasks reintente; la
     // factura queda EN_PROCESO y el reintento la retoma.
-    if (err?.transient) {
-      await registrar({ status: 'EN_PROCESO', ultimoErrorTransitorio: err?.message ?? String(err) });
+    const errObj = err as { transient?: boolean; message?: string } | null;
+    const msg = errObj?.message ?? String(err);
+    if (errObj?.transient) {
+      await registrar({ status: 'EN_PROCESO', ultimoErrorTransitorio: msg });
       throw err;
     }
-    return rechazar('sii_rejected', `Error permanente al enviar al SII: ${err?.message ?? String(err)}`);
+    return rechazar('sii_rejected', `Error permanente al enviar al SII: ${msg}`);
   }
 }

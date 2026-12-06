@@ -1,4 +1,4 @@
-import { collection, doc, addDoc, updateDoc, getDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
+import { collection, doc, addDoc, updateDoc, getDocs, query, where, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { DenunciaKarin } from "@/types/rrhh/compliance";
 
@@ -10,7 +10,7 @@ export class LeyKarinRepo {
    */
   static async createDenuncia(data: Partial<DenunciaKarin>): Promise<string> {
     const tokenSeguimiento = this.generateToken();
-    const denunciaRef = await addDoc(collection(db, this.COLLECTION), {
+    await addDoc(collection(db, this.COLLECTION), {
       ...data,
       tokenSeguimiento,
       estadoPublico: 'recibida',
@@ -58,7 +58,7 @@ export class LeyKarinRepo {
       estadoPublico = 'resuelta';
     }
 
-    const updates: any = {
+    const updates: Record<string, unknown> = {
       estado: nuevoEstado,
       estadoPublico
     };

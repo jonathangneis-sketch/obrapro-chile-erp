@@ -28,7 +28,7 @@
  * exclusivamente por rutas API que filtran por SU `trabajadorId`.
  */
 import type { NextRequest } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { requiereCambioClave } from "@/lib/portal/clave";
 import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";

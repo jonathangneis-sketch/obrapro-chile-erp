@@ -16,7 +16,6 @@ import {
 
 // ── Límites de referencia normativa ─────────────────────────────────────────
 const LIMITE_TERMINAL_PCT = 3.0; // RIC N°3 Art. 5.1.3
-const LIMITE_TOTAL_PCT = 5.0; // RIC N°3 Art. 5.1.3
 
 // ── Helper: tablero mínimo para un circuito ──────────────────────────────────
 function buildTablero(

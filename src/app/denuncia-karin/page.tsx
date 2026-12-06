@@ -8,7 +8,6 @@ import { Shield, EyeOff, CheckCircle2, Lock, Search } from "lucide-react";
 import { createDenunciaAction, consultarEstadoPublicoAction } from "@/app/actions/leyKarinActions";
 import { auth } from "@/lib/firebase";
 import { toast } from "sonner";
-import { Timestamp } from "firebase/firestore";
 
 function DenunciaAnonymaContent() {
   /**
@@ -67,7 +66,7 @@ function DenunciaAnonymaContent() {
       });
       setTokenObtenido(token);
       setPaso('exito');
-    } catch (error) {
+    } catch {
       toast.error("Error al enviar la denuncia. Por favor intente nuevamente.");
     } finally {
       setLoading(false);
@@ -84,7 +83,7 @@ function DenunciaAnonymaContent() {
       } else {
         toast.error("Token no encontrado o inválido.");
       }
-    } catch (e) {
+    } catch {
       toast.error("Error al consultar.");
     } finally {
       setLoading(false);
