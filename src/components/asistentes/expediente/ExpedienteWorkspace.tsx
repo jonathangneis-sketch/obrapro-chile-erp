@@ -63,7 +63,7 @@ export function ExpedienteWorkspace({ proyectoId }: { proyectoId: string }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
-        <div role="tablist" aria-label="Secciones del expediente" className="grid grid-cols-3 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @2xl:w-auto">
+        <div role="tablist" aria-label="Secciones del expediente" className="grid grid-cols-1 @sm:grid-cols-3 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @2xl:w-auto">
           {PESTANAS.map(({ id, etiqueta, icono: Icono }) => {
             const seleccionada = activa === id;
             return (

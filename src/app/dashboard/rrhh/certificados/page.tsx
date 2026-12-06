@@ -252,7 +252,7 @@ export default function CertificadosPage() {
         ) : (
           <B2BPanel className="overflow-x-auto">
            <div className="@4xl:min-w-[720px]">
-            <div className="hidden @4xl:grid grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="hidden @4xl:grid @4xl:grid-cols-12 gap-4 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <div className="col-span-4">Trabajador</div>
               <div className="col-span-2">RUT</div>
               <div className="col-span-2">Cargo</div>
@@ -265,7 +265,7 @@ export default function CertificadosPage() {
               <div className="divide-y divide-[var(--border-subtle)]">
                 {filtered.map((t) => (
                   <div key={t.id}>
-                    <div className="flex flex-col items-start gap-2 @4xl:grid @4xl:items-center grid-cols-12 @4xl:gap-4 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors">
+                    <div className="flex flex-col items-start gap-2 @4xl:grid @4xl:grid-cols-12 @4xl:items-center @4xl:gap-4 px-4 py-3 hover:bg-[var(--bg-elevated)] transition-colors">
                       <div className="col-span-4 flex items-center gap-3 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center text-xs font-black shrink-0">
                           {inicial(t)}

@@ -75,7 +75,7 @@ export function AccesosObra({
       <h2 className="mb-3 flex items-center gap-2 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
         <LayoutGrid size={16} /> En terreno
       </h2>
-      <div className="grid grid-cols-3 gap-2 @2xl:grid-cols-5 @2xl:gap-3 @6xl:grid-cols-9">
+      <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-5 @2xl:gap-3 @6xl:grid-cols-9">
         {principales.map((a) => (
           <Link key={a.ruta} href={`${base}/${a.ruta}`} className={CLASE_BALDOSA}>
             <Baldosa icono={ICONOS[a.icono]} etiqueta={a.etiqueta} />
@@ -96,7 +96,7 @@ export function AccesosObra({
           <h3 className="mb-3 font-mono text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
             Oficina técnica y administración
           </h3>
-          <div className="grid grid-cols-3 gap-2 @2xl:grid-cols-5 @2xl:gap-3 @6xl:grid-cols-7">
+          <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-5 @2xl:gap-3 @6xl:grid-cols-7">
             {mas.map((a) => (
               <Link key={a.ruta} href={`${base}/${a.ruta}`} className={CLASE_BALDOSA}>
                 <Baldosa icono={ICONOS[a.icono]} etiqueta={a.etiqueta} />
@@ -236,7 +236,7 @@ export function CostoObra({
                   </div>
                 </>
               )}
-              <dl className="mt-3 grid grid-cols-3 gap-2 font-mono text-[11px]">
+              <dl className="mt-3 grid grid-cols-1 @sm:grid-cols-3 gap-2 font-mono text-[11px]">
                 {[
                   ["Gastado", costo.incurrido],
                   ["Comprometido", costo.comprometido],

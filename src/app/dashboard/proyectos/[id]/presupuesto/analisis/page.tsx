@@ -515,7 +515,7 @@ export default function AnalisisPresupuestoPage() {
 
           {pestana === "pareto" && (
             <motion.section key="pareto" {...TRANSICION} aria-label="Pareto ABC" className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 @sm:grid-cols-3 gap-3">
                 {(["A", "B", "C"] as const).map((c) => (
                   <B2BKpi
                     key={c}

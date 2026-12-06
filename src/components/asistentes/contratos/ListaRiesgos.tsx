@@ -67,7 +67,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
       <B2BPanel relleno="normal" className="space-y-3" role="group" aria-label="Filtros de riesgos">
         <div>
           <span className={etiquetaClase} id="rc-filtro-sev">Severidad</span>
-          <div className="grid grid-cols-4 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1" role="radiogroup" aria-labelledby="rc-filtro-sev">
+          <div className="grid grid-cols-2 @md:grid-cols-4 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1" role="radiogroup" aria-labelledby="rc-filtro-sev">
             {opciones.map((o) => (
               <B2BButton
                 key={o.valor}

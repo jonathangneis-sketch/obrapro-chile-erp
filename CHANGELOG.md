@@ -22,6 +22,10 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Grillas adaptables 320 px (2026-12-06)
+
+- **Diseño adaptable desde 320 px:** `cuadriculasSinColapsoMovil` bajó de 31 a 2 (se mantienen solo el calendario mensual de 7 días —con celdas compactas en móvil— y el teclado numérico PIN de 3 columnas). Se agregó colapso móvil en tablas de presupuesto maestro, análisis Pareto, portafolio, RR.HH. (certificados, cumpleaños, vacaciones, vencimientos, hub), ficha de obra, asistentes (contratos, expediente, lookahead), parte diario, memoria/circuitos eléctricos y accesos del portal del trabajador, manteniendo intacto el diseño de escritorio.
+
 ## [Sin publicar] - Calidad Gemini/Zod y sombras arbitrarias (2026-12-06)
 
 - **IA (`gemini.ts`):** `esquemaGeminiDesdeZod` y `normalizarEsquemaGemini` ahora soportan campos `nullable` tanto en formato `anyOf: [T, { type: "null" }]` (Zod 4.4) como en formato `type: [T, "null"]` (Zod 4.6+), incluyendo objetos anidados, arreglos, enums y uniones multi-tipo; pruebas unitarias ampliadas en `gemini.test.ts`.

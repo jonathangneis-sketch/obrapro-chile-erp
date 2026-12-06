@@ -10,7 +10,7 @@ export function SelectorVentana({ valor, onCambio, deshabilitado }: { valor: num
   return (
     <fieldset className="min-w-0" disabled={deshabilitado}>
       <legend className={etiquetaClase}>Ventana de planificación</legend>
-      <div role="radiogroup" aria-label="Semanas de la ventana" className="inline-grid grid-cols-4 border border-[var(--text-primary)] bg-[var(--bg-surface)]">
+      <div role="radiogroup" aria-label="Semanas de la ventana" className="inline-grid grid-cols-2 @sm:grid-cols-4 border border-[var(--text-primary)] bg-[var(--bg-surface)]">
         {OPCIONES.map((n) => {
           const activa = n === valor;
           return (

@@ -402,7 +402,7 @@ function FichaCircuito({
               <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 Desglose de centros <span className="font-normal">(opcional)</span>
               </summary>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-1 @sm:grid-cols-3 gap-2">
                 <CampoNumero
                   id={`${idBase}-port`}
                   etiqueta="Port."

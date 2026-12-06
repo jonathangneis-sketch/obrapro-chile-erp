@@ -12,7 +12,7 @@ import { ICONO_ACCESO } from "@/components/portal/inicio/iconos";
 
 export function AccesosInicio({ globos }: { globos: Partial<Record<ClaveAcceso, number>> }) {
   return (
-    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+    <ul className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
       {ACCESOS_PORTAL.map((a) => {
         const Icono = ICONO_ACCESO[a.clave];
         const n = globos[a.clave] ?? 0;
