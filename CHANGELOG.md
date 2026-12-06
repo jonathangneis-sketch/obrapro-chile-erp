@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Pruebas API de asistentes (Lookahead y Reuniones) (2026-12-06)
+
+- **Asistentes (Reuniones):** `POST /api/asistentes/reuniones/[reunionId]/transcripcion` ahora responde 400 (`solicitud_invalida`) ante un cuerpo `multipart/form-data` malformado en lugar de lanzar 500.
+- **Pruebas de rutas API:** cobertura completa de las 3 rutas de Lookahead (`lookahead`, `snapshot`, `tarjetas`) y las 13 rutas de Reuniones (`reuniones`, `[reunionId]`, `estado`, `agenda`, `transcripcion`, `acta`, `acta/generar`, `correo`, `correo/enviar`, `pdf`, `ppc`, `compromisos`, `compromisos/[compromisoId]`): 37 pruebas nuevas cubriendo 401 sin sesión, 402 plan sin IA, 403 roles, 400 entrada/JSON malformado, aislamiento multi-tenant y flujos completos sobre `dbMemoria` (con soporte `create`).
+- Verificación: `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores, `node scripts/coherencia.mjs` sin regresiones, vitest 37/37 verdes en `lookahead` y `reuniones`.
+
 ## [Sin publicar] - Grillas adaptables 320 px (2026-12-06)
 
 - **Diseño adaptable desde 320 px:** `cuadriculasSinColapsoMovil` bajó de 31 a 2 (se mantienen solo el calendario mensual de 7 días —con celdas compactas en móvil— y el teclado numérico PIN de 3 columnas). Se agregó colapso móvil en tablas de presupuesto maestro, análisis Pareto, portafolio, RR.HH. (certificados, cumpleaños, vacaciones, vencimientos, hub), ficha de obra, asistentes (contratos, expediente, lookahead), parte diario, memoria/circuitos eléctricos y accesos del portal del trabajador, manteniendo intacto el diseño de escritorio.

@@ -110,6 +110,14 @@ export function crearDbMemoria(inicial: Record<string, Fila> = {}) {
       id: partirRuta(ruta).id,
       path: ruta,
       get: async () => snapDoc(ruta),
+      create: async (data: Fila) => {
+        if (docs.has(ruta)) {
+          const err = new Error(`ALREADY_EXISTS: ${ruta}`) as Error & { code: number };
+          err.code = 6;
+          throw err;
+        }
+        escribir(ruta, data, false, "set");
+      },
       set: async (data: Fila, opciones?: { merge?: boolean }) => escribir(ruta, data, opciones?.merge === true, "set"),
       update: async (data: Fila) => {
         const previo = docs.get(ruta);
