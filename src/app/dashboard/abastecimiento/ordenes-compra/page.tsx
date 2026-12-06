@@ -45,6 +45,7 @@ import { OCSlideOver } from "@/components/abastecimiento/oc/OCSlideOver";
 import { QuickFiltersBar } from "@/components/abastecimiento/oc/QuickFiltersBar";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 
 // ── Tipos del wizard ──────────────────────────────────────────────────────────
 
@@ -199,6 +200,28 @@ export default function OrdenesCompraPage() {
 
   // Drawer OC State
   const [selectedOC, setSelectedOC] = useState<OrdenCompra | null>(null);
+  const [confirmacionOC, setConfirmacionOC] = useState<{
+    id: string;
+    tipo: "rechazar" | "anular";
+  } | null>(null);
+  const [anulandoOC, setAnulandoOC] = useState(false);
+
+  const confirmarAnulacionOC = async () => {
+    if (!confirmacionOC) return;
+    setAnulandoOC(true);
+    try {
+      await actualizarEstado(confirmacionOC.id, "ANULADA");
+      toast.success("Orden de compra anulada");
+      setConfirmacionOC(null);
+      setSelectedOC(null);
+    } catch (e) {
+      toast.error(
+        mensajeErrorUsuario(e, "No se pudo anular la orden de compra"),
+      );
+    } finally {
+      setAnulandoOC(false);
+    }
+  };
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
   const hoyKPI = new Date();
@@ -547,18 +570,7 @@ export default function OrdenesCompraPage() {
             );
           }
         }}
-        onRechazar={async (id) => {
-          if (!window.confirm("¿Rechazar y anular esta orden de compra? No se puede deshacer.")) return;
-          try {
-            await actualizarEstado(id, "ANULADA");
-            toast.success("Orden de compra anulada");
-            setSelectedOC(null);
-          } catch (e) {
-            toast.error(
-              mensajeErrorUsuario(e, "No se pudo anular la orden de compra"),
-            );
-          }
-        }}
+        onRechazar={(id) => setConfirmacionOC({ id, tipo: "rechazar" })}
         onRecepcionar={(oc) => {
           setOcRecibiendo(oc);
           setSelectedOC(null);
@@ -581,16 +593,7 @@ export default function OrdenesCompraPage() {
             toast.error(mensajeErrorUsuario(e, "No se pudo actualizar la orden de compra"));
           }
         }}
-        onAnular={async (id) => {
-          if (!window.confirm("¿Anular esta orden de compra? Se libera el compromiso presupuestario y no se puede deshacer.")) return;
-          try {
-            await actualizarEstado(id, "ANULADA");
-            toast.success("Orden de compra anulada");
-            setSelectedOC(null);
-          } catch (e) {
-            toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
-          }
-        }}
+        onAnular={(id) => setConfirmacionOC({ id, tipo: "anular" })}
       />
 
       {/* ── Modal wizard ── */}
@@ -1100,6 +1103,26 @@ export default function OrdenesCompraPage() {
         }
         onClose={() => setOcRecibiendo(null)}
         onRecibida={recargar}
+      />
+
+      <B2BConfirmModal
+        abierto={confirmacionOC !== null}
+        onCerrar={() => setConfirmacionOC(null)}
+        onConfirmar={confirmarAnulacionOC}
+        titulo={
+          confirmacionOC?.tipo === "rechazar"
+            ? "Rechazar y anular orden de compra"
+            : "Anular orden de compra"
+        }
+        mensaje={
+          confirmacionOC?.tipo === "rechazar"
+            ? "¿Rechazar y anular esta orden de compra? No se puede deshacer."
+            : "¿Anular esta orden de compra? Se libera el compromiso presupuestario y no se puede deshacer."
+        }
+        textoConfirmar={
+          confirmacionOC?.tipo === "rechazar" ? "Rechazar y anular" : "Anular orden"
+        }
+        cargando={anulandoOC}
       />
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>

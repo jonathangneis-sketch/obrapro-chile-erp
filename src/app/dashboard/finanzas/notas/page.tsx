@@ -38,6 +38,7 @@ import {
 } from "@/lib/services/sii/dteCliente";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const hoyISO = () => fechaISOLocal();
@@ -310,26 +311,25 @@ function NotasModule() {
     }
   };
 
-  const anular = async (n: NotaDTE) => {
-    if (
-      !window.confirm(
-        n.folioDTE
-          ? `¿Anular la nota ${n.folio} SOLO en ObraPro? Es irreversible. OJO: el DTE ya está emitido ante el SII y NO se anula con este botón (para dejarlo sin efecto hay que emitir otra nota).`
-          : `¿Anular la nota ${n.folio}? Es irreversible: el monto vuelve a contar en el saldo de la factura.`,
-      )
-    ) {
-      return;
-    }
+  const [notaAAnular, setNotaAAnular] = useState<NotaDTE | null>(null);
+  const [anulandoNota, setAnulandoNota] = useState(false);
+
+  const confirmarAnulacion = async () => {
+    if (!notaAAnular) return;
+    setAnulandoNota(true);
     try {
-      await finanzasApplicationService.anularNotaDTE(n.id);
+      await finanzasApplicationService.anularNotaDTE(notaAAnular.id);
       setNotas((prev) =>
-        prev.map((x) => (x.id === n.id ? { ...x, estado: "anulada" } : x)),
+        prev.map((x) => (x.id === notaAAnular.id ? { ...x, estado: "anulada" } : x)),
       );
-      toast.success(`Nota ${n.folio} anulada.`);
+      toast.success(`Nota ${notaAAnular.folio} anulada.`);
+      setNotaAAnular(null);
     } catch (err) {
       toast.error(
         mensajeErrorUsuario(err, "No se pudo anular la nota."),
       );
+    } finally {
+      setAnulandoNota(false);
     }
   };
 
@@ -651,7 +651,8 @@ function NotasModule() {
                     <td className="px-4 py-3 text-right">
                       {!anulada && (
                         <button
-                          onClick={() => anular(n)}
+                          type="button"
+                          onClick={() => setNotaAAnular(n)}
                           className="text-[11px] font-bold text-[var(--status-error)] hover:underline"
                         >
                           Anular
@@ -678,6 +679,22 @@ function NotasModule() {
             : "Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. La emisión electrónica de la nota ante el SII se hace con tu proveedor de DTE (o conéctalo en Configuración → Integraciones); aquí queda el respaldo interno con su factura de referencia."}
         </p>
       </div>
+
+      <B2BConfirmModal
+        abierto={notaAAnular !== null}
+        onCerrar={() => setNotaAAnular(null)}
+        onConfirmar={confirmarAnulacion}
+        titulo="Anular nota"
+        mensaje={
+          notaAAnular
+            ? notaAAnular.folioDTE
+              ? `¿Anular la nota ${notaAAnular.folio} SOLO en ObraPro? Es irreversible. OJO: el DTE ya está emitido ante el SII y NO se anula con este botón (para dejarlo sin efecto hay que emitir otra nota).`
+              : `¿Anular la nota ${notaAAnular.folio}? Es irreversible: el monto vuelve a contar en el saldo de la factura.`
+            : ""
+        }
+        textoConfirmar="Anular nota"
+        cargando={anulandoNota}
+      />
     </div>
   );
 }

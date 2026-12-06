@@ -38,6 +38,7 @@ import { validarRUT, formatearRUT } from "@/lib/services/abastecimientoService";
 import { Proveedor, EspecialidadProveedor, EstadoProveedor, ESPECIALIDAD_LABELS } from "@/types/abastecimiento";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { ScorecardChip, ScorecardDetalle } from "@/components/abastecimiento/proveedores/ScorecardResumen";
 
 // ── Schema Zod ────────────────────────────────────────────────────────────────
@@ -243,6 +244,8 @@ export default function ProveedoresPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [detalle, setDetalle] = useState<Proveedor | null>(null);
+  const [proveedorABloquear, setProveedorABloquear] = useState<Proveedor | null>(null);
+  const [bloqueando, setBloqueando] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm());
@@ -977,23 +980,8 @@ export default function ProveedoresPage() {
                   </button>
                   {detalle.estado === "activo" ? (
                     <button
-                      onClick={async () => {
-                        if (
-                          !window.confirm(
-                            `¿Bloquear a ${detalle.razonSocial}? No podrá recibir nuevas órdenes de compra hasta que lo reactives.`,
-                          )
-                        )
-                          return;
-                        try {
-                          await eliminar(detalle.id);
-                          toast.success("Proveedor bloqueado");
-                          setDetalle((p) => (p ? { ...p, estado: "bloqueado" } : p));
-                        } catch (e) {
-                          toast.error(
-                            mensajeErrorUsuario(e, "No se pudo bloquear al proveedor"),
-                          );
-                        }
-                      }}
+                      type="button"
+                      onClick={() => setProveedorABloquear(detalle)}
                       style={{
                         padding: "8px 14px",
                         borderRadius: 8,
@@ -1038,6 +1026,37 @@ export default function ProveedoresPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      <B2BConfirmModal
+        abierto={proveedorABloquear !== null}
+        onCerrar={() => setProveedorABloquear(null)}
+        onConfirmar={async () => {
+          if (!proveedorABloquear) return;
+          setBloqueando(true);
+          try {
+            await eliminar(proveedorABloquear.id);
+            toast.success("Proveedor bloqueado");
+            setDetalle((p) =>
+              p && p.id === proveedorABloquear.id ? { ...p, estado: "bloqueado" } : p,
+            );
+            setProveedorABloquear(null);
+          } catch (e) {
+            toast.error(
+              mensajeErrorUsuario(e, "No se pudo bloquear al proveedor"),
+            );
+          } finally {
+            setBloqueando(false);
+          }
+        }}
+        titulo="Bloquear proveedor"
+        mensaje={
+          proveedorABloquear
+            ? `¿Bloquear a ${proveedorABloquear.razonSocial}? No podrá recibir nuevas órdenes de compra hasta que lo reactives.`
+            : ""
+        }
+        textoConfirmar="Bloquear proveedor"
+        cargando={bloqueando}
+      />
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

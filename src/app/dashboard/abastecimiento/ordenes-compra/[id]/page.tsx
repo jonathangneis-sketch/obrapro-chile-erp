@@ -13,6 +13,7 @@ import RecepcionOCModal from "@/components/finanzas/RecepcionOCModal";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { BackLink } from "@/components/kernel/BackLink";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 
 const RUTA_LISTA = "/dashboard/abastecimiento/ordenes-compra";
 
@@ -25,6 +26,26 @@ export default function OCDetalleMobilePage() {
   const { user, sesion } = useAuth();
 
   const [ocRecibiendo, setOcRecibiendo] = useState<OrdenCompra | null>(null);
+  const [confirmacionOC, setConfirmacionOC] = useState<{
+    id: string;
+    tipo: "rechazar" | "anular";
+  } | null>(null);
+  const [anulando, setAnulando] = useState(false);
+
+  const confirmarAnulacion = async () => {
+    if (!confirmacionOC) return;
+    setAnulando(true);
+    try {
+      await actualizarEstado(confirmacionOC.id, "ANULADA");
+      toast.success("Orden de compra anulada");
+      setConfirmacionOC(null);
+      router.push(RUTA_LISTA);
+    } catch (e) {
+      toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
+    } finally {
+      setAnulando(false);
+    }
+  };
 
   // La OC se deriva de la lista (se refresca sola al recargar tras recepcionar).
   const oc = ordenes.find((o) => o.id === ocId) ?? null;
@@ -82,16 +103,7 @@ export default function OCDetalleMobilePage() {
             toast.error(mensajeErrorUsuario(e, "No se pudo aprobar la orden de compra"));
           }
         }}
-        onRechazar={async (id) => {
-          if (!window.confirm("¿Rechazar y anular esta orden de compra? No se puede deshacer.")) return;
-          try {
-            await actualizarEstado(id, "ANULADA");
-            toast.success("Orden de compra anulada");
-            router.push(RUTA_LISTA);
-          } catch (e) {
-            toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
-          }
-        }}
+        onRechazar={(id) => setConfirmacionOC({ id, tipo: "rechazar" })}
         onRecepcionar={(o) => setOcRecibiendo(o)}
         onEnviarAprobacion={async (id) => {
           try {
@@ -109,16 +121,7 @@ export default function OCDetalleMobilePage() {
             toast.error(mensajeErrorUsuario(e, "No se pudo actualizar la orden de compra"));
           }
         }}
-        onAnular={async (id) => {
-          if (!window.confirm("¿Anular esta orden de compra? Se libera el compromiso presupuestario y no se puede deshacer.")) return;
-          try {
-            await actualizarEstado(id, "ANULADA");
-            toast.success("Orden de compra anulada");
-            router.push(RUTA_LISTA);
-          } catch (e) {
-            toast.error(mensajeErrorUsuario(e, "No se pudo anular la orden de compra"));
-          }
-        }}
+        onAnular={(id) => setConfirmacionOC({ id, tipo: "anular" })}
       />
 
       {/* Recepción conforme: antes el botón "Recepcionar" de esta pantalla no hacía nada. */}
@@ -129,6 +132,24 @@ export default function OCDetalleMobilePage() {
         responsableNombre={user?.displayName ?? user?.email ?? "Usuario sin nombre"}
         onClose={() => setOcRecibiendo(null)}
         onRecibida={recargar}
+      />
+
+      <B2BConfirmModal
+        abierto={confirmacionOC !== null}
+        onCerrar={() => setConfirmacionOC(null)}
+        onConfirmar={confirmarAnulacion}
+        titulo={
+          confirmacionOC?.tipo === "rechazar"
+            ? "Rechazar y anular orden de compra"
+            : "Anular orden de compra"
+        }
+        mensaje={
+          confirmacionOC?.tipo === "rechazar"
+            ? "¿Rechazar y anular esta orden de compra? No se puede deshacer."
+            : "¿Anular esta orden de compra? Se libera el compromiso presupuestario y no se puede deshacer."
+        }
+        textoConfirmar={confirmacionOC?.tipo === "rechazar" ? "Rechazar y anular" : "Anular orden"}
+        cargando={anulando}
       />
     </div>
   );

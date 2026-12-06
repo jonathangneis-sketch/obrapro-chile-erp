@@ -34,6 +34,7 @@ import {
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCotizaciones } from "@/hooks/useCotizaciones";
 import { useSolicitudes } from "@/hooks/useSolicitudes";
@@ -1643,6 +1644,8 @@ export default function CotizacionesPage() {
     resultado: ResultadoComparacion;
     criterio: CriterioAdjudicacion;
   } | null>(null);
+  const [cotizacionDesierta, setCotizacionDesierta] = useState<Cotizacion | null>(null);
+  const [declarandoDesierta, setDeclarandoDesierta] = useState(false);
 
   const proveedoresPorId = useMemo(
     () =>
@@ -1714,19 +1717,22 @@ export default function CotizacionesPage() {
     }
   };
 
-  const handleDeclararDesierta = async (cotizacion: Cotizacion) => {
-    if (
-      !window.confirm(
-        `¿Declarar desierta la cotización ${cotizacion.numero}? La solicitud ${cotizacion.solicitudNumero} vuelve a "Aprobada".`,
-      )
-    )
-      return;
+  const handleDeclararDesierta = (cotizacion: Cotizacion) => {
+    setCotizacionDesierta(cotizacion);
+  };
+
+  const confirmarDeclararDesierta = async () => {
+    if (!cotizacionDesierta) return;
+    setDeclarandoDesierta(true);
     try {
-      await declararDesierta(cotizacion, cotizacion.solicitudId || null);
+      await declararDesierta(cotizacionDesierta, cotizacionDesierta.solicitudId || null);
       recargarSolicitudes();
-      toast.success(`Cotización ${cotizacion.numero} declarada desierta.`);
+      toast.success(`Cotización ${cotizacionDesierta.numero} declarada desierta.`);
+      setCotizacionDesierta(null);
     } catch (e) {
       toast.error(mensajeErrorUsuario(e));
+    } finally {
+      setDeclarandoDesierta(false);
     }
   };
 
@@ -1991,6 +1997,20 @@ export default function CotizacionesPage() {
           onConfirmar={handleAdjudicar}
         />
       )}
+
+      <B2BConfirmModal
+        abierto={cotizacionDesierta !== null}
+        onCerrar={() => setCotizacionDesierta(null)}
+        onConfirmar={confirmarDeclararDesierta}
+        titulo="Declarar cotización desierta"
+        mensaje={
+          cotizacionDesierta
+            ? `¿Declarar desierta la cotización ${cotizacionDesierta.numero}? La solicitud ${cotizacionDesierta.solicitudNumero} vuelve a "Aprobada".`
+            : ""
+        }
+        textoConfirmar="Declarar desierta"
+        cargando={declarandoDesierta}
+      />
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

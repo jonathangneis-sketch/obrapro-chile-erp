@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Confirmaciones destructivas con B2BConfirmModal y pruebas DOM (2026-12-06)
+
+- **Diálogo de confirmación canónico (`B2BConfirmModal`):** nuevo componente sobre `B2BModal` y `B2BButton` (variantes `peligro`/`primary`, cancelar en `outline`, estado `cargando` que bloquea doble clic y cierre accidental, foco y tecla Escape).
+- **Migración completa de `window.confirm` / `confirm` en la interfaz (14 confirmaciones en 12 pantallas/componentes):** sesiones activas, documentación del proyecto, notas de crédito/débito, facturación, órdenes de compra (lista y detalle), proveedores, subcontratos, cotizaciones, pie de presupuesto, memoria de gas y memoria sanitaria.
+- **Documentación del proyecto:** al llegar los documentos de la suscripción se cancela el temporizador de carga inicial para evitar que la lista vuelva al estado «Cargando documentos».
+- **Pruebas DOM nuevas:** `B2BConfirmModal.test.tsx`, `ActiveSessionsPanel.test.tsx` y `confirmacion.dom.test.tsx` verifican apertura en DOM sin `window.confirm`, cancelación sin efectos, confirmación efectiva y bloqueo por `cargando`.
+
 ## [Sin publicar] - Auditoría visual/DOM y flujos E2E en emulador (2026-12-06)
 
 - **Áreas táctiles en móvil (`globals.css`, `B2BButton.tsx`, `Sidebar.tsx`, `ley-karin/page.tsx`):** se envolvió el piso `@media (pointer: coarse)` en `@layer base` para que deje de aplastar utilidades `min-h-10`/`min-h-11` de Tailwind v4 a 24 px; `B2BButton` (`md`/`icono`), pestañas de Ley Karin y botones de cerrar/tema/salir del menú lateral alcanzan 44 px en pantallas táctiles.

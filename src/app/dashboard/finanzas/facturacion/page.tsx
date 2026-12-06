@@ -41,7 +41,7 @@ import {
   formatFechaCL,
 } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
-import { B2BButton } from "@/components/b2b";
+import { B2BButton, B2BConfirmModal } from "@/components/b2b";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
@@ -88,6 +88,8 @@ export default function FacturacionPage() {
     email: "",
   });
   const [dteOcupado, setDteOcupado] = useState<string | null>(null);
+  const [facturaAAnular, setFacturaAAnular] = useState<FacturaFinanzas | null>(null);
+  const [anulandoFactura, setAnulandoFactura] = useState(false);
   // Clave de idempotencia de ESTA emisión: se conserva si el resultado fue incierto
   // (timeout) para que el reintento no emita un segundo documento.
   const claveDteRef = useRef("");
@@ -1036,17 +1038,8 @@ export default function FacturacionPage() {
                                   : "Pagada"}
                               </button>
                               <button
-                                onClick={() => {
-                                  if (
-                                    window.confirm(
-                                      item.folioDTE
-                                        ? `¿Anular la factura F-${item.numeroFactura} SOLO en ObraPro? Es irreversible. OJO: el DTE ya está emitido ante el SII y NO se anula con este botón: para dejarlo sin efecto tributario emite una nota de crédito (Finanzas → Notas).`
-                                        : `¿Anular la factura F-${item.numeroFactura}? Es irreversible: una factura anulada no puede volver a Pendiente ni a Pagada.`,
-                                    )
-                                  ) {
-                                    void updateEstado(item, "Anulada");
-                                  }
-                                }}
+                                type="button"
+                                onClick={() => setFacturaAAnular(item)}
                                 className="px-3 py-1.5 border border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--status-error)] hover:text-[var(--status-error)] rounded-lg text-[11px] font-bold transition-colors"
                               >
                                 Anular
@@ -1067,6 +1060,30 @@ export default function FacturacionPage() {
           </B2BPanel>
         )
       )}
+      <B2BConfirmModal
+        abierto={facturaAAnular !== null}
+        onCerrar={() => setFacturaAAnular(null)}
+        onConfirmar={async () => {
+          if (!facturaAAnular) return;
+          setAnulandoFactura(true);
+          try {
+            await updateEstado(facturaAAnular, "Anulada");
+            setFacturaAAnular(null);
+          } finally {
+            setAnulandoFactura(false);
+          }
+        }}
+        titulo="Anular factura"
+        mensaje={
+          facturaAAnular
+            ? facturaAAnular.folioDTE
+              ? `¿Anular la factura F-${facturaAAnular.numeroFactura} SOLO en ObraPro? Es irreversible. OJO: el DTE ya está emitido ante el SII y NO se anula con este botón: para dejarlo sin efecto tributario emite una nota de crédito (Finanzas → Notas).`
+              : `¿Anular la factura F-${facturaAAnular.numeroFactura}? Es irreversible: una factura anulada no puede volver a Pendiente ni a Pagada.`
+            : ""
+        }
+        textoConfirmar="Anular factura"
+        cargando={anulandoFactura}
+      />
     </div>
   );
 }

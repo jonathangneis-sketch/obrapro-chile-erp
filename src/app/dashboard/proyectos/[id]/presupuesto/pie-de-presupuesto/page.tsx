@@ -21,6 +21,7 @@ import { Calculator, FileDown, Plus, Printer, Save, Trash2 } from "lucide-react"
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BInput, B2BSelect } from "@/components/b2b/B2BInput";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
@@ -242,6 +243,7 @@ export default function CostosIndirectosPage() {
   const [guardando, setGuardando] = useState(false);
   const [anterior, setAnterior] = useState<LineaDesglose[] | null>(null);
   const [esPropia, setEsPropia] = useState(false);
+  const [confirmarPorcentajeFijo, setConfirmarPorcentajeFijo] = useState(false);
 
   const [plazoDias, setPlazoDias] = useState<number | undefined>(undefined);
   const plazoMeses = plazoEnMeses(plazoDias);
@@ -555,11 +557,7 @@ export default function CostosIndirectosPage() {
                 <button
                   type="button"
                   className="inline-flex min-h-6 items-center underline"
-                  onClick={() => {
-                    if (window.confirm("¿Quitar el detalle y volver al porcentaje fijo? Lo itemizado se pierde al guardar.")) {
-                      setLineas([]);
-                    }
-                  }}
+                  onClick={() => setConfirmarPorcentajeFijo(true)}
                 >
                   Volver al porcentaje fijo
                 </button>
@@ -609,6 +607,18 @@ export default function CostosIndirectosPage() {
           )}
         </div>
       </div>
+
+      <B2BConfirmModal
+        abierto={confirmarPorcentajeFijo}
+        onCerrar={() => setConfirmarPorcentajeFijo(false)}
+        onConfirmar={() => {
+          setLineas([]);
+          setConfirmarPorcentajeFijo(false);
+        }}
+        titulo="Volver al porcentaje fijo"
+        mensaje="¿Quitar el detalle y volver al porcentaje fijo? Lo itemizado se pierde al guardar."
+        textoConfirmar="Quitar detalle"
+      />
     </div>
   );
 }
