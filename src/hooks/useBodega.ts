@@ -121,7 +121,8 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        await crearItemBodegaAction(idToken, proyectoId, input);
+        const res = await crearItemBodegaAction(idToken, proyectoId, input);
+        if (!res.ok) throw new Error(res.error);
       } catch (e) {
         setError(mensajeErrorUsuario(e, "Error al crear ítem"));
         throw e;
@@ -138,7 +139,8 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        await actualizarItemBodegaAction(idToken, proyectoId, itemId, patch);
+        const res = await actualizarItemBodegaAction(idToken, proyectoId, itemId, patch);
+        if (!res.ok) throw new Error(res.error);
       } catch (e) {
         setError(mensajeErrorUsuario(e, "Error al actualizar ítem"));
         throw e;
@@ -152,7 +154,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        await registrarEntradaAction(
+        const res = await registrarEntradaAction(
           idToken,
           proyectoId,
           itemId,
@@ -161,6 +163,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
           responsableNombre,
           { observacion: obs },
         );
+        if (!res.ok) throw new Error(res.error);
       } catch (e) {
         setError(mensajeErrorUsuario(e, "Error al registrar entrada"));
         throw e;
@@ -180,7 +183,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        await registrarSalidaAction(
+        const res = await registrarSalidaAction(
           idToken,
           proyectoId,
           itemId,
@@ -191,6 +194,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
           partidaCodigo,
           obs,
         );
+        if (!res.ok) throw new Error(res.error);
       } catch (e) {
         setError(mensajeErrorUsuario(e, "Error al registrar salida"));
         throw e;
@@ -204,7 +208,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        await registrarAjusteAction(
+        const res = await registrarAjusteAction(
           idToken,
           proyectoId,
           itemId,
@@ -213,6 +217,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
           responsableNombre,
           obs,
         );
+        if (!res.ok) throw new Error(res.error);
       } catch (e) {
         setError(mensajeErrorUsuario(e, "Error al ajustar stock"));
         throw e;
@@ -226,7 +231,9 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       try {
         const idToken = await user?.getIdToken();
         if (!idToken) throw new Error("No autenticado");
-        return await procesarRecepcionOCAction(idToken, proyectoId, recepcion);
+        const res = await procesarRecepcionOCAction(idToken, proyectoId, recepcion);
+        if (!res.ok) throw new Error(res.error);
+        return res.resultado;
       } catch (e) {
         setError(mensajeErrorUsuario(e, "Error al recepcionar OC"));
         throw e;

@@ -152,7 +152,8 @@ describe("salidas de bodega", () => {
 
   it("stock insuficiente: falla sin escrituras parciales", async () => {
     seed({ stockActual: 5 });
-    await expect(salida(10, "A")).rejects.toThrow(/Stock insuficiente/);
+    const res = await salida(10, "A");
+    expect(res).toEqual({ ok: false, error: expect.stringMatching(/Stock insuficiente/) });
     expect(ledger()).toHaveLength(0);
     expect(item().stockActual).toBe(5);
     expect(partida("A").costoIncurridoTotal).toBe(0);
@@ -160,7 +161,8 @@ describe("salidas de bodega", () => {
 
   it("partida inexistente: rechaza y no toca stock ni ledger", async () => {
     seed();
-    await expect(salida(1, "ZZZ")).rejects.toThrow(/no existe/);
+    const res = await salida(1, "ZZZ");
+    expect(res).toEqual({ ok: false, error: expect.stringMatching(/no existe/) });
     expect(item().stockActual).toBe(100);
     expect(ledger()).toHaveLength(0);
   });
@@ -265,7 +267,9 @@ describe("recepción de OC + salida (comprometido -> incurrido)", () => {
   it("libera comprometido e imputa incurrido; ledger == rollups", async () => {
     seedOC();
     const r = await recibir(50);
-    expect(r.montoNeto).toBe(5000);
+    expect(r.ok).toBe(true);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.resultado.montoNeto).toBe(5000);
     expect(neto("A", "COMPROMETIDO")).toBe(0);
     expect(neto("A", "INCURRIDO")).toBe(5000);
     expect(partida("A").costoComprometido).toBe(0);
@@ -274,20 +278,24 @@ describe("recepción de OC + salida (comprometido -> incurrido)", () => {
 
   it("recepción y luego salida a otra partida: traslada, total constante", async () => {
     seedOC();
-    await recibir(50);
+    const r = await recibir(50);
+    expect(r.ok).toBe(true);
     const bodegaId = [...store.keys()].find((k) => k.startsWith(`${P}/bodega/`))!.split("/").pop()!;
-    await registrarSalidaAction("tok", "p1", bodegaId, 50, "x", "Bod", "B", "B");
+    const sal = await registrarSalidaAction("tok", "p1", bodegaId, 50, "x", "Bod", "B", "B");
+    expect(sal.ok).toBe(true);
     expect(neto("A", "INCURRIDO")).toBe(0);
     expect(neto("B", "INCURRIDO")).toBe(5000);
     expect(totalIncurrido()).toBe(5000);
     assertLedgerIgualRollups(["A", "B"]);
   });
 
-  it("recibir más de lo pendiente falla y no duplica nada (no doble imputación)", async () => {
+  it("recibir más de lo pendiente falla con { ok: false, error } y no duplica nada (no doble imputación)", async () => {
     seedOC();
-    await recibir(50);
+    expect((await recibir(50)).ok).toBe(true);
     const antes = ledger().length;
-    await expect(recibir(1)).rejects.toThrow();
+    const fallo = await recibir(1);
+    expect(fallo.ok).toBe(false);
+    if (!fallo.ok) expect(fallo.error.length).toBeGreaterThan(5);
     expect(ledger()).toHaveLength(antes);
     expect(partida("A").costoIncurridoTotal).toBe(5000);
   });
