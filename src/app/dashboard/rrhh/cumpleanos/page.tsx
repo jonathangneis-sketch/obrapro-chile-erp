@@ -115,7 +115,7 @@ export default function CumpleanosPage() {
           <div className="mb-6">
             <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">PRÓXIMOS CUMPLEAÑOS</h2>
             <B2BTable>
-              <B2BTableHeader className="grid-cols-12">
+              <B2BTableHeader className="@5xl:grid-cols-12">
                 <div className="col-span-5">COLABORADOR</div>
                 <div className="col-span-4">CARGO</div>
                 <div className="col-span-3">FECHA DE NACIMIENTO</div>
@@ -131,7 +131,7 @@ export default function CumpleanosPage() {
                     const dia = getDiaNacimiento(t);
                     const esEsteMes = mes === mesActual;
                     return (
-                      <B2BTableRow key={t.id} className="grid-cols-12 items-center">
+                      <B2BTableRow key={t.id} className="@5xl:grid-cols-12 items-center">
                         <div className="col-span-12 lg:col-span-5 flex items-center gap-4 min-w-0">
                           <div className={`w-8 h-8 flex items-center justify-center text-[11px] font-mono font-black shrink-0 border ${esEsteMes ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]" : "border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"}`}>
                             {inicial(t)}

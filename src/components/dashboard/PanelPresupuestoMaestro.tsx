@@ -382,7 +382,7 @@ function PartidasTab({
       <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
         {/* Header — AdO: Subtotal | Incurrido | Comprometido OC | Desviación */}
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Partidas del presupuesto">
-          <div className="min-w-[1200px] grid grid-cols-12 gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono">
+          <div className="hidden @5xl:grid @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono">
             <div className="col-span-1">CÓDIGO</div>
             <div className="col-span-2">DESCRIPCIÓN</div>
             <div className="col-span-1 text-center">UNID.</div>
@@ -423,7 +423,7 @@ function PartidasTab({
                 return (
                   <div key={p.id}>
                     {editId === p.id ? (
-                      <div className="min-w-[1200px] grid grid-cols-12 gap-2 px-5 py-3 items-center bg-[var(--bg-base)]">
+                      <div className="grid grid-cols-2 @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 items-center bg-[var(--bg-base)]">
                         <input
                           className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none"
                           value={editData.codigo ?? ""}
@@ -488,8 +488,8 @@ function PartidasTab({
                         <div className="col-span-1 text-right text-xs font-mono text-[var(--status-info)]">
                           {formatCLP(p.costoComprometido || 0)}
                         </div>
-                        <div className="col-span-1" />
-                        <div className="col-span-1 flex gap-1 justify-end">
+                        <div className="hidden @5xl:block @5xl:col-span-1" />
+                        <div className="col-span-2 @5xl:col-span-1 flex gap-1 justify-end">
                           <button
                             onClick={saveEdit}
                             className="p-1.5 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] transition-colors"
@@ -505,11 +505,11 @@ function PartidasTab({
                         </div>
                       </div>
                     ) : (
-                      <div className="min-w-[1200px] grid grid-cols-12 gap-2 px-5 py-3 items-center tabular-nums hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] bg-[var(--bg-surface)] transition-colors group">
-                        <div className="col-span-1 text-[10px] font-bold font-mono text-[var(--text-muted)]">
+                      <div className="grid grid-cols-2 @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 items-center tabular-nums hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] bg-[var(--bg-surface)] transition-colors group">
+                        <div className="col-span-2 @5xl:col-span-1 text-[10px] font-bold font-mono text-[var(--text-muted)]">
                           {p.codigo}
                         </div>
-                        <div className="col-span-2">
+                        <div className="col-span-2 min-w-0">
                           <p className="text-[11px] font-bold text-[var(--text-primary)] line-clamp-1 uppercase font-mono tracking-wide">
                             {p.descripcion}
                           </p>
@@ -544,20 +544,25 @@ function PartidasTab({
                             </span>
                           </div>
                         </div>
-                        <div className="col-span-1 text-center text-[10px] font-bold text-[var(--text-muted)] font-mono">
+                        <div className="col-span-1 min-w-0 @5xl:text-center text-[10px] font-bold text-[var(--text-muted)] font-mono">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase">Unid.</span>
                           {p.unidad}
                         </div>
-                        <div className="col-span-1 text-right text-[11px] font-bold font-mono text-[var(--text-muted)]">
+                        <div className="col-span-1 min-w-0 @5xl:text-right text-[11px] font-bold font-mono text-[var(--text-muted)]">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase">Cant.</span>
                           {p.cantidad.toLocaleString("es-CL")}
                         </div>
-                        <div className="col-span-1 text-right text-[11px] font-bold font-mono text-[var(--text-muted)]">
+                        <div className="col-span-1 min-w-0 @5xl:text-right text-[11px] font-bold font-mono text-[var(--text-muted)]">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase">P. Unit.</span>
                           {formatCLP(p.precioUnitario)}
                         </div>
-                        <div className="col-span-1 text-right text-[11px] font-black font-mono text-[var(--text-primary)]">
+                        <div className="col-span-1 min-w-0 @5xl:text-right text-[11px] font-black font-mono text-[var(--text-primary)]">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Subtotal</span>
                           {formatCLP(subtotal)}
                         </div>
                         {/* Incurrido: bodega + mano de obra + facturas imputadas */}
-                        <div className="col-span-1 text-right text-[11px] font-black font-mono text-[var(--primary)]">
+                        <div className="col-span-1 min-w-0 @5xl:text-right text-[11px] font-black font-mono text-[var(--primary)]">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Incurrido</span>
                           {incurrido > 0 ? (
                             formatCLP(incurrido)
                           ) : (
@@ -567,7 +572,8 @@ function PartidasTab({
                           )}
                         </div>
                         {/* Comprometido: OC aprobada pendiente de recibir */}
-                        <div className="col-span-1 text-right text-[11px] font-bold font-mono text-[var(--status-info)]">
+                        <div className="col-span-1 min-w-0 @5xl:text-right text-[11px] font-bold font-mono text-[var(--status-info)]">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Comprometido</span>
                           {comprometido > 0 ? (
                             formatCLP(comprometido)
                           ) : (
@@ -577,7 +583,8 @@ function PartidasTab({
                           )}
                         </div>
                         {/* Saldo: presupuesto - incurrido - comprometido */}
-                        <div className="col-span-1 text-right text-[10px] font-mono font-black">
+                        <div className="col-span-1 min-w-0 @5xl:text-right text-[10px] font-mono font-black">
+                          <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Saldo</span>
                           <span
                             className={
                               saldo < 0
@@ -589,7 +596,7 @@ function PartidasTab({
                             {formatCLP(Math.abs(saldo))}
                           </span>
                         </div>
-                        <div className="col-span-1 flex gap-1 justify-end opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <div className="col-span-2 @5xl:col-span-1 flex gap-1 justify-end opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
                             onClick={() => {
                               if (p.itemId) {
@@ -934,7 +941,7 @@ function ResumenCDTab({
         ) : (
           <div className="overflow-x-auto">
             {/* Header tabla */}
-            <div className="min-w-[1100px] grid grid-cols-12 gap-2 px-5 py-2 border-b border-[var(--border-subtle)] text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
+            <div className="hidden @5xl:grid @5xl:min-w-[1100px] @5xl:grid-cols-12 gap-2 px-5 py-2 border-b border-[var(--border-subtle)] text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
               <div className="col-span-3">Capítulo</div>
               <div className="col-span-1 text-center">Partidas</div>
               <div className="col-span-1 text-right">%Ppto.</div>
@@ -947,13 +954,13 @@ function ResumenCDTab({
               </div>
               <div className="col-span-1 text-right">Saldo</div>
             </div>
-            <div className="min-w-[1100px] divide-y divide-[var(--border-subtle)]">
+            <div className="@5xl:min-w-[1100px] divide-y divide-[var(--border-subtle)]">
               {resumen.map((r) => (
                 <div
                   key={r.cap}
-                  className="grid grid-cols-12 gap-2 px-5 py-3 tabular-nums hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] transition-colors"
+                  className="grid grid-cols-2 @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 tabular-nums hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] transition-colors"
                 >
-                  <div className="col-span-3">
+                  <div className="col-span-2 @5xl:col-span-3 min-w-0">
                     <p className="text-[10px] font-black font-mono text-[var(--text-primary)] uppercase">
                       {r.cap}
                     </p>
@@ -987,30 +994,36 @@ function ResumenCDTab({
                       {r.consumoPct.toFixed(1)}% consumido
                     </p>
                   </div>
-                  <div className="col-span-1 text-center text-[10px] font-mono text-[var(--text-muted)]">
+                  <div className="col-span-1 min-w-0 @5xl:text-center text-[10px] font-mono text-[var(--text-muted)]">
+                    <span className="block @5xl:hidden text-[9.5px] uppercase">Partidas</span>
                     {r.count}
                   </div>
-                  <div className="col-span-1 text-right text-[10px] font-mono text-[var(--status-warning)]">
+                  <div className="col-span-1 min-w-0 @5xl:text-right text-[10px] font-mono text-[var(--status-warning)]">
+                    <span className="block @5xl:hidden text-[9.5px] uppercase text-[var(--text-muted)]">%Ppto.</span>
                     {r.pctPresupuesto.toFixed(1)}%
                   </div>
-                  <div className="col-span-2 text-right text-[11px] font-black font-mono text-[var(--text-primary)]">
+                  <div className="col-span-1 @5xl:col-span-2 min-w-0 @5xl:text-right text-[11px] font-black font-mono text-[var(--text-primary)]">
+                    <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Presupuestado</span>
                     {formatCLP(r.presupuestado)}
                   </div>
-                  <div className="col-span-2 text-right text-[11px] font-bold font-mono text-[var(--primary)]">
+                  <div className="col-span-1 @5xl:col-span-2 min-w-0 @5xl:text-right text-[11px] font-bold font-mono text-[var(--primary)]">
+                    <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Incurrido</span>
                     {r.incurrido > 0 ? (
                       formatCLP(r.incurrido)
                     ) : (
                       <span className="text-[var(--text-muted)]">—</span>
                     )}
                   </div>
-                  <div className="col-span-2 text-right text-[11px] font-bold font-mono text-[var(--status-info)]">
+                  <div className="col-span-1 @5xl:col-span-2 min-w-0 @5xl:text-right text-[11px] font-bold font-mono text-[var(--status-info)]">
+                    <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Comprometido</span>
                     {r.comprometido > 0 ? (
                       formatCLP(r.comprometido)
                     ) : (
                       <span className="text-[var(--text-muted)]">—</span>
                     )}
                   </div>
-                  <div className="col-span-1 text-right text-[10px] font-black font-mono">
+                  <div className="col-span-1 min-w-0 @5xl:text-right text-[10px] font-black font-mono">
+                    <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Saldo</span>
                     <span
                       className={
                         r.saldo < 0
@@ -1026,24 +1039,28 @@ function ResumenCDTab({
               ))}
             </div>
             {/* Totales tabla */}
-            <div className="min-w-[1100px] grid grid-cols-12 gap-2 px-5 py-3 tabular-nums border-t-2 border-[var(--text-primary)] bg-[var(--bg-base)] font-mono">
-              <div className="col-span-3 text-[10px] font-black uppercase tracking-widest">
+            <div className="grid grid-cols-2 @5xl:min-w-[1100px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 tabular-nums border-t-2 border-[var(--text-primary)] bg-[var(--bg-base)] font-mono">
+              <div className="col-span-2 @5xl:col-span-3 text-[10px] font-black uppercase tracking-widest">
                 TOTAL CD
               </div>
-              <div className="col-span-1" />
-              <div className="col-span-1 text-right text-[10px] font-bold text-[var(--status-warning)]">
+              <div className="hidden @5xl:block @5xl:col-span-1" />
+              <div className="hidden @5xl:block @5xl:col-span-1 text-right text-[10px] font-bold text-[var(--status-warning)]">
                 100%
               </div>
-              <div className="col-span-2 text-right text-[11px] font-black">
+              <div className="col-span-1 @5xl:col-span-2 min-w-0 @5xl:text-right text-[11px] font-black">
+                <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Presupuestado</span>
                 {formatCLP(total)}
               </div>
-              <div className="col-span-2 text-right text-[11px] font-black text-[var(--primary)]">
+              <div className="col-span-1 @5xl:col-span-2 min-w-0 @5xl:text-right text-[11px] font-black text-[var(--primary)]">
+                <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Incurrido</span>
                 {formatCLP(totalIncurrido)}
               </div>
-              <div className="col-span-2 text-right text-[11px] font-black text-[var(--status-info)]">
+              <div className="col-span-1 @5xl:col-span-2 min-w-0 @5xl:text-right text-[11px] font-black text-[var(--status-info)]">
+                <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Comprometido</span>
                 {formatCLP(totalComprometido)}
               </div>
-              <div className="col-span-1 text-right text-[11px] font-black">
+              <div className="col-span-1 min-w-0 @5xl:text-right text-[11px] font-black">
+                <span className="block @5xl:hidden text-[9.5px] font-normal uppercase text-[var(--text-muted)]">Saldo</span>
                 <span
                   className={
                     totalSaldo < 0

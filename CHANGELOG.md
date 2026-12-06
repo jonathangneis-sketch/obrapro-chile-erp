@@ -22,6 +22,10 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Grillas adaptables 320 px (2026-12-06)
+
+- **Diseño adaptable desde 320 px:** `cuadriculasSinColapsoMovil` bajó de 31 a 2 (se mantienen solo el calendario mensual de 7 días —con celdas compactas en móvil— y el teclado numérico PIN de 3 columnas). Se agregó colapso móvil en tablas de presupuesto maestro, análisis Pareto, portafolio, RR.HH. (certificados, cumpleaños, vacaciones, vencimientos, hub), ficha de obra, asistentes (contratos, expediente, lookahead), parte diario, memoria/circuitos eléctricos y accesos del portal del trabajador, manteniendo intacto el diseño de escritorio.
+
 ## [Sin publicar] - Parte 40 · Pagos, IA, cubicación y documentación (2026-12-06)
 
 - **Pagos (Flow):** un pago pendiente (status 1) ya no se marca como cancelado ni cierra la idempotencia, así que el aviso posterior de "pagado" activa el plan. Una firma inválida o ausente sigue descartándose pero deja alerta. El webhook residual de Stripe ya no traga el error.

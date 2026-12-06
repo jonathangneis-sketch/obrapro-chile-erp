@@ -218,8 +218,8 @@ export function GrillaAccesosRrhh({
       <h2 className="mb-3 flex items-center gap-2 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
         <LayoutGrid size={16} /> Accesos directos
       </h2>
-      {/* 3 por fila en celular, 4 en tablet, 6 en escritorio ancho. */}
-      <div className="grid grid-cols-3 gap-2 @2xl:grid-cols-4 @7xl:grid-cols-6 @2xl:gap-3">
+      {/* 2 por fila en 320 px, 3 en celular ancho, 4 en tablet, 6 en escritorio. */}
+      <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-4 @7xl:grid-cols-6 @2xl:gap-3">
         {principales.map((a) => (
           <Link key={a.href} href={a.href} className={CLASE_BALDOSA}>
             <Baldosa a={a} nota={a.nota} />
@@ -241,7 +241,7 @@ export function GrillaAccesosRrhh({
           <h3 className="mb-3 font-mono text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
             Más módulos
           </h3>
-          <div className="grid grid-cols-3 gap-2 @2xl:grid-cols-4 @7xl:grid-cols-6 @2xl:gap-3">
+          <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-4 @7xl:grid-cols-6 @2xl:gap-3">
             {mas.map((a) => (
               <Link key={a.href} href={a.href} className={CLASE_BALDOSA}>
                 <Baldosa a={a} nota={a.nota} />

@@ -1177,7 +1177,7 @@ export function MemoriaElectricaVista({
                             <td style={{ ...CELL, width: 200 }}>
                               {r.type === CircuitType.Iluminacion ||
                               r.type === CircuitType.EnchufesNormales ? (
-                                <div className="grid grid-cols-3 gap-1 px-1">
+                                <div className="flex items-center gap-1 px-1">
                                   <input
                                     type="number"
                                     value={r.centrosPort || ""}
@@ -1195,7 +1195,7 @@ export function MemoriaElectricaVista({
                                     }}
                                     placeholder="PORT"
                                     title="Portalámparas"
-                                    className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
+                                    className="min-w-0 flex-1 hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                                   />
                                   <input
                                     type="number"
@@ -1214,7 +1214,7 @@ export function MemoriaElectricaVista({
                                     }}
                                     placeholder="ENCH"
                                     title="Enchufes"
-                                    className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
+                                    className="min-w-0 flex-1 hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                                   />
                                   <input
                                     type="number"
@@ -1233,7 +1233,7 @@ export function MemoriaElectricaVista({
                                     }}
                                     placeholder="OTR"
                                     title="Otros centros"
-                                    className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
+                                    className="min-w-0 flex-1 hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)] border-b border-[var(--border-subtle)]"
                                   />
                                 </div>
                               ) : r.type === CircuitType.Fuerza ? (

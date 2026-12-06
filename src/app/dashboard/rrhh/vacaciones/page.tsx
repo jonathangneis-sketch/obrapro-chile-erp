@@ -198,7 +198,7 @@ export default function VacacionesPage() {
         <div className="mb-6">
           <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">BANDEJA DE SOLICITUDES</h2>
           <B2BTable>
-            <B2BTableHeader className="@5xl:hidden @6xl:grid grid-cols-12">
+            <B2BTableHeader className="@5xl:hidden @6xl:grid @6xl:grid-cols-12">
               <div className="col-span-2">TRABAJADOR</div>
               <div className="col-span-2">TIPO DE PERMISO</div>
               <div className="col-span-1 text-center">DÍAS</div>
@@ -215,7 +215,7 @@ export default function VacacionesPage() {
                 <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">NO HAY SOLICITUDES REGISTRADAS.</div>
               ) : (
                 solicitudes.map((s) => (
-                  <B2BTableRow key={s.id} className="@5xl:flex @6xl:grid grid-cols-12 items-stretch @5xl:items-stretch @6xl:items-center">
+                  <B2BTableRow key={s.id} className="@5xl:flex @6xl:grid @6xl:grid-cols-12 items-stretch @5xl:items-stretch @6xl:items-center">
                     <div className="col-span-12 @6xl:col-span-2 min-w-0">
                       <p className="text-[12px] font-mono font-bold text-[var(--text-primary)] uppercase truncate">{s.trabajadorNombre}</p>
                       <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase">{s.trabajadorRut}</p>

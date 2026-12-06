@@ -265,7 +265,7 @@ export default function MisProyectosPage() {
           </div>
         ) : (
           <B2BTable>
-            <B2BTableHeader className="grid-cols-12 @4xl:grid">
+            <B2BTableHeader className="@4xl:grid @4xl:grid-cols-12">
               <div className="col-span-3">PROYECTO</div>
               <div className="col-span-3">CLIENTE</div>
               <div className="col-span-2">PRESUPUESTO</div>
@@ -280,7 +280,7 @@ export default function MisProyectosPage() {
                   href={`/dashboard/proyectos/${item.id}/resumen`}
                   className="block group"
                 >
-                  <B2BTableRow className="grid-cols-12 @4xl:grid @4xl:gap-4 @4xl:px-5 @4xl:py-3.5 @4xl:items-center">
+                  <B2BTableRow className="@4xl:grid @4xl:grid-cols-12 @4xl:gap-4 @4xl:px-5 @4xl:py-3.5 @4xl:items-center">
                     <div className="col-span-12 @4xl:col-span-3 min-w-0">
                       <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline uppercase tracking-wide truncate">
                         {item.nombre || "PROYECTO SIN NOMBRE"}

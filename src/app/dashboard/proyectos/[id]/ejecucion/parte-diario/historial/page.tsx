@@ -263,13 +263,19 @@ export default function HistorialParteDiarioPage() {
                       ? "Día no laboral (fin de semana)"
                       : "Sin parte"
                 }
-                className={`rounded-lg border p-2 ${parte?.estado === "cerrado" ? "border-[var(--status-success)] bg-[var(--status-success)]/10" : parte ? "border-[var(--status-warning)] bg-[var(--status-warning)]/10" : weekend ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)]" : "border-[var(--border-default)]"}`}
+                className={`min-w-0 rounded-lg border p-1 @sm:p-2 ${parte?.estado === "cerrado" ? "border-[var(--status-success)] bg-[var(--status-success)]/10" : parte ? "border-[var(--status-warning)] bg-[var(--status-warning)]/10" : weekend ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)]" : "border-[var(--border-default)]"}`}
               >
                 <span>{Number(dia.slice(-2))}</span>
                 {parte && (
-                  <span className="mt-1 block text-[9.5px]">
-                    {parte.estado === "cerrado" ? "Cerrado" : "Borrador"}
-                  </span>
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`mx-auto mt-1 block h-1.5 w-1.5 @sm:hidden ${parte.estado === "cerrado" ? "bg-[var(--status-success)]" : "bg-[var(--status-warning)]"}`}
+                    />
+                    <span className="mt-1 hidden text-[9.5px] @sm:block">
+                      {parte.estado === "cerrado" ? "Cerrado" : "Borrador"}
+                    </span>
+                  </>
                 )}
               </div>
             );
