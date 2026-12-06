@@ -538,7 +538,7 @@ export default function EquipoPage() {
       {encabezadoEquipo}
 
       {/* Tabla de miembros activos */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden shadow-[var(--shadow-card)]">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[var(--border-default)]">
           <Users size={16} className="text-[var(--primary)]" aria-hidden />
           <span className="text-sm font-semibold text-[var(--text-primary)]">
@@ -675,7 +675,7 @@ export default function EquipoPage() {
       </div>
 
       {/* Invitaciones pendientes */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden shadow-[var(--shadow-card)]">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-[var(--border-default)]">
           <Clock size={16} className="text-[var(--text-muted)]" aria-hidden />
           <span className="text-sm font-semibold text-[var(--text-primary)]">

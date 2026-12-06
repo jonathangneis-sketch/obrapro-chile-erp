@@ -610,7 +610,7 @@ export default function PreviredMutualPage() {
           </div>
 
           {/* Tabla de Detalle de Trabajadores */}
-          <B2BPanel className="overflow-hidden shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mt-8">
+          <B2BPanel className="overflow-hidden mt-8">
             <div className="px-4 @md:px-8 py-6 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
               <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador

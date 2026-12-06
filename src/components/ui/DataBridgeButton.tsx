@@ -37,10 +37,10 @@ export function DataBridgeButton({
   return (
     <button
       onClick={handleSync}
-      className={`relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 shadow-lg ${
+      className={`relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 border ${
         synced
-          ? "bg-[var(--status-success)] text-[var(--bg-surface)] shadow-[color:color-mix(in_srgb,var(--status-success)_20%,transparent)]"
-          : "bg-engineering-navy text-[var(--bg-surface)] hover:bg-engineering-red shadow-engineering-navy/20"
+          ? "bg-[var(--status-success)] text-[var(--bg-surface)] border-[var(--status-success)]"
+          : "bg-engineering-navy text-[var(--bg-surface)] hover:bg-engineering-red border-[var(--border-default)]"
       }`}
     >
       {synced ? <Check size={16} /> : <Database size={16} />}

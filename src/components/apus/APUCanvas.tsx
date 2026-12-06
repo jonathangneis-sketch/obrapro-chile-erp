@@ -519,7 +519,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* FOOTER */}
-      <div className="p-4 @xl:p-6 shrink-0 flex flex-wrap justify-between items-center gap-3 z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-subtle)] shadow-[0_-4px_24px_rgba(0,0,0,0.05)]">
+      <div className="p-4 @xl:p-6 shrink-0 flex flex-wrap justify-between items-center gap-3 z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-default)]">
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-1">
             Resumen de Costo Directo
