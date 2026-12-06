@@ -25,7 +25,13 @@ export const POST = crearRutaAsistente({
     let entrada: { texto: string; formato?: "pegado" | "txt" | "vtt" | "srt" | "docx"; nombreArchivo?: string };
 
     if (tipo.includes("multipart/form-data")) {
-      const archivo = (await ctx.req.formData()).get("file");
+      let form: FormData;
+      try {
+        form = await ctx.req.formData();
+      } catch {
+        throw new ErrorAsistente("solicitud_invalida", "El formulario de la solicitud no es válido.");
+      }
+      const archivo = form.get("file");
       if (!(archivo instanceof File) || archivo.size === 0) {
         throw new ErrorAsistente("solicitud_invalida", "Adjunta un archivo de transcripción.");
       }
