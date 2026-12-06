@@ -184,7 +184,7 @@ function PresupuestosModule() {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+        className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left min-w-[860px]">

@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Calidad Gemini/Zod y sombras arbitrarias (2026-12-06)
+
+- **IA (`gemini.ts`):** `esquemaGeminiDesdeZod` y `normalizarEsquemaGemini` ahora soportan campos `nullable` tanto en formato `anyOf: [T, { type: "null" }]` (Zod 4.4) como en formato `type: [T, "null"]` (Zod 4.6+), incluyendo objetos anidados, arreglos, enums y uniones multi-tipo; pruebas unitarias ampliadas en `gemini.test.ts`.
+- **Coherencia visual (`sombrasArbitrarias` 11 → 0):** se eliminaron las 11 sombras decorativas arbitrarias (`shadow-[...]`) en 9 vistas/componentes (`configuracion/equipo`, `crm/pipeline`, `finanzas/facturacion`, `finanzas/presupuestos`, `proyectos/[id]/abastecimiento/aprobaciones`, `proyectos/[id]/finanzas`, `rrhh/previred-mutual`, `APUCanvas`, `DataBridgeButton`), reemplazándolas por bordes del sistema (`border-[var(--border-default)]`).
+
 ## [Sin publicar] - Parte 40 · Pagos, IA, cubicación y documentación (2026-12-06)
 
 - **Pagos (Flow):** un pago pendiente (status 1) ya no se marca como cancelado ni cierra la idempotencia, así que el aviso posterior de "pagado" activa el plan. Una firma inválida o ausente sigue descartándose pero deja alerta. El webhook residual de Stripe ya no traga el error.

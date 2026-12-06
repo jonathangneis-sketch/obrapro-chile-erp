@@ -328,7 +328,7 @@ export default function CRMPipelinePage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-5 @xl:p-8 shadow-2xl shadow-[color:color-mix(in_srgb,var(--ink)_5%,transparent)] mb-10 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-none p-5 @xl:p-8 mb-10 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-[var(--primary)]" />
 
@@ -556,7 +556,7 @@ export default function CRMPipelinePage() {
                           item.id,
                         )
                       }
-                      className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 cursor-grab relative hover:shadow-xl hover:shadow-[var(--shadow-color,rgba(0,0,0,0.05))] hover:border-[var(--border-default)] transition-all group"
+                      className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 cursor-grab relative hover:border-[var(--border-default)] transition-all group"
                     >
                       <GripVertical
                         size={14}

@@ -28,6 +28,7 @@ import {
   MODELOS_FALLBACK,
   modeloActual,
   modelosCandidatos,
+  normalizarEsquemaGemini,
   setClienteParaTests,
   type ClienteLLM,
   type SolicitudLLM,
@@ -378,5 +379,208 @@ describe("esquemaGeminiDesdeZod", () => {
     for (const prohibido of ["$schema", "minLength", "additionalProperties", "pattern", "const", "\"format\""]) {
       expect(json).not.toContain(prohibido);
     }
+  });
+
+  it("maneja objetos anidados, arrays y campos opcionales/nullable desde Zod actual", () => {
+    const anidado = esquemaGeminiDesdeZod(
+      z.object({
+        responsable: z
+          .object({
+            nombre: z.string().describe("Nombre completo"),
+            observacion: z.string().nullable().optional(),
+          })
+          .nullable(),
+        adjuntos: z.array(z.string().nullable()).nullable(),
+      }),
+    );
+
+    expect(anidado).toEqual({
+      type: "object",
+      required: ["responsable", "adjuntos"],
+      properties: {
+        responsable: {
+          type: "object",
+          required: ["nombre"],
+          nullable: true,
+          properties: {
+            nombre: { type: "string", description: "Nombre completo" },
+            observacion: { type: "string", nullable: true },
+          },
+        },
+        adjuntos: {
+          type: "array",
+          nullable: true,
+          items: { type: "string", nullable: true },
+        },
+      },
+    });
+  });
+
+  it("normaliza ambos formatos nullable (anyOf de Zod 4.4 y type:[T,'null'] de Zod 4.6+) al mismo esquema Gemini", () => {
+    const formatoZod44 = {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      additionalProperties: false,
+      required: ["resumen", "monto", "detalle", "items"],
+      properties: {
+        resumen: {
+          anyOf: [{ type: "string", minLength: 1, pattern: "^.+$" }, { type: "null" }],
+          description: "Resumen breve",
+        },
+        monto: {
+          anyOf: [{ type: "integer", minimum: 0, maximum: 1000 }, { type: "null" }],
+        },
+        notaOpcional: {
+          anyOf: [{ type: "string", format: "email" }, { type: "null" }],
+        },
+        detalle: {
+          anyOf: [
+            {
+              type: "object",
+              additionalProperties: false,
+              required: ["codigo"],
+              properties: {
+                codigo: { type: "string" },
+                comentario: { anyOf: [{ type: "string" }, { type: "null" }] },
+              },
+            },
+            { type: "null" },
+          ],
+        },
+        items: {
+          anyOf: [
+            {
+              type: "array",
+              maxItems: 10,
+              items: {
+                type: "object",
+                required: ["ok"],
+                properties: {
+                  ok: { type: "boolean" },
+                  cita: { anyOf: [{ type: "string" }, { type: "null" }] },
+                },
+              },
+            },
+            { type: "null" },
+          ],
+        },
+      },
+    };
+
+    const formatoZod46 = {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      additionalProperties: false,
+      required: ["resumen", "monto", "detalle", "items"],
+      properties: {
+        resumen: {
+          type: ["string", "null"],
+          minLength: 1,
+          pattern: "^.+$",
+          description: "Resumen breve",
+        },
+        monto: {
+          type: ["integer", "null"],
+          minimum: 0,
+          maximum: 1000,
+        },
+        notaOpcional: {
+          type: ["string", "null"],
+          format: "email",
+        },
+        detalle: {
+          type: ["object", "null"],
+          additionalProperties: false,
+          required: ["codigo"],
+          properties: {
+            codigo: { type: "string" },
+            comentario: { type: ["string", "null"] },
+          },
+        },
+        items: {
+          type: ["array", "null"],
+          maxItems: 10,
+          items: {
+            type: "object",
+            required: ["ok"],
+            properties: {
+              ok: { type: "boolean" },
+              cita: { type: ["string", "null"] },
+            },
+          },
+        },
+      },
+    };
+
+    const esperado = {
+      type: "object",
+      required: ["resumen", "monto", "detalle", "items"],
+      properties: {
+        resumen: { type: "string", description: "Resumen breve", nullable: true },
+        monto: { type: "integer", minimum: 0, maximum: 1000, nullable: true },
+        notaOpcional: { type: "string", nullable: true },
+        detalle: {
+          type: "object",
+          required: ["codigo"],
+          nullable: true,
+          properties: {
+            codigo: { type: "string" },
+            comentario: { type: "string", nullable: true },
+          },
+        },
+        items: {
+          type: "array",
+          maxItems: 10,
+          nullable: true,
+          items: {
+            type: "object",
+            required: ["ok"],
+            properties: {
+              ok: { type: "boolean" },
+              cita: { type: "string", nullable: true },
+            },
+          },
+        },
+      },
+    };
+
+    expect(normalizarEsquemaGemini(formatoZod44)).toEqual(esperado);
+    expect(normalizarEsquemaGemini(formatoZod46)).toEqual(esperado);
+  });
+
+  it("normaliza enums nullable y uniones multi-tipo con type en arreglo (Zod 4.6+)", () => {
+    const normalizado = normalizarEsquemaGemini({
+      type: "object",
+      required: ["severidad", "valor"],
+      properties: {
+        severidad: {
+          type: ["string", "null"],
+          enum: ["alta", "media", null],
+          description: "Nivel de riesgo",
+        },
+        valor: {
+          type: ["string", "number", "null"],
+          description: "Valor flexible",
+        },
+      },
+    });
+
+    expect(normalizado).toEqual({
+      type: "object",
+      required: ["severidad", "valor"],
+      properties: {
+        severidad: {
+          type: "string",
+          enum: ["alta", "media"],
+          description: "Nivel de riesgo",
+          nullable: true,
+        },
+        valor: {
+          anyOf: [{ type: "string" }, { type: "number" }],
+          nullable: true,
+          description: "Valor flexible",
+        },
+      },
+    });
   });
 });

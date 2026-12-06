@@ -409,14 +409,54 @@ const CLAVES_GEMINI = new Set([
   "anyOf",
 ]);
 
+function esRamaNula(rama: JsonSchema): boolean {
+  if (rama.type === "null") return true;
+  if (Array.isArray(rama.type)) {
+    return rama.type.length > 0 && rama.type.every((t) => t === "null");
+  }
+  return Object.hasOwn(rama, "const") && rama.const === null;
+}
+
 function convertir(nodo: JsonSchema): JsonSchema {
-  // Nullable: anyOf [X, {type:null}] → X + nullable.
+  // Nullable formato Zod 4.6+ / JSON Schema: type: ["string", "null"] → type: "string", nullable: true.
+  if (Array.isArray(nodo.type)) {
+    const tipos = nodo.type.filter((t): t is string => typeof t === "string");
+    const noNulos = tipos.filter((t) => t !== "null");
+    const hayNula = noNulos.length !== tipos.length || nodo.nullable === true;
+    if (noNulos.length === 1) {
+      const base = convertir({ ...nodo, type: noNulos[0] });
+      return hayNula ? { ...base, nullable: true } : base;
+    }
+    const resto: JsonSchema = Object.fromEntries(
+      Object.entries(nodo).filter(
+        ([k]) => k !== "type" && k !== "description" && k !== "nullable",
+      ),
+    );
+    const desc =
+      typeof nodo.description === "string" && nodo.description
+        ? { description: nodo.description }
+        : {};
+    if (noNulos.length > 1) {
+      return {
+        anyOf: noNulos.map((t) => convertir({ ...resto, type: t })),
+        ...(hayNula ? { nullable: true } : {}),
+        ...desc,
+      };
+    }
+    const base = convertir({ ...resto, ...desc });
+    return hayNula ? { ...base, nullable: true } : base;
+  }
+
+  // Nullable formato Zod 4.4 / JSON Schema: anyOf [X, {type:null}] → X + nullable.
   if (Array.isArray(nodo.anyOf)) {
     const ramas = nodo.anyOf as JsonSchema[];
-    const noNulas = ramas.filter((r) => r.type !== "null");
-    const hayNula = noNulas.length !== ramas.length;
+    const noNulas = ramas.filter((r) => !esRamaNula(r));
+    const hayNula = noNulas.length !== ramas.length || nodo.nullable === true;
     if (noNulas.length === 1) {
-      const base = convertir({ ...noNulas[0], ...(nodo.description ? { description: nodo.description } : {}) });
+      const base = convertir({
+        ...noNulas[0],
+        ...(nodo.description ? { description: nodo.description } : {}),
+      });
       return hayNula ? { ...base, nullable: true } : base;
     }
     return {
@@ -429,24 +469,41 @@ function convertir(nodo: JsonSchema): JsonSchema {
   const salida: JsonSchema = {};
   for (const [k, v] of Object.entries(nodo)) {
     if (k === "const") {
-      salida.enum = [v];
-      salida.type ??= typeof v === "number" ? "number" : "string";
-    } else if (k === "properties") {
+      if (v === null) {
+        salida.nullable = true;
+      } else {
+        salida.enum = [v];
+        salida.type ??= typeof v === "number" ? "number" : "string";
+      }
+    } else if (k === "properties" && v && typeof v === "object") {
       salida.properties = Object.fromEntries(
         Object.entries(v as Record<string, JsonSchema>).map(([n, s]) => [n, convertir(s)]),
       );
-    } else if (k === "items") {
+    } else if (k === "items" && v && typeof v === "object" && !Array.isArray(v)) {
       salida.items = convertir(v as JsonSchema);
     } else if (CLAVES_GEMINI.has(k)) {
       salida[k] = v;
     }
   }
-  // Gemini exige enum de strings.
+  // Gemini exige enum de strings (sin null dentro del enum).
   if (Array.isArray(salida.enum)) {
-    salida.enum = (salida.enum as unknown[]).map(String);
+    const sinNulos = (salida.enum as unknown[]).filter((e) => e !== null);
+    if (sinNulos.length !== (salida.enum as unknown[]).length) {
+      salida.nullable = true;
+    }
+    salida.enum = sinNulos.map(String);
     salida.type = "string";
   }
   return salida;
+}
+
+/**
+ * Normaliza un JSON Schema al subconjunto que acepta Gemini.
+ * Soporta `nullable` tanto en formato `anyOf: [T, { type: "null" }]` (Zod 4.4)
+ * como en formato `type: [T, "null"]` (Zod 4.6+).
+ */
+export function normalizarEsquemaGemini(esquemaJson: Record<string, unknown>): Schema {
+  return convertir(esquemaJson) as unknown as Schema;
 }
 
 /**
@@ -463,5 +520,5 @@ export function esquemaGeminiDesdeZod(esquema: z.ZodType): Schema {
     unrepresentable: "any",
     reused: "inline",
   }) as JsonSchema;
-  return convertir(js) as unknown as Schema;
+  return normalizarEsquemaGemini(js);
 }

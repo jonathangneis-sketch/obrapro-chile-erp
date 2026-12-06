@@ -185,7 +185,7 @@ export default function BandejaAprobacionesPage({
               key={oc.id}
               className={`cursor-pointer transition-all hover:bg-[var(--bg-elevated)] ${
                 oc.tieneDesviacion
-                  ? "border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] shadow-sm shadow-[color:color-mix(in_srgb,var(--status-error)_10%,transparent)]"
+                  ? "border-[color-mix(in_srgb,var(--status-error)_50%,transparent)]"
                   : "border-[var(--border-subtle)]"
               }`}
               onClick={() => handleVerDetalle(oc)}
