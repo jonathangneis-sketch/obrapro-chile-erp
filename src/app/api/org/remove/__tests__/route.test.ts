@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { crearDbMemoria } from "@/lib/testing/dbMemoria";
+
+const m = vi.hoisted(() => ({
+  verificarSesion: vi.fn(),
+  checkRateLimitAsync: vi.fn(),
+  revokeRefreshTokens: vi.fn(),
+  setCustomUserClaims: vi.fn(),
+  deleteRolMiembro: vi.fn(),
+  registrarAuditoria: vi.fn(),
+  db: null as ReturnType<typeof crearDbMemoria> | null,
+}));
+
+vi.mock("@/lib/auth/apiSession", () => ({
+  verificarSesionStaffPorIdToken: m.verificarSesion,
+}));
+vi.mock("@/lib/firebaseAdmin", () => ({
+  adminDb: () => m.db!.db,
+  adminAuth: () => ({
+    revokeRefreshTokens: m.revokeRefreshTokens,
+    setCustomUserClaims: m.setCustomUserClaims,
+  }),
+}));
+vi.mock("@/lib/security/rateLimit", () => ({
+  checkRateLimitAsync: m.checkRateLimitAsync,
+  rateLimitHeaders: () => ({}),
+  API_RATE_LIMIT: {},
+}));
+vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
+  deleteRolAplicacionMiembro: m.deleteRolMiembro,
+}));
+vi.mock("@/lib/services/auditLogService", () => ({
+  registrarAuditoria: m.registrarAuditoria,
+}));
+
+import { POST } from "../route";
+
+function llamar(rawBody: string, token = "tok-ok") {
+  return POST(
+    new NextRequest("http://localhost/api/org/remove", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: rawBody,
+    }),
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.checkRateLimitAsync.mockResolvedValue({ allowed: true, resetInMs: 60_000 });
+  m.revokeRefreshTokens.mockResolvedValue(undefined);
+  m.setCustomUserClaims.mockResolvedValue(undefined);
+  m.deleteRolMiembro.mockResolvedValue(undefined);
+  m.registrarAuditoria.mockResolvedValue(undefined);
+  m.verificarSesion.mockResolvedValue({
+    ok: true,
+    sesion: {
+      uid: "u-owner",
+      organizationId: "org-1",
+      role: "owner",
+      rolAplicacion: "SUPER_ADMIN",
+    },
+  });
+  m.db = crearDbMemoria({
+    "organizaciones/org-1": {
+      members: { "u-owner": "owner", "u-admin": "editor", "u-miembro": "editor" },
+    },
+    "organizaciones/org-otra": {
+      members: { "u-ajeno": "editor" },
+    },
+    "usuarios/u-miembro": { organizationId: "org-1", rolAplicacion: "JEFE_TERRENO" },
+    "users/u-miembro": { organizationId: "org-1", rolAplicacion: "JEFE_TERRENO" },
+  });
+});
+
+describe("POST /api/org/remove", () => {
+  it("401 si la sesión no es válida", async () => {
+    m.verificarSesion.mockResolvedValue({ ok: false, status: 401, error: "No autorizado" });
+    expect((await llamar(JSON.stringify({ targetUid: "u-miembro" }), "")).status).toBe(401);
+  });
+
+  it("403 si el rol no puede remover miembros (lector o editor no admin)", async () => {
+    m.verificarSesion.mockResolvedValue({
+      ok: true,
+      sesion: { uid: "u-miembro", organizationId: "org-1", role: "editor", rolAplicacion: "ITO" },
+    });
+    const res = await llamar(JSON.stringify({ targetUid: "u-admin" }));
+    expect(res.status).toBe(403);
+    expect(m.db!.escrituras).toHaveLength(0);
+  });
+
+  it("403 si el actor ya fue expulsado en Firestore aunque conserve un token vigente", async () => {
+    m.verificarSesion.mockResolvedValue({
+      ok: true,
+      sesion: { uid: "u-fantasma", organizationId: "org-1", role: "owner", rolAplicacion: "SUPER_ADMIN" },
+    });
+    const res = await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(res.status).toBe(403);
+    expect(m.revokeRefreshTokens).not.toHaveBeenCalled();
+  });
+
+  it("403 si un ADMIN (editor) intenta expulsar a un owner", async () => {
+    m.verificarSesion.mockResolvedValue({
+      ok: true,
+      sesion: { uid: "u-admin", organizationId: "org-1", role: "editor", rolAplicacion: "ADMIN" },
+    });
+    const res = await llamar(JSON.stringify({ targetUid: "u-owner" }));
+    expect(res.status).toBe(403);
+    expect(m.revokeRefreshTokens).not.toHaveBeenCalled();
+  });
+
+  it("400 con body no JSON, auto-remoción o usuario de otra organización", async () => {
+    expect((await llamar("{mal")).status).toBe(400);
+    expect((await llamar(JSON.stringify({ targetUid: "u-owner" }))).status).toBe(400);
+    expect((await llamar(JSON.stringify({ targetUid: "u-ajeno" }))).status).toBe(400);
+    expect(m.db!.docs.get("organizaciones/org-otra")?.members).toEqual({ "u-ajeno": "editor" });
+  });
+
+  it("200 camino feliz: remueve de members, limpia usuarios y users, borra rol y revoca tokens", async () => {
+    const res = await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(res.status).toBe(200);
+    const members = m.db!.docs.get("organizaciones/org-1")?.members as Record<string, string>;
+    expect(members["u-miembro"]).toBeUndefined();
+    expect(m.db!.docs.get("usuarios/u-miembro")?.organizationId).toBeUndefined();
+    expect(m.db!.docs.get("users/u-miembro")?.organizationId).toBeUndefined();
+    expect(m.deleteRolMiembro).toHaveBeenCalledWith("org-1", "u-miembro");
+    expect(m.revokeRefreshTokens).toHaveBeenCalledWith("u-miembro");
+    expect(m.registrarAuditoria).toHaveBeenCalledTimes(1);
+  });
+});

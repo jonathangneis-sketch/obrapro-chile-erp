@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import type { RolObrasPro } from "@/types/core";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
@@ -200,7 +200,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const rawBody = (await request.json()) as Record<string, unknown>;
+    let rawBody: Record<string, unknown>;
+    try {
+      const parsed: unknown = await request.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return badRequest("Body JSON inválido");
+      }
+      rawBody = parsed as Record<string, unknown>;
+    } catch {
+      return badRequest("Body JSON inválido");
+    }
     const rolPedido =
       sanitizeString(rawBody.rolAplicacion, 30) ||
       sanitizeString(rawBody.rol, 30) ||

@@ -101,14 +101,23 @@ export async function POST(request: NextRequest) {
   let uid: string;
   let organizationId: string;
   let role: string | undefined;
+  let esPortal = false;
   try {
     const decoded = await adminAuth().verifyIdToken(idToken);
+    esPortal = decoded.portal === true;
     uid = decoded.uid;
     organizationId =
       (decoded.organizationId as string | undefined) ?? `org_${decoded.uid}`;
     role = decoded.role as string | undefined;
   } catch {
     return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+  }
+
+  if (esPortal) {
+    return NextResponse.json(
+      { error: "Esta sección no está disponible para cuentas del portal." },
+      { status: 403 },
+    );
   }
 
   // SEGURIDAD (auditoría 06-ago-2026, H1): esta ruta escribe con Admin SDK,
