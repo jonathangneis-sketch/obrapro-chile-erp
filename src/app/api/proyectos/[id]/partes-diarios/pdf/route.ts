@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { renderPeriodoParteDiarioPdf } from "@/lib/services/parteDiarioPdfService";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 const fechaValida = (fecha: string) => {
@@ -102,7 +103,7 @@ export async function GET(
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="RDO-${desde}-${hasta}.pdf"`,
+        "Content-Disposition": `attachment; filename="${nombreArchivoSeguro(`RDO-${desde}-${hasta}.pdf`, "RDO.pdf")}"`,
         "Cache-Control": "private, no-store",
       },
     });

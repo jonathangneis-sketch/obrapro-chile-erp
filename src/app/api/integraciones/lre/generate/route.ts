@@ -23,6 +23,7 @@ import { periodoARangoMs, resolverContratoVigentePorPeriodo } from "@/lib/domain
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ContratoTrabajo, Finiquito, Trabajador } from "@/types/rrhh";
 import { respuestaErrorInterno } from "@/lib/api/respuestaError";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 
@@ -170,7 +171,7 @@ export async function POST(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=iso-8859-1",
-        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Disposition": `attachment; filename="${nombreArchivoSeguro(filename, "LRE.csv")}"`,
         "X-LRE-Trabajadores": String(resultado.cantidadTrabajadores),
         "X-LRE-TotalHaberes": String(resultado.totalHaberesBrutos),
         "X-LRE-TotalLiquido": String(resultado.totalLiquido),

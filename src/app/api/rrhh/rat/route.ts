@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
@@ -147,7 +148,7 @@ export async function GET(req: NextRequest) {
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${nombreArchivoRat(rat)}"`,
+          "Content-Disposition": `attachment; filename="${nombreArchivoSeguro(nombreArchivoRat(rat), "RAT.csv")}"`,
           // El RAT cambia si cambia la organización o el catálogo; nunca
           // servirlo desde caché intermedia.
           "Cache-Control": "no-store",

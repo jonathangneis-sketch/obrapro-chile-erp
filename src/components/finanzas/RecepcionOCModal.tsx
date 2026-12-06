@@ -167,7 +167,7 @@ export default function RecepcionOCModal({
         }))
         .filter((it) => it.cantidadRecibida > 0);
 
-      const resultado = await procesarRecepcionOCAction(idToken, oc.proyectoId, {
+      const resp = await procesarRecepcionOCAction(idToken, oc.proyectoId, {
         ocId: oc.id,
         ocNumero: oc.numero,
         proyectoId: oc.proyectoId,
@@ -179,6 +179,12 @@ export default function RecepcionOCModal({
         responsableUid: user?.uid ?? "",
         responsableNombre,
       });
+
+      if (!resp.ok) {
+        toast.error(resp.error);
+        return;
+      }
+      const resultado = resp.resultado;
 
       toast.success(
         itemsRecepcion.length > 0

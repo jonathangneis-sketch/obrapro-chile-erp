@@ -21,6 +21,7 @@ import {
   excedentesSinCompletar,
   normalizarFolioGuia,
 } from "@/lib/domain/abastecimiento/novedadesRecepcion";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 const bodegaCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("bodega");
 const movCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("movimientosBodega");
@@ -32,6 +33,18 @@ export interface ResultadoRecepcionOC {
   /** Avisos para el usuario (líneas sin partida, OC en moneda extranjera, etc.). */
   advertencias: string[];
 }
+
+/**
+ * Patrón de retorno `{ ok, error }` (igual que `edpActions`): en producción
+ * Next.js oculta el mensaje de cualquier `Error` lanzado por una Server Action
+ * detrás de un texto genérico en inglés. Devolver el resultado estructurado
+ * preserva el mensaje en español para pantalla sin exponer detalles técnicos.
+ */
+export type ResultadoBodega = { ok: true } | { ok: false; error: string };
+export type ResultadoBodegaId = { ok: true; id: string } | { ok: false; error: string };
+export type ResultadoBodegaRecepcion =
+  | { ok: true; resultado: ResultadoRecepcionOC }
+  | { ok: false; error: string };
 
 function textoLimpio(v: unknown, max = 200): string | undefined {
   if (typeof v !== "string") return undefined;
@@ -47,51 +60,56 @@ function numeroNoNegativo(v: unknown, campo: string): number {
   return n;
 }
 
-export async function crearItemBodegaAction(idToken: string, proyectoId: string, input: ItemBodegaInput): Promise<string> {
-  // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
-  // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
-  // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
-  await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+export async function crearItemBodegaAction(idToken: string, proyectoId: string, input: ItemBodegaInput): Promise<ResultadoBodegaId> {
+  try {
+    // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
+    // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
+    // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
+    await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
 
-  // Whitelist de campos: antes se hacía `...input` con lo que mandara el
-  // cliente, así que una llamada directa a la action podía escribir
-  // `costoPromedio`, `stockImputado`, `organizationId` o cualquier otro campo
-  // en la ficha. `stockActual` siempre parte en 0 (el stock solo se mueve con
-  // movimientos auditados).
-  const nombre = textoLimpio(input?.nombre);
-  const unidad = textoLimpio(input?.unidad, 20);
-  if (!nombre) throw new Error("Indica el nombre del material.");
-  if (!unidad) throw new Error("Indica la unidad de medida.");
-  const recursoId = textoLimpio(input?.recursoId);
+    // Whitelist de campos: antes se hacía `...input` con lo que mandara el
+    // cliente, así que una llamada directa a la action podía escribir
+    // `costoPromedio`, `stockImputado`, `organizationId` o cualquier otro campo
+    // en la ficha. `stockActual` siempre parte en 0 (el stock solo se mueve con
+    // movimientos auditados).
+    const nombre = textoLimpio(input?.nombre);
+    const unidad = textoLimpio(input?.unidad, 20);
+    if (!nombre) throw new Error("Indica el nombre del material.");
+    if (!unidad) throw new Error("Indica la unidad de medida.");
+    const recursoId = textoLimpio(input?.recursoId);
 
-  // Evitar fichas duplicadas: la recepción de OC empareja por recursoId o por
-  // nombre exacto; dos fichas del mismo material parten el stock en dos.
-  const dup = recursoId
-    ? await bodegaCol(proyectoId).where("recursoId", "==", recursoId).limit(1).get()
-    : await bodegaCol(proyectoId).where("nombre", "==", nombre).limit(1).get();
-  if (!dup.empty) {
-    throw new Error(`Ya existe un material "${nombre}" en esta bodega.`);
+    // Evitar fichas duplicadas: la recepción de OC empareja por recursoId o por
+    // nombre exacto; dos fichas del mismo material parten el stock en dos.
+    const dup = recursoId
+      ? await bodegaCol(proyectoId).where("recursoId", "==", recursoId).limit(1).get()
+      : await bodegaCol(proyectoId).where("nombre", "==", nombre).limit(1).get();
+    if (!dup.empty) {
+      throw new Error(`Ya existe un material "${nombre}" en esta bodega.`);
+    }
+
+    const docRef = await bodegaCol(proyectoId).add({
+      proyectoId,
+      nombre,
+      unidad,
+      stockActual: 0,
+      stockCritico: numeroNoNegativo(input?.stockCritico ?? 0, "Stock crítico"),
+      precioUnitarioRef: numeroNoNegativo(input?.precioUnitarioRef ?? 0, "Precio de referencia"),
+      partidasVinculadas: Array.isArray(input?.partidasVinculadas)
+        ? input.partidasVinculadas.filter((p): p is string => typeof p === "string")
+        : [],
+      ...(textoLimpio(input?.descripcion, 500) ? { descripcion: textoLimpio(input.descripcion, 500) } : {}),
+      ...(textoLimpio(input?.categoria, 60) ? { categoria: textoLimpio(input.categoria, 60) } : {}),
+      ...(recursoId ? { recursoId } : {}),
+      ...(textoLimpio(input?.recursoCodigo, 40) ? { recursoCodigo: textoLimpio(input.recursoCodigo, 40) } : {}),
+      creadoEn: FieldValue.serverTimestamp(),
+      actualizadoEn: FieldValue.serverTimestamp(),
+    });
+
+    return { ok: true, id: docRef.id };
+  } catch (err) {
+    console.error("[crearItemBodegaAction]", err);
+    return { ok: false, error: mensajeErrorUsuario(err, "No se pudo crear el ítem en bodega.") };
   }
-
-  const docRef = await bodegaCol(proyectoId).add({
-    proyectoId,
-    nombre,
-    unidad,
-    stockActual: 0,
-    stockCritico: numeroNoNegativo(input?.stockCritico ?? 0, "Stock crítico"),
-    precioUnitarioRef: numeroNoNegativo(input?.precioUnitarioRef ?? 0, "Precio de referencia"),
-    partidasVinculadas: Array.isArray(input?.partidasVinculadas)
-      ? input.partidasVinculadas.filter((p): p is string => typeof p === "string")
-      : [],
-    ...(textoLimpio(input?.descripcion, 500) ? { descripcion: textoLimpio(input.descripcion, 500) } : {}),
-    ...(textoLimpio(input?.categoria, 60) ? { categoria: textoLimpio(input.categoria, 60) } : {}),
-    ...(recursoId ? { recursoId } : {}),
-    ...(textoLimpio(input?.recursoCodigo, 40) ? { recursoCodigo: textoLimpio(input.recursoCodigo, 40) } : {}),
-    creadoEn: FieldValue.serverTimestamp(),
-    actualizadoEn: FieldValue.serverTimestamp(),
-  });
-
-  return docRef.id;
 }
 
 export async function actualizarItemBodegaAction(
@@ -104,40 +122,46 @@ export async function actualizarItemBodegaAction(
       "nombre" | "unidad" | "stockCritico" | "precioUnitarioRef" | "categoria" | "descripcion"
     >
   >,
-): Promise<void> {
-  // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
-  // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
-  // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
-  await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+): Promise<ResultadoBodega> {
+  try {
+    // Guard de tenancy (P0-2, 2026-08-13): antes se verificaba el token y se
+    // DESCARTABA el resultado, sin comprobar que el proyecto fuera de la
+    // organización del llamador. Ver src/lib/auth/assertAccesoProyecto.ts.
+    await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
 
-  // Whitelist: antes el `patch` era `any` y se escribía completo, de modo que
-  // se podía sobrescribir `stockActual` (saltándose el movimiento auditado y
-  // el Cost Ledger) o `costoPromedio`.
-  const limpio: Record<string, unknown> = {};
-  if (patch?.nombre !== undefined) {
-    const n = textoLimpio(patch.nombre);
-    if (!n) throw new Error("El nombre no puede quedar vacío.");
-    limpio.nombre = n;
-  }
-  if (patch?.unidad !== undefined) {
-    const u = textoLimpio(patch.unidad, 20);
-    if (!u) throw new Error("La unidad no puede quedar vacía.");
-    limpio.unidad = u;
-  }
-  if (patch?.stockCritico !== undefined) limpio.stockCritico = numeroNoNegativo(patch.stockCritico, "Stock crítico");
-  if (patch?.precioUnitarioRef !== undefined)
-    limpio.precioUnitarioRef = numeroNoNegativo(patch.precioUnitarioRef, "Precio de referencia");
-  if (patch?.categoria !== undefined) limpio.categoria = textoLimpio(patch.categoria, 60) ?? FieldValue.delete();
-  if (patch?.descripcion !== undefined) limpio.descripcion = textoLimpio(patch.descripcion, 500) ?? FieldValue.delete();
-  if (Object.keys(limpio).length === 0) return;
+    // Whitelist: antes el `patch` era `any` y se escribía completo, de modo que
+    // se podía sobrescribir `stockActual` (saltándose el movimiento auditado y
+    // el Cost Ledger) o `costoPromedio`.
+    const limpio: Record<string, unknown> = {};
+    if (patch?.nombre !== undefined) {
+      const n = textoLimpio(patch.nombre);
+      if (!n) throw new Error("El nombre no puede quedar vacío.");
+      limpio.nombre = n;
+    }
+    if (patch?.unidad !== undefined) {
+      const u = textoLimpio(patch.unidad, 20);
+      if (!u) throw new Error("La unidad no puede quedar vacía.");
+      limpio.unidad = u;
+    }
+    if (patch?.stockCritico !== undefined) limpio.stockCritico = numeroNoNegativo(patch.stockCritico, "Stock crítico");
+    if (patch?.precioUnitarioRef !== undefined)
+      limpio.precioUnitarioRef = numeroNoNegativo(patch.precioUnitarioRef, "Precio de referencia");
+    if (patch?.categoria !== undefined) limpio.categoria = textoLimpio(patch.categoria, 60) ?? FieldValue.delete();
+    if (patch?.descripcion !== undefined) limpio.descripcion = textoLimpio(patch.descripcion, 500) ?? FieldValue.delete();
+    if (Object.keys(limpio).length === 0) return { ok: true };
 
-  const ref = bodegaCol(proyectoId).doc(itemId);
-  const snap = await ref.get();
-  if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  await ref.update({
-    ...limpio,
-    actualizadoEn: FieldValue.serverTimestamp(),
-  });
+    const ref = bodegaCol(proyectoId).doc(itemId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
+    await ref.update({
+      ...limpio,
+      actualizadoEn: FieldValue.serverTimestamp(),
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error("[actualizarItemBodegaAction]", err);
+    return { ok: false, error: mensajeErrorUsuario(err, "No se pudo actualizar el ítem de bodega.") };
+  }
 }
 
 interface MovimientoInput {
@@ -377,24 +401,30 @@ export async function registrarEntradaAction(
   _responsableUid: string,
   responsableNombre: string,
   opts?: { ocId?: string; ocNumero?: string; observacion?: string }
-): Promise<void> {
-  // Guard de tenancy (P0-2, 2026-08-13). La identidad del responsable sale del
-  // token verificado, no del parámetro que manda el cliente.
-  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+): Promise<ResultadoBodega> {
+  try {
+    // Guard de tenancy (P0-2, 2026-08-13). La identidad del responsable sale del
+    // token verificado, no del parámetro que manda el cliente.
+    const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
 
-  const snap = await bodegaCol(proyectoId).doc(itemId).get();
-  if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  const item = snap.data() as { nombre?: string };
+    const snap = await bodegaCol(proyectoId).doc(itemId).get();
+    if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
+    const item = snap.data() as { nombre?: string };
 
-  await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
-    tipo: "ENTRADA",
-    cantidad,
-    itemId,
-    itemNombre: item.nombre ?? "",
-    responsableUid: acceso.uid,
-    responsableNombre,
-    ...opts,
-  });
+    await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
+      tipo: "ENTRADA",
+      cantidad,
+      itemId,
+      itemNombre: item.nombre ?? "",
+      responsableUid: acceso.uid,
+      responsableNombre,
+      ...opts,
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error("[registrarEntradaAction]", err);
+    return { ok: false, error: mensajeErrorUsuario(err, "No se pudo registrar la entrada en bodega.") };
+  }
 }
 
 export async function registrarSalidaAction(
@@ -407,24 +437,30 @@ export async function registrarSalidaAction(
   partidaId: string,
   partidaCodigo: string,
   observacion?: string
-): Promise<void> {
-  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+): Promise<ResultadoBodega> {
+  try {
+    const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
 
-  const snap = await bodegaCol(proyectoId).doc(itemId).get();
-  if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  const item = snap.data() as { nombre?: string };
+    const snap = await bodegaCol(proyectoId).doc(itemId).get();
+    if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
+    const item = snap.data() as { nombre?: string };
 
-  await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
-    tipo: "SALIDA",
-    cantidad,
-    itemId,
-    itemNombre: item.nombre ?? "",
-    responsableUid: acceso.uid,
-    responsableNombre,
-    partidaId: partidaId || undefined,
-    partidaCodigo: partidaCodigo || undefined,
-    observacion,
-  });
+    await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
+      tipo: "SALIDA",
+      cantidad,
+      itemId,
+      itemNombre: item.nombre ?? "",
+      responsableUid: acceso.uid,
+      responsableNombre,
+      partidaId: partidaId || undefined,
+      partidaCodigo: partidaCodigo || undefined,
+      observacion,
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error("[registrarSalidaAction]", err);
+    return { ok: false, error: mensajeErrorUsuario(err, "No se pudo registrar la salida de bodega.") };
+  }
 }
 
 export async function registrarAjusteAction(
@@ -435,23 +471,29 @@ export async function registrarAjusteAction(
   _responsableUid: string,
   responsableNombre: string,
   observacion?: string
-): Promise<void> {
-  const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
+): Promise<ResultadoBodega> {
+  try {
+    const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_BODEGA);
 
-  const snap = await bodegaCol(proyectoId).doc(itemId).get();
-  if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
-  const item = snap.data() as { nombre?: string };
+    const snap = await bodegaCol(proyectoId).doc(itemId).get();
+    if (!snap.exists) throw new Error("Ítem de bodega no encontrado");
+    const item = snap.data() as { nombre?: string };
 
-  await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
-    tipo: "ENTRADA", // se recalcula dentro de la transacción según el delta real
-    cantidad: 0,
-    stockObjetivo: nuevoStock,
-    itemId,
-    itemNombre: item.nombre ?? "",
-    responsableUid: acceso.uid,
-    responsableNombre,
-    observacion: observacion ?? `Ajuste de inventario → ${nuevoStock}`,
-  });
+    await ejecutarMovimientoStock(proyectoId, acceso.organizationId, {
+      tipo: "ENTRADA", // se recalcula dentro de la transacción según el delta real
+      cantidad: 0,
+      stockObjetivo: nuevoStock,
+      itemId,
+      itemNombre: item.nombre ?? "",
+      responsableUid: acceso.uid,
+      responsableNombre,
+      observacion: observacion ?? `Ajuste de inventario → ${nuevoStock}`,
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error("[registrarAjusteAction]", err);
+    return { ok: false, error: mensajeErrorUsuario(err, "No se pudo ajustar el stock de bodega.") };
+  }
 }
 
 /** Estado en memoria de un ítem de bodega durante una recepción. */
@@ -472,6 +514,26 @@ interface EstadoItemBodega {
 }
 
 export async function procesarRecepcionOCAction(
+  idToken: string,
+  proyectoId: string,
+  recepcion: Omit<RecepcionOC, "fechaRecepcion">
+): Promise<ResultadoBodegaRecepcion> {
+  try {
+    const resultado = await ejecutarRecepcionOC(idToken, proyectoId, recepcion);
+    return { ok: true, resultado };
+  } catch (err) {
+    console.error("[procesarRecepcionOCAction]", err);
+    return {
+      ok: false,
+      error: mensajeErrorUsuario(
+        err,
+        "No se pudo registrar la recepción. El stock no fue modificado.",
+      ),
+    };
+  }
+}
+
+async function ejecutarRecepcionOC(
   idToken: string,
   proyectoId: string,
   recepcion: Omit<RecepcionOC, "fechaRecepcion">

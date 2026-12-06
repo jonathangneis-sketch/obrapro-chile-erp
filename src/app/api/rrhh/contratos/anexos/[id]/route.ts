@@ -22,6 +22,7 @@ import type { AnexoContrato } from "@/lib/services/pdf/generators/AnexoContratoP
 import { FieldValue } from "firebase-admin/firestore";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -66,7 +67,7 @@ export async function GET(
       );
     }
 
-    const nombre = `Anexo_${numeroDocumentoAnexo(anexo)}.pdf`;
+    const nombre = nombreArchivoSeguro(`Anexo_${numeroDocumentoAnexo(anexo)}.pdf`, "Anexo.pdf");
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
@@ -172,7 +173,7 @@ export async function POST(
     });
 
     // 5. Servir el PDF
-    const nombre = `Anexo_${numeroDocumentoAnexo(anexo)}.pdf`;
+    const nombre = nombreArchivoSeguro(`Anexo_${numeroDocumentoAnexo(anexo)}.pdf`, "Anexo.pdf");
     return new NextResponse(new Uint8Array(resultado.buffer), {
       status: 200,
       headers: {

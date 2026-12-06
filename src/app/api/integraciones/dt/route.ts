@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 import {
   checkRateLimitAsync,
   rateLimitHeaders,
@@ -71,7 +72,7 @@ function respuestaXml(xml: string, nombre: string, extra: Record<string, string>
     headers: {
       ...extra,
       "Content-Type": "application/xml; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${nombre}"`,
+      "Content-Disposition": `attachment; filename="${nombreArchivoSeguro(nombre, "exportacion_dt.xml")}"`,
       "Cache-Control": "no-store",
     },
   });

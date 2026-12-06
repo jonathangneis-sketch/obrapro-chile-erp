@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parte 41 · Pruebas de rutas API, acciones de bodega y pendientes seguros (2026-12-06)
+
+- **Pruebas de rutas API (+78 pruebas en 12 rutas):** cobertura de autenticación, roles, validación de JSON, aislamiento entre organizaciones y errores sin fugas en `org/invitations`, `org/invitations/revoke`, `org/invite/preview`, `org/remove`, `projects`, `apus`, `resources`, `webhooks/n8n` y 4 rutas de `proyectos/[id]/partes-diarios` (historial, consolidado PDF, anotaciones y cierre).
+- **Correcciones mínimas detectadas por pruebas:** `POST /api/projects` ahora rechaza cuentas del portal del trabajador (403); `POST /api/org/invitations` responde 400 (en vez de 500) ante body no JSON.
+- **Bodega (mensajes en producción):** las 6 Server Actions de `bodegaActions` pasan al patrón `{ ok, error }` (como `edpActions`) para conservar los mensajes en español en producción en vez del texto genérico en inglés de Next.js.
+- **Seguridad y fechas:** encabezados `Content-Disposition` saneados con `nombreArchivoSeguro` en 7 rutas restantes (`dt`, `lre`, `partes-diarios/pdf`, `cartas-aviso`, `contratos/anexos`, `contratos/generar`, `rat`); `ModalNuevaTareaPlanSemanal` usa `fechaISOChile()` en lugar de UTC.
+
 ## [Sin publicar] - Reglas de seguridad Firestore y Storage (2026-12-06)
 
 - **H5 (`cubicaciones`):** excluida del comodín `proyectos/{id}/{coleccion}/**` (lectura y escritura) para que el OR de Firestore no anule la restricción de rol; escritura exigiendo `esOwnerOEditor` y rol de proyectos (`PRESUPUESTADOR`, `GERENTE_PROYECTO`, `JEFE_TERRENO`, `ADMIN`, `SUPER_ADMIN`), `ITO` solo lectura.
