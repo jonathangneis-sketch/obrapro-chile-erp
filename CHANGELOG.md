@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Pruebas de rutas API sin cobertura y cierre de fugas (2026-12-06)
+
+- **Seguridad multi-tenant (`/api/copiloto`):** cuando el proyecto no existe o pertenece a otra organización, la ruta ahora corta y responde 404 antes de leer `partes_diarios` o `estados_de_pago` (antes tragaba el error y continuaba leyendo esas subcolecciones sin filtro de organización). También responde 400 ante cuerpo JSON `null` o arreglo.
+- **Validación (`/api/academia/upload`):** cuerpo no multipart/form-data o campo `file` que no es un archivo ahora responden 400 (antes 500 o 415).
+- **Cobertura de rutas API (+87 pruebas en 14 archivos):** `copiloto`, `ai`, `ia/sugerir-partidas`, `academia/rag`, `academia/upload`, `geocode`, `integraciones/openweather`, `mercadopublico`, `memorias/gas`, `memorias/sanitario`, `memorias/termico`, `dev/seed-rrhh`, `proyectos/[id]/partes-diarios/[fecha]` y `proyectos/[id]/partes-diarios/[fecha]/pdf` (comprobando 401, roles/planes, 400, camino feliz y aislamiento multi-tenant; `asistentes/cuota`, `leads` y `cron/reporte-semanal` ya contaban con pruebas).
+
 ## [Sin publicar] - Parte 40 · Pagos, IA, cubicación y documentación (2026-12-06)
 
 - **Pagos (Flow):** un pago pendiente (status 1) ya no se marca como cancelado ni cierra la idempotencia, así que el aviso posterior de "pagado" activa el plan. Una firma inválida o ausente sigue descartándose pero deja alerta. El webhook residual de Stripe ya no traga el error.
