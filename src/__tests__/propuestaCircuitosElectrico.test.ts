@@ -49,8 +49,10 @@ describe("proponerCircuitos", () => {
   });
 
   it("es determinista", () => {
-    const a = proponerCircuitos({ superficieM2: 90, pisos: 1 }).map(({ id: _i, ...r }) => r);
-    const b = proponerCircuitos({ superficieM2: 90, pisos: 1 }).map(({ id: _i, ...r }) => r);
+    const sinId = (f: ReturnType<typeof proponerCircuitos>[number]) =>
+      Object.fromEntries(Object.entries(f).filter(([k]) => k !== "id"));
+    const a = proponerCircuitos({ superficieM2: 90, pisos: 1 }).map(sinId);
+    const b = proponerCircuitos({ superficieM2: 90, pisos: 1 }).map(sinId);
     expect(a).toEqual(b);
   });
 

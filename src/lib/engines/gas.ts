@@ -119,6 +119,8 @@ export class GasEngine {
     fittings: GasFittings,
     diameterMm: number,
   ): number {
+    void fittings;
+    void diameterMm;
     // Obsoleto: Reemplazado por regla comercial +20% en auditNetwork
     return 0;
   }
@@ -161,6 +163,7 @@ export class GasEngine {
     temperaturaDisenoCelsius = 15,
     fittingsPolicy?: GasFittingsLengthPolicy,
   ): GasAuditResult {
+    void temperaturaDisenoCelsius;
     const props = GAS_PROPERTIES[gasType];
     let totalPressureDropMbar = 0;
     const globalWarnings: string[] = [];

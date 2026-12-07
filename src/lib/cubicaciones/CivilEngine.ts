@@ -110,34 +110,6 @@ const PLACAS = [
   { id: "rh10", label: "Yeso-cartón RH 10 mm (1,2×2,4)", m2: 2.88 },
   { id: "rf15", label: "Yeso-cartón RF 15 mm (1,2×2,4)", m2: 2.88 },
 ];
-const CUBIERTAS = [
-  {
-    id: "zinc5v",
-    label: "Zinc acanalado 5V",
-    modo: "plancha",
-    anchoUtil: 0.85,
-  },
-  {
-    id: "zincalum5v",
-    label: "Acero zincalum 5V",
-    modo: "plancha",
-    anchoUtil: 0.85,
-  },
-  {
-    id: "tejaAsf",
-    label: "Teja asfáltica",
-    modo: "paquete",
-    rend: 3.0,
-    unRend: "m² por paquete",
-  },
-  {
-    id: "tejaArc",
-    label: "Teja de arcilla",
-    modo: "unidad",
-    rend: 14,
-    unRend: "un por m²",
-  },
-];
 const REV_EXT = [
   {
     id: "eifs",
@@ -221,8 +193,6 @@ const PISOS = [
     ],
   },
 ];
-const CIELOS = PLACAS;
-
 const byId = (arr: any[], id: string) => arr.find((x) => x.id === id) || arr[0];
 
 function areaVanos(vanos: any[], umbral: number) {
@@ -547,9 +517,7 @@ export const CALCULADORAS: any[] = [
         return { tot: len + (tr * i.fTraslape * d) / 1000, tr };
       };
       let ml = 0,
-        kg = 0,
-        nPiezas = 0,
-        nTraslapes = 0;
+        kg = 0;
       if (i.modo === "malla") {
         const sx = i.largo - 2 * i.recub,
           sy = i.ancho - 2 * i.recub;
@@ -565,8 +533,6 @@ export const CALCULADORAS: any[] = [
           mlB = cB * lB.tot * i.capas;
         kg = mlA * KG_M[i.diamA] + mlB * KG_M[i.diamB];
         ml = mlA + mlB;
-        nPiezas = (cA + cB) * i.capas;
-        nTraslapes = (cA * lA.tr + cB * lB.tr) * i.capas;
         pasos.push(`Peso = ${fmtNum(kg)} kg`);
       } else if (i.modo === "barras") {
         const d = i.diam,
@@ -574,8 +540,6 @@ export const CALCULADORAS: any[] = [
           l = lap(L0, d);
         ml = i.nBar * l.tot;
         kg = ml * KG_M[d];
-        nPiezas = i.nBar;
-        nTraslapes = i.nBar * l.tr;
       } else {
         const d = i.diamE,
           bi = i.b - 2 * i.recub,
@@ -589,7 +553,6 @@ export const CALCULADORAS: any[] = [
           tot = porElem * i.nElem;
         ml = tot * perim;
         kg = ml * KG_M[d];
-        nPiezas = tot;
       }
       return {
         neto: kg,
@@ -770,13 +733,11 @@ export const CALCULADORAS: any[] = [
     ],
     calc(i: any) {
       const t = byId(TABIQUES, i.sistema),
-        p = byId(PLACAS, i.placa),
         d = i.dist == null ? t.dist : i.dist;
       const bruta = i.largo * i.alto,
         vv = areaVanos(i.vanos, i.umbral),
         neta = Math.max(0, bruta - vv.desc);
       const nMont = floorE(i.largo / d) + 1 + i.mExtra,
-        mlMont = nMont * i.alto,
         mlSol = 2 * i.largo;
       const placaM2 = neta * i.caras * i.capas;
       return {

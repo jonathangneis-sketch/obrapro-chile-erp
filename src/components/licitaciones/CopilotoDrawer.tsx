@@ -422,7 +422,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
 }
 
 // ─── TAB: CHECKLIST ──────────────────────────────────────────────────────────
-function TabChecklist({ op }: { op: Oportunidad }) {
+function TabChecklist() {
   const secciones = [
     {
       titulo: "Carpeta Administrativa",
@@ -476,7 +476,11 @@ function TabChecklist({ op }: { op: Oportunidad }) {
   const toggle = (item: string) => {
     setChecked((prev) => {
       const next = new Set(prev);
-      next.has(item) ? next.delete(item) : next.add(item);
+      if (next.has(item)) {
+        next.delete(item);
+      } else {
+        next.add(item);
+      }
       return next;
     });
   };
@@ -576,12 +580,6 @@ export default function CopilotoDrawer({
   if (!oportunidad) return null;
 
   const diasAlCierre = diasHasta(oportunidad.fechaCierre);
-
-  const handleCopiaGlosa = () => {
-    navigator.clipboard.writeText(
-      `Para garantizar la seriedad de la oferta de la Licitación Pública N° ${oportunidad.id}`,
-    );
-  };
 
   const handleChangeEtapa = (e: React.ChangeEvent<HTMLSelectElement>) => {
     updateEtapa(oportunidad.id, e.target.value as EtapaLicitacion);
@@ -869,7 +867,7 @@ export default function CopilotoDrawer({
               </div>
             )}
 
-            {activeTab === "checklist" && <TabChecklist op={oportunidad} />}
+            {activeTab === "checklist" && <TabChecklist />}
 
             {activeTab === "garantias" && (
               <div className="animate-in fade-in slide-in-from-bottom-4">

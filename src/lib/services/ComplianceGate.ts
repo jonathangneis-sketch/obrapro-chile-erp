@@ -25,6 +25,7 @@ export async function validarComplianceTrabajador(
   trabajadorId: string,
   organizationId: string,
 ): Promise<ComplianceResult> {
+  void organizationId;
   // Usamos el servicio que ya existe
   const resultado = await RrhhComplianceService.validar(trabajadorId);
 

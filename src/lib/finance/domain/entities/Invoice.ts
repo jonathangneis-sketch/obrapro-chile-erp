@@ -87,6 +87,7 @@ export class Invoice {
   }
 
   public rejectCommercial(reason: string): void {
+    void reason;
     if (this._commercialStatus === CommercialStatus.APROBADO_COMERCIALMENTE) {
        throw new Error("Cannot reject an already accepted invoice");
     }

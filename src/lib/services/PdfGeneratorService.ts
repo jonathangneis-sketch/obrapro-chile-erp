@@ -303,10 +303,7 @@ export class PdfGeneratorService {
     feriadoProporcional: number,
     indemnizacion: number,
   ): Promise<{ pdfUrl: string; hash: string }> {
-    const totalImponible = liquidaciones.reduce(
-      (sum, l) => sum + l.totalImponible,
-      0,
-    );
+    void liquidaciones;
 
     const documentDefinition = {
       content: [

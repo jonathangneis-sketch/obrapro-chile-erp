@@ -365,26 +365,6 @@ export function MemoriaElectricaVista({
       condiciones: condicionesAlimentador,
     });
 
-  const handleExportJSON = () => {
-    if (!activeProject) return;
-    const json = SecDeclaradorCompiler.compile(activeProject, rawAudit, {
-      coordenadasWgs84: coordenadasDeclaradas,
-      puestaTierraOhms,
-    });
-
-    const blob = new Blob([JSON.stringify(json, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `TE1_${activeProject.nombre.replace(/\s+/g, "_")}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
   const handleCompileZIP = async (steps: any[]) => {
     if (!activeProject) return;
     const extras = extrasDeclarados();

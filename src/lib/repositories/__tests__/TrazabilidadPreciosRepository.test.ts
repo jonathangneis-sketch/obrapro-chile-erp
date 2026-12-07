@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockAdd = vi.fn(async (_data: Record<string, unknown>) => ({ id: "mock-doc-id" }));
+const mockAdd = vi.fn(async () => ({ id: "mock-doc-id" }));
 const mockUpdate = vi.fn(async () => undefined);
 const mockGetDocs = vi.fn(async () => ({ docs: [] }));
 const mockPresDoc = {
@@ -18,9 +18,9 @@ const mockProyGet = vi.fn(async () => mockProyDoc);
 const mockCollection = vi.fn((name: string) => {
   if (name === "presupuestos") {
     return {
-      doc: vi.fn((_id: string) => ({
+      doc: vi.fn(() => ({
         get: mockPresGet,
-        collection: vi.fn((_sub: string) => ({
+        collection: vi.fn(() => ({
           add: mockAdd,
           orderBy: vi.fn(() => ({
             where: vi.fn(() => ({ get: mockGetDocs })),
@@ -32,11 +32,11 @@ const mockCollection = vi.fn((name: string) => {
   }
   if (name === "proyectos") {
     return {
-      doc: vi.fn((_id: string) => ({
+      doc: vi.fn(() => ({
         get: mockProyGet,
-        collection: vi.fn((_sub: string) => ({
+        collection: vi.fn(() => ({
           add: mockAdd,
-          doc: vi.fn((_adId: string) => ({
+          doc: vi.fn(() => ({
             get: vi.fn(async () => ({ exists: true, data: () => ({ estado: "solicitado" }) })),
             update: mockUpdate,
           })),

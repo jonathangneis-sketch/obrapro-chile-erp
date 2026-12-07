@@ -939,7 +939,11 @@ export default function LicitacionesEstudiosPage() {
                 const toggleColapso = () =>
                   setEtapasColapsadas((prev) => {
                     const next = new Set(prev);
-                    next.has(etapa) ? next.delete(etapa) : next.add(etapa);
+                    if (next.has(etapa)) {
+                      next.delete(etapa);
+                    } else {
+                      next.add(etapa);
+                    }
                     return next;
                   });
 

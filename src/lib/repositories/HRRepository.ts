@@ -78,23 +78,6 @@ export class HRRepository {
     const batch = writeBatch(db);
     const docRef = doc(db, ASISTENCIA_COLLECTION, id);
 
-    // Lógica para acumulación de costo (simplificada)
-    // Para no hacer esto muy largo, delegamos el cálculo masivo al batch masivo o lo hacemos aquí.
-    let oldCost = 0;
-    let oldPartida = "";
-    const snap = await getDoc(docRef);
-    if (snap.exists()) {
-      const oldData = snap.data() as AsistenciaDiaria;
-      oldPartida = oldData.partidaId || "";
-      if (oldData.estado === "presente") {
-        // approx (asumiremos que sueldoBase viene inyectado si es conocido)
-        oldCost = (registro.sueldoBase || 0) / 30;
-      }
-    }
-
-    const newCost =
-      registro.estado === "presente" ? (registro.sueldoBase || 0) / 30 : 0;
-
     batch.set(
       docRef,
       sinUndefined({ ...payload, _syncedAt: serverTimestamp() }),

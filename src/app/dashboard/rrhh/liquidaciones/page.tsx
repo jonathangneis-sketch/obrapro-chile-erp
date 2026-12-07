@@ -1045,7 +1045,6 @@ function LiquidacionesInner() {
     formData: LiquidacionFormState,
     calcData: CalcLiquidacion,
     tasaAFPInfoParam: TasaAFP | null,
-    _tasaCesantia?: number,
   ) => {
     if (!sesion?.organizationId || !formData.trabajadorId || !user) return;
     if (!tasaAFPInfoParam) {

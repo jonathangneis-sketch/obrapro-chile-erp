@@ -140,8 +140,15 @@ export function crearDbMemoria(inicial: Record<string, Fila> = {}) {
         filtros.push([campo, op, valor]);
         return q;
       },
-      limit: (_n: number) => q,
-      orderBy: (_campo: string, _dir?: string) => q,
+      limit: (_n: number) => {
+        void _n;
+        return q;
+      },
+      orderBy: (_campo: string, _dir?: string) => {
+        void _campo;
+        void _dir;
+        return q;
+      },
       async get() {
         consultas.push({ coleccion: ruta, filtros: [...filtros] });
         const prefijo = `${ruta}/`;

@@ -26,6 +26,7 @@ export function usePlanLimits() {
     maxProjects: sub.maxProyectos,
     // simulateUpgrade queda como no-op para no romper código legacy
     simulateUpgrade: (_plan: string) => {
+      void _plan;
       console.warn(
         "[usePlanLimits] simulateUpgrade() está deprecado y ya no tiene efecto. " +
         "Para actualizar el plan, usa el Checkout de Flow en /dashboard/billing."

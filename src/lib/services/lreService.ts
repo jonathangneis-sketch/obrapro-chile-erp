@@ -183,6 +183,7 @@ export function generarLRE(
   trabajadores: Map<string, Trabajador>,
   _organizacion: OrganizacionLRE, // reservado para un eventual encabezado DT futuro
 ): ResultadoLRE {
+  void _organizacion;
   // Solo liquidaciones emitidas/pagadas — los borradores no existen
   // legalmente para el LRE.
   const liquidacionesCerradas = liquidaciones.filter(
