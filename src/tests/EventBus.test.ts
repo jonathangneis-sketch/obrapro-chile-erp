@@ -36,7 +36,7 @@ describe('EventBus Core', () => {
     // Reset singleton para tests instanciando uno nuevo de forma hacky 
     // pero EventBus usa un private constructor.
     // Usaremos cast a any para resetearlo.
-    (EventBus as any).instance = undefined;
+    (EventBus as unknown as { instance?: EventBus }).instance = undefined;
     eventBus = EventBus.getInstance();
     
     auditService = new MockAuditService();

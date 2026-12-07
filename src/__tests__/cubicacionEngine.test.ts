@@ -43,7 +43,7 @@ const REF: ReferenciaPlanimetrica = {
 };
 
 /** Atajo para invocar calcularLineaEspecializada con datos de prueba */
-function linea(especialidadId: EspecialidadId, campos: Record<string, any>) {
+function linea(especialidadId: EspecialidadId, campos: Record<string, unknown>) {
   return calcularLineaEspecializada(
     "test-id",
     "proy-1",
@@ -123,7 +123,7 @@ describe("cubicacionEngine — Enfierradura (NCh204:2020)", () => {
       longitud: 6,
       n_barras: 1,
     });
-    expect((r as any).insumos).toBeUndefined();
+    expect((r as unknown as Record<string, unknown>).insumos).toBeUndefined();
     expect(r.formulaSnapshot).not.toContain("Acero A630");
     expect(r.formulaSnapshot).toContain("NCh 204");
   });

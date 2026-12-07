@@ -74,7 +74,7 @@ vi.mock("firebase/firestore", async (importOriginal) => {
       for (const [k, v] of Object.entries(data)) {
         const inc = v as { __increment__?: number };
         if (inc && typeof inc === "object" && "__increment__" in inc) {
-          const prev = (cur as any)[k] as number | undefined;
+          const prev = (cur as Record<string, unknown>)[k];
           next[k] = ((typeof prev === "number" ? prev : 0) + (inc.__increment__ as number));
         } else {
           next[k] = v;
@@ -104,7 +104,7 @@ vi.mock("firebase/firestore", async (importOriginal) => {
             for (const [k, v] of Object.entries(data)) {
               const inc = v as { __increment__?: number };
               if (inc && typeof inc === "object" && "__increment__" in inc) {
-                const prev = (cur as any)[k] as number | undefined;
+                const prev = (cur as Record<string, unknown>)[k];
                 next[k] = ((typeof prev === "number" ? prev : 0) + (inc.__increment__ as number));
               } else {
                 next[k] = v;
@@ -159,12 +159,12 @@ describe("activosService.recordUsoEquipo", () => {
     expect(u.monto).toBe(3 * 15000);
 
     // partida debe haber sido incrementada
-    const p = store[PARTIDA_COLL]["part-1"] as any;
+    const p = store[PARTIDA_COLL]["part-1"] as Record<string, unknown>;
     expect(p.costoIncurridoEquipos).toBe(3 * 15000);
     expect(p.costoIncurridoTotal).toBe(3 * 15000);
 
     expect(Object.values(store[USOS_COLL]).length).toBe(1);
-    const uso = Object.values(store[USOS_COLL])[0] as any;
+    const uso = Object.values(store[USOS_COLL])[0] as Record<string, unknown>;
     expect(uso.imputado).toBe(true);
     expect(uso.errorMessage).toBeNull();
   });
@@ -194,12 +194,12 @@ describe("ActivosRepository.saveTraslado integration", () => {
       observaciones: "test",
       horas: 2,
       partidaId: "part-2",
-    } as any;
+    } as unknown as Parameters<typeof activosRepository.saveTraslado>[1];
 
     await activosRepository.saveTraslado("org-1", trasladoInput);
 
     // partida updated
-    const p = store[PARTIDA_COLL]["part-2"] as any;
+    const p = store[PARTIDA_COLL]["part-2"] as Record<string, unknown>;
     expect(p.costoIncurridoEquipos).toBe(2 * 12000);
     expect(p.costoIncurridoTotal).toBe(2 * 12000);
   });

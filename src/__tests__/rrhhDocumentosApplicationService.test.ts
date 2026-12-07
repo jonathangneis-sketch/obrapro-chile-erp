@@ -30,7 +30,9 @@ describe("RRHH Documentos Application Service", () => {
         cargo: "Jornal",
         tipoContrato: "indefinido" as const,
         estado: "activo" as const,
-      } as any;
+      } as unknown as Parameters<
+        typeof rrhhDocumentosApplicationService.crearTrabajador
+      >[1];
 
       await expect(
         rrhhDocumentosApplicationService.crearTrabajador(orgId, data)
@@ -48,7 +50,9 @@ describe("RRHH Documentos Application Service", () => {
         cargo: "Jornal",
         tipoContrato: "indefinido" as const,
         estado: "activo" as const,
-      } as any;
+      } as unknown as Parameters<
+        typeof rrhhDocumentosApplicationService.crearTrabajador
+      >[1];
 
       vi.mocked(RRHHDocumentosRepository.crearTrabajador).mockResolvedValue("new-id");
 

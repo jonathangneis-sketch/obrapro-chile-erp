@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const h = vi.hoisted(() => ({
   contador: undefined as undefined | { ultimo: number },
   ncDoc: undefined as undefined | Record<string, unknown>,
-  updates: [] as Array<[string, Record<string, any>]>,
+  updates: [] as Array<[string, Record<string, unknown>]>,
   sets: [] as Array<[string, unknown, unknown?]>,
   updateDoc: vi.fn(),
   onSnapshot: vi.fn(),
@@ -87,7 +87,7 @@ describe("cambiarEstado", () => {
     const [ref, patch] = h.updates[0];
     expect(ref).toBe("proyectos/p1/no_conformidades/n1");
     expect(patch).toMatchObject({ estado: "En revisión" });
-    expect(patch.historial[0]).toMatchObject({ uid: "u2", de: "Abierta", a: "En revisión" });
+    expect((patch.historial as Array<Record<string, unknown>>)[0]).toMatchObject({ uid: "u2", de: "Abierta", a: "En revisión" });
   });
 
   it("rechaza una transición inválida sin escribir", async () => {
