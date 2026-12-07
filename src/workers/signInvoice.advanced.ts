@@ -30,7 +30,22 @@ import { create } from 'xmlbuilder2';
  *
  * Retorna: XML firmado (string)
  */
-export async function signInvoiceXmlAdvanced(invoiceData: any, p12Buffer: Buffer, p12Password: string): Promise<string> {
+export interface SignInvoiceAdvancedData {
+  invoiceId?: string | number;
+  tipo_dte?: string | number;
+  folio?: string | number;
+  fecha_emision?: string;
+  emisor_rut?: string;
+  emisor_razon?: string;
+  receptor_rut?: string;
+  receptor_razon?: string;
+  monto_neto?: number;
+  iva?: number;
+  monto_total?: number;
+  [key: string]: unknown;
+}
+
+export async function signInvoiceXmlAdvanced(invoiceData: SignInvoiceAdvancedData, p12Buffer: Buffer, p12Password: string): Promise<string> {
   // 1) Construir XML base (ajusta a spec SII completa)
   const docId = `DOC-${invoiceData.invoiceId || Date.now()}`;
   const xmlObj = {

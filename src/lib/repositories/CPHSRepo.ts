@@ -31,7 +31,11 @@ export class CPHSRepo {
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CPHSRegistro));
   }
 
-  static async updateMiembroCurso(cphsId: string, miembroId: string, cursoData: any): Promise<void> {
+  static async updateMiembroCurso(
+    cphsId: string,
+    miembroId: string,
+    cursoData: Partial<CPHSRegistro["miembros"][number]["cursoPrevencion"]>,
+  ): Promise<void> {
     const docRef = doc(db, this.REGISTROS_COL, cphsId);
     const snapshot = await getDoc(docRef);
     if (!snapshot.exists()) return;

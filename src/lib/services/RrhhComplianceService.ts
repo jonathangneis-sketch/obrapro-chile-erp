@@ -24,7 +24,12 @@ export class RrhhComplianceService {
     tieneOdi?: boolean,
     tieneEpp?: boolean,
     rutValido?: boolean,
-    checks?: any[]
+    checks?: Array<{
+      codigo: string;
+      ok: boolean;
+      mensaje: string;
+      obligatorio: boolean;
+    }>
   }> {
     // Para simplificar, instanciamos Firestore (idealmente inyectado)
     const { doc, getDoc } = await import("firebase/firestore");
@@ -242,7 +247,7 @@ export class RrhhComplianceService {
       trabajadorId: worker.id,
       trabajadorNombre: `${worker.nombres} ${worker.apellidos}`,
       trabajadorRut: worker.rut,
-      tipoContrato: contrato.tipoContrato as any,
+      tipoContrato: contrato.tipoContrato as LiquidacionSueldo["tipoContrato"],
       periodo: periodo,
       sueldoBase: sueldoBase,
       horasExtrasMonto: Math.round(montoHorasExtras),
@@ -283,7 +288,7 @@ export class RrhhComplianceService {
 
     let result = "";
     for (const liq of liquidations) {
-       if (!(liq as any).mutual) {
+       if (!(liq as LiquidacionSueldo & { mutual?: string }).mutual) {
          throw new Error("ComplianceError: La liquidación no tiene mutual registrada.");
        }
        // Mock for 105 columns formatting according to prevailing standard.

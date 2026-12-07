@@ -1,4 +1,4 @@
-export interface Query<T = any> {
+export interface Query<T = unknown> {
   readonly queryId: string;
   readonly type: string;
   readonly timestamp: Date;

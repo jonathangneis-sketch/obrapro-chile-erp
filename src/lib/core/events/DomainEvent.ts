@@ -3,7 +3,7 @@
  * Garantiza que todo evento tenga los campos obligatorios para trazabilidad
  * e inmutabilidad (Event Sourcing).
  */
-export interface DomainEvent<T = any> {
+export interface DomainEvent<T = unknown> {
   readonly eventId: string;
   readonly eventType: string;
   readonly occurredAt: Date;

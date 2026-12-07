@@ -32,7 +32,7 @@ const LIQUIDACIONES_COLLECTION = "liquidaciones_sueldo";
 const PERIODOS_CERRADOS_COLLECTION = "rrhh_periodos_cerrados";
 
 /** Datos de entrada para registrar asistencia — el resto lo completa el repositorio. */
-type RegistroAsistenciaInput = Omit<
+export type RegistroAsistenciaInput = Omit<
   AsistenciaDiaria,
   "id" | "organizationId" | "actualizadoEn"
 > & {
@@ -438,8 +438,11 @@ export class HRRepository {
     const trabajador = trabajadorSnap.data() as Trabajador;
 
     // Si viene desde móvil puede traer la lat/lng en el registro
-    const lat = (registro as any).geocerca?.lat;
-    const lng = (registro as any).geocerca?.lng;
+    const conGeocerca = registro as RegistroAsistenciaInput & {
+      geocerca?: { lat?: number; lng?: number };
+    };
+    const lat = conGeocerca.geocerca?.lat;
+    const lng = conGeocerca.geocerca?.lng;
 
     RrhhComplianceService.validateAttendanceBeforeMark(
       trabajador,
@@ -485,8 +488,8 @@ export class HRRepository {
         actualizadoPor: user.uid,
         actualizadoEn: new Date().toISOString(),
       });
-    } catch (err: any) {
-      if (err.code === "not-found") {
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === "not-found") {
         await setDoc(docRef, {
           organizationId,
           periodo,

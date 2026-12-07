@@ -26,26 +26,29 @@ const ESTADO_CANONICO: Record<string, EstadoPropuesta> = {
 export type PropuestaNormalizada = PropuestaComercial & { clienteNombre: string; montoTotal: number };
 
 export function normalizarPropuesta(raw: Record<string, unknown> & { id: string }): PropuestaNormalizada {
-  const r = raw as Record<string, any>;
-  const clienteNombre: string = r.clienteNombre ?? r.cliente?.nombre ?? "";
-  const monto: number = Number(r.precioVenta ?? r.montoTotal ?? 0) || 0;
+  const clienteObj =
+    raw.cliente && typeof raw.cliente === "object"
+      ? (raw.cliente as { nombre?: unknown; contacto?: unknown })
+      : undefined;
+  const clienteNombre = String(raw.clienteNombre ?? clienteObj?.nombre ?? "");
+  const monto: number = Number(raw.precioVenta ?? raw.montoTotal ?? 0) || 0;
   return {
-    ...(r as object),
+    ...(raw as object),
     id: raw.id,
-    cliente: r.cliente ?? { nombre: clienteNombre, contacto: "" },
+    cliente: clienteObj ?? { nombre: clienteNombre, contacto: "" },
     clienteNombre,
-    descripcion: r.descripcion ?? r.proyecto ?? "",
-    archivos: r.archivos ?? [],
-    items: r.items ?? [],
-    costoDirecto: Number(r.costoDirecto ?? 0) || 0,
-    gastosGenerales: Number(r.gastosGenerales ?? 0) || 0,
-    utilidad: Number(r.utilidad ?? 0) || 0,
-    impuestos: Number(r.impuestos ?? 19) || 0,
+    descripcion: raw.descripcion ?? raw.proyecto ?? "",
+    archivos: raw.archivos ?? [],
+    items: raw.items ?? [],
+    costoDirecto: Number(raw.costoDirecto ?? 0) || 0,
+    gastosGenerales: Number(raw.gastosGenerales ?? 0) || 0,
+    utilidad: Number(raw.utilidad ?? 0) || 0,
+    impuestos: Number(raw.impuestos ?? 19) || 0,
     precioVenta: monto,
     montoTotal: monto,
-    estado: ESTADO_CANONICO[String(r.estado)] ?? "EN_PREPARACION",
-    creadoEn: r.creadoEn ?? r.createdAt ?? "",
-    actualizadoEn: r.actualizadoEn ?? r.updatedAt ?? "",
+    estado: ESTADO_CANONICO[String(raw.estado)] ?? "EN_PREPARACION",
+    creadoEn: raw.creadoEn ?? raw.createdAt ?? "",
+    actualizadoEn: raw.actualizadoEn ?? raw.updatedAt ?? "",
   } as unknown as PropuestaNormalizada;
 }
 
@@ -80,11 +83,17 @@ export class CRMRepository {
     data: Omit<PropuestaComercial, "id" | "organizationId" | "creadoEn" | "actualizadoEn">,
   ): Promise<string> {
     // Firestore rechaza `undefined` (p. ej. un campo opcional vacío del formulario).
-    const result = await createDocument<PropuestaComercial>(PROPUESTAS_COLLECTION, sinUndefined({
-      ...data,
-      creadoEn: new Date().toISOString(),
-      actualizadoEn: new Date().toISOString(),
-    }) as any);
+    const result = await createDocument<PropuestaComercial>(
+      PROPUESTAS_COLLECTION,
+      sinUndefined({
+        ...data,
+        creadoEn: new Date().toISOString(),
+        actualizadoEn: new Date().toISOString(),
+      }) as Omit<
+        PropuestaComercial,
+        "organizationId" | "createdAt" | "updatedAt"
+      >,
+    );
     return result.id;
   }
 

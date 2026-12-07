@@ -60,6 +60,6 @@ export async function crearQRTokenAction(
   return {
     token,
     ...payload,
-    creadoEn: new Date() as any, // Mock for client type compatibility
+    creadoEn: new Date() as unknown as QRToken["creadoEn"], // Mock for client type compatibility
   };
 }

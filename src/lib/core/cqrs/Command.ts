@@ -1,4 +1,4 @@
-export interface Command<T = any> {
+export interface Command<T = unknown> {
   readonly commandId: string;
   readonly type: string;
   readonly timestamp: Date;

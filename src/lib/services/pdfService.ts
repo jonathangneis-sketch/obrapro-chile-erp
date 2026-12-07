@@ -292,7 +292,48 @@ export const PDFService = {
   /**
    * Generates a detailed Unit Price Analysis (APU) PDF
    */
-  async generateApuPDF(apu: any, proyectoNombre: string) {
+  async generateApuPDF(
+    apu: {
+      descripcion?: string;
+      codigo?: string;
+      unidad?: string;
+      cantidad?: number;
+      precioUnitario?: number;
+      costoMateriales?: number;
+      costoHerramientas?: number;
+      costoManoObra?: number;
+      costoSubcontratos?: number;
+      leyesSocialesPct?: number;
+      materiales?: Array<{
+        descripcion?: string;
+        unidad?: string;
+        consumo?: number;
+        precioComercial?: number;
+        costoUnitario?: number;
+      }>;
+      herramientas?: Array<{
+        descripcion?: string;
+        unidad?: string;
+        factorDesgaste?: number;
+        precioHerramienta?: number;
+        costoUnitario?: number;
+      }>;
+      manoObra?: Array<{
+        cargo?: string;
+        rendimientoHD?: number;
+        sueldoDiarioCLP?: number;
+        costoUnitario?: number;
+      }>;
+      subcontratos?: Array<{
+        descripcion?: string;
+        unidad?: string;
+        cantidad?: number;
+        precioUnitario?: number;
+        costoUnitario?: number;
+      }>;
+    },
+    proyectoNombre: string,
+  ) {
     const docApu = new jsPDF("portrait", "pt", "letter");
     const pageWidth = docApu.internal.pageSize.getWidth();
     const pageHeight = docApu.internal.pageSize.getHeight();
@@ -440,7 +481,7 @@ export const PDFService = {
 
     const renderTable = (
       title: string,
-      dataBody: any[][],
+      dataBody: (string | number)[][],
       subTotal: number,
     ) => {
       if (dataBody.length === 0)
@@ -452,36 +493,38 @@ export const PDFService = {
         body: dataBody,
         foot: [["", "", "", "SUBTOTAL", formatMoney(subTotal)]],
       });
-      currentY = (docApu as any).lastAutoTable.finalY + 15;
+      currentY =
+        (docApu as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
+          .finalY + 15;
     };
 
     // 1. MATERIALES
-    const matBody = (apu.materiales || []).map((m: any) => [
+    const matBody = (apu.materiales || []).map((m) => [
       (m.descripcion || "").toUpperCase(),
       (m.unidad || "UN").toUpperCase(),
-      formatNum(m.consumo),
-      formatMoney(m.precioComercial),
-      formatMoney(m.costoUnitario),
+      formatNum(m.consumo ?? 0),
+      formatMoney(m.precioComercial ?? 0),
+      formatMoney(m.costoUnitario ?? 0),
     ]);
     renderTable("1. MATERIALES", matBody, apu.costoMateriales || 0);
 
     // 2. EQUIPOS
-    const eqBody = (apu.herramientas || []).map((e: any) => [
+    const eqBody = (apu.herramientas || []).map((e) => [
       (e.descripcion || "").toUpperCase(),
       (e.unidad || "UN").toUpperCase(),
-      formatNum(e.factorDesgaste),
-      formatMoney(e.precioHerramienta),
-      formatMoney(e.costoUnitario),
+      formatNum(e.factorDesgaste ?? 0),
+      formatMoney(e.precioHerramienta ?? 0),
+      formatMoney(e.costoUnitario ?? 0),
     ]);
     renderTable("2. MAQUINARIAS Y EQUIPOS", eqBody, apu.costoHerramientas || 0);
 
     // 3. MANO DE OBRA
-    const moBody = (apu.manoObra || []).map((mo: any) => [
+    const moBody = (apu.manoObra || []).map((mo) => [
       (mo.cargo || "").toUpperCase(),
       "DÍA",
-      formatNum(mo.rendimientoHD),
-      formatMoney(mo.sueldoDiarioCLP),
-      formatMoney(mo.costoUnitario),
+      formatNum(mo.rendimientoHD ?? 0),
+      formatMoney(mo.sueldoDiarioCLP ?? 0),
+      formatMoney(mo.costoUnitario ?? 0),
     ]);
     if (apu.manoObra && apu.manoObra.length > 0) {
       const lsPct = apu.leyesSocialesPct || 0;
@@ -498,12 +541,12 @@ export const PDFService = {
     renderTable("3. MANO DE OBRA", moBody, apu.costoManoObra || 0);
 
     // 4. SUBCONTRATOS
-    const subBody = (apu.subcontratos || []).map((s: any) => [
+    const subBody = (apu.subcontratos || []).map((s) => [
       (s.descripcion || "").toUpperCase(),
       (s.unidad || "GL").toUpperCase(),
-      formatNum(s.cantidad),
-      formatMoney(s.precioUnitario),
-      formatMoney(s.costoUnitario),
+      formatNum(s.cantidad ?? 0),
+      formatMoney(s.precioUnitario ?? 0),
+      formatMoney(s.costoUnitario ?? 0),
     ]);
     renderTable("4. SUB-CONTRATOS", subBody, apu.costoSubcontratos || 0);
 

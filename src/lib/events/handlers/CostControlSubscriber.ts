@@ -2,6 +2,14 @@ import { DomainEvent } from "../eventBus";
 import { db } from "../../firebase";
 import { doc, writeBatch, increment } from "firebase/firestore";
 
+interface RemuneracionLiquidadaCostPayload {
+  obraId?: string;
+  costoEmpresa?: number;
+  partidaId?: string;
+  liquidacionId?: string;
+  mes?: string;
+}
+
 export async function onRemuneracionLiquidada(event: DomainEvent) {
   const { CostLedgerApplicationService } = await import(
     "../../finance/application/CostLedgerApplicationService"
@@ -13,7 +21,7 @@ export async function onRemuneracionLiquidada(event: DomainEvent) {
     "../../finance/domain/enums/CostLedgerTypes"
   );
 
-  const payload = event.payload;
+  const payload = (event.payload ?? {}) as RemuneracionLiquidadaCostPayload;
   const obraId = payload.obraId || event.context.obraId;
   const orgId = event.context.tenantId;
 

@@ -3,11 +3,11 @@ import { collection, doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { sinUndefined } from "@/lib/utils/firestoreData";
 
 // Definición básica de un evento de dominio
-export interface DomainEvent {
+export interface DomainEvent<TPayload = unknown> {
   eventId: string;
   eventType: string;
   timestamp: unknown;
-  payload: any;
+  payload: TPayload;
   context: {
     tenantId: string;
     obraId?: string | null;

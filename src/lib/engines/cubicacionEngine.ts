@@ -54,7 +54,7 @@ export interface CampoPlantilla {
   tipo: TipoCampo;
   unidad?: string;
   opciones?: OpcionEnum[];
-  defaultValue?: number | string | any[];
+  defaultValue?: number | string | unknown[];
   min?: number;
   paso?: number;
   /** Ancho sugerido para la columna en la tabla */
@@ -345,12 +345,12 @@ function r2(n: number): number {
 }
 
 /** Valor seguro desde campo (número) */
-function n(campos: Record<string, number | string>, key: string): number {
+function n(campos: Record<string, unknown>, key: string): number {
   return Number(campos[key]) || 0;
 }
 
 /** Valor seguro desde campo (string/enum) */
-function s(campos: Record<string, number | string>, key: string): string {
+function s(campos: Record<string, unknown>, key: string): string {
   return String(campos[key] ?? "");
 }
 
@@ -363,7 +363,7 @@ export function calcularLineaEspecializada(
   especialidadGral: string,
   especialidadId: EspecialidadId,
   referencia: ReferenciaPlanimetrica,
-  camposGeometria: Record<string, any>,
+  camposGeometria: Record<string, unknown>,
   especificacionTecnica?: EspecificacionTecnica
 ): LineaCubicacion {
   const especialidad = especialidadId;
@@ -489,7 +489,9 @@ export function calcularLineaEspecializada(
     // ── Hormigón (NCh353:2018) ──────────────────────────────────────────
     case "hormigon": {
       // Acepta formato `despiece: []` o campos planos {largo, ancho, alto, vol_vano}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       if (despiece.length === 0 && (campos.largo || campos.ancho || campos.alto)) {
         despiece = [
           {
@@ -569,7 +571,9 @@ export function calcularLineaEspecializada(
     // ── Moldajes (NCh353:2018) ──────────────────────────────────────────
     case "moldajes": {
       // Acepta `despiece: []` o campos planos {largo, alto, usos}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       const usos = Math.max(1, n(campos, "usos") || 3);
       if (despiece.length === 0 && (campos.largo || campos.alto)) {
         despiece = [
@@ -617,7 +621,9 @@ export function calcularLineaEspecializada(
     // ── Enfierradura (NCh204:2006 y NCh353:2018) ─────────────────────────
     case "enfierradura": {
       // Acepta `despiece: []` o campos planos {diametro, largo, cantidad}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       if (despiece.length === 0 && (campos.diametro || campos.largo || campos.cantidad)) {
         despiece = [
           {
@@ -671,7 +677,9 @@ export function calcularLineaEspecializada(
     // ── Albañilería (NCh353:2018) ──────────────────────────────────────────
     case "albanileria": {
       // Acepta `despiece: []` o campos planos {largo, alto, area_vano, tipo_ladrillo}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       if (despiece.length === 0 && (campos.largo || campos.alto)) {
         despiece = [
           {
@@ -976,7 +984,7 @@ export function calcularLineaEspecializada(
   }
 
   const resultadoNeto: ResultadoCubicacion = {
-    unidadNormativa: resultado.unidad as any,
+    unidadNormativa: resultado.unidad as ResultadoCubicacion["unidadNormativa"],
     cantidadNeta: resultado.cantidadNeta,
     precision: 3,
     cantidadCompra: resultado.cantidadConMerma,
@@ -994,12 +1002,12 @@ export function calcularLineaEspecializada(
     metodoIngreso: "PARAMETRICO",
     referencia,
     cantidadElementos: Number(campos.n_elementos) || 1,
-    camposGeometria,
+    camposGeometria: camposGeometria as LineaCubicacion["camposGeometria"],
     especificacionTecnica,
     descuentos: [],
     intersecciones: [],
     formulaSnapshot: resultado.nota || "",
-    variablesFormulaSnapshot: campos,
+    variablesFormulaSnapshot: campos as LineaCubicacion["variablesFormulaSnapshot"],
     resultadoNeto,
     estado: "BORRADOR",
     organizationId: "pending",
@@ -1017,7 +1025,7 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
   if (lineas.length === 0) {
     return {
       subtotalNeto: 0,
-      unidad: "m3" as any,
+      unidad: "m3",
       mermaPromedio: 0,
       totalConMerma: 0,
       insumosTotales: [],
@@ -1032,7 +1040,7 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
 
   return {
     subtotalNeto,
-    unidad: unidad as any,
+    unidad,
     mermaPromedio,
     totalConMerma,
     insumosTotales: [],
