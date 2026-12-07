@@ -104,7 +104,7 @@ export default function APUsListPage() {
           acciones={
             <button
               onClick={handleCreate}
-              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 text-[12px] font-bold transition-all shadow-md hover:shadow-lg"
+              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 text-[12px] font-bold transition-colors shadow-md hover:shadow-lg"
             >
               <Plus size={14} strokeWidth={2.5} aria-hidden />
               Nueva Partida
@@ -156,7 +156,7 @@ export default function APUsListPage() {
                 placeholder="Buscar por código o descripción..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-all bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] shadow-inner"
+                className="w-full pl-9 pr-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] shadow-inner"
               />
             </div>
           </motion.div>

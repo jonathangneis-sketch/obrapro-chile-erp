@@ -54,12 +54,12 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
 
 const inputClasses =
-  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors";
 const labelClasses =
   "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
 const btnPrimary =
-  "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
+  "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-colors disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
 const btnGhost =
   "flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
 
@@ -771,10 +771,10 @@ export default function FacturacionPage() {
                         }}
                         className="peer sr-only"
                       />
-                      <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-all">
+                      <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-colors">
                         <Check
                           size={14}
-                          className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300"
+                          className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-[opacity,transform] duration-300"
                           aria-hidden
                         />
                       </div>

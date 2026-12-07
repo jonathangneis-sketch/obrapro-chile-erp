@@ -174,7 +174,7 @@ function EstrategiaModule() {
             aria-label="Buscar objetivo"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <B2BButton
@@ -295,7 +295,7 @@ function EstrategiaModule() {
                 <span>{pct}%</span>
               </div>
               <div className="w-full h-2 bg-[var(--bg-elevated)] rounded-full overflow-hidden mb-4">
-                <div className="h-full bg-[var(--primary)] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-[var(--primary)] rounded-full transition-[width]" style={{ width: `${pct}%` }} />
               </div>
               <input
                 type="number"

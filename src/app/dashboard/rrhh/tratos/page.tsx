@@ -462,7 +462,7 @@ function TratosModule() {
             placeholder="Buscar por contratista, partida o proyecto…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <button
@@ -757,7 +757,7 @@ function TratosModule() {
                       <div className="flex items-center gap-2 min-w-[120px]">
                         <div className="flex-1 h-2 bg-[var(--bg-elevated)] rounded-full overflow-hidden border border-[var(--border-subtle)] min-w-[70px]">
                           <div
-                            className={`h-full rounded-full transition-all duration-1000 ${t.avanceFisico >= 100 ? "bg-[var(--status-success)]" : "bg-[var(--status-warning)]"}`}
+                            className={`h-full rounded-full transition-[width] duration-1000 ${t.avanceFisico >= 100 ? "bg-[var(--status-success)]" : "bg-[var(--status-warning)]"}`}
                             style={{ width: `${Math.min(100, Math.max(0, t.avanceFisico ?? 0))}%` }}
                           />
                         </div>

@@ -78,14 +78,14 @@ function OptionCard({
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-start gap-4 p-5 border-2 text-left transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+      className={`w-full flex items-start gap-4 p-5 border-2 text-left transition-colors duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
         selected
           ? "border-[var(--border-default)] bg-[var(--bg-base)]"
           : "border-[var(--border-default)] hover:border-[var(--border-default)]"
       }`}
     >
       <div
-        className={`w-5 h-5 border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${selected ? "border-[var(--border-default)] bg-[var(--bg-base)]" : "border-[var(--border-default)]"}`}
+        className={`w-5 h-5 border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${selected ? "border-[var(--border-default)] bg-[var(--bg-base)]" : "border-[var(--border-default)]"}`}
       >
         {selected && (
           <Check
@@ -213,7 +213,7 @@ export default function OnboardingPage() {
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className={`h-1 flex-1 transition-all duration-500 ${step >= n ? "bg-[var(--bg-base)]" : "bg-[var(--bg-surface)]"}`}
+              className={`h-1 flex-1 transition-colors duration-500 ${step >= n ? "bg-[var(--bg-base)]" : "bg-[var(--bg-surface)]"}`}
             />
           ))}
         </div>
@@ -293,7 +293,7 @@ export default function OnboardingPage() {
               <button
                 onClick={handleNext}
                 disabled={!actor}
-                className="w-full py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)] mt-4"
+                className="w-full py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)] mt-4"
               >
                 Continuar <ArrowRight size={16} />
               </button>
@@ -385,7 +385,7 @@ export default function OnboardingPage() {
                 <button
                   onClick={handleNext}
                   disabled={!rol}
-                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)]"
+                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)]"
                 >
                   Continuar <ArrowRight size={16} />
                 </button>
@@ -456,7 +456,7 @@ export default function OnboardingPage() {
                 <button
                   onClick={handleNext}
                   disabled={!volumen}
-                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)]"
+                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)]"
                 >
                   Ver mi plan recomendado <ArrowRight size={16} />
                 </button>
@@ -522,7 +522,7 @@ export default function OnboardingPage() {
                         : "Ej: Constructora ABC SpA"
                     }
                     required
-                    className="w-full h-[52px] bg-[var(--bg-surface)] border border-[var(--border-default)] px-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-default)] focus:ring-2 focus:ring-[var(--border-subtle)] transition-all text-sm font-medium"
+                    className="w-full h-[52px] bg-[var(--bg-surface)] border border-[var(--border-default)] px-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-default)] focus:ring-2 focus:ring-[var(--border-subtle)] transition-colors text-sm font-medium"
                   />
                 </div>
                 <div className="flex gap-3 pt-2">
@@ -536,7 +536,7 @@ export default function OnboardingPage() {
                   <button
                     type="submit"
                     disabled={loading || !nombreOrg.trim()}
-                    className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)]"
+                    className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)]"
                   >
                     {loading ? (
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin" />

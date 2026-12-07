@@ -20,7 +20,7 @@ export default function SidebarToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => fijarColapso(!colapsado)}
       className={cn(
-        "hidden lg:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-all duration-200 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer shadow-2xs",
+        "hidden lg:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-200 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer shadow-2xs",
         className,
       )}
       aria-label={etiqueta}

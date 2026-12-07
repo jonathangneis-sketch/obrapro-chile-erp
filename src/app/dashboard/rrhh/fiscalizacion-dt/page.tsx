@@ -523,7 +523,7 @@ export default function FiscalizacionDTPage() {
             <button
               onClick={handleExportarAsistencia}
               disabled={descargando.asistencia || empresaSinRut}
-              className="h-10 flex items-center gap-2 px-5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
+              className="h-10 flex items-center gap-2 px-5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-opacity disabled:opacity-50"
             >
               {descargando.asistencia ? (
                 <Loader2 aria-hidden size={16} className="animate-spin" />

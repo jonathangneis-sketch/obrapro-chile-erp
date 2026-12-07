@@ -55,7 +55,7 @@ export function CivilCalculator({
               <button
                 key={c.id}
                 onClick={() => handleCalcChange(c.id)}
-                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold transition-colors ${
                   selectedCalcId === c.id
                     ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-md"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-base)]"
@@ -295,7 +295,7 @@ export function CivilCalculator({
                 {onInsert && (
                   <button
                     onClick={() => onInsert(resultado, inputs)}
-                    className="w-full mt-4 bg-[var(--text-primary)] hover:opacity-90 text-white font-bold py-2 text-xs flex items-center justify-center gap-2 transition-all"
+                    className="w-full mt-4 bg-[var(--text-primary)] hover:opacity-90 text-white font-bold py-2 text-xs flex items-center justify-center gap-2 transition-opacity"
                   >
                     <Plus size={14} /> Insertar en Planilla
                   </button>

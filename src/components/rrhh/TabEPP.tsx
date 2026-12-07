@@ -125,7 +125,7 @@ function ItemEPP({ active, onClick, label }: { active: boolean; onClick: () => v
   return (
     <div 
       onClick={onClick}
-      className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+      className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
         active 
           ? "border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] " 
           : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"

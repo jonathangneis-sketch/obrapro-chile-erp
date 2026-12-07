@@ -171,7 +171,7 @@ export default function TareasPanel({
         <div className="space-y-1.5">
           <div className="h-2.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
             <motion.div
-              className={`h-full rounded-full transition-all ${
+              className={`h-full rounded-full transition-colors ${
                 pct >= 100
                   ? "bg-[var(--status-success)]"
                   : pct >= 60
@@ -331,7 +331,7 @@ export default function TareasPanel({
                       <motion.div
                         key={tarea.id}
                         layout
-                        className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer group ${
+                        className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer group ${
                           tarea.completada
                             ? "bg-[var(--bg-elevated)] border-[var(--border-subtle)] opacity-60"
                             : isVencida

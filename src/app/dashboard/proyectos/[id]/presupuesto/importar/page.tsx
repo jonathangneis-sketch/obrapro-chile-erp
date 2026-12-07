@@ -111,7 +111,7 @@ export default function ImportadorPresupuestoPage() {
               <button
                 onClick={handleSimular}
                 disabled={!isMapeoValido || isProcessing}
-                className="flex items-center gap-2 px-8 py-3.5 border border-[var(--primary)] text-[var(--primary)] rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-8 py-3.5 border border-[var(--primary)] text-[var(--primary)] rounded-xl text-xs font-black uppercase tracking-widest transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Undo2 size={16} /> Revisar antes de importar
               </button>

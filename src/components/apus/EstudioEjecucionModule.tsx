@@ -110,7 +110,7 @@ export default function EstudioEjecucionModule() {
         <button
           onClick={handleExcelExport}
           disabled={exporting}
-          className={`border-2 border-[var(--border-default)] px-4 py-2 font-oswald uppercase text-xs font-bold  active:translate-y-[1px]  transition-all flex items-center gap-2 ${
+          className={`border-2 border-[var(--border-default)] px-4 py-2 font-oswald uppercase text-xs font-bold  active:translate-y-[1px]  transition-transform flex items-center gap-2 ${
             exporting
               ? "bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-wait opacity-70"
               : "bg-[var(--status-success)] text-[var(--text-inverse)] hover:bg-[var(--status-success)]"

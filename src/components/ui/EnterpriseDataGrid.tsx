@@ -123,7 +123,7 @@ export default function EnterpriseDataGrid({
       editingCell?.rowIndex === originalIndex && editingCell?.colIndex === cIdx;
 
     const tdClass = cn(
-      "px-1.5 py-0.5 text-[10px] md:text-xs relative transition-all overflow-hidden",
+      "px-1.5 py-0.5 text-[10px] md:text-xs relative transition-colors overflow-hidden",
       col.readOnly
         ? "text-[var(--text-muted)] dark:text-[var(--text-secondary)] cursor-default bg-[var(--bg-base)]/80"
         : "cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5",
@@ -261,7 +261,7 @@ export default function EnterpriseDataGrid({
               onDeleteRow(originalIndex);
             }}
             title="Eliminar fila"
-            className="p-1 text-[var(--text-secondary)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-lg transition-all opacity-0 group-hover:opacity-100"
+            className="p-1 text-[var(--text-secondary)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-lg transition-opacity opacity-0 group-hover:opacity-100"
           >
             <Trash2 size={13} />
           </button>

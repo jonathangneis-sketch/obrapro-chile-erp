@@ -123,7 +123,7 @@ export function IsometricoGas({
         </h3>
         <button
           onClick={downloadImage}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-lg text-xs font-bold transition-all"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-lg text-xs font-bold transition-colors"
         >
           <Download size={14} /> Descargar PNG
         </button>

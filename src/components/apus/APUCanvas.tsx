@@ -391,7 +391,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               onChange={(e) =>
                 handleUpdateHeader("descripcion", e.target.value)
               }
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner"
             />
           </div>
           <div>
@@ -402,7 +402,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               type="text"
               value={apu.unidad}
               onChange={(e) => handleUpdateHeader("unidad", e.target.value)}
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-center"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-center"
             />
           </div>
           <div>
@@ -420,7 +420,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               onChange={(e) =>
                 handleUpdateHeader("rendimientoDiario", Number(e.target.value))
               }
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-right"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
           </div>
           <div>
@@ -441,7 +441,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                   Number(e.target.value) / 100,
                 )
               }
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-right"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
           </div>
         </div>
@@ -450,7 +450,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => setIsModalOpen(true)}
-              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
+              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-transform font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
             >
               <Plus className="w-4 h-4" />
               Inyectar Recurso desde Catálogo
@@ -458,7 +458,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             <button
               onClick={() => setIsProjectPickerOpen(true)}
               disabled={isSendingToBudget}
-              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
+              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-transform font-bold shadow-sm bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
             >
               {isSendingToBudget ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

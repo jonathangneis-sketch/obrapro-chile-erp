@@ -1888,7 +1888,7 @@ function LiquidacionesInner() {
                             }
                             disabled={pagando === item.id || periodoCerrado}
                             title="Registrar que la liquidación ya fue pagada al trabajador"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold border border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold border border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             {pagando === item.id ? (
                               <Loader2 size={14} className="animate-spin" />
@@ -1910,7 +1910,7 @@ function LiquidacionesInner() {
                               ? "Descargar el PDF oficial"
                               : "Aún no emitida: no existe documento oficial"
                           }
-                          className="p-2 rounded-lg hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 text-[var(--text-muted)] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                          className="p-2 rounded-lg hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 text-[var(--text-muted)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           <Download size={16} />
                         </button>

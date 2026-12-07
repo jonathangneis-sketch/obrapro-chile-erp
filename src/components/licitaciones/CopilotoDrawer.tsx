@@ -532,7 +532,7 @@ function TabChecklist({ op }: { op: Oportunidad }) {
               return (
                 <label
                   key={item}
-                  className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
                     isChecked
                       ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] opacity-70"
                       : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] "
@@ -735,7 +735,7 @@ export default function CopilotoDrawer({
                 </p>
                 <div className="flex-1 h-1.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${
+                    className={`h-full rounded-full transition-[width] duration-500 ${
                       pct >= 80
                         ? "bg-[var(--status-success)]"
                         : pct >= 50

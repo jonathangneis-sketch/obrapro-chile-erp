@@ -327,7 +327,7 @@ export default function LeyesSocialesWidget({ value, onChange }: Props) {
           <div
             key={b.titulo}
             title={b.titulo}
-            className={`flex-1 rounded-sm transition-all ${b.color} ${
+            className={`flex-1 rounded-sm transition-opacity ${b.color} ${
               pctActual >= b.min && pctActual <= b.max ? "opacity-100" : "opacity-20"
             }`}
           />

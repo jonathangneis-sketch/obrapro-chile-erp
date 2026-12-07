@@ -1317,7 +1317,7 @@ export default function MemoriaGas({
               )}
             <button
               onClick={addTramo}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-all hover:scale-105"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[9.5px] font-black uppercase tracking-widest transition-transform hover:scale-105"
               style={{
                 background: "rgba(249,115,22,0.10)",
                 border: "1px solid rgba(249,115,22,0.25)",

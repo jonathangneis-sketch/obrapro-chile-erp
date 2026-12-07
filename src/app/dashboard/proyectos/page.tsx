@@ -73,7 +73,7 @@ export default function ProyectosHubPage() {
         {/* ── ROW 2: Métricas (KPIs) ── */}
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
           {/* Obras Activas */}
-          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-all duration-300 hover:border-[var(--border-strong)] shadow-sm">
+          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-colors duration-300 hover:border-[var(--border-strong)] shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-2">
                 <KanbanSquare size={14} /> En Ejecución
@@ -89,7 +89,7 @@ export default function ProyectosHubPage() {
           </div>
 
           {/* Alertas Críticas (Reemplaza a En Estudio) */}
-          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-all duration-300 hover:border-[var(--border-strong)] shadow-sm">
+          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-colors duration-300 hover:border-[var(--border-strong)] shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-2">
                 <AlertTriangle size={14} /> Alertas de Terreno
@@ -106,7 +106,7 @@ export default function ProyectosHubPage() {
           </div>
 
           {/* Cierres */}
-          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-all duration-300 hover:border-[var(--border-strong)] shadow-sm">
+          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-colors duration-300 hover:border-[var(--border-strong)] shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-2">
                 <CheckCircle size={14} /> En Recepción

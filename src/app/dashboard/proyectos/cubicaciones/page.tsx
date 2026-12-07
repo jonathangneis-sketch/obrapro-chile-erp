@@ -102,7 +102,7 @@ export default function CubicacionesBIMHubPage() {
               placeholder="Buscar por nombre de obra o mandante..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-12 pl-12 pr-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl text-[14px] font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_20%,transparent)] transition-all shadow-sm"
+              className="w-full h-12 pl-12 pr-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl text-[14px] font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_20%,transparent)] transition-colors shadow-sm"
             />
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function CubicacionesBIMHubPage() {
               key={proyecto.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="group relative flex flex-col min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:shadow-md transition-all cursor-pointer"
+              className="group relative flex flex-col min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:shadow-md transition-colors cursor-pointer"
               onClick={() => router.push(`/dashboard/proyectos/${proyecto.id}/cubicacion`)}
             >
               <div className="flex flex-wrap items-start justify-between gap-2 mb-4">

@@ -238,7 +238,7 @@ function FilaItem({ item, onChange, onRemove, colorAcento }: {
         variant="ghost"
         tamano="sm"
         onClick={onRemove}
-        className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-all shrink-0 h-auto min-h-0"
+        className="p-2 text-[var(--text-muted)] hover:text-[var(--status-error)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] rounded-lg transition-colors shrink-0 h-auto min-h-0"
         title="Quitar ítem"
       >
         <Trash2 size={14} />
@@ -689,7 +689,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     onClick={consultarAsistenciaReal}
                     disabled={asistenciaPeriodo.loading || !organizationId}
                     title={organizationId ? "Trae el resumen del periodo desde los marcajes GPS (resumen_jornada)" : "Sesión sin organización resuelta"}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-all disabled:opacity-50 h-auto min-h-0"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-colors disabled:opacity-50 h-auto min-h-0"
                   >
                     {asistenciaPeriodo.loading ? <Loader2 size={13} className="animate-spin" /> : <Satellite size={13} />}
                     Calcular desde asistencia real

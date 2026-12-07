@@ -194,7 +194,7 @@ function CancelModal({
               {CANCEL_REASONS.map((r) => (
                 <label
                   key={r.id}
-                  className="flex items-center gap-3 p-3 cursor-pointer transition-all"
+                  className="flex items-center gap-3 p-3 cursor-pointer transition-colors"
                   style={{
                     background:
                       selectedReason === r.id
@@ -317,7 +317,7 @@ function CancelModal({
               value={confirmInput}
               onChange={(e) => setConfirmInput(e.target.value)}
               placeholder={`Escribe "${planNombre}" aquí…`}
-              className="w-full px-4 py-3 text-[13px] outline-none transition-all font-mono"
+              className="w-full px-4 py-3 text-[13px] outline-none transition-colors font-mono"
               style={{
                 background: "var(--bg-base)",
                 border: `1px solid ${canConfirmCancel ? "var(--status-error)" : "var(--border-subtle)"}`,
@@ -422,7 +422,7 @@ function SupportCallout() {
           <div className="flex flex-wrap gap-3">
             <a
               href="mailto:soporte@obrapro.cl"
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-opacity hover:opacity-80"
               style={{
                 background: tinte("var(--primary)", 8),
                 color: "var(--primary)",
@@ -436,7 +436,7 @@ function SupportCallout() {
               href="https://docs.obrapro.cl"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-opacity hover:opacity-80"
               style={{
                 background: "var(--bg-base)",
                 color: "var(--text-secondary)",
@@ -704,7 +704,7 @@ function BillingContent() {
               {puedeCancel && (
                 <button
                   onClick={() => setShowCancelModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all hover:opacity-80"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-opacity hover:opacity-80"
                   style={{
                     background: tinte("var(--status-error)", 7),
                     color: "var(--status-error)",
@@ -840,7 +840,7 @@ function BillingContent() {
                 ) : esEnterprise ? (
                   <a
                     href="mailto:contacto@obrapro.cl?subject=ObraPro Enterprise"
-                    className="block text-center py-2.5 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80 no-underline"
+                    className="block text-center py-2.5 rounded-xl text-[12px] font-semibold transition-opacity hover:opacity-80 no-underline"
                     style={{
                       color: PLAN_COLOR["enterprise"],
                       background: tinte(PLAN_COLOR["enterprise"], 7),
@@ -853,7 +853,7 @@ function BillingContent() {
                   <button
                     onClick={() => void handleUpgrade(plan.id)}
                     disabled={pagando !== null}
-                    className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-opacity flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{
                       background: PLAN_COLOR[plan.id],
                       color: "var(--bg-surface)",

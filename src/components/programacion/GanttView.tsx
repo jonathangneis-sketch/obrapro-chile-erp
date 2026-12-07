@@ -213,7 +213,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             <button
               onClick={handleImportarItemizado}
               disabled={importing}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-colors"
               style={{
                 background: "var(--bg-elevated)",
                 color: "var(--text-secondary)",
@@ -230,7 +230,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             <button
               onClick={activarSimulacion}
               disabled={tareas.length === 0}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-colors"
               style={{
                 background:
                   tareas.length === 0 ? "var(--bg-elevated)" : "var(--primary)",
@@ -250,7 +250,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={cancelarSimulacion}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-colors"
               style={{
                 background: "var(--bg-elevated)",
                 color: "var(--text-secondary)",
@@ -262,7 +262,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
             </button>
             <button
               onClick={handleGuardarRealidad}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-colors"
               style={{
                 background: "var(--status-success)",
                 color: "#fff",

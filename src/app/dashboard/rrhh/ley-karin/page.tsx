@@ -232,14 +232,14 @@ export default function LeyKarinPage() {
             <button
               type="button"
               onClick={() => setAnonima(false)}
-              className={"flex-1 py-3 text-sm font-bold rounded-xl transition-all " + (!anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+              className={"flex-1 py-3 text-sm font-bold rounded-xl transition-colors " + (!anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
             >
               Denuncia Identificada
             </button>
             <button
               type="button"
               onClick={() => setAnonima(true)}
-              className={"flex-1 py-3 text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 " + (anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+              className={"flex-1 py-3 text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 " + (anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
             >
               <Lock size={16} /> Denuncia Anónima
             </button>

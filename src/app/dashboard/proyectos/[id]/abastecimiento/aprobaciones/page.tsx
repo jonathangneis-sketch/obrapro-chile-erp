@@ -183,7 +183,7 @@ export default function BandejaAprobacionesPage({
           {ordenes.map((oc) => (
             <Card
               key={oc.id}
-              className={`cursor-pointer transition-all hover:bg-[var(--bg-elevated)] ${
+              className={`cursor-pointer transition-colors hover:bg-[var(--bg-elevated)] ${
                 oc.tieneDesviacion
                   ? "border-[color-mix(in_srgb,var(--status-error)_50%,transparent)]"
                   : "border-[var(--border-subtle)]"

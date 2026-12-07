@@ -128,7 +128,7 @@ function KpiCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group relative flex flex-col justify-between overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)] transition-all duration-300 shadow-sm hover:shadow-md cursor-default"
+      className="group relative flex flex-col justify-between overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)] transition-colors duration-300 shadow-sm hover:shadow-md cursor-default"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] truncate">
@@ -192,7 +192,7 @@ function KanbanCard({
   return (
     <div
       onClick={onClick}
-      className={`group relative overflow-hidden bg-[var(--bg-surface)] border rounded-xl p-4 shadow-sm hover:shadow-md transition-all cursor-pointer select-none ${
+      className={`group relative overflow-hidden bg-[var(--bg-surface)] border rounded-xl p-4 shadow-sm hover:shadow-md transition-transform cursor-pointer select-none ${
         isDragging
           ? "opacity-90 scale-[1.02] border-[var(--primary)] shadow-2xl ring-4 ring-[color-mix(in_srgb,var(--primary)_15%,transparent)] z-50"
           : "border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
@@ -253,7 +253,7 @@ function KanbanCard({
           </div>
           <div className="h-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-full overflow-hidden">
             <div
-              className={`h-full rounded-full transition-all ${
+              className={`h-full rounded-full transition-[width] ${
                 progreso >= 80
                   ? "bg-[var(--status-success)]"
                   : progreso >= 40
@@ -352,7 +352,7 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
         <div className="w-24">
           <div className="h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden mb-1.5">
             <div
-              className={`h-full rounded-full transition-all ${
+              className={`h-full rounded-full transition-[width] ${
                 op.matchScore >= 90
                   ? "bg-[var(--status-success)]"
                   : "bg-[var(--primary)]"
@@ -664,7 +664,7 @@ export default function LicitacionesEstudiosPage() {
           <button
             onClick={handleSyncAPI}
             disabled={isSyncing}
-            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-all disabled:opacity-50"
+            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
           >
             <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
             {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
@@ -744,7 +744,7 @@ export default function LicitacionesEstudiosPage() {
             <button
               key={tab.id}
               onClick={() => setViewMode(tab.id)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shrink-0 whitespace-nowrap relative ${
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors flex items-center gap-2 shrink-0 whitespace-nowrap relative ${
                 viewMode === tab.id
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-md"
                   : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -781,12 +781,12 @@ export default function LicitacionesEstudiosPage() {
               placeholder="Buscar ID, organismo, objeto..."
               value={filtros.buscar}
               onChange={(e) => setFiltros({ buscar: e.target.value })}
-              className="w-full pl-9 pr-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] font-medium transition-all"
+              className="w-full pl-9 pr-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] font-medium transition-colors"
             />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-all ${
+            className={`flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-colors ${
               showFilters
                 ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
                 : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
@@ -908,7 +908,7 @@ export default function LicitacionesEstudiosPage() {
           <div className="flex items-center gap-1 self-end bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-1 shadow-sm">
             <button
               onClick={() => setLayoutMode("lista")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 layoutMode === "lista"
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow"
                   : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -918,7 +918,7 @@ export default function LicitacionesEstudiosPage() {
             </button>
             <button
               onClick={() => setLayoutMode("kanban")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 layoutMode === "kanban"
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow"
                   : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -1533,7 +1533,7 @@ export default function LicitacionesEstudiosPage() {
                 <div
                   key={op.id}
                   onClick={() => setSelectedOp(op)}
-                  className={`bg-[var(--bg-surface)] border rounded-2xl p-5 cursor-pointer hover:shadow-xl transition-all ${
+                  className={`bg-[var(--bg-surface)] border rounded-2xl p-5 cursor-pointer hover:shadow-xl transition-colors ${
                     hayVencido
                       ? "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "
                       : "border-[var(--border-subtle)] "
