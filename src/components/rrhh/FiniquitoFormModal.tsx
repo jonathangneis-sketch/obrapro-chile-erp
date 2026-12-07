@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador, Finiquito } from "@/types/rrhh";
-import { Timestamp } from "firebase/firestore";
+import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import {
   calcularFiniquitoSugerido,
   CAUSALES_CON_INDEMNIZACION,
@@ -267,7 +267,7 @@ export default function FiniquitoFormModal({
       const data: Omit<Finiquito, "id" | "organizationId"> = {
         trabajadorId,
         causal: causalEfectiva,
-        fechaTermino: Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaTermino)),
+        fechaTermino: timestampDesdeFecha(fechaCalendarioAMediodiaUTC(fechaTermino)),
         indemnizacion,
         indemnizacionObraFaena: obraFaena,
         aviso,

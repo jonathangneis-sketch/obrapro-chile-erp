@@ -10,7 +10,7 @@ import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { Proyecto } from "@/lib/domain/proyectos/models";
 import { ResumenJornada } from "@/types/asistencia";
 import { Trabajador } from "@/types/rrhh";
-import { Timestamp } from "firebase/firestore";
+import type { TimestampLike } from "@/lib/utils/firestoreTimestamp";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -133,10 +133,10 @@ export default function AsistenciaPage() {
     total: trabajadores.length
   };
 
-  const formatHora = (t: Timestamp | string | null | undefined) => {
+  const formatHora = (t: TimestampLike | string | null | undefined) => {
     if (!t) return "--:--";
     if (typeof t === "string") return t.substring(11, 16); 
-    if (t.toDate) return t.toDate().toLocaleTimeString("es-CL", { hour: '2-digit', minute: '2-digit' });
+    if (typeof t.toDate === "function") return t.toDate().toLocaleTimeString("es-CL", { hour: '2-digit', minute: '2-digit' });
     return "--:--";
   };
 

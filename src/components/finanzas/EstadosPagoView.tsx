@@ -17,7 +17,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import Link from "next/link";
-import { Timestamp } from "firebase/firestore";
+import { timestampAhora } from "@/lib/utils/firestoreTimestamp";
 import {
   Plus,
   ClipboardCheck,
@@ -418,7 +418,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           montoTotal: edp.montoTotalCobrado,
           numeroEdp: edp.numeroEdp,
           nombreCorto: edp.nombreCorto,
-          fechaAprobacion: Timestamp.now(),
+          fechaAprobacion: timestampAhora(),
           estado: "aprobado_mandante",
         };
         const cxc = edpToCxc(edpDomain, edp.mandanteId || edp.projectId);

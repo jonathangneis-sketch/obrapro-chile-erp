@@ -8,7 +8,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { Timestamp } from "firebase/firestore";
+import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { Trabajador } from "@/types/rrhh";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
@@ -478,7 +478,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
     setSaving(true);
     try {
       const fechaDate = new Date(form.fechaIngreso + "T12:00:00");
-      const ts = Timestamp.fromDate(fechaDate);
+      const ts = timestampDesdeFecha(fechaDate);
 
       await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, {
         proyectoId: projectId,
@@ -503,7 +503,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
         estado: "activo",
         // ── Art. 10 Código del Trabajo — opcionales, solo si se cargaron.
         ...(form.fechaNacimiento && {
-          fechaNacimiento: Timestamp.fromDate(
+          fechaNacimiento: timestampDesdeFecha(
             new Date(`${form.fechaNacimiento}T12:00:00`),
           ),
         }),

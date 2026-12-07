@@ -11,8 +11,8 @@ import { ProfileActivityFeed, type ActividadItem } from "@/components/perfil/Pro
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ActiveSessionsPanel } from "@/components/perfil/ActiveSessionsPanel";
 import { useAuth } from "@/contexts/AuthContext";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db, auth } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { perfilUsuarioService } from "@/lib/services/perfilUsuarioService";
 import { toast } from "sonner";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 import { updateUserProfileAction } from "@/app/actions/profileActions";
@@ -69,17 +69,18 @@ export default function PerfilPage() {
     // El nombre viene de Firebase Auth; puede llegar después del primer render.
     setPersonal(prev => ({ ...prev, displayName: prev.displayName || user.displayName || "" }));
 
-    getDoc(doc(db, "usuarios", user.uid)).then((snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        // Se fusiona con los valores por omisión: un documento con solo parte de
-        // las preferencias dejaba `prefs.idioma` en undefined y el <select> roto.
-        if (data.preferencias && typeof data.preferencias === "object") {
-          setPrefs(prev => ({ ...PREFS_DEFAULT, ...prev, ...data.preferencias }));
-        }
-        const cargo = data.cargo || data.jobTitle;
-        if (typeof cargo === "string") setPersonal(prev => ({ ...prev, cargo }));
-        if (typeof data.biography === "string") setPersonal(prev => ({ ...prev, biography: data.biography }));
+    perfilUsuarioService.obtenerPerfil(user.uid).then((perfil) => {
+      if (!perfil) return;
+      // Se fusiona con los valores por omisión: un documento con solo parte de
+      // las preferencias dejaba `prefs.idioma` en undefined y el <select> roto.
+      if (perfil.preferencias) {
+        setPrefs(prev => ({ ...PREFS_DEFAULT, ...prev, ...perfil.preferencias }));
+      }
+      if (perfil.cargo !== undefined) {
+        setPersonal(prev => ({ ...prev, cargo: perfil.cargo ?? "" }));
+      }
+      if (perfil.biography !== undefined) {
+        setPersonal(prev => ({ ...prev, biography: perfil.biography ?? "" }));
       }
     }).catch((err) => {
       console.error("Error cargando perfil:", err);
@@ -191,13 +192,13 @@ export default function PerfilPage() {
       // 2. Reload user to get new displayName locally
       await user.reload();
 
-      // 3. Update Firestore preferences
-      await setDoc(doc(db, "usuarios", user.uid), {
+      // 3. Update Firestore preferences via service
+      await perfilUsuarioService.guardarPerfil(user.uid, {
         preferencias: prefs,
         cargo: personal.cargo,
         jobTitle: personal.cargo,
         biography: personal.biography,
-      }, { merge: true });
+      });
       toast.success("Perfil guardado con éxito");
     } catch (error) {
       console.error("Error guardando perfil:", error);

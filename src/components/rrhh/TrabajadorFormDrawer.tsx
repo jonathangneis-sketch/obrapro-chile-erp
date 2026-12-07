@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from "react";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
-import { Timestamp } from "firebase/firestore";
+import { timestampAhora, timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { toast } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -310,7 +310,7 @@ export default function TrabajadorFormDrawer({
         cargoId: sanitizeString(form.cargo, 100),
         tipoContrato: form.tipoContrato,
         jornada: form.jornada,
-        fechaIngreso: Timestamp.fromDate(
+        fechaIngreso: timestampDesdeFecha(
           new Date(`${form.fechaIngreso}T00:00:00`),
         ),
         sueldoBase: sueldo,
@@ -320,9 +320,9 @@ export default function TrabajadorFormDrawer({
         estado: "activo",
         seguridad: {
           tieneODI: false,
-          fechaODI: Timestamp.now(),
+          fechaODI: timestampAhora(),
           eppEntregado: false,
-          fechaEntregaEPP: Timestamp.now(),
+          fechaEntregaEPP: timestampAhora(),
         },
         // ── Art. 10 Código del Trabajo — todos opcionales, solo se
         // incluyen si el usuario cargó algo (evita guardar objetos
@@ -331,7 +331,7 @@ export default function TrabajadorFormDrawer({
           nacionalidad: sanitizeString(form.nacionalidad, 60),
         }),
         ...(form.fechaNacimiento && {
-          fechaNacimiento: Timestamp.fromDate(
+          fechaNacimiento: timestampDesdeFecha(
             new Date(`${form.fechaNacimiento}T00:00:00`),
           ),
         }),

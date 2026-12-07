@@ -33,7 +33,7 @@ import { useEffect, useMemo, useState } from "react";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { toast } from "sonner";
-import { Timestamp } from "firebase/firestore";
+import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
@@ -226,7 +226,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         const data: Omit<Finiquito, "id" | "organizationId"> = {
           trabajadorId: t.id,
           causal,
-          fechaTermino: Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaTermino)),
+          fechaTermino: timestampDesdeFecha(fechaCalendarioAMediodiaUTC(fechaTermino)),
           indemnizacion: monto.indemnizacion,
           indemnizacionObraFaena: monto.obraFaena,
           aviso: monto.aviso,

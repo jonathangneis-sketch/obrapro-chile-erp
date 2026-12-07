@@ -8,7 +8,7 @@ import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosA
 import { Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Timestamp } from "firebase/firestore";
+import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { validarRut, formatearRut } from "@/lib/utils";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import type { Proyecto } from "@/lib/domain/proyectos/models";
@@ -126,7 +126,7 @@ export default function NuevoTrabajadorPage() {
         rut: formData.rut,
         nombres: formData.nombres.trim(),
         apellidos: formData.apellidos.trim(),
-        ...(formData.fechaNacimiento ? { fechaNacimiento: Timestamp.fromDate(new Date(`${formData.fechaNacimiento}T12:00:00Z`)) } : {}),
+        ...(formData.fechaNacimiento ? { fechaNacimiento: timestampDesdeFecha(new Date(`${formData.fechaNacimiento}T12:00:00Z`)) } : {}),
         nacionalidad: formData.nacionalidad,
         ...(formData.estadoCivil ? { estadoCivil: formData.estadoCivil as Trabajador["estadoCivil"] } : {}),
         ...(formData.sexo ? { sexo: formData.sexo as Trabajador["sexo"] } : {}),
@@ -159,7 +159,7 @@ export default function NuevoTrabajadorPage() {
         // Antes se pedían y se descartaban al guardar: el contrato las tomaba en blanco.
         ...(Number(formData.colacion) > 0 ? { bonoColacion: Number(formData.colacion) } : {}),
         ...(Number(formData.movilizacion) > 0 ? { bonoMovilizacion: Number(formData.movilizacion) } : {}),
-                        fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
+                        fechaIngreso: timestampDesdeFecha(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
         estado: formData.estado,
 
         afp: formData.afp,

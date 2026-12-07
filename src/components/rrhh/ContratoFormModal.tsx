@@ -19,7 +19,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Timestamp } from "firebase/firestore";
+import { timestampDesdeFecha, type TimestampLike } from "@/lib/utils/firestoreTimestamp";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { organizacionService } from "@/lib/services/organizacionService";
@@ -45,7 +45,7 @@ interface Props {
   initialTrabajadorId?: string;
 }
 
-const toDateString = (val: string | Timestamp | undefined | null): string => {
+const toDateString = (val: string | TimestampLike | undefined | null): string => {
   if (!val) return "—";
   if (typeof val === "string") return val;
   return formatFechaConOpciones(val.toDate());
@@ -364,9 +364,9 @@ export default function ContratoFormModal({
         codigoPrevired: codigoPrevired.trim() || "01",
         estadoContrato,
         clausulas: clausulasFinales || undefined,
-        fechaInicio: Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaInicio)),
+        fechaInicio: timestampDesdeFecha(fechaCalendarioAMediodiaUTC(fechaInicio)),
         fechaTermino: fechaTermino
-          ? Timestamp.fromDate(fechaCalendarioAMediodiaUTC(fechaTermino))
+          ? timestampDesdeFecha(fechaCalendarioAMediodiaUTC(fechaTermino))
           : undefined,
         firmado: false,
         // Distribución de jornada — antes se concatenaba en el texto de cláusulas

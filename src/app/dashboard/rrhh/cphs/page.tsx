@@ -8,7 +8,7 @@ import { CPHSRepo } from "@/lib/repositories/CPHSRepo";
 import { CPHSRegistro } from "@/types/rrhh/compliance";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Timestamp } from "firebase/firestore";
+import type { TimestampLike } from "@/lib/utils/firestoreTimestamp";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 export default function CPHSDashboard() {
@@ -43,7 +43,7 @@ export default function CPHSDashboard() {
     loadComites();
   }, [sesion?.organizationId]);
 
-  const calculateDaysRemaining = (fechaCurso?: Timestamp) => {
+  const calculateDaysRemaining = (fechaCurso?: TimestampLike) => {
     if (!fechaCurso) return 0;
     const diasDesdeCurso = Math.ceil(
       (new Date().getTime() - fechaCurso.toDate().getTime()) /

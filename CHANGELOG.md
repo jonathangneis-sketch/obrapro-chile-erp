@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Arquitectura sin Firestore en UI (2026-12-07)
+
+- **Capas UI sin `firebase/firestore` (`importacionesFirestoreEnUi` 10 → 0):** se eliminaron las 10 importaciones directas de `firebase/firestore` que quedaban en archivos `.tsx` (`perfil/page`, `rrhh/asistencia/page`, `rrhh/cphs/page`, `rrhh/trabajadores/nuevo/page`, `DirectorioPersonalView`, `EstadosPagoView`, `ContratoFormModal`, `FiniquitoFormModal`, `FiniquitoMasivoModal` y `TrabajadorFormDrawer`), conservando intactos el comportamiento y los tipos estrictos.
+- **Nuevas piezas de capa de datos y utilidades:** `PerfilUsuarioRepository` + `perfilUsuarioService` para lectura y guardado de `usuarios/{uid}` desde la pantalla de perfil, y `src/lib/utils/firestoreTimestamp.ts` (`TimestampLike`, `timestampDesdeFecha`, `timestampAhora`, `timestampADate`) para desacoplar fechas de `firebase/firestore` en la UI.
+- **Baseline de coherencia y pruebas:** `coherencia.base.json` actualizado con `importacionesFirestoreEnUi: 0` y 7 pruebas unitarias nuevas en `firestoreTimestamp.test.ts` y `perfilUsuarioService.test.ts`.
+- Verificación: `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (458 avisos, sin avisos nuevos), `node scripts/coherencia.mjs` 0 regresiones (`importacionesFirestoreEnUi: 0`), `vitest` 46/46 en pruebas relacionadas y `coherencia.test.mjs`.
+
 ## [Sin publicar] - Pruebas API de asistentes (Lookahead y Reuniones) (2026-12-06)
 
 - **Asistentes (Reuniones):** `POST /api/asistentes/reuniones/[reunionId]/transcripcion` ahora responde 400 (`solicitud_invalida`) ante un cuerpo `multipart/form-data` malformado en lugar de lanzar 500.
