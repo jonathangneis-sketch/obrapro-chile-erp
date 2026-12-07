@@ -76,14 +76,17 @@ export default function ContratosPage() {
   }, [cargarTrabajadores]);
 
   // Funciones helpers de fecha
-  const getMillis = (t: any) => {
+  const getMillis = (t: unknown) => {
     if (!t) return 0;
-    if (t.toMillis) return t.toMillis();
-    if (t.seconds) return t.seconds * 1000;
-    return new Date(t).getTime();
+    if (typeof t === "object" && t !== null) {
+      const ts = t as { toMillis?: () => number; seconds?: number };
+      if (typeof ts.toMillis === "function") return ts.toMillis();
+      if (typeof ts.seconds === "number") return ts.seconds * 1000;
+    }
+    return new Date(t as string | number | Date).getTime();
   };
 
-  const getFormatDate = (t: any) => {
+  const getFormatDate = (t: unknown) => {
     if (typeof t === "string") return formatFechaCL(t, "Sin registro");
     const ms = getMillis(t);
     if (!ms) return "Sin registro";
@@ -124,7 +127,9 @@ export default function ContratosPage() {
     c.firmado || Boolean(c.firmadaEn) || c.estadoContrato !== "borrador";
   const onboardingPendientes = trabajadores
     .filter((t) => {
-      const docUrl = (t as any).documentos?.contratoUrl || t.urlContratoAdjunto;
+      const docUrl =
+        (t as Trabajador & { documentos?: { contratoUrl?: string } }).documentos
+          ?.contratoUrl || t.urlContratoAdjunto;
       if (docUrl || t.contratoFirmado) return false;
       return !(contratosPorTrabajador.get(t.id) ?? []).some(contratoFormalizado);
     })

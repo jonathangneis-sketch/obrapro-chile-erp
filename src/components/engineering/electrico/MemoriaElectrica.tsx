@@ -365,7 +365,9 @@ export function MemoriaElectricaVista({
       condiciones: condicionesAlimentador,
     });
 
-  const handleCompileZIP = async (steps: any[]) => {
+  const handleCompileZIP = async (
+    steps: Array<{ order: number; id: string; files: File[] }>,
+  ) => {
     if (!activeProject) return;
     const extras = extrasDeclarados();
     if (!extras) {
@@ -430,7 +432,7 @@ export function MemoriaElectricaVista({
         const { estado: alimEstado } =
           await estadoHerramientaService.cargar<AlimentadorInput>(
             activeProject.id,
-            "alimentador" as any,
+            "alimentador",
           );
         if (alimEstado?.data) {
           // El largo, la potencia y las fases mandan desde lo declarado en el flujo.
@@ -464,7 +466,7 @@ export function MemoriaElectricaVista({
         const { estado: tierraEstado } =
           await estadoHerramientaService.cargar<GroundingInput>(
             activeProject.id,
-            "puesta_tierra" as any,
+            "puesta_tierra",
           );
         if (tierraEstado?.data) {
           const tierraResult = GroundingEngine.calcularMallaLaurent(
@@ -783,7 +785,7 @@ export function MemoriaElectricaVista({
                   </h2>
                 </div>
                 <div className="p-4 @xl:p-6 grid grid-cols-1 gap-4">
-                  {rawAudit.complianceSummary.ricRules.map((rule: any) => {
+                  {rawAudit.complianceSummary.ricRules.map((rule) => {
                     if (rule.estado === "conforme") return null;
 
                     const isError = rule.estado === "no_conforme";

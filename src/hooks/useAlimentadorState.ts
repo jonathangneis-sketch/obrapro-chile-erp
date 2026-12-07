@@ -31,7 +31,7 @@ export function useAlimentadorState(
 
   const { estado, setEstado } = useEstadoHerramienta<AlimentadorInput>(
     projectId,
-    "alimentador" as any, // Will add to type later if needed
+    "alimentador",
     DEFAULT_ALIMENTADOR_INPUT
   );
 

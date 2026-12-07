@@ -7,20 +7,31 @@ import {
   defaults,
   visible,
   fmtNum,
+  type CivilCampo,
+  type CivilComputeResult,
 } from "@/lib/cubicaciones/CivilEngine";
 import { Calculator, Check, Info, Settings2, Plus, Trash2 } from "lucide-react";
+
+interface VanoDraft {
+  ancho: string | number;
+  alto: string | number;
+  cant: string | number;
+}
 
 export function CivilCalculator({
   onInsert,
 }: {
-  onInsert?: (resultado: any, inputs: any) => void;
+  onInsert?: (
+    resultado: Extract<CivilComputeResult, { ok: true }>,
+    inputs: Record<string, unknown>,
+  ) => void;
 }) {
   const [selectedCalcId, setSelectedCalcId] = useState<string>(
     CALCULADORAS[0].id,
   );
 
   // Initialize state using CivilEngine's default
-  const [inputs, setInputs] = useState<Record<string, any>>(() =>
+  const [inputs, setInputs] = useState<Record<string, unknown>>(() =>
     defaults(selectedCalcId),
   );
 
@@ -37,7 +48,7 @@ export function CivilCalculator({
     setInputs(defaults(id));
   };
 
-  const handleInputChange = (k: string, value: any) => {
+  const handleInputChange = (k: string, value: unknown) => {
     setInputs((prev) => ({ ...prev, [k]: value }));
   };
 
@@ -84,8 +95,8 @@ export function CivilCalculator({
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm rounded-2xl p-5 space-y-6">
             {/* Render fields grouped */}
             {(() => {
-              const groups = new Map<string, any[]>();
-              calcDef.campos.forEach((f: any) => {
+              const groups = new Map<string, CivilCampo[]>();
+              calcDef.campos.forEach((f) => {
                 if (!visible(f, inputs)) return;
                 const g = f.grupo || "General";
                 if (!groups.has(g)) groups.set(g, []);
@@ -120,7 +131,7 @@ export function CivilCalculator({
                             <input
                               type="number"
                               step="any"
-                              value={inputs[f.k] ?? ""}
+                              value={String(inputs[f.k] ?? "")}
                               onChange={(e) =>
                                 handleInputChange(f.k, e.target.value)
                               }
@@ -137,13 +148,13 @@ export function CivilCalculator({
 
                         {f.tipo === "sel" && (
                           <select
-                            value={inputs[f.k]}
+                            value={String(inputs[f.k] ?? "")}
                             onChange={(e) =>
                               handleInputChange(f.k, e.target.value)
                             }
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)] font-semibold text-[var(--text-primary)]"
                           >
-                            {f.opciones.map((o: any) => (
+                            {(f.opciones || []).map((o) => (
                               <option key={o.v} value={o.v}>
                                 {o.l}
                               </option>
@@ -154,7 +165,7 @@ export function CivilCalculator({
                         {f.tipo === "txt" && (
                           <input
                             type="text"
-                            value={inputs[f.k] ?? ""}
+                            value={String(inputs[f.k] ?? "")}
                             onChange={(e) =>
                               handleInputChange(f.k, e.target.value)
                             }
@@ -181,15 +192,15 @@ export function CivilCalculator({
                         {/* Vanos (simplified for prototype) */}
                         {f.tipo === "vanos" && (
                           <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-2 col-span-1 @md:col-span-2">
-                            {(inputs[f.k] || []).map((vano: any, i: number) => (
+                            {((inputs[f.k] as VanoDraft[] | undefined) || []).map((vano, i: number) => (
                               <div key={i} className="flex gap-2 items-center">
                                 <input
                                   type="number"
                                   placeholder="Ancho"
                                   value={vano.ancho}
                                   onChange={(e) => {
-                                    const n = [...inputs[f.k]];
-                                    n[i].ancho = e.target.value;
+                                    const n = [...((inputs[f.k] as VanoDraft[]) || [])];
+                                    n[i] = { ...n[i], ancho: e.target.value };
                                     handleInputChange(f.k, n);
                                   }}
                                   className="w-16 px-2 py-1 text-xs border rounded"
@@ -200,8 +211,8 @@ export function CivilCalculator({
                                   placeholder="Alto"
                                   value={vano.alto}
                                   onChange={(e) => {
-                                    const n = [...inputs[f.k]];
-                                    n[i].alto = e.target.value;
+                                    const n = [...((inputs[f.k] as VanoDraft[]) || [])];
+                                    n[i] = { ...n[i], alto: e.target.value };
                                     handleInputChange(f.k, n);
                                   }}
                                   className="w-16 px-2 py-1 text-xs border rounded"
@@ -212,15 +223,15 @@ export function CivilCalculator({
                                   placeholder="Cant"
                                   value={vano.cant}
                                   onChange={(e) => {
-                                    const n = [...inputs[f.k]];
-                                    n[i].cant = e.target.value;
+                                    const n = [...((inputs[f.k] as VanoDraft[]) || [])];
+                                    n[i] = { ...n[i], cant: e.target.value };
                                     handleInputChange(f.k, n);
                                   }}
                                   className="w-16 px-2 py-1 text-xs border rounded"
                                 />
                                 <button
                                   onClick={() => {
-                                    const n = [...inputs[f.k]];
+                                    const n = [...((inputs[f.k] as VanoDraft[]) || [])];
                                     n.splice(i, 1);
                                     handleInputChange(f.k, n);
                                   }}
@@ -233,7 +244,7 @@ export function CivilCalculator({
                             <button
                               onClick={() => {
                                 const n = [
-                                  ...(inputs[f.k] || []),
+                                  ...((inputs[f.k] as VanoDraft[]) || []),
                                   { ancho: "", alto: "", cant: "1" },
                                 ];
                                 handleInputChange(f.k, n);
@@ -315,7 +326,7 @@ export function CivilCalculator({
                 Desglose Analítico
               </h4>
               <div className="flex flex-col gap-0">
-                {resultado.extras.map((e: any, i: number) => (
+                {resultado.extras.map((e, i: number) => (
                   <div
                     key={i}
                     className="flex justify-between items-center py-2 border-b border-[var(--border-subtle)] last:border-0 text-sm"

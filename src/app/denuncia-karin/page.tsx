@@ -34,11 +34,16 @@ function DenunciaAnonymaContent() {
   const [estadoPublico, setEstadoPublico] = useState<string | null>(null);
 
   // Formulario
-  const [formData, setFormData] = useState({
-    tipo: 'acoso_laboral' as any,
-    denunciadoNombre: '',
-    denunciadoCargo: '',
-    descripcion: '',
+  const [formData, setFormData] = useState<{
+    tipo: "acoso_laboral" | "acoso_sexual" | "violencia_trabajo";
+    denunciadoNombre: string;
+    denunciadoCargo: string;
+    descripcion: string;
+  }>({
+    tipo: "acoso_laboral",
+    denunciadoNombre: "",
+    denunciadoCargo: "",
+    descripcion: "",
   });
   const [loading, setLoading] = useState(false);
 
@@ -166,7 +171,7 @@ function DenunciaAnonymaContent() {
                 <select 
                   className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] "
                   value={formData.tipo}
-                  onChange={e => setFormData({...formData, tipo: e.target.value})}
+                  onChange={e => setFormData({...formData, tipo: e.target.value as typeof formData.tipo})}
                   required
                 >
                   <option value="acoso_laboral">Acoso Laboral</option>

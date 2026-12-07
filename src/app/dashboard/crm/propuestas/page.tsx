@@ -161,7 +161,7 @@ function PropuestasModule() {
         cliente: { nombre: cliente?.razonSocial ?? "", rut: cliente?.rut, contacto: "" },
         precioVenta: form.montoTotal,
         estado: ESTADO_A_CANON[form.estado as keyof typeof ESTADO_A_CANON] ?? "ENVIADA",
-      } as any);
+      } as unknown as Parameters<typeof CRMRepository.createPropuesta>[0]);
       toast.success("Propuesta registrada.");
       setShowForm(false);
       setForm({
