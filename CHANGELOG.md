@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Parche Zod 4.6.7 y limpieza de lint tanda 2 (2026-12-07)
+
+- **Seguridad (`zod` `4.4.3` → `4.6.7`):** actualizado `zod` directo (`^4.6.7`) para cerrar la vulnerabilidad alta `GHSA-mrhx-c7xc-m3w5` en `node_modules/zod` sin cambios mayores en Next/React/Firebase/Tailwind (`gemini.test.ts` 24/24 y `asistentes` 160/160 en verde; `next build` completo en verde). El conteo global de `npm audit` se mantiene en 49 (3 críticas, 21 altas, 25 moderadas; 33 en producción) porque `@langchain/*` 0.3.x y `chromium-bidi` (dev) aún anidan copias internas de `zod` 3.x.
+- **Limpieza de avisos ESLint (-53,5 %):** bajaron de 458 a 213 avisos (0 errores) sin alterar lógica ni pruebas: `@typescript-eslint/no-explicit-any` 169 → 1 (-168, quedando solo el archivo excluido en paralelo), `@typescript-eslint/no-unused-vars` 78 → 3 (-75) y `@typescript-eslint/no-unused-expressions` 2 → 0 (-2).
+- **Coherencia:** 0 regresiones; `anyExplicitos` bajó de 127 a 6 (-95,3 %) y `clasesRounded` de 1079 a 1077.
+- Verificación: `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (213 avisos), `node scripts/coherencia.mjs` 0 regresiones, `vitest` 100 % en verde sobre todo lo modificado y `next build` completo en verde.
+
 ## [Sin publicar] - Pruebas API de asistentes (Lookahead y Reuniones) (2026-12-06)
 
 - **Asistentes (Reuniones):** `POST /api/asistentes/reuniones/[reunionId]/transcripcion` ahora responde 400 (`solicitud_invalida`) ante un cuerpo `multipart/form-data` malformado en lugar de lanzar 500.
