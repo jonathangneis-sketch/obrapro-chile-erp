@@ -79,7 +79,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "ObraPro no firma ni envía DTE por sí mismo: la emisión la hace un proveedor externo certificado ante el SII. Conéctalo en la tarjeta «Proveedor de facturación electrónica». Estos datos son solo referenciales.",
     icon: FileText,
-    color: "#2563eb",
+    color: "var(--status-info)",
     status: "not_configured",
     categoria: "Cumplimiento Chile",
     docs: "https://www.sii.cl/servicios_online/1047.html",
@@ -136,7 +136,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Emite facturas, notas de crédito y de débito electrónicas ante el SII a través de OpenFactura (Haulmer), un proveedor certificado. Cada empresa usa su propia cuenta y API key; la clave se guarda cifrada y solo la lee el servidor. Empieza en ambiente Sandbox (sin validez tributaria).",
     icon: FileText,
-    color: "#2563eb",
+    color: "var(--status-info)",
     status: "not_configured",
     categoria: "Cumplimiento Chile",
     docs: "https://docsapi-openfactura.haulmer.com/",
@@ -173,7 +173,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Generación y envío del archivo de pago mensual de AFP, Isapre y Mutual. Plazo: 10° día hábil del mes siguiente.",
     icon: Shield,
-    color: "#059669",
+    color: "var(--status-success)",
     status: "not_configured",
     categoria: "Cumplimiento Chile",
     docs: "https://www.previred.com",
@@ -218,7 +218,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Sin conexión en vivo con la DT — no existe API pública para carga automática. ObraPro genera el XML formato Portal DT (contratos y finiquitos, Ley 20.123) para descargar y subir tú mismo en portal.dt.gob.cl.",
     icon: Building2,
-    color: "#7c3aed",
+    color: "var(--accent)",
     status: "manual_export",
     categoria: "Cumplimiento Chile",
     docs: "https://portal.dt.gob.cl",
@@ -245,7 +245,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Registro de cursos e inscripción de trabajadores para uso de franquicia tributaria del 1% de remuneraciones imponibles.",
     icon: BookOpen,
-    color: "#d97706",
+    color: "var(--status-warning)",
     status: "not_configured",
     categoria: "Cumplimiento Chile",
     docs: "https://www.sence.cl",
@@ -273,7 +273,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Autocompletado de condición climática en el Parte Diario según coordenadas GPS de la obra.",
     icon: Cloud,
-    color: "#0ea5e9",
+    color: "var(--status-info)",
     status: "not_configured",
     categoria: "APIs Técnicas",
     docs: "https://openweathermap.org/api",
@@ -303,7 +303,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Mapa de ubicación en ficha de proyecto, geofencing para asistencia y cálculo de distancias a proveedores.",
     icon: Map,
-    color: "#ef4444",
+    color: "var(--status-error)",
     status: "not_configured",
     categoria: "APIs Técnicas",
     docs: "https://console.cloud.google.com/apis/library/maps-backend.googleapis.com",
@@ -332,7 +332,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Subida de planos, fotografías de obra, contratos y documentos. Integrado por defecto con ObraPro.",
     icon: Zap,
-    color: "#f59e0b",
+    color: "var(--primary)",
     status: "connected",
     categoria: "Infraestructura",
   },
@@ -342,7 +342,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Google OAuth 2.0 y acceso anónimo. Gestión multi-tenant por organizationId.",
     icon: Shield,
-    color: "#f59e0b",
+    color: "var(--primary)",
     status: "connected",
     categoria: "Infraestructura",
   },
@@ -353,7 +353,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Alertas de stock mínimo, vencimiento de contratos y aprobaciones de OC al celular del jefe de obra.",
     icon: Phone,
-    color: "#22c55e",
+    color: "var(--status-success)",
     status: "not_configured",
     categoria: "Comunicaciones",
     docs: "https://developers.facebook.com/docs/whatsapp/cloud-api",
@@ -394,7 +394,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Sincronización de modelos BIM, planos y clash detection desde Autodesk Construction Cloud.",
     icon: Zap,
-    color: "#2563eb",
+    color: "var(--status-info)",
     status: "coming_soon",
     categoria: "BIM / Diseño",
   },
@@ -405,7 +405,7 @@ const INTEGRACIONES: IntegConfig[] = [
     descripcion:
       "Sincronización automática de licitaciones públicas desde la API oficial de ChileCompra. Cada empresa activa su propio ticket gratuito en mercadopublico.cl.",
     icon: FileText,
-    color: "#2563eb",
+    color: "var(--status-info)",
     status: "not_configured",
     categoria: "Licitaciones",
     docs: "https://www.mercadopublico.cl/Portal/Modules/Sites/MPIntranet/BuscarOportunidadPublica.aspx",
@@ -671,7 +671,7 @@ function ConfigModal({
               width: 40,
               height: 40,
               borderRadius: 10,
-              background: integ.color + "20",
+              background: `color-mix(in srgb, ${integ.color} 14%, transparent)`,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -944,7 +944,7 @@ function IntegCard({
           width: 42,
           height: 42,
           borderRadius: 10,
-          background: integ.color + "18",
+          background: `color-mix(in srgb, ${integ.color} 12%, transparent)`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

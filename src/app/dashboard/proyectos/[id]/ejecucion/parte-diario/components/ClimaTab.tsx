@@ -38,57 +38,57 @@ const CLIMAS: ClimaDef[] = [
     id: "despejado",
     label: "Despejado",
     icon: <Sun size={22} />,
-    color: "#F59E0B",
-    bg: "rgba(245,158,11,0.12)",
+    color: "var(--status-warning)",
+    bg: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
   },
   {
     id: "parcialmente_nublado",
     label: "Parc. Nublado",
     icon: <Cloud size={22} />,
-    color: "#64748B",
-    bg: "rgba(100,116,139,0.10)",
+    color: "var(--text-secondary)",
+    bg: "color-mix(in srgb, var(--text-secondary) 12%, transparent)",
   },
   {
     id: "nublado",
     label: "Nublado",
     icon: <Cloud size={22} />,
-    color: "#475569",
-    bg: "rgba(71,85,105,0.12)",
+    color: "var(--accent)",
+    bg: "color-mix(in srgb, var(--accent) 12%, transparent)",
   },
   {
     id: "lluvia_leve",
     label: "Lluvia Leve",
     icon: <CloudRain size={22} />,
-    color: "#0891B2",
-    bg: "rgba(8,145,178,0.10)",
+    color: "var(--status-info)",
+    bg: "color-mix(in srgb, var(--status-info) 12%, transparent)",
   },
   {
     id: "lluvia_fuerte",
     label: "Lluvia Fuerte",
     icon: <CloudRain size={22} />,
-    color: "#1D4ED8",
-    bg: "rgba(29,78,216,0.10)",
+    color: "var(--status-warning)",
+    bg: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
   },
   {
     id: "viento_fuerte",
     label: "Viento Fuerte",
     icon: <Wind size={22} />,
-    color: "#7C3AED",
-    bg: "rgba(124,58,237,0.10)",
+    color: "var(--primary)",
+    bg: "color-mix(in srgb, var(--primary) 12%, transparent)",
   },
   {
     id: "tormenta",
     label: "Tormenta",
     icon: <CloudLightning size={22} />,
-    color: "#DC2626",
-    bg: "rgba(220,38,38,0.10)",
+    color: "var(--status-error)",
+    bg: "color-mix(in srgb, var(--status-error) 12%, transparent)",
   },
   {
     id: "neblina",
     label: "Neblina",
     icon: <CloudSnow size={22} />,
-    color: "#94A3B8",
-    bg: "rgba(148,163,184,0.12)",
+    color: "var(--text-muted)",
+    bg: "color-mix(in srgb, var(--text-muted) 12%, transparent)",
   },
 ];
 
@@ -99,12 +99,20 @@ const CLIMAS_ALERTA: CondicionClima[] = [
 ];
 
 const TIPO_NOVEDAD = {
-  info: { label: "Info", color: "#2D6BE4", bg: "rgba(45,107,228,0.10)" },
-  alerta: { label: "Alerta", color: "#D97706", bg: "rgba(217,119,6,0.10)" },
+  info: {
+    label: "Info",
+    color: "var(--status-info)",
+    bg: "color-mix(in srgb, var(--status-info) 10%, transparent)",
+  },
+  alerta: {
+    label: "Alerta",
+    color: "var(--status-warning)",
+    bg: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
+  },
   incidente: {
     label: "Incidente",
-    color: "#DC2626",
-    bg: "rgba(220,38,38,0.10)",
+    color: "var(--status-error)",
+    bg: "color-mix(in srgb, var(--status-error) 10%, transparent)",
   },
 };
 
@@ -324,18 +332,18 @@ export function ClimaTab({
               <div
                 className="mt-3 rounded-xl px-3 py-3 flex items-start gap-2"
                 style={{
-                  background: "rgba(220,38,38,0.08)",
-                  border: "1px solid rgba(220,38,38,0.25)",
+                  background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
                 }}
               >
                 <AlertCircle
                   size={16}
-                  style={{ color: "#DC2626", flexShrink: 0, marginTop: "1px" }}
+                  style={{ color: "var(--status-error)", flexShrink: 0, marginTop: "1px" }}
                 />
                 <p
                   style={{
                     fontSize: "12px",
-                    color: "#DC2626",
+                    color: "var(--status-error)",
                     fontWeight: 600,
                   }}
                 >
@@ -512,13 +520,13 @@ export function ClimaTab({
                       width: "24px",
                       height: "24px",
                       borderRadius: "50%",
-                      background: "rgba(0,0,0,0.6)",
-                      border: "none",
+                      background: "var(--bg-surface)",
+                      border: "1px solid var(--border-default)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       cursor: "pointer",
-                      color: "#fff",
+                      color: "var(--text-primary)",
                     }}
                   >
                     <X size={12} />
@@ -613,7 +621,7 @@ export function ClimaTab({
                 ? "var(--primary)"
                 : "var(--bg-elevated)",
               border: "none",
-              color: novTexto.trim() ? "#fff" : "var(--text-muted)",
+              color: novTexto.trim() ? "var(--text-inverse)" : "var(--text-muted)",
               cursor: novTexto.trim() ? "pointer" : "default",
               display: "flex",
               alignItems: "center",
@@ -640,7 +648,7 @@ export function ClimaTab({
                     className="rounded-xl px-3 py-3 flex items-start gap-2"
                     style={{
                       background: conf.bg,
-                      border: `1px solid ${conf.color}30`,
+                      border: `1px solid color-mix(in srgb, ${conf.color} 30%, transparent)`,
                     }}
                   >
                     <span
@@ -651,7 +659,7 @@ export function ClimaTab({
                         letterSpacing: "0.08em",
                         color: conf.color,
                         whiteSpace: "nowrap",
-                        background: `${conf.color}20`,
+                        background: `color-mix(in srgb, ${conf.color} 15%, transparent)`,
                         padding: "2px 6px",
                         borderRadius: "6px",
                         marginTop: "1px",

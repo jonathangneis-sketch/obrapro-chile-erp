@@ -100,10 +100,10 @@ function buildQRImageUrl(token: string) {
 }
 
 function tipoColor(tipo: TipoMarcaje): string {
-  if (tipo === "entrada") return "#10b981";
-  if (tipo === "salida") return "#ef4444";
-  if (tipo === "inicio_colacion") return "#f59e0b";
-  return "#8b5cf6";
+  if (tipo === "entrada") return "var(--status-success)";
+  if (tipo === "salida") return "var(--status-error)";
+  if (tipo === "inicio_colacion") return "var(--status-warning)";
+  return "var(--primary)";
 }
 
 function arrayToCSV(rows: Record<string, string>[]): string {
@@ -175,8 +175,8 @@ function KpiCard({
             width: 32,
             height: 32,
             borderRadius: 10,
-            background: `${color}18`,
-            border: `1px solid ${color}28`,
+            background: `color-mix(in srgb, ${color} 12%, transparent)`,
+            border: `1px solid color-mix(in srgb, ${color} 28%, transparent)`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -537,8 +537,8 @@ export default function TabReporteGlobal() {
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Shield size={13} color="#10b981" />
-          <span style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>
+          <Shield size={13} color="var(--status-success)" />
+          <span style={{ fontSize: 11, color: "var(--status-success)", fontWeight: 700 }}>
             Registro inmutable activo
           </span>
         </div>
@@ -672,28 +672,28 @@ export default function TabReporteGlobal() {
                 label="Entradas"
                 value={entradas}
                 icon={LogIn}
-                color="#10b981"
+                color="var(--status-success)"
                 sub="marcajes de entrada"
               />
               <KpiCard
                 label="Salidas"
                 value={salidas}
                 icon={LogOut}
-                color="#ef4444"
+                color="var(--status-error)"
                 sub="marcajes de salida"
               />
               <KpiCard
                 label="Alertas GPS"
                 value={alertas}
                 icon={MapPin}
-                color="#f59e0b"
+                color="var(--status-warning)"
                 sub="fuera de geocerca"
               />
               <KpiCard
                 label="Manuales"
                 value={manuales}
                 icon={Shield}
-                color="#8b5cf6"
+                color="var(--primary)"
                 sub="requieren motivo"
               />
             </div>
@@ -873,8 +873,8 @@ export default function TabReporteGlobal() {
                                   gap: 5,
                                   padding: "3px 8px",
                                   borderRadius: 6,
-                                  background: `${tipoColor(m.tipo)}15`,
-                                  border: `1px solid ${tipoColor(m.tipo)}30`,
+                                  background: `color-mix(in srgb, ${tipoColor(m.tipo)} 12%, transparent)`,
+                                  border: `1px solid color-mix(in srgb, ${tipoColor(m.tipo)} 30%, transparent)`,
                                   color: tipoColor(m.tipo),
                                   fontSize: 10,
                                   fontWeight: 800,
@@ -916,44 +916,44 @@ export default function TabReporteGlobal() {
                                     display: "inline-flex",
                                     alignItems: "center",
                                     gap: 4,
-                                    fontSize: 11,
-                                    color: "#10b981",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  <CheckCircle2 size={11} /> En obra
-                                </span>
-                              ) : (
+                                      fontSize: 11,
+                                      color: "var(--status-success)",
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    <CheckCircle2 size={11} /> En obra
+                                  </span>
+                                ) : (
+                                  <span
+                                    style={{
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 4,
+                                      fontSize: 11,
+                                      color: "var(--status-warning)",
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    <AlertTriangle size={11} />{" "}
+                                    {m.distanciaMetros
+                                      ? `${Math.round(m.distanciaMetros)}m`
+                                      : "Fuera"}
+                                  </span>
+                                )}
+                              </td>
+                              <td style={{ padding: "13px 16px" }}>
                                 <span
                                   style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 4,
-                                    fontSize: 11,
-                                    color: "#f59e0b",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  <AlertTriangle size={11} />{" "}
-                                  {m.distanciaMetros
-                                    ? `${Math.round(m.distanciaMetros)}m`
-                                    : "Fuera"}
-                                </span>
-                              )}
-                            </td>
-                            <td style={{ padding: "13px 16px" }}>
-                              <span
-                                style={{
-                                  padding: "3px 8px",
-                                  borderRadius: 4,
-                                  background:
-                                    m.estado === "valido"
-                                      ? "rgba(16,185,129,0.1)"
-                                      : "rgba(239,68,68,0.1)",
-                                  color:
-                                    m.estado === "valido"
-                                      ? "#10b981"
-                                      : "#ef4444",
+                                    padding: "3px 8px",
+                                    borderRadius: 4,
+                                    background:
+                                      m.estado === "valido"
+                                        ? "color-mix(in srgb, var(--status-success) 12%, transparent)"
+                                        : "color-mix(in srgb, var(--status-error) 12%, transparent)",
+                                    color:
+                                      m.estado === "valido"
+                                        ? "var(--status-success)"
+                                        : "var(--status-error)",
                                   fontSize: 9.5,
                                   fontWeight: 800,
                                   textTransform: "uppercase" as const,
@@ -1133,11 +1133,11 @@ export default function TabReporteGlobal() {
                       style={{
                         marginTop: 12,
                         padding: "10px 14px",
-                        background: "rgba(239,68,68,0.06)",
-                        border: "1px solid rgba(239,68,68,0.15)",
+                        background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+                        border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
                         borderRadius: 8,
                         fontSize: 11,
-                        color: "#fca5a5",
+                        color: "var(--status-error)",
                       }}
                     >
                       ⚠ Regenerar invalida el QR anterior impreso en obra.
@@ -1265,7 +1265,7 @@ export default function TabReporteGlobal() {
                     <div
                       style={{
                         padding: 16,
-                        background: "#111827",
+                        background: "var(--ink)",
                         borderRadius: 16,
                         border: "1px solid var(--border-default)",
                         marginBottom: 16,
@@ -1310,11 +1310,11 @@ export default function TabReporteGlobal() {
                           borderRadius: 8,
                           cursor: "pointer",
                           background: qrCopiado
-                            ? "rgba(16,185,129,0.1)"
+                            ? "color-mix(in srgb, var(--status-success) 12%, transparent)"
                             : "var(--bg-elevated)",
-                          border: `1px solid ${qrCopiado ? "rgba(16,185,129,0.3)" : "var(--border-default)"}`,
+                          border: `1px solid ${qrCopiado ? "color-mix(in srgb, var(--status-success) 30%, transparent)" : "var(--border-default)"}`,
                           color: qrCopiado
-                            ? "#10b981"
+                            ? "var(--status-success)"
                             : "var(--text-secondary)",
                           fontSize: 12,
                           fontWeight: 700,
@@ -1629,9 +1629,9 @@ export default function TabReporteGlobal() {
                         marginBottom: 6,
                         background:
                           tipoCapataz === tipo
-                            ? `${tipoColor(tipo)}15`
+                            ? `color-mix(in srgb, ${tipoColor(tipo)} 12%, transparent)`
                             : "var(--bg-elevated)",
-                        border: `1px solid ${tipoCapataz === tipo ? tipoColor(tipo) + "50" : "var(--border-default)"}`,
+                        border: `1px solid ${tipoCapataz === tipo ? `color-mix(in srgb, ${tipoColor(tipo)} 40%, transparent)` : "var(--border-default)"}`,
                         color:
                           tipoCapataz === tipo
                             ? tipoColor(tipo)
@@ -1667,9 +1667,9 @@ export default function TabReporteGlobal() {
                       borderRadius: 8,
                       fontSize: 12,
                       fontWeight: 600,
-                      background: "rgba(16,185,129,0.08)",
-                      border: "1px solid rgba(16,185,129,0.2)",
-                      color: "#10b981",
+                      background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                      border: "1px solid color-mix(in srgb, var(--status-success) 25%, transparent)",
+                      color: "var(--status-success)",
                       marginBottom: 16,
                     }}
                   >
@@ -1762,14 +1762,14 @@ export default function TabReporteGlobal() {
                       height: 40,
                       flexShrink: 0,
                       borderRadius: 12,
-                      background: "rgba(16,185,129,0.1)",
-                      border: "1px solid rgba(16,185,129,0.2)",
+                      background: "color-mix(in srgb, var(--status-success) 12%, transparent)",
+                      border: "1px solid color-mix(in srgb, var(--status-success) 25%, transparent)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <FileText size={18} color="#10b981" />
+                    <FileText size={18} color="var(--status-success)" />
                   </div>
                   <div>
                     <h2
@@ -1883,7 +1883,7 @@ export default function TabReporteGlobal() {
                         marginBottom: 6,
                       }}
                     >
-                      <CheckCircle2 size={11} color="#10b981" />
+                      <CheckCircle2 size={11} color="var(--status-success)" />
                       <span
                         style={{ fontSize: 12, color: "var(--text-secondary)" }}
                       >
@@ -1899,7 +1899,7 @@ export default function TabReporteGlobal() {
                     width: "100%",
                     padding: "13px",
                     borderRadius: "999px",
-                    background: "#10b981",
+                    background: "var(--status-success)",
                     color: "var(--text-inverse)",
                     border: "none",
                     fontWeight: 700,

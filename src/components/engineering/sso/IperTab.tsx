@@ -193,7 +193,7 @@ export default function IperTab({
                                     top: 2,
                                     right: 2,
                                     background: color,
-                                    color: "#fff",
+                                    color: "var(--text-inverse)",
                                     borderRadius: "50%",
                                     width: 16,
                                     height: 16,
@@ -235,11 +235,15 @@ export default function IperTab({
                     }}
                   >
                     {[
-                      { max: 4, label: "Trivial", color: "#22C55E" },
-                      { max: 8, label: "Tolerable", color: "#86EFAC" },
-                      { max: 12, label: "Moderado", color: "#FCD34D" },
-                      { max: 16, label: "Importante", color: "#F97316" },
-                      { max: 25, label: "Intolerable", color: "#DC2626" },
+                      { max: 4, label: "Trivial", color: "var(--status-success)" },
+                      {
+                        max: 8,
+                        label: "Tolerable",
+                        color: "color-mix(in srgb, var(--status-success) 60%, var(--status-warning))",
+                      },
+                      { max: 12, label: "Moderado", color: "var(--status-warning)" },
+                      { max: 16, label: "Importante", color: "var(--primary)" },
+                      { max: 25, label: "Intolerable", color: "var(--status-error)" },
                     ].map((r) => (
                       <div
                         key={r.label}
@@ -254,7 +258,7 @@ export default function IperTab({
                           style={{
                             width: 14,
                             height: 14,
-                            background: r.color + "55",
+                            background: `color-mix(in srgb, ${r.color} 35%, transparent)`,
                             border: `1px solid ${r.color}`,
                             borderRadius: 3,
                           }}
@@ -291,7 +295,7 @@ export default function IperTab({
                   onClick={() => setShowFormIPER((v) => !v)}
                   style={{
                     background: "var(--primary)",
-                    color: "#fff",
+                    color: "var(--text-inverse)",
                     border: "none",
                     borderRadius: 8,
                     padding: "8px 16px",
@@ -473,7 +477,7 @@ export default function IperTab({
                                       : "var(--bg-elevated)",
                                   color:
                                     newIPER.probabilidad === v
-                                      ? "#fff"
+                                      ? "var(--text-inverse)"
                                       : "var(--text-primary)",
                                   fontSize: "13px",
                                   fontWeight: 700,
@@ -521,7 +525,7 @@ export default function IperTab({
                                       : "var(--bg-elevated)",
                                   color:
                                     newIPER.consecuencia === v
-                                      ? "#fff"
+                                      ? "var(--text-inverse)"
                                       : "var(--text-primary)",
                                   fontSize: "13px",
                                   fontWeight: 700,
@@ -596,7 +600,7 @@ export default function IperTab({
                         onClick={agregarIPER}
                         style={{
                           background: "var(--primary)",
-                          color: "#fff",
+                          color: "var(--text-inverse)",
                           border: "none",
                           borderRadius: 7,
                           padding: "7px 18px",

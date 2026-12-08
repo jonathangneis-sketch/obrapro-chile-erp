@@ -62,7 +62,7 @@ const ROL_INFO: Record<
       "Configuración",
     ],
     icon: <Shield size={20} />,
-    color: "#FF6B00",
+    color: "var(--primary)",
   },
   ADMIN: {
     label: "Administrador",
@@ -78,63 +78,63 @@ const ROL_INFO: Record<
       "Activos",
     ],
     icon: <Shield size={20} />,
-    color: "#6366f1",
+    color: "var(--text-primary)",
   },
   GERENTE_PROYECTO: {
     label: "Gerente de Proyecto",
     descripcion: "Gestión de proyectos, CRM, finanzas y abastecimiento.",
     modulos: ["CRM", "Proyectos", "Finanzas", "Abastecimiento"],
     icon: <Building size={20} />,
-    color: "#0ea5e9",
+    color: "var(--primary)",
   },
   JEFE_TERRENO: {
     label: "Jefe de Terreno",
     descripcion: "Operaciones en obra: proyectos y activos asignados.",
     modulos: ["Proyectos", "Activos"],
     icon: <HardHat size={20} />,
-    color: "#f97316",
+    color: "var(--primary)",
   },
   PRESUPUESTADOR: {
     label: "Presupuestador",
     descripcion: "APU, itemizados y cubicaciones de proyectos.",
     modulos: ["Proyectos"],
     icon: <Calculator size={20} />,
-    color: "#a855f7",
+    color: "var(--accent)",
   },
   RRHH: {
     label: "Recursos Humanos",
     descripcion: "Gestión de personal, liquidaciones y asistencia.",
     modulos: ["RRHH"],
     icon: <UserCheck size={20} />,
-    color: "#10b981",
+    color: "var(--status-success)",
   },
   CONTADOR: {
     label: "Contador",
     descripcion: "Finanzas, facturas, F29 y costos.",
     modulos: ["Finanzas"],
     icon: <BookOpen size={20} />,
-    color: "#14b8a6",
+    color: "var(--status-info)",
   },
   BODEGUERO: {
     label: "Bodeguero",
     descripcion: "Inventario, órdenes de compra y materiales.",
     modulos: ["Abastecimiento"],
     icon: <Package size={20} />,
-    color: "#f59e0b",
+    color: "var(--status-warning)",
   },
   ITO: {
     label: "Inspector Técnico (ITO)",
     descripcion: "Solo lectura en proyectos y documentación.",
     modulos: ["Proyectos (solo lectura)", "Legal (solo lectura)"],
     icon: <Eye size={20} />,
-    color: "#64748b",
+    color: "var(--text-secondary)",
   },
   CLIENTE: {
     label: "Cliente",
     descripcion: "Portal de seguimiento de su proyecto asignado.",
     modulos: ["Portal Cliente (solo lectura)"],
     icon: <Wrench size={20} />,
-    color: "#94a3b8",
+    color: "var(--text-muted)",
   },
   // Fallback para roles legacy
   editor: {
@@ -142,14 +142,14 @@ const ROL_INFO: Record<
     descripcion: "Puede crear y modificar proyectos.",
     modulos: ["Proyectos"],
     icon: <Shield size={20} />,
-    color: "#6366f1",
+    color: "var(--accent)",
   },
   lector: {
     label: "Lector",
     descripcion: "Solo visualización.",
     modulos: ["Proyectos (solo lectura)"],
     icon: <Eye size={20} />,
-    color: "#64748b",
+    color: "var(--text-secondary)",
   },
 };
 
@@ -158,7 +158,7 @@ const DEFAULT_ROL_INFO = {
   descripcion: "Miembro del equipo.",
   modulos: ["Dashboard"],
   icon: <Shield size={20} />,
-  color: "#6366f1",
+  color: "var(--accent)",
 };
 
 function UnirseContenido() {
@@ -248,8 +248,7 @@ function UnirseContenido() {
 
   return (
     <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4">
-      <Toaster theme="dark" />
-      <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#1a110a] via-black to-black" />
+      <Toaster />
 
       <div className="relative z-10 w-full max-w-[480px] animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* Logo */}
@@ -257,18 +256,16 @@ function UnirseContenido() {
           <span className="text-[32px] font-extrabold tracking-tight text-[var(--text-primary)]">
             OBRA
           </span>
-          <span className="text-[32px] font-extrabold tracking-tight text-[var(--accent)]">
+          <span className="text-[32px] font-extrabold tracking-tight text-[var(--primary)]">
             PRO
           </span>
         </div>
 
         <div
-          className="w-full rounded-none p-8 sm:p-10 border border-white/10"
+          className="w-full p-8 sm:p-10"
           style={{
-            background: "rgba(24, 24, 27, 0.55)",
-            backdropFilter: "blur(24px)",
-            WebkitBackdropFilter: "blur(24px)",
-            boxShadow: "0 25px 50px -12px rgba(0,0,0,0.8)",
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-default)",
           }}
         >
           {/* Cargando */}
@@ -337,13 +334,13 @@ function UnirseContenido() {
               <div
                 className="w-full p-4 border text-left"
                 style={{
-                  background: `${rolInfo.color}10`,
-                  borderColor: `${rolInfo.color}30`,
+                  background: `color-mix(in srgb, ${rolInfo.color} 10%, transparent)`,
+                  borderColor: `color-mix(in srgb, ${rolInfo.color} 30%, transparent)`,
                 }}
               >
                 <div className="flex items-center gap-3 mb-3">
                   <div
-                    className="w-10 h-10 flex items-center justify-center text-[var(--bg-surface)] flex-shrink-0"
+                    className="w-10 h-10 flex items-center justify-center text-[var(--text-inverse)] flex-shrink-0"
                     style={{ background: rolInfo.color }}
                   >
                     {rolInfo.icon}
@@ -369,7 +366,7 @@ function UnirseContenido() {
                       key={m}
                       className="text-xs px-2 py-0.5 font-medium"
                       style={{
-                        background: `${rolInfo.color}20`,
+                        background: `color-mix(in srgb, ${rolInfo.color} 16%, transparent)`,
                         color: rolInfo.color,
                       }}
                     >
@@ -383,7 +380,7 @@ function UnirseContenido() {
               {!user ? (
                 <button
                   onClick={() => void signInWithGoogle()}
-                  className="w-full h-[52px] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-transform text-sm border border-white/10"
+                  className="w-full h-[52px] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-transform text-sm border border-[var(--border-default)]"
                 >
                   <LogIn size={18} />
                   Inicia sesión para aceptar

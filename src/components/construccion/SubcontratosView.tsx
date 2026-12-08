@@ -106,7 +106,7 @@ const sty = {
   cardBlocked: {
     background: "var(--bg-surface)",
     borderRadius: "0.75rem",
-    border: "1px solid #F87171",
+    border: "1px solid var(--status-error)",
     overflow: "hidden",
     display: "flex",
     flexDirection: "column" as const,
@@ -154,7 +154,7 @@ const sty = {
     alignItems: "center",
     gap: "0.5rem",
     background: "var(--primary)",
-    color: "#fff",
+    color: "var(--text-inverse)",
     padding: "0.5rem 1rem",
     borderRadius: "0.5rem",
     fontWeight: 600,
@@ -223,15 +223,15 @@ const sty = {
     color: "var(--text-primary)",
   },
   alertBox: {
-    background: "#FEF3C7",
-    border: "1px solid #FCD34D",
+    background: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
+    border: "1px solid color-mix(in srgb, var(--status-warning) 35%, transparent)",
     borderRadius: "0.375rem",
     padding: "0.5rem 0.75rem",
     display: "flex",
     gap: "0.5rem",
     alignItems: "flex-start",
     fontSize: "0.75rem",
-    color: "#92400E",
+    color: "var(--status-warning)",
     marginTop: "0.25rem",
   },
 };
@@ -424,7 +424,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                     height: 4,
                     background: s.tieneF30_1AlDia
                       ? "var(--primary)"
-                      : "#EF4444",
+                      : "var(--status-error)",
                   }}
                 />
                 <div style={sty.cardBody}>
@@ -502,9 +502,9 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       Cert. F30 (Antecedentes)
                     </span>
                     {s.tieneF30AlDia ? (
-                      <FileCheck size={16} style={{ color: "#10B981" }} />
+                      <FileCheck size={16} style={{ color: "var(--status-success)" }} />
                     ) : (
-                      <FileWarning size={16} style={{ color: "#EF4444" }} />
+                      <FileWarning size={16} style={{ color: "var(--status-error)" }} />
                     )}
                   </div>
                   <div style={sty.row}>
@@ -518,17 +518,17 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       Cert. F30-1 (Cumplimiento)
                     </span>
                     {s.tieneF30_1AlDia ? (
-                      <FileCheck size={16} style={{ color: "#10B981" }} />
+                      <FileCheck size={16} style={{ color: "var(--status-success)" }} />
                     ) : (
-                      <FileWarning size={16} style={{ color: "#EF4444" }} />
+                      <FileWarning size={16} style={{ color: "var(--status-error)" }} />
                     )}
                   </div>
 
                   {!s.tieneF30_1AlDia && (
                     <div
                       style={{
-                        background: "#FEF2F2",
-                        border: "1px solid #FCA5A5",
+                        background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+                        border: "1px solid color-mix(in srgb, var(--status-error) 35%, transparent)",
                         borderRadius: "0.375rem",
                         padding: "0.5rem 0.75rem",
                         display: "flex",
@@ -540,7 +540,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       <ShieldAlert
                         size={14}
                         style={{
-                          color: "#DC2626",
+                          color: "var(--status-error)",
                           flexShrink: 0,
                           marginTop: 1,
                         }}
@@ -548,7 +548,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       <p
                         style={{
                           fontSize: "0.7rem",
-                          color: "#991B1B",
+                          color: "var(--status-error)",
                           lineHeight: 1.4,
                         }}
                       >
@@ -723,7 +723,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                     <div style={sty.alertBox}>
                       <ShieldAlert
                         size={14}
-                        style={{ color: "#D97706", flexShrink: 0 }}
+                        style={{ color: "var(--status-warning)", flexShrink: 0 }}
                       />
                       Sin F30-1 al día, los pagos a este subcontratista quedarán
                       bloqueados por Responsabilidad Solidaria.

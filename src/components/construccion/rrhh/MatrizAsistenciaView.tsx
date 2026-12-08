@@ -27,11 +27,11 @@ const ESTADOS: Record<
   CodigoAsistencia,
   { bg: string; color: string; label: string }
 > = {
-  P: { bg: "#10B981", color: "#fff", label: "Presente" },
-  F: { bg: "#EF4444", color: "#fff", label: "Falta" },
-  L: { bg: "#F59E0B", color: "#fff", label: "Licencia" },
-  V: { bg: "var(--primary)", color: "#fff", label: "Vacaciones" },
-  S: { bg: "var(--text-muted)", color: "#fff", label: "Suspendido" },
+  P: { bg: "var(--status-success)", color: "var(--text-inverse)", label: "Presente" },
+  F: { bg: "var(--status-error)", color: "var(--text-inverse)", label: "Falta" },
+  L: { bg: "var(--status-warning)", color: "var(--text-inverse)", label: "Licencia" },
+  V: { bg: "var(--primary)", color: "var(--text-inverse)", label: "Vacaciones" },
+  S: { bg: "var(--text-muted)", color: "var(--text-inverse)", label: "Suspendido" },
 };
 
 const CICLO: CodigoAsistencia[] = ["P", "F", "L", "V"];
@@ -84,7 +84,7 @@ const sty = {
     alignItems: "center",
     gap: "0.5rem",
     background: "var(--primary)",
-    color: "#fff",
+    color: "var(--text-inverse)",
     padding: "0.5rem 1.25rem",
     borderRadius: "0.5rem",
     fontWeight: 700,
@@ -110,14 +110,14 @@ const sty = {
     color: "var(--text-secondary)",
   },
   emptyAlert: {
-    background: "rgba(245,158,11,0.1)",
-    border: "1px solid rgba(245,158,11,0.4)",
+    background: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
+    border: "1px solid color-mix(in srgb, var(--status-warning) 40%, transparent)",
     borderRadius: "0.5rem",
     padding: "0.75rem 1rem",
     display: "flex",
     alignItems: "center",
     gap: "0.75rem",
-    color: "#92400E",
+    color: "var(--status-warning)",
     fontSize: "0.875rem",
   },
   tableWrap: {
@@ -215,7 +215,7 @@ const sty = {
     display: "flex",
     alignItems: "center",
     gap: "0.375rem",
-    color: "#059669",
+    color: "var(--status-success)",
     fontSize: "0.8rem",
     fontWeight: 600,
   },
@@ -406,7 +406,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
 
       {trabajadores.length === 0 ? (
         <div style={sty.emptyAlert}>
-          <AlertCircle size={20} style={{ flexShrink: 0, color: "#D97706" }} />
+          <AlertCircle size={20} style={{ flexShrink: 0, color: "var(--status-warning)" }} />
           <p>
             No hay trabajadores asignados a este proyecto. Añade personal desde
             el Directorio.

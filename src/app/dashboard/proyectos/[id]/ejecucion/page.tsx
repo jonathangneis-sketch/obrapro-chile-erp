@@ -238,24 +238,25 @@ export default function EjecucionFisicaPage() {
                 <div className="h-[300px] @xl:h-[400px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={curveData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e4e4e7" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
                       <XAxis 
                         dataKey="semana" 
                         axisLine={false} 
                         tickLine={false} 
-                        tick={{ fontSize: 10, fontFamily: 'monospace', fontWeight: 'bold', fill: '#52525b' }}
+                        tick={{ fontSize: 10, fontFamily: 'monospace', fontWeight: 'bold', fill: 'var(--text-muted)' }}
                         dy={10}
                       />
                       <YAxis 
                         axisLine={false} 
                         tickLine={false} 
-                        tick={{ fontSize: 10, fontFamily: 'monospace', fontWeight: 'bold', fill: '#52525b' }}
+                        tick={{ fontSize: 10, fontFamily: 'monospace', fontWeight: 'bold', fill: 'var(--text-muted)' }}
                         tickFormatter={(val) => `${val}%`}
                       />
                       <Tooltip 
                         contentStyle={{ 
-                          backgroundColor: '#fff', 
-                          border: '2px solid #000',
+                          backgroundColor: 'var(--bg-surface)', 
+                          color: 'var(--text-primary)',
+                          border: '2px solid var(--text-primary)',
                           borderRadius: '0px',
                           fontFamily: 'monospace',
                           fontSize: '12px',
@@ -266,7 +267,7 @@ export default function EjecucionFisicaPage() {
                       {curveData.some((p) => p.real != null) && (
                         <ReferenceLine
                           x={curveData.find((p) => p.real != null)?.semana}
-                          stroke="#F97316"
+                          stroke="var(--primary)"
                           strokeDasharray="3 3"
                           strokeWidth={2}
                         />
@@ -274,21 +275,21 @@ export default function EjecucionFisicaPage() {
                       <Area 
                         type="step" 
                         dataKey="planeado" 
-                        stroke="#a1a1aa" 
+                        stroke="var(--text-muted)" 
                         strokeWidth={2}
                         fillOpacity={0.2} 
-                        fill="#a1a1aa" 
+                        fill="var(--text-muted)" 
                         name="PLANEADO"
                       />
                       <Area 
                         type="step" 
                         dataKey="real" 
-                        stroke="#000000" 
+                        stroke="var(--text-primary)" 
                         strokeWidth={3}
                         fillOpacity={0.1} 
-                        fill="#F97316" 
+                        fill="var(--primary)" 
                         name="REAL"
-                        activeDot={{ r: 6, fill: '#F97316', stroke: '#000', strokeWidth: 2 }}
+                        activeDot={{ r: 6, fill: 'var(--primary)', stroke: 'var(--text-primary)', strokeWidth: 2 }}
                       />
                     </AreaChart>
                   </ResponsiveContainer>

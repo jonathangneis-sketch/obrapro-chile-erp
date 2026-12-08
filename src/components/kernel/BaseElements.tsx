@@ -6,18 +6,18 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────────
 const T = {
-  navy: "#1B365D",
-  navyMid: "#2a4f8a",
-  red: "#E20613",
-  redBg: "#fff5f5",
-  border: "#e8edf5",
-  borderStrong: "#c8d4e8",
-  bg: "#f8fafd",
-  bgCard: "#ffffff",
-  text: "#111827",
-  textSub: "#374151",
-  textMid: "#6b7280",
-  textFaint: "#9ca3af",
+  navy: "var(--text-primary)",
+  navyMid: "var(--text-secondary)",
+  red: "var(--status-error)",
+  redBg: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+  border: "var(--border-subtle)",
+  borderStrong: "var(--border-default)",
+  bg: "var(--bg-elevated)",
+  bgCard: "var(--bg-surface)",
+  text: "var(--text-primary)",
+  textSub: "var(--text-secondary)",
+  textMid: "var(--text-muted)",
+  textFaint: "var(--text-muted)",
 } as const;
 
 // ─── TechnicalGlass ────────────────────────────────────────────────────────────
@@ -46,16 +46,41 @@ export const TechnicalGlass = ({ children, className }: BaseProps) => (
 // ─── StatusBadge ───────────────────────────────────────────────────────────────
 // Unified pill badge for statuses
 const BADGE_VARIANTS = {
-  navy: { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", dot: "#3b82f6" },
-  red: { bg: "#fff1f2", border: "#fecdd3", text: "#be123c", dot: "#f43f5e" },
-  orange: { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c", dot: "#f97316" },
-  green: { bg: "#f0fdf4", border: "#bbf7d0", text: "#15803d", dot: "#22c55e" },
-  cyan: { bg: "#ecfeff", border: "#a5f3fc", text: "#0e7490", dot: "#06b6d4" },
+  navy: {
+    bg: "color-mix(in srgb, var(--status-info) 10%, transparent)",
+    border: "color-mix(in srgb, var(--status-info) 30%, transparent)",
+    text: "var(--status-info)",
+    dot: "var(--status-info)",
+  },
+  red: {
+    bg: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+    border: "color-mix(in srgb, var(--status-error) 30%, transparent)",
+    text: "var(--status-error)",
+    dot: "var(--status-error)",
+  },
+  orange: {
+    bg: "color-mix(in srgb, var(--primary) 12%, transparent)",
+    border: "color-mix(in srgb, var(--primary) 35%, transparent)",
+    text: "var(--primary)",
+    dot: "var(--primary)",
+  },
+  green: {
+    bg: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+    border: "color-mix(in srgb, var(--status-success) 30%, transparent)",
+    text: "var(--status-success)",
+    dot: "var(--status-success)",
+  },
+  cyan: {
+    bg: "color-mix(in srgb, var(--accent) 12%, transparent)",
+    border: "color-mix(in srgb, var(--accent) 30%, transparent)",
+    text: "var(--accent)",
+    dot: "var(--accent)",
+  },
   neutral: {
-    bg: "#f8fafc",
-    border: "#e2e8f0",
-    text: "#475569",
-    dot: "#94a3b8",
+    bg: "var(--bg-elevated)",
+    border: "var(--border-default)",
+    text: "var(--text-secondary)",
+    dot: "var(--text-muted)",
   },
 } as const;
 
@@ -172,17 +197,17 @@ export const DataMetric = ({
     trend === undefined
       ? ""
       : trend > 0
-        ? "#16a34a"
+        ? "var(--status-success)"
         : trend < 0
-          ? "#dc2626"
+          ? "var(--status-error)"
           : T.textMid;
   const trendBg =
     trend === undefined
       ? ""
       : trend > 0
-        ? "#f0fdf4"
+        ? "color-mix(in srgb, var(--status-success) 10%, transparent)"
         : trend < 0
-          ? "#fef2f2"
+          ? "color-mix(in srgb, var(--status-error) 10%, transparent)"
           : T.bg;
 
   return (
@@ -260,10 +285,22 @@ export const DataMetric = ({
 // ─── EngineeringCard ───────────────────────────────────────────────────────────
 // Premium card with header stripe (navy or red), status badge, and content slot
 const CARD_STRIPE = {
-  navy: { stripe: T.navy, headerBg: "#f0f4fb", titleColor: T.navy },
-  red: { stripe: T.red, headerBg: "#fff5f5", titleColor: T.red },
-  cyan: { stripe: "#0e7490", headerBg: "#ecfeff", titleColor: "#0e7490" },
-  orange: { stripe: "#c2410c", headerBg: "#fff7ed", titleColor: "#c2410c" },
+  navy: { stripe: T.navy, headerBg: "var(--bg-elevated)", titleColor: T.navy },
+  red: {
+    stripe: T.red,
+    headerBg: "color-mix(in srgb, var(--status-error) 8%, transparent)",
+    titleColor: T.red,
+  },
+  cyan: {
+    stripe: "var(--accent)",
+    headerBg: "var(--bg-elevated)",
+    titleColor: "var(--text-primary)",
+  },
+  orange: {
+    stripe: "var(--primary)",
+    headerBg: "color-mix(in srgb, var(--primary) 8%, transparent)",
+    titleColor: "var(--primary)",
+  },
 };
 
 export const EngineeringCard = ({
@@ -360,10 +397,19 @@ export const EngineeringCard = ({
 // ─── TelemetryCard ─────────────────────────────────────────────────────────────
 // KPI card with icon, label and big value
 const TELEMETRY_COLORS = {
-  navy: { iconBg: "#eff6ff", iconColor: T.navy },
-  red: { iconBg: "#fff1f2", iconColor: T.red },
-  orange: { iconBg: "#fff7ed", iconColor: "#c2410c" },
-  cyan: { iconBg: "#ecfeff", iconColor: "#0e7490" },
+  navy: { iconBg: "var(--bg-elevated)", iconColor: T.navy },
+  red: {
+    iconBg: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+    iconColor: T.red,
+  },
+  orange: {
+    iconBg: "color-mix(in srgb, var(--primary) 12%, transparent)",
+    iconColor: "var(--primary)",
+  },
+  cyan: {
+    iconBg: "color-mix(in srgb, var(--accent) 12%, transparent)",
+    iconColor: "var(--accent)",
+  },
 };
 
 export const TelemetryCard = ({

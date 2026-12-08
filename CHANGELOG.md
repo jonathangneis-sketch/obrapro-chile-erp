@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Migración de colores hex fijos a tokens CSS (2026-12-08)
+
+- **Tokens CSS sin hex (`coloresHexEnTsx` 338 → 72, -78,7 %):** se migraron los 12 archivos UI con más colores hex fijos a variables semánticas del tema (`var(--bg-*)`, `var(--text-*)`, `var(--border-*)`, `var(--primary)`, `var(--accent)`, `var(--status-*)`, `var(--ink)`) y mezclas `color-mix(in srgb, var(--...) X%, transparent)`, garantizando contraste WCAG AA en modo claro (`obrapro-canvas`) y oscuro (`graphite`), sin agregar `rounded*`, `transition-all` ni colores Tailwind estáticos: `marca-asistencia/[token]/page.tsx` (73 → 0), `BaseElements.tsx` (54 → 0), `TabReporteGlobal.tsx` (21 → 0), `PlanillaTecnica.tsx` (17 → 0), `ClimaTab.tsx` (15 → 0), `SubcontratosView.tsx` (15 → 0), `unirse/page.tsx` (14 → 0), `integraciones/page.tsx` (12 → 0), `ejecucion/page.tsx` (12 → 0), `MatrizAsistenciaView.tsx` (12 → 0), `roles-rbac/page.tsx` (11 → 0) e `IperTab.tsx` (10 → 0).
+- Verificación: `node scripts/coherencia.mjs` 0 regresiones (`coloresHexEnTsx` 338 → 72, `coloresTailwindEstaticos: 0`, `clasesRounded` 1077 → 1076, `tarjetasAMano` 274 → 273), `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (212 avisos), `vitest` 7/7 archivos (44/44 pruebas verdes).
+
 ## [Sin publicar] - Parche Zod 4.6.7 y limpieza de lint tanda 2 (2026-12-07)
 
 - **Seguridad (`zod` `4.4.3` → `4.6.7`):** actualizado `zod` directo (`^4.6.7`) para cerrar la vulnerabilidad alta `GHSA-mrhx-c7xc-m3w5` en `node_modules/zod` sin cambios mayores en Next/React/Firebase/Tailwind (`gemini.test.ts` 24/24 y `asistentes` 160/160 en verde; `next build` completo en verde). El conteo global de `npm audit` se mantiene en 49 (3 críticas, 21 altas, 25 moderadas; 33 en producción) porque `@langchain/*` 0.3.x y `chromium-bidi` (dev) aún anidan copias internas de `zod` 3.x.

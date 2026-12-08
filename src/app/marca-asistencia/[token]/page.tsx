@@ -70,19 +70,19 @@ const TIPO_OPCIONES: {
   icon: React.ElementType;
   color: string;
 }[] = [
-  { tipo: "entrada", label: "Marcar Entrada", icon: LogIn, color: "#10b981" },
-  { tipo: "salida", label: "Marcar Salida", icon: LogOut, color: "#ef4444" },
+  { tipo: "entrada", label: "Marcar Entrada", icon: LogIn, color: "var(--status-success)" },
+  { tipo: "salida", label: "Marcar Salida", icon: LogOut, color: "var(--status-error)" },
   {
     tipo: "inicio_colacion",
     label: "Salida a Colación",
     icon: Coffee,
-    color: "#f59e0b",
+    color: "var(--status-warning)",
   },
   {
     tipo: "fin_colacion",
     label: "Regreso de Colación",
     icon: LogIn,
-    color: "#8b5cf6",
+    color: "var(--primary)",
   },
 ];
 
@@ -104,7 +104,12 @@ function GPSIndicator({
   dentro: boolean | null;
 }) {
   if (!geo) return null;
-  const color = dentro === null ? "#64748b" : dentro ? "#10b981" : "#f59e0b";
+  const color =
+    dentro === null
+      ? "var(--text-muted)"
+      : dentro
+        ? "var(--status-success)"
+        : "var(--status-warning)";
   const label =
     dentro === null
       ? "GPS capturado"
@@ -117,8 +122,8 @@ function GPSIndicator({
         display: "flex",
         alignItems: "center",
         gap: "8px",
-        background: `${color}15`,
-        border: `1px solid ${color}30`,
+        background: `color-mix(in srgb, ${color} 12%, transparent)`,
+        border: `1px solid color-mix(in srgb, ${color} 30%, transparent)`,
         borderRadius: "8px",
         padding: "8px 12px",
         fontSize: "12px",
@@ -128,7 +133,7 @@ function GPSIndicator({
       <span style={{ color, fontWeight: 600 }}>{label}</span>
       <span
         style={{
-          color: "#64748b",
+          color: "var(--text-muted)",
           fontFamily: "monospace",
           fontSize: "10px",
           marginLeft: "auto",
@@ -394,13 +399,13 @@ export default function MarcaAsistenciaPage() {
 
   const bgStyle: React.CSSProperties = {
     minHeight: "100dvh",
-    background: "#0a0e1a",
+    background: "var(--bg-base)",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     padding: "0 0 40px",
     fontFamily: "'Inter', -apple-system, sans-serif",
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
   };
 
   const cardStyle: React.CSSProperties = {
@@ -415,8 +420,8 @@ export default function MarcaAsistenciaPage() {
       <div
         style={{
           width: "100%",
-          background: "#111827",
-          borderBottom: "1px solid #1e293b",
+          background: "var(--bg-surface)",
+          borderBottom: "1px solid var(--border-default)",
           padding: "16px",
           display: "flex",
           alignItems: "center",
@@ -430,28 +435,28 @@ export default function MarcaAsistenciaPage() {
               width: 36,
               height: 36,
               borderRadius: "10px",
-              background: "rgba(45,107,228,0.15)",
-              border: "1px solid rgba(45,107,228,0.3)",
+              background: "var(--primary-muted)",
+              border: "1px solid color-mix(in srgb, var(--primary) 30%, transparent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <QrCode size={18} color="#2D6BE4" />
+            <QrCode size={18} color="var(--primary)" />
           </div>
           <div>
             <div
               style={{
                 fontSize: 13,
                 fontWeight: 800,
-                color: "#f1f5f9",
+                color: "var(--text-primary)",
                 letterSpacing: "-0.01em",
               }}
             >
               ObraPro Chile
             </div>
             {qrData && (
-              <div style={{ fontSize: 11, color: "#64748b", marginTop: 1 }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1 }}>
                 {qrData.proyectoNombre}
               </div>
             )}
@@ -459,12 +464,12 @@ export default function MarcaAsistenciaPage() {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           {online ? (
-            <Wifi size={14} color="#10b981" />
+            <Wifi size={14} color="var(--status-success)" />
           ) : (
-            <WifiOff size={14} color="#ef4444" />
+            <WifiOff size={14} color="var(--status-error)" />
           )}
           <span
-            style={{ fontSize: 12, fontFamily: "monospace", color: "#64748b" }}
+            style={{ fontSize: 12, fontFamily: "monospace", color: "var(--text-muted)" }}
           >
             {hora}
           </span>
@@ -484,14 +489,14 @@ export default function MarcaAsistenciaPage() {
             >
               <Loader2
                 size={36}
-                color="#2D6BE4"
+                color="var(--primary)"
                 style={{
                   margin: "0 auto 16px",
                   display: "block",
                   animation: "spin 1s linear infinite",
                 }}
               />
-              <p style={{ color: "#64748b", fontSize: 14 }}>
+              <p style={{ color: "var(--text-muted)", fontSize: 14 }}>
                 Verificando código QR...
               </p>
             </motion.div>
@@ -510,27 +515,27 @@ export default function MarcaAsistenciaPage() {
                   width: 72,
                   height: 72,
                   borderRadius: "20px",
-                  background: "rgba(239,68,68,0.1)",
-                  border: "1px solid rgba(239,68,68,0.2)",
+                  background: "color-mix(in srgb, var(--status-error) 12%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   margin: "0 auto 20px",
                 }}
               >
-                <AlertTriangle size={32} color="#ef4444" />
+                <AlertTriangle size={32} color="var(--status-error)" />
               </div>
               <h2
                 style={{
                   fontSize: 20,
                   fontWeight: 900,
-                  color: "#f1f5f9",
+                  color: "var(--text-primary)",
                   marginBottom: 8,
                 }}
               >
                 QR Inválido
               </h2>
-              <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
                 Este código QR no está activo o ha expirado.
                 <br />
                 Solicita al capataz que genere uno nuevo.
@@ -558,17 +563,17 @@ export default function MarcaAsistenciaPage() {
                     alignItems: "center",
                     gap: 8,
                     fontSize: 12,
-                    color: "#64748b",
+                    color: "var(--text-muted)",
                     marginBottom: 16,
-                    background: "#111827",
+                    background: "var(--bg-surface)",
                     borderRadius: 8,
                     padding: "8px 12px",
-                    border: "1px solid #1e293b",
+                    border: "1px solid var(--border-default)",
                   }}
                 >
                   <Loader2
                     size={13}
-                    color="#2D6BE4"
+                    color="var(--primary)"
                     style={{ animation: "spin 1s linear infinite" }}
                   />
                   Capturando ubicación GPS...
@@ -581,12 +586,12 @@ export default function MarcaAsistenciaPage() {
                     alignItems: "center",
                     gap: 8,
                     fontSize: 12,
-                    color: "#f59e0b",
+                    color: "var(--status-warning)",
                     marginBottom: 16,
-                    background: "rgba(245,158,11,0.08)",
+                    background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
                     borderRadius: 8,
                     padding: "8px 12px",
-                    border: "1px solid rgba(245,158,11,0.2)",
+                    border: "1px solid color-mix(in srgb, var(--status-warning) 25%, transparent)",
                   }}
                 >
                   <AlertTriangle size={13} />
@@ -602,7 +607,7 @@ export default function MarcaAsistenciaPage() {
                     fontWeight: 800,
                     letterSpacing: "0.12em",
                     textTransform: "uppercase",
-                    color: "#475569",
+                    color: "var(--text-secondary)",
                     display: "block",
                     marginBottom: 10,
                   }}
@@ -628,12 +633,14 @@ export default function MarcaAsistenciaPage() {
                         borderRadius: 12,
                         cursor: "pointer",
                         background:
-                          tipoSel === op.tipo ? `${op.color}18` : "#111827",
-                        border: `1px solid ${tipoSel === op.tipo ? op.color + "50" : "#1e293b"}`,
-                        color: tipoSel === op.tipo ? op.color : "#64748b",
+                          tipoSel === op.tipo
+                            ? `color-mix(in srgb, ${op.color} 12%, transparent)`
+                            : "var(--bg-surface)",
+                        border: `1px solid ${tipoSel === op.tipo ? `color-mix(in srgb, ${op.color} 45%, transparent)` : "var(--border-default)"}`,
+                        color: tipoSel === op.tipo ? op.color : "var(--text-secondary)",
                         fontWeight: 700,
                         fontSize: 12,
-                        transition: "all 0.15s",
+                        transition: "background-color 0.15s, border-color 0.15s, color 0.15s",
                       }}
                     >
                       <op.icon size={15} />
@@ -651,7 +658,7 @@ export default function MarcaAsistenciaPage() {
                     fontWeight: 800,
                     letterSpacing: "0.12em",
                     textTransform: "uppercase",
-                    color: "#475569",
+                    color: "var(--text-secondary)",
                     display: "block",
                     marginBottom: 10,
                   }}
@@ -668,7 +675,7 @@ export default function MarcaAsistenciaPage() {
                       left: 12,
                       top: "50%",
                       transform: "translateY(-50%)",
-                      color: "#475569",
+                      color: "var(--text-muted)",
                       pointerEvents: "none",
                     }}
                   />
@@ -695,14 +702,14 @@ export default function MarcaAsistenciaPage() {
                       width: "100%",
                       height: 48,
                       padding: "0 12px 0 36px",
-                      background: "#111827",
+                      background: "var(--bg-surface)",
                       border: `1px solid ${
                         trabajadorSel && rutIngresado.trim()
-                          ? "#10b981"
-                          : "#1e293b"
+                          ? "var(--status-success)"
+                          : "var(--border-default)"
                       }`,
                       borderRadius: 10,
-                      color: "#e2e8f0",
+                      color: "var(--text-primary)",
                       fontSize: 16,
                       outline: "none",
                     }}
@@ -718,18 +725,18 @@ export default function MarcaAsistenciaPage() {
                       gap: 8,
                       marginTop: 10,
                       padding: "10px 12px",
-                      background: "rgba(16,185,129,0.08)",
-                      border: "1px solid rgba(16,185,129,0.25)",
+                      background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                      border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
                       borderRadius: 10,
                       fontSize: 13,
-                      color: "#6ee7b7",
+                      color: "var(--status-success)",
                     }}
                   >
                     <CheckCircle2 size={15} />
                     {trabajadorSel.nombres} {trabajadorSel.apellidos}
                   </div>
                 ) : (
-                  <p style={{ marginTop: 10, fontSize: 13, color: errorRut ? "#fca5a5" : "#64748b" }}>
+                  <p style={{ marginTop: 10, fontSize: 13, color: errorRut ? "var(--status-error)" : "var(--text-muted)" }}>
                     {buscandoRut
                       ? "Buscando…"
                       : errorRut ??
@@ -746,12 +753,12 @@ export default function MarcaAsistenciaPage() {
                     display: "flex",
                     alignItems: "center",
                     gap: 8,
-                    background: "rgba(239,68,68,0.08)",
-                    border: "1px solid rgba(239,68,68,0.25)",
+                    background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
                     borderRadius: 10,
                     padding: "10px 14px",
                     fontSize: 13,
-                    color: "#fca5a5",
+                    color: "var(--status-error)",
                     marginBottom: 16,
                   }}
                 >
@@ -767,7 +774,7 @@ export default function MarcaAsistenciaPage() {
                 style={{
                   display: "block",
                   marginBottom: 14,
-                  color: "#94a3b8",
+                  color: "var(--text-secondary)",
                   fontSize: 12,
                   fontWeight: 600,
                   letterSpacing: "0.04em",
@@ -791,10 +798,10 @@ export default function MarcaAsistenciaPage() {
                     marginTop: 8,
                     padding: "0 16px",
                     height: 48,
-                    background: "#111827",
-                    border: "1px solid #1e293b",
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border-default)",
                     borderRadius: 10,
-                    color: "#e2e8f0",
+                    color: "var(--text-primary)",
                     fontSize: 22,
                     letterSpacing: "0.4em",
                     textAlign: "center",
@@ -809,7 +816,7 @@ export default function MarcaAsistenciaPage() {
                     fontWeight: 400,
                     textTransform: "none",
                     letterSpacing: 0,
-                    color: "#475569",
+                    color: "var(--text-muted)",
                   }}
                 >
                   Es el mismo con el que firmas tus liquidaciones. Se pide una
@@ -826,28 +833,26 @@ export default function MarcaAsistenciaPage() {
                   padding: "16px",
                   borderRadius: 14,
                   background: !trabajadorSel
-                    ? "#1e293b"
+                    ? "var(--bg-elevated)"
                     : tipoSel === "entrada"
-                      ? "#10b981"
+                      ? "var(--status-success)"
                       : tipoSel === "salida"
-                        ? "#ef4444"
+                        ? "var(--status-error)"
                         : tipoSel === "inicio_colacion"
-                          ? "#f59e0b"
-                          : "#8b5cf6",
-                  border: "none",
-                  color: "#fff",
+                          ? "var(--status-warning)"
+                          : "var(--primary)",
+                  border: !trabajadorSel ? "1px solid var(--border-default)" : "none",
+                  color: !trabajadorSel ? "var(--text-muted)" : "var(--text-inverse)",
                   fontWeight: 900,
                   fontSize: 16,
                   cursor: !trabajadorSel ? "not-allowed" : "pointer",
-                  opacity: !trabajadorSel ? 0.5 : 1,
+                  opacity: !trabajadorSel ? 0.7 : 1,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 10,
-                  transition: "all 0.15s",
-                  boxShadow: !trabajadorSel
-                    ? "none"
-                    : "0 4px 24px rgba(0,0,0,0.3)",
+                  transition: "background-color 0.15s, opacity 0.15s",
+                  boxShadow: "none",
                 }}
               >
                 {guardando ? (
@@ -872,7 +877,7 @@ export default function MarcaAsistenciaPage() {
                 style={{
                   textAlign: "center",
                   fontSize: 10,
-                  color: "#334155",
+                  color: "var(--text-muted)",
                   marginTop: 12,
                 }}
               >
@@ -892,13 +897,13 @@ export default function MarcaAsistenciaPage() {
             >
               <MapPin
                 size={36}
-                color="#2D6BE4"
+                color="var(--primary)"
                 style={{ margin: "0 auto 16px", display: "block" }}
               />
-              <p style={{ color: "#64748b", fontSize: 14 }}>
+              <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>
                 Capturando ubicación GPS...
               </p>
-              <p style={{ color: "#334155", fontSize: 12, marginTop: 8 }}>
+              <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 8 }}>
                 Mantén el teléfono al aire libre
               </p>
             </motion.div>
@@ -928,9 +933,9 @@ export default function MarcaAsistenciaPage() {
                   borderRadius: "50%",
                   background:
                     confirmado.tipo === "entrada"
-                      ? "rgba(16,185,129,0.15)"
-                      : "rgba(239,68,68,0.15)",
-                  border: `2px solid ${confirmado.tipo === "entrada" ? "#10b981" : "#ef4444"}`,
+                      ? "color-mix(in srgb, var(--status-success) 15%, transparent)"
+                      : "color-mix(in srgb, var(--status-error) 15%, transparent)",
+                  border: `2px solid ${confirmado.tipo === "entrada" ? "var(--status-success)" : "var(--status-error)"}`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -939,7 +944,11 @@ export default function MarcaAsistenciaPage() {
               >
                 <CheckCircle2
                   size={40}
-                  color={confirmado.tipo === "entrada" ? "#10b981" : "#ef4444"}
+                  color={
+                    confirmado.tipo === "entrada"
+                      ? "var(--status-success)"
+                      : "var(--status-error)"
+                  }
                 />
               </motion.div>
 
@@ -947,7 +956,7 @@ export default function MarcaAsistenciaPage() {
                 style={{
                   fontSize: 22,
                   fontWeight: 900,
-                  color: "#f1f5f9",
+                  color: "var(--text-primary)",
                   letterSpacing: "-0.02em",
                   marginBottom: 6,
                 }}
@@ -956,15 +965,15 @@ export default function MarcaAsistenciaPage() {
                   ? "¡Buen día!"
                   : "¡Hasta pronto!"}
               </h2>
-              <p style={{ fontSize: 15, color: "#94a3b8", marginBottom: 28 }}>
+              <p style={{ fontSize: 15, color: "var(--text-secondary)", marginBottom: 28 }}>
                 {confirmado.trabajadorNombre}
               </p>
 
               {/* Detalle del marcaje */}
               <div
                 style={{
-                  background: "#111827",
-                  border: "1px solid #1e293b",
+                  background: "var(--bg-surface)",
+                  border: "1px solid var(--border-default)",
                   borderRadius: 16,
                   padding: 20,
                   textAlign: "left",
@@ -1003,16 +1012,16 @@ export default function MarcaAsistenciaPage() {
                       display: "flex",
                       justifyContent: "space-between",
                       padding: "8px 0",
-                      borderBottom: "1px solid #1e293b",
+                      borderBottom: "1px solid var(--border-subtle)",
                       fontSize: 13,
                     }}
                   >
-                    <span style={{ color: "#475569", fontWeight: 600 }}>
+                    <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>
                       {row.label}
                     </span>
                     <span
                       style={{
-                        color: "#e2e8f0",
+                        color: "var(--text-primary)",
                         fontFamily: row.mono ? "monospace" : "inherit",
                       }}
                     >
@@ -1029,7 +1038,7 @@ export default function MarcaAsistenciaPage() {
                   justifyContent: "center",
                   gap: 6,
                   fontSize: 11,
-                  color: "#334155",
+                  color: "var(--text-muted)",
                   marginBottom: 24,
                 }}
               >
@@ -1048,9 +1057,9 @@ export default function MarcaAsistenciaPage() {
                   width: "100%",
                   padding: "14px",
                   borderRadius: 12,
-                  background: "#1e293b",
-                  border: "1px solid #334155",
-                  color: "#94a3b8",
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-default)",
+                  color: "var(--text-primary)",
                   fontWeight: 700,
                   fontSize: 14,
                   cursor: "pointer",
@@ -1085,7 +1094,7 @@ export default function MarcaAsistenciaPage() {
           background: transparent;
         }
         ::-webkit-scrollbar-thumb {
-          background: #1e293b;
+          background: var(--border-default);
           border-radius: 2px;
         }
       `}</style>

@@ -24,31 +24,31 @@ interface PlanillaProps {
 
 const SPECIALTY_META: Record<
   Especialidad,
-  { label: string; Icon: React.ElementType; color: string; gradient: string }
+  { label: string; Icon: React.ElementType; color: string; headerBg: string }
 > = {
   electrico: {
     label: "Instalación Eléctrica",
     Icon: Zap,
     color: DS.specialty.electrico.header,
-    gradient: "linear-gradient(135deg, #1e3a8a 0%, #1e40af 60%, #2563eb 100%)",
+    headerBg: "var(--bg-elevated)",
   },
   sanitario: {
     label: "Instalación Sanitaria",
     Icon: Droplets,
     color: DS.specialty.sanitario.header,
-    gradient: "linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%)",
+    headerBg: "var(--bg-elevated)",
   },
   gas: {
     label: "Instalación de Gas",
     Icon: Flame,
     color: DS.specialty.gas.header,
-    gradient: "linear-gradient(135deg, #7c2d12 0%, #9a3412 60%, #c2410c 100%)",
+    headerBg: "var(--bg-elevated)",
   },
   termico: {
     label: "Cálculo Térmico",
     Icon: Thermometer,
     color: DS.specialty.termico.header,
-    gradient: "linear-gradient(135deg, #4a044e 0%, #6b21a8 60%, #7c3aed 100%)",
+    headerBg: "var(--bg-elevated)",
   },
 };
 
@@ -63,7 +63,6 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
 }) => {
   const meta = SPECIALTY_META[especialidad];
   const Icon = meta.Icon;
-  const spec = DS.specialty[especialidad];
 
   return (
     <div
@@ -74,13 +73,14 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
         boxShadow: DS.shadow.lg,
         border: `1px solid ${DS.colors.border}`,
         overflow: "hidden",
-        background: "#ffffff",
+        background: "var(--bg-surface)",
       }}
     >
       {/* ── CABECERA PREMIUM ── */}
       <div
         style={{
-          background: meta.gradient,
+          background: meta.headerBg,
+          borderBottom: "1px solid var(--border-default)",
           padding:
             "clamp(16px, 4cqi, 28px) clamp(16px, 5cqi, 36px) clamp(16px, 3.5cqi, 24px)",
         }}
@@ -94,14 +94,14 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 width: 52,
                 height: 52,
                 borderRadius: 12,
-                background: "rgba(255,255,255,0.15)",
+                background: "var(--bg-surface)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                border: "1px solid rgba(255,255,255,0.25)",
+                border: "1px solid var(--border-default)",
               }}
             >
-              <Icon size={28} color="white" strokeWidth={1.5} aria-hidden />
+              <Icon size={28} color="var(--primary)" strokeWidth={1.5} aria-hidden />
             </div>
             <div style={{ minWidth: 0 }}>
               <p
@@ -109,7 +109,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                   fontSize: 10,
                   fontWeight: 700,
                   letterSpacing: "0.15em",
-                  color: "rgba(255,255,255,0.65)",
+                  color: "var(--text-muted)",
                   textTransform: "uppercase",
                   marginBottom: 4,
                 }}
@@ -121,7 +121,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 style={{
                   fontSize: 22,
                   fontWeight: 800,
-                  color: "#ffffff",
+                  color: "var(--text-primary)",
                   lineHeight: 1.2,
                   letterSpacing: "-0.02em",
                   overflowWrap: "anywhere",
@@ -136,8 +136,8 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           <div style={{ textAlign: "right", minWidth: 0, maxWidth: "100%" }}>
             <div
               style={{
-                background: "rgba(255,255,255,0.12)",
-                border: "1px solid rgba(255,255,255,0.2)",
+                background: "var(--bg-surface)",
+                border: "1px solid var(--border-default)",
                 borderRadius: 8,
                 padding: "10px 16px",
                 display: "inline-block",
@@ -150,14 +150,14 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                   fontSize: 9.5,
                   fontWeight: 700,
                   letterSpacing: "0.15em",
-                  color: "rgba(255,255,255,0.6)",
+                  color: "var(--text-muted)",
                   textTransform: "uppercase",
                   marginBottom: 6,
                 }}
               >
                 Referencia Normativa
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>
                 {normativa}
               </div>
             </div>
@@ -169,7 +169,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           style={{
             marginTop: 20,
             paddingTop: 16,
-            borderTop: "1px solid rgba(255,255,255,0.15)",
+            borderTop: "1px solid var(--border-subtle)",
             display: "flex",
             gap: 24,
             flexWrap: "wrap",
@@ -200,14 +200,14 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
       <div
         style={{
           height: 3,
-          background: `linear-gradient(90deg, ${spec.icon} 0%, ${spec.text} 100%)`,
+          background: "var(--primary)",
         }}
       />
 
       {/* ── CUERPO ── */}
       <div
         style={{
-          background: "#ffffff",
+          background: "var(--bg-surface)",
           padding: "clamp(16px, 5cqi, 32px) clamp(16px, 5cqi, 36px)",
           color: DS.colors.text,
           overflowX: "auto",
@@ -249,7 +249,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
             .no-print { display: none !important; }
             .planilla-container {
               box-shadow: none !important;
-              border: 1px solid #e5e9f0 !important;
+              border: 1px solid var(--border-default) !important;
               max-width: 100% !important;
               border-radius: 0 !important;
             }
@@ -281,12 +281,12 @@ const MetaItem = ({
       flexWrap: "wrap",
     }}
   >
-    <span style={{ color: "rgba(255,255,255,0.5)" }}>{icon}</span>
+    <span style={{ color: "var(--text-muted)" }}>{icon}</span>
     <span
       style={{
         fontSize: 10,
         fontWeight: 500,
-        color: "rgba(255,255,255,0.55)",
+        color: "var(--text-muted)",
         textTransform: "uppercase",
         letterSpacing: "0.08em",
       }}
@@ -297,7 +297,7 @@ const MetaItem = ({
       style={{
         fontSize: 10,
         fontWeight: 700,
-        color: "rgba(255,255,255,0.9)",
+        color: "var(--text-primary)",
         minWidth: 0,
         overflowWrap: "anywhere",
       }}
