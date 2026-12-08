@@ -514,7 +514,7 @@ export default function Sidebar() {
             <div className="flex items-center gap-3.5 min-w-0">
               <div
                 className={cn(
-                  "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-all duration-200 shadow-2xs",
+                  "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-transform duration-200 shadow-2xs",
                   pathname === "/dashboard"
                     ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
                     : "bg-[var(--bg-subtle)] border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]",
@@ -563,7 +563,7 @@ export default function Sidebar() {
                     {/* Caja de ícono sobrio y profesional de alta gama */}
                     <div
                       className={cn(
-                        "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-all duration-200 shadow-2xs",
+                        "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-transform duration-200 shadow-2xs",
                         tieneSubActivo
                           ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
                           : "bg-[var(--bg-subtle)] border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]",
@@ -659,7 +659,7 @@ export default function Sidebar() {
           >
             <PopoverTrigger
               className={cn(
-                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-all duration-200 outline-none cursor-pointer border border-transparent",
+                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors duration-200 outline-none cursor-pointer border border-transparent",
                 "hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)] focus-visible:bg-[var(--bg-subtle)]",
               )}
               aria-label={`Menú de ${nombreUsuario}`}

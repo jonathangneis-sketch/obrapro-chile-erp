@@ -240,7 +240,7 @@ export default function NuevoApuEditorPage() {
               <B2BButton
                 onClick={guardarAPU}
                 disabled={saving || !apuCore.descripcion}
-                className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 transition-all text-sm"
+                className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 disabled:bg-[var(--border-strong)] text-[var(--bg-surface)] font-bold px-6 py-3 transition-colors text-sm"
               >
                 {saving ? (
                   <div

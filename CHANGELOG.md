@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Higiene CSS y transiciones específicas (2026-12-07)
+
+- **Coherencia CSS (`transitionAll` 172 → 40):** se reemplazaron 132 usos de `transition-all` en 65 archivos `.tsx` (páginas del dashboard, onboarding, unirse y componentes compartidos) por transiciones específicas de Tailwind v4 (`transition-colors` 88, `transition-opacity` 19, `transition-transform` 15, `transition-[width]` 8, `transition-[opacity,transform]` 2), sin cambiar lógica ni layout. Los 40 usos restantes corresponden únicamente a 5 archivos reservados para trabajo en paralelo (`TrabajadorFormDrawer.tsx`, `FiniquitoFormModal.tsx`, `FiniquitoMasivoModal.tsx`, `ContratoFormModal.tsx` y `perfil/page.tsx`).
+- Verificación: `node scripts/coherencia.mjs` 0 regresiones (`transitionAll` 172 → 40), `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (458 avisos), `vitest` 20/20 archivos (137/137 pruebas verdes).
+
 ## [Sin publicar] - Arquitectura sin Firestore en UI (2026-12-07)
 
 - **Capas UI sin `firebase/firestore` (`importacionesFirestoreEnUi` 10 → 0):** se eliminaron las 10 importaciones directas de `firebase/firestore` que quedaban en archivos `.tsx` (`perfil/page`, `rrhh/asistencia/page`, `rrhh/cphs/page`, `rrhh/trabajadores/nuevo/page`, `DirectorioPersonalView`, `EstadosPagoView`, `ContratoFormModal`, `FiniquitoFormModal`, `FiniquitoMasivoModal` y `TrabajadorFormDrawer`), conservando intactos el comportamiento y los tipos estrictos.

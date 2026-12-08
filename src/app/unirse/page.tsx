@@ -383,7 +383,7 @@ function UnirseContenido() {
               {!user ? (
                 <button
                   onClick={() => void signInWithGoogle()}
-                  className="w-full h-[52px] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-all text-sm border border-white/10"
+                  className="w-full h-[52px] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-transform text-sm border border-white/10"
                 >
                   <LogIn size={18} />
                   Inicia sesión para aceptar
@@ -392,7 +392,7 @@ function UnirseContenido() {
                 <button
                   onClick={() => void handleUnirse()}
                   disabled={estado === "uniendo"}
-                  className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-[var(--bg-surface)] font-bold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
+                  className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-[var(--bg-surface)] font-bold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-70 disabled:pointer-events-none text-sm"
                 >
                   {estado === "uniendo" ? (
                     <Loader2 className="animate-spin" size={20} />

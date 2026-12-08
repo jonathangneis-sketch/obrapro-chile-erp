@@ -96,7 +96,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
               placeholder="Buscar documento..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none w-48 max-w-full transition-all focus:w-64" 
+              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none w-48 max-w-full transition-[width] focus:w-64" 
             />
           </div>
         </div>

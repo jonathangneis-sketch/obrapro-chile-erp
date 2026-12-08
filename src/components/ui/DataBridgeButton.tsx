@@ -37,7 +37,7 @@ export function DataBridgeButton({
   return (
     <button
       onClick={handleSync}
-      className={`relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 border ${
+      className={`relative inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-colors duration-300 border ${
         synced
           ? "bg-[var(--status-success)] text-[var(--bg-surface)] border-[var(--status-success)]"
           : "bg-engineering-navy text-[var(--bg-surface)] hover:bg-engineering-red border-[var(--border-default)]"

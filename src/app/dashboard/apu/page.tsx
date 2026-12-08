@@ -74,13 +74,13 @@ export default function APUMaestroPage() {
           <>
             <Link
               href="/dashboard/apu/recursos/nuevo"
-              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold px-4 py-2.5 transition-all text-sm whitespace-nowrap"
+              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold px-4 py-2.5 transition-colors text-sm whitespace-nowrap"
             >
               <Plus size={16} aria-hidden /> NUEVO RECURSO
             </Link>
             <Link
               href="/dashboard/apu/nuevo"
-              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold px-4 py-2.5 transition-all text-sm whitespace-nowrap"
+              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold px-4 py-2.5 transition-opacity text-sm whitespace-nowrap"
             >
               <Plus size={16} aria-hidden /> CREAR APU
             </Link>

@@ -109,7 +109,7 @@ export default function NuevoRecursoPage() {
               <button 
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-all text-sm disabled:opacity-50"
+                className="flex items-center gap-2 bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-opacity text-sm disabled:opacity-50"
               >
                 {saving ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--bg-surface)] rounded-full animate-spin" aria-hidden /> : <Save size={16} aria-hidden />}
                 GUARDAR RECURSO

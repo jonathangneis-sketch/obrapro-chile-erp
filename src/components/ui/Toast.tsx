@@ -111,7 +111,7 @@ function ToastItem({
   return (
     <div
       className={cn(
-        "pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-2xl border shadow-lg max-w-sm transition-all duration-300",
+        "pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-2xl border shadow-lg max-w-sm transition-[opacity,transform] duration-300",
         v.bg,
         v.border,
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4",

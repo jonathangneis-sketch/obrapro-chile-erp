@@ -170,7 +170,7 @@ export default function NuevoProyectoPage() {
   };
 
   const inputClasses =
-    "w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-all placeholder:text-[var(--text-muted)] placeholder:font-normal shadow-sm";
+    "w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-colors placeholder:text-[var(--text-muted)] placeholder:font-normal shadow-sm";
   const labelClasses =
     "block mb-1.5 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider ml-1";
 
@@ -194,7 +194,7 @@ export default function NuevoProyectoPage() {
               type="button"
               onClick={() => setIsLicitacion(true)}
               className={cn(
-                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center justify-center gap-2 whitespace-nowrap",
+                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap",
                 isLicitacion 
                   ? "text-[var(--bg-surface)] bg-[var(--text-primary)] shadow-md" 
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -206,7 +206,7 @@ export default function NuevoProyectoPage() {
               type="button"
               onClick={() => setIsLicitacion(false)}
               className={cn(
-                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center justify-center gap-2 whitespace-nowrap",
+                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap",
                 !isLicitacion 
                   ? "text-[var(--bg-surface)] bg-[var(--text-primary)] shadow-md" 
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"

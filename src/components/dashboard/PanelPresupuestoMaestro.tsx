@@ -489,7 +489,7 @@ function PartidasTab({
                             <div className="flex-1 h-1 bg-[var(--border-subtle)] overflow-hidden">
                               <div
                                 className={cn(
-                                  "h-full transition-all",
+                                  "h-full transition-[width]",
                                   consumoPct > 100
                                     ? "bg-[var(--status-error)]"
                                     : consumoPct > 80
@@ -942,7 +942,7 @@ function ResumenCDTab({
                     <div className="mt-1.5 w-full h-1.5 bg-[var(--bg-base)] overflow-hidden">
                       <div
                         className={cn(
-                          "h-full transition-all",
+                          "h-full transition-[width]",
                           r.consumoPct > 100
                             ? "bg-[var(--status-error)]"
                             : r.consumoPct > 80

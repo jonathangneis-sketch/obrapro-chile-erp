@@ -42,7 +42,7 @@ export default function PartidaCardTabs({
           <button
             key={tab.id}
             onClick={() => onChangeTab(tab.id)}
-            className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-all"
+            className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-colors"
             style={{
               background: active ? tab.bg : "transparent",
               border: `1px solid ${active ? tab.border : "var(--border-subtle)"}`,
@@ -69,7 +69,7 @@ export default function PartidaCardTabs({
         {activeTab === "mat" && (
           <button
             onClick={onAddMat}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all hover:scale-105"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-transform hover:scale-105"
             style={{
               background: "var(--bg-elevated)",
               border: "1px solid var(--border-default)",
@@ -82,7 +82,7 @@ export default function PartidaCardTabs({
         {activeTab === "mo" && (
           <button
             onClick={onAddMO}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all hover:scale-105"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-transform hover:scale-105"
             style={{
               background: "color-mix(in srgb, var(--primary) 8%, transparent)",
               border: "1px solid color-mix(in srgb, var(--primary) 25%, transparent)",
@@ -95,7 +95,7 @@ export default function PartidaCardTabs({
         {activeTab === "herr" && (
           <button
             onClick={onAddHerr}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-all hover:scale-105"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-transform hover:scale-105"
             style={{
               background: "var(--bg-elevated)",
               border: "1px solid var(--border-default)",

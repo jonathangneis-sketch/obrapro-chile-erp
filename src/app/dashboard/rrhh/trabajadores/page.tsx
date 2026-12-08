@@ -349,7 +349,7 @@ export default function DirectorioTrabajadoresPage() {
                   <div className="min-w-0 flex justify-start @4xl:justify-end mt-3 @4xl:mt-0 border-t border-[var(--text-primary)] @4xl:border-t-0 pt-3 @4xl:pt-0">
                     <Link
                       href={`/dashboard/rrhh/trabajadores/${t.id}`}
-                      className="inline-flex w-full @4xl:w-auto items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--bg-surface)] hover:bg-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--text-primary)] transition-all uppercase tracking-widest"
+                      className="inline-flex w-full @4xl:w-auto items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--bg-surface)] hover:bg-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
                     >
                       <Eye size={12} aria-hidden />
                       VER FICHA

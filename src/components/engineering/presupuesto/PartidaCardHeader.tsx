@@ -240,7 +240,7 @@ export default function PartidaCardHeader({
               setSendingItemiz(false);
             }
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all hover:opacity-80 disabled:opacity-40"
+          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{
             background: "transparent",
             border: "1px solid var(--border-default)",
@@ -278,7 +278,7 @@ export default function PartidaCardHeader({
               setSending(false);
             }
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all hover:opacity-80 disabled:opacity-40"
+          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{
             background: "transparent",
             border: "1px solid var(--border-default)",

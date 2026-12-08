@@ -463,7 +463,7 @@ export default function EquipoPage() {
         puedeGestionar ? (
           <button
             onClick={openModal}
-            className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-all "
+            className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-opacity "
           >
             <UserPlus size={16} aria-hidden /> Invitar Miembro
           </button>
@@ -651,7 +651,7 @@ export default function EquipoPage() {
                               ? "Perderá acceso inmediatamente — click de nuevo para confirmar"
                               : undefined
                           }
-                          className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
+                          className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 ${
                             confirmandoUid === m.uid
                               ? "text-[var(--bg-surface)] bg-[var(--status-error)] border-[var(--status-error)] hover:brightness-110"
                               : "text-[var(--status-error)] hover:text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)]"
@@ -739,7 +739,7 @@ export default function EquipoPage() {
                           <button
                             onClick={() => void revocar(p.id)}
                             disabled={revocando === p.id}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
                           >
                             <X size={12} />
                             {revocando === p.id ? "Revocando…" : "Revocar"}

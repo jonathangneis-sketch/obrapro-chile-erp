@@ -204,7 +204,7 @@ export default function CotizacionesPorObraPage() {
                 <button
                   onClick={() => void cargar(organizationId, periodoDesde, periodoHasta)}
                   disabled={loading}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-opacity disabled:opacity-50"
                   style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }}
                 >
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
@@ -213,7 +213,7 @@ export default function CotizacionesPorObraPage() {
                 <button
                   onClick={handleExportarPDF}
                   disabled={loading || exportando || filas.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-all disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-opacity disabled:opacity-50"
                   style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
                 >
                   {exportando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}

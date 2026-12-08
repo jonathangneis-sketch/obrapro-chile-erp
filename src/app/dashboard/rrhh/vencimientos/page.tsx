@@ -198,7 +198,7 @@ export default function VencimientosPage() {
               <button
                 key={key}
                 onClick={() => setFiltroNivel(activo ? "todos" : key)}
-                className={`text-left bg-[var(--bg-surface)] border rounded-xl p-4 transition-all hover:-translate-y-0.5 ${
+                className={`text-left bg-[var(--bg-surface)] border rounded-xl p-4 transition-transform hover:-translate-y-0.5 ${
                   activo ? "border-[var(--primary)] shadow-md" : "border-[var(--border-default)]"
                 }`}
               >

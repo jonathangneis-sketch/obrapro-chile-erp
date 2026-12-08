@@ -449,14 +449,14 @@ export function PropuestaForm() {
             <button
               onClick={() => handleSave("EN_PREPARACION")}
               disabled={saving}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold text-xs px-4 py-3 rounded-xl transition-all flex justify-center items-center gap-2"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold text-xs px-4 py-3 rounded-xl transition-colors flex justify-center items-center gap-2"
             >
               <FileCheck2 size={16} /> GUARDAR BORRADOR
             </button>
             <button
               onClick={() => handleSave("ENVIADA")}
               disabled={saving || items.length === 0}
-              className="w-full bg-[var(--text-primary)] text-[var(--bg-surface)] hover:brightness-110 font-bold text-xs px-4 py-3 rounded-xl transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-[var(--text-primary)] text-[var(--bg-surface)] hover:brightness-110 font-bold text-xs px-4 py-3 rounded-xl transition-opacity flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" />

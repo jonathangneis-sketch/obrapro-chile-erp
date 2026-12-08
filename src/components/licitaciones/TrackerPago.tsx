@@ -58,7 +58,7 @@ function SemaforoPago({ dias }: { dias: number }) {
       </div>
       <div className="h-3 bg-[var(--bg-base)] rounded-full overflow-hidden">
         <motion.div
-          className={`h-full ${color} rounded-full transition-all`}
+          className={`h-full ${color} rounded-full transition-colors`}
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.8 }}

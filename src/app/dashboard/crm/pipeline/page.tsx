@@ -124,7 +124,7 @@ const emptyForm = (): FormState => ({
 });
 
 const inputClasses =
-  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors";
 const labelClasses =
   "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
@@ -313,7 +313,7 @@ export default function CRMPipelinePage() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setShowForm(true)}
-            className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-all"
+            className="flex shrink-0 items-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-colors"
           >
             <Plus size={16} aria-hidden />
             Nueva Oportunidad
@@ -473,7 +473,7 @@ export default function CRMPipelinePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className={`px-8 py-3 font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--text-primary)] transition-all ${
+                  className={`px-8 py-3 font-bold text-[13px] text-[var(--bg-surface)] bg-[var(--text-primary)] transition-transform ${
                     saving
                       ? "opacity-70 cursor-not-allowed"
                       : "hover:-translate-y-0.5"
@@ -504,7 +504,7 @@ export default function CRMPipelinePage() {
               onDragOver={(e) => handleDragOver(e, etapa)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, etapa)}
-              className={`shrink-0 w-[85%] @md:w-72 @7xl:w-80 snap-start rounded-none p-4 flex flex-col gap-4 border transition-all duration-200 ${
+              className={`shrink-0 w-[85%] @md:w-72 @7xl:w-80 snap-start rounded-none p-4 flex flex-col gap-4 border transition-colors duration-200 ${
                 isOver
                   ? `${meta.bgClass} ${meta.borderClass}`
                   : "bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm"
@@ -556,7 +556,7 @@ export default function CRMPipelinePage() {
                           item.id,
                         )
                       }
-                      className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 cursor-grab relative hover:border-[var(--border-default)] transition-all group"
+                      className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 cursor-grab relative hover:border-[var(--border-default)] transition-colors group"
                     >
                       <GripVertical
                         size={14}

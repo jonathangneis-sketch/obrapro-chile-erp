@@ -154,7 +154,7 @@ export default function CatalogoRecursosPage() {
   const esperandoSesion = authLoading || !organizationId;
 
   const fieldCls =
-    "rounded-lg text-[12px] px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-all";
+    "rounded-lg text-[12px] px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors";
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
