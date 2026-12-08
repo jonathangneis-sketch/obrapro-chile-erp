@@ -531,7 +531,7 @@ export default function PerfilPage() {
             <button 
               onClick={handleSave}
               disabled={isSaving}
-              className="flex items-center gap-3 bg-[var(--ink)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-8 py-3 font-mono font-bold text-sm transition-all disabled:opacity-50 w-full @xl:w-auto justify-center border border-[var(--text-primary)] uppercase"
+              className="flex items-center gap-3 bg-[var(--ink)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-8 py-3 font-mono font-bold text-sm transition-colors disabled:opacity-50 w-full @xl:w-auto justify-center border border-[var(--text-primary)] uppercase"
             >
               <Save size={18} aria-hidden /> {isSaving ? "Guardando..." : "Guardar Cambios"}
             </button>

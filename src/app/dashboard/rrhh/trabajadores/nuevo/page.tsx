@@ -194,7 +194,7 @@ export default function NuevoTrabajadorPage() {
     }
   };
 
-  const SectionTitle = ({ icon: Icon, title }: { icon: any, title: string }) => (
+  const SectionTitle = ({ icon: Icon, title }: { icon: React.ElementType; title: string }) => (
     <div className="flex items-center gap-2 mb-4">
       <div className="w-8 h-8 shrink-0 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
         <Icon size={14} className="text-[var(--bg-surface)]" />

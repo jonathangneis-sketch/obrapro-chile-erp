@@ -376,7 +376,7 @@ export default function FiniquitoFormModal({
               value={trabajadorId}
               onChange={(e) => setTrabajadorId(e.target.value)}
               disabled={loadingTrabajadores}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-50"
             >
               <option value="">
                 {loadingTrabajadores
@@ -406,7 +406,7 @@ export default function FiniquitoFormModal({
                 setCausalElegidaManualmente(true);
                 setCausal(e.target.value as Finiquito["causal"]);
               }}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             >
               {CAUSALES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -433,7 +433,7 @@ export default function FiniquitoFormModal({
               required
               value={fechaTermino}
               onChange={(e) => setFechaTermino(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             />
             {terminoAntesDeIngreso && (
               <p className="text-[11px] text-[var(--status-error)] mt-1">

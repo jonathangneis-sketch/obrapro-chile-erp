@@ -474,7 +474,7 @@ export default function TrabajadorFormDrawer({
                     onChange={(e) =>
                       set("nombres", sanitizeString(e.target.value, 100))
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
@@ -489,7 +489,7 @@ export default function TrabajadorFormDrawer({
                     onChange={(e) =>
                       set("apellidos", sanitizeString(e.target.value, 100))
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
@@ -507,7 +507,7 @@ export default function TrabajadorFormDrawer({
                     value={form.rut}
                     onChange={(valor) => set("rut", valor)}
                     aria-label="RUT del trabajador"
-                    className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
@@ -522,7 +522,7 @@ export default function TrabajadorFormDrawer({
                     placeholder="Chilena"
                     value={form.nacionalidad}
                     onChange={(e) => set("nacionalidad", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
@@ -533,7 +533,7 @@ export default function TrabajadorFormDrawer({
                     type="date"
                     value={form.fechaNacimiento}
                     onChange={(e) => set("fechaNacimiento", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
@@ -550,7 +550,7 @@ export default function TrabajadorFormDrawer({
                       e.target.value as typeof form.estadoCivil,
                     )
                   }
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 >
                   <option value="">Sin especificar</option>
                   <option value="soltero">Soltero/a</option>
@@ -573,7 +573,7 @@ export default function TrabajadorFormDrawer({
                     onChange={(e) =>
                       set("sexo", e.target.value as typeof form.sexo)
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   >
                     <option value="">Sin especificar</option>
                     <option value="masculino">Masculino</option>
@@ -589,7 +589,7 @@ export default function TrabajadorFormDrawer({
                     placeholder="Hombre, Mujer..."
                     value={form.genero}
                     onChange={(e) => set("genero", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
@@ -603,7 +603,7 @@ export default function TrabajadorFormDrawer({
                   placeholder="Ej. Constructor Civil, Jornalero"
                   value={form.profesion}
                   onChange={(e) => set("profesion", e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 />
               </div>
             </div>
@@ -630,7 +630,7 @@ export default function TrabajadorFormDrawer({
                     required
                     value={form.cargo}
                     onChange={(e) => set("cargo", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
@@ -645,7 +645,7 @@ export default function TrabajadorFormDrawer({
                         e.target.value as Trabajador["tipoContrato"],
                       )
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   >
                     <option value="plazo_fijo">Directo (Plazo Fijo)</option>
                     <option value="indefinido">Directo (Indefinido)</option>
@@ -667,7 +667,7 @@ export default function TrabajadorFormDrawer({
                     min={1}
                     value={form.sueldoBase}
                     onChange={(e) => set("sueldoBase", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
@@ -684,7 +684,7 @@ export default function TrabajadorFormDrawer({
                       required
                       value={form.fechaIngreso}
                       onChange={(e) => set("fechaIngreso", e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                     />
                   </div>
                 </div>
@@ -705,7 +705,7 @@ export default function TrabajadorFormDrawer({
                   onChange={(e) =>
                     set("jornada", e.target.value as typeof form.jornada)
                   }
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-50"
                 >
                   <option value="ordinaria">Ordinaria</option>
                   <option value="parcial">Parcial</option>
@@ -737,7 +737,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. juan@gmail.com"
                 value={form.emailPersonal}
                 onChange={(e) => set("emailPersonal", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -749,7 +749,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. juan.perez@empresa.com"
                 value={form.emailEmpresa}
                 onChange={(e) => set("emailEmpresa", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
@@ -764,7 +764,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="+56 9 1234 5678"
                 value={form.telefonoPersonal}
                 onChange={(e) => set("telefonoPersonal", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -776,7 +776,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="+56 9 8765 4321"
                 value={form.telefonoEmpresa}
                 onChange={(e) => set("telefonoEmpresa", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
@@ -791,7 +791,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. Pasaje los alerces 123"
                 value={form.direccion}
                 onChange={(e) => set("direccion", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -803,7 +803,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. Santiago"
                 value={form.comuna}
                 onChange={(e) => set("comuna", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
@@ -826,7 +826,7 @@ export default function TrabajadorFormDrawer({
               <select
                 value={form.afp}
                 onChange={(e) => set("afp", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 {AFPS.map((afp) => (
                   <option key={afp} value={afp}>
@@ -845,7 +845,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("prevision", e.target.value as Trabajador["prevision"])
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="fonasa">Fonasa</option>
                 <option value="isapre">Isapre</option>
@@ -861,7 +861,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("mutual", e.target.value as Trabajador["mutual"])
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="achs">ACHS</option>
                 <option value="museg">Mutual de Seguridad CChC</option>
@@ -884,7 +884,7 @@ export default function TrabajadorFormDrawer({
                   placeholder="Nombre del plan"
                   value={form.planSalud}
                   onChange={(e) => set("planSalud", e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 />
               </div>
               <div className="space-y-2">
@@ -897,7 +897,7 @@ export default function TrabajadorFormDrawer({
                   placeholder="Ej. 2.5"
                   value={form.valorPlanSalud}
                   onChange={(e) => set("valorPlanSalud", e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 />
               </div>
             </div>
@@ -982,7 +982,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. BancoEstado"
                 value={form.banco}
                 onChange={(e) => set("banco", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -994,7 +994,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("tipoCuenta", e.target.value as typeof form.tipoCuenta)
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="vista">Cuenta Vista</option>
                 <option value="rut">CuentaRUT</option>
@@ -1011,7 +1011,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. 00123456789"
                 value={form.numeroCuenta}
                 onChange={(e) => set("numeroCuenta", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
@@ -1026,7 +1026,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Nombre completo"
                 value={form.contactoNombre}
                 onChange={(e) => set("contactoNombre", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -1038,7 +1038,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="+56 9 1234 5678"
                 value={form.contactoTelefono}
                 onChange={(e) => set("contactoTelefono", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
@@ -1050,7 +1050,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. Cónyuge, Madre"
                 value={form.contactoParentesco}
                 onChange={(e) => set("contactoParentesco", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
@@ -1068,7 +1068,7 @@ export default function TrabajadorFormDrawer({
                     e.target.value as typeof form.asignacionTramo,
                   )
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="">Sin asignación</option>
                 <option value="A">Tramo A</option>
@@ -1088,7 +1088,7 @@ export default function TrabajadorFormDrawer({
                 disabled={!form.asignacionTramo}
                 value={form.numeroCargas}
                 onChange={(e) => set("numeroCargas", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-40"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-40"
               />
             </div>
             <label className="flex items-center gap-2.5 pb-2.5 cursor-pointer select-none">

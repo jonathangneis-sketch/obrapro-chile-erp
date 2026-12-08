@@ -567,7 +567,7 @@ export default function ContratoFormModal({
                 value={trabajadorId}
                 onChange={(e) => setTrabajadorId(e.target.value)}
                 disabled={loadingOpts}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-all outline-none"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-colors outline-none"
               >
                 <option value="">
                   Selecciona al Trabajador (Buscar por RUT o Nombre)

@@ -317,7 +317,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             <select
               value={proyectoId}
               onChange={(e) => setProyectoId(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             >
               <option value="">— Seleccionar obra —</option>
               {proyectos.map((p) => (
@@ -331,7 +331,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
               type="date"
               value={fechaTermino}
               onChange={(e) => setFechaTermino(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             />
           </div>
         </div>

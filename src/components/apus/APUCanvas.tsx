@@ -152,8 +152,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     }
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleUpdateHeader = (field: keyof APU, value: any) => {
+  const handleUpdateHeader = <K extends keyof APU>(field: K, value: APU[K]) => {
     setApu((prev) => ({ ...prev, [field]: value }));
   };
 
