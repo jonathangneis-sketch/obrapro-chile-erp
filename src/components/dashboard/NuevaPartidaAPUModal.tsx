@@ -460,10 +460,10 @@ export default function NuevaPartidaAPUModal({
     setApuCore((prev) => ({ ...prev, subcontratos: nuevo }));
   };
 
-  const actualizarSubcontrato = (
+  const actualizarSubcontrato = <K extends keyof SubcontratoAPU>(
     idx: number,
-    campo: keyof SubcontratoAPU,
-    valor: any,
+    campo: K,
+    valor: SubcontratoAPU[K],
   ) => {
     const nuevo = [...(apuCore.subcontratos || [])];
     nuevo[idx] = { ...nuevo[idx], [campo]: valor };

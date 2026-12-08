@@ -84,7 +84,7 @@ export async function createCPHSRegistroAction(idToken: string, data: Partial<CP
   return docRef.id;
 }
 
-export async function updateMiembroCursoAction(idToken: string, cphsId: string, miembroId: string, cursoData: any): Promise<void> {
+export async function updateMiembroCursoAction(idToken: string, cphsId: string, miembroId: string, cursoData: unknown): Promise<void> {
   const orgId = await resolverOrgId(idToken, true);
 
   const docRef = adminDb().collection("cphs_registro").doc(cphsId);

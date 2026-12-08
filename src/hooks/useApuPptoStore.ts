@@ -118,7 +118,7 @@ export interface ApuPptoState {
     type: "mat" | "eq" | "mo" | "va",
     id: string,
     field: keyof ApuResource,
-    value: any,
+    value: string | number,
   ) => void;
   removeApuResource: (type: "mat" | "eq" | "mo" | "va", id: string) => void;
 

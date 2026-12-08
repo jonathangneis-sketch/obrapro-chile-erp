@@ -5,6 +5,10 @@ import { RRHHApplicationService } from "@/lib/services/rrhhApplicationService";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 
+import type { User } from "firebase/auth";
+import type { Trabajador } from "@/types/rrhh";
+import type { AsistenciaDiaria } from "@/lib/domain/hr/remuneracionesTypes";
+
 vi.mock("@/lib/repositories/RRHHRepo");
 vi.mock("@/lib/repositories/HRRepository");
 
@@ -20,8 +24,12 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
     mockHRRepo = vi.mocked(new HRRepository());
 
     // Inyectar mocks (en TypeScript podemos forzar el acceso a propiedades privadas para tests)
-    (service as any).rrhhRepo = mockRRHHRepo;
-    (service as any).hrRepo = mockHRRepo;
+    const serviceInterno = service as unknown as {
+      rrhhRepo: Mocked<RRHHRepository>;
+      hrRepo: Mocked<HRRepository>;
+    };
+    serviceInterno.rrhhRepo = mockRRHHRepo;
+    serviceInterno.hrRepo = mockHRRepo;
   });
 
   describe("getNominaConAsistencia", () => {
@@ -32,16 +40,18 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
           nombres: "Juan",
           apellidos: "Perez",
           estado: "activo",
-        } as any,
+        } as unknown as Trabajador,
         {
           id: "2",
           nombres: "Ana",
           apellidos: "Gomez",
           estado: "finiquitado",
-        } as any,
+        } as unknown as Trabajador,
       ]);
 
-      mockHRRepo.getAsistencia.mockResolvedValue({ estado: "presente" } as any);
+      mockHRRepo.getAsistencia.mockResolvedValue({
+        estado: "presente",
+      } as unknown as AsistenciaDiaria);
 
       const result = await service.getNominaConAsistencia(
         "org1",
@@ -74,9 +84,9 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
         { estado: "presente", partidaId: "partida1" },
         { estado: "ausente" },
       ];
-      const mockUser = { uid: "user1" } as any;
+      const mockUser = { uid: "user1" } as unknown as User;
 
-      mockHRRepo.registrarAsistenciaDiaMasivo.mockResolvedValue([] as any);
+      mockHRRepo.registrarAsistenciaDiaMasivo.mockResolvedValue([]);
 
       await service.guardarAsistenciaDelDia("proj1", registros, mockUser);
 
@@ -91,7 +101,7 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
       const registros = [
         { estado: "presente" }, // falta partidaId
       ];
-      const mockUser = { uid: "user1" } as any;
+      const mockUser = { uid: "user1" } as unknown as User;
 
       await expect(
         service.guardarAsistenciaDelDia("proj1", registros, mockUser),

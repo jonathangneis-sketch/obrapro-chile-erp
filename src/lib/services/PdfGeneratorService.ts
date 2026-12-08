@@ -44,6 +44,17 @@ function generateHash(content: string): string {
   }
 }
 
+interface PdfKitDocumentStream {
+  on(event: "data", listener: (chunk: Uint8Array | Buffer) => void): void;
+  on(event: "end", listener: () => void): void;
+  on(event: "error", listener: (err: unknown) => void): void;
+  end(): void;
+}
+
+const pdfMakeRuntime = pdfMake as unknown as {
+  createPdfKitDocument(docDefinition: Record<string, unknown>): PdfKitDocumentStream;
+};
+
 export class PdfGeneratorService {
   /**
    * Genera contrato de trabajo con plantilla legal Art. 10 CT
@@ -133,11 +144,9 @@ export class PdfGeneratorService {
       },
     };
 
-    const pdfDoc = (pdfMake as any).createPdfKitDocument(
-      documentDefinition as any,
-    );
+    const pdfDoc = pdfMakeRuntime.createPdfKitDocument(documentDefinition);
     const chunks: Buffer[] = [];
-    pdfDoc.on("data", (chunk: any) => chunks.push(Buffer.from(chunk)));
+    pdfDoc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
 
     return new Promise((resolve, reject) => {
       pdfDoc.on("end", () => {
@@ -202,11 +211,9 @@ export class PdfGeneratorService {
       },
     };
 
-    const pdfDoc = (pdfMake as any).createPdfKitDocument(
-      documentDefinition as any,
-    );
+    const pdfDoc = pdfMakeRuntime.createPdfKitDocument(documentDefinition);
     const chunks: Buffer[] = [];
-    pdfDoc.on("data", (chunk: any) => chunks.push(Buffer.from(chunk)));
+    pdfDoc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
 
     return new Promise((resolve, reject) => {
       pdfDoc.on("end", () => {
@@ -276,11 +283,9 @@ export class PdfGeneratorService {
       },
     };
 
-    const pdfDoc = (pdfMake as any).createPdfKitDocument(
-      documentDefinition as any,
-    );
+    const pdfDoc = pdfMakeRuntime.createPdfKitDocument(documentDefinition);
     const chunks: Buffer[] = [];
-    pdfDoc.on("data", (chunk: any) => chunks.push(Buffer.from(chunk)));
+    pdfDoc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
 
     return new Promise((resolve, reject) => {
       pdfDoc.on("end", () => {
@@ -303,10 +308,7 @@ export class PdfGeneratorService {
     feriadoProporcional: number,
     indemnizacion: number,
   ): Promise<{ pdfUrl: string; hash: string }> {
-    const totalImponible = liquidaciones.reduce(
-      (sum, l) => sum + l.totalImponible,
-      0,
-    );
+    void liquidaciones;
 
     const documentDefinition = {
       content: [
@@ -352,11 +354,9 @@ export class PdfGeneratorService {
       },
     };
 
-    const pdfDoc = (pdfMake as any).createPdfKitDocument(
-      documentDefinition as any,
-    );
+    const pdfDoc = pdfMakeRuntime.createPdfKitDocument(documentDefinition);
     const chunks: Buffer[] = [];
-    pdfDoc.on("data", (chunk: any) => chunks.push(Buffer.from(chunk)));
+    pdfDoc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
 
     return new Promise((resolve, reject) => {
       pdfDoc.on("end", () => {
@@ -401,7 +401,7 @@ export class PdfGeneratorService {
       firmasGrid.push([firmas[i], firmas[i + 1] || {}]);
     }
 
-    const docDefinition: any = {
+    const docDefinition: Record<string, unknown> = {
       watermark: {
         text: "COPIA OFICIAL",
         color: "blue",
@@ -513,12 +513,12 @@ export class PdfGeneratorService {
   }
 
   private static createPdf(
-    docDefinition: any,
+    docDefinition: Record<string, unknown>,
     hash: string,
   ): Promise<{ pdfUrl: string; hash: string }> {
-    const pdfDoc = (pdfMake as any).createPdfKitDocument(docDefinition);
+    const pdfDoc = pdfMakeRuntime.createPdfKitDocument(docDefinition);
     const chunks: Buffer[] = [];
-    pdfDoc.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
+    pdfDoc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
 
     return new Promise((resolve, reject) => {
       pdfDoc.on("end", () => {

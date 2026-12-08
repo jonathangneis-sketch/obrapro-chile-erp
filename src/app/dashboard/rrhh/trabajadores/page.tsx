@@ -53,14 +53,18 @@ const ESTADO_CFG = {
   },
 } as const;
 
-const formatFecha = (v: any): string => {
+const formatFecha = (v: unknown): string => {
   if (!v) return "—";
   if (typeof v === "string") return formatFechaCL(v);
   try {
     let ms = 0;
-    if (v.toMillis) ms = v.toMillis();
-    else if (v.seconds) ms = v.seconds * 1000;
-    else ms = new Date(v).getTime();
+    const ts =
+      typeof v === "object" && v !== null
+        ? (v as { toMillis?: () => number; seconds?: number })
+        : null;
+    if (ts && typeof ts.toMillis === "function") ms = ts.toMillis();
+    else if (ts && typeof ts.seconds === "number") ms = ts.seconds * 1000;
+    else ms = new Date(v as string | number | Date).getTime();
 
     if (!ms || isNaN(ms)) return "—";
     return formatFechaConOpciones(new Date(ms));

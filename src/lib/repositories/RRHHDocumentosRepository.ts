@@ -255,7 +255,9 @@ export class RRHHDocumentosRepository {
     cursoId: string,
     data: Record<string, unknown>,
   ): Promise<void> {
-    const { organizationId: _ignorado, id: _id, ...permitido } = data;
+    const permitido: Record<string, unknown> = { ...data };
+    delete permitido.organizationId;
+    delete permitido.id;
     await updateDoc(doc(db, "sence_capacitaciones", cursoId), {
       ...permitido,
       actualizadoEn: serverTimestamp(),

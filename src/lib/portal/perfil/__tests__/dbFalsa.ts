@@ -27,6 +27,7 @@ export function dbFalsa(colecciones: Record<string, Record<string, Fila>>) {
           return q;
         },
         limit(_n: number) {
+          void _n;
           return q;
         },
         async get() {

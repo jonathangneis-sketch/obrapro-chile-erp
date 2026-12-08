@@ -6,7 +6,7 @@ if (!env.STRIPE_SECRET_KEY) {
 }
 
 export const stripe = new Stripe(env.STRIPE_SECRET_KEY || "sk_test_mock", {
-  apiVersion: "2025-01-27.acacia" as any,
+  apiVersion: "2025-01-27.acacia" as unknown as Stripe.LatestApiVersion,
   appInfo: {
     name: "ObraPro Chile SaaS",
     version: "1.0.0",

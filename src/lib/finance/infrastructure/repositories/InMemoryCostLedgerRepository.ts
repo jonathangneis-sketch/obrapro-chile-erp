@@ -28,10 +28,12 @@ export class InMemoryCostLedgerRepository implements ICostLedgerRepository {
   }
 
   async findByIdempotencyKey(key: IdempotencyKey, _orgId: string): Promise<CostLedgerEntry | null> {
+    void _orgId;
     return this.byIdempotencyKey.get(key.value) ?? null;
   }
 
   async findById(id: string, _orgId: string): Promise<CostLedgerEntry | null> {
+    void _orgId;
     return this.entries.get(id) ?? null;
   }
 

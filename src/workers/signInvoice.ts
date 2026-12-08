@@ -30,7 +30,21 @@ import { create } from 'xmlbuilder2';
  *
  * Retorna: string con XML firmado (UTF-8)
  */
-export async function signInvoiceXml(invoiceData: any, p12Buffer: Buffer, p12Password: string): Promise<string> {
+export interface SignInvoiceData {
+  tipo_dte?: string | number;
+  folio?: string | number;
+  fecha_emision?: string;
+  emisor_rut?: string;
+  emisor_razon?: string;
+  receptor_rut?: string;
+  receptor_razon?: string;
+  monto_neto?: number;
+  iva?: number;
+  monto_total?: number;
+  [key: string]: unknown;
+}
+
+export async function signInvoiceXml(invoiceData: SignInvoiceData, p12Buffer: Buffer, p12Password: string): Promise<string> {
   // 1) Construir el XML base del DTE (simplificado). En producción usa la estructura exacta SII.
   const xmlObj = {
     DTE: {

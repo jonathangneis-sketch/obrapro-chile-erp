@@ -164,7 +164,7 @@ function assertLedgerIgualRollups(ids: string[]) {
   }
 }
 
-function seed(itemData: Record<string, any> = {}) {
+function seed(itemData: Record<string, unknown> = {}) {
   store.set(`${P}/bodega/it1`, { nombre: "Cemento", stockActual: 100, costoPromedio: 10, ...itemData });
   store.set(`${P}/presupuesto_partidas/A`, { costoIncurridoTotal: 0, costoIncurridoMateriales: 0, costoComprometido: 0 });
   store.set(`${P}/presupuesto_partidas/B`, { costoIncurridoTotal: 0, costoIncurridoMateriales: 0, costoComprometido: 0 });
@@ -298,7 +298,7 @@ describe("recepción de OC + salida (comprometido -> incurrido)", () => {
     procesarRecepcionOCAction("tok", "p1", {
       ocId: "oc1", ocNumero: "OC-1", responsableNombre: "Bod",
       items: [{ itemOCId: "i1", cantidadRecibida: cant }],
-    } as any);
+    } as unknown as Parameters<typeof procesarRecepcionOCAction>[2]);
 
   it("libera comprometido e imputa incurrido; ledger == rollups", async () => {
     seedOC();

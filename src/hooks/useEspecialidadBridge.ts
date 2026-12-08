@@ -8,6 +8,7 @@ import { useSubscription } from "./useSubscription";
  * Maneja la lógica de validación de plan y exportación hacia APU.
  */
 export function useEspecialidadBridge(proyectoId: string) {
+  void proyectoId;
   const { isPro } = useSubscription();
   const canAutomateApu = isPro;
   const [isExporting, setIsExporting] = useState(false);
@@ -24,6 +25,8 @@ export function useEspecialidadBridge(proyectoId: string) {
   // presupuestoMaestroBridge.ts (enviarAPUAPresupuesto) — usar ese flujo real
   // en vez de este bridge cuando se conecte esta función a una pantalla.
   const exportarAPU = async (especialidad: string, data: unknown) => {
+    void especialidad;
+    void data;
     if (!canAutomateApu) {
       throw new Error("PLAN_LIMIT_REACHED");
     }

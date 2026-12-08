@@ -13,7 +13,7 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
-import { APU, APUDetail } from "@/types/apu";
+import { APU, APUDetail, Resource } from "@/types/apu";
 import { Presupuesto } from "@/types/presupuestos";
 import { CalculationEngine } from "@/lib/engines/CalculationEngine";
 import { getOrganizationId } from "./base";
@@ -193,17 +193,22 @@ export class APURepository {
   // MÉTODOS PARA MAESTRO DE RECURSOS (MATERIALES, MANO OBRA, EQUIPOS)
   // ==========================================
 
-  async listResourcesByOrganization(organizationId: string): Promise<any[]> {
+  async listResourcesByOrganization(
+    organizationId: string,
+  ): Promise<Resource[]> {
     const q = query(
       collection(db, "recursos"),
       where("organizationId", "==", organizationId),
       orderBy("actualizadoEn", "desc")
     );
     const snap = await getDocs(q);
-    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Resource);
   }
 
-  async createResource(recurso: Omit<any, "id" | "creadoEn" | "actualizadoEn">, organizationId: string): Promise<string> {
+  async createResource(
+    recurso: Omit<Resource, "id" | "organizationId" | "creadoEn" | "actualizadoEn">,
+    organizationId: string,
+  ): Promise<string> {
     const docRef = doc(collection(db, "recursos"));
     await writeBatch(db).set(docRef, {
       ...recurso,
@@ -215,7 +220,10 @@ export class APURepository {
     return docRef.id;
   }
 
-  async updateResource(id: string, updates: Partial<any>): Promise<void> {
+  async updateResource(
+    id: string,
+    updates: Partial<Resource>,
+  ): Promise<void> {
     const docRef = doc(db, "recursos", id);
     await writeBatch(db).update(docRef, {
       ...updates,

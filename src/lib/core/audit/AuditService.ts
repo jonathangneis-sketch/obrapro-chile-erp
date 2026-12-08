@@ -22,6 +22,7 @@ export class FirestoreAuditService implements AuditService {
   }
 
   public async getEventsByAggregate(aggregateId: string): Promise<DomainEvent[]> {
+    void aggregateId;
     // TODO: Implementar consulta a Firestore
     return [];
   }

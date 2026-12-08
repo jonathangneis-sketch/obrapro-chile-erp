@@ -1,8 +1,169 @@
+export interface CivilOpcion {
+  v: string | number;
+  l: string;
+}
+
+export interface CivilVano {
+  nombre?: string;
+  ancho: number;
+  alto: number;
+  cant: number;
+}
+
+export type CivilCondicion = Record<
+  string,
+  string | number | boolean | Array<string | number | boolean>
+>;
+
+export interface CivilCampoMeta {
+  gt?: number;
+  ge?: number;
+  max?: number;
+  entero?: boolean;
+  opcional?: boolean;
+  grupo?: string;
+  ayuda?: string;
+  si?: CivilCondicion;
+}
+
+export interface CivilCampo extends CivilCampoMeta {
+  k: string;
+  label: string;
+  tipo: "num" | "sel" | "txt" | "chk" | "vanos" | "consumos";
+  unidad?: string;
+  opciones?: CivilOpcion[];
+  def?: unknown;
+}
+
+export interface CivilConsumoItem {
+  k: string;
+  label: string;
+  unidad: string;
+  rend: number;
+}
+
+export interface CivilCatalogoItem {
+  id: string;
+  label: string;
+  pieza?: { l: number; h: number; junta: number };
+  piezaU?: string;
+  cajaM2?: number;
+  consumos?: CivilConsumoItem[];
+}
+
+export interface CivilExtraRaw {
+  k: string;
+  label: string;
+  valor: number;
+  unidad: string;
+  m?: boolean;
+  mp?: number;
+  dec?: number;
+}
+
+export interface CivilExtraComputed {
+  k: string;
+  label: string;
+  unidad: string;
+  valor: number;
+  dec?: number;
+  valorMerma?: number;
+  mermaPct?: number;
+}
+
+export interface CivilCalcInputs {
+  modo: string;
+  tipo: string;
+  sistema: string;
+  placa: string;
+  grado: string;
+  elemento: string;
+  mark: string;
+  marco: string;
+  largo: number;
+  ancho: number;
+  alto: number;
+  prof: number;
+  sobreancho: number;
+  esponj: number;
+  cant: number;
+  recub: number;
+  sepA: number;
+  sepB: number;
+  capas: number;
+  diamA: number;
+  diamB: number;
+  nBar: number;
+  lBar: number;
+  diam: number;
+  ganchos: number;
+  nElem: number;
+  lElem: number;
+  b: number;
+  h: number;
+  diamE: number;
+  sepE: number;
+  lComercial: number;
+  fTraslape: number;
+  fGancho: number;
+  umbral: number;
+  junta: number | null;
+  dist: number | null;
+  mermaMortero: number;
+  esp: number;
+  base: number;
+  empl: number;
+  poli: boolean;
+  trasPoli: number;
+  caras: number;
+  mExtra: number;
+  tornM2: number;
+  sup: number;
+  guarda: number;
+  bis: number;
+  cer: number;
+  perfil: number;
+  merma: number;
+  vanos: CivilVano[];
+  consumos: Record<string, string | number | undefined>;
+  [key: string]: unknown;
+}
+
+export type CivilCalcResult =
+  | {
+      neto: number;
+      extras?: CivilExtraRaw[];
+      pasos?: string[];
+      avisos?: string[];
+      error?: undefined;
+    }
+  | {
+      error: Record<string, string>;
+      neto?: undefined;
+      extras?: undefined;
+      pasos?: undefined;
+      avisos?: undefined;
+    };
+
+export interface CivilCalculadora {
+  id: string;
+  cap: string;
+  nombre: string;
+  sub: string;
+  unidad: string;
+  merma: number;
+  icon: string;
+  entero?: boolean;
+  catalogo?: CivilCatalogoItem[];
+  campos: CivilCampo[];
+  calc(i: CivilCalcInputs): CivilCalcResult;
+}
+
 export const VERSION = "2.0.0";
 const EPS = 1e-9;
 
 /* ───────────── utilidades numéricas ───────────── */
-export const num = (v: any) =>
+export const num = (v: unknown) =>
   v === "" || v === null || v === undefined ? NaN : Number(v);
 export const ceilE = (v: number) => Math.ceil(v - EPS);
 export const floorE = (v: number) => Math.floor(v + EPS);
@@ -10,7 +171,7 @@ export const r2 = (v: number, d = 2) => {
   const f = 10 ** d;
   return Math.round((v + Number.EPSILON) * f) / f;
 };
-export const fmtNum = (v: any, d = 2) =>
+export const fmtNum = (v: unknown, d = 2) =>
   Number(v).toLocaleString("es-CL", {
     minimumFractionDigits: 0,
     maximumFractionDigits: d,
@@ -38,20 +199,40 @@ export const DIAMS = Object.keys(KG_M).map((d) => ({
   l: "Ø" + d + " mm",
 }));
 
-const N = (k: string, label: string, unidad: string, def: any, o: any = {}) =>
+const N = (
+  k: string,
+  label: string,
+  unidad: string,
+  def: number | null,
+  o: CivilCampoMeta = {},
+): CivilCampo =>
   Object.assign(
-    { k, label, tipo: "num", unidad, def, ge: 0 },
+    { k, label, tipo: "num" as const, unidad, def, ge: 0 },
     o.gt !== undefined ? { ge: undefined } : {},
     o,
   );
-const S = (k: string, label: string, opciones: any[], def: any, o: any = {}) =>
-  Object.assign({ k, label, tipo: "sel", opciones, def }, o);
-const T = (k: string, label: string, def = "", o: any = {}) =>
-  Object.assign({ k, label, tipo: "txt", def }, o);
-const C = (k: string, label: string, def: any, o: any = {}) =>
-  Object.assign({ k, label, tipo: "chk", def }, o);
-const V = (k: string, label: string, o: any = {}) =>
-  Object.assign({ k, label, tipo: "vanos", def: [] }, o);
+const S = (
+  k: string,
+  label: string,
+  opciones: CivilOpcion[],
+  def: string | number,
+  o: CivilCampoMeta = {},
+): CivilCampo =>
+  Object.assign({ k, label, tipo: "sel" as const, opciones, def }, o);
+const T = (
+  k: string,
+  label: string,
+  def = "",
+  o: CivilCampoMeta = {},
+): CivilCampo => Object.assign({ k, label, tipo: "txt" as const, def }, o);
+const C = (
+  k: string,
+  label: string,
+  def: boolean,
+  o: CivilCampoMeta = {},
+): CivilCampo => Object.assign({ k, label, tipo: "chk" as const, def }, o);
+const V = (k: string, label: string, o: CivilCampoMeta = {}): CivilCampo =>
+  Object.assign({ k, label, tipo: "vanos" as const, def: [] }, o);
 const MERMA = (def: number) =>
   N("merma", "Merma / pérdida", "%", def, {
     ge: 0,
@@ -60,10 +241,11 @@ const MERMA = (def: number) =>
     ayuda:
       "No forma parte de la cubicación neta (NCh 353). Se usa para el requerimiento/compra.",
   });
-const G = (grupo: string, ...fs: any[]) =>
+const G = (grupo: string, ...fs: CivilCampo[]): CivilCampo[] =>
   fs.map((f) => Object.assign(f, { grupo }));
 
-const opt = (arr: any[]) => arr.map((o) => ({ v: o.id, l: o.label }));
+const opt = (arr: ReadonlyArray<{ id: string; label: string }>): CivilOpcion[] =>
+  arr.map((o) => ({ v: o.id, l: o.label }));
 
 const LADRILLOS = [
   {
@@ -109,34 +291,6 @@ const PLACAS = [
   { id: "st10", label: "Yeso-cartón ST 10 mm (1,2×2,4)", m2: 2.88 },
   { id: "rh10", label: "Yeso-cartón RH 10 mm (1,2×2,4)", m2: 2.88 },
   { id: "rf15", label: "Yeso-cartón RF 15 mm (1,2×2,4)", m2: 2.88 },
-];
-const CUBIERTAS = [
-  {
-    id: "zinc5v",
-    label: "Zinc acanalado 5V",
-    modo: "plancha",
-    anchoUtil: 0.85,
-  },
-  {
-    id: "zincalum5v",
-    label: "Acero zincalum 5V",
-    modo: "plancha",
-    anchoUtil: 0.85,
-  },
-  {
-    id: "tejaAsf",
-    label: "Teja asfáltica",
-    modo: "paquete",
-    rend: 3.0,
-    unRend: "m² por paquete",
-  },
-  {
-    id: "tejaArc",
-    label: "Teja de arcilla",
-    modo: "unidad",
-    rend: 14,
-    unRend: "un por m²",
-  },
 ];
 const REV_EXT = [
   {
@@ -221,11 +375,10 @@ const PISOS = [
     ],
   },
 ];
-const CIELOS = PLACAS;
+const byId = <T extends { id: string }>(arr: ReadonlyArray<T>, id: string): T =>
+  arr.find((x) => x.id === id) || arr[0];
 
-const byId = (arr: any[], id: string) => arr.find((x) => x.id === id) || arr[0];
-
-function areaVanos(vanos: any[], umbral: number) {
+function areaVanos(vanos: CivilVano[] | undefined, umbral: number) {
   let bruta = 0,
     desc = 0;
   (vanos || []).forEach((v) => {
@@ -243,7 +396,18 @@ const VANOS_UMBRAL = N("umbral", "Umbral de descuento de vanos", "m²", 0.5, {
   ayuda: "Vanos con área ≤ umbral no se descuentan.",
 });
 
-function areaCalc(o: any) {
+interface AreaCalcConfig {
+  id: string;
+  cap: string;
+  nombre: string;
+  sub: string;
+  icon: string;
+  cat: CivilCatalogoItem[];
+  merma: number;
+  guarda?: boolean;
+}
+
+function areaCalc(o: AreaCalcConfig): CivilCalculadora {
   const cat = o.cat;
   return {
     id: o.id,
@@ -281,12 +445,12 @@ function areaCalc(o: any) {
       },
       MERMA(o.merma),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const t = byId(cat, i.tipo),
         vv = areaVanos(i.vanos, i.umbral),
         neta = Math.max(0, i.sup - vv.desc),
-        ex = [],
-        pasos = [];
+        ex: CivilExtraRaw[] = [],
+        pasos: string[] = [];
       ex.push({
         k: "desc",
         label: "Descuento de vanos",
@@ -315,7 +479,7 @@ function areaCalc(o: any) {
           unidad: "un",
           m: true,
         });
-      (t.consumos || []).forEach((c: any) => {
+      (t.consumos || []).forEach((c: CivilConsumoItem) => {
         const r =
           i.consumos && i.consumos[c.k] != null && i.consumos[c.k] !== ""
             ? Number(i.consumos[c.k])
@@ -350,7 +514,7 @@ function areaCalc(o: any) {
     },
   };
 }
-export const CALCULADORAS: any[] = [
+export const CALCULADORAS: CivilCalculadora[] = [
   {
     id: "excavacion",
     cap: "05",
@@ -382,7 +546,7 @@ export const CALCULADORAS: any[] = [
       ...G("Suelo", N("esponj", "Esponjamiento", "%", 30, { ge: 0, max: 100 })),
       MERMA(0),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const A = i.modo === "masiva" ? i.ancho + 2 * i.sobreancho : i.ancho;
       const banco = i.largo * A * i.prof,
         esp = banco * pct(i.esponj);
@@ -439,7 +603,7 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(5),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const v = i.largo * i.ancho * i.alto * i.cant;
       return {
         neto: v,
@@ -538,7 +702,7 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(5),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const pasos: string[] = [],
         avisos: string[] = [];
       const lap = (len: number, d: number) => {
@@ -547,9 +711,7 @@ export const CALCULADORAS: any[] = [
         return { tot: len + (tr * i.fTraslape * d) / 1000, tr };
       };
       let ml = 0,
-        kg = 0,
-        nPiezas = 0,
-        nTraslapes = 0;
+        kg = 0;
       if (i.modo === "malla") {
         const sx = i.largo - 2 * i.recub,
           sy = i.ancho - 2 * i.recub;
@@ -565,8 +727,6 @@ export const CALCULADORAS: any[] = [
           mlB = cB * lB.tot * i.capas;
         kg = mlA * KG_M[i.diamA] + mlB * KG_M[i.diamB];
         ml = mlA + mlB;
-        nPiezas = (cA + cB) * i.capas;
-        nTraslapes = (cA * lA.tr + cB * lB.tr) * i.capas;
         pasos.push(`Peso = ${fmtNum(kg)} kg`);
       } else if (i.modo === "barras") {
         const d = i.diam,
@@ -574,8 +734,6 @@ export const CALCULADORAS: any[] = [
           l = lap(L0, d);
         ml = i.nBar * l.tot;
         kg = ml * KG_M[d];
-        nPiezas = i.nBar;
-        nTraslapes = i.nBar * l.tr;
       } else {
         const d = i.diamE,
           bi = i.b - 2 * i.recub,
@@ -589,7 +747,6 @@ export const CALCULADORAS: any[] = [
           tot = porElem * i.nElem;
         ml = tot * perim;
         kg = ml * KG_M[d];
-        nPiezas = tot;
       }
       return {
         neto: kg,
@@ -628,7 +785,7 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(5),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const u = byId(LADRILLOS, i.tipo),
         j = (i.junta == null ? u.junta * 100 : i.junta) / 100;
       const bruta = i.largo * i.alto,
@@ -692,11 +849,11 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(5),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const sup = i.largo * i.ancho,
         v = sup * i.esp,
         per = 2 * (i.largo + i.ancho);
-      const ex: any[] = [
+      const ex: CivilExtraRaw[] = [
         { k: "sup", label: "Superficie", valor: sup, unidad: "m²" },
       ];
       if (i.base > 0)
@@ -768,15 +925,13 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(10),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const t = byId(TABIQUES, i.sistema),
-        p = byId(PLACAS, i.placa),
         d = i.dist == null ? t.dist : i.dist;
       const bruta = i.largo * i.alto,
         vv = areaVanos(i.vanos, i.umbral),
         neta = Math.max(0, bruta - vv.desc);
       const nMont = floorE(i.largo / d) + 1 + i.mExtra,
-        mlMont = nMont * i.alto,
         mlSol = 2 * i.largo;
       const placaM2 = neta * i.caras * i.capas;
       return {
@@ -872,7 +1027,7 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(0),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const per = 2 * i.alto + i.ancho;
       return {
         neto: i.cant,
@@ -936,7 +1091,7 @@ export const CALCULADORAS: any[] = [
       ),
       MERMA(0),
     ],
-    calc(i: any) {
+    calc(i: CivilCalcInputs) {
       const vw = Math.max(0, i.ancho - 2 * i.perfil),
         vh = Math.max(0, i.alto - 2 * i.perfil),
         per = 2 * (i.ancho + i.alto) * i.cant;
@@ -967,27 +1122,33 @@ export const CALCULADORAS: any[] = [
 
 export const getCalc = (id: string) => CALCULADORAS.find((c) => c.id === id);
 
-export function visible(f: any, inp: any) {
+export function visible(f: CivilCampo, inp: Record<string, unknown>) {
   if (!f.si) return true;
   return Object.keys(f.si).every((k) => {
-    const w = f.si[k];
-    return Array.isArray(w) ? w.includes(inp[k]) : inp[k] === w;
+    const w = f.si![k];
+    return Array.isArray(w)
+      ? w.includes(inp[k] as string | number | boolean)
+      : inp[k] === w;
   });
 }
 
-export function defaults(id: string) {
+export function defaults(id: string): Record<string, unknown> {
   const c = getCalc(id),
-    out: any = {};
-  c.campos.forEach((f: any) => {
+    out: Record<string, unknown> = {};
+  if (!c) return out;
+  c.campos.forEach((f) => {
     out[f.k] = f.tipo === "vanos" ? [] : f.tipo === "consumos" ? {} : f.def;
   });
   return out;
 }
 
-function coerce(c: any, raw: any) {
-  const inp: any = {};
-  c.campos.forEach((f: any) => {
-    let v = raw && raw[f.k] !== undefined ? raw[f.k] : f.def;
+function coerce(
+  c: CivilCalculadora,
+  raw: Record<string, unknown> | null | undefined,
+): CivilCalcInputs {
+  const inp: Record<string, unknown> = {};
+  c.campos.forEach((f) => {
+    let v: unknown = raw && raw[f.k] !== undefined ? raw[f.k] : f.def;
     if (f.tipo === "num")
       v =
         v === "" || v === null || v === undefined
@@ -996,33 +1157,41 @@ function coerce(c: any, raw: any) {
             : NaN
           : Number(v);
     else if (f.tipo === "sel") {
-      const o = f.opciones.find((x: any) => String(x.v) === String(v));
+      const o = (f.opciones || []).find((x) => String(x.v) === String(v));
       v = o ? o.v : f.def;
     } else if (f.tipo === "chk") v = !!v;
     else if (f.tipo === "txt") v = v == null ? "" : String(v);
     else if (f.tipo === "vanos")
       v = Array.isArray(v)
-        ? v.map((x) => ({
-            nombre: x.nombre || "",
-            ancho: num(x.ancho),
-            alto: num(x.alto),
-            cant: x.cant === "" || x.cant == null ? 1 : num(x.cant),
-          }))
+        ? v.map((item) => {
+            const x = (item && typeof item === "object"
+              ? item
+              : {}) as Record<string, unknown>;
+            return {
+              nombre: String(x.nombre || ""),
+              ancho: num(x.ancho),
+              alto: num(x.alto),
+              cant: x.cant === "" || x.cant == null ? 1 : num(x.cant),
+            };
+          })
         : [];
     else if (f.tipo === "consumos") v = v && typeof v === "object" ? v : {};
     inp[f.k] = v;
   });
-  return inp;
+  return inp as CivilCalcInputs;
 }
 
-function validar(c: any, inp: any) {
-  const err: any = {};
-  c.campos.forEach((f: any) => {
+function validar(
+  c: CivilCalculadora,
+  inp: CivilCalcInputs,
+): Record<string, string> {
+  const err: Record<string, string> = {};
+  c.campos.forEach((f) => {
     if (!visible(f, inp)) return;
     const v = inp[f.k];
     if (f.tipo === "num") {
       if (v === null && f.opcional) return;
-      if (!Number.isFinite(v)) {
+      if (typeof v !== "number" || !Number.isFinite(v)) {
         err[f.k] = "Ingrese un número.";
         return;
       }
@@ -1034,8 +1203,8 @@ function validar(c: any, inp: any) {
         err[f.k] = `Debe ser ≤ ${fmtNum(f.max)}.`;
       else if (f.entero && Math.abs(v - Math.round(v)) > EPS)
         err[f.k] = "Debe ser un número entero.";
-    } else if (f.tipo === "vanos") {
-      v.forEach((x: any, n: number) => {
+    } else if (f.tipo === "vanos" && Array.isArray(v)) {
+      (v as CivilVano[]).forEach((x, n: number) => {
         if (!(x.ancho > 0) || !(x.alto > 0) || !(x.cant >= 1))
           err[f.k] =
             `Vano ${n + 1}: ancho, alto y cantidad deben ser positivos.`;
@@ -1045,7 +1214,26 @@ function validar(c: any, inp: any) {
   return err;
 }
 
-export function compute(id: string, raw: any) {
+export type CivilComputeResult =
+  | { ok: false; errores: Record<string, string> }
+  | {
+      ok: true;
+      version: string;
+      tipo: string;
+      neto: number;
+      bruto: number;
+      unidad: string;
+      mermaPct: number;
+      extras: CivilExtraComputed[];
+      pasos: string[];
+      avisos: string[];
+      errores: Record<string, string>;
+    };
+
+export function compute(
+  id: string,
+  raw: Record<string, unknown>,
+): CivilComputeResult {
   const c = getCalc(id);
   if (!c)
     return { ok: false, errores: { _: "Calculadora inexistente: " + id } };
@@ -1059,8 +1247,8 @@ export function compute(id: string, raw: any) {
   const mp = inp.merma || 0;
   const neto = rnd(r.neto, c.unidad),
     bruto = rnd(r.neto * pct(mp), c.unidad);
-  const extras = (r.extras || []).map((e: any) => {
-    const o: any = {
+  const extras = (r.extras || []).map((e) => {
+    const o: CivilExtraComputed = {
       k: e.k,
       label: e.label,
       unidad: e.unidad,

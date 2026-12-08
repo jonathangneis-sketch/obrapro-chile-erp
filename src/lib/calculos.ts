@@ -14,6 +14,7 @@ export const calcularRIDDA = (
   ueh: UEH,
   tipoTramo: "horizontal" | "vertical",
 ): CalculationResult => {
+  void tipoTramo;
   // Lógica simplificada basada en tablas RIDDA
   let diametro = 40;
   let pendiente = "3%";

@@ -233,14 +233,9 @@ export function withOrganizationId<T extends Record<string, unknown>>(
   payload: T,
   organizationId: string,
 ): Omit<T, "tenantId" | "organizationId"> & { organizationId: string } {
-  const {
-    tenantId: _tenantId,
-    organizationId: _organizationId,
-    ...rest
-  } = payload as T & {
-    tenantId?: unknown;
-    organizationId?: unknown;
-  };
+  const rest: Record<string, unknown> = { ...payload };
+  delete rest.tenantId;
+  delete rest.organizationId;
   return {
     ...(rest as Omit<T, "tenantId" | "organizationId">),
     organizationId,

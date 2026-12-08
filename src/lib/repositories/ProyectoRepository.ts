@@ -79,11 +79,14 @@ export class ProyectoRepository {
     // Firestore rechaza `undefined`: los opcionales vacíos se descartan.
     // OJO: la UI "Nuevo proyecto" NO usa este método — crea por POST /api/projects
     // para que se aplique el límite de plan. Este queda para usos internos.
-    const result = await createDocument<Proyecto>(COLLECTION_NAME, sinUndefined({
-      ...data,
-      creadoEn: now,
-      actualizadoEn: now,
-    }) as any);
+    const result = await createDocument<Proyecto>(
+      COLLECTION_NAME,
+      sinUndefined({
+        ...data,
+        creadoEn: now,
+        actualizadoEn: now,
+      }) as Omit<Proyecto, "organizationId" | "createdAt" | "updatedAt">,
+    );
     return result.id;
   }
 

@@ -371,7 +371,7 @@ class ConstructorQR {
       let colorAnterior = this.modulos[y][0];
       let corrida = 1;
       const historial = [0, 0, 0, 0, 0, 0, 0];
-      this.agregarCorridaInicial(historial, y, true);
+      this.agregarCorridaInicial(historial);
       for (let x = 1; x < n; x++) {
         if (this.modulos[y][x] === colorAnterior) {
           corrida++;
@@ -428,7 +428,7 @@ class ConstructorQR {
     return resultado;
   }
 
-  private agregarCorridaInicial(historial: number[], _y: number, _esFila: boolean): void {
+  private agregarCorridaInicial(historial: number[]): void {
     // El borde claro que rodea al código cuenta como corrida inicial para la
     // detección del patrón 1:1:3:1:1 pegado al margen.
     historial[0] = 0;

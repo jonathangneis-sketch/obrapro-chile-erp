@@ -54,7 +54,7 @@ export interface CampoPlantilla {
   tipo: TipoCampo;
   unidad?: string;
   opciones?: OpcionEnum[];
-  defaultValue?: number | string | any[];
+  defaultValue?: number | string | unknown[];
   min?: number;
   paso?: number;
   /** Ancho sugerido para la columna en la tabla */
@@ -293,74 +293,6 @@ export const RECETAS_MEZCLAS: Record<TipoMezcla, Receta> = {
 
 // ── Catálogo de plantillas (definición de columnas por especialidad) ───────────
 
-const OPC_TERRENO: OpcionEnum[] = [
-  { value: "tierra_comun", label: "Tierra común (+25%)" },
-  { value: "tierra_arcillosa", label: "Tierra arcillosa (+30%)" },
-  { value: "roca_blanda", label: "Roca blanda (+40%)" },
-  { value: "roca_dura", label: "Roca dura (+60%)" },
-  { value: "arena", label: "Arena suelta (+15%)" },
-  { value: "grava", label: "Grava (+20%)" },
-];
-
-const OPC_LADRILLO: OpcionEnum[] = [
-  { value: "princesa", label: "Princesa (32 un/m²)" },
-  { value: "fiscal", label: "Fiscal (38 un/m²)" },
-  { value: "estructural", label: "Estructural (28 un/m²)" },
-  { value: "perforado", label: "Perforado (36 un/m²)" },
-];
-
-const OPC_MEZCLA: OpcionEnum[] = [
-  { value: "estuco_1_3", label: "Estuco 1:3" },
-  { value: "estuco_1_4", label: "Estuco 1:4" },
-  { value: "mortero_1_4", label: "Mortero 1:4 juntas" },
-  { value: "hormigon_h15", label: "Hormigón H15 obra" },
-  { value: "hormigon_h20", label: "Hormigón H20 obra" },
-  { value: "hormigon_h25", label: "Hormigón H25 obra" },
-];
-
-const OPC_DIAMETRO: OpcionEnum[] = [
-  { value: "6", label: "φ 6 mm  (0.222 kg/ml)" },
-  { value: "8", label: "φ 8 mm  (0.395 kg/ml)" },
-  { value: "10", label: "φ 10 mm (0.617 kg/ml)" },
-  { value: "12", label: "φ 12 mm (0.888 kg/ml)" },
-  { value: "14", label: "φ 14 mm (1.208 kg/ml)" },
-  { value: "16", label: "φ 16 mm (1.578 kg/ml)" },
-  { value: "18", label: "φ 18 mm (2.000 kg/ml)" },
-  { value: "20", label: "φ 20 mm (2.466 kg/ml)" },
-  { value: "22", label: "φ 22 mm (2.984 kg/ml)" },
-  { value: "25", label: "φ 25 mm (3.854 kg/ml)" },
-  { value: "32", label: "φ 32 mm (6.313 kg/ml)" },
-];
-
-const OPC_BASE: OpcionEnum[] = [
-  { value: "base_granular", label: "Base granular chancada (+30%)" },
-  { value: "sub_base", label: "Sub-base granular (+25%)" },
-  { value: "carpeta_asfaltica", label: "Carpeta asfáltica (+20%)" },
-  { value: "solado", label: "Solado H10 (+15%)" },
-];
-
-const OPC_MOLDAJE: OpcionEnum[] = [
-  { value: "losa", label: "Losa" },
-  { value: "viga", label: "Viga" },
-  { value: "muro", label: "Muro" },
-  { value: "pilar", label: "Pilar" },
-  { value: "escalera", label: "Escalera" },
-];
-
-const OPC_OBRA_HID: OpcionEnum[] = [
-  { value: "alcantarilla", label: "Alcantarilla" },
-  { value: "cuneta_triangular", label: "Cuneta triangular" },
-  { value: "cuneta_rectangular", label: "Cuneta rectangular" },
-  { value: "zanja_drenaje", label: "Zanja de drenaje" },
-  { value: "canal_revestido", label: "Canal revestido" },
-];
-
-const CAMPOS_PLANO: CampoPlantilla[] = [
-  { key: "eje_plano", label: "Plano / Eje", tipo: "texto", ancho: "md" },
-  { key: "elemento", label: "Tag / Elemento", tipo: "texto", ancho: "sm" },
-];
-
-
 export const PLANTILLAS: Record<string, PlantillaCubicacion> = {
   movimientos_tierra: {
     id: "movimientos_tierra",
@@ -413,12 +345,12 @@ function r2(n: number): number {
 }
 
 /** Valor seguro desde campo (número) */
-function n(campos: Record<string, number | string>, key: string): number {
+function n(campos: Record<string, unknown>, key: string): number {
   return Number(campos[key]) || 0;
 }
 
 /** Valor seguro desde campo (string/enum) */
-function s(campos: Record<string, number | string>, key: string): string {
+function s(campos: Record<string, unknown>, key: string): string {
   return String(campos[key] ?? "");
 }
 
@@ -431,12 +363,11 @@ export function calcularLineaEspecializada(
   especialidadGral: string,
   especialidadId: EspecialidadId,
   referencia: ReferenciaPlanimetrica,
-  camposGeometria: Record<string, any>,
+  camposGeometria: Record<string, unknown>,
   especificacionTecnica?: EspecificacionTecnica
 ): LineaCubicacion {
   const especialidad = especialidadId;
   const campos = camposGeometria;
-  const descripcion = especialidad;
   let resultado: ResultadoLinea;
 
   switch (especialidad) {
@@ -558,7 +489,9 @@ export function calcularLineaEspecializada(
     // ── Hormigón (NCh353:2018) ──────────────────────────────────────────
     case "hormigon": {
       // Acepta formato `despiece: []` o campos planos {largo, ancho, alto, vol_vano}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       if (despiece.length === 0 && (campos.largo || campos.ancho || campos.alto)) {
         despiece = [
           {
@@ -638,7 +571,9 @@ export function calcularLineaEspecializada(
     // ── Moldajes (NCh353:2018) ──────────────────────────────────────────
     case "moldajes": {
       // Acepta `despiece: []` o campos planos {largo, alto, usos}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       const usos = Math.max(1, n(campos, "usos") || 3);
       if (despiece.length === 0 && (campos.largo || campos.alto)) {
         despiece = [
@@ -686,7 +621,9 @@ export function calcularLineaEspecializada(
     // ── Enfierradura (NCh204:2006 y NCh353:2018) ─────────────────────────
     case "enfierradura": {
       // Acepta `despiece: []` o campos planos {diametro, largo, cantidad}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       if (despiece.length === 0 && (campos.diametro || campos.largo || campos.cantidad)) {
         despiece = [
           {
@@ -740,7 +677,9 @@ export function calcularLineaEspecializada(
     // ── Albañilería (NCh353:2018) ──────────────────────────────────────────
     case "albanileria": {
       // Acepta `despiece: []` o campos planos {largo, alto, area_vano, tipo_ladrillo}
-      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let despiece: Array<Record<string, unknown>> = Array.isArray(campos.despiece)
+        ? (campos.despiece as Array<Record<string, unknown>>)
+        : [];
       if (despiece.length === 0 && (campos.largo || campos.alto)) {
         despiece = [
           {
@@ -894,7 +833,6 @@ export function calcularLineaEspecializada(
 
     case "traslapes": {
       const cant = n(campos, "cantidad");
-      const diam = s(campos, "diametro");
       resultado = {
         cantidadNeta: cant,
         unidad: "un",
@@ -1046,7 +984,7 @@ export function calcularLineaEspecializada(
   }
 
   const resultadoNeto: ResultadoCubicacion = {
-    unidadNormativa: resultado.unidad as any,
+    unidadNormativa: resultado.unidad as ResultadoCubicacion["unidadNormativa"],
     cantidadNeta: resultado.cantidadNeta,
     precision: 3,
     cantidadCompra: resultado.cantidadConMerma,
@@ -1064,12 +1002,12 @@ export function calcularLineaEspecializada(
     metodoIngreso: "PARAMETRICO",
     referencia,
     cantidadElementos: Number(campos.n_elementos) || 1,
-    camposGeometria,
+    camposGeometria: camposGeometria as LineaCubicacion["camposGeometria"],
     especificacionTecnica,
     descuentos: [],
     intersecciones: [],
     formulaSnapshot: resultado.nota || "",
-    variablesFormulaSnapshot: campos,
+    variablesFormulaSnapshot: campos as LineaCubicacion["variablesFormulaSnapshot"],
     resultadoNeto,
     estado: "BORRADOR",
     organizationId: "pending",
@@ -1087,7 +1025,7 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
   if (lineas.length === 0) {
     return {
       subtotalNeto: 0,
-      unidad: "m3" as any,
+      unidad: "m3",
       mermaPromedio: 0,
       totalConMerma: 0,
       insumosTotales: [],
@@ -1102,7 +1040,7 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
 
   return {
     subtotalNeto,
-    unidad: unidad as any,
+    unidad,
     mermaPromedio,
     totalConMerma,
     insumosTotales: [],

@@ -53,7 +53,13 @@ export class HealthCheckService {
     );
   }
 
-  private static async getLogsLast24h(filtro: string): Promise<any[]> {
+  private static async getLogsLast24h(filtro: string): Promise<
+    Array<{
+      tipo: string;
+      timestamp?: { toDate(): Date };
+      error?: unknown;
+    }>
+  > {
     const logsRef = collection(db, "logs");
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const q = query(logsRef, where("timestamp", ">=", yesterday));
@@ -61,15 +67,19 @@ export class HealthCheckService {
     const snapshot = await getDocs(q);
     return snapshot.docs
       .map((doc) => ({
-        tipo: doc.data().tipo,
-        timestamp: doc.data().timestamp,
-        error: doc.data().error,
+        tipo: doc.data().tipo as unknown,
+        timestamp: doc.data().timestamp as { toDate(): Date } | undefined,
+        error: doc.data().error as unknown,
       }))
       .filter(
-        (log) =>
-          log.tipo &&
-          typeof log.tipo === "string" &&
-          log.tipo.startsWith(filtro),
+        (
+          log,
+        ): log is {
+          tipo: string;
+          timestamp: { toDate(): Date } | undefined;
+          error: unknown;
+        } =>
+          typeof log.tipo === "string" && log.tipo.startsWith(filtro),
       );
   }
 

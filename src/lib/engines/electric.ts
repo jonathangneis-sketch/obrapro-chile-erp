@@ -174,7 +174,7 @@ export interface TableroAuditResult {
       infraction: string;
       ref: string;
     }>;
-    ricRules: Array<any>;
+    ricRules: ReturnType<typeof runRicRules>;
   };
   /** Caída de tensión acumulada del alimentador + circuito más desfavorable */
   caidaTotalMaxPct: number;

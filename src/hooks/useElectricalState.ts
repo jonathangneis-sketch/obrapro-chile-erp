@@ -40,9 +40,6 @@ import {
 const SYSTEM_VOLTAGE_MONO = 220 as const;
 const SYSTEM_VOLTAGE_TRI = 380 as const;
 const COPPER_RESISTIVITY = 0.0171 as const; // Ω·mm²/m — cobre a 20°C (estándar RIC)
-const DEMAND_THRESHOLD_W = 3000 as const;
-const DEMAND_FACTOR_BASE = 1.0 as const;
-const DEMAND_FACTOR_EXCESS = 0.35 as const;
 /**
  * RIC N°03 5.1.3: cada tramo (alimentador, subalimentador o circuito) ≤ 3 % y
  * total en el punto más desfavorable ≤ 5 %. RIC N°10 5.1.5.2 aplica ese punto
@@ -201,44 +198,6 @@ export interface ProjectInfo {
   profesionalResponsable?: string;
 }
 
-// Internal portfolio types
-
-interface PortfolioProject {
-  id: string;
-  nombre: string;
-  tipo: string;
-  region: string;
-}
-
-interface FilaCargas {
-  id: string;
-  circuito: string;
-  nombre: string;
-  uso: string;
-  potenciaW: number;
-  cantidad: number;
-  fp: number;
-  fdPercent: number;
-  fasesCount: 1 | 3;
-  tableroId: string;
-}
-
-interface ProjectDetailRecord {
-  id: string;
-  nombre: string;
-  mandante?: string;
-  region?: string;
-  cuadroCargas: FilaCargas[];
-  tableros?: { id: string; nombre: string }[];
-  rolAvaluo?: string;
-  arquitecto?: string;
-  comuna?: string;
-  destinoEdificacion?: string;
-  superficieM2?: number;
-  permisoEdificacion?: string;
-  profesionalResponsable?: string;
-}
-
 // ─── Conductor specs (RIC 04) ─────────────────────────────────────────────────
 
 export const CONDUCTOR_SPECS: Record<CircuitType, ConductorSpec> = {
@@ -296,65 +255,6 @@ function calcVoltageDrop(
       ? MAX_VOLTAGE_DROP_SUPPLY_PCT
       : MAX_VOLTAGE_DROP_CIRCUIT_PCT;
   return { deltaV, dropPct, maxAllowedPct, exceeds: dropPct > maxAllowedPct };
-}
-
-// ─── Portfolio mapping helpers ────────────────────────────────────────────────
-
-function usoToCircuitType(uso: string): CircuitType {
-  const map: Record<string, CircuitType> = {
-    Alumbrado: CircuitType.Iluminacion,
-    Iluminación: CircuitType.Iluminacion,
-    Enchufes: CircuitType.EnchufesNormales,
-    Fuerza: CircuitType.Fuerza,
-    Clima: CircuitType.Climatizacion,
-    Climatización: CircuitType.Climatizacion,
-    Empalme: CircuitType.Empalme,
-  };
-  return map[uso] ?? CircuitType.CircuitoEspecial;
-}
-
-function circuitTypeToUso(type: CircuitType): string {
-  const map: Record<CircuitType, string> = {
-    [CircuitType.Iluminacion]: "Alumbrado",
-    [CircuitType.EnchufesNormales]: "Enchufes",
-    [CircuitType.Climatizacion]: "Clima",
-    [CircuitType.Fuerza]: "Fuerza",
-    [CircuitType.Empalme]: "Empalme",
-    [CircuitType.CircuitoEspecial]: "Fuerza",
-  };
-  return map[type];
-}
-
-function filaToCircuitRow(fila: FilaCargas): CircuitRow {
-  return {
-    id: fila.id,
-    type: usoToCircuitType(fila.uso),
-    quantity: String(fila.cantidad),
-    powerW: String(fila.potenciaW),
-    lengthM: "15",
-    phases: (fila.fasesCount === 3 ? 3 : 1) as 1 | 3,
-    ductoId: "pvc_20",
-    numConductoresAgrupados: 3,
-  };
-}
-
-function circuitRowToFila(row: CircuitRow, original?: FilaCargas): FilaCargas {
-  const cantidad = parseFloat(row.quantity);
-  const potenciaW = parseFloat(row.powerW);
-  return {
-    id: row.id,
-    circuito: original?.circuito ?? row.id.slice(-4).toUpperCase(),
-    nombre: original?.nombre ?? row.type,
-    uso: circuitTypeToUso(row.type),
-    potenciaW: Number.isFinite(potenciaW)
-      ? potenciaW
-      : (original?.potenciaW ?? 0),
-    cantidad: Number.isFinite(cantidad) ? cantidad : (original?.cantidad ?? 1),
-    fp: original?.fp ?? 0.93,
-    fdPercent: original?.fdPercent ?? 100,
-    fasesCount: original?.fasesCount ?? 1,
-    tableroId: original?.tableroId ?? "",
-  };
 }
 
 /** Temperatura escrita por el usuario; vacía o inválida = valor por defecto del motor. */

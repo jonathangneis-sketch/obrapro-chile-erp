@@ -24,6 +24,7 @@ export async function parseExcelFile(
   file: File,
   resourceType: ResourceType,
 ): Promise<ImportMapping> {
+  void resourceType;
   if (file.size > MAX_FILE_BYTES) {
     throw new Error(
       `El archivo supera el límite de 10 MB (${(file.size / 1024 / 1024).toFixed(1)} MB).`,

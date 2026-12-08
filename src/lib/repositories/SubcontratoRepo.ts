@@ -250,7 +250,12 @@ export class SubcontratoRepository {
     const subcontrato = subSnap.data() as Subcontrato;
     
     // Validación legal
-    RrhhComplianceService.checkSubcontractorCompliance(projectId, subcontrato as any);
+    RrhhComplianceService.checkSubcontractorCompliance(
+      projectId,
+      subcontrato as unknown as Parameters<
+        typeof RrhhComplianceService.checkSubcontractorCompliance
+      >[1],
+    );
 
     // Guardado de la aprobación
     const pagoRef = doc(db, "proyectos", projectId, "aprobaciones_pago", pagoData.id);

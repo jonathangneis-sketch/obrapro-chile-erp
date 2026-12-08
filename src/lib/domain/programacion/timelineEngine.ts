@@ -94,5 +94,6 @@ export function sugerirReplanificacion(
     trabajadoresDisponibles: number;
   },
 ): NodoGantt[] {
+  void restricciones;
   return [...tareas];
 }

@@ -394,7 +394,16 @@ export default function LicitacionesEstudiosPage() {
     Set<EtapaLicitacion>
   >(new Set(["Perdidas"]));
   const [selectedOp, setSelectedOp] = useState<Oportunidad | null>(null);
-  const [documentosEmpresa, setDocumentosEmpresa] = useState<any[]>([]);
+  const [documentosEmpresa, setDocumentosEmpresa] = useState<
+    Array<{
+      id: string;
+      nombre: string;
+      req: boolean;
+      vigencia?: string;
+      estado: "rojo" | "amarillo" | "verde";
+      desc: string;
+    }>
+  >([]);
   const [, startTransition] = useTransition();
   const [isSyncing, setIsSyncing] = useState(false);
   const [, setIsLoading] = useState(true);
@@ -443,9 +452,14 @@ export default function LicitacionesEstudiosPage() {
           const docs = await organizacionRepository.listDocumentos(
             sesion.organizationId,
           );
-          const mappedDocs = docs.map((d: any) => {
-            const dias = diasHasta(d.fechaVencimiento);
-            const estado =
+          const mappedDocs = docs.map((raw) => {
+            const d = raw as Record<string, unknown>;
+            const fechaVencimiento =
+              typeof d.fechaVencimiento === "string"
+                ? d.fechaVencimiento
+                : undefined;
+            const dias = diasHasta(fechaVencimiento ?? "");
+            const estado: "rojo" | "amarillo" | "verde" =
               dias < 0 ? "rojo" : dias <= 30 ? "amarillo" : "verde";
             const desc =
               dias < 0
@@ -454,10 +468,10 @@ export default function LicitacionesEstudiosPage() {
                   ? `Vence en ${dias} días`
                   : "Al día";
             return {
-              id: d.id,
-              nombre: d.nombre,
+              id: String(d.id ?? ""),
+              nombre: String(d.nombre ?? ""),
               req: true,
-              vigencia: d.fechaVencimiento,
+              vigencia: fechaVencimiento,
               estado,
               desc,
             };
@@ -939,7 +953,11 @@ export default function LicitacionesEstudiosPage() {
                 const toggleColapso = () =>
                   setEtapasColapsadas((prev) => {
                     const next = new Set(prev);
-                    next.has(etapa) ? next.delete(etapa) : next.add(etapa);
+                    if (next.has(etapa)) {
+                      next.delete(etapa);
+                    } else {
+                      next.add(etapa);
+                    }
                     return next;
                   });
 

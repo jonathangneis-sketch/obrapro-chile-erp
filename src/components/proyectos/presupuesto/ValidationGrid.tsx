@@ -3,7 +3,7 @@ import type { MapeoColumnas } from '@/hooks/useImportadorPresupuesto';
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 interface ValidationGridProps {
-  previewData: any[];
+  previewData: Array<Record<string, unknown>>;
   mapeo: Partial<MapeoColumnas>;
 }
 
@@ -33,11 +33,11 @@ export function ValidationGrid({ previewData, mapeo }: ValidationGridProps) {
           </thead>
           <tbody className="divide-y divide-[var(--border-default)]">
             {previewData.slice(0, 5).map((row, idx) => {
-              const codigo = row[mapeo.codigo as string] || '-';
-              const desc = row[mapeo.descripcion as string] || '-';
-              const unidad = mapeo.unidad ? row[mapeo.unidad] || '-' : '-';
-              const cant = row[mapeo.cantidad as string] || '-';
-              const pu = row[mapeo.precioUnitario as string] || '-';
+              const codigo = String(row[mapeo.codigo as string] || '-');
+              const desc = String(row[mapeo.descripcion as string] || '-');
+              const unidad = mapeo.unidad ? String(row[mapeo.unidad] || '-') : '-';
+              const cant = String(row[mapeo.cantidad as string] || '-');
+              const pu = String(row[mapeo.precioUnitario as string] || '-');
 
               return (
                 <tr key={idx} className="hover:bg-[var(--bg-elevated)] transition-colors text-xs text-[var(--text-primary)]">

@@ -200,6 +200,7 @@ export class CalculationEngine {
     datos: Record<string, string | number>,
     _userId: string,
   ): Promise<TechnicalMemo> {
+    void _userId;
     const timestamp = new Date().toISOString();
     const hash = await sha256(`${tipo}|${JSON.stringify(datos)}|${timestamp}`);
 

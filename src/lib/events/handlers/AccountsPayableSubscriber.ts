@@ -1,8 +1,18 @@
 import { DomainEvent } from "../eventBus";
 import { FinanzasRepository } from "../../repositories/FinanzasRepository";
 
+interface RemuneracionLiquidadaPayablesPayload {
+  liquidacionId?: string;
+  trabajadorNombre?: string;
+  trabajadorRut?: string;
+  periodo?: string;
+  liquido?: number;
+  previredTrabajador?: number;
+  previredEmpleador?: number;
+}
+
 export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
-  const payload = event.payload;
+  const payload = (event.payload ?? {}) as RemuneracionLiquidadaPayablesPayload;
   const organizationId = event.context.tenantId;
 
   if (!organizationId) {
@@ -20,7 +30,7 @@ export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
     previredEmpleador,
   } = payload;
 
-  if (!liquidacionId || liquido === undefined) {
+  if (!liquidacionId || !periodo || liquido === undefined) {
     return;
   }
 

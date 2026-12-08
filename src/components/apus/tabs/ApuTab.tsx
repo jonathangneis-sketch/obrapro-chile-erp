@@ -154,7 +154,17 @@ function ResourceTable({
   leyes,
   leyesPct,
   footerNode,
-}: any) {
+}: {
+  title: string;
+  type: "mat" | "eq" | "mo" | "va";
+  items: ApuResource[];
+  subtotal: number;
+  store: ReturnType<typeof useApuPptoStore.getState>;
+  isMo?: boolean;
+  leyes?: number;
+  leyesPct?: number;
+  footerNode?: React.ReactNode;
+}) {
   return (
     <section style={{ background: "var(--bg-surface)" }} className="border border-[var(--border-default)] shadow-sm">
       <div className="flex flex-wrap justify-between items-center gap-2 px-3 py-2 border-b border-[var(--border-default)]">
@@ -278,7 +288,7 @@ function ResourceTable({
                   Leyes sociales ({leyesPct}%)
                 </td>
                 <td className="p-1 text-right font-bold text-[var(--primary-hover)]">
-                  {formatCLPCanonical(Math.round(leyes))}
+                  {formatCLPCanonical(Math.round(leyes ?? 0))}
                 </td>
                 <td></td>
               </tr>
@@ -307,7 +317,14 @@ function Field({
   placeholder,
   type = "text",
   step,
-}: any) {
+}: {
+  label: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: string;
+  step?: string | number;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">

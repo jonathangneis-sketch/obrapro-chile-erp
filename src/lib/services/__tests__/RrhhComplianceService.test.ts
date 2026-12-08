@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Timestamp } from "firebase/firestore";
+import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
+import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type { Subcontrato } from "@/types/rrhh/subcontratos";
 import { RrhhComplianceService } from "../RrhhComplianceService";
+
+const fakeTs = () =>
+  ({ toMillis: () => Date.now() - 1000 }) as unknown as Timestamp;
 
 const validWorker = {
   id: "12345678-5",
@@ -9,7 +16,7 @@ const validWorker = {
   apellidos: "Pérez",
   cargoId: "c-01",
   tipoContrato: "indefinido",
-  fechaIngreso: { toMillis: () => Date.now() - 1000 } as any,
+  fechaIngreso: fakeTs(),
   sueldoBase: 1_000_000,
   afp: "Modelo",
   prevision: "fonasa",
@@ -22,9 +29,9 @@ const validWorker = {
   },
   seguridad: {
     tieneODI: true,
-    fechaODI: { toMillis: () => Date.now() - 1000 } as any,
+    fechaODI: fakeTs(),
     eppEntregado: true,
-    fechaEntregaEPP: { toMillis: () => Date.now() - 1000 } as any,
+    fechaEntregaEPP: fakeTs(),
   },
 };
 
@@ -37,7 +44,7 @@ const validContrato = {
   cargo: "Operario",
   tipoContrato: "indefinido",
   sueldoBase: 1_000_000,
-  fechaInicio: { toMillis: () => Date.now() - 1000 } as any,
+  fechaInicio: fakeTs(),
   firmado: true,
   codigoPrevired: "01",
   estadoContrato: "vigente",
@@ -93,30 +100,46 @@ const mockRepo = {
 
 describe("RrhhComplianceService", () => {
   it("valida un trabajador antes de activarlo cuando cumple los requisitos", () => {
-    expect(() => RrhhComplianceService.validateWorkerBeforeActivation(validWorker as any, validContrato as any)).not.toThrow();
+    expect(() =>
+      RrhhComplianceService.validateWorkerBeforeActivation(
+        validWorker as unknown as Trabajador,
+        validContrato as unknown as ContratoTrabajo,
+      ),
+    ).not.toThrow();
   });
 
   it("lanza error cuando el trabajador tiene RUT inválido", () => {
     const invalidWorker = { ...validWorker, rut: "12.345.678-0" };
-    expect(() => RrhhComplianceService.validateWorkerBeforeActivation(invalidWorker as any, validContrato as any)).toThrow();
+    expect(() =>
+      RrhhComplianceService.validateWorkerBeforeActivation(
+        invalidWorker as unknown as Trabajador,
+        validContrato as unknown as ContratoTrabajo,
+      ),
+    ).toThrow();
   });
 
   it("lanza error cuando falta mutual en la liquidación Previred", () => {
     expect(() =>
-      RrhhComplianceService.generatePreviredFile([
-        { ...validLiquidation, mutual: undefined } as any,
-      ], 80_000),
+      RrhhComplianceService.generatePreviredFile(
+        [{ ...validLiquidation, mutual: undefined } as unknown as LiquidacionSueldo],
+        80_000,
+      ),
     ).toThrow();
   });
 
   it("genera un archivo Previred CSV válido para una liquidación correcta", () => {
-    const csv = RrhhComplianceService.generatePreviredFile([validLiquidation as any], 80_000);
+    const csv = RrhhComplianceService.generatePreviredFile(
+      [validLiquidation as unknown as LiquidacionSueldo],
+      80_000,
+    );
     expect(csv).toContain("12");
     expect(csv.split("\n")).toHaveLength(2); // Una línea más el salto
   });
 
   it("genera un archivo LRE válido", () => {
-    const lre = RrhhComplianceService.generateLREFile([validLiquidation as any]);
+    const lre = RrhhComplianceService.generateLREFile([
+      validLiquidation as unknown as LiquidacionSueldo,
+    ]);
     expect(lre.lineas[0]).toContain("RUT");
     expect(lre.lineas[1]).toContain("2026-08");
     expect(lre.lineas).toHaveLength(2);
@@ -124,11 +147,21 @@ describe("RrhhComplianceService", () => {
 
   it("lanza error si el subcontratista no existe al verificar cumplimiento", async () => {
     // La prueba real es con checkSubcontractorCompliance(projectId, subcontrato)
-    expect(() => RrhhComplianceService.checkSubcontractorCompliance("proj_1", null as any)).toThrow(/no encontrado/i);
+    expect(() =>
+      RrhhComplianceService.checkSubcontractorCompliance(
+        "proj_1",
+        null as unknown as Subcontrato,
+      ),
+    ).toThrow(/no encontrado/i);
   });
 
   it("verifica un subcontratista con F30-1 vigente correctamente", async () => {
     const subcontrato = await mockRepo.getSubcontrato("proj_1", "12345678-9");
-    expect(() => RrhhComplianceService.checkSubcontractorCompliance("proj_1", subcontrato as any)).not.toThrow();
+    expect(() =>
+      RrhhComplianceService.checkSubcontractorCompliance(
+        "proj_1",
+        subcontrato as unknown as Subcontrato,
+      ),
+    ).not.toThrow();
   });
 });

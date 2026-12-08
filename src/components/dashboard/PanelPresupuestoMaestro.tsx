@@ -1105,7 +1105,6 @@ interface Props {
 export function PanelPresupuestoMaestro({
   proyectoId,
   proyectoNombre,
-  presupuestoBase,
 }: Props) {
   const { sesion } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveTab>("partidas");

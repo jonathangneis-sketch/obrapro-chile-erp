@@ -1,5 +1,8 @@
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
-import { HRRepository } from "@/lib/repositories/HRRepository";
+import {
+  HRRepository,
+  type RegistroAsistenciaInput,
+} from "@/lib/repositories/HRRepository";
 import { AsistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import type { Trabajador } from "@/types/rrhh";
 import type {
@@ -132,7 +135,12 @@ export class RRHHApplicationService {
    */
   async guardarAsistenciaDelDia(
     proyectoId: string,
-    registros: any[],
+    registros: Array<
+      Omit<Partial<RegistroAsistenciaInput>, "estado"> & {
+        estado: string;
+        partidaId?: string;
+      }
+    >,
     user: User,
   ): Promise<AsistenciaDiaria[]> {
     // Regla de Negocio: Trabajadores 'Presentes' deben tener partidaId asignado
@@ -147,7 +155,7 @@ export class RRHHApplicationService {
 
     return await this.hrRepo.registrarAsistenciaDiaMasivo(
       proyectoId,
-      registros,
+      registros as RegistroAsistenciaInput[],
       user,
     );
   }

@@ -70,6 +70,8 @@ if (!skipEnvValidation && (!parsedServer.success || !parsedClient.success)) {
 }
 
 export const env = {
-  ...(parsedServer.success ? parsedServer.data : (processEnv as any)),
+  ...(parsedServer.success
+    ? parsedServer.data
+    : (processEnv as unknown as z.infer<typeof serverSchema>)),
   ...(parsedClient.success ? parsedClient.data : {}),
 };

@@ -98,7 +98,12 @@ export default function GanttView({ projectId }: { projectId: string }) {
       progress: (t.avanceReal || 0) / 100,
     }));
 
-    const links: any[] = [];
+    const links: Array<{
+      id: string;
+      source: string;
+      target: string;
+      type: string;
+    }> = [];
     displayTareas.forEach((t) => {
       if (t.predecesoras) {
         t.predecesoras.forEach((pred, idx) => {
@@ -119,8 +124,18 @@ export default function GanttView({ projectId }: { projectId: string }) {
     action: string,
     entityType: string,
     id: string,
-    item: any,
+    rawItem: unknown,
   ) => {
+    const item =
+      rawItem && typeof rawItem === "object"
+        ? (rawItem as {
+            duration?: number;
+            progress?: number;
+            start_date?: string | number | Date;
+            source?: string;
+            target?: string;
+          })
+        : {};
     const nuevasTareas = [...tareasActivas];
 
     if (entityType === "task") {
@@ -129,9 +144,11 @@ export default function GanttView({ projectId }: { projectId: string }) {
         if (action === "update") {
           nuevasTareas[idx] = {
             ...nuevasTareas[idx],
-            duracionDias: item.duration,
+            duracionDias: item.duration ?? nuevasTareas[idx].duracionDias,
             avanceReal: Math.round((item.progress || 0) * 100),
-            inicioEstimado: new Date(item.start_date),
+            inicioEstimado: item.start_date
+              ? new Date(item.start_date)
+              : nuevasTareas[idx].inicioEstimado,
           };
         }
       }
@@ -140,7 +157,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
         const targetIdx = nuevasTareas.findIndex(
           (t) => t.tareaId === item.target,
         );
-        if (targetIdx >= 0) {
+        if (targetIdx >= 0 && item.source) {
           const preds = nuevasTareas[targetIdx].predecesoras || [];
           if (!preds.includes(item.source)) {
             nuevasTareas[targetIdx] = {

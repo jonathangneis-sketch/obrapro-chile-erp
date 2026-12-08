@@ -5,14 +5,14 @@ import { AuditService } from '../lib/core/audit/AuditService';
 import { OutboxService } from '../lib/core/events/OutboxService';
 
 class MockAuditService implements AuditService {
-  async logEvent(event: DomainEvent): Promise<void> {}
-  async getEventsByAggregate(aggregateId: string): Promise<DomainEvent[]> { return []; }
+  async logEvent(): Promise<void> {}
+  async getEventsByAggregate(): Promise<DomainEvent[]> { return []; }
 }
 
 class MockOutboxService implements OutboxService {
-  async saveEvent(event: DomainEvent): Promise<void> {}
+  async saveEvent(): Promise<void> {}
   async getPendingEvents(): Promise<DomainEvent[]> { return []; }
-  async markAsProcessed(eventId: string): Promise<void> {}
+  async markAsProcessed(): Promise<void> {}
 }
 
 const mockEvent: DomainEvent = {
@@ -36,7 +36,7 @@ describe('EventBus Core', () => {
     // Reset singleton para tests instanciando uno nuevo de forma hacky 
     // pero EventBus usa un private constructor.
     // Usaremos cast a any para resetearlo.
-    (EventBus as any).instance = undefined;
+    (EventBus as unknown as { instance?: EventBus }).instance = undefined;
     eventBus = EventBus.getInstance();
     
     auditService = new MockAuditService();

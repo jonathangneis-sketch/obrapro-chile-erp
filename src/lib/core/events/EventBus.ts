@@ -6,7 +6,7 @@ type EventHandler<T extends DomainEvent> = (event: T) => Promise<void> | void;
 
 export class EventBus {
   private static instance: EventBus;
-  private handlers: Map<string, EventHandler<any>[]> = new Map();
+  private handlers: Map<string, EventHandler<DomainEvent>[]> = new Map();
   
   private auditService?: AuditService;
   private outboxService?: OutboxService;
@@ -29,7 +29,7 @@ export class EventBus {
     if (!this.handlers.has(eventType)) {
       this.handlers.set(eventType, []);
     }
-    this.handlers.get(eventType)!.push(handler);
+    this.handlers.get(eventType)!.push((event) => handler(event as T));
   }
 
   public async publish(event: DomainEvent): Promise<void> {

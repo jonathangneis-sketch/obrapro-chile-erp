@@ -176,7 +176,6 @@ export default function MemoriaSanitaria({
   const [projectName, setProjectName] = useState(
     "SALA DE INGENIERÍA SANITARIA",
   );
-  const [showPreview, setShowPreview] = useState(false);
   const [confirmarLimpiar, setConfirmarLimpiar] = useState(false);
   const [activeNetwork, setActiveNetwork] =
     useState<SanitaryNetworkType>(initialNetwork);
@@ -885,21 +884,6 @@ export default function MemoriaSanitaria({
       window.open(URL.createObjectURL(blob), "_blank");
     } catch (err) {
       console.error("Error previsualizando PDF de Sanitario:", err);
-    }
-  };
-
-  const generatePDF = async () => {
-    try {
-      const { SanitarioMemoGenerator } =
-        await import("@/lib/services/pdf/generators/SanitarioMemoGenerator");
-      const generator = new SanitarioMemoGenerator();
-      const payload = armarPayloadSanitario();
-      const doc = generator.generate(payload);
-      await doc.save(
-        `Memoria_SANITARIA_RIDAA_${isToolMode ? "TOOL" : effectiveProjectId}.pdf`,
-      );
-    } catch (err) {
-      console.error("Error generando PDF:", err);
     }
   };
 

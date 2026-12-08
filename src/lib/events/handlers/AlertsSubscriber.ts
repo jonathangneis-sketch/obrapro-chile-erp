@@ -2,8 +2,14 @@ import { DomainEvent } from "../eventBus";
 import { db } from "../../firebase";
 import { collection, doc, setDoc } from "firebase/firestore";
 
+interface ComplianceFallidoPayload {
+  trabajadorId?: string;
+  faltantes?: string[];
+  contexto?: string;
+}
+
 export async function onComplianceFallido(event: DomainEvent) {
-  const payload = event.payload;
+  const payload = (event.payload ?? {}) as ComplianceFallidoPayload;
   const context = event.context;
 
   try {
