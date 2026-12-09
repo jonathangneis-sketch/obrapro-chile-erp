@@ -686,7 +686,7 @@ function ModalRegistrarOferta({
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
                   <thead>
                     <tr style={{ background: "var(--bg-subtle)" }}>
-                      {["Material", "Cant.", "Precio unitario", "No disp."].map((h) => (
+                      {["Material", "Cant.", "Precio unitario", "Sin cotizar"].map((h) => (
                         <th
                           key={h}
                           style={{
@@ -752,7 +752,7 @@ function ModalRegistrarOferta({
               </div>
             </div>
             <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
-              Marcar &quot;no disponible&quot; excluye la línea del total y deja
+              Marcar &quot;Sin cotizar&quot; excluye la línea del total y deja
               la oferta como incompleta: ese saldo habrá que comprarlo aparte.
             </p>
           </div>

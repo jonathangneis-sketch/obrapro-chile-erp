@@ -54,19 +54,7 @@ export default function EstudioEjecucionModule() {
   return (
     <div className="flex flex-col min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-mono">
       {/* ── Top Nav ─────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-50 bg-[var(--ink)] border-b-[3px] border-[var(--primary)] px-4 pt-3">
-        <div className="max-w-[1100px] mx-auto flex justify-between items-center mb-2 flex-wrap gap-2">
-          <div className="min-w-0">
-            <h1 className="text-[var(--text-inverse)] font-oswald text-xl uppercase tracking-wider">OBRA PRO</h1>
-            <p className="text-[var(--text-muted)] text-xs mt-1 font-oswald tracking-widest uppercase">
-              Estudio + Ejecución · APU · EP
-            </p>
-          </div>
-          <div className="bg-[var(--primary)] text-[var(--ink)] text-[10px] font-bold px-2 py-1 uppercase font-oswald">
-            ERP Construcción CL
-          </div>
-        </div>
-
+      <div className="sticky top-0 z-50 bg-[var(--ink)] border-b-[3px] border-[var(--primary)] px-4 pt-1">
         <nav className="max-w-[1100px] mx-auto flex gap-0 overflow-x-auto scrollbar-hide">
           {TABS.map((tab) => (
             <button

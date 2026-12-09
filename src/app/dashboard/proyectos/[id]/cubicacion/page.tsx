@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
+import { Database } from "lucide-react";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   calcularTotalCubicacion,
   type EspecialidadId,
@@ -189,50 +191,62 @@ export default function CubicacionExcelPage() {
   const formulaSeleccionada = lineaSeleccionada?.formulaSnapshot ?? "";
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] min-h-[520px] w-full flex-col overflow-hidden bg-[var(--bg-base)] text-sm">
-      <RibbonCubicacion
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        nombrePresupuesto={nombrePresupuesto}
-        onNombrePresupuestoChange={setNombrePresupuesto}
-        especialidadGral={especialidadGral}
-        onEspecialidadChange={setEspecialidadGral}
-        partidaId={partidaId}
-        onPartidaChange={setPartidaId}
-        specBorrador={specBorrador}
-        onSpecChange={(patch) =>
-          setSpecBorrador((prev) => ({ ...prev, ...patch }))
-        }
-        isHormigon={isHormigon}
-        isSaving={isSaving}
-        canSave={rawData.length > 0}
-        onSave={handleSave}
-      />
-
-      <BarraFormulaCubicacion formulaSeleccionada={formulaSeleccionada} />
-
-      {/* En pantallas angostas la calculadora va arriba de la planilla; desde @3xl, al costado. */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-surface)] @3xl:flex-row">
-        {activeTab === "Calculadora NCh 353" && (
-          <div className="z-10 flex max-h-[50dvh] w-full shrink-0 flex-col overflow-y-auto border-b border-[var(--border-default)] @3xl:h-full @3xl:max-h-none @3xl:w-[400px] @3xl:border-b-0 @3xl:border-r">
-            <CivilCalculator
-              onInsert={(res, inputs) =>
-                handleInsertFromCalculator(res, inputs)
-              }
-            />
-          </div>
-        )}
-
-        <div className="relative z-0 flex flex-1 flex-col overflow-hidden">
-          <CubicacionGrid
-            lineas={lineas}
-            onLineaSelected={setLineaSeleccionada}
-            onDataChange={handleDataChange}
-          />
-        </div>
+    <div className="flex min-h-[calc(100dvh-8rem)] w-full flex-col bg-[var(--bg-base)] text-sm">
+      <div className="px-4 pt-4 @xl:px-6">
+        <EncabezadoPagina
+          seccion="Estudio y Presupuesto"
+          icono={Database}
+          titulo="Cubicación de Obra"
+          descripcion="Planilla paramétrica de cubicación NCh 353 con asistente de cálculo."
+          className="mb-3 pb-3"
+        />
       </div>
 
-      <BarraEstadoCubicacion registros={registros} total={total} />
+      <div className="flex min-h-[520px] flex-1 flex-col overflow-hidden">
+        <RibbonCubicacion
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          nombrePresupuesto={nombrePresupuesto}
+          onNombrePresupuestoChange={setNombrePresupuesto}
+          especialidadGral={especialidadGral}
+          onEspecialidadChange={setEspecialidadGral}
+          partidaId={partidaId}
+          onPartidaChange={setPartidaId}
+          specBorrador={specBorrador}
+          onSpecChange={(patch) =>
+            setSpecBorrador((prev) => ({ ...prev, ...patch }))
+          }
+          isHormigon={isHormigon}
+          isSaving={isSaving}
+          canSave={rawData.length > 0}
+          onSave={handleSave}
+        />
+
+        <BarraFormulaCubicacion formulaSeleccionada={formulaSeleccionada} />
+
+        {/* En pantallas angostas la calculadora va arriba de la planilla; desde @3xl, al costado. */}
+        <div className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-surface)] @3xl:flex-row">
+          {activeTab === "Calculadora NCh 353" && (
+            <div className="z-10 flex max-h-[50dvh] w-full shrink-0 flex-col overflow-y-auto border-b border-[var(--border-default)] @3xl:h-full @3xl:max-h-none @3xl:w-[400px] @3xl:border-b-0 @3xl:border-r">
+              <CivilCalculator
+                onInsert={(res, inputs) =>
+                  handleInsertFromCalculator(res, inputs)
+                }
+              />
+            </div>
+          )}
+
+          <div className="relative z-0 flex flex-1 flex-col overflow-hidden">
+            <CubicacionGrid
+              lineas={lineas}
+              onLineaSelected={setLineaSeleccionada}
+              onDataChange={handleDataChange}
+            />
+          </div>
+        </div>
+
+        <BarraEstadoCubicacion registros={registros} total={total} />
+      </div>
     </div>
   );
 }

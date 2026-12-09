@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Encabezados canónicos, cero marcadores demo y capa PDF de APU (2026-12-08)
+
+- **Cero marcadores demo en dashboard (`pantallasConMarcadoresDemo` 1 → 0):** en `src/app/dashboard/abastecimiento/cotizaciones/page.tsx` se alineó la columna y ayuda de ítem sin ofertar («No disp.» / «no disponible») a «Sin cotizar», consistente con el resto de la pantalla.
+- **Capa PDF desacoplada (`importacionesJsPdfFueraCapaPdf` 3 → 2):** se extrajo la generación jsPDF de `src/app/dashboard/proyectos/[id]/presupuesto/apu/page.tsx` al servicio dedicado `src/lib/services/pdf/apuResumenPdfService.ts` (con pruebas unitarias en `apuResumenPdfService.test.ts`), eliminando la última importación directa de `jspdf` desde una página UI y usando `formatCLP` y tokens de `src/lib/pdf/marca/tokens.ts`.
+- **Encabezados canónicos (`paginasDashboardSinEncabezado` 24 → 19):** se auditaron las 24 rutas pendientes (17 ya delegaban en componentes con `EncabezadoPagina`, 2 delegan en vistas con tokens hex reservados). Se migraron las 5 rutas reales sin encabezado canónico: `presupuesto/apu` (migrado a `BackLink` + `EncabezadoPagina`), `cubicacion` (`EncabezadoPagina`), `dashboard/presupuestos` + `EstudioEjecucionModule` (sin duplicar `<h1>`), `finanzas/f29` + `F29ConsolidadoView` (sin duplicar `<h1>`) y `presupuesto/itemizado` (convertida a redirección de servidor `redirect()`).
+- Verificación: `node scripts/coherencia.mjs` 0 regresiones, `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (212 avisos), `vitest` 5/5 archivos (60/60 pruebas verdes).
+
 ## [Sin publicar] - Migración de colores hex fijos a tokens CSS (2026-12-08)
 
 - **Tokens CSS sin hex (`coloresHexEnTsx` 338 → 72, -78,7 %):** se migraron los 12 archivos UI con más colores hex fijos a variables semánticas del tema (`var(--bg-*)`, `var(--text-*)`, `var(--border-*)`, `var(--primary)`, `var(--accent)`, `var(--status-*)`, `var(--ink)`) y mezclas `color-mix(in srgb, var(--...) X%, transparent)`, garantizando contraste WCAG AA en modo claro (`obrapro-canvas`) y oscuro (`graphite`), sin agregar `rounded*`, `transition-all` ni colores Tailwind estáticos: `marca-asistencia/[token]/page.tsx` (73 → 0), `BaseElements.tsx` (54 → 0), `TabReporteGlobal.tsx` (21 → 0), `PlanillaTecnica.tsx` (17 → 0), `ClimaTab.tsx` (15 → 0), `SubcontratosView.tsx` (15 → 0), `unirse/page.tsx` (14 → 0), `integraciones/page.tsx` (12 → 0), `ejecucion/page.tsx` (12 → 0), `MatrizAsistenciaView.tsx` (12 → 0), `roles-rbac/page.tsx` (11 → 0) e `IperTab.tsx` (10 → 0).

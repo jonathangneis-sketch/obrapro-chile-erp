@@ -23,19 +23,16 @@ import React, {
   useEffect,
   useCallback,
 } from "react";
-import Link from "next/link";
 import {
   Plus,
-  ChevronLeft,
   FileDown,
   Calculator,
   BookOpen,
   Users,
 } from "lucide-react";
-import jsPDF from "jspdf";
-import { dibujarMembreteJsPdf, estamparIdentidadJsPdf, ESTILO_TABLA_OBRAPRO } from "@/lib/pdf/marca/jspdfMarca";
-import { empresaDocumentosActual } from "@/lib/pdf/marca/empresaActual";
-import autoTable from "jspdf-autotable";
+import { exportarApuResumenPdf } from "@/lib/services/pdf/apuResumenPdfService";
+import { BackLink } from "@/components/kernel/BackLink";
+import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   APUEngine,
   LEYES_SOCIALES_PCT,
@@ -345,84 +342,14 @@ export default function APUPage() {
     [setPartidas],
   );
 
-  // ── Export PDF ────────────────────────────────────────────────────────────
-  // Rediseñado 0.20.0: antes era una página con fondo negro completo (gasta
-  // tinta y casi no se lee impresa), sin membrete ni logo. Ahora usa la
-  // identidad ObraPro (fondo blanco, cabeceras negras) y el logo de la empresa.
+  // ── Export PDF (delegado a la capa src/lib/services/pdf) ─────────────────
   const exportarPDF = useCallback(() => {
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
-    const empresa = empresaDocumentosActual();
-    let y = dibujarMembreteJsPdf(doc, {
-      empresa,
-      tipo: `Leyes sociales ${(leyesPct * 100).toFixed(0)}%`,
-      titulo: "Análisis de precios unitarios",
-      subtitulo: `${partidas.length} partida(s)`,
+    exportarApuResumenPdf({
+      partidas,
+      leyesPct,
+      costoDirecto: totales.costoDirecto,
     });
-
-    for (const p of partidas) {
-      const c = APUEngine.calcularAPUDetallado(p, leyesPct);
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
-      }
-      doc.setFillColor(249, 115, 22);
-      doc.rect(14, y - 2.6, 1.6, 1.6, "F");
-      doc.setFontSize(9);
-      doc.setTextColor(10, 10, 10);
-      doc.setFont("helvetica", "bold");
-      doc.text(`${p.codigo} — ${p.descripcion} (${p.unidad})`, 18, y);
-      y += 3;
-
-      autoTable(doc, {
-        ...ESTILO_TABLA_OBRAPRO,
-        startY: y,
-        head: [["Ítem", "Descripción", "Precio / rendimiento", "Costo unitario"]],
-        body: [
-          ...c.materiales.map((m) => [
-            "Material",
-            m.descripcion,
-            `${pesos(m.precioComercial)} × ${m.consumo}`,
-            pesos(m.costoUnitario ?? 0),
-          ]),
-          ...c.manoObra.map((m) => [
-            "M.O. + L.S.",
-            m.cargo,
-            `${pesos(m.sueldoDiarioCLP ?? 0)} × ${m.rendimientoHD} HD`,
-            pesos(m.costoUnitario ?? 0),
-          ]),
-          ...c.herramientas.map((h) => [
-            "Herramientas",
-            h.descripcion,
-            `Factor ${h.factorDesgaste}`,
-            pesos(h.costoUnitario ?? 0),
-          ]),
-        ],
-        foot: [
-          ["", "", "Precio unitario", pesos(c.precioUnitario ?? 0)],
-          ["", `Cantidad: ${p.cantidad} ${p.unidad}`, "Total neto", pesos(c.totalNeto ?? 0)],
-        ],
-        columnStyles: { 2: { halign: "right" }, 3: { halign: "right", font: "courier" } },
-        margin: { left: 14, right: 14, bottom: 24 },
-      });
-      y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 9;
-    }
-
-    if (y > 262) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFillColor(10, 10, 10);
-    doc.rect(14, y, 182, 11, "F");
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(255, 255, 255);
-    doc.text("COSTO DIRECTO TOTAL", 18, y + 7.2);
-    doc.setFont("courier", "bold");
-    doc.text(pesos(totales.costoDirecto), 192, y + 7.2, { align: "right" });
-
-    estamparIdentidadJsPdf(doc, { empresa, omitirLogoEnPrimera: true });
-    doc.save("APU_Detallado.pdf");
-  }, [partidas, totales, leyesPct]);
+  }, [partidas, totales.costoDirecto, leyesPct]);
 
   // ── Factor Leyes Sociales: setter con clamp 40%–85% + flash global ─────────
   // Rango: 40% mínimo (solo cargas legales + feriado, sin gratificación completa)
@@ -447,58 +374,40 @@ export default function APUPage() {
 
   return (
     <div className="pb-40 bg-[var(--bg-base)] text-[var(--text-primary)]">
-      {/* ══ TOPBAR ══════════════════════════════════ */}
-      <div
-        style={{ height: "52px", background: "var(--bg-surface)" }}
-        className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4 border-b border-[var(--border-default)]"
-      >
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 min-w-0">
-          <Link
-            href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-            className="flex min-h-6 items-center gap-1 text-[10.5px] font-black uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-          >
-            <ChevronLeft size={11} /> Presupuesto
-          </Link>
-          <span className="text-[var(--text-muted)] text-[10.5px]">/</span>
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Calculator size={11} className="text-[var(--primary)] shrink-0" />
-            <span className="text-[12.5px] font-black truncate text-[var(--text-primary)]">
-              APU Detallado
-            </span>
-            <span className="text-[9.5px] font-bold uppercase tracking-widest px-2 py-0.5 border border-[var(--border-default)] text-[var(--text-muted)] hidden sm:inline">
-              NCh 353
-            </span>
-          </div>
-        </div>
-
-        {/* Costo Directo — única cifra en el topbar (el detalle vive en el Resumen) */}
-        <div className="hidden md:flex items-baseline gap-2 ml-auto">
-          <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
-            Costo Directo
-          </span>
-          <span
-            style={{ fontFamily: MONO }}
-            className="text-[12px] font-black text-[var(--primary)]"
-          >
-            {pesos(totales.costoDirecto)}
-          </span>
-        </div>
-
-        {/* Acción única del topbar */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <B2BButton
-            onClick={() => requirePro(exportarPDF, "pdfExport")}
-            tamano="sm"
-            variant="outline"
-          >
-            <FileDown size={11} className="mr-1.5" /> PDF
-          </B2BButton>
-        </div>
-      </div>
-
       {/* ══ CONTENIDO ══════════════════════════════════════════════════════════ */}
       <div className="px-4 md:px-6 pt-4 space-y-3">
+        <BackLink
+          href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
+          label="Presupuesto"
+        />
+        <EncabezadoPagina
+          seccion="Presupuesto · NCh 353"
+          icono={Calculator}
+          titulo="APU Detallado"
+          descripcion="Análisis de precios unitarios por partida: materiales, mano de obra con leyes sociales y herramientas."
+          acciones={
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-baseline gap-2">
+                <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                  Costo Directo
+                </span>
+                <span
+                  style={{ fontFamily: MONO }}
+                  className="text-[13px] font-black tabular-nums text-[var(--primary)]"
+                >
+                  {pesos(totales.costoDirecto)}
+                </span>
+              </div>
+              <B2BButton
+                onClick={() => requirePro(exportarPDF, "pdfExport")}
+                tamano="sm"
+                variant="outline"
+              >
+                <FileDown size={11} className="mr-1.5" /> PDF
+              </B2BButton>
+            </div>
+          }
+        />
         {/* ════════════════════════════════════════════════════════════════════
             PASO 1 — Parámetros del análisis (Factor LS + clasificación)
         ════════════════════════════════════════════════════════════════════ */}
