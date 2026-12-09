@@ -11,7 +11,6 @@ import { finanzasApplicationService } from "@/lib/services/finanzasApplicationSe
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
 import {
-  BarChart3,
   TrendingDown,
   TrendingUp,
   Calculator,
@@ -31,23 +30,10 @@ const sty = {
   },
   header: {
     display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
+    justifyContent: "flex-end",
+    alignItems: "center",
     flexWrap: "wrap" as const,
     gap: "1rem",
-  },
-  titleRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "0.5rem",
-    color: "var(--text-primary)",
-    fontSize: "1.25rem",
-    fontWeight: 700,
-  },
-  subtitle: {
-    color: "var(--text-secondary)",
-    fontSize: "0.8rem",
-    marginTop: "0.25rem",
   },
   periodBar: {
     display: "flex",
@@ -249,10 +235,10 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div id="f29-report-container" className="p-4 @md:p-6" style={sty.page}>
+    <div id="f29-report-container" className="pb-6" style={sty.page}>
       {/* Membrete para PDF (oculto en pantalla) */}
       <div className="pdf-include" style={sty.pdfHead}>
-        <h1
+        <p
           style={{
             fontSize: "2rem",
             fontWeight: 900,
@@ -260,7 +246,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
           }}
         >
           ObraPro Chile
-        </h1>
+        </p>
         <p
           style={{
             fontSize: "0.875rem",
@@ -281,18 +267,8 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </p>
       </div>
 
-      {/* Header */}
+      {/* Selector de período */}
       <div style={sty.header}>
-        <div style={{ minWidth: 0 }}>
-          <div style={sty.titleRow}>
-            <BarChart3 size={22} style={{ color: "var(--primary)" }} />
-            <span>Consolidado F29</span>
-          </div>
-          <p style={sty.subtitle}>
-            Cálculo proyectado del Formulario 29 cruzando IVA Débito (Ventas) e
-            IVA Crédito (Compras).
-          </p>
-        </div>
         <div style={sty.periodBar}>
           <span style={sty.label}>Período</span>
           <input

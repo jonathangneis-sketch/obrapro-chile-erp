@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Encabezados canónicos, cero marcadores demo y capa PDF de APU (2026-12-08)
+
+- **Cero marcadores demo en dashboard (`pantallasConMarcadoresDemo` 1 → 0):** en `src/app/dashboard/abastecimiento/cotizaciones/page.tsx` se alineó la columna y ayuda de ítem sin ofertar («No disp.» / «no disponible») a «Sin cotizar», consistente con el resto de la pantalla.
+- **Capa PDF desacoplada (`importacionesJsPdfFueraCapaPdf` 3 → 2):** se extrajo la generación jsPDF de `src/app/dashboard/proyectos/[id]/presupuesto/apu/page.tsx` al servicio dedicado `src/lib/services/pdf/apuResumenPdfService.ts` (con pruebas unitarias en `apuResumenPdfService.test.ts`), eliminando la última importación directa de `jspdf` desde una página UI y usando `formatCLP` y tokens de `src/lib/pdf/marca/tokens.ts`.
+- **Encabezados canónicos (`paginasDashboardSinEncabezado` 24 → 19):** se auditaron las 24 rutas pendientes (17 ya delegaban en componentes con `EncabezadoPagina`, 2 delegan en vistas con tokens hex reservados). Se migraron las 5 rutas reales sin encabezado canónico: `presupuesto/apu` (migrado a `BackLink` + `EncabezadoPagina`), `cubicacion` (`EncabezadoPagina`), `dashboard/presupuestos` + `EstudioEjecucionModule` (sin duplicar `<h1>`), `finanzas/f29` + `F29ConsolidadoView` (sin duplicar `<h1>`) y `presupuesto/itemizado` (convertida a redirección de servidor `redirect()`).
+- Verificación: `node scripts/coherencia.mjs` 0 regresiones, `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (212 avisos), `vitest` 5/5 archivos (60/60 pruebas verdes).
+
 ## [Sin publicar] - Parche Zod 4.6.7 y limpieza de lint tanda 2 (2026-12-07)
 
 - **Seguridad (`zod` `4.4.3` → `4.6.7`):** actualizado `zod` directo (`^4.6.7`) para cerrar la vulnerabilidad alta `GHSA-mrhx-c7xc-m3w5` en `node_modules/zod` sin cambios mayores en Next/React/Firebase/Tailwind (`gemini.test.ts` 24/24 y `asistentes` 160/160 en verde; `next build` completo en verde). El conteo global de `npm audit` se mantiene en 49 (3 críticas, 21 altas, 25 moderadas; 33 en producción) porque `@langchain/*` 0.3.x y `chromium-bidi` (dev) aún anidan copias internas de `zod` 3.x.
