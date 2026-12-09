@@ -322,7 +322,7 @@ test.describe('Flujos críticos en emulador (sin datos reales)', () => {
       await inputRut.fill('12.345.678-0');
       await inputClave.click();
       await expect(inputRut).toHaveAttribute('aria-invalid', 'true');
-      await expect(page.getByRole('alert')).toContainText(/Dígito verificador incorrecto/i);
+      await expect(page.locator('#portal-rut-error')).toContainText(/Dígito verificador incorrecto/i);
 
       await inputClave.fill('ClavePrueba123!');
       await page.getByRole('button', { name: /Entrar al portal/i }).click();
