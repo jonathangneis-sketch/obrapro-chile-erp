@@ -60,6 +60,9 @@ export async function generarFacturaDesdeEdpAction(
     if (typeof afecta !== "boolean") throw new Error("El tipo de documento indicado no es válido.");
 
     const sesion = await assertAccesoProyecto(idToken, projectId, ROLES_FACTURACION);
+    if (sesion.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
     const db = adminDb();
 
     const edpRef = db
@@ -222,6 +225,9 @@ export async function devolverRetencionEdpAction(
     }
 
     const sesion = await assertAccesoProyecto(idToken, projectId, ROLES_FACTURACION);
+    if (sesion.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
     const db = adminDb();
     const edpRef = db
       .collection("proyectos")

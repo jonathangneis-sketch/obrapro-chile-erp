@@ -20,7 +20,11 @@ import type { CPHSRegistro, CPHSActa } from "@/types/rrhh/compliance";
  */
 
 async function resolverOrgId(idToken: string, escritura = false): Promise<string> {
+  if (!idToken) throw new Error("No autorizado: falta token de autenticación.");
   const decodedToken = await adminAuth().verifyIdToken(idToken);
+  if (decodedToken.portal === true) {
+    throw new Error("Esta sección no está disponible para cuentas del portal.");
+  }
   const orgId = decodedToken.organizationId as string | undefined;
   if (!orgId) throw new Error("Tu cuenta no tiene una organización activa.");
   if (escritura && decodedToken.role === "lector") {
@@ -144,6 +148,15 @@ export async function createActaCPHSAction(idToken: string, cphsId: string, acta
 export async function saveActaPDFAction(idToken: string, actaId: string, pdfUrl: string, hash: string): Promise<void> {
   const orgId = await resolverOrgId(idToken, true);
 
+  const urlLimpia = txt(pdfUrl, 2048);
+  if (!/^https:\/\//i.test(urlLimpia)) {
+    throw new Error("La URL del acta PDF debe ser https.");
+  }
+  const hashLimpio = txt(hash, 128);
+  if (!hashLimpio) {
+    throw new Error("El hash del acta es obligatorio.");
+  }
+
   const actaRef = adminDb().collection("cphs_actas").doc(actaId);
   const actaSnap = await actaRef.get();
   if (!actaSnap.exists || (actaSnap.data() as CPHSActa).organizacionId !== orgId) {
@@ -151,7 +164,7 @@ export async function saveActaPDFAction(idToken: string, actaId: string, pdfUrl:
   }
 
   await actaRef.update({
-    actaPdfUrl: pdfUrl,
-    hashActa: hash
+    actaPdfUrl: urlLimpia,
+    hashActa: hashLimpio
   });
 }

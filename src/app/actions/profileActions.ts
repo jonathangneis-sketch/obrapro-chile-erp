@@ -29,6 +29,9 @@ export async function updateUserProfileAction(
 
   try {
     const decodedToken = await adminAuth().verifyIdToken(idToken);
+    if (decodedToken.portal === true) {
+      throw new Error("Esta sección no está disponible para cuentas del portal.");
+    }
     const uid = decodedToken.uid;
 
     const authUpdates: { displayName?: string; photoURL?: string } = {};

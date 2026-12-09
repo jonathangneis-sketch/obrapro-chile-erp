@@ -14,7 +14,15 @@ export async function crearQRTokenAction(
     geocerca: Geocerca;
   }
 ): Promise<QRToken> {
+  if (!idToken) {
+    throw new Error("No autorizado: falta token de autenticación.");
+  }
+
   const decodedToken = await adminAuth().verifyIdToken(idToken);
+
+  if (decodedToken.portal === true) {
+    throw new Error("Esta sección no está disponible para cuentas del portal.");
+  }
 
   if (decodedToken.role === "lector") {
     throw new Error("No autorizado: tu rol es de solo lectura.");

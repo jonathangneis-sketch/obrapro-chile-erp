@@ -11,10 +11,24 @@ import type { EstadoIngesta } from "@/lib/services/historicoLicitacionesService"
  * sale nunca del servidor.
  */
 
-async function organizacionDe(idToken: string): Promise<string | null> {
+type SesionHistorico =
+  | { ok: true; org: string }
+  | { ok: false; error: string };
+
+async function sesionHistoricoDe(idToken: string, escritura = false): Promise<SesionHistorico> {
+  if (!idToken) return { ok: false, error: "No autorizado: falta token de autenticación." };
   const t = await adminAuth().verifyIdToken(idToken);
+  if (t.portal === true) {
+    return { ok: false, error: "Esta sección no está disponible para cuentas del portal." };
+  }
   const org = t.organizationId as string | undefined;
-  return org && org.length > 0 ? org : null;
+  if (!org || org.length === 0) {
+    return { ok: false, error: "La sesión no tiene una organización asociada." };
+  }
+  if (escritura && t.role === "lector") {
+    return { ok: false, error: "No autorizado: tu rol es de solo lectura." };
+  }
+  return { ok: true, org };
 }
 
 export interface RespuestaHistorico {
@@ -27,8 +41,9 @@ export interface RespuestaHistorico {
 
 export async function obtenerHistoricoMercado(idToken: string): Promise<RespuestaHistorico> {
   try {
-    const org = await organizacionDe(idToken);
-    if (!org) return { success: false, error: "La sesión no tiene una organización asociada.", tieneTicket: false, registros: [] };
+    const sesion = await sesionHistoricoDe(idToken, false);
+    if (!sesion.ok) return { success: false, error: sesion.error, tieneTicket: false, registros: [] };
+    const org = sesion.org;
     const { leerEstadoIngesta, leerHistorico } = await import("@/lib/services/historicoLicitacionesService");
     const { getTicketForOrg } = await import("@/lib/services/mercadoPublicoSyncService");
     const [estado, registros, ticket] = await Promise.all([leerEstadoIngesta(org), leerHistorico(org), getTicketForOrg(org)]);
@@ -50,10 +65,10 @@ export interface RespuestaTanda {
 /** Ejecuta una tanda de descarga (≈25 s). El cliente la repite hasta que `estado.completo` o no haya avance. */
 export async function ingestarHistoricoMercado(idToken: string, diasObjetivo?: number): Promise<RespuestaTanda> {
   try {
-    const org = await organizacionDe(idToken);
-    if (!org) return { success: false, error: "La sesión no tiene una organización asociada.", nuevos: 0 };
+    const sesion = await sesionHistoricoDe(idToken, true);
+    if (!sesion.ok) return { success: false, error: sesion.error, nuevos: 0 };
     const { ingestarTanda } = await import("@/lib/services/historicoLicitacionesService");
-    const r = await ingestarTanda(org, { diasObjetivo });
+    const r = await ingestarTanda(sesion.org, { diasObjetivo });
     return { success: r.ok, error: r.mensaje, sinTicket: r.sinTicket, estado: r.estado, nuevos: r.nuevos };
   } catch (error) {
     console.error("Error ingestarHistoricoMercado:", error instanceof Error ? error.message : "desconocido");

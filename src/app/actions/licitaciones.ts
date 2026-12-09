@@ -30,7 +30,11 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 export async function getLicitaciones(idToken: string) {
   try {
-    await adminAuth().verifyIdToken(idToken);
+    if (!idToken) return { success: false, data: [] };
+    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    if (decodedToken.portal === true) {
+      return { success: false, data: [] };
+    }
     const snapshot = await adminDb().collection("licitaciones").get();
     // Excluye las licitaciones ficticias que la antigua sincronización sin
     // ticket escribía con `_isDemoData: true`: nunca se muestran como reales.
@@ -46,7 +50,16 @@ export async function getLicitaciones(idToken: string) {
 
 export async function sincronizarMercadoPublico(idToken: string) {
   try {
+    if (!idToken) {
+      return { success: false, error: "No autorizado: falta token de autenticación." };
+    }
     const decodedToken = await adminAuth().verifyIdToken(idToken);
+    if (decodedToken.portal === true) {
+      return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
+    }
+    if (decodedToken.role === "lector") {
+      return { success: false, error: "No autorizado: tu rol es de solo lectura." };
+    }
     const organizacionId = decodedToken.organizationId as string | undefined;
 
     const { syncMercadoPublico } = await import("@/lib/services/mercadoPublicoSyncService");
@@ -83,13 +96,18 @@ export async function pasarAEjecucionE2E({
 }) {
   let orgId: string | undefined;
   let rol: unknown;
+  let esPortal = false;
   try {
     const decodedToken = await adminAuth().verifyIdToken(idToken);
+    esPortal = decodedToken.portal === true;
     orgId = decodedToken.organizationId as string | undefined;
     rol = decodedToken.role;
   } catch (error) {
     console.error("[E2E] Token inválido:", error);
     return { success: false, error: "Sesión inválida o expirada. Vuelve a iniciar sesión." };
+  }
+  if (esPortal) {
+    return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
   }
   if (!orgId) {
     return { success: false, error: "Tu cuenta no tiene una organización activa." };
