@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import {
   CALCULADORAS,
   compute,
@@ -39,9 +39,7 @@ export function CivilCalculator({
     CALCULADORAS.find((c) => c.id === selectedCalcId) || CALCULADORAS[0];
 
   // Recalculate result reactively
-  const resultado = useMemo(() => {
-    return compute(selectedCalcId, inputs);
-  }, [selectedCalcId, inputs]);
+  const resultado = compute(selectedCalcId, inputs);
 
   const handleCalcChange = (id: string) => {
     setSelectedCalcId(id);

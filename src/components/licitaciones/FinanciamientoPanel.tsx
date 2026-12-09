@@ -39,8 +39,10 @@ const CAMPOS: Campo[] = [
   { k: "liquidezDisponible", t: "Liquidez disponible para esta obra (CLP)", ayuda: "Opcional" },
 ];
 
+const VALORES_VACIOS: Valores = {};
+
 export default function FinanciamientoPanel({ costoPropio, precioSugerido, valores, onCambiar }: Props) {
-  const v: Valores = valores ?? {};
+  const v: Valores = valores ?? VALORES_VACIOS;
   const set = (p: Partial<Valores>) => onCambiar({ ...v, ...p });
 
   const entrada: SupuestosFinanciamiento | null = useMemo(() => {

@@ -395,7 +395,8 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                               setCausales((p) => ({ ...p, [t.id]: e.target.value as CausalFiniquito }));
                               // Un monto editado a mano corresponde a la causal anterior: se recalcula.
                               setOverrides((p) => {
-                                const { [t.id]: _omit, ...resto } = p;
+                                const resto = { ...p };
+                                delete resto[t.id];
                                 return resto;
                               });
                             }}

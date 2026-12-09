@@ -101,21 +101,22 @@ export function FinanzasAlertsPanel() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
   const [alertas, setAlertas] = useState<AlertaItem[]>([]);
   const [kpis, setKpis] = useState({ porCobrar: 0, porPagar: 0, vencidas: 0 });
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const orgId = sesion?.organizationId;
+  const claveCarga = !authLoading && !isAnonymous && orgId ? orgId : null;
+  const loading = authLoading || (claveCarga !== null && cargadoPara !== claveCarga);
+
   useEffect(() => {
-    if (authLoading || isAnonymous || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-    const orgId = sesion.organizationId;
+    if (!claveCarga) return;
     let cancelado = false;
 
     finanzasApplicationService
-      .listarFacturas(orgId)
+      .listarFacturas(claveCarga)
       .then((docs: FacturaFinanzas[]) => {
         if (cancelado) return;
+        setError(null);
         const pendientes = docs.filter((f) => f.estado === "Pendiente");
         const esEmitida = (f: FacturaFinanzas) =>
           f.tipo.toLowerCase().includes("emitida");
@@ -155,13 +156,13 @@ export function FinanzasAlertsPanel() {
         }
       })
       .finally(() => {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       });
 
     return () => {
       cancelado = true;
     };
-  }, [sesion?.organizationId, authLoading, isAnonymous]);
+  }, [claveCarga]);
 
   return (
     <div

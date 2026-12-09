@@ -37,22 +37,27 @@ const ES_LINEA_DEL_PUENTE = (i: ItemLiquidacion) =>
 export default function TratosPeriodoPanel({
   organizationId, trabajadorId, trabajadorNombre, periodo, sueldoBase, itemsActuales, diasNoTrabajados, onAplicar,
 }: Props) {
-  const [registros, setRegistros] = useState<RegistroProduccion[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const claveCarga = `${organizationId}:${trabajadorId}:${periodo}`;
+  const [estadoCarga, setEstadoCarga] = useState<{
+    clave: string;
+    registros: RegistroProduccion[] | null;
+    error: string | null;
+  } | null>(null);
   const [regimen, setRegimen] = useState<RegimenSemanaCorrida>(sueldoBase > 0 ? "mensual_con_variable" : "solo_dia");
   const [dias, setDias] = useState<5 | 6>(6);
 
   useEffect(() => {
     let vivo = true;
-    setRegistros(null);
-    setError(null);
     RegistroProduccionRepository.listarPorTrabajadorPeriodo(organizationId, trabajadorId, periodo)
-      .then((r) => vivo && setRegistros(r))
-      .catch(() => vivo && setError("No se pudo leer la producción del período."));
+      .then((r) => vivo && setEstadoCarga({ clave: claveCarga, registros: r, error: null }))
+      .catch(() => vivo && setEstadoCarga({ clave: claveCarga, registros: null, error: "No se pudo leer la producción del período." }));
     return () => {
       vivo = false;
     };
-  }, [organizationId, trabajadorId, periodo]);
+  }, [claveCarga, organizationId, trabajadorId, periodo]);
+
+  const registros = estadoCarga?.clave === claveCarga ? estadoCarga.registros : null;
+  const error = estadoCarga?.clave === claveCarga ? estadoCarga.error : null;
 
   const resultado = useMemo(() => {
     if (!registros) return null;

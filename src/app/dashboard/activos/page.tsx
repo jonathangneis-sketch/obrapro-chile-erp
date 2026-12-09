@@ -61,40 +61,35 @@ export default function ActivosHubPage() {
   const [maquinaria, setMaquinaria] = useState<Maquinaria[]>([]);
   const [traslados, setTraslados] = useState<Traslado[]>([]);
   const [mantenciones, setMantenciones] = useState<Mantencion[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-    if (authLoading) return;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !authLoading && !isGuest && organizationId ? organizationId : null;
+  const loading = authLoading || (claveCarga !== null && cargadoPara !== claveCarga);
 
-    if (isGuest || !organizationId) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (!claveCarga) return;
 
     let cancelado = false;
 
     async function cargarDatos() {
       try {
-        setLoading(true);
-        setError(null);
-
         const [maqDocs, trasDocs, mantDocs] = await Promise.all([
           activosRepository
-            .listMaquinaria(organizationId!)
+            .listMaquinaria(claveCarga!)
             .catch((err: unknown) => {
               console.error("Error al cargar maquinaria:", err);
               return [] as Maquinaria[];
             }),
           activosRepository
-            .listTraslados(organizationId!)
+            .listTraslados(claveCarga!)
             .catch((err: unknown) => {
               console.error("Error al cargar traslados:", err);
               return [] as Traslado[];
             }),
           mantencionRepository
-            .listByOrganization(organizationId!)
+            .listByOrganization(claveCarga!)
             .catch((err: unknown) => {
               console.error("Error al cargar mantenciones:", err);
               return [] as Mantencion[];
@@ -102,6 +97,7 @@ export default function ActivosHubPage() {
         ]);
 
         if (!cancelado) {
+          setError(null);
           setMaquinaria(maqDocs);
           setTraslados(trasDocs);
           setMantenciones(mantDocs);
@@ -114,17 +110,17 @@ export default function ActivosHubPage() {
         }
       } finally {
         if (!cancelado) {
-          setLoading(false);
+          setCargadoPara(claveCarga);
         }
       }
     }
 
-    cargarDatos();
+    void cargarDatos();
 
     return () => {
       cancelado = true;
     };
-  }, [user, sesion, authLoading, organizationId]);
+  }, [claveCarga]);
 
   // Cálculos de métricas operativas
   const totalEquipos = maquinaria.length;

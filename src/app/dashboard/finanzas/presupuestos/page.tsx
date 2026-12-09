@@ -43,19 +43,18 @@ function PresupuestosModule() {
   const organizationId = sesion?.organizationId;
 
   const [filas, setFilas] = useState<FilaPresupuesto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
+
+  const claveCarga = !authLoading && !isAnonymous && organizationId ? organizationId : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
   useEffect(() => {
-    if (authLoading || !organizationId || isAnonymous) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga) return;
     let cancelado = false;
     const cargar = async () => {
-      setLoading(true);
       try {
         const proyectos = await projectApplicationService.listByOrganization(
-          organizationId,
+          claveCarga,
         );
         const finRepo = finanzasApplicationService;
 
@@ -64,7 +63,7 @@ function PresupuestosModule() {
             const [partidas, gastos, ocs] = await Promise.all([
               presupuestoMaestroService.listPartidas(p.id),
               finRepo.listGastos(p.id),
-              getOrdenesCompra(organizationId, { proyectoId: p.id }),
+              getOrdenesCompra(claveCarga, { proyectoId: p.id }),
             ]);
             // Fuente ÚNICA (2026-08-13): antes esta vista recalculaba a mano con
             // criterios propios — `oc.total` (CON IVA) como comprometido, sin
@@ -99,14 +98,14 @@ function PresupuestosModule() {
             "No se pudo consolidar el estado presupuestario de los proyectos.",
           );
       } finally {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       }
     };
-    cargar();
+    void cargar();
     return () => {
       cancelado = true;
     };
-  }, [organizationId, authLoading, isAnonymous]);
+  }, [claveCarga]);
 
   const kpis = useMemo(() => {
     const totalPresupuestado = filas.reduce((s, f) => s + f.presupuestado, 0);

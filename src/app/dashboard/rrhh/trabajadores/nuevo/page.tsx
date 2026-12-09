@@ -48,6 +48,23 @@ const BANCOS = [
   "Coopeuch", "Tenpo", "MACH",
 ];
 
+function SectionTitle({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <div className="w-8 h-8 shrink-0 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
+        <Icon size={14} className="text-[var(--bg-surface)]" />
+      </div>
+      <h2 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{title}</h2>
+    </div>
+  );
+}
+
+function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
+  return (
+    <label htmlFor={htmlFor} className="block text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">{children}</label>
+  );
+}
+
 export default function NuevoTrabajadorPage() {
   const { sesion } = useAuth();
   const router = useRouter();
@@ -193,19 +210,6 @@ export default function NuevoTrabajadorPage() {
       setLoading(false);
     }
   };
-
-  const SectionTitle = ({ icon: Icon, title }: { icon: React.ElementType; title: string }) => (
-    <div className="flex items-center gap-2 mb-4">
-      <div className="w-8 h-8 shrink-0 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
-        <Icon size={14} className="text-[var(--bg-surface)]" />
-      </div>
-      <h2 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{title}</h2>
-    </div>
-  );
-
-  const Label = ({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) => (
-    <label htmlFor={htmlFor} className="block text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">{children}</label>
-  );
 
   return (
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">

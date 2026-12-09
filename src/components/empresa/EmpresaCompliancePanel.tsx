@@ -26,24 +26,27 @@ export function EmpresaCompliancePanel() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
   const [kpis, setKpis] = useState({ sucursales: 0, documentos: 0, auditoriasCriticas: 0 });
   const [alertasDocs, setAlertasDocs] = useState<AlertaDoc[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   // Antes un error de carga dejaba los contadores en 0 y el panel decía
   // "Documentos legales al día": un fallo de permisos parecía cumplimiento.
   const [error, setError] = useState(false);
 
+  const orgId = sesion?.organizationId;
+  const claveCarga = !authLoading && !isAnonymous && orgId ? orgId : null;
+  const loading = authLoading || (claveCarga !== null && cargadoPara !== claveCarga);
+
   useEffect(() => {
-    if (authLoading || isAnonymous || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-    const orgId = sesion.organizationId;
+    if (!claveCarga) return;
+    let cancelado = false;
 
     Promise.all([
-      organizacionRepository.listSucursales(orgId),
-      organizacionRepository.listDocumentos(orgId),
-      empresaRepository.listAuditoriasInternas(orgId)
+      organizacionRepository.listSucursales(claveCarga),
+      organizacionRepository.listDocumentos(claveCarga),
+      empresaRepository.listAuditoriasInternas(claveCarga)
     ])
       .then(([sucursales, documentos, auditorias]) => {
+        if (cancelado) return;
+        setError(false);
         // Calcular KPIs
         const auditoriasCriticas = (auditorias as Array<{ resultado?: string }>).filter(
           (a) => a.resultado === "No Conforme" || a.resultado === "Crítico",
@@ -72,10 +75,15 @@ export function EmpresaCompliancePanel() {
       })
       .catch((err) => {
         console.error("EmpresaCompliancePanel:", err);
-        setError(true);
+        if (!cancelado) setError(true);
       })
-      .finally(() => setLoading(false));
-  }, [sesion?.organizationId, authLoading, isAnonymous]);
+      .finally(() => {
+        if (!cancelado) setCargadoPara(claveCarga);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga]);
 
   return (
     <div className="@container flex flex-col h-full w-full bg-[var(--bg-surface)]">

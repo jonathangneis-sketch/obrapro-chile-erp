@@ -39,17 +39,17 @@ export default function EstudioLicitacionesPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
   const [items, setItems] = useState<ItemEstudio[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    const isGuest = esSesionInvitada(user);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? orgId : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (!claveCarga) return;
 
     let cancelado = false;
     const fetchData = async () => {
@@ -72,14 +72,14 @@ export default function EstudioLicitacionesPage() {
           toast.error("No se pudieron cargar los estudios.");
         }
       } finally {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       }
     };
     void fetchData();
     return () => {
       cancelado = true;
     };
-  }, [user, sesion]);
+  }, [claveCarga]);
 
   const q = search.trim().toLowerCase();
   const filteredItems = items.filter(

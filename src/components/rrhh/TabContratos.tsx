@@ -1,7 +1,7 @@
 "use client";
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ContratoTrabajo } from "@/types/rrhh";
@@ -25,20 +25,22 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
   const pdfGenerado = (c: ContratoTrabajo) =>
     Boolean(c.pdfStoragePath || c.documentoUrl);
 
-  const recargar = () => {
-    if (!sesion?.organizationId || !trabajadorId) return;
+  const orgId = sesion?.organizationId;
+
+  const recargar = useCallback(() => {
+    if (!orgId || !trabajadorId) return;
     rrhhDocumentosApplicationService
-      .listContratos(sesion.organizationId)
+      .listContratos(orgId)
       .then((lista) => {
         setContratos((lista as ContratoTrabajo[]).filter((c) => c.trabajadorId === trabajadorId));
       })
       .catch(() => toast.error("No se pudieron cargar los contratos del trabajador."))
       .finally(() => setLoading(false));
-  };
+  }, [orgId, trabajadorId]);
 
   useEffect(() => {
     recargar();
-  }, [sesion, trabajadorId]);
+  }, [recargar]);
 
   const handleGenerarOVerPDF = async (c: ContratoTrabajo) => {
     if (!c.id) return;

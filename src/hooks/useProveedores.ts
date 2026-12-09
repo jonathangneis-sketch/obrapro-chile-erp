@@ -46,7 +46,7 @@ export function useProveedores(): UseProveedoresReturn {
   const orgId = sesion?.organizationId ?? "";
 
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltrosState] = useState<FiltrosUI>({
     search: "",
@@ -61,10 +61,14 @@ export function useProveedores(): UseProveedoresReturn {
 
   const recargar = useCallback(() => setRev((r) => r + 1), []);
 
+  const claveCarga = orgId
+    ? `${orgId}:${filtros.search}:${filtros.estado}:${filtros.especialidad}:${rev}`
+    : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (!orgId) return;
-    setLoading(true);
-    setError(null);
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
     const query: FiltrosProveedor = {
       ...(filtros.search ? { search: filtros.search } : {}),
       ...(filtros.estado ? { estado: filtros.estado as EstadoProveedor } : {}),
@@ -73,10 +77,22 @@ export function useProveedores(): UseProveedoresReturn {
         : {}),
     };
     getProveedores(orgId, query)
-      .then(setProveedores)
-      .catch((e) => setError(mensajeErrorUsuario(e)))
-      .finally(() => setLoading(false));
-  }, [orgId, filtros, rev]);
+      .then((data) => {
+        if (!cancelado) {
+          setError(null);
+          setProveedores(data);
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) setError(mensajeErrorUsuario(e));
+      })
+      .finally(() => {
+        if (!cancelado) setCargadoPara(claveCarga);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId, filtros]);
 
   const crear = useCallback(
     async (data: ProveedorInput): Promise<string> => {

@@ -92,7 +92,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
     });
   }, []);
 
-  const mapeoCompleto = (): MapeoColumnas => {
+  const mapeoCompleto = useCallback((): MapeoColumnas => {
     const { codigo, descripcion, unidad, cantidad, precioUnitario } = mapeo;
     if (!codigo || !descripcion || !cantidad || !precioUnitario) {
       throw new Error("Faltan campos obligatorios en el mapeo");
@@ -104,7 +104,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
       cantidad,
       precioUnitario,
     };
-  };
+  }, [mapeo]);
 
   const refPartidas = useCallback(
     () => collection(db, `proyectos/${proyectoId}/${COLECCION_PARTIDAS}`),
@@ -154,7 +154,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
     const calculado = planearImportacion(filas, columnas, existentes);
     setPlan(calculado);
     return calculado;
-  }, [file, mapeo, leerExistentes]);
+  }, [file, mapeoCompleto, leerExistentes]);
 
   /**
    * Aplica el importador.
@@ -278,7 +278,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
         setIsProcessing(false);
       }
     },
-    [file, mapeo, leerExistentes, refPartidas, proyectoId],
+    [file, mapeoCompleto, leerExistentes, refPartidas, proyectoId],
   );
 
   return {

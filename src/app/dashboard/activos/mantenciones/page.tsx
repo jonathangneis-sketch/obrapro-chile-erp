@@ -141,15 +141,14 @@ export default function MantencionesPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
 
-  const isGuest =
-    esSesionInvitada(user);
+  const isGuest = esSesionInvitada(user);
+  const orgId = sesion?.organizationId;
 
   const fetchData = useCallback(async () => {
-    if (isGuest || !sesion?.organizationId) {
+    if (isGuest || !orgId) {
       setLoading(false);
       return;
     }
-    const orgId = sesion.organizationId;
     try {
       setLoading(true);
       const [mantData, maquinariaData] = await Promise.all([
@@ -163,7 +162,7 @@ export default function MantencionesPage() {
     } finally {
       setLoading(false);
     }
-  }, [isGuest, sesion?.organizationId]);
+  }, [isGuest, orgId]);
 
   useEffect(() => {
     void fetchData();

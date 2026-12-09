@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Corrección de hooks React 19 y limpieza de ESLint (2026-12-08)
+
+- **React 19 (`react-hooks/static-components` 41 → 0):** se extrajeron `SectionTitle` y `Label` a nivel de módulo en `src/app/dashboard/rrhh/trabajadores/nuevo/page.tsx` para evitar el desmontaje y remontaje de encabezados y etiquetas en cada tecla.
+- **Variables sin usar (`@typescript-eslint/no-unused-vars` 3 → 0):** se conectó `<ModalConciliacion>` con `confirmarConciliacion` en `src/app/dashboard/finanzas/tesoreria/page.tsx` (antes la conciliación CSV calculaba coincidencias sin mostrar el modal) y se eliminó la desestructuración con variable sin uso en `FiniquitoMasivoModal.tsx`.
+- **Hooks y compilador React 19:** `react-hooks/exhaustive-deps` 11 → 0, `react-hooks/immutability` 3 → 0 (`ProjectPickerModal`, `useEstadoHerramienta`, `useSincronizadorOffline`), `react-hooks/preserve-manual-memoization` 4 → 1 (`mantenciones`, `facturacion`, `CivilCalculator`) y `react-hooks/set-state-in-effect` 135 → 87 (-48 casos mecánicos pasados a estado derivado, `claveCarga` con cancelación o `useSyncExternalStore` en `ThemeToggle`), sin agregar `eslint-disable` (`eslintDisable` se mantiene en 52).
+- **Verificación:** `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores (212 → 103 avisos, -51,4 %), `node scripts/coherencia.mjs` 0 regresiones, `vitest` 20/20 archivos (283/283 pruebas en verde).
+
 ## [Sin publicar] - Parche Zod 4.6.7 y limpieza de lint tanda 2 (2026-12-07)
 
 - **Seguridad (`zod` `4.4.3` → `4.6.7`):** actualizado `zod` directo (`^4.6.7`) para cerrar la vulnerabilidad alta `GHSA-mrhx-c7xc-m3w5` en `node_modules/zod` sin cambios mayores en Next/React/Firebase/Tailwind (`gemini.test.ts` 24/24 y `asistentes` 160/160 en verde; `next build` completo en verde). El conteo global de `npm audit` se mantiene en 49 (3 críticas, 21 altas, 25 moderadas; 33 en producción) porque `@langchain/*` 0.3.x y `chromium-bidi` (dev) aún anidan copias internas de `zod` 3.x.

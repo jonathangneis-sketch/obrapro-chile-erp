@@ -60,18 +60,18 @@ const FASES_VIGENTES: FaseProyecto[] = ["estudio", "ejecucion", "pausado", "rece
 export default function MisProyectosPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<ItemPortafolio[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
   const [search, setSearch] = useState("");
   const [filtroEstado, setFiltroEstado] = useState<string>("todos");
 
-  useEffect(() => {
-    const isGuest = esSesionInvitada(user);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? orgId : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (!claveCarga) return;
 
     let cancelado = false;
     const fetchData = async () => {
@@ -117,14 +117,14 @@ export default function MisProyectosPage() {
           toast.error("No se pudieron cargar los proyectos. Recarga la página para reintentar.");
         }
       } finally {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       }
     };
     void fetchData();
     return () => {
       cancelado = true;
     };
-  }, [user, sesion]);
+  }, [claveCarga]);
 
   const q = search.trim().toLowerCase();
   const filteredItems = items.filter((it) => {

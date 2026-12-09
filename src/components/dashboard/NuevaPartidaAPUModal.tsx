@@ -2,7 +2,7 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Plus,
   Trash2,
@@ -51,8 +51,10 @@ const DecimalInput = ({
   className?: string;
 }) => {
   const [local, setLocal] = useState(value.toString());
+  const [prevValue, setPrevValue] = useState(value);
 
-  useEffect(() => {
+  if (value !== prevValue) {
+    setPrevValue(value);
     if (
       parseFloat(local) !== value &&
       local !== value.toString() + "." &&
@@ -60,7 +62,7 @@ const DecimalInput = ({
     ) {
       setLocal(value.toString());
     }
-  }, [value]);
+  }
 
   return (
     <input
@@ -101,7 +103,7 @@ export default function NuevaPartidaAPUModal({
   const [saving, setSaving] = useState(false);
 
   // ESTADO CORE DEL MOTOR APUEngine
-  const [apuCore, setApuCore] = useState<APUDetallado>({
+  const [apuDraft, setApuCore] = useState<APUDetallado>({
     id: crypto.randomUUID(),
     codigo: "",
     descripcion: "",
@@ -127,30 +129,28 @@ export default function NuevaPartidaAPUModal({
     load();
   }, []);
 
-  useEffect(() => {
-    const calculado = APUEngine.calcularAPUDetallado(apuCore, leyesSociales);
-    if (calculado.precioUnitario !== apuCore.precioUnitario) {
-      setApuCore(calculado);
-    }
-  }, [
-    apuCore.materiales,
-    apuCore.manoObra,
-    apuCore.herramientas,
-    leyesSociales,
-  ]);
+  const apuCore = useMemo(
+    () => APUEngine.calcularAPUDetallado(apuDraft, leyesSociales),
+    [apuDraft, leyesSociales],
+  );
 
   // Si cambia el rendimiento diario, actualizar toda la mano de obra
-  useEffect(() => {
-    if (apuCore.manoObra.length > 0 && rendimientoDiario > 0) {
-      setApuCore((prev) => ({
-        ...prev,
-        manoObra: prev.manoObra.map((mo) => ({
-          ...mo,
-          rendimientoHD: 1 / rendimientoDiario,
-        })),
-      }));
+  const handleRendimientoChange = (nuevoRendimiento: number) => {
+    setRendimientoDiario(nuevoRendimiento);
+    if (nuevoRendimiento > 0) {
+      setApuCore((prev) =>
+        prev.manoObra.length > 0
+          ? {
+              ...prev,
+              manoObra: prev.manoObra.map((mo) => ({
+                ...mo,
+                rendimientoHD: 1 / nuevoRendimiento,
+              })),
+            }
+          : prev,
+      );
     }
-  }, [rendimientoDiario]);
+  };
 
   const agregarRecurso = (resourceId: string) => {
     const recurso = recursosDisponibles.find((r) => r.id === resourceId);
@@ -736,7 +736,7 @@ export default function NuevaPartidaAPUModal({
                   </label>
                   <DecimalInput
                     value={rendimientoDiario}
-                    onChange={(v) => setRendimientoDiario(v)}
+                    onChange={handleRendimientoChange}
                     className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-3 py-2 text-xs font-bold font-mono text-[var(--text-primary)] uppercase text-center transition-colors"
                   />
                 </div>

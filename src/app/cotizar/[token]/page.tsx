@@ -26,8 +26,10 @@ export default function CotizacionPublicaPage() {
   const params = useParams();
   const token = typeof params?.token === "string" ? params.token : "";
 
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
+  const [errorFetch, setErrorMsg] = useState<string | null>(null);
+  const loading = Boolean(token) && cargadoPara !== token;
+  const errorMsg = !token ? "Enlace de cotización no válido." : errorFetch;
   const [cotizacionData, setCotizacionData] = useState<VistaPublicaCotizacion | null>(null);
   const [itemsForm, setItemsForm] = useState<ItemCotizacionForm[]>([]);
   const [plazoEntregaDias, setPlazoEntregaDias] = useState<number>(7);
@@ -39,18 +41,14 @@ export default function CotizacionPublicaPage() {
   const [enviadoExito, setEnviadoExito] = useState(false);
 
   useEffect(() => {
-    if (!token) {
-      setErrorMsg("Enlace de cotización no válido.");
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
+    let cancelado = false;
 
     async function cargarCotizacion() {
       try {
-        setLoading(true);
-        setErrorMsg(null);
         const res = await fetch(`/api/cotizaciones/responder?token=${encodeURIComponent(token)}`);
         const json = await res.json();
+        if (cancelado) return;
 
         if (!res.ok) {
           setErrorMsg(json.error || "No fue posible cargar la cotización.");
@@ -58,6 +56,7 @@ export default function CotizacionPublicaPage() {
         }
 
         const data: VistaPublicaCotizacion = json.datos;
+        setErrorMsg(null);
         setCotizacionData(data);
         setItemsForm(
           data.items.map((it: ItemCotizacionPublica) => ({
@@ -71,13 +70,20 @@ export default function CotizacionPublicaPage() {
           })),
         );
       } catch {
-        setErrorMsg("Error de red al conectar con el servidor.");
+        if (!cancelado) {
+          setErrorMsg("Error de red al conectar con el servidor.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(token);
+        }
       }
     }
 
     void cargarCotizacion();
+    return () => {
+      cancelado = true;
+    };
   }, [token]);
 
   const handlePrecioChange = (index: number, valorStr: string) => {

@@ -59,7 +59,7 @@ export function useCotizaciones(): UseCotizacionesReturn {
   const orgId = sesion?.organizationId ?? "";
 
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState<FiltrosCotizacion>({});
   const [rev, setRev] = useState(0);
@@ -67,15 +67,29 @@ export function useCotizaciones(): UseCotizacionesReturn {
   const recargar = useCallback(() => setRev((r) => r + 1), []);
   const filtrar = useCallback((f: FiltrosCotizacion) => setFiltros(f), []);
 
+  const claveCarga = orgId ? `${orgId}:${JSON.stringify(filtros)}:${rev}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (!orgId) return;
-    setLoading(true);
-    setError(null);
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
     getCotizaciones(orgId, filtros)
-      .then(setCotizaciones)
-      .catch((e) => setError(mensajeErrorUsuario(e)))
-      .finally(() => setLoading(false));
-  }, [orgId, filtros, rev]);
+      .then((data) => {
+        if (!cancelado) {
+          setError(null);
+          setCotizaciones(data);
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) setError(mensajeErrorUsuario(e));
+      })
+      .finally(() => {
+        if (!cancelado) setCargadoPara(claveCarga);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId, filtros]);
 
   const abrir = useCallback(
     async (

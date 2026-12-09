@@ -52,7 +52,7 @@ function CxpModule() {
   const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [facturas, setFacturas] = useState<FacturaRecibida[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [pagando, setPagando] = useState<string | null>(null);
   // Falla parcial: sin notas de crédito/débito los saldos quedan sin ajustar.
@@ -62,25 +62,27 @@ function CxpModule() {
   const [reintento, setReintento] = useState(0);
   const [matches, setMatches] = useState<Record<string, ThreeWayMatchResult>>({});
 
+  const claveCarga = !authLoading && !isAnonymous && organizationId ? `${organizationId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (authLoading || !organizationId || isAnonymous) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setErrorCarga(null);
-    setNotasFallaron(false);
+    if (!claveCarga || !organizationId) return;
+    let cancelado = false;
     Promise.all([
       finanzasApplicationService.listarFacturasRecibidas(organizationId),
       // Las notas de crédito/débito ajustan el saldo; si no se pueden leer se
       // muestra el monto original, pero con un aviso visible (ver franja).
       finanzasApplicationService.listarNotasDTE(organizationId).catch((e) => {
         console.error("Error cargando notas de crédito/débito:", e);
-        setNotasFallaron(true);
-        return [];
+        if (!cancelado) setNotasFallaron(true);
+        return null;
       }),
     ])
-      .then(([docs, notas]) => {
+      .then(([docs, notasRes]) => {
+        if (cancelado) return;
+        const notas = notasRes ?? [];
+        setErrorCarga(null);
+        if (notasRes !== null) setNotasFallaron(false);
         const ajustes = ajustesPorFactura(notas);
         setFacturas(
           docs.map((f) => ({
@@ -98,36 +100,25 @@ function CxpModule() {
         );
 
         // 3-way match: solo facturas reales (no provisorias ni de nómina) con OC.
-        const conOC = docs.filter(
-          (f) => f.ocId && f.origen !== "recepcion_oc" && f.origen !== "nomina",
-        );
+        const conOC = docs.filter((f) => f.ocId && f.origen !== "recepcion_oc" && f.origen !== "nomina");
         const ocIds = [...new Set(conOC.map((f) => f.ocId as string))];
         if (ocIds.length === 0) return;
-        return Promise.all(
-          ocIds.map((id) =>
-            getOrdenCompra(organizationId, id).catch(() => null),
-          ),
-        ).then((ocs) => {
+        return Promise.all(ocIds.map((id) => getOrdenCompra(organizationId, id).catch(() => null))).then((ocs) => {
           const mapa = new Map<string, OrdenCompra>();
-          ocs.forEach((oc, i) => {
-            if (oc) mapa.set(ocIds[i], oc);
-          });
-          const res = finanzasApplicationService.validarThreeWayMatchBatch(
-            conOC,
-            mapa,
-          );
-          setMatches(Object.fromEntries(res));
+          ocs.forEach((oc, i) => { if (oc) mapa.set(ocIds[i], oc); });
+          const res = finanzasApplicationService.validarThreeWayMatchBatch(conOC, mapa);
+          if (!cancelado) setMatches(Object.fromEntries(res));
         });
       })
       .catch((err) => {
+        if (cancelado) return;
         console.error("Error cargando facturas recibidas:", err);
         setFacturas([]);
-        setErrorCarga(
-          mensajeErrorUsuario(err, "No se pudieron cargar las cuentas por pagar."),
-        );
+        setErrorCarga(mensajeErrorUsuario(err, "No se pudieron cargar las cuentas por pagar."));
       })
-      .finally(() => setLoading(false));
-  }, [organizationId, authLoading, isAnonymous, reintento]);
+      .finally(() => { if (!cancelado) setCargadoPara(claveCarga); });
+    return () => { cancelado = true; };
+  }, [claveCarga, organizationId]);
 
   const marcarPagada = async (f: FacturaRecibida) => {
     setPagando(f.id);

@@ -1162,6 +1162,14 @@ function TesoreriaModule() {
           </div>
         )}
       </motion.div>
+
+      {matchesConciliacion !== null && (
+        <ModalConciliacion
+          matches={matchesConciliacion}
+          onConfirm={confirmarConciliacion}
+          onCancel={() => setMatchesConciliacion(null)}
+        />
+      )}
     </div>
   );
 }

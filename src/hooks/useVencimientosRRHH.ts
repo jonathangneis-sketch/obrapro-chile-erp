@@ -47,15 +47,7 @@ export function useVencimientosRRHH(habilitado = true): VencimientosRRHH {
   const [datos, setDatos] = useState<VencimientosRRHH>(INICIAL);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!habilitado) {
-      setDatos({ ...INICIAL, loading: false, error: "Sin acceso a RRHH." });
-      return;
-    }
-    if (!user) {
-      setDatos({ ...INICIAL, loading: false, error: "Sesión no iniciada." });
-      return;
-    }
+    if (authLoading || !habilitado || !user) return;
     let cancelado = false;
     (async () => {
       try {
@@ -91,5 +83,11 @@ export function useVencimientosRRHH(habilitado = true): VencimientosRRHH {
     };
   }, [user, authLoading, habilitado]);
 
+  if (!authLoading && !habilitado) {
+    return { ...INICIAL, loading: false, error: "Sin acceso a RRHH." };
+  }
+  if (!authLoading && !user) {
+    return { ...INICIAL, loading: false, error: "Sesión no iniciada." };
+  }
   return datos;
 }

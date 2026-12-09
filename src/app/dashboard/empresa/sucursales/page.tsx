@@ -22,7 +22,7 @@ interface Sucursal {
 export default function SucursalesPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<Sucursal[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
   const [showForm, setShowForm] = useState(false);
@@ -36,35 +36,41 @@ export default function SucursalesPage() {
   });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const isGuest = esSesionInvitada(user);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
-     
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
-      setLoading(true);
-      setErrorCarga(null);
       try {
-        const data = await organizacionRepository.listSucursales(
-          sesion.organizationId,
-        );
-        setItems(data as Sucursal[]);
+        const data = await organizacionRepository.listSucursales(orgId);
+        if (!cancelado) {
+          setErrorCarga(null);
+          setItems(data as Sucursal[]);
+        }
       } catch (error) {
         console.error("Error fetching sucursales:", error);
-        setErrorCarga(
-          mensajeErrorUsuario(error, "No se pudo cargar las sucursales."),
-        );
-        setItems([]);
+        if (!cancelado) {
+          setErrorCarga(
+            mensajeErrorUsuario(error, "No se pudo cargar las sucursales."),
+          );
+          setItems([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(claveCarga);
+        }
       }
     };
     void fetchData();
-  }, [user, sesion, reintento]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });

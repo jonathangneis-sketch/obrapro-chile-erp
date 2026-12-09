@@ -22,9 +22,13 @@ import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 export default function InventarioPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<ArticuloInventario[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
   const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] = useState(false);
@@ -40,35 +44,37 @@ export default function InventarioPage() {
   });
 
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-
-     
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
-      setLoading(true);
-      setErrorCarga(null);
       try {
-        const orgId = sesion.organizationId;
         const docs = await activosRepository.listInventario(orgId);
         docs.sort((a, b) =>
           a.descripcion.localeCompare(b.descripcion),
         );
-        setItems(docs);
+        if (!cancelado) {
+          setErrorCarga(null);
+          setItems(docs);
+        }
       } catch (error) {
         console.error("Error fetching inventario", error);
-        setErrorCarga(
-          mensajeErrorUsuario(error, "No se pudo cargar el inventario."),
-        );
+        if (!cancelado) {
+          setErrorCarga(
+            mensajeErrorUsuario(error, "No se pudo cargar el inventario."),
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(claveCarga);
+        }
       }
     };
     void fetchData();
-  }, [user, sesion, reintento]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,

@@ -55,31 +55,6 @@ export function useSincronizadorOffline({
     }
   }, [trabajadorId]);
 
-  // Monitoreo de conectividad del navegador
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const alEstarOnline = () => {
-      setEstaOnline(true);
-      void sincronizar();
-    };
-
-    const alEstarOffline = () => {
-      setEstaOnline(false);
-    };
-
-    window.addEventListener("online", alEstarOnline);
-    window.addEventListener("offline", alEstarOffline);
-
-    // Carga inicial de pendientes
-    void refrescarCola();
-
-    return () => {
-      window.removeEventListener("online", alEstarOnline);
-      window.removeEventListener("offline", alEstarOffline);
-    };
-  }, [refrescarCola]);
-
   const sincronizar = useCallback(async (): Promise<{
     exitosos: number;
     fallidos: number;
@@ -158,6 +133,42 @@ export function useSincronizadorOffline({
 
     return { exitosos, fallidos };
   }, [authFetch, trabajadorId, refrescarCola, onSincronizadas]);
+
+  // Monitoreo de conectividad del navegador
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelado = false;
+
+    const alEstarOnline = () => {
+      setEstaOnline(true);
+      void sincronizar();
+    };
+
+    const alEstarOffline = () => {
+      setEstaOnline(false);
+    };
+
+    window.addEventListener("online", alEstarOnline);
+    window.addEventListener("offline", alEstarOffline);
+
+    // Carga inicial de pendientes
+    obtenerMarcasOffline(trabajadorId)
+      .then((items) => {
+        if (!cancelado) {
+          setMarcasPendientes(items);
+          setPendientes(items.length);
+        }
+      })
+      .catch(() => {
+        // Ignorar en SSR
+      });
+
+    return () => {
+      cancelado = true;
+      window.removeEventListener("online", alEstarOnline);
+      window.removeEventListener("offline", alEstarOffline);
+    };
+  }, [trabajadorId, sincronizar]);
 
   // Si montamos y estamos online con pendientes, intentamos sincronizar
   useEffect(() => {

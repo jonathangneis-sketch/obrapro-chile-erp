@@ -55,9 +55,12 @@ type TipoCertificado = "antiguedad" | "cotizaciones";
 export default function CertificadosPage() {
   const { sesion } = useAuth();
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
+  const orgId = sesion?.organizationId;
+  const claveCarga = orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga === null ? true : cargadoPara !== claveCarga;
   /** Membrete del certificado (razón social, RUT, representante y logo de la empresa). */
   const [empresaDoc, setEmpresaDoc] = useState<EmpresaDocumento | null>(null);
   const [search, setSearch] = useState("");
@@ -70,15 +73,15 @@ export default function CertificadosPage() {
   const [periodoHasta, setPeriodoHasta] = useState(() => periodoHaceMeses(0));
 
   useEffect(() => {
-    if (!sesion?.organizationId) return;
+    if (!claveCarga || !orgId) return;
     let cancelado = false;
-    setErrorCarga(null);
     Promise.all([
-      rrhhDocumentosApplicationService.listTrabajadoresActivos(sesion.organizationId),
-      organizacionRepository.getPerfil(sesion.organizationId).catch(() => null),
+      rrhhDocumentosApplicationService.listTrabajadoresActivos(orgId),
+      organizacionRepository.getPerfil(orgId).catch(() => null),
     ])
       .then(([lista, perfil]) => {
         if (cancelado) return;
+        setErrorCarga(null);
         setTrabajadores(lista);
         setEmpresaDoc(empresaDocumentoDesdeOrganizacion(perfil as Record<string, unknown> | null));
       })
@@ -87,12 +90,12 @@ export default function CertificadosPage() {
         if (!cancelado) setErrorCarga("No se pudo cargar la lista de trabajadores.");
       })
       .finally(() => {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       });
     return () => {
       cancelado = true;
     };
-  }, [sesion, reintento]);
+  }, [claveCarga, orgId]);
 
   const filtered = trabajadores.filter((t) => {
     const q = search.toLowerCase();
@@ -243,7 +246,7 @@ export default function CertificadosPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm font-semibold">
             {errorCarga}
             <button
-              onClick={() => { setLoading(true); setReintento((n) => n + 1); }}
+              onClick={() => setReintento((n) => n + 1)}
               className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-xs font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]"
             >
               Reintentar

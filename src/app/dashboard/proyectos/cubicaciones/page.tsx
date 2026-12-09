@@ -23,14 +23,15 @@ export default function CubicacionesBIMHubPage() {
   const router = useRouter();
   const [proyectos, setProyectos] = useState<VistaProyecto[]>([]);
   const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
+  const orgId = sesion?.organizationId ?? null;
+  const loading = orgId !== null && cargadoPara !== orgId;
+
   useEffect(() => {
-    if (!sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
       try {
@@ -41,16 +42,19 @@ export default function CubicacionesBIMHubPage() {
         const aplicables = data
           .map((p) => vistaProyecto(p as unknown as Record<string, unknown>))
           .filter((v) => v.fase === "ejecucion" || v.fase === "estudio" || v.fase === "pausado");
-        setProyectos(aplicables);
+        if (!cancelado) setProyectos(aplicables);
       } catch (err) {
         console.error("Error fetching proyectos", err);
-        setError(true);
+        if (!cancelado) setError(true);
       } finally {
-        setLoading(false);
+        if (!cancelado) setCargadoPara(orgId);
       }
     };
     void fetchData();
-  }, [sesion]);
+    return () => {
+      cancelado = true;
+    };
+  }, [orgId]);
 
   const filteredItems = proyectos.filter((it) => {
     return (
