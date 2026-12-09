@@ -161,6 +161,23 @@ async function main() {
     creadoEn: ahora,
   });
 
+  await db
+    .collection("proyectos")
+    .doc(E2E_PROY_ID)
+    .collection("cde_documentos")
+    .doc("doc-e2e-confirm-1")
+    .set({
+      id: "doc-e2e-confirm-1",
+      folderId: "planos",
+      nombre: "Plano-E2E-Confirmacion.pdf",
+      tipo: "PDF",
+      fecha: "2026-12-06",
+      estado: "Pendiente",
+      tamanio: "0.2 MB",
+      storageUrl: "https://example.invalid/plano-e2e-confirmacion.pdf",
+      organizationId: orgId,
+    });
+
   console.log(JSON.stringify({ ok: true, uid: dueno.uid, orgId, proyectoId: E2E_PROY_ID, qrToken: E2E_QR_TOKEN, rut: E2E_TRAB_RUT }));
 }
 

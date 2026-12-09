@@ -35,7 +35,11 @@ export interface SeguimientoLicitacion {
  */
 export async function getSeguimientos(idToken: string) {
   try {
+    if (!idToken) return { success: false, data: {} };
     const decodedToken = await adminAuth().verifyIdToken(idToken);
+    if (decodedToken.portal === true) {
+      return { success: false, data: {} };
+    }
     const orgId = decodedToken.organizationId as string | undefined;
     
     if (!orgId) {
@@ -90,7 +94,13 @@ export async function upsertSeguimiento({
   datos: Partial<SeguimientoLicitacion>;
 }) {
   try {
+    if (!idToken) {
+      return { success: false, error: "No autorizado: falta token de autenticación." };
+    }
     const decodedToken = await adminAuth().verifyIdToken(idToken);
+    if (decodedToken.portal === true) {
+      return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
+    }
     const orgId = decodedToken.organizationId as string | undefined;
     
     if (!orgId) {

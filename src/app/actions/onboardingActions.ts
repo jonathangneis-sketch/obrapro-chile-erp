@@ -39,6 +39,9 @@ export async function createWorkspaceAction(
     // 1. Verificar el token y extraer UID de forma segura en el servidor (con verificación de revocación)
     const decodedToken = await adminAuth().verifyIdToken(idToken, true);
     const uid = decodedToken.uid;
+    if (decodedToken.portal === true) {
+      throw new Error("Esta sección no está disponible para cuentas del portal.");
+    }
     if (decodedToken.role === "lector") {
       throw new Error("No autorizado: tu rol es de solo lectura.");
     }

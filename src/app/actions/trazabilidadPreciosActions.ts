@@ -47,11 +47,16 @@ const ROLES_VER_ADICIONAL = [
 async function assertAccesoPresupuesto(
   idToken: string,
   presupuestoId: string,
+  rolesPermitidos: readonly string[],
+  escritura: boolean,
 ) {
   if (!idToken) throw new Error("No autorizado: falta token de autenticación.");
   if (!presupuestoId) throw new Error("Falta el identificador del presupuesto.");
 
   const decoded = await verificarTokenConRevocacion(idToken);
+  if (decoded.portal === true) {
+    throw new Error("Esta sección no está disponible para cuentas del portal.");
+  }
   const organizationId = decoded.organizationId as string | undefined;
   if (!organizationId) {
     throw new Error("No autorizado: la sesión no tiene organización asociada.");
@@ -59,6 +64,19 @@ async function assertAccesoPresupuesto(
 
   const emailNoVerificado = motivoEmailNoVerificado(decoded);
   if (emailNoVerificado) throw new Error(emailNoVerificado);
+
+  if (escritura && decoded.role === "lector") {
+    throw new Error("No autorizado: tu rol es de solo lectura.");
+  }
+
+  const rolAplicacion = decoded.rolAplicacion as string | undefined;
+  if (rolesPermitidos.length > 0) {
+    if (!rolAplicacion || !rolesPermitidos.includes(rolAplicacion)) {
+      throw new Error(
+        `No autorizado: se requiere uno de estos roles (${rolesPermitidos.join(", ")}).`,
+      );
+    }
+  }
 
   const snap = await adminDb().collection("presupuestos").doc(presupuestoId).get();
   if (!snap.exists) throw new Error("Presupuesto no encontrado.");
@@ -74,7 +92,7 @@ async function assertAccesoPresupuesto(
   return {
     uid: decoded.uid,
     organizationId,
-    rolAplicacion: decoded.rolAplicacion as string | undefined,
+    rolAplicacion,
     role: decoded.role as string | undefined,
   };
 }
@@ -88,7 +106,12 @@ export async function registrarCambioPrecioAction(
   item: Omit<HistorialPrecioItem, "id" | "usuarioId">,
 ): Promise<{ success: boolean; id?: string; error?: string }> {
   try {
-    const sesion = await assertAccesoPresupuesto(idToken, presupuestoId);
+    const sesion = await assertAccesoPresupuesto(
+      idToken,
+      presupuestoId,
+      ROLES_CREAR_ADICIONAL,
+      true,
+    );
     const id = await trazabilidadPreciosRepository.registrarCambioPrecio(
       presupuestoId,
       sesion.organizationId,
@@ -115,7 +138,12 @@ export async function obtenerHistorialPreciosAction(
   partidaId?: string,
 ): Promise<{ success: boolean; historial: HistorialPrecioItem[]; error?: string }> {
   try {
-    const sesion = await assertAccesoPresupuesto(idToken, presupuestoId);
+    const sesion = await assertAccesoPresupuesto(
+      idToken,
+      presupuestoId,
+      ROLES_VER_ADICIONAL,
+      false,
+    );
     const historial = await trazabilidadPreciosRepository.obtenerHistorialPrecios(
       presupuestoId,
       sesion.organizationId,
@@ -145,6 +173,9 @@ export async function crearAdicionalAction(
       proyectoId,
       ROLES_CREAR_ADICIONAL,
     );
+    if (sesion.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
     // El estado y quién aprobó NO se aceptan del cliente: todo adicional nace
     // "solicitado" y solo `cambiarEstadoAdicionalAction` (con rol aprobador)
     // puede aprobarlo.
@@ -180,6 +211,9 @@ export async function cambiarEstadoAdicionalAction(
       proyectoId,
       ROLES_CREAR_ADICIONAL,
     );
+    if (sesion.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
 
     if (nuevoEstado === "aprobado") {
       const tieneRolAprobador =

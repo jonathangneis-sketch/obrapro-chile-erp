@@ -150,11 +150,17 @@ export async function updateEstadoDenunciaAction(
   //
   // Es el dato más sensible del sistema y estaba completamente abierto.
   const decoded = await adminAuth().verifyIdToken(idToken);
+  if (decoded.portal === true) {
+    throw new Error("Esta sección no está disponible para cuentas del portal.");
+  }
   const organizationId = decoded.organizationId as string | undefined;
   const rolAplicacion = decoded.rolAplicacion as string | undefined;
 
   if (!organizationId) {
     throw new Error("No autorizado: la sesión no tiene organización asociada.");
+  }
+  if (decoded.role === "lector") {
+    throw new Error("No autorizado: tu rol es de solo lectura.");
   }
   if (!rolAplicacion || !ROLES_INSTRUCTORES.includes(rolAplicacion as typeof ROLES_INSTRUCTORES[number])) {
     throw new Error(
@@ -195,8 +201,8 @@ export async function updateEstadoDenunciaAction(
     actualizadoEn: FieldValue.serverTimestamp(),
   };
 
-  if (medidasResguardo) {
-    updates.medidasResguardo = medidasResguardo;
+  if (typeof medidasResguardo === "string" && medidasResguardo.trim()) {
+    updates.medidasResguardo = medidasResguardo.trim().slice(0, 4000);
   }
 
   if (nuevoEstado === "resuelta") {

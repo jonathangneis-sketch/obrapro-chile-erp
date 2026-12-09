@@ -22,6 +22,16 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Auditoría de Server Actions y suite E2E emulador (6 flujos) (2026-12-08)
+
+- **Seguridad en Server Actions (`src/app/actions/`):**
+  - Se rechazaron cuentas del Portal del Trabajador (`portal: true`) en todas las Server Actions de staff (`asistenciaActions`, `cphsActions`, `historicoLicitaciones`, `leyKarinActions`, `licitaciones`, `licitacionesSeguimiento`, `onboardingActions`, `profileActions` y `trazabilidadPreciosActions`).
+  - Se bloqueó el rol `lector` en escrituras pendientes: `sincronizarMercadoPublico`, `ingestarHistoricoMercado`, `generarFacturaDesdeEdpAction`, `devolverRetencionEdpAction`, `updateEstadoDenunciaAction`, `registrarCambioPrecioAction`, `crearAdicionalAction` y `cambiarEstadoAdicionalAction`.
+  - `registrarCambioPrecioAction` y `obtenerHistorialPreciosAction` ahora exigen roles de presupuesto/obra (excluyendo `CLIENTE`/`SUBCONTRATISTA`); `saveActaPDFAction` exige URL `https://` y hash no vacío; `updateEstadoDenunciaAction` acota `medidasResguardo` a 4000 caracteres.
+  - Se verificó que ninguna Server Action devuelva `e.message` crudo al navegador y se agregaron 10 pruebas unitarias en `src/app/actions/__tests__/auditoriaSeguridad.test.ts`.
+- **Suite E2E en emulador (`e2e/emulador/flujos-criticos.spec.ts`, `e2e/auditoria/scripts/sembrar-flujos-e2e.mjs`):** ampliada de 3 a 6 flujos críticos (100 % en emulador): (4) alta de trabajador RRHH con RUT válido único y verificación en directorio, (5) confirmación destructiva en DOM con `B2BConfirmModal` sin `window.confirm` (Cancelar no borra, Eliminar sí borra) en documentación de obra, y (6) flujos públicos en 320 px (`/portal` validando RUT inválido en español y `/denuncia-karin` sin desbordes horizontales).
+- Verificación: `tsc --noEmit -p tsconfig.verificar.json` 0 errores, `npm run lint` 0 errores, `node scripts/coherencia.mjs` 0 regresiones, `vitest run src/app/actions` 85/85 pruebas verdes.
+
 ## [Sin publicar] - Encabezados canónicos, cero marcadores demo y capa PDF de APU (2026-12-08)
 
 - **Cero marcadores demo en dashboard (`pantallasConMarcadoresDemo` 1 → 0):** en `src/app/dashboard/abastecimiento/cotizaciones/page.tsx` se alineó la columna y ayuda de ítem sin ofertar («No disp.» / «no disponible») a «Sin cotizar», consistente con el resto de la pantalla.
