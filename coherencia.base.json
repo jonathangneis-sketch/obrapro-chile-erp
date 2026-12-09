@@ -1,20 +1,20 @@
 {
-  "coloresHexEnTsx": 338,
+  "coloresHexEnTsx": 72,
   "coloresTailwindEstaticos": 0,
-  "clasesRounded": 1077,
+  "clasesRounded": 1076,
   "sombrasArbitrarias": 0,
   "transitionAll": 0,
-  "paginasDashboardSinEncabezado": 24,
+  "paginasDashboardSinEncabezado": 19,
   "tsxSobre800Lineas": 39,
   "tsxSobre400Lineas": 114,
   "archivosImportanJsPdf": 7,
   "archivosImportanReactPdf": 26,
-  "importacionesJsPdfFueraCapaPdf": 3,
+  "importacionesJsPdfFueraCapaPdf": 2,
   "anyExplicitos": 2,
   "eslintDisable": 52,
   "formatosPesosNoCanonicos": 0,
   "fechasConToLocaleDateString": 0,
-  "pantallasConMarcadoresDemo": 1,
+  "pantallasConMarcadoresDemo": 0,
   "textoProveedorIaEnUi": 0,
   "marcadoresDeProduccion": 139,
   "importacionesFirestoreEnUi": 0,
@@ -24,5 +24,5 @@
   "textoBajo95px": 0,
   "cuadriculasSinColapsoMovil": 2,
   "errorTecnicoEnPantalla": 0,
-  "tarjetasAMano": 274
+  "tarjetasAMano": 273
 }
