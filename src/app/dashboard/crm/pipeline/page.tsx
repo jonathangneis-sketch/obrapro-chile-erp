@@ -133,7 +133,7 @@ const formatCLP = (val: number) => formatCLPCanonical(val);
 export default function CRMPipelinePage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<OportunidadComercial[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
   const [showForm, setShowForm] = useState(false);
@@ -141,33 +141,40 @@ export default function CRMPipelinePage() {
   const [formData, setFormData] = useState<FormState>(emptyForm());
   const [dragOver, setDragOver] = useState<EtapaPipeline | null>(null);
 
-  useEffect(() => {
-    const isGuest = esSesionInvitada(user);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
-      setLoading(true);
-      setErrorCarga(null);
       try {
-        const data = await CRMRepository.getOportunidades(
-          sesion.organizationId,
-        );
-        setItems(data);
+        const data = await CRMRepository.getOportunidades(orgId);
+        if (!cancelado) {
+          setErrorCarga(null);
+          setItems(data);
+        }
       } catch (error: unknown) {
         console.error("Error cargando pipeline", error);
-        setErrorCarga(
-          mensajeErrorUsuario(error, "No se pudo cargar el pipeline de oportunidades."),
-        );
+        if (!cancelado) {
+          setErrorCarga(
+            mensajeErrorUsuario(error, "No se pudo cargar el pipeline de oportunidades."),
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(claveCarga);
+        }
       }
     };
     void fetchData();
-  }, [user, sesion, reintento]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const handleChange = (
     e: React.ChangeEvent<

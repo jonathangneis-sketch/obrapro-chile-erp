@@ -25,9 +25,13 @@ import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 export default function MaquinariaPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<Maquinaria[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
   const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] = useState(false);
@@ -44,37 +48,39 @@ export default function MaquinariaPage() {
   });
 
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-
-     
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
-      setLoading(true);
-      setErrorCarga(null);
       try {
-        const orgId = sesion.organizationId;
         const docs = await activosRepository.listMaquinaria(orgId);
         docs.sort(
           (a, b) =>
             new Date(a.proximaMantencion).getTime() -
             new Date(b.proximaMantencion).getTime(),
         );
-        setItems(docs);
+        if (!cancelado) {
+          setErrorCarga(null);
+          setItems(docs);
+        }
       } catch (error) {
         console.error("Error fetching maquinaria", error);
-        setErrorCarga(
-          mensajeErrorUsuario(error, "No se pudo cargar la flota."),
-        );
+        if (!cancelado) {
+          setErrorCarga(
+            mensajeErrorUsuario(error, "No se pudo cargar la flota."),
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(claveCarga);
+        }
       }
     };
     void fetchData();
-  }, [user, sesion, reintento]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,

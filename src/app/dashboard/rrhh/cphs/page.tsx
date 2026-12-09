@@ -14,7 +14,10 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 export default function CPHSDashboard() {
   const { sesion } = useAuth();
   const [comites, setComites] = useState<CPHSRegistro[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
+
+  const orgId = sesion?.organizationId ?? null;
+  const loading = orgId !== null && cargadoPara !== orgId;
 
   useEffect(() => {
     // ⚠️ CORREGIDO 2026-08-13: la organización estaba HARDCODEADA como "org_1".
@@ -24,24 +27,24 @@ export default function CPHSDashboard() {
     // obligatorio por Ley 16.744 sobre 25 trabajadores, y el módulo simplemente
     // no funcionaba para ningún cliente. Además, si algún día existiera una
     // organización llamada "org_1", esto habría filtrado sus datos a todos.
-    if (!sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-    const orgId = sesion.organizationId;
+    if (!orgId) return;
+    let cancelado = false;
 
     async function loadComites() {
       try {
-        const data = await CPHSRepo.getCPHSActivos(orgId);
-        setComites(data);
+        const data = await CPHSRepo.getCPHSActivos(orgId!);
+        if (!cancelado) setComites(data);
       } catch {
-        toast.error("Error al cargar Comités Paritarios");
+        if (!cancelado) toast.error("Error al cargar Comités Paritarios");
       } finally {
-        setLoading(false);
+        if (!cancelado) setCargadoPara(orgId);
       }
     }
-    loadComites();
-  }, [sesion?.organizationId]);
+    void loadComites();
+    return () => {
+      cancelado = true;
+    };
+  }, [orgId]);
 
   const calculateDaysRemaining = (fechaCurso?: TimestampLike) => {
     if (!fechaCurso) return 0;

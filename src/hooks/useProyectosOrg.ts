@@ -26,18 +26,19 @@ export function useProyectosOrg(): {
   const { sesion } = useAuth();
   const orgId = sesion?.organizationId ?? "";
   const [proyectos, setProyectos] = useState<ProyectoOpcion[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const loading = Boolean(orgId) && cargadoPara !== orgId;
 
   useEffect(() => {
     if (!orgId) return;
     let cancelado = false;
-    setLoading(true);
-    setError(null);
     new ProjectRepository()
       .listByOrganization(orgId)
       .then((lista) => {
         if (cancelado) return;
+        setError(null);
         setProyectos(
           lista
             .map((p) => ({
@@ -51,7 +52,7 @@ export function useProyectosOrg(): {
         if (!cancelado) setError(mensajeErrorUsuario(e, "No se pudieron cargar los proyectos"));
       })
       .finally(() => {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(orgId);
       });
     return () => {
       cancelado = true;

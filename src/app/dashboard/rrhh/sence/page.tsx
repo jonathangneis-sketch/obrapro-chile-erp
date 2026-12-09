@@ -24,9 +24,13 @@ interface CursoSence {
 export default function SencePage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<CursoSence[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
   const [actualizandoId, setActualizandoId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -44,35 +48,36 @@ export default function SencePage() {
   });
 
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-
-     
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
       try {
-        setErrorCarga(null);
-        const orgId = sesion.organizationId;
         const docs =
           await rrhhDocumentosApplicationService.listCursosSence<CursoSence>(orgId);
         // `fechaEjecucion` es "YYYY-MM": se ordena como texto (sin pasar por Date/UTC).
         docs.sort((a, b) => (b.fechaEjecucion ?? "").localeCompare(a.fechaEjecucion ?? ""));
-        setItems(docs);
+        if (!cancelado) {
+          setErrorCarga(null);
+          setItems(docs);
+        }
       } catch (error) {
         console.error("Error fetching sence", error);
-        setErrorCarga("No se pudieron cargar los cursos SENCE.");
-        toast.error(
-          "No se pudieron cargar los cursos SENCE. Revisa tu conexión y recarga.",
-        );
+        if (!cancelado) {
+          setErrorCarga("No se pudieron cargar los cursos SENCE.");
+          toast.error(
+            "No se pudieron cargar los cursos SENCE. Revisa tu conexión y recarga.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       }
     };
     void fetchData();
-  }, [user, sesion, reintento]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -262,10 +267,7 @@ export default function SencePage() {
           </span>
           <button
             type="button"
-            onClick={() => {
-              setLoading(true);
-              setReintento((n) => n + 1);
-            }}
+            onClick={() => setReintento((n) => n + 1)}
             style={{
               background: "transparent",
               color: "var(--status-error)",

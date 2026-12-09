@@ -28,7 +28,9 @@ export default function AsistenciaPage() {
   
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [resumenes, setResumenes] = useState<ResumenJornada[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
+  const claveCarga = organizationId && obraActiva && fecha ? `${organizationId}:${obraActiva}:${fecha}` : null;
+  const isLoading = claveCarga === null ? obras.length === 0 : cargadoPara !== claveCarga;
 
   // 1. Cargar Obras
   useEffect(() => {
@@ -44,23 +46,22 @@ export default function AsistenciaPage() {
 
   // 2. Cargar Dotación y Resúmenes Diarios (DT)
   useEffect(() => {
-    if (!organizationId || !obraActiva || !fecha) return;
-    setIsLoading(true);
+    if (!claveCarga || !organizationId || !obraActiva || !fecha) return;
+    let cancelado = false;
     const rrhhRepo = new RRHHRepository();
-    
     Promise.all([
       rrhhRepo.listTrabajadores(organizationId, obraActiva),
-      asistenciaRepository.getResumenesPorFecha(organizationId, fecha, obraActiva)
+      asistenciaRepository.getResumenesPorFecha(organizationId, fecha, obraActiva),
     ]).then(([trab, res]) => {
+      if (cancelado) return;
       setTrabajadores(trab);
       setResumenes(res);
     }).catch(err => {
       console.error(err);
-      toast.error("Error al cargar datos de asistencia");
-    }).finally(() => {
-      setIsLoading(false);
-    });
-  }, [organizationId, obraActiva, fecha]);
+      if (!cancelado) toast.error("Error al cargar datos de asistencia");
+    }).finally(() => { if (!cancelado) setCargadoPara(claveCarga); });
+    return () => { cancelado = true; };
+  }, [claveCarga, organizationId, obraActiva, fecha]);
 
   // Combinar datos para la vista
   const asistenciaDisplay = trabajadores.map(t => {

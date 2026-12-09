@@ -48,15 +48,16 @@ export default function MapaProyectosPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<Proyecto[]>([]);
   const [sinUbicacion, setSinUbicacion] = useState<VistaProyecto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId && user ? `${orgId}:${user.uid}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-    if (isGuest || !sesion?.organizationId || !user) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga || !user) return;
 
     let cancelado = false;
     const fetchData = async () => {
@@ -78,7 +79,7 @@ export default function MapaProyectosPage() {
         if (!cancelado) {
           setItems(conCoords);
           setSinUbicacion(pendientes);
-          setLoading(false);
+          setCargadoPara(claveCarga);
         }
 
         // Proyectos sin coordenadas: se ubican por dirección/comuna (máx. 8, en
@@ -116,7 +117,7 @@ export default function MapaProyectosPage() {
         if (!cancelado) {
           setError(true);
           toast.error("No se pudieron cargar los proyectos del mapa.");
-          setLoading(false);
+          setCargadoPara(claveCarga);
         }
       }
     };
@@ -124,7 +125,7 @@ export default function MapaProyectosPage() {
     return () => {
       cancelado = true;
     };
-  }, [user, sesion]);
+  }, [claveCarga, user]);
 
   if (loading) {
     return (

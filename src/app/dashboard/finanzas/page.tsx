@@ -59,32 +59,35 @@ function calcularResumen(facturas: FacturaFinanzas[]): ResumenHub {
 export default function FinanzasHubPage() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
   const [resumen, setResumen] = useState<ResumenHub>(RESUMEN_VACIO);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
 
+  const orgId = sesion?.organizationId;
+  const claveCarga = !authLoading && !isAnonymous && orgId ? orgId : null;
+  const loading = authLoading || (claveCarga !== null && cargadoPara !== claveCarga);
+
   useEffect(() => {
-    if (authLoading) return;
-    if (isAnonymous || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga) return;
     let cancelado = false;
     finanzasApplicationService
-      .listarFacturas(sesion.organizationId)
+      .listarFacturas(claveCarga)
       .then((docs) => {
-        if (!cancelado) setResumen(calcularResumen(docs));
+        if (!cancelado) {
+          setErrorCarga(false);
+          setResumen(calcularResumen(docs));
+        }
       })
       .catch((e: unknown) => {
         console.error("[FinanzasHub]", e);
         if (!cancelado) setErrorCarga(true);
       })
       .finally(() => {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       });
     return () => {
       cancelado = true;
     };
-  }, [sesion?.organizationId, authLoading, isAnonymous]);
+  }, [claveCarga]);
 
   const val = (n: number) => (loading || errorCarga ? "--" : String(n));
 

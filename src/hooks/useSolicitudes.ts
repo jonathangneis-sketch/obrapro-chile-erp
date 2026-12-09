@@ -43,7 +43,7 @@ export function useSolicitudes(): UseSolicitudesReturn {
   const orgId = sesion?.organizationId ?? "";
 
   const [solicitudes, setSolicitudes] = useState<SolicitudMaterial[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState<FiltrosSolicitud>({});
   const [rev, setRev] = useState(0);
@@ -51,15 +51,29 @@ export function useSolicitudes(): UseSolicitudesReturn {
   const recargar = useCallback(() => setRev((r) => r + 1), []);
   const filtrar = useCallback((f: FiltrosSolicitud) => setFiltros(f), []);
 
+  const claveCarga = orgId ? `${orgId}:${JSON.stringify(filtros)}:${rev}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (!orgId) return;
-    setLoading(true);
-    setError(null);
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
     getSolicitudes(orgId, filtros)
-      .then(setSolicitudes)
-      .catch((e) => setError(mensajeErrorUsuario(e)))
-      .finally(() => setLoading(false));
-  }, [orgId, filtros, rev]);
+      .then((data) => {
+        if (!cancelado) {
+          setError(null);
+          setSolicitudes(data);
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) setError(mensajeErrorUsuario(e));
+      })
+      .finally(() => {
+        if (!cancelado) setCargadoPara(claveCarga);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId, filtros]);
 
   const crear = useCallback(
     async (data: SolicitudMaterialInput): Promise<string> => {

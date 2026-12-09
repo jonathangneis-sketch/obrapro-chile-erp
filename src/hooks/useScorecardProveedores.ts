@@ -63,21 +63,26 @@ export function useScorecardProveedores(
   const proyectoId = activeProject?.id ?? "";
 
   const [scorecards, setScorecards] = useState<Record<string, Scorecard>>({});
-  const [loading, setLoading] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const habilitado = !!orgId && !!proyectoId && proveedores.length > 0;
+  const firmaProveedores = proveedores
+    .map((p) => `${p.id}:${p.evaluacion ?? ""}`)
+    .join("|");
+  const claveCarga = habilitado
+    ? `${orgId}:${proyectoId}:${firmaProveedores}`
+    : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
   useEffect(() => {
     // No hay setState síncrono acá cuando faltan precondiciones: el valor
     // efectivo cuando `!habilitado` se resuelve en el `return` del hook
     // (ver abajo), no reseteando estado dentro del efecto — evitar cascada
     // de renders (react-hooks/set-state-in-effect).
-    if (!habilitado) return;
+    if (!claveCarga) return;
 
     let vigente = true;
-    setLoading(true);
-    setError(null);
 
     Promise.all([
       getOrdenesCompra(orgId, { proyectoId }),
@@ -104,19 +109,20 @@ export function useScorecardProveedores(
 
         const porId: Record<string, Scorecard> = {};
         for (const s of ranking) porId[s.proveedorId] = s;
+        setError(null);
         setScorecards(porId);
       })
       .catch((e) => {
         if (vigente) setError(mensajeErrorUsuario(e));
       })
       .finally(() => {
-        if (vigente) setLoading(false);
+        if (vigente) setCargadoPara(claveCarga);
       });
 
     return () => {
       vigente = false;
     };
-  }, [habilitado, orgId, proyectoId, proveedores]);
+  }, [claveCarga, orgId, proyectoId, proveedores]);
 
   return {
     scorecards: habilitado ? scorecards : {},

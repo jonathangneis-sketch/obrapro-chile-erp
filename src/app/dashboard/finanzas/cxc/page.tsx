@@ -63,21 +63,21 @@ function CxcModule() {
   const organizationId = sesion?.organizationId;
   const [facturas, setFacturas] = useState<FilaCxC[]>([]);
   const [cuentas, setCuentas] = useState<FilaCxC[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [marcando, setMarcando] = useState<string | null>(null);
 
+  const claveCarga = !authLoading && !isAnonymous && organizationId ? organizationId : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (authLoading || !organizationId || isAnonymous) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga) return;
 
     let cancelado = false;
     Promise.all([
-      finanzasApplicationService.listarFacturas(organizationId),
+      finanzasApplicationService.listarFacturas(claveCarga),
       // Notas de crédito/débito: ajustan el saldo por cobrar de la factura.
-      finanzasApplicationService.listarNotasDTE(organizationId).catch(() => []),
+      finanzasApplicationService.listarNotasDTE(claveCarga).catch(() => []),
     ])
       .then(([docs, notas]) => {
         if (cancelado) return;
@@ -106,11 +106,11 @@ function CxcModule() {
         toast.error("No se pudieron cargar las facturas emitidas.");
       })
       .finally(() => {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       });
 
     const unsub = finanzasApplicationService.subscribeCuentasPorCobrar(
-      organizationId,
+      claveCarga,
       (docs) => {
         const filas = docs.map((d): FilaCxC => {
           const data = d.data() as Omit<CuentaPorCobrar, "id">;
@@ -133,7 +133,7 @@ function CxcModule() {
       cancelado = true;
       unsub();
     };
-  }, [organizationId, authLoading, isAnonymous]);
+  }, [claveCarga]);
 
   const marcarCobrado = async (fila: FilaCxC) => {
     if (authLoading || !organizationId || isAnonymous) return;

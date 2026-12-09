@@ -47,7 +47,7 @@ export function useOrdenesCompra(): UseOrdenesCompraReturn {
   const rol = sesion?.rol ?? "lector";
 
   const [ordenes, setOrdenes] = useState<OrdenCompra[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState<FiltrosOC>({});
   const [rev, setRev] = useState(0);
@@ -55,15 +55,29 @@ export function useOrdenesCompra(): UseOrdenesCompraReturn {
   const recargar = useCallback(() => setRev((r) => r + 1), []);
   const filtrar = useCallback((f: FiltrosOC) => setFiltros(f), []);
 
+  const claveCarga = orgId ? `${orgId}:${JSON.stringify(filtros)}:${rev}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (!orgId) return;
-    setLoading(true);
-    setError(null);
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
     getOrdenesCompra(orgId, filtros)
-      .then(setOrdenes)
-      .catch((e) => setError(mensajeErrorUsuario(e)))
-      .finally(() => setLoading(false));
-  }, [orgId, filtros, rev]);
+      .then((data) => {
+        if (!cancelado) {
+          setError(null);
+          setOrdenes(data);
+        }
+      })
+      .catch((e) => {
+        if (!cancelado) setError(mensajeErrorUsuario(e));
+      })
+      .finally(() => {
+        if (!cancelado) setCargadoPara(claveCarga);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId, filtros]);
 
   // ── Cierre del circuito Compras → Presupuesto (07-ago-2026, atómico 13-ago-2026) ──
   // `crear` y `actualizarEstado` delegan en `abastecimientoApplicationService`

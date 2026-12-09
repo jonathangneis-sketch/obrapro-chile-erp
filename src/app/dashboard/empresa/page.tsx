@@ -72,15 +72,14 @@ function evaluarPreparacion(perfil: Record<string, unknown>): Preparacion[] {
 
 function PerfilEmpresaEstado() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
-  const [estado, setEstado] = useState<"cargando" | "ok" | "error" | "sin-org">("cargando");
+  const [estadoCarga, setEstado] = useState<"cargando" | "ok" | "error">("cargando");
   const [bloques, setBloques] = useState<Preparacion[]>([]);
 
+  const sinOrg = !authLoading && (isAnonymous || !sesion?.organizationId);
+  const estado = sinOrg ? "sin-org" : estadoCarga;
+
   useEffect(() => {
-    if (authLoading) return;
-    if (isAnonymous || !sesion?.organizationId) {
-      setEstado("sin-org");
-      return;
-    }
+    if (authLoading || isAnonymous || !sesion?.organizationId) return;
     let cancelado = false;
     organizacionRepository
       .getPerfil(sesion.organizationId)

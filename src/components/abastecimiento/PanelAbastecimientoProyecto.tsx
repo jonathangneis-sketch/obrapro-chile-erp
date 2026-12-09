@@ -77,13 +77,15 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
   useEffect(() => {
     if (!orgId) return;
     let cancelado = false;
-    setErrorCompras(null);
     Promise.all([
       getOrdenesCompra(orgId, { proyectoId }),
       getSolicitudes(orgId, { proyectoId }),
     ])
       .then(([ocs, sols]) => {
-        if (!cancelado) setContadores(contar(ocs, sols));
+        if (!cancelado) {
+          setErrorCompras(null);
+          setContadores(contar(ocs, sols));
+        }
       })
       .catch((e) => {
         console.error("Error al cargar el estado de compras:", e);

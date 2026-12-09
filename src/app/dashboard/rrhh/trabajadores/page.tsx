@@ -76,7 +76,7 @@ const formatFecha = (v: unknown): string => {
 export default function DirectorioTrabajadoresPage() {
   const { sesion, loading: authLoading } = useAuth();
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [filtroObra, setFiltroObra] = useState("todas");
@@ -84,17 +84,15 @@ export default function DirectorioTrabajadoresPage() {
   const [errorCarga, setErrorCarga] = useState(false);
   const [nombresObra, setNombresObra] = useState<Record<string, string>>({});
 
+  const orgId = sesion?.organizationId;
+  const claveCarga = !authLoading && orgId ? orgId : null;
+  const loading = authLoading || (claveCarga !== null && cargadoPara !== claveCarga);
+
   useEffect(() => {
-    const orgId = sesion?.organizationId;
-    if (authLoading) return;
-    if (!orgId) {
-      // Sin organización activa no hay nada que cargar: no dejar el spinner infinito.
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga) return;
     let cancelado = false;
     rrhhDocumentosApplicationService
-      .listTrabajadores(orgId)
+      .listTrabajadores(claveCarga)
       .then((t) => {
         if (!cancelado) setTrabajadores(t);
       })
@@ -103,11 +101,11 @@ export default function DirectorioTrabajadoresPage() {
         if (!cancelado) setErrorCarga(true);
       })
       .finally(() => {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       });
     // Nombres de obra para el filtro (el trabajador solo guarda el id).
     projectApplicationService
-      .listByOrganization(orgId)
+      .listByOrganization(claveCarga)
       .then((ps) => {
         if (!cancelado)
           setNombresObra(Object.fromEntries(ps.map((p) => [p.id, p.nombre])));
@@ -116,7 +114,7 @@ export default function DirectorioTrabajadoresPage() {
     return () => {
       cancelado = true;
     };
-  }, [sesion?.organizationId, authLoading]);
+  }, [claveCarga]);
 
   const obras = Array.from(
     new Set(trabajadores.map((t) => t.proyectoId).filter(Boolean)),

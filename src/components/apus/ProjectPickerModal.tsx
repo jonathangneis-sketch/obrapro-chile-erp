@@ -17,33 +17,43 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
   const { user, sesion } = useAuth();
   const [proyectos, setProyectos] = useState<ProjectRecord[]>([]);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+
+  const orgId = sesion?.organizationId;
+  const uid = user?.uid;
+  const queryKey = isOpen ? (orgId ? `org:${orgId}` : uid ? `uid:${uid}` : "empty") : null;
+  const loading = queryKey !== null && loadedKey !== queryKey;
 
   useEffect(() => {
-    if (isOpen) {
-      fetchProyectos();
-    }
-  }, [isOpen]);
+    if (!queryKey) return;
+    let cancelled = false;
+    const fetchProyectos = async () => {
+      try {
+        const repo = projectApplicationService;
+        let docs: ProjectRecord[] = [];
 
-  const fetchProyectos = async () => {
-    setLoading(true);
-    try {
-      const repo = projectApplicationService;
-      let docs: ProjectRecord[] = [];
-      
-      if (sesion?.organizationId) {
-        docs = await repo.listByOrganization(sesion.organizationId);
-      } else if (user?.uid) {
-        docs = await repo.listByUserId(user.uid);
+        if (orgId) {
+          docs = await repo.listByOrganization(orgId);
+        } else if (uid) {
+          docs = await repo.listByUserId(uid);
+        }
+
+        if (!cancelled) {
+          setProyectos(docs);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!cancelled) {
+          setLoadedKey(queryKey);
+        }
       }
-      
-      setProyectos(docs);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+    void fetchProyectos();
+    return () => {
+      cancelled = true;
+    };
+  }, [queryKey, orgId, uid]);
 
   if (!isOpen) return null;
 

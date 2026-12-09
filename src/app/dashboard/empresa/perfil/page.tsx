@@ -107,8 +107,13 @@ const defaultPerfil: EmpresaPerfil = {
 export default function EmpresaPerfilPage() {
   const { user, sesion } = useAuth();
   const [data, setData] = useState<EmpresaPerfil>(defaultPerfil);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? orgId : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
   // Las Firestore Rules dejan escribir la organización solo a owner/editor; además
   // el perfil corporativo es del área de administración (mismo criterio que el
@@ -121,17 +126,13 @@ export default function EmpresaPerfilPage() {
     (PERMISSIONS.empresa as string[]).includes(rolApp);
 
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga) return;
+    let cancelado = false;
 
     const fetchData = async () => {
       try {
-        const perfil = await organizacionRepository.getPerfil(sesion.organizationId);
-        if (perfil) {
+        const perfil = await organizacionRepository.getPerfil(claveCarga);
+        if (!cancelado && perfil) {
           // Solo los campos del perfil: el resto del documento (members, plan…)
           // no es de esta pantalla y no debe viajar de vuelta al guardar.
           const next: EmpresaPerfil = { ...defaultPerfil };
@@ -143,14 +144,21 @@ export default function EmpresaPerfilPage() {
         }
       } catch (error) {
         console.error("Error cargando perfil", error);
-        toast.error("Error al cargar el perfil de la empresa.");
+        if (!cancelado) {
+          toast.error("Error al cargar el perfil de la empresa.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(claveCarga);
+        }
       }
     };
 
     void fetchData();
-  }, [user, sesion]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setData({ ...data, [e.target.name]: e.target.value });

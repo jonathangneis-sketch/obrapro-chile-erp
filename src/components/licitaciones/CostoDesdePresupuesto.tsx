@@ -42,23 +42,29 @@ export default function CostoDesdePresupuesto({ origen, onAplicar }: Props) {
   const [modo, setModo] = useState<Modo>(origen?.modo ?? (origen?.ggPct !== undefined ? "manual" : "configuracion"));
   const [gg, setGg] = useState(origen?.ggPct !== undefined ? String(origen.ggPct) : "");
   const [imp, setImp] = useState(origen?.imprevistosPct !== undefined ? String(origen.imprevistosPct) : "");
-  const [config, setConfig] = useState<ConfiguracionEconomica | null>(null);
-  const [errorConfig, setErrorConfig] = useState(false);
+  const [configEstado, setConfigEstado] = useState<{
+    proyectoId: string;
+    config: ConfiguracionEconomica | null;
+    error: boolean;
+  } | null>(null);
   const { partidas, loading, error } = usePartidasProyecto(proyectoId || null);
 
+  const claveConfig = proyectoId && modo === "configuracion" ? proyectoId : null;
+
   useEffect(() => {
-    if (!proyectoId || modo !== "configuracion") return;
+    if (!claveConfig) return;
     let activo = true;
-    setConfig(null);
-    setErrorConfig(false);
     configuracionEconomicaService
-      .getVigente(proyectoId)
-      .then((c) => activo && setConfig(c))
-      .catch(() => activo && setErrorConfig(true));
+      .getVigente(claveConfig)
+      .then((c) => activo && setConfigEstado({ proyectoId: claveConfig, config: c, error: false }))
+      .catch(() => activo && setConfigEstado({ proyectoId: claveConfig, config: null, error: true }));
     return () => {
       activo = false;
     };
-  }, [proyectoId, modo]);
+  }, [claveConfig]);
+
+  const config = claveConfig && configEstado?.proyectoId === claveConfig ? configEstado.config : null;
+  const errorConfig = claveConfig && configEstado?.proyectoId === claveConfig ? configEstado.error : false;
 
   const cd = useMemo(() => costoDirectoDePartidas(partidas), [partidas]);
   const desdeConfig = useMemo(

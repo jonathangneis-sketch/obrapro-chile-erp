@@ -67,7 +67,7 @@ const clampAvance = (n: number) =>
 
 export default function DashboardReportesPage() {
   const { sesion, loading: authLoading, isAnonymous } = useAuth();
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   // Fuentes que no se pudieron leer (p. ej. RRHH sin permiso): se avisa en vez de
   // mostrar "0 trabajadores" como si fuera un dato.
@@ -84,19 +84,17 @@ export default function DashboardReportesPage() {
   // los ve (mismo criterio que el menú y las reglas de `trabajadores`).
   const puedeVerRRHH = !!rol && (PERMISSIONS.rrhh as string[]).includes(rol);
 
+  const claveCarga =
+    !authLoading && orgId && !isAnonymous
+      ? `${orgId}:${puedeVerRRHH ? "1" : "0"}:${reintento}`
+      : null;
+  const loading = authLoading || (claveCarga !== null && cargadoPara !== claveCarga);
+
   useEffect(() => {
-    // Antes: sin organización (o sesión anónima) el efecto salía sin apagar
-    // `loading` y la pantalla quedaba "Cargando..." para siempre.
-    if (authLoading) return;
-    if (!orgId || isAnonymous) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga || !orgId) return;
 
     let cancelado = false;
     const fetchData = async () => {
-      setLoading(true);
-      setErrorCarga(null);
       const fallidas: string[] = [];
       try {
         const [pRes, tRes, sRes] = await Promise.allSettled([
@@ -115,6 +113,7 @@ export default function DashboardReportesPage() {
           );
           return;
         }
+        setErrorCarga(null);
         setProyectos(pRes.value as unknown as ProyectoDashboard[]);
 
         if (tRes.status === "fulfilled") setTrabajadores(tRes.value);
@@ -129,15 +128,15 @@ export default function DashboardReportesPage() {
         }
         setFuentesFallidas(fallidas);
       } finally {
-        if (!cancelado) setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       }
     };
 
-    fetchData();
+    void fetchData();
     return () => {
       cancelado = true;
     };
-  }, [orgId, isAnonymous, authLoading, puedeVerRRHH, reintento]);
+  }, [claveCarga, orgId, puedeVerRRHH]);
 
   if (authLoading || loading) {
     return (

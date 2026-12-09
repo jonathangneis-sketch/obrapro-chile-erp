@@ -55,8 +55,9 @@ export default function AusenciasPage() {
   const orgId = sesion?.organizationId;
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [ausencias, setAusencias] = useState<AusenciaRRHH[]>([]);
-  const [cargando, setCargando] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const cargando = !orgId || cargadoPara !== orgId;
   const [periodo, setPeriodo] = useState(() => fechaISOLocal().slice(0, 7));
   const [busqueda, setBusqueda] = useState("");
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -76,11 +77,10 @@ export default function AusenciasPage() {
   useEffect(() => {
     if (!orgId) return;
     let cancelado = false;
-    setCargando(true);
-    setErrorCarga(null);
     Promise.all([rrhhDocumentosApplicationService.listTrabajadores(orgId), ausenciasApplicationService.listar(orgId)])
       .then(([lista, aus]) => {
         if (cancelado) return;
+        setErrorCarga(null);
         setTrabajadores(lista.filter((t) => t.estado !== "finiquitado"));
         setAusencias(aus);
       })
@@ -88,7 +88,7 @@ export default function AusenciasPage() {
         console.error("[Ausencias]", err);
         if (!cancelado) setErrorCarga("No se pudieron cargar las licencias y permisos. Revisa que tu rol tenga acceso a RRHH.");
       })
-      .finally(() => !cancelado && setCargando(false));
+      .finally(() => !cancelado && setCargadoPara(orgId));
     return () => {
       cancelado = true;
     };

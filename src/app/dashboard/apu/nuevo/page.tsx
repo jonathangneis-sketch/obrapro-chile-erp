@@ -4,7 +4,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { BackLink } from "@/components/kernel/BackLink";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Save,
@@ -38,7 +38,7 @@ export default function NuevoApuEditorPage() {
   const [saving, setSaving] = useState(false);
 
   // ESTADO CORE DEL MOTOR APUEngine
-  const [apuCore, setApuCore] = useState<APUDetallado>({
+  const [apuDraft, setApuCore] = useState<APUDetallado>({
     id: crypto.randomUUID(),
     codigo: "",
     descripcion: "",
@@ -64,19 +64,11 @@ export default function NuevoApuEditorPage() {
     load();
   }, []);
 
-  // RECALCULO REACTIVO CADA VEZ QUE CAMBIAN LOS INSUMOS
-  useEffect(() => {
-    const calculado = APUEngine.calcularAPUDetallado(apuCore, leyesSociales);
-    // Solo actualizamos si hay cambios reales en los costos calculados para evitar infinite loop
-    if (calculado.precioUnitario !== apuCore.precioUnitario) {
-      setApuCore(calculado);
-    }
-  }, [
-    apuCore.materiales,
-    apuCore.manoObra,
-    apuCore.herramientas,
-    leyesSociales,
-  ]);
+  // RECALCULO REACTIVO DERIVADO DE LOS INSUMOS
+  const apuCore = useMemo(
+    () => APUEngine.calcularAPUDetallado(apuDraft, leyesSociales),
+    [apuDraft, leyesSociales],
+  );
 
   // MANEJO DE ADICIÓN DE RECURSOS AL APU
   const agregarRecurso = (resourceId: string) => {

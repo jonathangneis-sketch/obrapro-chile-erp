@@ -29,7 +29,7 @@ interface DocumentoEmpresa {
 export default function DocumentosEmpresaPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<DocumentoEmpresa[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [reintento, setReintento] = useState(0);
   const [showForm, setShowForm] = useState(false);
@@ -42,35 +42,41 @@ export default function DocumentosEmpresaPage() {
   });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const isGuest = esSesionInvitada(user);
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? `${orgId}:${reintento}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
 
-     
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
 
     const fetchData = async () => {
-      setLoading(true);
-      setErrorCarga(null);
       try {
-        const data = await organizacionRepository.listDocumentos(
-          sesion.organizationId,
-        );
-        setItems(data as DocumentoEmpresa[]);
+        const data = await organizacionRepository.listDocumentos(orgId);
+        if (!cancelado) {
+          setErrorCarga(null);
+          setItems(data as DocumentoEmpresa[]);
+        }
       } catch (error) {
         console.error("Error fetching documentos:", error);
-        setErrorCarga(
-          mensajeErrorUsuario(error, "No se pudo cargar los documentos de la empresa."),
-        );
-        setItems([]);
+        if (!cancelado) {
+          setErrorCarga(
+            mensajeErrorUsuario(error, "No se pudo cargar los documentos de la empresa."),
+          );
+          setItems([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) {
+          setCargadoPara(claveCarga);
+        }
       }
     };
     void fetchData();
-  }, [user, sesion, reintento]);
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,

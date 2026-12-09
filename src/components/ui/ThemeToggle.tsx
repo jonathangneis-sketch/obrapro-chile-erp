@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/hooks/useTheme";
@@ -11,17 +11,19 @@ interface ThemeToggleProps {
   size?: "sm" | "md" | "lg";
 }
 
+const suscribirVacio = () => () => {};
+
 /**
  * Botón circular para alternar entre Modo Claro (🌙) y Modo Oscuro (☀️).
  * Inspirado en el diseño circular minimalista con micro-animación de transición.
  */
 export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
   const { isDark, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    suscribirVacio,
+    () => true,
+    () => false,
+  );
 
   const toggle = () => {
     setTheme(isDark ? "obrapro-canvas" : "graphite");

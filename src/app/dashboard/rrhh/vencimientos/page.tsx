@@ -95,21 +95,20 @@ export default function VencimientosPage() {
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [diasUsadosPorTrabajador, setDiasUsadosPorTrabajador] = useState<Map<string, number>>(new Map());
   const [contratosPreviosPorTrabajador, setContratosPreviosPorTrabajador] = useState<Map<string, number>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
   const [search, setSearch] = useState("");
   const [filtroNivel, setFiltroNivel] = useState<NivelVencimiento | "todos">("todos");
   const [filtroTipo, setFiltroTipo] = useState<TipoVencimiento | "todos">("todos");
 
+  const orgId = sesion?.organizationId;
+  const claveCarga = orgId ? `${orgId}:${recarga}` : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   useEffect(() => {
-    if (!sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-    const orgId = sesion.organizationId;
-    setLoading(true);
-    setErrorCarga(null);
+    if (!claveCarga || !orgId) return;
+    let cancelado = false;
     Promise.all([
       rrhhDocumentosApplicationService.listTrabajadores(orgId),
       // Alimenta la alerta de feriado acumulado (Art. 70) con lo realmente
@@ -126,6 +125,8 @@ export default function VencimientosPage() {
       rrhhDocumentosApplicationService.listContratos<{ trabajadorId?: string }>(orgId),
     ])
       .then(([listaTrabajadores, solicitudes, contratos]) => {
+        if (cancelado) return;
+        setErrorCarga(null);
         setTrabajadores(listaTrabajadores);
         const porTrabajador = new Map<string, number>();
         for (const s of solicitudes) {
@@ -144,6 +145,7 @@ export default function VencimientosPage() {
         setContratosPreviosPorTrabajador(contratosPorTrabajador);
       })
       .catch((err) => {
+        if (cancelado) return;
         // Antes se tragaba el error y la pantalla decía "Toda la nómina activa
         // está al día": una falsa tranquilidad justo en el panel que vigila
         // incumplimientos legales.
@@ -153,8 +155,13 @@ export default function VencimientosPage() {
         setDiasUsadosPorTrabajador(new Map());
         setContratosPreviosPorTrabajador(new Map());
       })
-      .finally(() => setLoading(false));
-  }, [sesion, recarga]);
+      .finally(() => {
+        if (!cancelado) setCargadoPara(claveCarga);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCarga, orgId]);
 
   const alertas = useMemo(
     () => calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador, contratosPreviosPorTrabajador),

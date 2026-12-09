@@ -111,58 +111,61 @@ export function useEstadoHerramienta<T>(
   const ejecutarGuardado = useCallback(async (): Promise<void> => {
     if (!proyectoId || enConflicto.current || !isDirtyRef.current) return;
     if (enVuelo.current) return; // al terminar el que está en vuelo se relanza
-    enVuelo.current = true;
-    const seqObjetivo = seqCambio.current;
-    const data = pendingDataRef.current;
-    if (montado.current) setGuardando(true);
-    let exito = false;
-    try {
-      const guardado = await estadoHerramientaService.guardar(
-        proyectoId,
-        herramienta,
-        data,
-        razonRef.current,
-        { versionEsperada: versionConocida.current },
-      );
-      exito = true;
-      versionConocida.current = guardado.version;
-      seqGuardado.current = Math.max(seqGuardado.current, seqObjetivo);
-      if (montado.current) {
-        setVersion(guardado.version);
-        setMetadata({
-          versionMotor: guardado.versionMotor,
-          actualizadoEn: guardado.actualizadoEn,
-          actualizadoPor: guardado.actualizadoPor,
-        });
+
+    while (proyectoId && !enConflicto.current && isDirtyRef.current) {
+      enVuelo.current = true;
+      const seqObjetivo = seqCambio.current;
+      const data = pendingDataRef.current;
+      if (montado.current) setGuardando(true);
+      let exito = false;
+      try {
+        const guardado = await estadoHerramientaService.guardar(
+          proyectoId,
+          herramienta,
+          data,
+          razonRef.current,
+          { versionEsperada: versionConocida.current },
+        );
+        exito = true;
+        versionConocida.current = guardado.version;
+        seqGuardado.current = Math.max(seqGuardado.current, seqObjetivo);
+        if (montado.current) {
+          setVersion(guardado.version);
+          setMetadata({
+            versionMotor: guardado.versionMotor,
+            actualizadoEn: guardado.actualizadoEn,
+            actualizadoPor: guardado.actualizadoPor,
+          });
+        }
+        if (seqCambio.current === seqObjetivo) {
+          isDirtyRef.current = false;
+          borrarRespaldo();
+        } else {
+          // Hubo cambios mientras se guardaba: el respaldo debe apuntar a la
+          // versión recién confirmada.
+          escribirRespaldo(pendingDataRef.current);
+        }
+      } catch (error) {
+        if (esConflictoVersion(error)) {
+          enConflicto.current = true;
+          const c = { versionRemota: error.versionRemota, local: pendingDataRef.current };
+          if (montado.current) setConflicto(c);
+          avisarConflicto.current(c);
+        } else {
+          // Sin red u otro fallo: el cambio sigue en el respaldo; se reintenta
+          // con el próximo cambio o al volver la conexión.
+          console.error("Error al guardar en Firestore:", error);
+        }
+      } finally {
+        enVuelo.current = false;
+        if (montado.current) setGuardando(false);
       }
-      if (seqCambio.current === seqObjetivo) {
-        isDirtyRef.current = false;
-        borrarRespaldo();
-      } else {
-        // Hubo cambios mientras se guardaba: el respaldo debe apuntar a la
-        // versión recién confirmada.
-        escribirRespaldo(pendingDataRef.current);
+      // Solo tras un guardado exitoso se encadena el siguiente (cambios hechos
+      // durante el vuelo). Tras un fallo NO se reintenta en bucle: se espera al
+      // próximo cambio o al evento «online».
+      if (!exito || seqCambio.current === seqGuardado.current) {
+        break;
       }
-    } catch (error) {
-      if (esConflictoVersion(error)) {
-        enConflicto.current = true;
-        const c = { versionRemota: error.versionRemota, local: pendingDataRef.current };
-        if (montado.current) setConflicto(c);
-        avisarConflicto.current(c);
-      } else {
-        // Sin red u otro fallo: el cambio sigue en el respaldo; se reintenta
-        // con el próximo cambio o al volver la conexión.
-        console.error("Error al guardar en Firestore:", error);
-      }
-    } finally {
-      enVuelo.current = false;
-      if (montado.current) setGuardando(false);
-    }
-    // Solo tras un guardado exitoso se encadena el siguiente (cambios hechos
-    // durante el vuelo). Tras un fallo NO se reintenta en bucle: se espera al
-    // próximo cambio o al evento «online».
-    if (exito && isDirtyRef.current && !enConflicto.current && seqCambio.current !== seqGuardado.current) {
-      void ejecutarGuardado();
     }
   }, [proyectoId, herramienta, borrarRespaldo, escribirRespaldo]);
 

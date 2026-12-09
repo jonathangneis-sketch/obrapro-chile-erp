@@ -147,8 +147,9 @@ function FlujoCajaModule() {
   const [reintento, setReintento] = useState(0);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
+  const isGuest = esSesionInvitada(user);
+
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
     if (isGuest || !sesion?.organizationId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
@@ -231,7 +232,7 @@ function FlujoCajaModule() {
       }
     };
     void fetchData();
-  }, [user?.uid, sesion?.organizationId, reintento]);
+  }, [isGuest, sesion?.organizationId, reintento]);
 
   // ── Pendientes ordenadas por vencimiento ───────────────────────────────────
   const pendientesOrdenadas = useMemo(() => {

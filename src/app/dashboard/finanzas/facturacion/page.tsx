@@ -68,7 +68,7 @@ const btnGhost =
 export default function FacturacionPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<FacturaFinanzas[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] = useState(false);
@@ -106,37 +106,38 @@ export default function FacturacionPage() {
     estado: "Pendiente",
   });
 
+  const orgId = sesion?.organizationId;
+  const isGuest = esSesionInvitada(user);
+  const claveCarga = !isGuest && orgId ? orgId : null;
+  const loading = claveCarga !== null && cargadoPara !== claveCarga;
+
   const cargarFacturas = useCallback(async () => {
-    if (!sesion?.organizationId) return;
-    const docs = await finanzasApplicationService.listarFacturas(
-      sesion.organizationId,
-    );
+    if (!orgId) return;
+    const docs = await finanzasApplicationService.listarFacturas(orgId);
     docs.sort(
       (a, b) =>
         new Date(a.fechaVencimiento).getTime() -
         new Date(b.fechaVencimiento).getTime(),
     );
     setItems(docs);
-  }, [sesion?.organizationId]);
+  }, [orgId]);
 
   useEffect(() => {
-    const isGuest = esSesionInvitada(user);
-
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
+    if (!claveCarga) return;
+    let cancelado = false;
 
     const fetchData = async () => {
       try {
         await cargarFacturas();
       } catch (error) {
         console.error("Error fetching facturas", error);
-        toast.error(
-          "No se pudieron cargar las facturas. Revisa tu conexión y recarga.",
-        );
+        if (!cancelado) {
+          toast.error(
+            "No se pudieron cargar las facturas. Revisa tu conexión y recarga.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelado) setCargadoPara(claveCarga);
       }
     };
     void fetchData();
@@ -145,15 +146,20 @@ export default function FacturacionPage() {
     void (async () => {
       try {
         const token = await user?.getIdToken();
-        if (!token) return;
+        if (!token || cancelado) return;
         const est = await consultarProveedorDTE(token);
-        setDteDisponible(est.configurado);
-        setDteAmbiente(est.ambiente);
+        if (!cancelado) {
+          setDteDisponible(est.configurado);
+          setDteAmbiente(est.ambiente);
+        }
       } catch {
-        setDteDisponible(false);
+        if (!cancelado) setDteDisponible(false);
       }
     })();
-  }, [user, sesion, cargarFacturas]);
+    return () => {
+      cancelado = true;
+    };
+  }, [user, claveCarga, cargarFacturas]);
 
   // OC a las que se puede asociar una factura de compra (3-way match).
   useEffect(() => {

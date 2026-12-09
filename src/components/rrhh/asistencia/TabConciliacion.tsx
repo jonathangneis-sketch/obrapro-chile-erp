@@ -345,11 +345,19 @@ export default function TabConciliacion() {
   const orgId = sesion?.organizationId ?? "";
 
   const [proyectos, setProyectos] = useState<ProjectRecord[]>([]);
-  const [proyectoId, setProyectoId] = useState<string>("");
+  const [proyectoSeleccionado, setProyectoId] = useState<string>("");
   const [fecha, setFecha] = useState<string>(hoyISO());
   const [data, setData] = useState<ConciliacionDelDia | null>(null);
-  const [cargando, setCargando] = useState(false);
+  const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // El proyecto activo del sistema es solo el valor inicial: acá se concilia
+  // día por día y a veces la obra que interesa no es la que está abierta.
+  const proyectoId =
+    proyectoSeleccionado || proyectoActivoId || proyectos[0]?.id || "";
+  const claveCarga =
+    orgId && proyectoId && fecha ? `${orgId}:${proyectoId}:${fecha}` : null;
+  const cargando = claveCarga !== null && cargadoPara !== claveCarga;
 
   // Lista de proyectos para el selector.
   useEffect(() => {
@@ -373,24 +381,17 @@ export default function TabConciliacion() {
     };
   }, [orgId]);
 
-  // El proyecto activo del sistema es solo el valor inicial: acá se concilia
-  // día por día y a veces la obra que interesa no es la que está abierta.
   useEffect(() => {
-    if (proyectoId) return;
-    if (proyectoActivoId) setProyectoId(proyectoActivoId);
-    else if (proyectos.length > 0) setProyectoId(proyectos[0].id);
-  }, [proyectoActivoId, proyectos, proyectoId]);
-
-  useEffect(() => {
-    if (!orgId || !proyectoId || !fecha) return;
+    if (!claveCarga || !orgId || !proyectoId || !fecha) return;
     let vigente = true;
-    setCargando(true);
-    setError(null);
 
     rrhhApplicationService
       .conciliarJornadaDelDia(orgId, proyectoId, fecha)
       .then((resultado) => {
-        if (vigente) setData(resultado);
+        if (vigente) {
+          setError(null);
+          setData(resultado);
+        }
       })
       .catch(() => {
         if (!vigente) return;
@@ -400,13 +401,13 @@ export default function TabConciliacion() {
         );
       })
       .finally(() => {
-        if (vigente) setCargando(false);
+        if (vigente) setCargadoPara(claveCarga);
       });
 
     return () => {
       vigente = false;
     };
-  }, [orgId, proyectoId, fecha]);
+  }, [claveCarga, orgId, proyectoId, fecha]);
 
   const kpis = useMemo(() => {
     const r = data?.resumen;
