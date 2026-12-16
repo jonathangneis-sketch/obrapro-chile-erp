@@ -1,7 +1,12 @@
 import { useState, useMemo } from "react";
 import { TareaGantt } from "@/types/programacion";
+import { costoDelAtraso } from "@/lib/domain/programacion/planificador";
 
-export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
+export const useTimelineHacker = (
+  tareasOriginales: TareaGantt[],
+  /** Gasto general diario REAL de la obra (CLP). Sin él no se calcula monto. */
+  opciones: { costoDiarioGG?: number } = {},
+) => {
   const [isSandboxMode, setIsSandboxMode] = useState(false);
   const [tareasHacker, setTareasHacker] = useState<TareaGantt[]>([]);
 
@@ -81,9 +86,8 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
     const diffMs = finHacker - finOriginal;
     const diasRetraso = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
-    // Calcular impacto financiero (asumiendo un Costo de GG promedio por día de la obra si no hay especifico)
-    const costoGeneralesPorDia = 150000; // Mock: $150.000 CLP diarios
-    const impactoFinanciero = diasRetraso * costoGeneralesPorDia;
+    // Impacto financiero solo con un gasto general diario real; sin él, null.
+    const impactoFinanciero = costoDelAtraso(diasRetraso, opciones.costoDiarioGG);
 
     return {
       diasRetraso,
@@ -91,7 +95,7 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
       isRetrasado: diasRetraso > 0,
       isAdelantado: diasRetraso < 0,
     };
-  }, [isSandboxMode, tareasHacker, tareasOriginales]);
+  }, [isSandboxMode, tareasHacker, tareasOriginales, opciones.costoDiarioGG]);
 
   return {
     isSandboxMode,

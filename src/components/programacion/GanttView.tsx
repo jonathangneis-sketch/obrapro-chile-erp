@@ -1,33 +1,47 @@
 "use client";
-import {
-  formatFechaConOpciones,
-  formatCLP as formatCLPCanonical,
-} from "@/lib/formato";
-
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useGanttSimulator } from "@/hooks/useGanttSimulator";
 import {
   Calendar,
   Play,
   Save,
   X,
-  AlertTriangle,
-  ArrowRight,
   Download,
   ListTodo,
 } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
+import {
+  aISODia,
+  aplicarAvanceDesdePartidas,
+  isoAFecha,
+  nodosDesdePartidas,
+} from "@/lib/domain/programacion/planificador";
+import { FERIADOS_NACIONALES } from "@/lib/utils/vacaciones";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
+import { HudImpactoAtraso, ResumenCronograma } from "./ResumenCronograma";
 import dynamic from "next/dynamic";
 
 const GanttChart = dynamic(() => import("./DhtmlxGantt"), { ssr: false });
 
+/** Fecha de calendario local "YYYY-MM-DD" de lo que entrega el Gantt (Date, texto o número). */
+function isoLocalDe(valor: unknown): string | null {
+  if (valor instanceof Date) {
+    if (Number.isNaN(valor.getTime())) return null;
+    const mes = String(valor.getMonth() + 1).padStart(2, "0");
+    const dia = String(valor.getDate()).padStart(2, "0");
+    return `${valor.getFullYear()}-${mes}-${dia}`;
+  }
+  return aISODia(valor);
+}
+
 export default function GanttView({ projectId }: { projectId: string }) {
   const [importing, setImporting] = useState(false);
+  const [partidas, setPartidas] = useState<{ id: string; avancePct?: number }[]>([]);
 
   const {
     tareas,
+    plan,
     loading,
     guardarTareas,
     scheduleGuardarTareas,
@@ -50,23 +64,16 @@ export default function GanttView({ projectId }: { projectId: string }) {
         return;
       }
 
-      const nuevasTareas: NodoGantt[] = partidas.map((partida, idx) => ({
-        tareaId: partida.codigo || partida.id,
-        partidaId: partida.id,
-        duracionDias: Math.max(1, Math.round(partida.cantidad / 10)),
-        predecesoras:
-          idx > 0 ? [partidas[idx - 1].codigo || partidas[idx - 1].id] : [],
-        recursos: [],
-        avanceReal: partida.avancePct || 0,
-        holgura: 0,
-      }));
+      // Borrador: una tarea por partida, en cadena, con duración ESTIMADA
+      // (cantidad ÷ 10) y fechas en días hábiles de Chile desde hoy.
+      const nuevasTareas: NodoGantt[] = nodosDesdePartidas(partidas);
 
       await guardarTareas(
         nuevasTareas,
         `Importación desde Presupuesto (${nuevasTareas.length} partidas)`,
       );
       toast.success(
-        `${nuevasTareas.length} partidas importadas al Gantt desde Presupuesto Maestro.`,
+        `${nuevasTareas.length} partidas importadas como borrador: las duraciones son estimadas, corrígelas con los días reales de tu obra.`,
       );
     } catch {
       toast.error("Error al importar desde Presupuesto Maestro.");
@@ -75,8 +82,28 @@ export default function GanttView({ projectId }: { projectId: string }) {
     }
   };
 
+  // El parte diario suma metrado a las partidas: la tarea muestra ese avance.
+  useEffect(() => {
+    let cancelado = false;
+    void presupuestoMaestroService
+      .listPartidas(projectId)
+      .then((lista) => {
+        if (!cancelado) setPartidas(lista.map((p) => ({ id: p.id, avancePct: p.avancePct })));
+      })
+      .catch(() => {
+        // Sin acceso al presupuesto el Gantt sigue mostrando el avance guardado.
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [projectId]);
+
+  const tareasActivas = useMemo(
+    () => aplicarAvanceDesdePartidas(tareas || [], partidas),
+    [tareas, partidas],
+  );
+
   // Combina las tareas con sus versiones simuladas para la UI
-  const tareasActivas = tareas || [];
   const displayTareas = modoSimulacion
     ? tareasActivas.map((t) => {
         const sim = tareasSimuladas.find((s) => s.tareaId === t.tareaId);
@@ -87,15 +114,18 @@ export default function GanttView({ projectId }: { projectId: string }) {
       })
     : tareasActivas;
 
+  const ruta = useMemo(() => new Set(plan.rutaCritica), [plan.rutaCritica]);
+  const duracionesEstimadas = tareasActivas.filter((t) => t.duracionEstimada).length;
+
   const ganttData = React.useMemo(() => {
     const data = displayTareas.map((t) => ({
       id: t.tareaId,
-      text: t.partidaId || "Tarea",
-      start_date: t.inicioEstimado
-        ? new Date(t.inicioEstimado).toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0],
+      text: (t.duracionEstimada ? "(estimada) " : "") + (t.partidaId || "Tarea"),
+      start_date: aISODia(t.inicioEstimado) ?? aISODia(new Date()),
       duration: t.duracionDias,
       progress: (t.avanceReal || 0) / 100,
+      holgura: t.holgura,
+      ...(ruta.has(t.tareaId) ? { color: "var(--status-error)" } : {}),
     }));
 
     const links: Array<{
@@ -118,7 +148,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
     });
 
     return { data, links };
-  }, [displayTareas]);
+  }, [displayTareas, ruta]);
 
   const handleGanttDataUpdate = (
     action: string,
@@ -142,13 +172,19 @@ export default function GanttView({ projectId }: { projectId: string }) {
       const idx = nuevasTareas.findIndex((t) => t.tareaId === id);
       if (idx >= 0) {
         if (action === "update") {
+          const previa = nuevasTareas[idx];
+          const duracion = item.duration ?? previa.duracionDias;
+          const inicioNuevo = isoLocalDe(item.start_date);
+          const cambioInicio = !!inicioNuevo && inicioNuevo !== aISODia(previa.inicioEstimado);
           nuevasTareas[idx] = {
-            ...nuevasTareas[idx],
-            duracionDias: item.duration ?? nuevasTareas[idx].duracionDias,
+            ...previa,
+            duracionDias: duracion,
+            // Quien edita los días reemplaza la estimación por un dato propio.
+            duracionEstimada: duracion !== previa.duracionDias ? false : previa.duracionEstimada,
             avanceReal: Math.round((item.progress || 0) * 100),
-            inicioEstimado: item.start_date
-              ? new Date(item.start_date)
-              : nuevasTareas[idx].inicioEstimado,
+            // Mover la barra fija el inicio; si no se movió, sigue calculándose.
+            inicioEstimado: cambioInicio ? isoAFecha(inicioNuevo) : previa.inicioEstimado,
+            inicioManual: cambioInicio ? true : previa.inicioManual,
           };
         }
       }
@@ -292,6 +328,14 @@ export default function GanttView({ projectId }: { projectId: string }) {
         )}
       </div>
 
+      {!loading && tareasActivas.length > 0 && (
+        <ResumenCronograma
+          plan={plan}
+          totalTareas={tareasActivas.length}
+          duracionesEstimadas={duracionesEstimadas}
+        />
+      )}
+
       {/* Workspace Gantt */}
       <div className="flex-1 w-full bg-[var(--bg-surface)] relative">
         {loading ? (
@@ -312,78 +356,16 @@ export default function GanttView({ projectId }: { projectId: string }) {
             </button>
           </div>
         ) : (
-          <GanttChart tasks={ganttData} onDataUpdated={handleGanttDataUpdate} />
+          <GanttChart
+            tasks={ganttData}
+            feriados={FERIADOS_NACIONALES}
+            onDataUpdated={handleGanttDataUpdate}
+          />
         )}
       </div>
 
-      {/* HUD de Impacto (Aparece en Sandbox) */}
       {modoSimulacion && impactoEstimado && (
-        <div
-          className="fixed bottom-[calc(48px+env(safe-area-inset-bottom))] lg:bottom-0 left-0 right-0 min-h-24 max-h-[50dvh] overflow-y-auto backdrop-blur-xl flex items-center px-4 sm:px-8 py-3 z-50 animate-in slide-in-from-bottom"
-          style={{
-            background: "rgba(0,0,0,0.9)",
-            borderTop: "1px solid rgba(217,119,6,0.3)",
-          }}
-        >
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 w-full max-w-7xl mx-auto">
-            <div className="flex items-center gap-4 min-w-0">
-              <div
-                className="w-14 h-14 shrink-0 rounded-xl flex items-center justify-center"
-                style={{
-                  background: "rgba(217,119,6,0.2)",
-                  color: "var(--status-warning)",
-                }}
-              >
-                <AlertTriangle size={28} />
-              </div>
-              <div>
-                <p
-                  className="text-xs font-bold uppercase tracking-widest mb-1"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  Impacto Calculado (Efecto Dominó)
-                </p>
-                <div
-                  className="text-xl font-black tabular-nums"
-                  style={{ color: "var(--status-warning)" }}
-                >
-                  Afecta a {impactoEstimado.tareasImpactadas.length} tareas
-                  sucesoras
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="hidden sm:block h-10 w-px"
-              style={{ background: "var(--border-subtle)" }}
-            />
-
-            <div>
-              <p
-                className="text-xs font-bold uppercase tracking-widest mb-1"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Impacto Financiero Global
-              </p>
-              <div
-                className="text-2xl font-black tabular-nums font-mono flex flex-wrap items-center gap-2 break-all"
-                style={{ color: "var(--status-error)" }}
-              >
-                +{formatCLPCanonical(impactoEstimado.impactoCostoTotal)} CLP
-                <ArrowRight size={20} className="rotate-45" />
-              </div>
-            </div>
-
-            <div
-              className="ml-auto text-xs max-w-xs leading-relaxed font-medium"
-              style={{ color: "var(--text-muted)" }}
-            >
-              El motor CPM re-calculó todas las dependencias. La tensión
-              cronológica desplazará la fecha de término real de la obra a{" "}
-              {formatFechaConOpciones(impactoEstimado.nuevaFechaTermino)}.
-            </div>
-          </div>
-        </div>
+        <HudImpactoAtraso impacto={impactoEstimado} />
       )}
     </div>
   );

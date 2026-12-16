@@ -12,58 +12,16 @@ import { db } from "../firebase";
 import { TareaGantt, TareaGanttInput } from "@/types/programacion";
 import { Partida } from "@/types/core";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import {
+  sumarDiasHabiles,
+  diasHabilesEntre,
+} from "@/lib/domain/programacion/calendarioChile";
 
-// ── UTILIDADES DE FECHAS (Días Hábiles) ──────────────────────────────────────
+// ── UTILIDADES DE FECHAS (Días Hábiles de Chile) ─────────────────────────────
 
-/**
- * Suma días hábiles (Lunes a Viernes) a una fecha ISO (YYYY-MM-DD).
- */
-export function sumarDiasHabiles(fechaIso: string, dias: number): string {
-  const date = new Date(fechaIso + "T12:00:00Z");
-
-  if (dias === 0) {
-    while (date.getUTCDay() === 0 || date.getUTCDay() === 6) {
-      date.setUTCDate(date.getUTCDate() + 1);
-    }
-    return date.toISOString().split("T")[0];
-  }
-
-  const isNegative = dias < 0;
-  const paso = isNegative ? -1 : 1;
-  const absDias = Math.abs(dias);
-  let agregados = 0;
-
-  while (agregados < absDias) {
-    date.setUTCDate(date.getUTCDate() + paso);
-    const day = date.getUTCDay();
-    if (day !== 0 && day !== 6) {
-      agregados++;
-    }
-  }
-  return date.toISOString().split("T")[0];
-}
-
-/**
- * Calcula la cantidad de días hábiles entre dos fechas.
- */
-export function diasHabilesEntre(inicioIso: string, finIso: string): number {
-  const inicio = new Date(inicioIso + "T12:00:00Z");
-  const fin = new Date(finIso + "T12:00:00Z");
-
-  if (inicio > fin) return -diasHabilesEntre(finIso, inicioIso);
-
-  let dias = 0;
-  const curr = new Date(inicio.getTime());
-
-  while (curr < fin) {
-    curr.setUTCDate(curr.getUTCDate() + 1);
-    const day = curr.getUTCDay();
-    if (day !== 0 && day !== 6) {
-      dias++;
-    }
-  }
-  return dias;
-}
+// Lunes a viernes sin feriados legales de Chile (tabla 2026-2027 de RR.HH.).
+// Se reexportan con los nombres que ya usaba el servicio.
+export { sumarDiasHabiles, diasHabilesEntre };
 
 // ── SERVICIO CRUD ────────────────────────────────────────────────────────────
 

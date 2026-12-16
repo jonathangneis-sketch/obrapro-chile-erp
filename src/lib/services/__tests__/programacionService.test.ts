@@ -89,6 +89,17 @@ describe("sumarDiasHabiles", () => {
   });
 });
 
+describe("días hábiles de Chile en el servicio de cronograma", () => {
+  it("sumarDiasHabiles salta los feriados legales (Navidad 2026 cae viernes)", () => {
+    expect(sumarDiasHabiles("2026-12-24", 1)).toBe("2026-12-28");
+    expect(sumarDiasHabiles("2026-05-20", 1)).toBe("2026-05-22"); // 21-may Glorias Navales
+  });
+
+  it("diasHabilesEntre no cuenta los feriados", () => {
+    expect(diasHabilesEntre("2026-12-24", "2026-12-28")).toBe(1);
+  });
+});
+
 describe("diasHabilesEntre", () => {
   it("cuenta días hábiles transcurridos, excluyendo el inicio", () => {
     expect(diasHabilesEntre("2026-11-02", "2026-11-02")).toBe(0);
