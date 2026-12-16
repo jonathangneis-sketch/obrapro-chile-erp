@@ -2,6 +2,7 @@
 name: revisor
 description: Revisor de solo lectura para ObraPro - seguridad multi-tenant, reglas de Firestore, manejo de errores, normativa chilena, diseno y coherencia. Usalo antes de publicar o para auditar un modulo; entrega hallazgos priorizados con archivo y linea, sin editar.
 model: opus
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -2,6 +2,7 @@
 name: probador-rutas
 description: Escribe pruebas Vitest para rutas API de ObraPro que aun no tienen (auth, rol, plan, validacion, aislamiento de organizacion, errores). Usalo para el backlog de rutas sin pruebas; no cambia logica salvo bugs reales que reporta.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

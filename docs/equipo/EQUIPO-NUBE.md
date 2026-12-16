@@ -13,7 +13,7 @@ GitHub es la fuente de verdad. Cada tarea la hace un agente en su propia rama; n
 | Vigilante independiente | Codex (`@codex review`) | Revisa cada PR; marca solo problemas graves |
 
 ## Subagentes de Claude (`.claude/agents/`)
-`probador-rutas` (pruebas de rutas con mutaciones comprobadas), `revisor` (seguridad y calidad, solo lectura), `privacidad-personal` (datos de trabajadores), `normativa-chile` (cifras legales contra fuentes oficiales), `disenador-ui` (PASS/HOLD de pantallas), `mecanico` (tareas repetitivas), `verificador-final` (LISTO / NO LISTO con evidencia).
+`probador-rutas` (pruebas de rutas con mutaciones comprobadas), `revisor` (seguridad y calidad, solo lectura), `privacidad-personal` (datos de trabajadores), `normativa-chile` (cifras legales contra fuentes oficiales), `disenador-ui` (PASS/HOLD de pantallas), `mecanico` (tareas repetitivas), `investigador-web` (lee páginas y cita), `verificador-final` (LISTO / NO LISTO con evidencia). Qué modelo y esfuerzo usa cada uno, y cuándo subir de nivel: `docs/equipo/POLITICA-MODELOS-IA.md`. Tope de 3 agentes en paralelo.
 
 ## Flujo de toda tarea
 1. Se crea un issue con la plantilla "Tarea para un agente" (etiqueta `agente:*`).

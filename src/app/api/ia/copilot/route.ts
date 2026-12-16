@@ -8,6 +8,7 @@ import {
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
 import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { modeloClaudeParaTarea } from "@/lib/ai/modelosClaude";
 import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 
@@ -21,8 +22,7 @@ const MAX_INPUT_CHARS = 8_000;
  * patrón que `modeloActual()` en `@/lib/ai/asistentes/gemini`: el identificador
  * nunca queda fijo en el código de la llamada.
  */
-const MODELO_ANTHROPIC =
-  process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-4-5-20251001";
+const MODELO_ANTHROPIC = modeloClaudeParaTarea("copiloto-herramientas");
 
 const SYSTEM_PROMPTS: Record<string, string> = {
   memoria: `Eres un ingeniero revisor senior especializado en instalaciones de edificios en Chile.

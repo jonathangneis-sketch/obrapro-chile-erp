@@ -41,3 +41,16 @@ body:
         - "Sí (revisión reforzada del dueño)"
     validations:
       required: true
+  - type: dropdown
+    id: modelo
+    attributes:
+      label: Modelo y esfuerzo sugeridos
+      description: Empezar por el más barato que pueda hacerlo bien (ver docs/equipo/POLITICA-MODELOS-IA.md). Fable solo con tu autorización.
+      options:
+        - "Que decida la jefa de proyecto (recomendado)"
+        - "Haiku, esfuerzo bajo (mecánico, lectura)"
+        - "Sonnet, esfuerzo medio (código, pruebas, normativa)"
+        - "Opus, esfuerzo alto (seguridad, dinero, datos personales)"
+        - "Fable (solo con autorización del dueño)"
+    validations:
+      required: true

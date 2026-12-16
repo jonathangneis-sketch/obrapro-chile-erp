@@ -2,6 +2,7 @@
 name: verificador-final
 description: Compuerta final esceptica antes de publicar o dar algo por terminado en ObraPro. Asume "no listo" hasta ver evidencia ejecutada (tsc, lint, coherencia, pruebas, build, pantalla real). Usalo al cerrar una parte o antes de correr el .bat de publicacion.
 model: opus
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 

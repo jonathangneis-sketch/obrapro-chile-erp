@@ -2,6 +2,7 @@
 name: normativa-chile
 description: Verifica y actualiza las cifras y normas legales de ObraPro (UTM, UF de respaldo, tasas AFP, IMM, topes, SIS, mutual, normas de construccion) contra fuentes oficiales. Usalo a inicio de mes o cuando venza una guarda de vigencia. Prepara el cambio y las pruebas; no publica.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Edit, Bash, WebSearch, WebFetch
 ---
 

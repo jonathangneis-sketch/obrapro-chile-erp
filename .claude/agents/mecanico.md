@@ -2,6 +2,7 @@
 name: mecanico
 description: Tareas mecanicas y de bajo riesgo en ObraPro - inventarios con grep, codemods ya documentados, renombres, correr coherencia/lint/typecheck, actualizar tablas de documentacion. Usalo cuando la tarea es repetitiva y no requiere decidir nada de negocio.
 model: haiku
+effort: low
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

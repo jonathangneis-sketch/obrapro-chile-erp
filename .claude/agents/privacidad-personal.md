@@ -2,6 +2,7 @@
 name: privacidad-personal
 description: Revisor de solo lectura de datos personales en ObraPro (trabajadores, RUT, sueldo, banco, salud, Ley Karin, derechos ARCOP, portal del trabajador). Detecta fugas entre roles u organizaciones, exceso de campos, retencion y registros de acceso. Usalo antes de publicar cambios en RRHH, portal o asistencia.
 model: opus
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 

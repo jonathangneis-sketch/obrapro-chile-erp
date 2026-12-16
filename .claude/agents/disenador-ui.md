@@ -1,7 +1,8 @@
 ---
 name: disenador-ui
 description: Compuerta de acabado de pantallas de ObraPro (solo lectura). Revisa que una pantalla nueva o modificada sea propia de un ERP de construccion, accesible, responsive y fiel a las reglas de diseno. Devuelve PASS o HOLD con evidencia. Usalo antes de dar por terminada una pantalla.
-model: opus
+model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 
