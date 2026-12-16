@@ -552,6 +552,14 @@ describe("ATAQUE 3 — borrar o falsear auditoría y registros inmutables", () =
       id: "n", orgId: A, obraId: "o", tipo: "gasto", categoria: "c", monto: 1, signo: 1, origenTipo: "t", origenId: "i", fecha: "2026-01-01", creadoPor: "x", idempotencyKey: "k",
     }));
   });
+  it("cost_ledger y cuentas por pagar: RR.HH. sigue SIN poder escribirlos desde el navegador (el costo laboral lo registra el servidor, las reglas no se aflojan)", async () => {
+    await assertFails(S(ID.rrhhA(), `organizaciones/${A}/cost_ledger/nuevo-rrhh`, {
+      id: "n", orgId: A, obraId: "o", tipo: "INCURRIDO", categoria: "MANO_OBRA", monto: 1, signo: 1, origenTipo: "LIQUIDACION", origenId: "i", fecha: "2026-11-30", creadoPor: "u-rrhh-a", idempotencyKey: "k",
+    }));
+    await assertFails(S(ID.rrhhA(), `finanzas_facturacion/nomina-rrhh`, {
+      organizationId: A, concepto: "sueldo_liquido", liquidacionId: "l1", monto: 1, estado: "Pendiente", origen: "nomina",
+    }));
+  });
   it("domain_events: inmutables", async () => { await assertFails(D(ID.ownerA(), `domain_events/ea`)); });
   it("EDP: borrar un estado de pago", async () => { await assertFails(D(ID.ownerA(), `proyectos/${PA}/estados_de_pago/d1`)); });
   it("EDP: crear uno con número inventado", async () => { await assertFails(S(ID.ownerA(), `proyectos/${PA}/estados_de_pago/atk`, { numero: 99 })); });

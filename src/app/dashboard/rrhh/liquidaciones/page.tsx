@@ -1107,7 +1107,7 @@ function LiquidacionesInner() {
       // por obra) DESPUÉS del guardado real y exitoso — nunca lo condiciona.
       // Ver la nota de decisión en ComplianceGate.ts sobre por qué esto es
       // informativo y no un bloqueo duro.
-      const { compliance } = await registrarEventoLiquidacion({
+      const { compliance, costoLaboral } = await registrarEventoLiquidacion({
         liquidacion: saved,
         organizationId: sesion.organizationId,
         userId: user.uid,
@@ -1117,6 +1117,16 @@ function LiquidacionesInner() {
           `Liquidación guardada, pero ${formData.trabajadorNombre} tiene compliance pendiente: ${compliance.faltantes.join(", ")}.`,
           { duration: 8000 },
         );
+      }
+      // El costo de obra y la cuenta por pagar de sueldos los registra el servidor:
+      // si no se pudo, se avisa (antes se perdía sin decir nada).
+      if (!costoLaboral.ok) {
+        toast.warning(
+          `Liquidación guardada, pero no se registró su costo de obra ni la cuenta por pagar: ${costoLaboral.error} Vuelve a guardar la liquidación para reintentar.`,
+          { duration: 12000 },
+        );
+      } else if (costoLaboral.avisos.length > 0) {
+        toast.warning(costoLaboral.avisos.join(" "), { duration: 12000 });
       }
     } catch (err) {
       console.error(err);
@@ -1197,6 +1207,8 @@ function LiquidacionesInner() {
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
     let conTratos = 0;
+    let costosSinRegistrar = 0;
+    let costosSinProyecto = 0;
 
     // Licencias y permisos del mes: la licencia y el permiso sin goce no los
     // remunera el empleador. Si no se pueden leer, se avisa y se sigue con los
@@ -1347,11 +1359,13 @@ function LiquidacionesInner() {
 
         // Best-effort: el evento no debe abortar el cierre de nómina si falla.
         try {
-          await registrarEventoLiquidacion({
+          const { costoLaboral } = await registrarEventoLiquidacion({
             liquidacion: saved,
             organizationId,
             userId: user.uid,
           });
+          if (!costoLaboral.ok) costosSinRegistrar++;
+          else if (costoLaboral.destinos.some((d) => d.sinProyecto)) costosSinProyecto++;
         } catch (eventoErr) {
           console.error(
             `[Liquidaciones] No se pudo publicar el evento de liquidación de ${t.nombre}:`,
@@ -1370,6 +1384,18 @@ function LiquidacionesInner() {
       }
     }
 
+    if (costosSinRegistrar > 0) {
+      toast.warning(
+        `${costosSinRegistrar} liquidación(es) quedaron guardadas, pero NO se registró su costo de obra ni la cuenta por pagar. Vuelve a guardarlas para reintentar.`,
+        { duration: 15000 },
+      );
+    }
+    if (costosSinProyecto > 0) {
+      toast.warning(
+        `${costosSinProyecto} trabajador(es) no tienen proyecto asignado: su costo quedó en «Sin proyecto». Asígnales un proyecto y vuelve a guardar sus liquidaciones.`,
+        { duration: 15000 },
+      );
+    }
     if (conTratos > 0) {
       toast.info(
         `${conTratos} borrador(es) incluyen tratos. La semana corrida (Art. 45 CT) NO se calculó en el cierre masivo: ábrelos para confirmarla.`,
@@ -1421,6 +1447,8 @@ function LiquidacionesInner() {
     const organizationId = sesion.organizationId;
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
+    let costosSinRegistrar = 0;
+    let costosSinProyecto = 0;
 
     for (const fila of filas) {
       const t = fila.trabajador;
@@ -1539,11 +1567,13 @@ function LiquidacionesInner() {
         count++;
 
         try {
-          await registrarEventoLiquidacion({
+          const { costoLaboral } = await registrarEventoLiquidacion({
             liquidacion: saved,
             organizationId,
             userId: user.uid,
           });
+          if (!costoLaboral.ok) costosSinRegistrar++;
+          else if (costoLaboral.destinos.some((d) => d.sinProyecto)) costosSinProyecto++;
         } catch (eventoErr) {
           console.error(
             `[Liquidaciones] Fallo evento para ${t.nombre}:`,
@@ -1559,6 +1589,18 @@ function LiquidacionesInner() {
       }
     }
 
+    if (costosSinRegistrar > 0) {
+      toast.warning(
+        `${costosSinRegistrar} liquidación(es) quedaron guardadas, pero NO se registró su costo de obra ni la cuenta por pagar. Vuelve a guardarlas para reintentar.`,
+        { duration: 15000 },
+      );
+    }
+    if (costosSinProyecto > 0) {
+      toast.warning(
+        `${costosSinProyecto} trabajador(es) no tienen proyecto asignado: su costo quedó en «Sin proyecto». Asígnales un proyecto y vuelve a guardar sus liquidaciones.`,
+        { duration: 15000 },
+      );
+    }
     if (fallidos.length === 0) {
       toast.success(
         `Importación completada. ${count} liquidaciones generadas.`,

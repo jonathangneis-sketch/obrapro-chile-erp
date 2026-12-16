@@ -394,6 +394,17 @@ export interface AsistenciaDiaria {
   organizationId: string;
   /** Enlace a la partida de presupuesto, para trazar el costo real de MO. */
   partidaId?: string;
+  /** Proyecto al que se imputó el día (los registros antiguos no lo traen). */
+  proyectoId?: string;
+  /**
+   * Costo ESTIMADO que este día sumó a la partida. Mientras el mes no tenga
+   * liquidación es una estimación; al liquidar se retira y queda en 0.
+   */
+  costoImputado?: number;
+  /** Estimación original retirada cuando el mes fue liquidado (auditoría). */
+  costoEstimadoPorAsistencia?: number;
+  /** Id de la liquidación que reemplazó la estimación de este día. */
+  costoReemplazadoPorLiquidacion?: string;
   /** Token del QR con que se registró, cuando el origen fue marcaje en terreno. */
   qrToken?: string;
   /** Geocerca de la faena al momento del registro. */

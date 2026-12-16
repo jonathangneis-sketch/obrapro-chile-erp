@@ -227,3 +227,25 @@ export function costoTotalEmpleadorNormalizado(
   if (!costo || costo.costoTotalEmpleador === undefined) return undefined;
   return costo.costoTotalEmpleador - sisContadoDeMas(periodo, costo);
 }
+
+/**
+ * Lo que el empleador debe pagar a Previred por una liquidación: SIS, mutual,
+ * seguro de cesantía del empleador, CCAF y la cotización de la reforma
+ * previsional (Ley 21.735). Las liquidaciones anteriores a la reforma no
+ * traen `reformaPrevisional`: ahí aporta 0.
+ */
+export function aporteEmpleadorPrevired(
+  costo: CostoEmpleadorLiquidacion | undefined,
+  periodo?: string,
+): number {
+  if (!costo) return 0;
+  // Desde ago-2026 el SIS ya está dentro del 3,5 % de la reforma: no se cuenta
+  // dos veces (aunque el snapshot guardado lo traiga por separado).
+  return (
+    sisPagadoAparte(periodo, costo.sis) +
+    (costo.mutual || 0) +
+    (costo.afcEmpleador || 0) +
+    (costo.ccaf || 0) +
+    (costo.reformaPrevisional?.total || 0)
+  );
+}

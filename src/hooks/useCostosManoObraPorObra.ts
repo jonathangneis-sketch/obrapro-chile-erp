@@ -30,6 +30,7 @@ import { ProjectRepository, type ProjectRecord } from "@/lib/repositories/Projec
 import { CostLedgerApplicationService } from "@/lib/finance/application/CostLedgerApplicationService";
 import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
 import { CostEntryCategory } from "@/lib/finance/domain/enums/CostLedgerTypes";
+import { ETIQUETA_SIN_PROYECTO, SIN_PROYECTO_ID } from "@/lib/domain/hr/costoLaboralLiquidacion";
 
 export interface FilaCostoManoObra {
   obraId: string;
@@ -83,6 +84,30 @@ export function useCostosManoObraPorObra() {
           };
         }),
       );
+
+      // Costo de trabajadores sin proyecto asignado: se muestra aparte y a la vista
+      // (antes caía en una partida inexistente o se perdía).
+      const entradasSinProyecto = await repo.list({
+        obraId: SIN_PROYECTO_ID,
+        orgId: organizationId,
+        categoria: CostEntryCategory.MANO_OBRA,
+      });
+      if (entradasSinProyecto.length > 0) {
+        const summary = await service.getObraCostSummary(SIN_PROYECTO_ID, organizationId);
+        const fechas = entradasSinProyecto.map((e) => e.fecha).sort();
+        resultados.push({
+          obraId: SIN_PROYECTO_ID,
+          obraNombre: ETIQUETA_SIN_PROYECTO,
+          manoObra: summary.porCategoria[CostEntryCategory.MANO_OBRA] ?? 0,
+          comprometido: summary.comprometido,
+          incurrido: summary.incurrido,
+          pagado: summary.pagado,
+          totalUsado: summary.totalUsado,
+          cantidadLiquidacionesConLedger: entradasSinProyecto.length,
+          fechaMasAntigua: fechas[0] ?? null,
+          fechaMasReciente: fechas[fechas.length - 1] ?? null,
+        });
+      }
 
       setFilas(resultados.sort((a, b) => b.manoObra - a.manoObra));
     } catch (err) {
