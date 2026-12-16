@@ -201,7 +201,7 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
             <Upload size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
             <p className="text-sm font-bold text-[var(--text-primary)]">Haz clic para seleccionar el archivo CSV</p>
             <p className="text-xs text-[var(--text-secondary)] mt-1">.csv (máx. 5MB)</p>
-            <input type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+            <input aria-label="Archivo CSV de liquidaciones" type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
           </div>
         </div>
       )}

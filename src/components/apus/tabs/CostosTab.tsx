@@ -150,10 +150,10 @@ export function CostosTab() {
           </div>
 
           <div className="w-full md:w-64 bg-[var(--bg-base)] p-4 border border-[var(--border-default)] h-fit">
-            <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
+            <label htmlFor="costos-tab-modo-gg" className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
               Modo GG
             </label>
-            <select
+            <select id="costos-tab-modo-gg"
               value={store.ggMode}
               onChange={(e) => store.setField("ggMode", e.target.value)}
               style={{ background: "var(--bg-surface)" }} className="w-full border border-[var(--border-default)] p-2 text-xs font-bold font-oswald uppercase outline-none  focus:border-[var(--primary)] transition-colors text-[var(--text-primary)]"
@@ -184,10 +184,10 @@ function Kpi({ label, value }: { label: string; value: number }) {
 function Field({ label, value, onChange, type = "text", step }: { label: string; value: string | number; onChange: (v: string) => void; type?: string; step?: string | number }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+      <label htmlFor="costos-tab-campo-2" className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
         {label}
       </label>
-      <input
+      <input id="costos-tab-campo-2"
         type={type}
         step={step}
         value={value}

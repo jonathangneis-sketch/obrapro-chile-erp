@@ -222,7 +222,11 @@ function UnirseContenido() {
     if (!user || !token) return;
     try {
       setEstado("uniendo");
-      const idToken = await user.getIdToken();
+      // El servidor exige el correo VERIFICADO en el token (SEC-02). Quien acaba
+      // de confirmar su correo tiene un token viejo con `email_verified: false`:
+      // se recarga el usuario y se fuerza un token nuevo antes de canjear.
+      await user.reload().catch(() => undefined);
+      const idToken = await user.getIdToken(true);
       const res = await fetch("/api/org/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

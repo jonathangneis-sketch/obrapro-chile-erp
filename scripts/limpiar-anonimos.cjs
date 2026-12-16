@@ -12,13 +12,16 @@ const fs = require("fs");
 
 // ── Configuración ──────────────────────────────────────────────
 const SERVICE_ACCOUNT_PATH = path.join(__dirname, "serviceAccountKey.json");
-const DRY_RUN = process.argv.includes("--dry-run");
+// Por defecto SIMULA (EST-16). Borrar de verdad exige --apply y, además,
+// CONFIRMAR_PROYECTO=<id del proyecto> (el borrado de usuarios de Auth no se puede deshacer).
+const APLICAR = process.argv.includes("--apply");
+const DRY_RUN = !APLICAR;
 const MAX_BATCH_DELETE = 1000;
 
 // ── Banner ─────────────────────────────────────────────────────
 console.log("\n╔════════════════════════════════════════════════════╗");
 console.log("║   ObraPro Chile — Limpieza de Usuarios Anónimos   ║");
-console.log(`║   Modo: ${DRY_RUN ? "SIMULACIÓN (--dry-run) ⚠️  " : "PRODUCCIÓN — BORRADO REAL ⚠️  "}  ║`);
+console.log(`║   Modo: ${DRY_RUN ? "SIMULACIÓN (usa --apply) ⚠️  " : "PRODUCCIÓN — BORRADO REAL ⚠️  "}  ║`);
 console.log("╚════════════════════════════════════════════════════╝\n");
 
 if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
@@ -27,6 +30,14 @@ if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
 }
 
 const serviceAccount = require(SERVICE_ACCOUNT_PATH);
+
+if (APLICAR && process.env.CONFIRMAR_PROYECTO !== serviceAccount.project_id) {
+  console.error(
+    `\n✋ Falta confirmar. Esto BORRARÁ usuarios de Auth en el proyecto "${serviceAccount.project_id}".\n` +
+      `   Primero corre sin --apply para ver la lista; luego repite con CONFIRMAR_PROYECTO=${serviceAccount.project_id}\n`,
+  );
+  process.exit(1);
+}
 
 const app = initializeApp({
   credential: cert(serviceAccount),

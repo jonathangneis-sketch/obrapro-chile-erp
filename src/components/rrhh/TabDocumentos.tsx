@@ -91,7 +91,7 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
           <span className="text-sm font-semibold text-[var(--text-secondary)]">Búsqueda:</span>
           <div className="relative min-w-0 max-w-full">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
-            <input 
+            <input aria-label="Buscar documento..." 
               type="text" 
               placeholder="Buscar documento..."
               value={searchTerm}

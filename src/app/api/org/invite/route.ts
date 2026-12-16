@@ -196,7 +196,10 @@ export async function POST(request: NextRequest) {
       id: invRef.id,
       organizationId,
       organizacionNombre: (orgData.nombre as string) ?? "Organización",
+      // SEC-02: el correo (ya en minúsculas y sin espacios) se guarda con los
+      // dos nombres; `/api/org/join` exige que quien canjea tenga ese correo.
       email,
+      emailInvitado: email,
       rol,
       rolAplicacion,
       token,

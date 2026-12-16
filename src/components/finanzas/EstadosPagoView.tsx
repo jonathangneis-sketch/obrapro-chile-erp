@@ -1035,8 +1035,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     }}
                   >
                     <div className="sm:col-span-2">
-                      <label style={labelSt}>Nombre / descripción</label>
-                      <input
+                      <label htmlFor="estados-pago-view-nombre-descripcion" style={labelSt}>Nombre / descripción</label>
+                      <input id="estados-pago-view-nombre-descripcion"
                         name="nombreCorto"
                         value={form.nombreCorto}
                         onChange={handleChange}
@@ -1045,8 +1045,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       />
                     </div>
                     <div>
-                      <label style={labelSt}>Fecha de corte</label>
-                      <input
+                      <label htmlFor="estados-pago-view-fecha-de-corte" style={labelSt}>Fecha de corte</label>
+                      <input id="estados-pago-view-fecha-de-corte"
                         type="date"
                         name="fechaCorte"
                         value={form.fechaCorte}
@@ -1056,8 +1056,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       />
                     </div>
                     <div>
-                      <label style={labelSt}>Fecha de emisión</label>
-                      <input
+                      <label htmlFor="estados-pago-view-fecha-de-emision" style={labelSt}>Fecha de emisión</label>
+                      <input id="estados-pago-view-fecha-de-emision"
                         type="date"
                         name="fechaEmision"
                         value={form.fechaEmision}
@@ -1067,10 +1067,10 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label style={labelSt}>
+                      <label htmlFor="estados-pago-view-id-mandante-para-cxc-automatica" style={labelSt}>
                         ID Mandante (para CxC automática)
                       </label>
-                      <input
+                      <input id="estados-pago-view-id-mandante-para-cxc-automatica"
                         name="mandanteId"
                         value={form.mandanteId}
                         onChange={handleChange}
@@ -1098,8 +1098,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     }}
                   >
                     <div>
-                      <label style={labelSt}>% Avance acumulado</label>
-                      <input
+                      <label htmlFor="estados-pago-view-avance-acumulado" style={labelSt}>% Avance acumulado</label>
+                      <input id="estados-pago-view-avance-acumulado"
                         type="number"
                         name="porcentajeAvanceAcumulado"
                         value={form.porcentajeAvanceAcumulado}
@@ -1112,8 +1112,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       />
                     </div>
                     <div>
-                      <label style={labelSt}>% Retención garantía</label>
-                      <input
+                      <label htmlFor="estados-pago-view-retencion-garantia" style={labelSt}>% Retención garantía</label>
+                      <input id="estados-pago-view-retencion-garantia"
                         type="number"
                         name="porcentajeRetencionGarantia"
                         value={form.porcentajeRetencionGarantia ?? ""}
@@ -1127,8 +1127,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label style={labelSt}>Monto neto cobrado ($)</label>
-                      <input
+                      <label htmlFor="estados-pago-view-monto-neto-cobrado" style={labelSt}>Monto neto cobrado ($)</label>
+                      <input id="estados-pago-view-monto-neto-cobrado"
                         type="number"
                         name="montoNetoCobrado"
                         value={form.montoNetoCobrado}

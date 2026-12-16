@@ -463,10 +463,10 @@ export default function TrabajadorFormDrawer({
             <div className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-nombres" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Nombres
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-nombres"
                     type="text"
                     placeholder="Ej. Juan Carlos"
                     required
@@ -478,10 +478,10 @@ export default function TrabajadorFormDrawer({
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-apellidos" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Apellidos
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-apellidos"
                     type="text"
                     placeholder="Ej. Pérez Soto"
                     required
@@ -514,10 +514,10 @@ export default function TrabajadorFormDrawer({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-nacionalidad" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Nacionalidad
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-nacionalidad"
                     type="text"
                     placeholder="Chilena"
                     value={form.nacionalidad}
@@ -526,10 +526,10 @@ export default function TrabajadorFormDrawer({
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-fecha-de-nacimiento" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Fecha de Nacimiento
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-fecha-de-nacimiento"
                     type="date"
                     value={form.fechaNacimiento}
                     onChange={(e) => set("fechaNacimiento", e.target.value)}
@@ -539,10 +539,10 @@ export default function TrabajadorFormDrawer({
               </div>
 
               <div className="space-y-2">
-                <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-estado-civil" className="text-[12px] font-bold text-[var(--text-secondary)]">
                   Estado Civil
                 </label>
-                <select
+                <select id="trabajador-form-drawer-estado-civil"
                   value={form.estadoCivil}
                   onChange={(e) =>
                     set(
@@ -565,10 +565,10 @@ export default function TrabajadorFormDrawer({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-sexo" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Sexo
                   </label>
-                  <select
+                  <select id="trabajador-form-drawer-sexo"
                     value={form.sexo}
                     onChange={(e) =>
                       set("sexo", e.target.value as typeof form.sexo)
@@ -581,10 +581,10 @@ export default function TrabajadorFormDrawer({
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-genero" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Género
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-genero"
                     type="text"
                     placeholder="Hombre, Mujer..."
                     value={form.genero}
@@ -595,10 +595,10 @@ export default function TrabajadorFormDrawer({
               </div>
 
               <div className="space-y-2">
-                <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-profesion-oficio" className="text-[12px] font-bold text-[var(--text-secondary)]">
                   Profesión / Oficio
                 </label>
-                <input
+                <input id="trabajador-form-drawer-profesion-oficio"
                   type="text"
                   placeholder="Ej. Constructor Civil, Jornalero"
                   value={form.profesion}
@@ -621,10 +621,10 @@ export default function TrabajadorFormDrawer({
             <div className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-cargo-especialidad" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Cargo / Especialidad
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-cargo-especialidad"
                     type="text"
                     placeholder="Ej. Trazador Nivel 1"
                     required
@@ -634,10 +634,10 @@ export default function TrabajadorFormDrawer({
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-tipo-de-contrato" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Tipo de Contrato
                   </label>
-                  <select
+                  <select id="trabajador-form-drawer-tipo-de-contrato"
                     value={form.tipoContrato}
                     onChange={(e) =>
                       set(
@@ -657,10 +657,10 @@ export default function TrabajadorFormDrawer({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-sueldo-base" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Sueldo Base ($)
                   </label>
-                  <input
+                  <input id="trabajador-form-drawer-sueldo-base"
                     type="number"
                     placeholder="Ej. 850000"
                     required
@@ -671,7 +671,7 @@ export default function TrabajadorFormDrawer({
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-fecha-de-ingreso" className="text-[12px] font-bold text-[var(--text-secondary)]">
                     Fecha de Ingreso
                   </label>
                   <div className="relative">
@@ -679,7 +679,7 @@ export default function TrabajadorFormDrawer({
                       size={16}
                       className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
                     />
-                    <input
+                    <input id="trabajador-form-drawer-fecha-de-ingreso"
                       type="date"
                       required
                       value={form.fechaIngreso}
@@ -691,7 +691,7 @@ export default function TrabajadorFormDrawer({
               </div>
 
               <div className="space-y-2">
-                <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-jornada" className="text-[12px] font-bold text-[var(--text-secondary)]">
                   Jornada{" "}
                   {modoEdicion && (
                     <span className="font-normal normal-case text-[var(--text-muted)]">
@@ -699,7 +699,7 @@ export default function TrabajadorFormDrawer({
                     </span>
                   )}
                 </label>
-                <select
+                <select id="trabajador-form-drawer-jornada"
                   value={form.jornada}
                   disabled={modoEdicion}
                   onChange={(e) =>
@@ -729,10 +729,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-email-personal" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Email Personal
               </label>
-              <input
+              <input id="trabajador-form-drawer-email-personal"
                 type="email"
                 placeholder="Ej. juan@gmail.com"
                 value={form.emailPersonal}
@@ -741,10 +741,10 @@ export default function TrabajadorFormDrawer({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-email-empresa" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Email Empresa
               </label>
-              <input
+              <input id="trabajador-form-drawer-email-empresa"
                 type="email"
                 placeholder="Ej. juan.perez@empresa.com"
                 value={form.emailEmpresa}
@@ -756,10 +756,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-telefono-personal" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Teléfono Personal
               </label>
-              <input
+              <input id="trabajador-form-drawer-telefono-personal"
                 type="tel"
                 placeholder="+56 9 1234 5678"
                 value={form.telefonoPersonal}
@@ -768,10 +768,10 @@ export default function TrabajadorFormDrawer({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-telefono-empresa" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Teléfono Empresa
               </label>
-              <input
+              <input id="trabajador-form-drawer-telefono-empresa"
                 type="tel"
                 placeholder="+56 9 8765 4321"
                 value={form.telefonoEmpresa}
@@ -783,10 +783,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-2 md:col-span-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-direccion" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Dirección
               </label>
-              <input
+              <input id="trabajador-form-drawer-direccion"
                 type="text"
                 placeholder="Ej. Pasaje los alerces 123"
                 value={form.direccion}
@@ -795,10 +795,10 @@ export default function TrabajadorFormDrawer({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-comuna" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Comuna
               </label>
-              <input
+              <input id="trabajador-form-drawer-comuna"
                 type="text"
                 placeholder="Ej. Santiago"
                 value={form.comuna}
@@ -820,10 +820,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-afp" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 AFP
               </label>
-              <select
+              <select id="trabajador-form-drawer-afp"
                 value={form.afp}
                 onChange={(e) => set("afp", e.target.value)}
                 className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
@@ -837,10 +837,10 @@ export default function TrabajadorFormDrawer({
             </div>
 
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-prevision-salud" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Previsión Salud
               </label>
-              <select
+              <select id="trabajador-form-drawer-prevision-salud"
                 value={form.prevision}
                 onChange={(e) =>
                   set("prevision", e.target.value as Trabajador["prevision"])
@@ -853,10 +853,10 @@ export default function TrabajadorFormDrawer({
             </div>
 
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-mutual" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Mutual
               </label>
-              <select
+              <select id="trabajador-form-drawer-mutual"
                 value={form.mutual}
                 onChange={(e) =>
                   set("mutual", e.target.value as Trabajador["mutual"])
@@ -876,10 +876,10 @@ export default function TrabajadorFormDrawer({
           {form.prevision === "isapre" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
               <div className="space-y-2">
-                <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-plan-de-salud-opcional" className="text-[12px] font-bold text-[var(--text-secondary)]">
                   Plan de Salud (Opcional)
                 </label>
-                <input
+                <input id="trabajador-form-drawer-plan-de-salud-opcional"
                   type="text"
                   placeholder="Nombre del plan"
                   value={form.planSalud}
@@ -888,10 +888,10 @@ export default function TrabajadorFormDrawer({
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-valor-plan-uf" className="text-[12px] font-bold text-[var(--text-secondary)]">
                   Valor Plan (UF)
                 </label>
-                <input
+                <input id="trabajador-form-drawer-valor-plan-uf"
                   type="number"
                   step="0.01"
                   placeholder="Ej. 2.5"
@@ -974,10 +974,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-banco" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Banco
               </label>
-              <input
+              <input id="trabajador-form-drawer-banco"
                 type="text"
                 placeholder="Ej. BancoEstado"
                 value={form.banco}
@@ -986,10 +986,10 @@ export default function TrabajadorFormDrawer({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-tipo-de-cuenta" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Tipo de Cuenta
               </label>
-              <select
+              <select id="trabajador-form-drawer-tipo-de-cuenta"
                 value={form.tipoCuenta}
                 onChange={(e) =>
                   set("tipoCuenta", e.target.value as typeof form.tipoCuenta)
@@ -1003,10 +1003,10 @@ export default function TrabajadorFormDrawer({
               </select>
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-n-de-cuenta" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 N° de Cuenta
               </label>
-              <input
+              <input id="trabajador-form-drawer-n-de-cuenta"
                 type="text"
                 placeholder="Ej. 00123456789"
                 value={form.numeroCuenta}
@@ -1018,10 +1018,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+              <label htmlFor="trabajador-form-drawer-contacto-de-emergencia" className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
                 <Phone size={12} /> Contacto de Emergencia
               </label>
-              <input
+              <input id="trabajador-form-drawer-contacto-de-emergencia"
                 type="text"
                 placeholder="Nombre completo"
                 value={form.contactoNombre}
@@ -1030,10 +1030,10 @@ export default function TrabajadorFormDrawer({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-telefono" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Teléfono
               </label>
-              <input
+              <input id="trabajador-form-drawer-telefono"
                 type="tel"
                 placeholder="+56 9 1234 5678"
                 value={form.contactoTelefono}
@@ -1042,10 +1042,10 @@ export default function TrabajadorFormDrawer({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-parentesco" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 Parentesco
               </label>
-              <input
+              <input id="trabajador-form-drawer-parentesco"
                 type="text"
                 placeholder="Ej. Cónyuge, Madre"
                 value={form.contactoParentesco}
@@ -1057,10 +1057,10 @@ export default function TrabajadorFormDrawer({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+              <label htmlFor="trabajador-form-drawer-asignacion-familiar-tramo" className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
                 <HeartHandshake size={12} /> Asignación Familiar — Tramo
               </label>
-              <select
+              <select id="trabajador-form-drawer-asignacion-familiar-tramo"
                 value={form.asignacionTramo}
                 onChange={(e) =>
                   set(
@@ -1078,10 +1078,10 @@ export default function TrabajadorFormDrawer({
               </select>
             </div>
             <div className="space-y-2">
-              <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-n-de-cargas" className="text-[12px] font-bold text-[var(--text-secondary)]">
                 N° de Cargas
               </label>
-              <input
+              <input id="trabajador-form-drawer-n-de-cargas"
                 type="number"
                 min={0}
                 placeholder="0"

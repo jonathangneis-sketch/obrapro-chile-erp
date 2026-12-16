@@ -294,7 +294,7 @@ export default function HistoricoPage() {
             color="var(--text-muted)"
             style={{ position: "absolute", left: "12px", top: "11px" }}
           />
-          <input
+          <input aria-label="Buscar en el archivo..."
             type="text"
             placeholder="Buscar en el archivo..."
             value={search}

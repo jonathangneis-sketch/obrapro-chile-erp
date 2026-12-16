@@ -19,7 +19,7 @@
  */
 import { esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import type {
   EnvioCorreoLiquidacion,
   LiquidacionSueldo,
@@ -33,6 +33,9 @@ const TRABAJADORES = "trabajadores";
 const ORGANIZACIONES = "organizaciones";
 const VACACIONES = "vacaciones";
 const CONTRATOS_TRABAJO = "contratos_trabajo";
+/** Búsqueda de fichas por RUT: tamaño de página y techo anti-abuso. */
+const LOTE_FICHAS_POR_RUT = 300;
+const MAX_FICHAS_POR_RUT = 3000;
 
 export interface DatosOrganizacion {
   id: string;
@@ -245,48 +248,61 @@ export class LiquidacionAdminRepository {
   }
 
   /**
-   * Busca la ficha de un trabajador por su RUT (forma canónica `12345678-5`).
+   * Devuelve TODAS las fichas cuyo campo `rut` calza con el RUT (forma canónica
+   * `12345678-5`), de cualquier organización.
    *
-   * Para el login del portal: el trabajador escribe su RUT y hay que resolver su
-   * cuenta de Firebase Auth. Se consultan DOS formas porque los RUT guardados no
-   * están garantizadamente normalizados — la ficha pudo guardarse con puntos
-   * (`12.345.678-5`) o sin ellos (`12345678-5`) según el camino de alta. Se
-   * devuelve la primera ficha que calce.
+   * ── SEC-01 (auditoría 11-dic-2026) ───────────────────────────────────────
+   * Antes este método devolvía "la primera ficha" y prefería la que tuviera
+   * `portalUid` y `portalEmail`. Esos campos (y `rut`, y los correos) los puede
+   * escribir desde el navegador cualquier usuario de RR.HH. de CUALQUIER
+   * organización con plan Pro, así que una ficha inventada podía "ganarle" a la
+   * real y quedarse con el enlace de recuperación de la cuenta de otra persona.
    *
-   * No se filtra por organización a propósito: el RUT es único a nivel nacional
-   * y el login no sabe de qué empresa es el trabajador. Si el RUT apareciera en
-   * dos fichas, se devuelve la que tenga cuenta de portal vinculada (y la
-   * auditoría de altas ya impide crear dos cuentas con el mismo RUT).
+   * Ahora el repositorio solo entrega los candidatos, SIN elegir. Quien decide
+   * cuál es la ficha legítima es `resolverCuentaPortalPorRut`, que no confía en
+   * la ficha sino en los claims de la cuenta de Firebase Auth (que solo escribe
+   * el servidor). No hay `break` entre formas: se juntan las dos para que el
+   * resultado no dependa del orden de las consultas.
+   *
+   * Se consultan DOS formas porque los RUT guardados no están garantizadamente
+   * normalizados (con o sin puntos).
    */
-  async buscarTrabajadorPorRut(
-    rutCanonico: string,
-  ): Promise<Trabajador | null> {
+  async buscarFichasPorRut(rutCanonico: string): Promise<Trabajador[]> {
     const [cuerpo, dv] = rutCanonico.split("-");
-    if (!cuerpo || !dv) return null;
+    if (!cuerpo || !dv) return [];
 
     // Con puntos: 12.345.678-5
     const conPuntos = `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}-${dv}`;
     const formas = [rutCanonico, conPuntos];
 
-    const encontrados: Trabajador[] = [];
+    // Sin tope fijo de 10 (M-2, revisión 11-dic-2026): con `limit(10)` quien creara
+    // muchas fichas con el RUT ajeno podía dejar fuera a la ficha legítima. Se
+    // recorre por páginas ordenadas por id; el techo `MAX_FICHAS_POR_RUT` solo
+    // acota el costo ante abuso y, si se alcanza, queda registrado.
+    const porId = new Map<string, Trabajador>();
     for (const forma of formas) {
-      const snap = await adminDb()
-        .collection(TRABAJADORES)
-        .where("rut", "==", forma)
-        .limit(10)
-        .get();
-      for (const doc of snap.docs) {
-        encontrados.push({ ...(doc.data() as Trabajador), id: doc.id });
+      let ultimo: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+      while (porId.size < MAX_FICHAS_POR_RUT) {
+        let q = adminDb()
+          .collection(TRABAJADORES)
+          .where("rut", "==", forma)
+          .orderBy(FieldPath.documentId())
+          .limit(LOTE_FICHAS_POR_RUT);
+        if (ultimo) q = q.startAfter(ultimo);
+        const snap = await q.get();
+        for (const doc of snap.docs) {
+          porId.set(doc.id, { ...(doc.data() as Trabajador), id: doc.id });
+        }
+        if (snap.docs.length < LOTE_FICHAS_POR_RUT) break;
+        ultimo = snap.docs[snap.docs.length - 1];
       }
-      if (encontrados.length) break;
     }
-
-    // Preferir la ficha que ya tiene portal vinculado: es la que tiene cuenta.
-    return (
-      encontrados.find((t) => Boolean(t.portalUid && t.portalEmail)) ??
-      encontrados[0] ??
-      null
-    );
+    if (porId.size >= MAX_FICHAS_POR_RUT) {
+      console.warn(
+        `[LiquidacionAdminRepository] Un RUT alcanzó el tope de ${MAX_FICHAS_POR_RUT} fichas al buscar la cuenta del portal.`,
+      );
+    }
+    return [...porId.values()];
   }
 
   /** Vincula la cuenta de portal (uid de Firebase Auth) a la ficha del trabajador. */

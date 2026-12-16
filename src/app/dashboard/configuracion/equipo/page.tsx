@@ -203,6 +203,8 @@ export default function EquipoPage() {
   const [selectedRole, setSelectedRole] = useState<RolDef>(ROLES_DEF[2]);
   const [showRolePicker, setShowRolePicker] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
+  /** Invitación pendiente sin correo que esta nueva invitación reemplaza. */
+  const [reemplazaId, setReemplazaId] = useState<string | null>(null);
   const [generatingInvite, setGeneratingInvite] = useState(false);
   const [generatedLink, setGeneratedLink] = useState("");
   const [copied, setCopied] = useState(false);
@@ -367,7 +369,13 @@ export default function EquipoPage() {
   const handleGenerateInvite = async () => {
     if (!user) return;
     const email = inviteEmail.trim();
-    if (email && !EMAIL_REGEX.test(email)) {
+    // El correo es obligatorio: la invitación solo la puede canjear quien tenga
+    // ese correo verificado (SEC-02).
+    if (!email) {
+      toast.error("Escribe el correo de la persona que vas a invitar.");
+      return;
+    }
+    if (!EMAIL_REGEX.test(email)) {
       toast.error("El correo no tiene un formato válido.");
       return;
     }
@@ -400,6 +408,20 @@ export default function EquipoPage() {
 
       setGeneratedLink(data.inviteUrl);
       setEmailSentStatus(data.emailSent || false);
+      // "Reenviar con correo": la invitación antigua sin correo ya no sirve.
+      if (reemplazaId) {
+        const viejaId = reemplazaId;
+        setReemplazaId(null);
+        void fetch("/api/org/invitations/revoke", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken, invId: viejaId }),
+        })
+          .then((r) => {
+            if (r.ok) setPendientes((prev) => prev.filter((p) => p.id !== viejaId));
+          })
+          .catch(() => undefined);
+      }
       setPendientes((prev) => [
         {
           id: data.id,
@@ -429,11 +451,18 @@ export default function EquipoPage() {
     }
   };
 
-  const openModal = () => {
+  /**
+   * Abre el modal de invitación. Con `reemplaza`, es el "reenviar con correo" de
+   * una invitación pendiente SIN correo: arranca con su mismo rol y, al generar
+   * la nueva, la antigua se revoca (ya no se puede canjear: SEC-02).
+   */
+  const openModal = (reemplaza?: InvitacionPendiente) => {
     setGeneratedLink("");
     setCopied(false);
     setInviteEmail("");
-    setSelectedRole(ROLES_DEF[2]);
+    setReemplazaId(reemplaza?.id ?? null);
+    const rolPrevio = reemplaza?.rolAplicacion ?? reemplaza?.rol;
+    setSelectedRole(ROLES_DEF.find((r) => r.id === rolPrevio) ?? ROLES_DEF[2]);
     setShowRolePicker(false);
     setEmailSentStatus(null);
     setShowModal(true);
@@ -462,7 +491,7 @@ export default function EquipoPage() {
       acciones={
         puedeGestionar ? (
           <button
-            onClick={openModal}
+            onClick={() => openModal()}
             className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-opacity "
           >
             <UserPlus size={16} aria-hidden /> Invitar Miembro
@@ -720,7 +749,16 @@ export default function EquipoPage() {
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
                           <Mail size={13} className="shrink-0 text-[var(--text-muted)]" aria-hidden />
-                          <span className="min-w-0 break-all">{p.email || "(Enlace genérico)"}</span>
+                          {p.email ? (
+                            <span className="min-w-0 break-all">{p.email}</span>
+                          ) : (
+                            <span className="min-w-0 text-[var(--status-warning)]">
+                              Sin correo — inválida
+                              <span className="block text-[11px] font-normal text-[var(--text-muted)]">
+                                Ya no se puede usar. Reenvíala con el correo de la persona.
+                              </span>
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-5 py-4">
@@ -735,6 +773,18 @@ export default function EquipoPage() {
                         {formatFechaCL(p.expiresAt)}
                       </td>
                       <td className="px-5 py-4 text-right">
+                        {puedeGestionar && !p.email && (
+                          <B2BButton
+                            type="button"
+                            variant="outline"
+                            tamano="sm"
+                            icon={Mail}
+                            className="mr-2"
+                            onClick={() => openModal(p)}
+                          >
+                            Reenviar con correo
+                          </B2BButton>
+                        )}
                         {puedeGestionar && (
                           <button
                             onClick={() => void revocar(p.id)}
@@ -777,13 +827,14 @@ export default function EquipoPage() {
                   icon={LinkIcon}
                   onClick={() => void handleGenerateInvite()}
                   cargando={generatingInvite}
+                  disabled={!inviteEmail.trim()}
                 >
                   {generatingInvite ? "Generando…" : "Generar Enlace de Invitación"}
                 </B2BButton>
               </>
             ) : (
               <>
-                <B2BButton type="button" variant="ghost" onClick={openModal}>
+                <B2BButton type="button" variant="ghost" onClick={() => openModal()}>
                   Generar otra invitación →
                 </B2BButton>
                 <B2BButton type="button" variant="outline" onClick={() => setShowModal(false)}>
@@ -899,12 +950,13 @@ export default function EquipoPage() {
 
             {/* Email */}
             <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
+              <label htmlFor="equipo-correo-electronico-opcional" className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
                 Correo Electrónico{" "}
-                <span className="normal-case font-normal">(opcional)</span>
+                <span className="normal-case font-normal">(obligatorio)</span>
               </label>
-              <input
+              <input id="equipo-correo-electronico-opcional"
                 type="email"
+                required
                 placeholder="juan@constructora.cl"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
@@ -930,10 +982,8 @@ export default function EquipoPage() {
                 ) : (
                   <p className="text-xs text-[var(--text-secondary)]">
                     Enlace generado — válido por <strong>7 días</strong>.{" "}
-                    {inviteEmail.trim()
-                      ? "No se pudo enviar el correo automático, pero puedes compartir este enlace"
-                      : "Compártelo por WhatsApp o correo"}
-                    .
+                    No se pudo enviar el correo automático, pero puedes compartir este
+                    enlace: solo funciona con el correo {inviteEmail.trim()}.
                   </p>
                 )}
 
@@ -942,7 +992,7 @@ export default function EquipoPage() {
                     readOnly
                     value={generatedLink}
                     aria-label="Enlace de invitación"
-                    className="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none"
+                    className="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none foco-visible"
                   />
                   <B2BButton
                     type="button"

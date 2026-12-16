@@ -1,6 +1,7 @@
 import { avisarLimitadorDegradado } from "./avisoLimitadorDegradado";
 import { IRateLimiter } from "./IRateLimiter";
 import { InMemoryRateLimiter } from "./inMemoryRateLimiter";
+import { resolverConfigRedis } from "./redisConfig";
 import { UpstashRateLimiter } from "./upstashRateLimiter";
 
 /**
@@ -15,20 +16,17 @@ import { UpstashRateLimiter } from "./upstashRateLimiter";
  *
  * Ambos apuntan al mismo Redis — son solo diferentes nombres de las mismas credenciales.
  * Tener ambos como fallback evita tener que renombrar vars en Vercel Dashboard.
+ *
+ * Si Redis está configurado pero NO responde: ver `UpstashRateLimiter` (respaldo
+ * en memoria por instancia; no deja pasar todo sin límite).
  */
 export function createRateLimiter(): IRateLimiter {
-  // Prioridad 1: vars canónicas de Upstash SDK
-  // Prioridad 2: vars que inyecta la integración Vercel KV (Upstash bajo el capó)
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL ??
-    process.env.KV_REST_API_URL;
+  // Misma regla que el middleware (src/lib/security/rateLimitRedis.ts): una sola
+  // función decide qué variables se leen. Ver redisConfig.ts.
+  const config = resolverConfigRedis();
 
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN ??
-    process.env.KV_REST_API_TOKEN;
-
-  if (url && token) {
-    return new UpstashRateLimiter(url, token);
+  if (config) {
+    return new UpstashRateLimiter(config.url, config.token);
   }
 
   if (process.env.NODE_ENV === "production") {

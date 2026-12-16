@@ -126,7 +126,7 @@ Hoy es un pasivo latente que se pierde si el cliente se va — nadie lo explica 
 | Riesgo                                                                                                                                                                                                                                                                                              | Estado                                                                                                | Fecha         |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- |
 | **NCh433:2026** — `BasePdfGenerator.ts:10` imprime "NCh433:2026" en el pie de **todos** los PDF, mientras el motor (`motor-nch433-2026.ts:6`) advierte que **NO** implementa la :2026 (que sí existe, publicada en julio 2026). Cuatro afirmaciones distintas sobre la misma norma en el mismo repo | 🔴 Contradicción legal                                                                                | ya activo     |
-| **Ley 21.719 (ARCOP)** — vigente **1 de diciembre de 2026**. ARCOP está bien implementado (48 tests, distinción Responsable/Encargado, el portal deriva denuncias a la DT en vez de recibirlas). **Falta el RAT exportable**                                                                        | 🟡 A tiempo                                                                                           | **6 semanas** |
+| **Ley 21.719 (ARCOP)** — vigente **15 de octubre de 2027** (Ley 21.855; antes 1 de diciembre de 2026). ARCOP está bien implementado (48 tests, distinción Responsable/Encargado, el portal deriva denuncias a la DT en vez de recibirlas). **Falta el RAT exportable**                                                                        | 🟡 A tiempo                                                                                           | **6 semanas** |
 | **`src/lib/kernel/normativa/{ric,oguc,ridda}.ts`**                                                                                                                                                                                                                                                  | código huérfano (0 imports). La tabla OGUC contradice al motor térmico (`murosU: 4.0` vs `muro: 2.1`) | 🟠            |
 
 Además: la landing anuncia **DS 66** pero no existe motor de locales de uso público. Y `AcademyEngine.canTakeCourse()` devuelve `true` siempre, con 0 tests — ruido reputacional directo.
@@ -204,7 +204,7 @@ Anual con 15% + implementación incluida. Créditos IA a $15.900/1.000 (59% marg
 
 - [ ] **Re-cobro real**: suscripción recurrente en Flow + dunning + expiración explícita. _Hoy no hay MRR._
 - [ ] **WhatsApp como columna vertebral** (empieza con `wa.me`, 2 h): pulso diario de obra, EDP, liquidaciones, win-back. En Chile es el canal, y hoy hay **cero** WhatsApp en 275k LOC.
-- [ ] **RAT exportable de ARCOP** — vence la Ley 21.719 el 1-dic-2026.
+- [ ] **RAT exportable de ARCOP** — rige la Ley 21.719 desde el 15-oct-2027 (Ley 21.855; antes 1-dic-2026).
 - [ ] **Arreglar la contradicción NCh433:2026** — o implementar, o dejar de imprimirla en los PDF.
 - [ ] **Link público de EDP/propuesta con marca de agua** → el mandante entra a ObraPro → constructoras pequeñas entran. Product-led outbound.
 
@@ -270,5 +270,5 @@ Anual con 15% + implementación incluida. Créditos IA a $15.900/1.000 (59% marg
 - **Confianza media:** precios de competidores (fuentes públicas, pueden estar desactualizadas; hay 58 marcas `[NO VERIFICADO]` en el informe 02).
 - **Sin dato:** **no existe tamaño de mercado público para software de gestión de obras en Chile.** Las tres consultoras globales discrepan 2–3× sobre el mismo TAM. Cualquier plan financiero que use un TAM de fuentes no verificadas está construido sobre arena.
 - **Correcciones al corpus previo:** Ley Karin = **21.643** (no 21.720) · Trackizer, obra.social y Construware **no existen** como productos verificables · Plytix es un PIM de catálogo, no construcción.
-- **Dato de calendario:** **Ley 21.719 (ARCOP) vigente el 1 de diciembre de 2026** — 6 semanas desde hoy.
+- **Dato de calendario:** **Ley 21.719 (ARCOP) vigente el 15 de octubre de 2027** (Ley 21.855; antes 1 de diciembre de 2026).
 - **Edifica 2026** abre 20–22 oct en Espacio Riesco (35.000 profesionales). Como visitante es barato; como expositor no se justifica en el presupuesto actual.

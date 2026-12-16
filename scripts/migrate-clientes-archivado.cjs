@@ -10,7 +10,8 @@
  *
  * Uso:
  *   node migrate-clientes-archivado.cjs
- *   node migrate-clientes-archivado.cjs --dry-run   (solo diagnóstico, sin escribir)
+ *   node migrate-clientes-archivado.cjs           (por defecto: solo diagnóstico, sin escribir)
+ *   node migrate-clientes-archivado.cjs --apply   (escribe de verdad)
  */
 
 const { initializeApp, cert } = require("firebase-admin/app");
@@ -20,7 +21,8 @@ const fs = require("fs");
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const DRY_RUN = process.argv.includes("--dry-run");
+// Por defecto SIMULA (EST-16): solo escribe con --apply.
+const DRY_RUN = !process.argv.includes("--apply");
 const BATCH_SIZE = 499; // Firestore max es 500, dejamos 1 de margen
 
 // Reutiliza la service account que ya existe en el proyecto (scripts/serviceAccountKey.json,
@@ -100,7 +102,7 @@ async function main() {
   }
 
   if (DRY_RUN) {
-    console.log("\n⚠️  Modo --dry-run: no se escribió nada. Remueve el flag para aplicar la migración.\n");
+    console.log("\n⚠️  Simulación: no se escribió nada. Agrega --apply para aplicar la migración.\n");
     process.exit(0);
   }
 

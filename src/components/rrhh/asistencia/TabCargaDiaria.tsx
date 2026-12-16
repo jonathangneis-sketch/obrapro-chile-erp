@@ -514,7 +514,7 @@ export default function TabCargaDiaria() {
                       }}
                     >
                       <div>
-                        <label
+                        <label htmlFor="tab-carga-diaria-radio-geocerca-m"
                           style={{
                             fontSize: 10,
                             fontWeight: 800,
@@ -527,7 +527,7 @@ export default function TabCargaDiaria() {
                         >
                           Radio geocerca (m)
                         </label>
-                        <input
+                        <input id="tab-carga-diaria-radio-geocerca-m"
                           type="number"
                           min={50}
                           max={5000}
@@ -547,7 +547,7 @@ export default function TabCargaDiaria() {
                         />
                       </div>
                       <div>
-                        <label
+                        <label htmlFor="tab-carga-diaria-latitud"
                           style={{
                             fontSize: 10,
                             fontWeight: 800,
@@ -560,7 +560,7 @@ export default function TabCargaDiaria() {
                         >
                           Latitud
                         </label>
-                        <input
+                        <input id="tab-carga-diaria-latitud"
                           type="number"
                           step={0.000001}
                           value={qrLat}
@@ -578,7 +578,7 @@ export default function TabCargaDiaria() {
                         />
                       </div>
                       <div>
-                        <label
+                        <label htmlFor="tab-carga-diaria-longitud"
                           style={{
                             fontSize: 10,
                             fontWeight: 800,
@@ -591,7 +591,7 @@ export default function TabCargaDiaria() {
                         >
                           Longitud
                         </label>
-                        <input
+                        <input id="tab-carga-diaria-longitud"
                           type="number"
                           step={0.000001}
                           value={qrLng}
@@ -935,7 +935,7 @@ export default function TabCargaDiaria() {
                             {fila.cargo}
                           </td>
                           <td>
-                            <select
+                            <select aria-label="Estado de asistencia"
                               className="input-enterprise"
                               style={{
                                 width: 140,
@@ -957,7 +957,7 @@ export default function TabCargaDiaria() {
                             </select>
                           </td>
                           <td>
-                            <select
+                            <select aria-label="Partida"
                               className="input-enterprise text-xs"
                               style={{
                                 width: 180,
@@ -983,7 +983,7 @@ export default function TabCargaDiaria() {
                             </select>
                           </td>
                           <td className="text-right">
-                            <input
+                            <input aria-label="Horas ordinarias"
                               type="number"
                               min={0}
                               max={24}
@@ -995,12 +995,12 @@ export default function TabCargaDiaria() {
                                   horasOrdinarias: Number(e.target.value) || 0,
                                 })
                               }
-                              className="bg-transparent text-right w-16 font-mono outline-none disabled:opacity-30"
+                              className="bg-transparent text-right w-16 font-mono outline-none foco-visible disabled:opacity-30"
                               style={{ color: "var(--text-secondary)" }}
                             />
                           </td>
                           <td className="text-right">
-                            <input
+                            <input aria-label="Horas extra"
                               type="number"
                               min={0}
                               max={12}
@@ -1012,7 +1012,7 @@ export default function TabCargaDiaria() {
                                   horasExtras: Number(e.target.value) || 0,
                                 })
                               }
-                              className="bg-transparent text-right w-16 font-mono outline-none disabled:opacity-30"
+                              className="bg-transparent text-right w-16 font-mono outline-none foco-visible disabled:opacity-30"
                               style={{
                                 color:
                                   fila.horasExtras > 0
@@ -1022,7 +1022,7 @@ export default function TabCargaDiaria() {
                             />
                           </td>
                           <td className="text-right">
-                            <input
+                            <input aria-label="Minutos de atraso"
                               type="number"
                               min={0}
                               step={1}
@@ -1033,7 +1033,7 @@ export default function TabCargaDiaria() {
                                   atrasoMinutos: Number(e.target.value) || 0,
                                 })
                               }
-                              className="bg-transparent text-right w-16 font-mono outline-none disabled:opacity-30"
+                              className="bg-transparent text-right w-16 font-mono outline-none foco-visible disabled:opacity-30"
                               style={{
                                 color:
                                   fila.atrasoMinutos > 0

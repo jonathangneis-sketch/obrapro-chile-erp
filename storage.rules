@@ -117,7 +117,9 @@ service firebase.storage {
     function tipoCDEPermitido() {
       let tipo = request.resource.contentType.lower();
       let esWeb = tipo.matches('(text/html|application/xhtml).*')
-        || tipo.matches('(text|application)/(x-)?(java|ecma|vb)script.*');
+        || tipo.matches('(text|application)/(x-)?(java|ecma|vb)script.*')
+        || tipo.matches('image/svg.*')
+        || tipo.matches('(text|application)/xml.*');
       let esEjecutable = tipo.matches('application/x-(msdownload|msdos-program|dosexec|executable|elf|mach-binary|sharedlib|sh|csh|shellscript|bat|msi|apple-diskimage|httpd-php).*')
         || tipo.matches('application/(java-archive|vnd.android.package-archive|vnd.microsoft.portable-executable).*')
         || tipo.matches('text/x-(sh|shellscript|msdos-batch|php).*');
@@ -210,7 +212,8 @@ service firebase.storage {
     // Escritura: solo el propio usuario puede subir/sobrescribir su avatar
     // (fileName debe empezar con su UID), y solo imágenes ≤ 5 MB.
     match /avatars/{fileName} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
       allow write: if isAuth()
         && fileName.matches(request.auth.uid + '_.*')
         && isValidImage();
@@ -234,7 +237,7 @@ service firebase.storage {
           request.resource.contentType.matches('application/pdf')
           || request.resource.contentType.matches('application/msword')
           || request.resource.contentType.matches('application/vnd.openxmlformats.*')
-          || request.resource.contentType.matches('image/.*')
+          || request.resource.contentType.matches('image/(jpeg|png|webp|gif|heic|heif)')
         );
       allow delete: if esOwnerOEditor(orgId)
         && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']);

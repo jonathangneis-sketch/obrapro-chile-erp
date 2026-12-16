@@ -23,7 +23,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/__tests__/firestore.rules.test.ts"],
+    include: [
+      "src/__tests__/firestore.rules.test.ts",
+      // Pruebas de ataque (auditoría dic-2026): comparten el mismo emulador, se corren en serie.
+      "src/__tests__/firestore.rules.ataques.test.ts",
+    ],
+    fileParallelism: false,
     globals: true,
     testTimeout: 30000,
     hookTimeout: 30000,

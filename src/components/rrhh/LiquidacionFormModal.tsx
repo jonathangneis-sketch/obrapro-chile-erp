@@ -8,7 +8,6 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 import {
   getTasaAFP,
   TASA_SALUD_LEGAL,
-  getTasaCesantiaTrabajador,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   TOPE_IMPONIBLE_UF,
   TOPE_IMPONIBLE_CESANTIA_UF,
@@ -18,6 +17,7 @@ import {
 import { calcularLiquidacionCompleta, type ResultadoLiquidacionCompleta } from "@/lib/domain/hr/liquidacionEngine";
 import {
   parametrosLiquidacionTrabajador,
+  avisosParametrosLegales,
   resolverIMMPeriodo,
   type DatosContratoParaLiquidacion,
   type ParametrosEmpleador,
@@ -34,6 +34,7 @@ import {
 import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
 import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { resumenAusenciasPeriodo, describirAusenciasPeriodo, type AusenciaRRHH } from "@/lib/domain/hr/ausencias";
 import { ausenciasApplicationService } from "@/lib/services/ausenciasApplicationService";
 import { diasFeriadoEnPeriodo, type SolicitudFeriado } from "@/lib/domain/hr/vacacionesPeriodo";
@@ -218,19 +219,19 @@ function FilaItem({ item, onChange, onRemove, colorAcento }: {
 }) {
   return (
     <div className="flex items-center gap-2">
-      <input
+      <input aria-label="Concepto (ej: Bono término de obra)"
         type="text"
         value={item.concepto}
         onChange={(e) => onChange({ ...item, concepto: e.target.value })}
         placeholder="Concepto (ej: Bono término de obra)"
         className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]"
       />
-      <input
+      <input aria-label="Monto del concepto"
         type="number"
         min={0}
         value={item.monto}
         onChange={(e) => onChange({ ...item, monto: Number(e.target.value) })}
-        className="w-36 bg-[var(--bg-base)] border rounded-lg px-3 py-2 text-sm font-bold outline-none text-right"
+        className="w-36 bg-[var(--bg-base)] border rounded-lg px-3 py-2 text-sm font-bold outline-none foco-visible text-right"
         style={{ borderColor: colorAcento }}
       />
       <B2BButton
@@ -287,6 +288,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   const [parametrosVivos, setParametrosVivos] = useState<ParametrosLiquidacionVivos | null>(null);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron diario. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
   /** Vacaciones del trabajador en el período, cargadas desde Firestore al seleccionar trabajador+período. */
   const [loadingVacaciones, setLoadingVacaciones] = useState(false);
   const vacacionesClaveRef = useRef("");
@@ -325,6 +327,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       if (cancelado) return;
       setIndicadorPeriodo({ uf: ind.uf, utm: ind.utm });
       setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+      setIndicadorDesactualizadoDesde(ind.desactualizado ? ind.fechaDato : null);
     });
     parametrosLegalesService.getParaLiquidacion(form.periodo).then((p) => {
       if (!cancelado) setParametrosVivos(p);
@@ -470,7 +473,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   };
 
   const tasaAFPInfo = conTasaVigente(getTasaAFP(form.afp), parametrosVivos);
-  const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(form.tipoContrato);
+  const trabajadorSel = trabajadores.find((x) => x.id === form.trabajadorId);
   // Único valor de UF que se usa de acá para abajo (cálculo, aviso de "no
   // disponible" y el texto de la boleta) — así nunca queda una pantalla
   // mostrando un valor y el cálculo usando otro.
@@ -497,10 +500,18 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     topeImponibleUF: parametrosVivos?.topeImponibleUF,
     topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
     periodo: form.periodo,
+    // Regla de cesantía de 11 años: antigüedad desde la fecha de ingreso.
+    fechaIngresoISO: trabajadorSel?.fechaIngresoISO,
     tasaMutualAdicional: form.tasaMutualAdicional,
     afiliadaCCAF: form.afiliadaCCAF,
     tasaCCAF: form.tasaCCAF,
   });
+  // Misma tasa que usó el motor (0 % con 11 años o más de servicio).
+  const tasaCesantiaTrabajador = calc.tasaCesantiaTrabajador;
+  const avisosLegales = [
+    ...avisosParametrosLegales({ periodo: form.periodo, vivos: parametrosVivos }),
+    ...calc.avisosLegales,
+  ];
 
   const puedeGuardar = !saving && Boolean(valorUFEfectivo) && Boolean(form.trabajadorId) && Boolean(tasaAFPInfo) && Boolean(form.periodo);
 
@@ -540,9 +551,13 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       <form id="form-liquidacion" onSubmit={handleSubmit}>
         <div className="max-w-4xl mx-auto space-y-12 w-full">
 
-        {indicadoresEnRespaldo && (
-          <AvisoIndicadoresRespaldo periodo={form.periodo} />
+        {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+          <AvisoIndicadoresRespaldo
+            periodo={form.periodo}
+            desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+          />
         )}
+        <AvisosLegales avisos={avisosLegales} />
 
         {/* 1. TRABAJADOR Y PERIODO */}
         <section className="space-y-4">
@@ -553,16 +568,16 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
           <B2BPanel relleno="normal" className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Seleccionar Trabajador</label>
-                <select name="trabajadorId" value={form.trabajadorId} onChange={handleTrabajadorSelect} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium focus:border-[var(--status-info)] outline-none">
+                <label htmlFor="liquidacion-form-modal-seleccionar-trabajador" className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Seleccionar Trabajador</label>
+                <select id="liquidacion-form-modal-seleccionar-trabajador" name="trabajadorId" value={form.trabajadorId} onChange={handleTrabajadorSelect} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-medium focus:border-[var(--status-info)] outline-none">
                   <option value="">— Buscar Trabajador —</option>
                   {trabajadores.map((t) => <option key={t.id} value={t.id}>{t.nombre} ({t.rut})</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Mes / Año</label>
-                  <input type="month" name="periodo" value={form.periodo} onChange={handleChange} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
+                  <label htmlFor="liquidacion-form-modal-mes-ano" className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Mes / Año</label>
+                  <input id="liquidacion-form-modal-mes-ano" type="month" name="periodo" value={form.periodo} onChange={handleChange} required className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]" />
                 </div>
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase">Estado</label>
@@ -600,12 +615,12 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
-                <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]" />
+                <label htmlFor="liquidacion-form-modal-dias-trabajados" className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
+                <input id="liquidacion-form-modal-dias-trabajados" type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]" />
               </div>
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-[var(--status-error)]">Días sin cotizar</label>
-                <input type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-error)] text-[var(--status-error)]" />
+                <label htmlFor="liquidacion-form-modal-dias-sin-cotizar" className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-[var(--status-error)]">Días sin cotizar</label>
+                <input id="liquidacion-form-modal-dias-sin-cotizar" type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-error)] text-[var(--status-error)]" />
               </div>
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5">
@@ -766,13 +781,13 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
               <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wide mb-3">Haberes Imponibles</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[var(--text-muted)]">Sueldo Base Mensual</label>
-                  <input type="number" name="sueldoBase" value={form.sueldoBase} onChange={handleChange} min={0} required className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--status-success)]" />
+                  <label htmlFor="liquidacion-form-modal-sueldo-base-mensual" className="text-[11px] font-bold text-[var(--text-muted)]">Sueldo Base Mensual</label>
+                  <input id="liquidacion-form-modal-sueldo-base-mensual" type="number" name="sueldoBase" value={form.sueldoBase} onChange={handleChange} min={0} required className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--status-success)]" />
                   {calc.proporcion < 1 && <span className="text-[10px] text-[var(--status-success)] font-bold block mt-1">Se pagará: {fmt(calc.sueldoBaseEfectivo)}</span>}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[var(--text-muted)]">Horas Extras Trabajadas</label>
-                  <input type="number" name="horasExtra" value={form.horasExtra} onChange={handleChange} min={0} step={0.5} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]" />
+                  <label htmlFor="liquidacion-form-modal-horas-extras-trabajadas" className="text-[11px] font-bold text-[var(--text-muted)]">Horas Extras Trabajadas</label>
+                  <input id="liquidacion-form-modal-horas-extras-trabajadas" type="number" name="horasExtra" value={form.horasExtra} onChange={handleChange} min={0} step={0.5} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-[var(--status-info)]" />
                   {calc.horasExtra.horasExtras > 0 && (
                     <span className={`text-[10px] font-bold block mt-1 ${calc.horasExtra.excedeTopeLegal ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
                       {fmt(calc.horasExtra.valorHoraExtra)}/hr → {fmt(calc.horasExtra.monto)}
@@ -889,8 +904,8 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
           <B2BPanel relleno="normal" className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-[var(--text-muted)]">Tasa adicional Mutual (DS 67, %)</label>
-                <input
+                <label htmlFor="liquidacion-form-modal-tasa-adicional-mutual-ds-67" className="text-[11px] font-bold text-[var(--text-muted)]">Tasa adicional Mutual (DS 67, %)</label>
+                <input id="liquidacion-form-modal-tasa-adicional-mutual-ds-67"
                   type="number" name="tasaMutualAdicional" min={0} max={3.4} step={0.01}
                   value={Number((form.tasaMutualAdicional * 100).toFixed(2))}
                   onChange={(e) => setForm((p) => ({ ...p, tasaMutualAdicional: Number(e.target.value) / 100 }))}
@@ -912,8 +927,8 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     <span className="text-[10px] text-[var(--text-muted)] block">
                       Sin costo legal para la empresa: el 4,2% que recibe la Caja sale del 7% de salud de los trabajadores Fonasa.
                     </span>
-                    <label className="text-[11px] font-bold text-[var(--text-muted)] block">Convenio pagado por la empresa (opcional, %)</label>
-                    <input
+                    <label htmlFor="liquidacion-form-modal-convenio-pagado-por-la-empresa-opcional" className="text-[11px] font-bold text-[var(--text-muted)] block">Convenio pagado por la empresa (opcional, %)</label>
+                    <input id="liquidacion-form-modal-convenio-pagado-por-la-empresa-opcional"
                       type="number" name="tasaCCAF" min={0} step={0.01}
                       value={Number((form.tasaCCAF * 100).toFixed(2))}
                       onChange={(e) => setForm((p) => ({ ...p, tasaCCAF: Number(e.target.value) / 100 }))}

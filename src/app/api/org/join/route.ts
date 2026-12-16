@@ -10,11 +10,25 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { handleApiError, tooManyRequests } from "@/lib/infrastructure/apiError";
 import { getActivePlan } from "@/lib/services/planService";
 import { normalizarRolesInvitacion } from "@/lib/auth/rolesOrg";
-import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
+import {
+  emailVerificado,
+  motivoEmailNoVerificado,
+  proveedorToken,
+} from "@/lib/auth/emailVerificado";
 import { setRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 // Mensaje genérico para evitar enumeración de tokens.
 const ERR_INVALID = { error: "Invitación inválida o expirada" } as const;
+
+/** La invitación dejó de estar pendiente entre la lectura y la escritura. */
+class InvitacionYaUsadaError extends Error {}
+/** El usuario ya figura como miembro (carrera entre dos canjes). */
+class YaEsMiembroError extends Error {}
+
+/** Minúsculas y sin espacios: la forma única con la que se compara un correo. */
+function normalizarCorreo(valor: unknown): string {
+  return typeof valor === "string" ? valor.trim().toLowerCase() : "";
+}
 
 /**
  * POST /api/org/join
@@ -25,8 +39,12 @@ const ERR_INVALID = { error: "Invitación inválida o expirada" } as const;
  * Flujo:
  *   1. Verifica el idToken → uid.
  *   2. Busca la invitación por token; valida estado=pendiente y no expirada.
+ *      SEC-02: exige que el correo VERIFICADO de quien canjea sea el correo al
+ *      que se envió la invitación; rechaza sesiones anónimas y las
+ *      invitaciones sin correo (antiguas o de "enlace genérico").
  *   3. Agrega uid a organizaciones/{orgId}.members con el rol ObraPro.
- *   4. Marca la invitación como aceptada.
+ *   4. Marca la invitación como aceptada (en una transacción: el token solo se
+ *      puede canjear una vez aunque lleguen dos solicitudes a la vez).
  *   5. Escribe usuarios/{uid}.organizationId + rolAplicacion, y el registro
  *      server-side del rol (`roles_miembros`, que el usuario no puede editar).
  *   6. Setea el custom claim { organizationId, role (tenancy), rolAplicacion, plan }.
@@ -54,6 +72,7 @@ export async function POST(request: NextRequest) {
     // 1. Verificar token de sesión → uid del invitado.
     let uid: string;
     let emailUsuario: string | undefined;
+    let correoVerificado = false;
     try {
       const decoded = await adminAuth().verifyIdToken(idToken, true);
       /**
@@ -77,8 +96,20 @@ export async function POST(request: NextRequest) {
       if (emailNoVerificado) {
         return NextResponse.json({ error: emailNoVerificado }, { status: 403 });
       }
+      // SEC-02: el registro anónimo está abierto; una sesión anónima no tiene
+      // correo y jamás debe poder canjear una invitación.
+      if (proveedorToken(decoded) === "anonymous") {
+        return NextResponse.json(
+          {
+            error:
+              "Para aceptar la invitación inicia sesión con el correo al que fue enviada.",
+          },
+          { status: 403 },
+        );
+      }
       uid = decoded.uid;
       emailUsuario = decoded.email;
+      correoVerificado = emailVerificado(decoded);
     } catch {
       return NextResponse.json({ error: "Token inválido" }, { status: 401 });
     }
@@ -105,18 +136,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(ERR_INVALID, { status: 410 });
     }
 
-    // Verificar que el usuario que canjea es quien recibió la invitación.
-    // `emailInvitado` puede no estar en invitaciones muy antiguas (legado):
-    // en ese caso se permite pero se deja constancia en auditoría.
-    if (inv.emailInvitado) {
-      const emailInvitado = (inv.emailInvitado as string).trim().toLowerCase();
-      const emailActual = (emailUsuario ?? "").trim().toLowerCase();
-      if (!emailActual || emailActual !== emailInvitado) {
-        return NextResponse.json(
-          { error: "Esta invitación fue enviada a otra dirección de correo." },
-          { status: 403 },
-        );
-      }
+    // SEC-02: la invitación queda atada al correo al que se envió. Las rutas de
+    // invitación escriben `email` y `emailInvitado` (mismo valor); las antiguas
+    // solo tenían `email`. Se lee cualquiera de los dos, normalizado.
+    //
+    // Una invitación SIN correo (muy antigua, o de "enlace genérico") se rechaza:
+    // cualquiera con el enlace —reenviado, filtrado, capturado— entraría a la
+    // organización con el rol de la invitación. Hay que generar una nueva.
+    const emailInvitado = normalizarCorreo(inv.emailInvitado ?? inv.email);
+    if (!emailInvitado) {
+      return NextResponse.json(
+        {
+          error:
+            "Esta invitación no está asociada a un correo, por seguridad ya no se puede usar. Pide a tu administrador que te envíe una nueva.",
+        },
+        { status: 403 },
+      );
+    }
+    const emailActual = normalizarCorreo(emailUsuario);
+    // Además del correo, debe estar VERIFICADO: si no, bastaría registrarse con
+    // el correo ajeno (sin confirmarlo) para canjear la invitación.
+    if (!emailActual || !correoVerificado || emailActual !== emailInvitado) {
+      return NextResponse.json(
+        { error: "Esta invitación fue enviada a otra dirección de correo." },
+        { status: 403 },
+      );
     }
 
     const organizationId = inv.organizationId as string;
@@ -150,31 +194,53 @@ export async function POST(request: NextRequest) {
     }
 
     // 3-5. Escritura atómica: membresía + marcar invitación + datos del usuario.
-    const batch = adminDb().batch();
+    // Es una TRANSACCIÓN que vuelve a leer la invitación: antes se leía
+    // `pendiente` y se escribía después, así que dos solicitudes simultáneas con
+    // el mismo token podían canjearlo las dos (SEC-02).
+    try {
+      await adminDb().runTransaction(async (tx) => {
+        const invActual = await tx.get(invDoc.ref);
+        if (!invActual.exists || invActual.data()?.estado !== "pendiente") {
+          throw new InvitacionYaUsadaError();
+        }
+        const orgActual = await tx.get(orgRef);
+        const miembros = (orgActual.data()?.members ?? {}) as Record<string, string>;
+        if (uid in miembros) throw new YaEsMiembroError();
 
-    // 3. Actualizar org.members con rolTenancy (owner/editor/lector = lo que Firestore Rules usa)
-    batch.update(orgRef, { [`members.${uid}`]: rolTenancy });
+        // 3. Actualizar org.members con rolTenancy (owner/editor/lector = lo que Firestore Rules usa)
+        tx.update(orgRef, { [`members.${uid}`]: rolTenancy });
 
-    // 4. Marcar invitación como aceptada
-    batch.update(invDoc.ref, {
-      estado: "aceptada",
-      aceptadaPor: uid,
-      aceptadaEn: new Date().toISOString(),
-    });
+        // 4. Marcar invitación como aceptada
+        tx.update(invDoc.ref, {
+          estado: "aceptada",
+          aceptadaPor: uid,
+          aceptadaEn: new Date().toISOString(),
+        });
 
-    // 5. Persistir en usuarios/{uid} (colección canónica) con ambos roles
-    batch.set(
-      adminDb().collection("usuarios").doc(uid),
-      {
-        organizationId,
-        rolAplicacion, // RolObrasPro: para UI y PERMISSIONS map
-        email: emailUsuario ?? FieldValue.delete(),
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true },
-    );
-
-    await batch.commit();
+        // 5. Persistir en usuarios/{uid} (colección canónica) con ambos roles
+        tx.set(
+          adminDb().collection("usuarios").doc(uid),
+          {
+            organizationId,
+            rolAplicacion, // RolObrasPro: para UI y PERMISSIONS map
+            email: emailUsuario ?? FieldValue.delete(),
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true },
+        );
+      });
+    } catch (err) {
+      if (err instanceof InvitacionYaUsadaError) {
+        return NextResponse.json(ERR_INVALID, { status: 409 });
+      }
+      if (err instanceof YaEsMiembroError) {
+        return NextResponse.json(
+          { error: "Ya eres miembro de esta organización." },
+          { status: 409 },
+        );
+      }
+      throw err;
+    }
 
     // Rol de aplicación en el registro server-side: el usuario no puede
     // reasignárselo editando `usuarios/{uid}` (ver RolesMiembrosAdminRepository).

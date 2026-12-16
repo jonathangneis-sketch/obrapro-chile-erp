@@ -99,6 +99,9 @@ vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: m.avisar }));
 
 import { POST } from "../route";
 
+/** `auth_time` del token: segundos desde epoch del último inicio de sesión. */
+const ahoraS = () => Math.floor(Date.now() / 1000);
+
 const llamar = (cuerpo: unknown = { idToken: "tok", confirmacion: "ELIMINAR" }) =>
   POST(
     new NextRequest("http://localhost/api/auth/delete-account", {
@@ -122,7 +125,7 @@ beforeEach(() => {
   m.eventos.length = 0;
   m.fallaConsulta.clear();
   m.limite.mockResolvedValue({ allowed: true, resetInMs: 0 });
-  m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org1" });
+  m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1", organizationId: "org1" });
   m.borrarUsuario.mockResolvedValue(undefined);
   m.avisar.mockResolvedValue(undefined);
 
@@ -299,7 +302,7 @@ describe("POST /api/auth/delete-account — aislamiento entre organizaciones", (
   });
 
   it("sin claim, la organización sale de usuarios/{uid} aunque el cuerpo nombre otra de la que SÍ es miembro", async () => {
-    m.verificar.mockResolvedValue({ uid: "u1" });
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1" });
     store.set("usuarios/u1", { organizationId: "org1" });
     store.set("organizaciones/org2", { nombre: "Dos", members: { x1: "owner", u1: "editor" } });
     const res = await llamar({ idToken: "tok", confirmacion: "ELIMINAR", organizationId: "org2" });
@@ -311,7 +314,7 @@ describe("POST /api/auth/delete-account — aislamiento entre organizaciones", (
   });
 
   it("claim de una organización de la que ya NO es miembro: no purga ni audita esa organización", async () => {
-    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org2" });
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1", organizationId: "org2" });
     const res = await llamar();
     expect(res.status).toBe(200);
     expect(hay("apus/ajena")).toBe(true);
@@ -324,7 +327,7 @@ describe("POST /api/auth/delete-account — aislamiento entre organizaciones", (
   });
 
   it("sin claim, usuarios/{uid} apuntando a la organización de OTRO (lo escribe el propio usuario): no se toca esa organización", async () => {
-    m.verificar.mockResolvedValue({ uid: "u1" });
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1" });
     store.set("usuarios/u1", { organizationId: "org2" });
     const res = await llamar();
     expect(res.status).toBe(200);
@@ -336,7 +339,7 @@ describe("POST /api/auth/delete-account — aislamiento entre organizaciones", (
   });
 
   it("sin claim, usa la organización de usuarios/{uid} si es miembro", async () => {
-    m.verificar.mockResolvedValue({ uid: "u1" });
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1" });
     store.set("usuarios/u1", { organizationId: "org1" });
     const res = await llamar();
     expect(res.status).toBe(200);
@@ -345,7 +348,7 @@ describe("POST /api/auth/delete-account — aislamiento entre organizaciones", (
   });
 
   it("organización del claim que no existe: no escribe nada en ella, pero borra su cuenta", async () => {
-    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org-fantasma" });
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1", organizationId: "org-fantasma" });
     const res = await llamar();
     expect(res.status).toBe(200);
     expect(hay("organizaciones/org-fantasma")).toBe(false);
@@ -354,7 +357,7 @@ describe("POST /api/auth/delete-account — aislamiento entre organizaciones", (
   });
 
   it("sin organización: solo borra su perfil y su cuenta", async () => {
-    m.verificar.mockResolvedValue({ uid: "u1" });
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "u1" });
     store.set("usuarios/u1", {});
     const res = await llamar();
     expect(res.status).toBe(200);
@@ -431,5 +434,30 @@ describe("POST /api/auth/delete-account — fallas parciales y errores", () => {
     const body = await res.json();
     expect(JSON.stringify(body)).not.toContain("secreto-interno");
     expect(body.datosOrganizacionEliminados).toBe(true);
+  });
+});
+
+describe("POST /api/auth/delete-account — re-autenticación reciente (SEC-13)", () => {
+  it("rechaza con 403 si el último inicio de sesión fue hace más de 5 minutos y no borra nada", async () => {
+    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org1", auth_time: ahoraS() - 6 * 60 });
+    m.eventos.length = 0;
+    const res = await llamar();
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("REAUTENTICACION_REQUERIDA");
+    expect(m.borrarUsuario).not.toHaveBeenCalled();
+    expect(m.eventos.filter((e) => e.startsWith("borrar:") || e.startsWith("recursivo:"))).toHaveLength(0);
+  });
+
+  it("rechaza si el token no trae auth_time (falla cerrada)", async () => {
+    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org1" });
+    const res = await llamar();
+    expect(res.status).toBe(403);
+    expect(m.borrarUsuario).not.toHaveBeenCalled();
+  });
+
+  it("acepta un inicio de sesión de hace 1 minuto", async () => {
+    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org1", auth_time: ahoraS() - 60 });
+    const res = await llamar();
+    expect(res.status).not.toBe(403);
   });
 });

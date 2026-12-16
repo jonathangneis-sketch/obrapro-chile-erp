@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { checkRateLimit, generatePasswordResetLink, buscarTrabajadorPorRut, enviarEnlace } =
+const { checkRateLimit, generatePasswordResetLink, resolverCuenta, enviarEnlace } =
   vi.hoisted(() => ({
     checkRateLimit: vi.fn(),
     generatePasswordResetLink: vi.fn(),
-    buscarTrabajadorPorRut: vi.fn(),
+    resolverCuenta: vi.fn(),
     enviarEnlace: vi.fn(),
   }));
 
@@ -16,8 +16,8 @@ vi.mock("@/lib/infrastructure/rateLimiter", () => ({
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ generatePasswordResetLink }),
 }));
-vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
-  liquidacionAdminRepository: { buscarTrabajadorPorRut },
+vi.mock("@/lib/services/portalCuentaRutService", () => ({
+  resolverCuentaPortalPorRut: resolverCuenta,
 }));
 vi.mock("@/lib/services/email/portalSeguridad", () => ({
   enviarEnlaceRecuperacionPortal: enviarEnlace,
@@ -40,12 +40,19 @@ const FICHA = {
   emailPersonal: "ana@correo.cl",
   organizationId: "o1",
 };
+const SINTETICA = "123456785@portal.obrapro.cl";
+const cuenta = (emailCuenta: string, ficha: Record<string, unknown> = FICHA) => ({
+  estado: "ok" as const,
+  ficha,
+  uid: "u1",
+  emailCuenta,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.NEXT_PUBLIC_APP_URL;
   checkRateLimit.mockResolvedValue({ allowed: true });
-  buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+  resolverCuenta.mockResolvedValue(cuenta(SINTETICA));
   generatePasswordResetLink.mockResolvedValue("https://enlace/reset");
   enviarEnlace.mockResolvedValue({ ok: true });
 });
@@ -54,49 +61,57 @@ describe("POST /api/portal/recuperar", () => {
   it("rechaza un RUT con dígito verificador incorrecto sin consultar nada", async () => {
     const r = await post({ rut: "12.345.678-0" });
     expect(r.status).toBe(400);
-    expect(buscarTrabajadorPorRut).not.toHaveBeenCalled();
+    expect(resolverCuenta).not.toHaveBeenCalled();
   });
 
-  it("envía el enlace al correo REAL de la ficha para la cuenta sintética", async () => {
+  it("cuenta sintética: el enlace es de la cuenta de Auth y va al correo personal de la ficha ya validada", async () => {
     const r = await post({ rut: "12.345.678-5" });
     expect(r.status).toBe(200);
-    expect(generatePasswordResetLink.mock.calls[0][0]).toBe(
-      "123456785@portal.obrapro.cl",
-    );
+    expect(resolverCuenta).toHaveBeenCalledWith("12345678-5");
+    expect(generatePasswordResetLink.mock.calls[0][0]).toBe(SINTETICA);
     expect(enviarEnlace).toHaveBeenCalledWith("ana@correo.cl", "Ana", "https://enlace/reset");
   });
 
-  it("usa el correo de la cuenta cuando se creó por invitación", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue({
-      ...FICHA,
-      portalUid: "u1",
-      portalEmail: "ana.portal@correo.cl",
-    });
+  it("SEC-01: cuenta con correo real, el enlace va al correo de ESA cuenta y no al de la ficha", async () => {
+    resolverCuenta.mockResolvedValue(
+      cuenta("ana.portal@correo.cl", { ...FICHA, emailPersonal: "atacante@malo.cl" }),
+    );
     await post({ rut: "12345678-5" });
     expect(generatePasswordResetLink.mock.calls[0][0]).toBe("ana.portal@correo.cl");
+    expect(enviarEnlace).toHaveBeenCalledWith("ana.portal@correo.cl", "Ana", "https://enlace/reset");
   });
 
-  it("responde igual si el RUT no existe y no envía nada", async () => {
+  it("SEC-01: ambigüedad (más de una cuenta válida) no genera ni envía nada y responde igual", async () => {
     const ok = await (await post({ rut: "12345678-5" })).json();
-    buscarTrabajadorPorRut.mockResolvedValue(null);
+    generatePasswordResetLink.mockClear();
+    enviarEnlace.mockClear();
+    resolverCuenta.mockResolvedValue({ estado: "ambiguo", cantidad: 2 });
+    const r = await post({ rut: "12345678-5" });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual(ok);
+    expect(generatePasswordResetLink).not.toHaveBeenCalled();
+    expect(enviarEnlace).not.toHaveBeenCalled();
+  });
+
+  it("responde igual si el RUT no tiene cuenta y no envía nada", async () => {
+    const ok = await (await post({ rut: "12345678-5" })).json();
+    resolverCuenta.mockResolvedValue({ estado: "sin_cuenta" });
     const noExiste = await (await post({ rut: "12345678-5" })).json();
     expect(noExiste).toEqual(ok);
     expect(enviarEnlace).toHaveBeenCalledTimes(1);
   });
 
-  it("responde igual y no envía si la ficha solo tiene correo sintético", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue({
-      ...FICHA,
-      emailPersonal: undefined,
-      portalEmail: "123456785@portal.obrapro.cl",
-    });
+  it("responde igual y no envía si la cuenta es sintética y la ficha no tiene correo real", async () => {
+    resolverCuenta.mockResolvedValue(
+      cuenta(SINTETICA, { ...FICHA, emailPersonal: undefined, portalEmail: SINTETICA }),
+    );
     const r = await post({ rut: "12345678-5" });
     expect(r.status).toBe(200);
     expect(generatePasswordResetLink).not.toHaveBeenCalled();
     expect(enviarEnlace).not.toHaveBeenCalled();
   });
 
-  it("responde igual si la cuenta de Auth no existe", async () => {
+  it("responde igual si Auth no puede generar el enlace", async () => {
     generatePasswordResetLink.mockRejectedValue(new Error("user-not-found"));
     const r = await post({ rut: "12345678-5" });
     expect(r.status).toBe(200);
@@ -107,6 +122,6 @@ describe("POST /api/portal/recuperar", () => {
     checkRateLimit.mockResolvedValueOnce({ allowed: true }).mockResolvedValueOnce({ allowed: false });
     const r = await post({ rut: "12345678-5" });
     expect(r.status).toBe(429);
-    expect(buscarTrabajadorPorRut).not.toHaveBeenCalled();
+    expect(resolverCuenta).not.toHaveBeenCalled();
   });
 });

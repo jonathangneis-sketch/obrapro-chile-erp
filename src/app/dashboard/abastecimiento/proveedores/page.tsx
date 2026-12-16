@@ -378,7 +378,7 @@ export default function ProveedoresPage() {
               color: "var(--text-muted)",
             }}
           />
-          <input
+          <input aria-label="Buscar por RUT, Razón Social o Rubro…"
             value={filtros.search}
             onChange={(e) => setFiltros({ search: e.target.value })}
             placeholder="Buscar por RUT, Razón Social o Rubro…"
@@ -640,7 +640,7 @@ export default function ProveedoresPage() {
             style={{ display: "flex", flexDirection: "column", gap: 14 }}
           >
             <Field label="Razón Social *" error={errors.razonSocial}>
-              <input
+              <input aria-label="Empresa S.A."
                 value={form.razonSocial}
                 onChange={(e) => set("razonSocial", e.target.value)}
                 placeholder="Empresa S.A."
@@ -668,7 +668,7 @@ export default function ProveedoresPage() {
                 />
               </Field>
               <Field label="Giro *" error={errors.giro}>
-                <input
+                <input aria-label="Comercio al por mayor"
                   value={form.giro}
                   onChange={(e) => set("giro", e.target.value)}
                   placeholder="Comercio al por mayor"
@@ -758,7 +758,7 @@ export default function ProveedoresPage() {
                 }}
               >
                 <Field label="Nombre *" error={errors.contactoNombre}>
-                  <input
+                  <input aria-label="Juan Pérez"
                     value={form.contactoNombre}
                     onChange={(e) => set("contactoNombre", e.target.value)}
                     placeholder="Juan Pérez"
@@ -766,7 +766,7 @@ export default function ProveedoresPage() {
                   />
                 </Field>
                 <Field label="Email *" error={errors.contactoEmail}>
-                  <input
+                  <input aria-label="juan@empresa.cl"
                     type="email"
                     value={form.contactoEmail}
                     onChange={(e) => set("contactoEmail", e.target.value)}
@@ -783,7 +783,7 @@ export default function ProveedoresPage() {
                   />
                 </Field>
                 <Field label="Comuna">
-                  <input
+                  <input aria-label="Santiago"
                     value={form.direccionComuna}
                     onChange={(e) => set("direccionComuna", e.target.value)}
                     placeholder="Santiago"

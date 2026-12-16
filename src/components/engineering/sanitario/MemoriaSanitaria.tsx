@@ -1056,10 +1056,10 @@ export default function MemoriaSanitaria({
           </h3>
           <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
+            <label htmlFor="memoria-sanitaria-tipo-de-edificacion" className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
               Tipo de Edificación
             </label>
-            <select
+            <select id="memoria-sanitaria-tipo-de-edificacion"
               className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3 text-sm font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               value={designParams.tipoEdificacion}
               onChange={(e) => handleEdificacionChange(e.target.value)}
@@ -1073,10 +1073,10 @@ export default function MemoriaSanitaria({
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
+            <label htmlFor="memoria-sanitaria-personas-usuarios" className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
               Personas/Usuarios
             </label>
-            <input
+            <input id="memoria-sanitaria-personas-usuarios"
               type="number"
               className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3 text-sm font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               value={designParams.personas}
@@ -1089,10 +1089,10 @@ export default function MemoriaSanitaria({
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">
+            <label htmlFor="memoria-sanitaria-dotacion-l-hab-dia" className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">
               Dotación (L/hab/día)
             </label>
-            <input
+            <input id="memoria-sanitaria-dotacion-l-hab-dia"
               type="number"
               className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3 text-sm font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               value={designParams.dotacion}

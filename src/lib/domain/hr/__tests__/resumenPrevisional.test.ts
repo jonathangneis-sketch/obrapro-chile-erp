@@ -67,7 +67,9 @@ describe("filasPrevisionalesDesdeLiquidaciones", () => {
     expect(f.afp).toBe(114_400);
     expect(f.salud).toBe(70_000);
     expect(f.cesantiaTrab).toBe(6_000);
-    expect(f.sis).toBe(16_200);
+    // Período 2026-08: el SIS ya va dentro del 3,5 % de la reforma, no aparte.
+    expect(f.sis).toBe(0);
+    expect(f.sisEnReforma).toBe(16_200);
     expect(f.mutual).toBe(18_500);
     expect(f.cesantiaEmp).toBe(24_000);
     expect(f.liquido).toBe(809_600);
@@ -79,7 +81,32 @@ describe("filasPrevisionalesDesdeLiquidaciones", () => {
       [liq({ totalImponible: 200_000_000 })],
       40_000,
     );
-    expect(f.sis).toBe(Math.round(3_600_000 * 0.0178));
+    // 2026-08: SIS (1,78 %) informativo dentro de la reforma; nada aparte.
+    expect(f.sis).toBe(0);
+    expect(f.sisEnReforma).toBe(Math.round(3_600_000 * 0.0178));
+  });
+
+  it("antes de ago-2026 el SIS se paga aparte y no hay SIS dentro de la reforma", () => {
+    const [f] = filasPrevisionalesDesdeLiquidaciones(
+      [
+        liq({
+          periodo: "2026-07",
+          costoEmpleador: { sis: 17_800, mutual: 9_300, afcEmpleador: 24_000 } as LiquidacionSueldo["costoEmpleador"],
+        }),
+      ],
+      40_000,
+    );
+    expect(f.sis).toBe(17_800);
+    expect(f.sisEnReforma).toBe(0);
+  });
+
+  it("desde nov-2026 usa el SIS 1,79 % al recalcular", () => {
+    const [f] = filasPrevisionalesDesdeLiquidaciones(
+      [liq({ periodo: "2026-11", totalImponible: 1_000_000 })],
+      40_000,
+    );
+    expect(f.sisEnReforma).toBe(17_900);
+    expect(f.sis).toBe(0);
   });
 });
 
@@ -113,6 +140,8 @@ describe("totalizarFilasPrevisionales", () => {
     );
     const t = totalizarFilasPrevisionales(filas);
     expect(t.totalTrabajadores).toBe(2);
+    expect(t.totalSIS).toBe(0); // 2026-08: dentro de la reforma
+    expect(t.totalSISEnReforma).toBe(11);
     expect(t.totalCesantia).toBe(6_000 + 30 + 6_000 + 3);
     expect(t.trabajadoresAfpNoReconocida).toBe(1);
     expect(t.totalAPagar).toBe(
@@ -182,7 +211,8 @@ describe("resumenPrevisionalPorObra", () => {
     // sobre el imponible de 1.000.000.
     expect(r[0].totalReforma).toBe(35_000);
     expect(r[0].totalAPagar).toBe(
-      114_400 + 70_000 + 6_000 + 24_000 + 18_500 + 16_200 + 35_000,
+      // SIS (16.200) NO se suma: ya está dentro de los 35.000 de la reforma.
+      114_400 + 70_000 + 6_000 + 24_000 + 18_500 + 35_000,
     );
   });
 

@@ -167,11 +167,11 @@ export default function CartaAviso162Modal({
       <form id="carta-form" onSubmit={handleSubmit} className="space-y-5">
         {/* Causal */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-causal-de-termino" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
             Causal de término
           </label>
           <div className="relative">
-            <select
+            <select id="carta-aviso162modal-causal-de-termino"
               value={causal}
               onChange={(e) => setCausal(e.target.value as CausalFiniquito)}
               className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
@@ -191,11 +191,11 @@ export default function CartaAviso162Modal({
 
         {/* Hechos */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-hechos-en-que-se-funda-la-causal" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
             Hechos en que se funda la causal{" "}
             <span className="text-[var(--status-error)]">*</span>
           </label>
-          <textarea
+          <textarea id="carta-aviso162modal-hechos-en-que-se-funda-la-causal"
             value={hechos}
             onChange={(e) => setHechos(e.target.value)}
             required
@@ -212,10 +212,10 @@ export default function CartaAviso162Modal({
 
         {/* Fecha de término */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-fecha-efectiva-de-termino" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
             Fecha efectiva de término
           </label>
-          <input
+          <input id="carta-aviso162modal-fecha-efectiva-de-termino"
             type="date"
             value={fechaTermino}
             onChange={(e) => setFechaTermino(e.target.value)}
@@ -256,10 +256,10 @@ export default function CartaAviso162Modal({
             </div>
             {pagaIndemnizacion && (
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="carta-aviso162modal-monto-sustitutiva" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                   Monto sustitutiva ($)
                 </label>
-                <input
+                <input id="carta-aviso162modal-monto-sustitutiva"
                   type="number"
                   value={montoSustitutiva}
                   onChange={(e) => setMontoSustitutiva(e.target.value)}
@@ -311,11 +311,11 @@ export default function CartaAviso162Modal({
 
         {/* Folio IT */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-folio-inspeccion-del-trabajo-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
             Folio Inspección del Trabajo{" "}
             <span className="font-normal">(opc.)</span>
           </label>
-          <input
+          <input id="carta-aviso162modal-folio-inspeccion-del-trabajo-opc"
             type="text"
             value={folioInspeccion}
             onChange={(e) => setFolioInspeccion(e.target.value)}

@@ -4,14 +4,19 @@
  * Fuente de verdad del plan de una organización para enforcement server-side.
  * Lee `subscriptions/{orgId}` con Admin SDK y degrada a `free` si:
  *   - no hay suscripción,
- *   - la suscripción no está activa, o
- *   - está vencida (venceEn en el pasado).
+ *   - la suscripción no está activa (p. ej. cancelada), o
+ *   - está vencida y ya pasó el período de gracia (`DIAS_GRACIA_SUSCRIPCION`,
+ *     ver `lib/billing/vigencia.ts`), o venció una suscripción cancelada al
+ *     vencer (esa no tiene gracia).
+ * Una suscripción cancelada con `cancelaAlVencer` conserva el plan pagado hasta
+ * `venceEn` (COB-08).
  *
  * NUNCA importar desde código de cliente (usa Admin SDK). En el cliente, usar el
  * hook useSubscription() que consulta /api/billing/status.
  */
 import { adminDb } from "@/lib/firebaseAdmin";
 import { planLimits, type Plan, type PlanLimits } from "@/types/billing";
+import { resolverVigencia } from "@/lib/billing/vigencia";
 
 export async function getActivePlan(organizationId: string): Promise<Plan> {
   try {
@@ -20,15 +25,9 @@ export async function getActivePlan(organizationId: string): Promise<Plan> {
       .doc(organizationId)
       .get();
     if (!snap.exists) return "free";
-    const sub = snap.data() as {
-      plan?: Plan;
-      estado?: string;
-      venceEn?: string;
-    };
-    if (sub.estado !== "active") return "free";
-    if (sub.venceEn && new Date(sub.venceEn).getTime() < Date.now())
-      return "free";
-    return sub.plan ?? "free";
+    return resolverVigencia(
+      snap.data() as Parameters<typeof resolverVigencia>[0],
+    ).planEfectivo;
   } catch {
     // Ante cualquier error, degradar a free (nunca conceder Pro por defecto).
     return "free";

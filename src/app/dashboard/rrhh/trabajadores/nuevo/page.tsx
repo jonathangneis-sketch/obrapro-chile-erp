@@ -266,7 +266,7 @@ export default function NuevoTrabajadorPage() {
                     <option value="" disabled>SELECCIONAR…</option>
                     <option value="masculino">MASCULINO</option><option value="femenino">FEMENINO</option><option value="otro">OTRO</option>
                   </B2BSelect>
-                  <B2BInput name="genero" placeholder="GÉNERO (OPCIONAL)" value={formData.genero} onChange={handleChange} className="w-1/2" />
+                  <B2BInput aria-label="GÉNERO (OPCIONAL)" name="genero" placeholder="GÉNERO (OPCIONAL)" value={formData.genero} onChange={handleChange} className="w-1/2" />
                 </div>
               </div>
             </div>

@@ -3,7 +3,7 @@
 > **BORRADOR para revisión legal.** Este documento es una primera versión técnica
 > redactada para cumplir con la **Ley N° 19.628** (vigente) y anticipar la
 > **Ley N° 21.719** sobre protección de datos personales, que entra en vigencia el
-> **1 de diciembre de 2026**. NO reemplaza la asesoría de un abogado especializado.
+> **15 de octubre de 2027** (Ley 21.855, D.O. 23-11-2026; antes 1 de diciembre de 2026). NO reemplaza la asesoría de un abogado especializado.
 > Antes de publicar, debe ser revisado por un profesional y completado con los
 > datos reales de la empresa (razón social, RUT, domicilio, contacto del
 > responsable de datos).
@@ -162,7 +162,7 @@ legales. Si los datos que quieres ejercer fueron cargados por una empresa client
 (eres su trabajador o cliente), te dirigiremos a esa empresa, que es la responsable;
 nosotros la asistiremos como encargados.
 
-A partir del 1 de diciembre de 2026 podrás también reclamar ante la **Agencia de
+A partir del 15 de octubre de 2027 podrás también reclamar ante la **Agencia de
 Protección de Datos Personales**.
 
 ---

@@ -590,7 +590,7 @@ export function ClimaTab({
         </div>
 
         <div className="flex gap-2">
-          <textarea
+          <textarea aria-label="Describe la novedad..."
             placeholder="Describe la novedad..."
             value={novTexto}
             onChange={(e) => setNovTexto(e.target.value)}

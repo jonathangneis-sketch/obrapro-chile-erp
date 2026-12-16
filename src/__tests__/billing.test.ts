@@ -86,7 +86,13 @@ const h = vi.hoisted(() => {
     };
   };
 
-  const adminDb = () => ({ collection, batch });
+  const runTransaction = async (fn: (tx: unknown) => Promise<unknown>) =>
+    fn({
+      get: (r: { get: () => Promise<unknown> }) => r.get(),
+      set: (r: { set: (v: Doc, o?: { merge?: boolean }) => Promise<void> }, v: Doc, o?: { merge?: boolean }) => r.set(v, o),
+      update: (r: { update: (v: Doc) => Promise<void> }, v: Doc) => r.update(v),
+    });
+  const adminDb = () => ({ collection, batch, runTransaction });
   const adminAuth = () => ({
     verifyIdToken: async (t: string) => {
       if (!t || t === "bad") throw new Error("invalid token");
@@ -129,7 +135,10 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: h.adminAuth,
   adminDb: h.adminDb,
 }));
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: vi.fn(async () => ({})) }));
 vi.mock("@/lib/services/flowService", () => ({
+  FlowApiError: class FlowApiError extends Error {},
+  FlowConfigError: class FlowConfigError extends Error {},
   createFlowPayment: h.flow.createFlowPayment,
   getFlowPaymentStatus: h.flow.getFlowPaymentStatus,
   flowConfigured: h.flow.flowConfigured,
@@ -239,7 +248,7 @@ describe("POST /api/billing/webhook", () => {
     expect(h.store.billing_orders["OP-1"].estado).toBe("paid");
   });
 
-  it("NO activa si el monto pagado es menor al del plan (anti-fraude)", async () => {
+  it("NO activa si el monto pagado es menor al del plan (anti-fraude); queda para revisión manual", async () => {
     h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
       status: 2,
       amount: 1000,
@@ -248,7 +257,20 @@ describe("POST /api/billing/webhook", () => {
     const res = await webhook(webhookReq(signedBody({ token: "flowtok-1" })));
     expect(res.status).toBe(200);
     expect(h.store.subscriptions["org_A"]).toBeUndefined();
-    expect(h.store.billing_orders["OP-1"].estado).toBe("rejected");
+    expect(h.store.billing_orders["OP-1"].estado).toBe("revision_manual");
+  });
+
+  it("COB-01: con solo `token` (sin `s`) el pago se confirma contra Flow y activa el plan", async () => {
+    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
+      status: 2,
+      amount: 29990,
+      commerceOrder: "OP-1",
+      currency: "CLP",
+    });
+    const res = await webhook(webhookReq("token=flowtok-1"));
+    expect(res.status).toBe(200);
+    expect(h.flow.getFlowPaymentStatus).toHaveBeenCalledWith("flowtok-1");
+    expect(h.store.subscriptions["org_A"]).toMatchObject({ plan: "pro", estado: "active" });
   });
 
   it("rechaza firma HMAC inválida sin activar nada", async () => {

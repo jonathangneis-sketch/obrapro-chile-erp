@@ -1,53 +1,89 @@
 name: CI - Playwright E2E
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Pruebas de humo de navegador (e2e/smoke): páginas públicas, formulario de
+# login y rutas protegidas sin sesión. NO usa secretos ni datos reales.
+#
+# ¿Bloquea un merge? Solo si en GitHub se marca "CI - Playwright E2E / e2e"
+# como comprobación obligatoria (docs/PROTECCION_DE_RAMA.md). Recomendación: que
+# lleve unas semanas estable en verde antes de exigirla.
+#
+# Build duplicado: ci.yml ya compila la app. Aquí se vuelve a compilar a
+# propósito, porque un flujo de GitHub no puede reutilizar el build de otro de
+# forma fiable sin subir y bajar la carpeta .next (cientos de MB). Para no gastar
+# minutos en vano: se cancela la ejecución anterior de la misma rama y se omite
+# cuando el cambio solo toca documentación.
+# ─────────────────────────────────────────────────────────────────────────────
+
 on:
   push:
     branches: [ main, develop ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
     branches: [ main, develop ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Variables de PRUEBA válidas para todo el job (build y servidor). Todo es
+    # falso a propósito: no hay ningún secreto de GitHub en este flujo.
+    # SKIP_ENV_VALIDATION evita que src/env.ts aborte al importar sin credenciales;
+    # "PENDIENTE" es el valor que firebaseAdmin.ts trata como "sin configurar".
+    env:
+      SKIP_ENV_VALIDATION: "1"
+      NODE_OPTIONS: "--max-old-space-size=6144"
+      NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ci-placeholder.appspot.com
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "0"
+      NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      FIREBASE_PROJECT_ID: ci-placeholder
+      FIREBASE_CLIENT_EMAIL: PENDIENTE
+      FIREBASE_PRIVATE_KEY: PENDIENTE
+      CRON_SECRET: ci-cron-secret-falso
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # Next.js 16 exige Node >= 20.9 (ver next/package.json "engines"); con
-          # Node 18 "next build" aborta de inmediato y el job falla en ~2 min
-          # sin llegar a correr ningún test. Alinear con ci.yml / firebase-rules.yml.
+          # Next.js 16 exige Node >= 20.9 (ver next/package.json "engines").
           node-version: '20'
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
+      # Solo Chromium (los proyectos de Playwright usan Chromium / Pixel 7): ahorra minutos.
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+        run: npx playwright install --with-deps chromium
       - name: Build (Next.js)
-        run: npm run build --if-present
-        env:
-          # Mismos placeholders que ci.yml: sin esto "next build" falla al
-          # compilar los imports de Firebase en el cliente cuando no hay Secrets.
-          SKIP_ENV_VALIDATION: "1"
-          NODE_OPTIONS: "--max-old-space-size=6144"
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'ci-placeholder' }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'ci-placeholder' }}
-          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
-          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
-          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
-      - name: Start app (staging)
+        run: npm run build
+      - name: Start app
         run: |
-          npm run start &
-          npx --yes wait-on -t 60000 http://localhost:3000 || (echo "El servidor no respondió en 60s" && exit 1)
+          npm run start > servidor.log 2>&1 &
+          npx --yes wait-on -t 60000 http://localhost:3000 || (echo "El servidor no respondió en 60s" && tail -n 50 servidor.log && exit 1)
       - name: Run Playwright tests
         env:
+          # Con E2E_BASE_URL Playwright NO levanta `npm run dev`: usa el servidor de arriba.
           E2E_BASE_URL: http://localhost:3000
-        run: npx playwright test --reporter=list
+        run: npx playwright test --project=chromium --project=movil --reporter=list,html
+      - name: Server log
+        if: failure()
+        run: tail -n 100 servidor.log || true
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4

@@ -635,7 +635,7 @@ function ElementoCard({
         >
           <Icon size={15} />
         </span>
-        <input
+        <input aria-label="Nombre del elemento..."
           value={el.nombre}
           onChange={(e) => onUpdate({ nombre: e.target.value })}
           style={{
@@ -1054,7 +1054,7 @@ function CapasTable({
                   </td>
                   <td style={{ padding: "4px 6px" }}>
                     <div style={{ display: "flex", gap: 4 }}>
-                      <input
+                      <input aria-label="Material..."
                         value={c.nombre}
                         onChange={(e) =>
                           onUpdate(c.id, { nombre: e.target.value })

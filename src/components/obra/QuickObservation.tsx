@@ -141,10 +141,10 @@ export function QuickObservation() {
 
         {/* Ubicacion */}
         <div>
-          <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+          <label htmlFor="quick-observation-ubicacion" className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
             <MapPin size={12} /> Ubicación
           </label>
-          <select
+          <select id="quick-observation-ubicacion"
             value={ubicacion}
             onChange={(e) => setUbicacion(e.target.value)}
             className="w-full bg-[var(--bg-elevated)] border border-[var(--text-primary)] p-3 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
@@ -159,10 +159,10 @@ export function QuickObservation() {
 
         {/* Descripcion */}
         <div>
-          <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+          <label htmlFor="quick-observation-descripcion-falla" className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
             <HardHat size={12} /> Descripción / Falla
           </label>
-          <textarea
+          <textarea id="quick-observation-descripcion-falla"
             rows={3}
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}

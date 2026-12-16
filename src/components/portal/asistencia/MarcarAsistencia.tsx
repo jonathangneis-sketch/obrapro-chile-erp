@@ -289,7 +289,7 @@ export function MarcarAsistencia({
     return (
       <Tarjeta className="flex flex-col gap-4 border-2 border-[var(--pt-accent)]">
         {/* Input oculto para activar la cámara del teléfono */}
-        <input
+        <input aria-label="Tomar foto de asistencia"
           ref={inputCamaraRef}
           type="file"
           accept="image/*"
@@ -425,7 +425,7 @@ export function MarcarAsistencia({
   return (
     <div className="flex flex-col gap-3">
       {/* Input oculto para activar la cámara del teléfono directamente */}
-      <input
+      <input aria-label="Tomar foto de asistencia"
         ref={inputCamaraRef}
         type="file"
         accept="image/*"

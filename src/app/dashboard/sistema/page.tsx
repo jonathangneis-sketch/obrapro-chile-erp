@@ -159,7 +159,7 @@ export default function SistemaDisenoPage() {
               label="Código de referencia"
               help="Formato definido por el procedimiento de la obra."
             >
-              <B2BInput placeholder="Sin registro" disabled />
+              <B2BInput aria-label="Sin registro" placeholder="Sin registro" disabled />
             </B2BField>
             <code className="block break-all text-xs text-[var(--text-muted)]">
               B2BField

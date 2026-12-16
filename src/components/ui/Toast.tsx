@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ toast }}>
       {children}
       {/* Toast stack */}
-      <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-[200] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 pointer-events-none">
+      <div role="status" aria-live="polite" className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-[200] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 pointer-events-none">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
         ))}
@@ -122,10 +122,12 @@ function ToastItem({
         {toast.message}
       </p>
       <button
+        type="button"
+        aria-label="Cerrar aviso"
         onClick={() => onDismiss(toast.id)}
-        className="flex-shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)] transition-colors"
+        className="foco-visible flex-shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)] transition-colors"
       >
-        <X size={14} />
+        <X size={14} aria-hidden />
       </button>
     </div>
   );

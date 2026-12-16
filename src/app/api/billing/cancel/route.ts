@@ -3,17 +3,24 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import { MENSAJE_SIN_PERMISO_PLAN, puedeGestionarPlan } from "@/lib/auth/gestionPlan";
+import { resolverVigencia } from "@/lib/billing/vigencia";
 
 /**
  * POST /api/billing/cancel
  *
- * Cancela la suscripción activa de la organización del usuario autenticado.
- * Baja el plan a "free" y marca el estado como "cancelled".
+ * Cancela la suscripción de la organización del usuario autenticado.
+ *
+ * COB-08: si ya pagó y sigue al día, NO corta el acceso al instante: marca
+ * `cancelaAlVencer` y el plan pagado se mantiene hasta `venceEn`; después
+ * `getActivePlan` baja a gratuito solo (no hay cobro automático que cancelar,
+ * así que no se renovará). Volver a pagar antes de esa fecha anula la
+ * cancelación. Si la suscripción ya venció (o está en gracia), no hay nada
+ * pagado que conservar: baja a "free" y queda "cancelled" de inmediato.
  *
  * Body JSON: { idToken: string, reason: string, comment?: string }
  *
  * Responde:
- *   200 { ok: true }
+ *   200 { ok: true, cancelaAlVencer: boolean, venceEn?: string }
  *   400 { error: "..." }  — plan ya es free o no hay suscripción activa
  *   401 { error: "..." }  — token inválido, revocado o ausente
  *   403 { error: "..." }  — cuenta de portal, correo sin verificar o sin rol de
@@ -57,7 +64,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const subData = subSnap.data() as { plan?: string; estado?: string };
+  const subData = subSnap.data() as {
+    plan?: string;
+    estado?: string;
+    venceEn?: string;
+    cancelaAlVencer?: boolean;
+  };
 
   if (subData.plan === "free") {
     return NextResponse.json(
@@ -73,16 +85,38 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // ── 3. Registrar cancelación y bajar a free (transacción atómica) ──────────
+  if (subData.cancelaAlVencer) {
+    return NextResponse.json(
+      {
+        error: "La suscripción ya está cancelada: tu plan sigue activo hasta la fecha de vencimiento.",
+      },
+      { status: 400 },
+    );
+  }
+
+  // Sin gracia: "al día" significa pagada y sin vencer.
+  const vigencia = resolverVigencia(subData, new Date(), 0);
+  const alDia = vigencia.fase === "vigente";
+
+  // ── 3. Registrar cancelación (transacción atómica) ─────────────────────────
   try {
     await db.runTransaction(async (tx) => {
       // a) Actualizar la suscripción principal
-      tx.update(subRef, {
-        plan: "free",
-        estado: "cancelled",
-        cancelledAt: FieldValue.serverTimestamp(),
-        actualizadoEn: FieldValue.serverTimestamp(),
-      });
+      if (alDia) {
+        // Conserva lo ya pagado: plan y estado no cambian hasta `venceEn`.
+        tx.update(subRef, {
+          cancelaAlVencer: true,
+          cancelledAt: FieldValue.serverTimestamp(),
+          actualizadoEn: FieldValue.serverTimestamp(),
+        });
+      } else {
+        tx.update(subRef, {
+          plan: "free",
+          estado: "cancelled",
+          cancelledAt: FieldValue.serverTimestamp(),
+          actualizadoEn: FieldValue.serverTimestamp(),
+        });
+      }
 
       // b) Registrar en audit log de cancelaciones
       const auditRef = db
@@ -96,11 +130,16 @@ export async function POST(request: NextRequest) {
         planAnterior: subData.plan,
         reason: reason ?? "not_specified",
         comment: comment ?? "",
+        modo: alDia ? "al_vencer" : "inmediata",
         cancelledAt: FieldValue.serverTimestamp(),
       });
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      cancelaAlVencer: alDia,
+      ...(alDia && subData.venceEn ? { venceEn: subData.venceEn } : {}),
+    });
   } catch (err) {
     console.error("[billing/cancel] Error al cancelar suscripción:", err);
     return NextResponse.json(

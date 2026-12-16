@@ -178,7 +178,7 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     },
   },
 
-  // ─── 5. Ley 21.735 (Reforma Previsional - Cotización 3,5%) ───────────────────
+  // ─── 5. Ley 21.735 (Reforma Previsional - Cotización adicional del empleador) ─
   {
     id: "ley-21735",
     tipo: "ley",
@@ -186,22 +186,31 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       "Reforma al Sistema de Pensiones y creación del Fondo Previsional de Seguridad Social",
     numeroAnio: "Ley N°21.735",
     organismoEmisor: "Ministerio del Trabajo y Previsión Social",
-    fechaPublicacion: "2025-01-28",
-    fechaVigencia: "2026-08-01",
+    // D.O. 26-03-2025 según el historial de modificaciones del texto de la Ley
+    // 19.728 de la Superintendencia de Pensiones (act. junio 2026), consultado
+    // el 2026-12-11. Antes figuraba 2025-01-28 sin fuente.
+    fechaPublicacion: "2025-03-26",
+    // La cotización adicional del empleador empezó con las remuneraciones de
+    // agosto de 2025 (1 %); desde agosto de 2026 es 3,5 % (incluye el SIS).
+    fechaVigencia: "2025-08-01",
     estado: "vigente",
-    ultimaVerificacion: "2026-11-01",
+    ultimaVerificacion: "2026-12-11",
     urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1210000",
     articulosCitados: [
       {
         articulo: "Cotización de cargo empleador",
-        uso: "Cotización adicional previsional del 3,5% cargo del empleador en vigencia desde agosto 2026.",
+        uso: "Cotización adicional previsional de cargo del empleador: 1 % desde las remuneraciones de agosto 2025, 3,5 % desde agosto 2026 (el SIS queda incluido) y escalones anuales cada agosto hasta 8,5 % en 2033. Calendario y fuentes en previredIndicadores.ts (REFORMA_TASAS_POR_PERIODO).",
       },
     ],
     especialidad: "rrhh",
     proximoCambio: {
-      fecha: "2027-07-01",
+      // Corregido 2026-12-11: el escalón es con las remuneraciones de agosto
+      // de 2027 (1-ago-2027), no el 1-jul-2027. Fuente: Subsecretaría de
+      // Previsión Social, "Nueva cotización del empleador"
+      // (previsionsocial.gob.cl/wp-content/uploads/2025/08/REFORMA-DE-PENSIONES_NUEVA-COTIZACION-EMPLEADOR.pdf).
+      fecha: "2027-08-01",
       descripcion:
-        "Termina el tramo del 3,5%; comienza el alza gradual hacia 8,5% (vigente desde agosto de 2033).",
+        "Sube la cotización del empleador de 3,5 % a 4,25 % (0,25 % cuenta individual + 1,5 % rentabilidad protegida + 2,5 % seguro social); luego cada agosto hasta 8,5 % en agosto de 2033.",
     },
   },
 
@@ -239,13 +248,18 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       "Regula la protección y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales",
     numeroAnio: "Ley N°21.719",
     organismoEmisor: "Ministerio de Hacienda",
-    fechaPublicacion: "2024-09-12",
-    fechaVigencia: "2026-12-01",
+    // Publicada en el D.O. el 13-12-2024 (así la fecha el enlace de la ficha BCN y la
+    // síntesis del 11-12-2026); antes figuraba 2024-09-12 sin fuente.
+    fechaPublicacion: "2024-12-13",
+    // Ley 21.855 (D.O. 23-11-2026, promulgada 19-11-2026) reemplazó la fecha del
+    // art. 1° transitorio ("primer día del mes 24 posterior a la publicación",
+    // 1-dic-2026) por el 15 de octubre de 2027, y amplió el Consejo de la Agencia
+    // de 3 a 5 miembros. No cambia obligaciones ni sanciones.
+    // https://www.diariooficial.interior.gob.cl/publicaciones/2026/11/23/44606/01/2907953.pdf
+    fechaVigencia: "2027-10-15",
     estado: "por_entrar_en_vigencia",
-    // 06-11-2026: sigue rigiendo desde el 01-12-2026. El proyecto que la
-    // posterga (Boletín 18.623-07) fue aprobado por el Senado el 28-10-2026 y
-    // está en la Cámara; mientras no se publique, la fecha no cambia.
-    ultimaVerificacion: "2026-11-06",
+    // 11-12-2026: leído el texto de la Ley 21.855 en el Diario Oficial.
+    ultimaVerificacion: "2026-12-11",
     urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1206120",
     articulosCitados: [
       {

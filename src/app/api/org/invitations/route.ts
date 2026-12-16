@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
       const v = d.data();
       return {
         id: d.id,
-        email: (v.email as string) ?? "",
+        email: ((v.email ?? v.emailInvitado) as string | undefined) ?? "",
         // `rol`: valor crudo (legado: RolObrasPro; nuevo: tenancy).
         // `rolAplicacion`: siempre un RolObrasPro real, normalizado.
         rol: (v.rol as string) ?? "ADMIN",
@@ -227,7 +227,14 @@ export async function POST(request: NextRequest) {
     const rolAplicacion: RolObrasPro = rolPedido;
     const permiso = puedeOtorgarRol(actor, rolAplicacion);
     if (!permiso.ok) return forbidden(permiso.motivo);
-    if (email && !EMAIL_REGEX.test(email)) {
+    // SEC-02: toda invitación va atada al correo del invitado; `/api/org/join`
+    // rechaza las que no lo traen (un enlace sin correo lo podría usar cualquiera).
+    if (!email) {
+      return badRequest(
+        "Escribe el correo de la persona que vas a invitar: el enlace solo funciona con ese correo.",
+      );
+    }
+    if (!EMAIL_REGEX.test(email)) {
       return badRequest("Formato de email inválido");
     }
 
@@ -262,6 +269,7 @@ export async function POST(request: NextRequest) {
       rol: rolTenancy,
       rolAplicacion,
       email,
+      emailInvitado: email,
       token,
       estado: "pendiente",
       createdAt: creadoEn,

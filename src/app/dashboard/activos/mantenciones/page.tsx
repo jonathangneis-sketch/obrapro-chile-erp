@@ -425,7 +425,7 @@ export default function MantencionesPage() {
             color="var(--text-muted)"
             style={{ position: "absolute", left: 10, top: 10 }}
           />
-          <input
+          <input aria-label="Buscar por equipo, técnico..."
             type="text"
             placeholder="Buscar por equipo, técnico..."
             value={busqueda}
@@ -812,8 +812,8 @@ export default function MantencionesPage() {
                       }}
                     >
                       <div className="sm:col-span-2">
-                        <label style={st.label}>Equipo / Maquinaria</label>
-                        <select
+                        <label htmlFor="mantenciones-equipo-maquinaria" style={st.label}>Equipo / Maquinaria</label>
+                        <select id="mantenciones-equipo-maquinaria"
                           name="maquinariaId"
                           value={form.maquinariaId}
                           onChange={handleChange}
@@ -839,8 +839,8 @@ export default function MantencionesPage() {
                         )}
                       </div>
                       <div>
-                        <label style={st.label}>Tipo de Mantención</label>
-                        <select
+                        <label htmlFor="mantenciones-tipo-de-mantencion" style={st.label}>Tipo de Mantención</label>
+                        <select id="mantenciones-tipo-de-mantencion"
                           name="tipo"
                           value={form.tipo}
                           onChange={handleChange}
@@ -860,8 +860,8 @@ export default function MantencionesPage() {
                         </select>
                       </div>
                       <div>
-                        <label style={st.label}>Estado</label>
-                        <select
+                        <label htmlFor="mantenciones-estado" style={st.label}>Estado</label>
+                        <select id="mantenciones-estado"
                           name="estado"
                           value={form.estado}
                           onChange={handleChange}
@@ -880,8 +880,8 @@ export default function MantencionesPage() {
                         </select>
                       </div>
                       <div className="sm:col-span-2">
-                        <label style={st.label}>Descripción del Trabajo</label>
-                        <input
+                        <label htmlFor="mantenciones-descripcion-del-trabajo" style={st.label}>Descripción del Trabajo</label>
+                        <input id="mantenciones-descripcion-del-trabajo"
                           name="descripcion"
                           value={form.descripcion}
                           onChange={handleChange}
@@ -890,8 +890,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Técnico Responsable</label>
-                        <input
+                        <label htmlFor="mantenciones-tecnico-responsable" style={st.label}>Técnico Responsable</label>
+                        <input id="mantenciones-tecnico-responsable"
                           name="tecnico"
                           value={form.tecnico}
                           onChange={handleChange}
@@ -900,8 +900,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Fecha Programada</label>
-                        <input
+                        <label htmlFor="mantenciones-fecha-programada" style={st.label}>Fecha Programada</label>
+                        <input id="mantenciones-fecha-programada"
                           type="date"
                           name="fechaProgramada"
                           value={form.fechaProgramada}
@@ -911,8 +911,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Fecha Ejecución Real</label>
-                        <input
+                        <label htmlFor="mantenciones-fecha-ejecucion-real" style={st.label}>Fecha Ejecución Real</label>
+                        <input id="mantenciones-fecha-ejecucion-real"
                           type="date"
                           name="fechaEjecucion"
                           value={form.fechaEjecucion}
@@ -921,8 +921,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Costo Estimado (CLP)</label>
-                        <input
+                        <label htmlFor="mantenciones-costo-estimado-clp" style={st.label}>Costo Estimado (CLP)</label>
+                        <input id="mantenciones-costo-estimado-clp"
                           type="number"
                           name="costoEstimado"
                           value={form.costoEstimado || ""}
@@ -933,8 +933,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Costo Real (CLP)</label>
-                        <input
+                        <label htmlFor="mantenciones-costo-real-clp" style={st.label}>Costo Real (CLP)</label>
+                        <input id="mantenciones-costo-real-clp"
                           type="number"
                           name="costoReal"
                           value={form.costoReal || ""}
@@ -945,8 +945,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label style={st.label}>Observaciones</label>
-                        <textarea
+                        <label htmlFor="mantenciones-observaciones" style={st.label}>Observaciones</label>
+                        <textarea id="mantenciones-observaciones"
                           name="observaciones"
                           value={form.observaciones}
                           onChange={handleChange}

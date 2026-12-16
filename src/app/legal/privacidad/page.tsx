@@ -33,8 +33,8 @@ export default function PrivacidadPage() {
             Política de Privacidad
           </h1>
           <p className="text-[var(--text-muted)] text-sm">
-            Cumplimiento: Ley N° 21.719 (Chile) — vigente a partir del 1 de
-            diciembre de 2026. ObraPro adecuó sus prácticas de tratamiento de
+            Cumplimiento: Ley N° 21.719 (Chile) — vigente a partir del 15 de
+            octubre de 2027 (Ley 21.855). ObraPro adecuó sus prácticas de tratamiento de
             datos a esta ley de forma anticipada a su entrada en vigencia.
           </p>
         </div>

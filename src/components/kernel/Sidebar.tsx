@@ -659,7 +659,7 @@ export default function Sidebar() {
           >
             <PopoverTrigger
               className={cn(
-                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors duration-200 outline-none cursor-pointer border border-transparent",
+                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors duration-200 outline-none foco-visible cursor-pointer border border-transparent",
                 "hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)] focus-visible:bg-[var(--bg-subtle)]",
               )}
               aria-label={`Menú de ${nombreUsuario}`}

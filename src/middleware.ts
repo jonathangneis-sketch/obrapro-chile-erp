@@ -18,10 +18,11 @@ import {
 // ─── Rate Limiting ───────────────────────────────────────────────────────────
 //
 // PRIMARIO: Upstash Redis (sliding window, persiste entre instancias serverless)
-// FALLBACK:  Map in-memory (funciona en dev local o si Redis no está configurado)
+// FALLBACK:  Map in-memory (dev local, Redis sin configurar, o Redis que no responde:
+//            en ese caso se limita por instancia; nunca se deja todo abierto)
 //
 // Cuándo usar cada uno:
-//   - Producción (Vercel / Cloud Run)  → Redis (configurar UPSTASH_* en env)
+//   - Producción (Vercel / Cloud Run)  → Redis (UPSTASH_* o KV_* en env, ver redisConfig.ts)
 //   - Desarrollo local                 → Map in-memory (automático, sin config)
 
 // Fallback in-memory (para desarrollo sin Redis configurado)
@@ -176,8 +177,14 @@ export async function middleware(request: NextRequest) {
     if (isRateLimitConfigured()) {
       // PRIMARIO: Redis (serverless-safe, persiste entre instancias)
       const result = await checkRateLimitRedis(ip, pathname);
-      allowed = result.allowed;
-      retryAfterSeconds = result.retryAfterSeconds;
+      if (result.degraded) {
+        // Redis no respondió: NO se falla abierto. Límite en memoria de esta
+        // instancia (login y /api/auth siguen con tope de 10 por minuto).
+        allowed = _checkRateLimitLocal(ip, pathname);
+      } else {
+        allowed = result.allowed;
+        retryAfterSeconds = result.retryAfterSeconds;
+      }
     } else {
       // FALLBACK: Map in-memory (desarrollo local)
       allowed = _checkRateLimitLocal(ip, pathname);

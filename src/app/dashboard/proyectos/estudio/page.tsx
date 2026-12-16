@@ -327,7 +327,7 @@ export default function EstudioLicitacionesPage() {
             color="var(--text-muted)"
             style={{ position: "absolute", left: "12px", top: "11px" }}
           />
-          <input
+          <input aria-label="Buscar licitación o cliente..."
             type="text"
             placeholder="Buscar licitación o cliente..."
             value={search}

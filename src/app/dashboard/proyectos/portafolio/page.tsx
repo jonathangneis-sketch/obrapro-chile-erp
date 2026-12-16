@@ -218,7 +218,7 @@ export default function MisProyectosPage() {
         {/* FILTROS Y BUSQUEDA */}
         <div className="flex flex-col @2xl:flex-row gap-4">
           <div className="w-full @2xl:w-[400px] min-w-0">
-            <B2BInput 
+            <B2BInput aria-label="BUSCAR POR NOMBRE O CLIENTE..." 
               icon={Search}
               type="text"
               placeholder="BUSCAR POR NOMBRE O CLIENTE..."

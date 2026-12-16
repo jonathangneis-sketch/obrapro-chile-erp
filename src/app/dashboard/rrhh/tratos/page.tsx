@@ -457,7 +457,7 @@ function TratosModule() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative w-full @md:w-96">
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
+          <input aria-label="Buscar por contratista, partida o proyecto…"
             type="text"
             placeholder="Buscar por contratista, partida o proyecto…"
             value={search}
@@ -482,8 +482,8 @@ function TratosModule() {
           className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto</label>
-            <select
+            <label htmlFor="tratos-proyecto" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto</label>
+            <select id="tratos-proyecto"
               value={form.proyectoId}
               onChange={(e) => void seleccionarProyecto(e.target.value)}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
@@ -497,10 +497,10 @@ function TratosModule() {
           </div>
 
           <div className="@xl:col-span-2">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tratos-partida-del-presupuesto" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Partida del presupuesto
             </label>
-            <select
+            <select id="tratos-partida-del-presupuesto"
               value={form.partidaId}
               onChange={(e) => seleccionarPartida(e.target.value)}
               disabled={!form.proyectoId || cargandoPartidas || sinPartidas}
@@ -529,8 +529,8 @@ function TratosModule() {
           </div>
 
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Subcontratista (opcional)</label>
-            <select
+            <label htmlFor="tratos-subcontratista-opcional" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Subcontratista (opcional)</label>
+            <select id="tratos-subcontratista-opcional"
               value={form.subcontratoId}
               onChange={(e) => {
                 const sub = subcontratos.find((x) => x.id === e.target.value);
@@ -549,8 +549,8 @@ function TratosModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Contratista / Cuadrilla</label>
-            <input
+            <label htmlFor="tratos-contratista-cuadrilla" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Contratista / Cuadrilla</label>
+            <input id="tratos-contratista-cuadrilla"
               type="text"
               value={form.contratista}
               onChange={(e) => setForm((f) => ({ ...f, contratista: e.target.value }))}
@@ -559,8 +559,8 @@ function TratosModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Especialidad</label>
-            <input
+            <label htmlFor="tratos-especialidad" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Especialidad</label>
+            <input id="tratos-especialidad"
               type="text"
               placeholder="Ej. Obra Gruesa, Instalaciones Sanitarias…"
               value={form.especialidad}
@@ -570,10 +570,10 @@ function TratosModule() {
           </div>
 
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tratos-cantidad-pactada" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Cantidad pactada {form.unidad ? `(${form.unidad})` : ""}
             </label>
-            <input
+            <input id="tratos-cantidad-pactada"
               type="number"
               min={0}
               step="any"
@@ -584,10 +584,10 @@ function TratosModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tratos-precio-unitario-pactado" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Precio unitario pactado
             </label>
-            <input
+            <input id="tratos-precio-unitario-pactado"
               type="number"
               min={0}
               step="any"
@@ -607,8 +607,8 @@ function TratosModule() {
           </div>
 
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Inicio</label>
-            <input
+            <label htmlFor="tratos-fecha-de-inicio" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Inicio</label>
+            <input id="tratos-fecha-de-inicio"
               type="date"
               value={form.fechaInicio}
               onChange={(e) => setForm((f) => ({ ...f, fechaInicio: e.target.value }))}
@@ -616,8 +616,8 @@ function TratosModule() {
             />
           </div>
           <div className="@xl:col-span-2">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
-            <textarea
+            <label htmlFor="tratos-observaciones" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
+            <textarea id="tratos-observaciones"
               value={form.observaciones}
               onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
               rows={2}
@@ -708,7 +708,7 @@ function TratosModule() {
                     <td className="px-5 py-4">
                       {calculable ? (
                         <div className="flex items-center gap-2">
-                          <input
+                          <input aria-label="Cantidad ejecutada"
                             type="number"
                             min={0}
                             step="any"

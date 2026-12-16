@@ -7,6 +7,9 @@ const m = vi.hoisted(() => ({
   setCustomUserClaims: vi.fn(),
   getActivePlan: vi.fn(),
   subGet: vi.fn(),
+  subGetTx: vi.fn(),
+  pendientes: vi.fn(),
+  refUpdate: vi.fn(),
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
@@ -15,7 +18,15 @@ vi.mock("@/lib/firebaseAdmin", () => ({
     getUser: m.getUser,
     setCustomUserClaims: m.setCustomUserClaims,
   }),
-  adminDb: () => ({ collection: () => ({ doc: () => ({ get: m.subGet }) }) }),
+  adminDb: () => ({
+    collection: () => ({
+      doc: () => ({ get: m.subGet }),
+      where: () => ({ where: () => ({ limit: () => ({ get: m.pendientes }) }) }),
+    }),
+    // La marca de vencida relee el documento dentro de una transacción.
+    runTransaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({ get: async () => m.subGetTx(), update: (_r: unknown, v: unknown) => m.refUpdate(v) }),
+  }),
 }));
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.getActivePlan }));
 
@@ -30,6 +41,9 @@ beforeEach(() => {
   m.getUser.mockResolvedValue({ customClaims: { organizationId: "o1", role: "owner", rolAplicacion: "SUPER_ADMIN", plan: "free" } });
   m.getActivePlan.mockResolvedValue("pro");
   m.subGet.mockResolvedValue({ exists: true, data: () => ({ plan: "pro", estado: "active" }) });
+  m.pendientes.mockResolvedValue({ docs: [] });
+  // Por omisión la relectura transaccional ve lo mismo que la primera lectura.
+  m.subGetTx.mockImplementation(() => m.subGet());
 });
 
 describe("GET /api/billing/status — claim de plan", () => {
@@ -61,5 +75,66 @@ describe("GET /api/billing/status — claim de plan", () => {
     m.getActivePlan.mockResolvedValue("free");
     await llamar();
     expect(m.setCustomUserClaims).toHaveBeenCalledWith("u1", { organizationId: "o1", plan: "free" });
+  });
+});
+
+describe("GET /api/billing/status — COB-11: estado coherente con lo que aplica el servidor", () => {
+  const dia = 86_400_000;
+  const sub = (over: Record<string, unknown>) => ({
+    exists: true,
+    ref: { update: m.refUpdate },
+    data: () => ({ plan: "pro", estado: "active", venceEn: new Date(Date.now() + 10 * dia).toISOString(), ...over }),
+  });
+
+  it("al día: planEfectivo = plan contratado", async () => {
+    m.subGet.mockResolvedValue(sub({}));
+    const body = await (await llamar()).json();
+    expect(body).toMatchObject({ plan: "pro", planEfectivo: "pro", fase: "vigente", estado: "active" });
+  });
+
+  it("vencida dentro de la gracia: estado past_due, sigue el plan y lo dice", async () => {
+    m.subGet.mockResolvedValue(sub({ venceEn: new Date(Date.now() - dia).toISOString() }));
+    const body = await (await llamar()).json();
+    expect(body).toMatchObject({ plan: "pro", planEfectivo: "pro", estado: "past_due", enGracia: true });
+    expect(body.graciaHasta).toBeTruthy();
+    expect(m.refUpdate).toHaveBeenCalledWith(expect.objectContaining({ estado: "past_due" }));
+  });
+
+  it("vencida y pasada la gracia: planEfectivo free (aunque `plan` contratado sea pro)", async () => {
+    m.subGet.mockResolvedValue(sub({ estado: "past_due", venceEn: new Date(Date.now() - 30 * dia).toISOString() }));
+    const body = await (await llamar()).json();
+    expect(body).toMatchObject({ plan: "pro", planEfectivo: "free", estado: "past_due", enGracia: false });
+  });
+
+  it("cancelada al vencer y ya vencida: estado cancelled y planEfectivo free", async () => {
+    m.subGet.mockResolvedValue(sub({ cancelaAlVencer: true, venceEn: new Date(Date.now() - dia).toISOString() }));
+    const body = await (await llamar()).json();
+    expect(body).toMatchObject({ planEfectivo: "free", estado: "cancelled", cancelaAlVencer: true });
+  });
+
+  it("cancelada al vencer pero vigente: conserva el plan y avisa", async () => {
+    m.subGet.mockResolvedValue(sub({ cancelaAlVencer: true }));
+    const body = await (await llamar()).json();
+    expect(body).toMatchObject({ planEfectivo: "pro", fase: "cancelada_vigente", cancelaAlVencer: true });
+  });
+
+  it("sin suscripción: free", async () => {
+    m.subGet.mockResolvedValue({ exists: false });
+    const body = await (await llamar()).json();
+    expect(body).toMatchObject({ plan: "free", planEfectivo: "free" });
+  });
+
+  it("pagoEnCurso: true si hay una orden pendiente reciente (la pantalla no ofrece pagar)", async () => {
+    m.subGet.mockResolvedValue(sub({}));
+    m.pendientes.mockResolvedValue({ docs: [{ data: () => ({ creadoEn: new Date(Date.now() - 60_000).toISOString() }) }] });
+    expect((await (await llamar()).json()).pagoEnCurso).toBe(true);
+  });
+
+  it("C-1 CARRERA: el pago se confirma entre la primera lectura y la marca de vencida: no se pisa y el cliente sigue con su plan", async () => {
+    m.subGet.mockResolvedValue(sub({ venceEn: new Date(Date.now() - dia).toISOString() })); // foto vieja: vencida
+    m.subGetTx.mockResolvedValue(sub({ venceEn: new Date(Date.now() + 30 * dia).toISOString() })); // ya renovó
+    const body = await (await llamar()).json();
+    expect(m.refUpdate).not.toHaveBeenCalled();
+    expect(body).toMatchObject({ estado: "active", planEfectivo: "pro", fase: "vigente" });
   });
 });

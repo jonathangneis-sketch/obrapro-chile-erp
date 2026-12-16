@@ -213,7 +213,7 @@ Después de todo esto, estas conclusiones **no se mueven** porque están verific
 - Bundle: 16,21 MB medido.
 - No hay WhatsApp, ni referidos, ni lifecycle, ni trial.
 - Leads: _"nadie lee leads desde la app"_.
-- Ley 21.719 (ARCOP) vigente el **1-dic-2026**.
+- Ley 21.719 (ARCOP) vigente el **15-oct-2027** (Ley 21.855; antes 1-dic-2026).
 
 **Y una más que acabo de encontrar:**
 

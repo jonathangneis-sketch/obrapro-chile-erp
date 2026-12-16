@@ -259,8 +259,8 @@ function PropuestasModule() {
             </div>
           )}
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
-            <select
+            <label htmlFor="propuestas-cliente" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
+            <select id="propuestas-cliente"
               value={form.clienteId}
               onChange={(e) => setForm((f) => ({ ...f, clienteId: e.target.value }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
@@ -273,8 +273,8 @@ function PropuestasModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
-            <input
+            <label htmlFor="propuestas-proyecto-referencia" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
+            <input id="propuestas-proyecto-referencia"
               type="text"
               value={form.proyecto}
               onChange={(e) => setForm((f) => ({ ...f, proyecto: e.target.value }))}
@@ -282,8 +282,8 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto (CLP)</label>
-            <input
+            <label htmlFor="propuestas-monto-clp" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto (CLP)</label>
+            <input id="propuestas-monto-clp"
               type="number"
               value={form.montoTotal ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, montoTotal: Number(e.target.value) }))}
@@ -292,8 +292,8 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
-            <input
+            <label htmlFor="propuestas-fecha-de-envio" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
+            <input id="propuestas-fecha-de-envio"
               type="date"
               value={form.fechaEnvio}
               onChange={(e) => setForm((f) => ({ ...f, fechaEnvio: e.target.value }))}
@@ -301,8 +301,8 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
-            <input
+            <label htmlFor="propuestas-valida-hasta" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
+            <input id="propuestas-valida-hasta"
               type="date"
               value={form.fechaValidez}
               onChange={(e) => setForm((f) => ({ ...f, fechaValidez: e.target.value }))}
@@ -310,8 +310,8 @@ function PropuestasModule() {
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
-            <textarea
+            <label htmlFor="propuestas-descripcion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
+            <textarea id="propuestas-descripcion"
               value={form.descripcion}
               onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
               rows={2}

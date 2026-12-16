@@ -2,7 +2,9 @@
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
+import { quitarAnalisisIAGlobal } from "@/lib/domain/licitaciones/analisisBasesOrg";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { invalidarCacheLicitaciones, leerCatalogoLicitaciones } from "@/lib/services/catalogoLicitaciones";
 
 /**
  * ⚠ CORREGIDO 2026-09-16 — auditoría de seguridad encontró que ninguna de las
@@ -35,12 +37,13 @@ export async function getLicitaciones(idToken: string) {
     if (decodedToken.portal === true) {
       return { success: false, data: [] };
     }
-    const snapshot = await adminDb().collection("licitaciones").get();
-    // Excluye las licitaciones ficticias que la antigua sincronización sin
-    // ticket escribía con `_isDemoData: true`: nunca se muestran como reales.
-    const docs = snapshot.docs
-      .filter((doc) => doc.data()._isDemoData !== true)
-      .map((doc) => doc.data() as Oportunidad);
+    // Catálogo compartido con caché breve (EST-10): ver catalogoLicitaciones.ts.
+    // SEC-04: el análisis IA ya no se lee del documento global (ver
+    // `analisisBasesOrg.ts`); cada organización lo recibe con `getAnalisisBases`.
+    // La caché guarda el documento tal cual; el filtro se aplica a cada copia.
+    const docs = (await leerCatalogoLicitaciones()).map(
+      (doc) => quitarAnalisisIAGlobal(doc as unknown as Record<string, unknown>) as unknown as Oportunidad,
+    );
     return { success: true, data: docs };
   } catch (error) {
     console.error("Error getLicitaciones:", error);
@@ -64,6 +67,8 @@ export async function sincronizarMercadoPublico(idToken: string) {
 
     const { syncMercadoPublico } = await import("@/lib/services/mercadoPublicoSyncService");
     const result = await syncMercadoPublico("publicada", 3, organizacionId);
+    // El catálogo cambió: la próxima lectura debe ir a Firestore.
+    invalidarCacheLicitaciones();
 
     return {
       success: true,

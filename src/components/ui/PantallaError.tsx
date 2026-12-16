@@ -35,7 +35,7 @@ export function PantallaError({
           size={28}
           className="mx-auto mb-4 text-[var(--primary)]"
         />
-        <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+        <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
           Algo no salió como esperábamos
         </p>
         <h1 className="mb-3 text-2xl">{titulo}</h1>
@@ -57,7 +57,7 @@ export function PantallaError({
           </Link>
         </div>
         {codigo && (
-          <p className="mt-5 font-mono text-[10px] text-[var(--text-muted)]">
+          <p className="mt-5 font-mono text-[11px] text-[var(--text-muted)]">
             Código de soporte: {codigo}
           </p>
         )}

@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ jwtVerify: vi.fn() }));
+const m = vi.hoisted(() => ({ jwtVerify: vi.fn(), revocado: vi.fn() }));
 
 vi.mock("jose", () => ({
   createRemoteJWKSet: () => ({}),
   jwtVerify: m.jwtVerify,
+}));
+
+vi.mock("@/lib/auth/verificacionRevocada", () => ({
+  verificarTokenConRevocacion: m.revocado,
 }));
 
 import { verifyRequestAuth } from "../apiAuth";
@@ -34,5 +38,31 @@ describe("verifyRequestAuth — cuentas del portal", () => {
     expect(r.error).toBeNull();
     expect(r.uid).toBe("u1");
     expect((r as { organizationId?: string }).organizationId).toBe("o1");
+  });
+});
+
+describe("verifyRequestAuth — revocación opcional (SEC-07)", () => {
+  const staff = { payload: { sub: "u1", organizationId: "o1", role: "editor" } };
+
+  it("por defecto NO consulta la revocación (solo valida la firma)", async () => {
+    m.jwtVerify.mockResolvedValue(staff);
+    await verifyRequestAuth(req());
+    expect(m.revocado).not.toHaveBeenCalled();
+  });
+
+  it("con comprobarRevocacion acepta una sesión vigente", async () => {
+    m.jwtVerify.mockResolvedValue(staff);
+    m.revocado.mockResolvedValue({ uid: "u1" });
+    const r = await verifyRequestAuth(req(), { comprobarRevocacion: true });
+    expect(r.error).toBeNull();
+    expect(m.revocado).toHaveBeenCalledWith("t");
+  });
+
+  it("con comprobarRevocacion rechaza con 401 una sesión revocada", async () => {
+    m.jwtVerify.mockResolvedValue(staff);
+    m.revocado.mockRejectedValue(new Error("auth/id-token-revoked"));
+    const r = await verifyRequestAuth(req(), { comprobarRevocacion: true });
+    expect(r.error?.status).toBe(401);
+    expect(r.uid).toBeNull();
   });
 });

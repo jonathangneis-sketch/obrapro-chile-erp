@@ -80,13 +80,18 @@ function PagoCard({
 
   // Valor UF del día (la comisión es 1 UF); con respaldo si el servicio falla.
   const [valorUF, setValorUF] = useState(UF_VALOR_RESPALDO);
+  const [ufReferencial, setUfReferencial] = useState(false);
   useEffect(() => {
     let vivo = true;
     obtenerIndicadoresChile()
       .then((ind) => {
-        if (vivo && ind.uf > 0) setValorUF(ind.uf);
+        if (!vivo) return;
+        if (ind.uf > 0) setValorUF(ind.uf);
+        setUfReferencial(Boolean(ind.desactualizado));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (vivo) setUfReferencial(true);
+      });
     return () => {
       vivo = false;
     };
@@ -189,6 +194,9 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
                 <div key={f.label} className="min-w-0">
                   <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">{f.label}</p>
                   <p className={`break-words text-sm font-black font-mono ${f.color}`}>{f.value}</p>
+                  {f.label === "Comisión 1 UF" && ufReferencial && (
+                    <p className="text-[10px] text-[var(--text-muted)]">(UF referencial)</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -384,10 +392,10 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="tracker-pago-n-factura" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   N° Factura
                 </label>
-                <input
+                <input id="tracker-pago-n-factura"
                   type="text"
                   placeholder="Ej: 1234"
                   value={nuevoPago.facturaNumero || ""}
@@ -398,10 +406,10 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="tracker-pago-monto-factura" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Monto Factura
                 </label>
-                <input
+                <input id="tracker-pago-monto-factura"
                   type="number"
                   value={nuevoPago.monto || ""}
                   onChange={(e) =>
@@ -412,10 +420,10 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+              <label htmlFor="tracker-pago-fecha-de-emision" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                 Fecha de Emisión
               </label>
-              <input
+              <input id="tracker-pago-fecha-de-emision"
                 type="date"
                 value={nuevoPago.fechaEmision || ""}
                 onChange={(e) =>

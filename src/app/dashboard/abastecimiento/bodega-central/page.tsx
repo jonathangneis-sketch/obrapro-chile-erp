@@ -819,7 +819,7 @@ export default function BodegaCentralPage() {
             style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="bodega-central-material-sku"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -828,7 +828,7 @@ export default function BodegaCentralPage() {
               >
                 Material / SKU
               </label>
-              <select
+              <select id="bodega-central-material-sku"
                 value={form.item}
                 onChange={(e) => setForm({ ...form, item: e.target.value, partidaId: "" })}
                 style={{
@@ -859,7 +859,7 @@ export default function BodegaCentralPage() {
               }}
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label
+                <label htmlFor="bodega-central-tipo-de-movimiento"
                   style={{
                     fontSize: 13,
                     fontWeight: 600,
@@ -868,7 +868,7 @@ export default function BodegaCentralPage() {
                 >
                   Tipo de Movimiento
                 </label>
-                <select
+                <select id="bodega-central-tipo-de-movimiento"
                   value={form.tipo}
                   onChange={(e) => setForm({ ...form, tipo: e.target.value })}
                   style={{
@@ -886,7 +886,7 @@ export default function BodegaCentralPage() {
                 </select>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label
+                <label htmlFor="bodega-central-cantidad"
                   style={{
                     fontSize: 13,
                     fontWeight: 600,
@@ -895,7 +895,7 @@ export default function BodegaCentralPage() {
                 >
                   Cantidad
                 </label>
-                <input
+                <input id="bodega-central-cantidad"
                   type="number"
                   min="0"
                   step="0.01"
@@ -947,7 +947,7 @@ export default function BodegaCentralPage() {
             )}
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="bodega-central-observaciones"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -956,7 +956,7 @@ export default function BodegaCentralPage() {
               >
                 Observaciones
               </label>
-              <textarea
+              <textarea id="bodega-central-observaciones"
                 value={form.observaciones}
                 onChange={(e) =>
                   setForm({ ...form, observaciones: e.target.value })

@@ -263,10 +263,10 @@ export default function NuevoApuEditorPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+                  <label htmlFor="nuevo-nombre-de-la-partida" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
                     Nombre de la Partida
                   </label>
-                  <input
+                  <input id="nuevo-nombre-de-la-partida"
                     type="text"
                     value={apuCore.descripcion}
                     onChange={(e) =>

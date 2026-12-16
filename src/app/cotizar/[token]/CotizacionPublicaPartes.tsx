@@ -53,7 +53,7 @@ export function TablaItemsCotizacion({
                     <span className="font-medium text-[var(--text-primary)] block">
                       {it.descripcion}
                     </span>
-                    <input
+                    <input aria-label="Observación técnica o marca (opcional)"
                       type="text"
                       placeholder="Observación técnica o marca (opcional)"
                       value={it.observaciones}
@@ -130,11 +130,11 @@ export function CondicionesOfertaForm({
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+          <label htmlFor="cotizacion-publica-partes-plazo-de-entrega-dias" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
             <Truck className="w-3 h-3 inline mr-1 text-[var(--primary)]" />
             Plazo de Entrega (días)
           </label>
-          <input
+          <input id="cotizacion-publica-partes-plazo-de-entrega-dias"
             type="number"
             min="1"
             max="180"
@@ -147,11 +147,11 @@ export function CondicionesOfertaForm({
         </div>
 
         <div>
-          <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+          <label htmlFor="cotizacion-publica-partes-validez-de-oferta-dias" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
             <Clock className="w-3 h-3 inline mr-1 text-[var(--primary)]" />
             Validez de Oferta (días)
           </label>
-          <input
+          <input id="cotizacion-publica-partes-validez-de-oferta-dias"
             type="number"
             min="1"
             max="120"
@@ -164,11 +164,11 @@ export function CondicionesOfertaForm({
         </div>
 
         <div>
-          <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+          <label htmlFor="cotizacion-publica-partes-forma-de-pago" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
             <CreditCard className="w-3 h-3 inline mr-1 text-[var(--primary)]" />
             Forma de Pago
           </label>
-          <input
+          <input id="cotizacion-publica-partes-forma-de-pago"
             type="text"
             value={formaPago}
             onChange={(e) => onFormaPagoChange(e.target.value)}
@@ -180,10 +180,10 @@ export function CondicionesOfertaForm({
       </div>
 
       <div className="mt-4">
-        <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+        <label htmlFor="cotizacion-publica-partes-notas-observaciones-adicionales" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
           Notas / Observaciones adicionales
         </label>
-        <textarea
+        <textarea id="cotizacion-publica-partes-notas-observaciones-adicionales"
           rows={3}
           value={notas}
           onChange={(e) => onNotasChange(e.target.value)}

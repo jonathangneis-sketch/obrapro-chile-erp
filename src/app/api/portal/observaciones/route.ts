@@ -41,6 +41,27 @@ function observacionADto(id: string, data: Record<string, unknown>): Record<stri
 }
 
 /**
+ * SEC-03: ¿el proyecto de la ficha pertenece a la organización del trabajador?
+ *
+ * El `proyectoId` de la ficha lo puede escribir desde el navegador RR.HH. de
+ * cualquier organización, así que NO prueba que la obra sea de la empresa: sin
+ * esta comprobación un trabajador podía leer/escribir las observaciones de una
+ * obra ajena. Un proyecto inexistente también se rechaza.
+ */
+async function proyectoEsDeLaOrganizacion(
+  db: FirebaseFirestore.Firestore,
+  proyectoId: string,
+  organizationId: string,
+): Promise<boolean> {
+  const snap = await db.collection("proyectos").doc(proyectoId).get();
+  if (!snap.exists) return false;
+  return snap.data()?.organizationId === organizationId;
+}
+
+const ERROR_PROYECTO_AJENO =
+  "La obra asignada en tu ficha no pertenece a tu empresa. Avisa a Recursos Humanos para que la corrijan.";
+
+/**
  * GET/POST /api/portal/observaciones
  *
  * Permite al trabajador (Portal) ver y levantar observaciones de terreno
@@ -52,8 +73,8 @@ function observacionADto(id: string, data: Record<string, unknown>): Record<stri
  * permita saltar de tenant ni ver datos de otro trabajador.
  *
  * El `proyectoId` se resuelve desde la ficha del trabajador (campo
- * `proyectoId`), nunca desde el cuerpo de la petición: un trabajador solo
- * puede levantar observaciones en SU obra asignada.
+ * `proyectoId`), nunca desde el cuerpo de la petición, y además se comprueba
+ * que ese proyecto sea de la organización del trabajador (SEC-03).
  *
  * ── Colección ────────────────────────────────────────────────────────────────
  * `proyectos/{proyectoId}/observaciones_terreno/{autoId}` — misma que usa
@@ -99,6 +120,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    if (!(await proyectoEsDeLaOrganizacion(db, proyectoId, sesion.organizationId))) {
+      return responder({ error: ERROR_PROYECTO_AJENO }, 403);
+    }
     const estadoFiltro = request.nextUrl.searchParams.get("estado") as EstadoObservacion | null;
     const colRef = db.collection("proyectos").doc(proyectoId).collection("observaciones_terreno");
 
@@ -151,6 +175,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if (!(await proyectoEsDeLaOrganizacion(db, proyectoId, sesion.organizationId))) {
+      return responder({ error: ERROR_PROYECTO_AJENO }, 403);
+    }
     const body = await request.json();
     const { descripcion, ubicacion, prioridad, fotoUrl } = body;
 

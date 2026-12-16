@@ -194,8 +194,8 @@ function EstrategiaModule() {
           className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div className="@xl:col-span-2">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Título del Objetivo</label>
-            <input
+            <label htmlFor="estrategia-titulo-del-objetivo" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Título del Objetivo</label>
+            <input id="estrategia-titulo-del-objetivo"
               type="text"
               placeholder="Ej. Aumentar ventas trimestrales"
               value={form.titulo}
@@ -205,8 +205,8 @@ function EstrategiaModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Categoría</label>
-            <select
+            <label htmlFor="estrategia-categoria" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Categoría</label>
+            <select id="estrategia-categoria"
               value={form.categoria}
               onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value as Categoria }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
@@ -218,8 +218,8 @@ function EstrategiaModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Meta</label>
-            <input
+            <label htmlFor="estrategia-meta" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Meta</label>
+            <input id="estrategia-meta"
               type="number"
               value={form.metaValor ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, metaValor: Number(e.target.value) }))}
@@ -228,8 +228,8 @@ function EstrategiaModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Unidad</label>
-            <input
+            <label htmlFor="estrategia-unidad" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Unidad</label>
+            <input id="estrategia-unidad"
               type="text"
               placeholder="%, UF, unidades…"
               value={form.unidad}
@@ -238,8 +238,8 @@ function EstrategiaModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha Límite</label>
-            <input
+            <label htmlFor="estrategia-fecha-limite" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha Límite</label>
+            <input id="estrategia-fecha-limite"
               type="date"
               value={form.fechaLimite}
               onChange={(e) => setForm((f) => ({ ...f, fechaLimite: e.target.value }))}

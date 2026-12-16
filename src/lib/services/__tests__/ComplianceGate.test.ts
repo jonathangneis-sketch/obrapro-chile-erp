@@ -118,8 +118,12 @@ describe("aporteEmpleadorPrevired", () => {
   const costo = (extra: Record<string, unknown> = {}) =>
     ({ sis: 10_000, mutual: 9_000, afcEmpleador: 24_000, ccaf: 5_000, ...extra }) as LiquidacionSueldo["costoEmpleador"];
 
-  it("suma SIS, mutual, AFC del empleador, CCAF y la reforma previsional", () => {
-    expect(aporteEmpleadorPrevired(costo({ reformaPrevisional: { total: 35_000 } }))).toBe(83_000);
+  it("suma mutual, AFC del empleador, CCAF y la reforma previsional (el SIS ya va dentro del 3,5 %)", () => {
+    expect(aporteEmpleadorPrevired(costo({ reformaPrevisional: { total: 35_000 } }), "2026-11")).toBe(73_000);
+  });
+
+  it("antes de ago-2026 el SIS se paga aparte y se suma", () => {
+    expect(aporteEmpleadorPrevired(costo({ reformaPrevisional: { total: 10_000 } }), "2026-07")).toBe(58_000);
   });
 
   it("sin reforma (liquidaciones anteriores) no suma nada de más", () => {
@@ -148,7 +152,28 @@ describe("registrarEventoLiquidacion", () => {
     const r = await registrarEventoLiquidacion({ liquidacion: liq, organizationId: "org1", userId: "u1" });
     expect(r.eventoPublicado).toBe(true);
     const evento = publishEvent.mock.calls.find((c) => c[0] === "rrhh.remuneracion.liquidada.v1")!;
-    expect(evento[1]).toMatchObject({ previredTrabajador: 176_000, previredEmpleador: 78_000, costoEmpresa: 1_078_000, partidaId: "mo_general" });
+    expect(evento[1]).toMatchObject({ previredTrabajador: 176_000, previredEmpleador: 68_000, costoEmpresa: 1_068_000, partidaId: "mo_general" });
+  });
+
+  it("el costo de empresa del evento no cuenta el SIS dos veces en una liquidación guardada de ago-dic 2026", async () => {
+    // Snapshot legado: SIS 10.000 + mutual 9.000 + AFC 24.000 + reforma 35.000 = 78.000 de leyes sociales.
+    const legado = {
+      ...liq,
+      costoEmpleador: { ...liq.costoEmpleador, costoTotalEmpleador: 1_078_000 },
+    } as unknown as LiquidacionSueldo;
+    await registrarEventoLiquidacion({ liquidacion: legado, organizationId: "org1", userId: "u1" });
+    const evento = publishEvent.mock.calls.filter((c) => c[0] === "rrhh.remuneracion.liquidada.v1").pop()!;
+    expect(evento[1].costoEmpresa).toBe(1_068_000);
+  });
+
+  it("si la liquidación ya viene corregida (marca sisIncluidoEnReforma) el costo no se toca", async () => {
+    const nuevo = {
+      ...liq,
+      costoEmpleador: { ...liq.costoEmpleador, sisIncluidoEnReforma: true, costoTotalEmpleador: 1_068_000 },
+    } as unknown as LiquidacionSueldo;
+    await registrarEventoLiquidacion({ liquidacion: nuevo, organizationId: "org1", userId: "u1" });
+    const evento = publishEvent.mock.calls.filter((c) => c[0] === "rrhh.remuneracion.liquidada.v1").pop()!;
+    expect(evento[1].costoEmpresa).toBe(1_068_000);
   });
 
   it("imputa a la partida donde más días trabajó", async () => {

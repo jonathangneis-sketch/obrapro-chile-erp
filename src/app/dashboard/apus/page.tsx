@@ -151,7 +151,7 @@ export default function APUsListPage() {
                 aria-hidden
                 className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               />
-              <input
+              <input aria-label="Buscar por código o descripción..."
                 type="text"
                 placeholder="Buscar por código o descripción..."
                 value={searchQuery}

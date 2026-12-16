@@ -6,6 +6,8 @@
  * Principios:
  *   - El cliente recibe SOLO un mensaje genérico + un requestId para correlación.
  *   - El servidor loguea contexto completo + stack para debugging.
+ *   - Los errores 5xx se envían también a Sentry (sin datos personales, ver
+ *     sentryServidor.ts / sentryScrub.ts). Sin DSN no se envía nada.
  *   - Nunca se serializa `error.stack` ni `error.message` técnico en la response.
  *
  * Uso:
@@ -17,6 +19,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID, timingSafeEqual } from "crypto";
+import { capturarErrorServidor } from "./sentryServidor";
 
 /** Nivel de severidad del error para el log. */
 type Severity = "warn" | "error" | "critical";
@@ -75,6 +78,12 @@ export function handleApiError(
     console.warn("[API WARN]", JSON.stringify(logPayload));
   } else {
     console.error("[API ERROR]", JSON.stringify(logPayload));
+  }
+
+  // Sentry (EST-05): solo fallas del servidor (5xx) y no las de severidad "warn".
+  // Los 4xx son errores de la solicitud, no del sistema. Sin DSN no hace nada.
+  if (statusCode >= 500 && severity !== "warn") {
+    capturarErrorServidor(error, { contexto: context, requestId, metodo: method, ruta: path, statusCode });
   }
 
   // Respuesta al cliente: solo el mensaje genérico + requestId para soporte

@@ -498,7 +498,7 @@ export default function OrdenesCompraPage() {
             color: "var(--text-muted)",
           }}
         />
-        <input
+        <input aria-label="Buscar por N° OC o proveedor…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar por N° OC o proveedor…"
@@ -708,7 +708,7 @@ export default function OrdenesCompraPage() {
                       {wizard.items.map((item, idx) => (
                         <tr key={idx}>
                           <td style={{ padding: "4px" }}>
-                            <input
+                            <input aria-label="Descripción"
                               value={item.descripcion}
                               onChange={(e) =>
                                 updateItem(idx, "descripcion", e.target.value)
@@ -938,7 +938,7 @@ export default function OrdenesCompraPage() {
                 />
               </Field>
               <Field label="Observaciones">
-                <textarea
+                <textarea aria-label="Instrucciones especiales, dirección de entrega, etc."
                   value={wizard.observaciones}
                   onChange={(e) =>
                     setWizard((w) => ({ ...w, observaciones: e.target.value }))

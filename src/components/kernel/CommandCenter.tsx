@@ -472,7 +472,7 @@ export default function CommandCenter() {
                   }}
                   onKeyDown={alTeclearEnBuscador}
                   placeholder="Buscar módulos y proyectos…"
-                  className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none foco-visible placeholder:text-[var(--text-muted)]"
                 />
                 {consulta && (
                   <button

@@ -236,7 +236,7 @@ export default function InventarioPage() {
           color="var(--text-muted)"
           style={{ position: "absolute", left: "10px", top: "10px" }}
         />
-        <input
+        <input aria-label="Buscar por código o descripción..."
           type="text"
           placeholder="Buscar por código o descripción..."
           value={search}
@@ -276,8 +276,8 @@ export default function InventarioPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Código (SKU interno)</label>
-              <input
+              <label htmlFor="inventario-codigo-sku-interno" style={labelStyle}>Código (SKU interno)</label>
+              <input id="inventario-codigo-sku-interno"
                 type="text"
                 name="codigo"
                 value={formData.codigo}
@@ -288,8 +288,8 @@ export default function InventarioPage() {
               />
             </div>
             <div className="@xl:col-span-2">
-              <label style={labelStyle}>Descripción del Artículo</label>
-              <input
+              <label htmlFor="inventario-descripcion-del-articulo" style={labelStyle}>Descripción del Artículo</label>
+              <input id="inventario-descripcion-del-articulo"
                 type="text"
                 name="descripcion"
                 value={formData.descripcion}
@@ -299,8 +299,8 @@ export default function InventarioPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Bodega de Destino</label>
-              <select
+              <label htmlFor="inventario-bodega-de-destino" style={labelStyle}>Bodega de Destino</label>
+              <select id="inventario-bodega-de-destino"
                 name="bodega"
                 value={formData.bodega}
                 onChange={handleChange}
@@ -323,8 +323,8 @@ export default function InventarioPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Unidad de Medida</label>
-              <select
+              <label htmlFor="inventario-unidad-de-medida" style={labelStyle}>Unidad de Medida</label>
+              <select id="inventario-unidad-de-medida"
                 name="unidad"
                 value={formData.unidad}
                 onChange={handleChange}
@@ -339,8 +339,8 @@ export default function InventarioPage() {
               </select>
             </div>
             <div>
-              <label style={labelStyle}>Stock Físico Actual</label>
-              <input
+              <label htmlFor="inventario-stock-fisico-actual" style={labelStyle}>Stock Físico Actual</label>
+              <input id="inventario-stock-fisico-actual"
                 type="number"
                 name="stockActual"
                 value={formData.stockActual}
@@ -351,8 +351,8 @@ export default function InventarioPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Stock Mínimo (Punto de Quiebre)</label>
-              <input
+              <label htmlFor="inventario-stock-minimo-punto-de-quiebre" style={labelStyle}>Stock Mínimo (Punto de Quiebre)</label>
+              <input id="inventario-stock-minimo-punto-de-quiebre"
                 type="number"
                 name="stockMinimo"
                 value={formData.stockMinimo}

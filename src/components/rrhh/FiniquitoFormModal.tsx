@@ -14,6 +14,7 @@ import {
   CAUSALES_CON_INDEMNIZACION,
   CAUSALES_CON_AVISO_PREVIO,
   CAUSAL_FINIQUITO_LABELS,
+  fechaUFTopeFiniquito,
   plazoCartaAviso,
 } from "@/lib/domain/hr/finiquitoCalculos";
 import {
@@ -21,8 +22,9 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { esDatoDesactualizado, formatFechaISO } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
+import { fechaISOLocal, fechaISOChile, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 
 const CAUSALES: { value: Finiquito["causal"]; label: string }[] = (
   Object.entries(CAUSAL_FINIQUITO_LABELS) as [Finiquito["causal"], string][]
@@ -49,6 +51,7 @@ export default function FiniquitoFormModal({
   const [valorUF, setValorUF] = useState<number | null>(null);
   /** true si la UF vino del respaldo local (o no hubo dato) y no del cron diario. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [trabajadorId, setTrabajadorId] = useState("");
@@ -96,14 +99,15 @@ export default function FiniquitoFormModal({
       .finally(() => setLoadingTrabajadores(false));
   }, [isOpen, organizationId]);
 
-  // UF del PERÍODO de término (fechaTermino), no la de "hoy" cuando se abre
-  // el modal — un finiquito muchas veces se registra días o semanas después
-  // de la fecha real de término. Mientras no se elija fecha, usa la UF de
-  // hoy como valor de partida razonable.
+  // UF del tope de 90 UF del Art. 172: la del ÚLTIMO DÍA DEL MES ANTERIOR AL
+  // PAGO (DT, https://dt.gob.cl/portal/1628/w3-article-60604.html), no la del
+  // mes de término. El modal no pide fecha de pago: se asume que el finiquito
+  // se paga hoy (hora de Chile). Antes se usaba el mes de `fechaTermino`.
   useEffect(() => {
     if (!isOpen) return;
     let cancelado = false;
-    const periodo = fechaTermino ? fechaTermino.slice(0, 7) : null;
+    const fechaUF = fechaUFTopeFiniquito(fechaISOChile());
+    const periodo = fechaUF ? fechaUF.slice(0, 7) : null;
     const promesa = periodo
       ? indicadoresEconomicosService.getDelPeriodoOFallback(periodo)
       : indicadoresEconomicosService.getHoy();
@@ -114,12 +118,23 @@ export default function FiniquitoFormModal({
         // Sin indicador del todo se trata igual que un respaldo: la UF no es
         // confiable y el tope del Art. 172 no se puede aplicar.
         setIndicadoresEnRespaldo(!ind || esIndicadorDeRespaldo(ind.fuente));
+        setIndicadorDesactualizadoDesde(
+          !ind
+            ? null
+            : "desactualizado" in ind
+              ? ind.desactualizado
+                ? ind.fechaDato
+                : null
+              : esDatoDesactualizado(formatFechaISO(new Date()), ind.fecha)
+                ? ind.fecha
+                : null,
+        );
       })
       .catch((err) => console.error("Error obteniendo valor UF:", err));
     return () => {
       cancelado = true;
     };
-  }, [isOpen, fechaTermino]);
+  }, [isOpen]);
 
   const trabajador = useMemo(
     () => trabajadores.find((t) => t.id === trabajadorId) ?? null,
@@ -361,17 +376,20 @@ export default function FiniquitoFormModal({
       }
     >
       <form id="form-finiquito" onSubmit={handleSave} className="space-y-6">
-        {indicadoresEnRespaldo && (
+        {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
           <AvisoIndicadoresRespaldo
-            periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
+            periodo={fechaUFTopeFiniquito(fechaISOChile())?.slice(0, 7) ?? null}
+            desactualizadoDesde={
+              indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde
+            }
           />
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-2 md:col-span-2">
-            <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-trabajador" className="text-[12px] font-bold text-[var(--text-secondary)]">
               Trabajador
             </label>
-            <select
+            <select id="finiquito-form-modal-trabajador"
               required
               value={trabajadorId}
               onChange={(e) => setTrabajadorId(e.target.value)}
@@ -397,10 +415,10 @@ export default function FiniquitoFormModal({
           </div>
 
           <div className="space-y-2">
-            <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-causal-de-termino" className="text-[12px] font-bold text-[var(--text-secondary)]">
               Causal de Término
             </label>
-            <select
+            <select id="finiquito-form-modal-causal-de-termino"
               value={causalEfectiva}
               onChange={(e) => {
                 setCausalElegidaManualmente(true);
@@ -425,10 +443,10 @@ export default function FiniquitoFormModal({
           </div>
 
           <div className="space-y-2">
-            <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-fecha-de-termino" className="text-[12px] font-bold text-[var(--text-secondary)]">
               Fecha de Término
             </label>
-            <input
+            <input id="finiquito-form-modal-fecha-de-termino"
               type="date"
               required
               value={fechaTermino}
@@ -457,10 +475,10 @@ export default function FiniquitoFormModal({
 
           {(tieneDerechoIndemnizacion || tieneAvisoPrevio || esObraFaena) && (
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="finiquito-form-modal-ultima-remuneracion-mensual-art-172-opci" className="text-[11px] font-bold text-[var(--text-secondary)]">
                 Última remuneración mensual, Art. 172 (opcional)
               </label>
-              <input
+              <input id="finiquito-form-modal-ultima-remuneracion-mensual-art-172-opci"
                 type="number"
                 min={0}
                 value={remuneracionArt172}
@@ -487,10 +505,10 @@ export default function FiniquitoFormModal({
           )}
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-feriado-pendiente-de-anos-anteriores-dia" className="text-[11px] font-bold text-[var(--text-secondary)]">
               Feriado pendiente de años anteriores (días hábiles, opcional)
             </label>
-            <input
+            <input id="finiquito-form-modal-feriado-pendiente-de-anos-anteriores-dia"
               type="number"
               min={0}
               step="0.5"
@@ -503,10 +521,10 @@ export default function FiniquitoFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="finiquito-form-modal-indemnizacion-anos-servicio" className="text-[11px] font-bold text-[var(--text-secondary)]">
                 Indemnización años servicio
               </label>
-              <input
+              <input id="finiquito-form-modal-indemnizacion-anos-servicio"
                 type="number"
                 value={indemnizacion}
                 disabled={!tieneDerechoIndemnizacion}
@@ -519,10 +537,10 @@ export default function FiniquitoFormModal({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="finiquito-form-modal-termino-de-obra-o-faena-ley-21-122" className="text-[11px] font-bold text-[var(--text-secondary)]">
                 Término de obra o faena (Ley 21.122)
               </label>
-              <input
+              <input id="finiquito-form-modal-termino-de-obra-o-faena-ley-21-122"
                 type="number"
                 value={obraFaena}
                 disabled={!esObraFaena}
@@ -535,10 +553,10 @@ export default function FiniquitoFormModal({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="finiquito-form-modal-aviso-previo" className="text-[11px] font-bold text-[var(--text-secondary)]">
                 Aviso previo
               </label>
-              <input
+              <input id="finiquito-form-modal-aviso-previo"
                 type="number"
                 value={aviso}
                 disabled={!tieneAvisoPrevio}
@@ -549,10 +567,10 @@ export default function FiniquitoFormModal({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="finiquito-form-modal-feriado-proporcional-pendiente" className="text-[11px] font-bold text-[var(--text-secondary)]">
                 Feriado (proporcional + pendiente)
               </label>
-              <input
+              <input id="finiquito-form-modal-feriado-proporcional-pendiente"
                 type="number"
                 value={feriado}
                 onChange={(e) =>
@@ -644,11 +662,11 @@ export default function FiniquitoFormModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-4">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="finiquito-form-modal-dias-pendientes-de-compensacion-de-horas" className="text-[11px] font-bold text-[var(--text-secondary)]">
                   Días pendientes de compensación de horas extra · Art. 32 inc.
                   4°
                 </label>
-                <input
+                <input id="finiquito-form-modal-dias-pendientes-de-compensacion-de-horas"
                   type="number"
                   min={0}
                   step="0.5"
@@ -660,10 +678,10 @@ export default function FiniquitoFormModal({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="finiquito-form-modal-monto-de-esos-dias-conforme-al-art-73-cl" className="text-[11px] font-bold text-[var(--text-secondary)]">
                   Monto de esos días conforme al Art. 73 (CLP)
                 </label>
-                <input
+                <input id="finiquito-form-modal-monto-de-esos-dias-conforme-al-art-73-cl"
                   type="number"
                   min={0}
                   step={1}

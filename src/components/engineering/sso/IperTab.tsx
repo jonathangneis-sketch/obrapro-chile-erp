@@ -401,7 +401,7 @@ export default function IperTab({
                       }}
                     >
                       <div>
-                        <label
+                        <label htmlFor="iper-tab-medidas-de-control"
                           style={{
                             fontSize: "10px",
                             color: "var(--text-muted)",
@@ -412,7 +412,7 @@ export default function IperTab({
                         >
                           Medidas de control
                         </label>
-                        <textarea
+                        <textarea id="iper-tab-medidas-de-control"
                           value={newIPER.medidasControl}
                           onChange={(e) =>
                             setNewIPER((prev) => ({

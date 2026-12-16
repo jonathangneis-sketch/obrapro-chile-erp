@@ -1,5 +1,6 @@
 import React from "react";
 import { DS } from "@/lib/design-system";
+import { B2BEmptyState } from "@/components/b2b/B2BStates";
 import { CheckCircle2, XCircle, AlertCircle, Minus } from "lucide-react";
 
 export interface FilaResultado {
@@ -26,6 +27,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
   resultados,
   compact = false,
 }) => {
+  if (resultados.length === 0) return <B2BEmptyState titulo="Sin resultados de verificación" detalle="Completa los datos del cálculo para ver el cumplimiento normativo." />; // nunca «cumple» en vacío
   const totalVerificar = resultados.filter((r) => r.verificar).length;
   const totalOk = resultados.filter((r) => r.cumple && !r.verificar).length;
   const totalFail = resultados.filter((r) => !r.cumple && !r.verificar).length;
@@ -105,8 +107,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
       )}
 
       {/* Tabla */}
-      <div style={{ overflowX: "auto" }}>
-        <div className="overflow-x-auto">
+      <div className="overflow-x-auto">
           <table
             style={{ width: "100%", minWidth: 560, borderCollapse: "collapse", fontSize: fs }}
           >
@@ -258,7 +259,6 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
             </tbody>
           </table>
         </div>
-      </div>
 
       {/* Resumen de verificación */}
       <div

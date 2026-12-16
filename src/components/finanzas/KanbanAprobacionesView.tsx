@@ -719,8 +719,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
               ) : (
                 <>
                   <div>
-                    <label style={sty.label}>Subcontratista</label>
-                    <select
+                    <label htmlFor="kanban-aprobaciones-view-subcontratista" style={sty.label}>Subcontratista</label>
+                    <select id="kanban-aprobaciones-view-subcontratista"
                       value={form.subcontratoId}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -739,8 +739,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                     </select>
                   </div>
                   <div>
-                    <label style={sty.label}>Monto Neto Cobrado (CLP)</label>
-                    <input
+                    <label htmlFor="kanban-aprobaciones-view-monto-neto-cobrado-clp" style={sty.label}>Monto Neto Cobrado (CLP)</label>
+                    <input id="kanban-aprobaciones-view-monto-neto-cobrado-clp"
                       type="number"
                       value={form.montoNetoCobrado}
                       onChange={(e) =>
@@ -754,8 +754,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                     />
                   </div>
                   <div>
-                    <label style={sty.label}>Descripción</label>
-                    <input
+                    <label htmlFor="kanban-aprobaciones-view-descripcion" style={sty.label}>Descripción</label>
+                    <input id="kanban-aprobaciones-view-descripcion"
                       type="text"
                       value={form.descripcion}
                       onChange={(e) =>

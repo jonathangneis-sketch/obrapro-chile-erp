@@ -16,8 +16,17 @@ import type { Plan } from "@/types/billing";
 
 interface PlanCompartido {
   plan: Plan;
-  /** true mientras no llegó la respuesta del servidor. */
+  /**
+   * true mientras el plan NO se conoce: cargando, o falló la carga (`error`).
+   * Los consumidores no dibujan candados mientras sea true: con el plan
+   * desconocido no se concede ni se quita nada (COB-12); el servidor aplica el
+   * plan real en cada acción.
+   */
   loading: boolean;
+  /** true si la carga del plan falló. Mostrar `AvisoPlanNoVerificado`. */
+  error?: boolean;
+  /** Vuelve a pedir el plan. */
+  reintentar?: () => void;
 }
 
 const PlanContext = createContext<PlanCompartido | null>(null);
@@ -27,8 +36,11 @@ export function SubscriptionProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { plan, loading } = useSubscription();
-  const valor = useMemo(() => ({ plan, loading }), [plan, loading]);
+  const { plan, loading, error, planConocido, reintentar } = useSubscription();
+  const valor = useMemo(
+    () => ({ plan, loading: loading || !planConocido, error, reintentar }),
+    [plan, loading, planConocido, error, reintentar],
+  );
   return <PlanContext.Provider value={valor}>{children}</PlanContext.Provider>;
 }
 

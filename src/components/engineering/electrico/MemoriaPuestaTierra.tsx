@@ -116,10 +116,10 @@ export default function MemoriaPuestaTierra({
 
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+              <label htmlFor="memoria-puesta-tierra-resistividad-del-terreno-m" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                 Resistividad del Terreno (ρ) [Ω-m]
               </label>
-              <input
+              <input id="memoria-puesta-tierra-resistividad-del-terreno-m"
                 type="number"
                 value={input.resistividadOhmM}
                 onChange={(e) =>
@@ -135,10 +135,10 @@ export default function MemoriaPuestaTierra({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-puesta-tierra-largo-malla-m" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Largo Malla (m)
                 </label>
-                <input
+                <input id="memoria-puesta-tierra-largo-malla-m"
                   type="number"
                   value={input.largoMallaM}
                   onChange={(e) =>
@@ -149,10 +149,10 @@ export default function MemoriaPuestaTierra({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-puesta-tierra-ancho-malla-m" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Ancho Malla (m)
                 </label>
-                <input
+                <input id="memoria-puesta-tierra-ancho-malla-m"
                   type="number"
                   value={input.anchoMallaM}
                   onChange={(e) =>
@@ -166,10 +166,10 @@ export default function MemoriaPuestaTierra({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-puesta-tierra-reticulado-m" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Reticulado (m)
                 </label>
-                <input
+                <input id="memoria-puesta-tierra-reticulado-m"
                   type="number"
                   value={input.reticuladoM}
                   onChange={(e) =>
@@ -181,10 +181,10 @@ export default function MemoriaPuestaTierra({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-puesta-tierra-tipo-de-sistema" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Tipo de Sistema
                 </label>
-                <select
+                <select id="memoria-puesta-tierra-tipo-de-sistema"
                   value={input.tipoPuestaTierra}
                   onChange={(e) =>
                     handleUpdate("tipoPuestaTierra", e.target.value)

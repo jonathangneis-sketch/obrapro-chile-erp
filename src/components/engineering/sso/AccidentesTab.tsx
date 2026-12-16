@@ -128,7 +128,7 @@ export default function AccidentesTab({
                       }}
                     >
                       <div>
-                        <label
+                        <label htmlFor="accidentes-tab-fecha"
                           style={{
                             fontSize: "10px",
                             color: "var(--text-muted)",
@@ -139,7 +139,7 @@ export default function AccidentesTab({
                         >
                           Fecha
                         </label>
-                        <input
+                        <input id="accidentes-tab-fecha"
                           type="date"
                           value={newAcc.fecha}
                           onChange={(e) =>
@@ -161,7 +161,7 @@ export default function AccidentesTab({
                         />
                       </div>
                       <div>
-                        <label
+                        <label htmlFor="accidentes-tab-gravedad"
                           style={{
                             fontSize: "10px",
                             color: "var(--text-muted)",
@@ -172,7 +172,7 @@ export default function AccidentesTab({
                         >
                           Gravedad
                         </label>
-                        <select
+                        <select id="accidentes-tab-gravedad"
                           value={newAcc.tipo}
                           onChange={(e) =>
                             setNewAcc((prev) => ({
@@ -200,7 +200,7 @@ export default function AccidentesTab({
                         </select>
                       </div>
                       <div>
-                        <label
+                        <label htmlFor="accidentes-tab-dias-perdidos"
                           style={{
                             fontSize: "10px",
                             color: "var(--text-muted)",
@@ -211,7 +211,7 @@ export default function AccidentesTab({
                         >
                           Días perdidos
                         </label>
-                        <input
+                        <input id="accidentes-tab-dias-perdidos"
                           type="number"
                           min={0}
                           value={newAcc.diasPerdidos}
@@ -243,7 +243,7 @@ export default function AccidentesTab({
                       }}
                     >
                       <div>
-                        <label
+                        <label htmlFor="accidentes-tab-area-de-obra"
                           style={{
                             fontSize: "10px",
                             color: "var(--text-muted)",
@@ -254,7 +254,7 @@ export default function AccidentesTab({
                         >
                           Área de obra
                         </label>
-                        <input
+                        <input id="accidentes-tab-area-de-obra"
                           value={newAcc.area ?? ""}
                           onChange={(e) =>
                             setNewAcc((prev) => ({
@@ -276,7 +276,7 @@ export default function AccidentesTab({
                         />
                       </div>
                       <div>
-                        <label
+                        <label htmlFor="accidentes-tab-descripcion-del-accidente"
                           style={{
                             fontSize: "10px",
                             color: "var(--text-muted)",
@@ -287,7 +287,7 @@ export default function AccidentesTab({
                         >
                           Descripción del accidente
                         </label>
-                        <input
+                        <input id="accidentes-tab-descripcion-del-accidente"
                           value={newAcc.descripcion}
                           onChange={(e) =>
                             setNewAcc((prev) => ({

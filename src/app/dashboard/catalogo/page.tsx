@@ -227,7 +227,7 @@ export default function CatalogoRecursosPage() {
               aria-hidden
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
-            <input
+            <input aria-label="Buscar por código, descripción o proveedor…"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

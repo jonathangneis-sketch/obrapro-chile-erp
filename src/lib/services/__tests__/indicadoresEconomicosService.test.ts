@@ -57,6 +57,12 @@ describe("getDelDia", () => {
     expect(lecturas).toEqual(["2026-11-10"]);
   });
 
+  it("un documento anticipado (sin dólar, euro ni IPC) llega con esos campos en 0, nunca undefined ni NaN", async () => {
+    docs.set("2026-11-10", { fecha: "2026-11-10", uf: 39_000, utm: 69_000, fuente: "cron", anticipado: true, faltantes: ["usd", "eur", "ipc"], ipc: Number.NaN });
+    const r = await indicadoresEconomicosService.getDelDia("2026-11-10");
+    expect(r).toMatchObject({ uf: 39_000, usd: 0, eur: 0, ipc: 0 });
+  });
+
   it("si el día no tiene dato retrocede al último conocido (fin de semana, feriado)", async () => {
     docs.set("2026-11-06", ind("2026-11-06", 38_900));
     const r = await indicadoresEconomicosService.getDelDia("2026-11-08");
@@ -64,9 +70,9 @@ describe("getDelDia", () => {
     expect(lecturas).toEqual(["2026-11-08", "2026-11-07", "2026-11-06"]);
   });
 
-  it("se rinde tras 6 días sin dato", async () => {
+  it("se rinde tras DIAS_RETROCESO_MAXIMO (15) días sin dato", async () => {
     expect(await indicadoresEconomicosService.getDelDia("2026-11-10")).toBeNull();
-    expect(lecturas).toHaveLength(6);
+    expect(lecturas).toHaveLength(16); // el día pedido + 15 hacia atrás
   });
 
   it("un error de lectura en un día no impide encontrar el anterior", async () => {
@@ -86,7 +92,7 @@ describe("getDelPeriodo", () => {
   it("usa la UF del último día del mes del período", async () => {
     docs.set("2026-10-31", ind("2026-10-31", 39_100, 68_000));
     docs.set("2026-10-30", ind("2026-10-30", 1));
-    expect(await indicadoresEconomicosService.getDelPeriodo("2026-10")).toEqual({ uf: 39_100, utm: 68_000, fuente: "cron" });
+    expect(await indicadoresEconomicosService.getDelPeriodo("2026-10")).toEqual({ uf: 39_100, utm: 68_000, fuente: "cron", fechaDato: "2026-10-31", desactualizado: false });
   });
 
   it("el período en curso usa la fecha de hoy, no un día futuro", async () => {
@@ -118,5 +124,40 @@ describe("getDelPeriodoOFallback", () => {
     expect(r.utm).toBe(UTM_VIGENTE);
     expect(esIndicadorDeRespaldo(r.fuente)).toBe(true);
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  it("enero 2027 sin dato: la UTM de respaldo es la oficial de enero ($73.239), marcada como respaldo", async () => {
+    const r = await indicadoresEconomicosService.getDelPeriodoOFallback("2027-01");
+    expect(r.uf).toBe(0);
+    expect(r.utm).toBe(73_239);
+    expect(esIndicadorDeRespaldo(r.fuente)).toBe(true);
+  });
+});
+
+describe("último valor conocido marcado como desactualizado", () => {
+  it("dato del día pedido: no está desactualizado", async () => {
+    docs.set("2026-11-19", ind("2026-11-19", 39_000));
+    const r = await indicadoresEconomicosService.getDelPeriodo("2026-11");
+    expect(r).toMatchObject({ fechaDato: "2026-11-19", desactualizado: false });
+  });
+
+  it("si el cron lleva días sin guardar, usa el último valor y lo marca desactualizado con su fecha", async () => {
+    // «hoy» = 2026-11-20; el último dato guardado es de hace 10 días.
+    docs.set("2026-11-10", ind("2026-11-10", 38_800));
+    const r = await indicadoresEconomicosService.getDelPeriodo("2026-11");
+    expect(r).toMatchObject({ uf: 38_800, fechaDato: "2026-11-10", desactualizado: true });
+  });
+
+  it("un dato de ayer se tolera (el cron corre a mediodía)", async () => {
+    docs.set("2026-11-19", ind("2026-11-19", 38_900));
+    const r = await indicadoresEconomicosService.getDelPeriodo("2026-11");
+    expect(r?.desactualizado).toBe(false);
+  });
+
+  it("más allá de 15 días sin dato cae al respaldo local (UF 0) y también queda marcado", async () => {
+    docs.set("2026-10-01", ind("2026-10-01", 38_000));
+    const r = await indicadoresEconomicosService.getDelPeriodoOFallback("2026-11");
+    expect(r).toMatchObject({ uf: 0, fechaDato: null, desactualizado: true });
+    expect(esIndicadorDeRespaldo(r.fuente)).toBe(true);
   });
 });

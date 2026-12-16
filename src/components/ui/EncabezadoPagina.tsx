@@ -38,7 +38,7 @@ export function EncabezadoPagina({
     >
       <div className="min-w-0">
         {seccion && (
-          <p className="mb-2 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+          <p className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
             <span className="h-2 w-2 shrink-0 bg-[var(--accent)]" aria-hidden />
             {seccion}
           </p>

@@ -46,8 +46,10 @@ vi.mock("@/lib/infrastructure/rateLimiter", () => ({
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ createCustomToken }),
 }));
-vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
-  liquidacionAdminRepository: { buscarTrabajadorPorRut },
+// SEC-01: la ficha por RUT solo vale si la cuenta de Auth la reconoce; esa
+// lógica se prueba en portalCuentaRutService.test.ts.
+vi.mock("@/lib/services/portalCuentaRutService", () => ({
+  resolverCuentaPortalPorRut: buscarTrabajadorPorRut,
 }));
 
 vi.mock("@/lib/repositories/PortalSeguridadRepository", () => ({
@@ -89,11 +91,21 @@ function credencialesMalas(mensaje = "INVALID_LOGIN_CREDENTIALS") {
   } as unknown as Response;
 }
 
+/** Resultado de `resolverCuentaPortalPorRut` para una ficha ya validada. */
+function cuentaDe(ficha: Record<string, unknown>) {
+  return {
+    estado: "ok",
+    ficha,
+    uid: (ficha.portalUid as string) ?? "u1",
+    emailCuenta: (ficha.portalEmail as string) ?? "123456785@portal.obrapro.cl",
+  };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   checkRateLimit.mockResolvedValue({ allowed: true });
   createCustomToken.mockResolvedValue("custom-token-123");
-  buscarTrabajadorPorRut.mockResolvedValue(null);
+  buscarTrabajadorPorRut.mockResolvedValue({ estado: "sin_cuenta" });
   leerBloqueo.mockResolvedValue({ fallos: [] });
   anotarFallo.mockResolvedValue({ estado: { fallos: [1] }, recienBloqueado: false });
   limpiarBloqueo.mockResolvedValue(undefined);
@@ -119,10 +131,9 @@ describe("POST /api/portal/login", () => {
   it("verifica contra el correo real de la ficha si la cuenta se creó por correo", async () => {
     // Un trabajador invitado por correo entra igual con su RUT: se resuelve su
     // ficha y se usa el `portalEmail` real como cuenta de Firebase Auth.
-    buscarTrabajadorPorRut.mockResolvedValue({
-      portalUid: "u-real",
-      portalEmail: "ana@personal.cl",
-    });
+    buscarTrabajadorPorRut.mockResolvedValue(
+      cuentaDe({ portalUid: "u-real", portalEmail: "ana@personal.cl" }),
+    );
     const r = await post({ rut: "12.345.678-5", password: "clave" });
     expect(r.status).toBe(200);
     const cuerpo = JSON.parse(estado.fetch.mock.calls[0][1].body);
@@ -133,10 +144,7 @@ describe("POST /api/portal/login", () => {
   });
 
   it("cae al correo sintético si la ficha no tiene cuenta de portal", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue({
-      portalUid: undefined,
-      portalEmail: "ana@personal.cl",
-    });
+    buscarTrabajadorPorRut.mockResolvedValue({ estado: "sin_cuenta" });
     await post({ rut: "12.345.678-5", password: "clave" });
     const cuerpo = JSON.parse(estado.fetch.mock.calls[0][1].body);
     expect(cuerpo.email).toBe("123456785@portal.obrapro.cl");
@@ -235,7 +243,7 @@ describe("POST /api/portal/login — bloqueo progresivo y registro de accesos", 
 
   it("una cuenta bloqueada responde 429 sin consultar Firebase", async () => {
     leerBloqueo.mockResolvedValue({ fallos: [], bloqueadoHasta: Date.now() + 10 * 60_000 });
-    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    buscarTrabajadorPorRut.mockResolvedValue(cuentaDe(FICHA));
     const r = await post({ rut: "12.345.678-5", password: "clave" });
     expect(r.status).toBe(429);
     expect((await r.json()).error).toContain("bloqueamos");
@@ -246,7 +254,7 @@ describe("POST /api/portal/login — bloqueo progresivo y registro de accesos", 
   });
 
   it("un fallo de clave se cuenta y queda registrado, sin revelar el motivo", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    buscarTrabajadorPorRut.mockResolvedValue(cuentaDe(FICHA));
     estado.fetch.mockResolvedValue(credencialesMalas());
     const r = await post({ rut: "12.345.678-5", password: "mala" });
     expect(r.status).toBe(401);
@@ -258,7 +266,7 @@ describe("POST /api/portal/login — bloqueo progresivo y registro de accesos", 
   });
 
   it("el fallo que cruza el umbral avisa al correo real de la ficha, una vez", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    buscarTrabajadorPorRut.mockResolvedValue(cuentaDe(FICHA));
     estado.fetch.mockResolvedValue(credencialesMalas());
     anotarFallo.mockResolvedValue({ estado: { fallos: [] }, recienBloqueado: true });
     await post({ rut: "12.345.678-5", password: "mala" });
@@ -267,13 +275,24 @@ describe("POST /api/portal/login — bloqueo progresivo y registro de accesos", 
   });
 
   it("nunca avisa al correo sintético: sin correo real no se envía nada", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue({
+    buscarTrabajadorPorRut.mockResolvedValue(cuentaDe({
       ...FICHA,
       emailPersonal: undefined,
-    });
+    }));
     estado.fetch.mockResolvedValue(credencialesMalas());
     anotarFallo.mockResolvedValue({ estado: { fallos: [] }, recienBloqueado: true });
     await post({ rut: "12.345.678-5", password: "mala" });
+    expect(enviarAvisoBloqueoPortal).not.toHaveBeenCalled();
+  });
+
+  it("RUT ambiguo (más de una cuenta válida): no se elige ninguna, se cae a la sintética y no se registra acceso", async () => {
+    buscarTrabajadorPorRut.mockResolvedValue({ estado: "ambiguo", cantidad: 2 });
+    estado.fetch.mockResolvedValue(credencialesMalas());
+    const r = await post({ rut: "12.345.678-5", password: "mala" });
+    expect(r.status).toBe(401);
+    const cuerpo = JSON.parse(estado.fetch.mock.calls[0][1].body);
+    expect(cuerpo.email).toBe("123456785@portal.obrapro.cl");
+    expect(registrarAcceso).not.toHaveBeenCalled();
     expect(enviarAvisoBloqueoPortal).not.toHaveBeenCalled();
   });
 
@@ -286,7 +305,7 @@ describe("POST /api/portal/login — bloqueo progresivo y registro de accesos", 
   });
 
   it("un ingreso correcto limpia el bloqueo y registra el acceso", async () => {
-    buscarTrabajadorPorRut.mockResolvedValue(FICHA);
+    buscarTrabajadorPorRut.mockResolvedValue(cuentaDe(FICHA));
     const r = await post({ rut: "12.345.678-5", password: "clave" });
     expect(r.status).toBe(200);
     expect(limpiarBloqueo).toHaveBeenCalledWith("12345678-5");

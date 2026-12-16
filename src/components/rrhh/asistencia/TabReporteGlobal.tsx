@@ -606,8 +606,8 @@ export default function TabReporteGlobal() {
               }}
             >
               <div>
-                <label style={labelStyle}>Fecha</label>
-                <input
+                <label htmlFor="tab-reporte-global-fecha" style={labelStyle}>Fecha</label>
+                <input id="tab-reporte-global-fecha"
                   type="date"
                   value={fecha}
                   max={hoyISO()}
@@ -616,8 +616,8 @@ export default function TabReporteGlobal() {
                 />
               </div>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <label style={labelStyle}>Proyecto</label>
-                <select
+                <label htmlFor="tab-reporte-global-proyecto" style={labelStyle}>Proyecto</label>
+                <select id="tab-reporte-global-proyecto"
                   value={proyectoFiltro}
                   onChange={(e) => setProyectoFiltro(e.target.value)}
                   style={inputStyle}
@@ -1020,8 +1020,8 @@ export default function TabReporteGlobal() {
                     Configurar QR por Proyecto
                   </h3>
                   <div style={{ marginBottom: 16 }}>
-                    <label style={labelStyle}>Proyecto</label>
-                    <select
+                    <label htmlFor="tab-reporte-global-proyecto-2" style={labelStyle}>Proyecto</label>
+                    <select id="tab-reporte-global-proyecto-2"
                       value={proyectoQR}
                       onChange={(e) => setProyectoQR(e.target.value)}
                       style={inputStyle}
@@ -1035,8 +1035,8 @@ export default function TabReporteGlobal() {
                     </select>
                   </div>
                   <div style={{ marginBottom: 16 }}>
-                    <label style={labelStyle}>Radio de Geocerca (metros)</label>
-                    <input
+                    <label htmlFor="tab-reporte-global-radio-de-geocerca-metros" style={labelStyle}>Radio de Geocerca (metros)</label>
+                    <input id="tab-reporte-global-radio-de-geocerca-metros"
                       type="number"
                       min={50}
                       max={5000}
@@ -1068,8 +1068,8 @@ export default function TabReporteGlobal() {
                     }}
                   >
                     <div>
-                      <label style={labelStyle}>Latitud</label>
-                      <input
+                      <label htmlFor="tab-reporte-global-latitud" style={labelStyle}>Latitud</label>
+                      <input id="tab-reporte-global-latitud"
                         type="number"
                         step={0.000001}
                         value={qrGeocerca.lat}
@@ -1083,8 +1083,8 @@ export default function TabReporteGlobal() {
                       />
                     </div>
                     <div>
-                      <label style={labelStyle}>Longitud</label>
-                      <input
+                      <label htmlFor="tab-reporte-global-longitud" style={labelStyle}>Longitud</label>
+                      <input id="tab-reporte-global-longitud"
                         type="number"
                         step={0.000001}
                         value={qrGeocerca.lng}
@@ -1406,8 +1406,8 @@ export default function TabReporteGlobal() {
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 200 }}>
-                    <label style={labelStyle}>Proyecto / Cuadrilla</label>
-                    <select
+                    <label htmlFor="tab-reporte-global-proyecto-cuadrilla" style={labelStyle}>Proyecto / Cuadrilla</label>
+                    <select id="tab-reporte-global-proyecto-cuadrilla"
                       value={proyectoCapataz}
                       onChange={(e) => setProyectoCapataz(e.target.value)}
                       style={inputStyle}
@@ -1647,8 +1647,8 @@ export default function TabReporteGlobal() {
                   ))}
                 </div>
                 <div style={{ marginBottom: 20 }}>
-                  <label style={labelStyle}>Motivo / Observación</label>
-                  <textarea
+                  <label htmlFor="tab-reporte-global-motivo-observacion" style={labelStyle}>Motivo / Observación</label>
+                  <textarea id="tab-reporte-global-motivo-observacion"
                     value={motivoCapataz}
                     onChange={(e) => setMotivoCapataz(e.target.value)}
                     placeholder="Ej: Sin señal en terreno, marcaje colectivo..."
@@ -1801,8 +1801,8 @@ export default function TabReporteGlobal() {
                   }}
                 >
                   <div>
-                    <label style={labelStyle}>Fecha</label>
-                    <input
+                    <label htmlFor="tab-reporte-global-fecha-2" style={labelStyle}>Fecha</label>
+                    <input id="tab-reporte-global-fecha-2"
                       type="date"
                       value={fecha}
                       max={hoyISO()}
@@ -1811,8 +1811,8 @@ export default function TabReporteGlobal() {
                     />
                   </div>
                   <div>
-                    <label style={labelStyle}>Proyecto</label>
-                    <select
+                    <label htmlFor="tab-reporte-global-proyecto-3" style={labelStyle}>Proyecto</label>
+                    <select id="tab-reporte-global-proyecto-3"
                       value={proyectoFiltro}
                       onChange={(e) => setProyectoFiltro(e.target.value)}
                       style={inputStyle}

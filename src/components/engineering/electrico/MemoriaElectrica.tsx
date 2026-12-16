@@ -831,10 +831,10 @@ export function MemoriaElectricaVista({
           {/* Inputs Obligatorios RIC 18 y RIC 06 */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 ">
             <div>
-              <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+              <label htmlFor="memoria-electrica-latitud-wgs84-art-6-3-5" className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Latitud WGS84 (Art 6.3.5)
               </label>
-              <input
+              <input id="memoria-electrica-latitud-wgs84-art-6-3-5"
                 type="number"
                 value={latTxt}
                 onChange={(e) => setLatTxt(e.target.value)}
@@ -843,10 +843,10 @@ export function MemoriaElectricaVista({
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+              <label htmlFor="memoria-electrica-longitud-wgs84-art-6-3-5" className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Longitud WGS84 (Art 6.3.5)
               </label>
-              <input
+              <input id="memoria-electrica-longitud-wgs84-art-6-3-5"
                 type="number"
                 value={lngTxt}
                 onChange={(e) => setLngTxt(e.target.value)}
@@ -855,15 +855,15 @@ export function MemoriaElectricaVista({
               />
             </div>
             <div>
-              <label className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+              <label htmlFor="memoria-electrica-medicion-puesta-tierra-ric-06" className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Medición Puesta Tierra (RIC 06)
               </label>
               <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
-                <input
+                <input id="memoria-electrica-medicion-puesta-tierra-ric-06"
                   type="number"
                   value={ohmsTxt}
                   onChange={(e) => setOhmsTxt(e.target.value)}
-                  className="w-full p-2 font-mono text-sm outline-none border-none rounded-none"
+                  className="w-full p-2 font-mono text-sm outline-none foco-visible border-none rounded-none"
                   placeholder="15.5"
                 />
                 <span className="px-3 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
@@ -1135,7 +1135,7 @@ export function MemoriaElectricaVista({
                               </select>
                             </td>
                             <td style={{ ...CELL, width: 140, padding: 0 }}>
-                              <input
+                              <input aria-label="Ubicación"
                                 type="text"
                                 value={r.ubicacion || ""}
                                 onChange={(e) =>
@@ -1255,7 +1255,7 @@ export function MemoriaElectricaVista({
                                   </select>
                                 </div>
                               ) : (
-                                <input
+                                <input aria-label="CANT."
                                   type="number"
                                   value={r.quantity}
                                   onChange={(e) =>

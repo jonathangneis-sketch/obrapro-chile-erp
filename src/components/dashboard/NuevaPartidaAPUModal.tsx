@@ -703,10 +703,10 @@ export default function NuevaPartidaAPUModal({
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                <label htmlFor="nueva-partida-apumodal-nombre-de-la-partida" className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
                   Nombre de la Partida
                 </label>
-                <input
+                <input id="nueva-partida-apumodal-nombre-de-la-partida"
                   type="text"
                   value={apuCore.descripcion}
                   onChange={(e) =>
@@ -718,10 +718,10 @@ export default function NuevaPartidaAPUModal({
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                  <label htmlFor="nueva-partida-apumodal-unidad" className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
                     Unidad
                   </label>
-                  <input
+                  <input id="nueva-partida-apumodal-unidad"
                     type="text"
                     value={apuCore.unidad}
                     onChange={(e) =>

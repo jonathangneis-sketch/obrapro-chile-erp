@@ -13,16 +13,38 @@
  * al empleador a multas de la Dirección del Trabajo y, en sede judicial, debilita
  * su posición al no poder acreditar diligencia en el procedimiento.
  *
- * FUENTES NORMATIVAS
+ * FUENTES NORMATIVAS (revisadas el 2026-12-11)
  * ------------------
- * - Art. 211-B inc. final CT: el empleador debe adoptar las medidas de resguardo
- *   dentro de los 3 días hábiles siguientes a la recepción de la denuncia.
- * - Art. 211-C CT: recibida la denuncia, el empleador debe, dentro de 3 días
- *   hábiles, remitirla a la Inspección del Trabajo o iniciar la investigación
- *   interna. La investigación interna debe concluir en un plazo máximo de
- *   30 días hábiles.
- * - Art. 211-C CT: concluida la investigación, sus antecedentes se remiten a la
- *   Dirección del Trabajo dentro de los 2 días hábiles siguientes.
+ * Fuente oficial leída: Dirección del Trabajo, "Ley Karin" (guía del
+ * procedimiento) https://www.dt.gob.cl/portal/1626/articles-127102_archivo_01.pdf
+ * y "Aviso de inicio de investigación"
+ * https://www.dt.gob.cl/portal/1626/articles-126453_recurso_1.pdf . Lo que dicen,
+ * y lo que NO dicen:
+ *   - Medidas de resguardo: el empleador las adopta al recibir la denuncia, "de
+ *     manera inmediata" según Previsión Social / BCN Ley Fácil; NO fijan un
+ *     plazo en días. Si la denuncia va a la Inspección, ésta pide al empleador
+ *     las medidas en un máximo de "dos días hábiles" (único plazo que la DT
+ *     rotula como hábil).
+ *   - Recibida la denuncia, el empleador ordena una investigación interna o,
+ *     "dentro del plazo de tres días", remite los antecedentes a la Inspección.
+ *   - Aviso de inicio de la investigación a la DT: "en el plazo de 3 días desde
+ *     la recepción de la denuncia".
+ *   - La investigación debe concluir en "treinta días" en todo caso.
+ *   - Concluida, el empleador dispone y aplica medidas o sanciones "dentro de
+ *     los quince días siguientes" a recibir las conclusiones.
+ *
+ * ⚠ NO VERIFICADO — UNIDAD DE LOS PLAZOS: las páginas de la DT y de Previsión
+ * Social no dicen si los 3, 30 y 15 días son hábiles o corridos, y el texto
+ * oficial de la ley (BCN, arts. 211-A a 211-F del Código del Trabajo) no cargó
+ * en la revisión. Este módulo CONTINÚA contando días hábiles (lunes a viernes)
+ * como antes — es el supuesto más estricto para la mayoría de los plazos, pero
+ * si la ley dijera "corridos" el sistema avisaría tarde (30 hábiles ≈ 42
+ * corridos). Ver `VERIFICAR_UNIDAD_PLAZOS_LEY_KARIN`. Hasta confirmarlo con el
+ * texto de la ley, el cartel no debe presentarse como cómputo legal definitivo.
+ * Antes este encabezado atribuía a los arts. 211-B/211-C "3 días hábiles" para
+ * las medidas de resguardo y "2 días hábiles" para remitir antecedentes a la
+ * DT al concluir: ninguna de las dos cifras tiene respaldo en las fuentes
+ * leídas y se quitaron.
  *
  * ⚠ LIMITACIÓN CONOCIDA — FERIADOS LEGALES
  * ----------------------------------------
@@ -42,6 +64,32 @@
  * Para eliminar la limitación hay que inyectar un set de feriados verificado
  * contra fuente oficial mediante el parámetro `feriados` de las funciones.
  */
+
+/** true mientras no se confirme con el texto oficial de la ley si los plazos son hábiles o corridos. */
+export const VERIFICAR_UNIDAD_PLAZOS_LEY_KARIN = true;
+
+/**
+ * Obligaciones con plazo que la DT publica pero que este módulo NO computa
+ * por etapa (solo informativas, con su fuente). `unidad` queda "no verificada".
+ */
+export const OBLIGACIONES_INFORMATIVAS_LEY_KARIN = [
+  {
+    id: "aviso_inicio_investigacion_dt",
+    descripcion: "Avisar a la Dirección del Trabajo el inicio de la investigación interna",
+    dias: 3,
+    desde: "recepción de la denuncia",
+    unidad: "no verificada",
+    fuente: "https://www.dt.gob.cl/portal/1626/articles-126453_recurso_1.pdf",
+  },
+  {
+    id: "aplicar_medidas_sanciones",
+    descripcion: "Disponer y aplicar las medidas o sanciones",
+    dias: 15,
+    desde: "recepción de las conclusiones de la investigación",
+    unidad: "no verificada",
+    fuente: "https://www.dt.gob.cl/portal/1626/articles-127102_archivo_01.pdf",
+  },
+] as const;
 
 /** Estados del procedimiento — refleja `DenunciaKarin["estado"]`. */
 export type EstadoDenunciaKarin =
@@ -100,20 +148,25 @@ const PLAZOS: Record<
   ingresada: {
     dias: 3,
     umbralPorVencer: 1,
-    descripcion: "Adoptar medidas de resguardo",
-    fundamento: "Art. 211-B CT — 3 días hábiles desde la denuncia",
+    descripcion: "Adoptar medidas de resguardo (de inmediato) y decidir si investigar o derivar",
+    // Las medidas de resguardo son "de manera inmediata", sin plazo en días
+    // (DT / Previsión Social). El contador de 3 días de esta etapa es el plazo
+    // de la etapa siguiente (derivar o investigar), que corre desde la misma
+    // fecha; se mantiene para alertar temprano.
+    fundamento:
+      "Ley Karin (Ley 21.643): resguardo inmediato; derivar o investigar en 3 días desde la denuncia (unidad no verificada)",
   },
   medidas_resguardo: {
     dias: 3,
     umbralPorVencer: 1,
     descripcion: "Remitir a la DT o iniciar investigación interna",
-    fundamento: "Art. 211-C CT — 3 días hábiles desde la denuncia",
+    fundamento: "Art. 211-C CT — 3 días desde la denuncia (unidad no verificada; se cuentan hábiles)",
   },
   en_investigacion: {
     dias: 30,
     umbralPorVencer: 5,
     descripcion: "Concluir la investigación interna",
-    fundamento: "Art. 211-C CT (Ley 21.643) — 30 días hábiles",
+    fundamento: "Art. 211-C CT (Ley 21.643) — 30 días (unidad no verificada; se cuentan hábiles)",
   },
   derivada_dt: {
     dias: null,

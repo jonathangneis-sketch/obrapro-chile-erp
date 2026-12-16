@@ -201,6 +201,8 @@ describe("POST /api/org/invite", () => {
         organizationId: "org1",
         organizacionNombre: "Constructora Uno",
         email: "nueva@empresa.cl",
+        // SEC-02: `/api/org/join` valida este campo; debe escribirse igual que `email`.
+        emailInvitado: "nueva@empresa.cl",
         rol: "editor",
         rolAplicacion: "CONTADOR",
         token: body.token,

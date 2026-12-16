@@ -3,6 +3,7 @@ import * as dotenv from 'dotenv';
 import * as path from 'path';
 import { Plan } from '../src/types/billing';
 import { FieldValue } from 'firebase-admin/firestore';
+import { modoEscritura } from './_guardia';
 
 // Cargar variables de entorno (incluyendo credenciales de Firebase Admin)
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
@@ -20,6 +21,13 @@ const ACCOUNTS = [
 ];
 
 async function seedAccounts() {
+  // ⚠ Crea cuentas con una CLAVE CONOCIDA (TEST_PASSWORD) y planes de pago sin cobrar.
+  // Pensado para el emulador local. Contra un proyecto real exige --apply + CONFIRMAR_PROYECTO.
+  const { aplicar } = modoEscritura('crear cuentas de prueba con clave conocida y planes gratis');
+  if (!aplicar) {
+    console.log('Cuentas que se crearían:', ACCOUNTS.map((a) => `${a.email} (${a.plan})`).join(', '));
+    return;
+  }
   console.log('🚀 Iniciando creación de cuentas de prueba...');
 
   for (const account of ACCOUNTS) {

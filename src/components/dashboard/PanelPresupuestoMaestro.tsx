@@ -396,7 +396,7 @@ function PartidasTab({
                     {editId === p.id ? (
                       <div className="grid grid-cols-2 @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 items-center bg-[var(--bg-base)]">
                         <input
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none foco-visible"
                           value={editData.codigo ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -406,7 +406,7 @@ function PartidasTab({
                           }
                         />
                         <input
-                          className="col-span-2 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none"
+                          className="col-span-2 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible"
                           value={editData.descripcion ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -416,7 +416,7 @@ function PartidasTab({
                           }
                         />
                         <input
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-center"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-center"
                           value={editData.unidad ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -427,7 +427,7 @@ function PartidasTab({
                         />
                         <input
                           type="number"
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-right"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-right"
                           value={editData.cantidad ?? 0}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -438,7 +438,7 @@ function PartidasTab({
                         />
                         <input
                           type="number"
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-right"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-right"
                           value={editData.precioUnitario ?? 0}
                           onChange={(e) =>
                             setEditData((prev) => ({

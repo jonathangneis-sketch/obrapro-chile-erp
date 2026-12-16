@@ -11,19 +11,32 @@
  *
  * Este componente es el que convierte ese silencio en algo visible. Va en toda
  * pantalla que emita o proyecte plata a partir de UF/UTM.
+ *
+ * Tiene dos variantes. Con `desactualizadoDesde` avisa que hay UF/UTM pero de un
+ * día anterior (el cron no pudo actualizarse): sirve para operar, hay que
+ * confirmar el valor. Sin ella es el respaldo total (UF en 0, UTM congelada).
  */
 import { AlertTriangle } from "lucide-react";
+import { formatFechaCL } from "@/lib/formato";
 
 export interface AvisoIndicadoresRespaldoProps {
   /** Período "YYYY-MM" que se estaba pidiendo, si se conoce. */
   periodo?: string | null;
+  /**
+   * Fecha (YYYY-MM-DD) del dato usado cuando es de un día anterior al pedido.
+   * Si viene, se muestra la variante «UF/UTM desactualizadas»; el llamador no
+   * la pasa cuando el indicador está en respaldo total.
+   */
+  desactualizadoDesde?: string | null;
   className?: string;
 }
 
 export function AvisoIndicadoresRespaldo({
   periodo,
+  desactualizadoDesde,
   className = "",
 }: AvisoIndicadoresRespaldoProps) {
+  const desactualizado = Boolean(desactualizadoDesde);
   return (
     <div
       role="alert"
@@ -34,17 +47,30 @@ export function AvisoIndicadoresRespaldo({
       </div>
       <div className="min-w-0">
         <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-warning)]">
-          Sin indicadores del período
+          {desactualizado
+            ? "UF/UTM desactualizadas"
+            : "Sin indicadores del período"}
         </p>
-        <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-          No hay UF ni UTM guardadas
-          {periodo ? ` para ${periodo}` : ""}, así que se está usando un valor
-          de respaldo: los topes imponibles no se aplican y el impuesto único
-          puede quedar mal calculado.{" "}
-          <strong className="font-bold text-[var(--text-primary)]">
-            Revisa que el cron de indicadores esté corriendo antes de emitir.
-          </strong>
-        </p>
+        {desactualizado ? (
+          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+            Se está usando la UF y la UTM del{" "}
+            {formatFechaCL(desactualizadoDesde)}, no las más recientes: el servicio de
+            indicadores no ha podido actualizarse.{" "}
+            <strong className="font-bold text-[var(--text-primary)]">
+              Sirve para operar, pero confirma el valor antes de emitir.
+            </strong>
+          </p>
+        ) : (
+          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+            No hay UF ni UTM guardadas
+            {periodo ? ` para ${periodo}` : ""}, así que se está usando un valor
+            de respaldo: los topes imponibles no se aplican y el impuesto único
+            puede quedar mal calculado.{" "}
+            <strong className="font-bold text-[var(--text-primary)]">
+              Revisa que el cron de indicadores esté corriendo antes de emitir.
+            </strong>
+          </p>
+        )}
       </div>
     </div>
   );

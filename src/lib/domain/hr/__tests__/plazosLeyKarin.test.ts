@@ -32,6 +32,8 @@ import {
   describirPlazo,
   estadoPublicoKarin,
   esEstadoDenunciaKarin,
+  VERIFICAR_UNIDAD_PLAZOS_LEY_KARIN,
+  OBLIGACIONES_INFORMATIVAS_LEY_KARIN,
   ESTADOS_DENUNCIA_KARIN,
 } from "../plazosLeyKarin";
 
@@ -124,7 +126,8 @@ describe("calcularPlazoLeyKarin — medidas de resguardo (Art. 211-B, 3 días h�
     expect(p.diasHabilesRestantes).toBe(2);
     expect(p.severidad).toBe("ok");
     expect(p.cerrado).toBe(false);
-    expect(p.fundamento).toContain("211-B");
+    expect(p.fundamento).toContain("Ley Karin (Ley 21.643)");
+    expect(p.fundamento).toContain("unidad no verificada");
   });
 
   it("a un día hábil del vencimiento avisa 'por_vencer'", () => {
@@ -272,5 +275,22 @@ describe("estadoPublicoKarin / esEstadoDenunciaKarin", () => {
     for (const e of ESTADOS_DENUNCIA_KARIN) expect(esEstadoDenunciaKarin(e)).toBe(true);
     expect(esEstadoDenunciaKarin("archivada")).toBe(false);
     expect(esEstadoDenunciaKarin(undefined)).toBe(false);
+  });
+});
+
+describe("Ley Karin — lo que NO está verificado queda visible", () => {
+  it("la unidad (hábiles/corridos) de los plazos está marcada por verificar", () => {
+    expect(VERIFICAR_UNIDAD_PLAZOS_LEY_KARIN).toBe(true);
+  });
+
+  it("las obligaciones informativas traen fuente oficial de la DT y unidad no verificada", () => {
+    expect(OBLIGACIONES_INFORMATIVAS_LEY_KARIN.length).toBeGreaterThanOrEqual(2);
+    for (const o of OBLIGACIONES_INFORMATIVAS_LEY_KARIN) {
+      expect(o.fuente.startsWith("https://www.dt.gob.cl/")).toBe(true);
+      expect(o.unidad).toBe("no verificada");
+      expect(o.dias).toBeGreaterThan(0);
+    }
+    const aviso = OBLIGACIONES_INFORMATIVAS_LEY_KARIN.find((o) => o.id === "aviso_inicio_investigacion_dt");
+    expect(aviso?.dias).toBe(3);
   });
 });

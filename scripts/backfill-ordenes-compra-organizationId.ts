@@ -16,8 +16,8 @@
  * este script es solo para las OC que ya existían antes de ese cambio.
  *
  * Ejecución:
- *   DRY_RUN=true npx ts-node scripts/backfill-ordenes-compra-organizationId.ts   (simular)
- *   npx ts-node scripts/backfill-ordenes-compra-organizationId.ts                (ejecuta)
+ *   npx ts-node scripts/backfill-ordenes-compra-organizationId.ts   (simula; es el modo por defecto)
+ *   CONFIRMAR_PROYECTO=<id> npx ts-node scripts/backfill-ordenes-compra-organizationId.ts --apply   (ejecuta de verdad)
  *
  * Requisitos (igual que migrate-rbac-roles.ts / backfill-partes-diarios.ts):
  *   - FIREBASE_ADMIN_SDK_KEY → JSON del service account (recomendado), o
@@ -26,13 +26,14 @@
  * Seguridad:
  *   - IDEMPOTENTE: solo toca documentos donde falta organizationId.
  *   - NO borra ni modifica empresaId — solo agrega el campo canónico.
- *   - DRY_RUN=true simula e imprime el plan sin tocar la BD.
+ *   - Sin --apply simula e imprime el plan sin tocar la BD (modo por defecto).
  *   - Batch de 400 (margen bajo el límite de 500 de Firestore).
  */
 
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
+import { modoEscritura } from "./_guardia";
 function initAdmin() {
   if (getApps().length) return;
 
@@ -62,7 +63,8 @@ function initAdmin() {
 initAdmin();
 
 const db = getFirestore();
-const DRY_RUN = process.env.DRY_RUN === "true";
+// Por defecto SIMULA (EST-16). Para escribir: --apply (o APLICAR=true) + CONFIRMAR_PROYECTO=<id>.
+const DRY_RUN = modoEscritura("backfill-ordenes-compra-organizationId").dryRun;
 
 async function main() {
   console.log(

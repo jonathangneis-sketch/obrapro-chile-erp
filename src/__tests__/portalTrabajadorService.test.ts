@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { auth, repo, enviarEmail, auditar } = vi.hoisted(() => {
+const { auth, repo, enviarEmail, auditar, cuentasPorRut } = vi.hoisted(() => {
   const auth = {
     getUserByEmail: vi.fn(),
     createUser: vi.fn(),
@@ -31,6 +31,7 @@ const { auth, repo, enviarEmail, auditar } = vi.hoisted(() => {
     },
     enviarEmail: vi.fn(),
     auditar: vi.fn(),
+    cuentasPorRut: vi.fn(),
   };
 });
 
@@ -43,6 +44,9 @@ vi.mock("@/lib/services/email/portalTrabajador", () => ({
 }));
 vi.mock("@/lib/services/auditLogService", () => ({
   registrarAuditoria: auditar,
+}));
+vi.mock("@/lib/services/portalCuentaRutService", () => ({
+  cuentasValidasPorRut: cuentasPorRut,
 }));
 
 import { portalTrabajadorService } from "@/lib/services/portalTrabajadorService";
@@ -78,6 +82,7 @@ beforeEach(() => {
     Object.assign(new Error("no existe"), { code: "auth/user-not-found" }),
   );
   enviarEmail.mockResolvedValue({ ok: true });
+  cuentasPorRut.mockResolvedValue([]);
   auditar.mockResolvedValue(undefined);
 });
 
@@ -125,7 +130,7 @@ describe("habilitar el portal por RUT", () => {
   it("no deshabilita la cuenta cuando es la misma que ya tenía", async () => {
     auth.getUserByEmail.mockResolvedValue({
       uid: "uNuevo",
-      customClaims: { portal: true, trabajadorId: "trab1" },
+      customClaims: { portal: true, portalOrgId: "orgA", trabajadorId: "trab1" },
     });
     repo.getTrabajador.mockResolvedValue({
       ...TRABAJADOR,
@@ -143,7 +148,7 @@ describe("habilitar el portal por RUT", () => {
     auth.getUserByEmail.mockResolvedValue({
       uid: "uNuevo",
       disabled: true,
-      customClaims: { portal: true, trabajadorId: "trab1" },
+      customClaims: { portal: true, portalOrgId: "orgA", trabajadorId: "trab1" },
     });
 
     const r = await portalTrabajadorService.habilitarPorRut(base);
@@ -182,7 +187,7 @@ describe("invitar por correo", () => {
     auth.getUserByEmail.mockResolvedValue({
       uid: "u1",
       disabled: true,
-      customClaims: { portal: true, trabajadorId: "trab1" },
+      customClaims: { portal: true, portalOrgId: "orgA", trabajadorId: "trab1" },
     });
 
     const r = await portalTrabajadorService.invitar({
@@ -201,7 +206,7 @@ describe("invitar por correo", () => {
   it("no deja cambio de clave pendiente: con el enlace el trabajador elige la suya", async () => {
     auth.getUserByEmail.mockResolvedValue({
       uid: "u1",
-      customClaims: { portal: true, trabajadorId: "trab1" },
+      customClaims: { portal: true, portalOrgId: "orgA", trabajadorId: "trab1" },
     });
 
     await portalTrabajadorService.invitar({

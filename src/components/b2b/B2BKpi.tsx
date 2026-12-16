@@ -41,7 +41,7 @@ export function B2BKpi({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0 break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="min-w-0 break-words font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {etiqueta}
         </span>
         {Icono && (

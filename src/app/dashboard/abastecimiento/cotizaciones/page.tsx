@@ -653,7 +653,7 @@ function ModalRegistrarOferta({
               />
             </Field>
             <Field label="Condiciones de pago *">
-              <input
+              <input aria-label="30 días"
                 value={condiciones}
                 onChange={(e) => setCondiciones(e.target.value)}
                 placeholder="30 días"
@@ -781,7 +781,7 @@ function ModalRegistrarOferta({
           </div>
 
           <Field label="Observaciones">
-            <textarea
+            <textarea aria-label="Flete incluido, despacho a obra, etc."
               value={observaciones}
               onChange={(e) => setObservaciones(e.target.value)}
               rows={2}
@@ -960,7 +960,7 @@ function ModalAdjudicar({
                 el motivo de elegir a {oferta.proveedorNombre}: quedará registrado
                 en la cotización y en la orden de compra generada.
               </p>
-              <textarea
+              <textarea aria-label="Ej: único proveedor con stock certificado para la partida…"
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 rows={3}

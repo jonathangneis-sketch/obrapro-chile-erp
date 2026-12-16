@@ -70,7 +70,7 @@ export default function PartidaCardHeader({
         className="flex items-center gap-2 flex-shrink-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <input
+        <input aria-label="Código"
           value={partida.codigo}
           onChange={(e) => onUpdateField("codigo", e.target.value)}
           className="rounded px-2 py-0.5 text-[10.5px] font-black focus:outline-none"
@@ -85,7 +85,7 @@ export default function PartidaCardHeader({
       </div>
 
       <div className="flex-[1_1_200px] min-w-0" onClick={(e) => e.stopPropagation()}>
-        <input
+        <input aria-label="Descripción de la partida"
           value={partida.descripcion}
           onChange={(e) => onUpdateField("descripcion", e.target.value)}
           className="text-[12.5px] font-black focus:outline-none bg-transparent w-full truncate"

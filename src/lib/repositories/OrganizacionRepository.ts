@@ -34,6 +34,9 @@ export const CAMPOS_PERFIL_EMPRESA = [
   "region",
   "telefono",
   "email",
+  // Correo de RR.HH. (2026-12-09): destino de los avisos de vencimientos y plazos
+  // legales; si falta, los cron usan el de un administrador de la organización.
+  "emailRrhh",
   "website",
   "logo",
   "representanteLegal",

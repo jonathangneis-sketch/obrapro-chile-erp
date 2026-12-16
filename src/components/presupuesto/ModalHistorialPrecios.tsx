@@ -206,10 +206,10 @@ export function ModalHistorialPrecios({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                <label htmlFor="modal-historial-precios-nuevo-precio-unitario-clp" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
                   Nuevo Precio Unitario ($ CLP) *
                 </label>
-                <input
+                <input id="modal-historial-precios-nuevo-precio-unitario-clp"
                   type="number"
                   min="0"
                   step="1"
@@ -222,10 +222,10 @@ export function ModalHistorialPrecios({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                <label htmlFor="modal-historial-precios-enlace-de-respaldo-adenda-opcional" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
                   Enlace de Respaldo / Adenda (Opcional)
                 </label>
-                <input
+                <input id="modal-historial-precios-enlace-de-respaldo-adenda-opcional"
                   type="url"
                   placeholder="https://..."
                   value={respaldoUrl}
@@ -236,10 +236,10 @@ export function ModalHistorialPrecios({
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+              <label htmlFor="modal-historial-precios-motivo-justificacion-contractual" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
                 Motivo / Justificación Contractual *
               </label>
-              <textarea
+              <textarea id="modal-historial-precios-motivo-justificacion-contractual"
                 required
                 rows={2}
                 placeholder="Indica la justificación (ej: Alza de flete según adenda N°2 con mandante)..."

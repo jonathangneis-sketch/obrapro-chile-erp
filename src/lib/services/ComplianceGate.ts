@@ -3,6 +3,7 @@ import { publishEvent } from "../events/eventBus";
 import { HRRepository } from "../repositories/HRRepository";
 import type { LiquidacionSueldo } from "../domain/hr/remuneracionesTypes";
 import type { User } from "firebase/auth";
+import { costoTotalEmpleadorNormalizado, sisPagadoAparte } from "../domain/hr/costoEmpleador";
 
 export type ComplianceCheck = {
   codigo: string;
@@ -324,10 +325,13 @@ export async function liquidarConGate(params: {
  */
 export function aporteEmpleadorPrevired(
   costo: LiquidacionSueldo["costoEmpleador"] | undefined,
+  periodo?: string,
 ): number {
   if (!costo) return 0;
+  // Desde ago-2026 el SIS ya está dentro del 3,5 % de la reforma: no se cuenta
+  // dos veces (aunque el snapshot guardado lo traiga por separado).
   return (
-    (costo.sis || 0) +
+    sisPagadoAparte(periodo, costo.sis) +
     (costo.mutual || 0) +
     (costo.afcEmpleador || 0) +
     (costo.ccaf || 0) +
@@ -424,15 +428,16 @@ export async function registrarEventoLiquidacion(params: {
         obraId: liquidacion.proyectoId || null,
         periodo: liquidacion.periodo,
         partidaId,
+        // Neto del SIS contado dos veces en las liquidaciones de ago-dic 2026.
         costoEmpresa:
-          liquidacion.costoEmpleador?.costoTotalEmpleador ??
+          costoTotalEmpleadorNormalizado(liquidacion.periodo, liquidacion.costoEmpleador) ??
           liquidacion.totalHaberes,
         liquido: liquidacion.alcanceLiquido,
         previredTrabajador:
           (liquidacion.descuentoAFP?.monto || 0) +
           (liquidacion.descuentoSalud?.monto || 0) +
           (liquidacion.descuentoSeguroCesantia || 0),
-        previredEmpleador: aporteEmpleadorPrevired(liquidacion.costoEmpleador),
+        previredEmpleador: aporteEmpleadorPrevired(liquidacion.costoEmpleador, liquidacion.periodo),
       },
       {
         tenantId: organizationId,

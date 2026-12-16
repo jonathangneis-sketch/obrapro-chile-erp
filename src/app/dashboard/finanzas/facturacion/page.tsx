@@ -511,8 +511,8 @@ export default function FacturacionPage() {
             <form onSubmit={handleSave}>
               <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6 mb-6">
                 <div>
-                  <label className={labelClasses}>Folio (Nº Factura)</label>
-                  <input
+                  <label htmlFor="facturacion-folio-n-factura" className={labelClasses}>Folio (Nº Factura)</label>
+                  <input id="facturacion-folio-n-factura"
                     type="text"
                     name="numeroFactura"
                     value={
@@ -539,8 +539,8 @@ export default function FacturacionPage() {
                   />
                 </div>
                 <div className="@xl:col-span-2">
-                  <label className={labelClasses}>Cliente / Proveedor</label>
-                  <input
+                  <label htmlFor="facturacion-cliente-proveedor" className={labelClasses}>Cliente / Proveedor</label>
+                  <input id="facturacion-cliente-proveedor"
                     type="text"
                     name="entidad"
                     value={formData.entidad}
@@ -550,8 +550,8 @@ export default function FacturacionPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Tipo de Factura</label>
-                  <select
+                  <label htmlFor="facturacion-tipo-de-factura" className={labelClasses}>Tipo de Factura</label>
+                  <select id="facturacion-tipo-de-factura"
                     name="tipo"
                     value={formData.tipo}
                     onChange={handleChange}
@@ -570,8 +570,8 @@ export default function FacturacionPage() {
 
               <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6 mb-8">
                 <div>
-                  <label className={labelClasses}>Fecha Emisión</label>
-                  <input
+                  <label htmlFor="facturacion-fecha-emision" className={labelClasses}>Fecha Emisión</label>
+                  <input id="facturacion-fecha-emision"
                     type="date"
                     name="fechaEmision"
                     value={formData.fechaEmision}
@@ -581,8 +581,8 @@ export default function FacturacionPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Fecha Vencimiento</label>
-                  <input
+                  <label htmlFor="facturacion-fecha-vencimiento" className={labelClasses}>Fecha Vencimiento</label>
+                  <input id="facturacion-fecha-vencimiento"
                     type="date"
                     name="fechaVencimiento"
                     value={formData.fechaVencimiento}
@@ -592,8 +592,8 @@ export default function FacturacionPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Monto Total (CLP)</label>
-                  <input
+                  <label htmlFor="facturacion-monto-total-clp" className={labelClasses}>Monto Total (CLP)</label>
+                  <input id="facturacion-monto-total-clp"
                     type="number"
                     name="monto"
                     value={formData.monto}
@@ -604,8 +604,8 @@ export default function FacturacionPage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Estado</label>
-                  <select
+                  <label htmlFor="facturacion-estado" className={labelClasses}>Estado</label>
+                  <select id="facturacion-estado"
                     name="estado"
                     value={formData.estado}
                     onChange={handleChange}
@@ -620,10 +620,10 @@ export default function FacturacionPage() {
 
               {formData.tipo === "Recibida (Compra)" && (
                 <div className="mb-8 max-w-xl">
-                  <label className={labelClasses}>
+                  <label htmlFor="facturacion-orden-de-compra-asociada-opcional" className={labelClasses}>
                     Orden de Compra asociada (opcional)
                   </label>
-                  <select
+                  <select id="facturacion-orden-de-compra-asociada-opcional"
                     value={ocId}
                     onChange={(e) => setOcId(e.target.value)}
                     className={inputClasses}
@@ -649,10 +649,10 @@ export default function FacturacionPage() {
                 <div className="mb-8">
                   <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
                     <div>
-                      <label className={labelClasses}>
+                      <label htmlFor="facturacion-rut-del-cliente-receptor" className={labelClasses}>
                         RUT del cliente (receptor)
                       </label>
-                      <input
+                      <input id="facturacion-rut-del-cliente-receptor"
                         type="text"
                         value={rutReceptor}
                         onChange={(e) => setRutReceptor(e.target.value)}
@@ -662,8 +662,8 @@ export default function FacturacionPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelClasses}>Giro del cliente</label>
-                      <input
+                      <label htmlFor="facturacion-giro-del-cliente" className={labelClasses}>Giro del cliente</label>
+                      <input id="facturacion-giro-del-cliente"
                         type="text"
                         value={receptor.giro}
                         onChange={(e) =>
@@ -674,8 +674,8 @@ export default function FacturacionPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelClasses}>Dirección</label>
-                      <input
+                      <label htmlFor="facturacion-direccion" className={labelClasses}>Dirección</label>
+                      <input id="facturacion-direccion"
                         type="text"
                         value={receptor.direccion}
                         onChange={(e) =>
@@ -689,8 +689,8 @@ export default function FacturacionPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelClasses}>Comuna</label>
-                      <input
+                      <label htmlFor="facturacion-comuna" className={labelClasses}>Comuna</label>
+                      <input id="facturacion-comuna"
                         type="text"
                         value={receptor.comuna}
                         onChange={(e) =>
@@ -701,8 +701,8 @@ export default function FacturacionPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelClasses}>Tipo de documento</label>
-                      <select
+                      <label htmlFor="facturacion-tipo-de-documento" className={labelClasses}>Tipo de documento</label>
+                      <select id="facturacion-tipo-de-documento"
                         value={dteAfecta ? "afecta" : "exenta"}
                         onChange={(e) =>
                           setDteAfecta(e.target.value === "afecta")
@@ -718,10 +718,10 @@ export default function FacturacionPage() {
                       </select>
                     </div>
                     <div className="@xl:col-span-2">
-                      <label className={labelClasses}>
+                      <label htmlFor="facturacion-descripcion-linea-del-dte" className={labelClasses}>
                         Descripción (línea del DTE)
                       </label>
-                      <input
+                      <input id="facturacion-descripcion-linea-del-dte"
                         type="text"
                         value={dteDescripcion}
                         onChange={(e) => setDteDescripcion(e.target.value)}
@@ -731,10 +731,10 @@ export default function FacturacionPage() {
                       />
                     </div>
                     <div>
-                      <label className={labelClasses}>
+                      <label htmlFor="facturacion-correo-del-cliente-opcional" className={labelClasses}>
                         Correo del cliente (opcional)
                       </label>
-                      <input
+                      <input id="facturacion-correo-del-cliente-opcional"
                         type="email"
                         value={receptor.email}
                         onChange={(e) =>

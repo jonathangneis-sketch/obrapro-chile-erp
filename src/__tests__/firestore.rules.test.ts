@@ -2626,8 +2626,11 @@ describe("trabajadores: la ficha (sueldo, AFP, datos bancarios) no la lee cualqu
 
   it("RRHH crea y edita fichas de su organización", async () => {
     const rrhh = ctxRol("u-rrhh", "editor", "RRHH");
-    await assertSucceeds(rrhh.collection("trabajadores").doc("t3").set({ organizationId: ORG_A, nombres: "Luis" }));
-    await assertSucceeds(rrhh.collection("trabajadores").doc("t3").update({ nombres: "Luis A." }));
+    // El cliente crea fichas con addDoc (id automático de 20 caracteres): las reglas
+    // exigen ese formato desde dic-2026 (SEC-01), no un id elegido a mano.
+    const idAuto = "Aa1Bb2Cc3Dd4Ee5Ff6Gg";
+    await assertSucceeds(rrhh.collection("trabajadores").doc(idAuto).set({ organizationId: ORG_A, nombres: "Luis" }));
+    await assertSucceeds(rrhh.collection("trabajadores").doc(idAuto).update({ nombres: "Luis A." }));
   });
 
   it("la ruta antigua anidada organizaciones/{org}/trabajadores sigue el mismo criterio", async () => {

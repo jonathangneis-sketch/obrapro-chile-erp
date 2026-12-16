@@ -1,10 +1,13 @@
 import {
-  TASA_SIS_EMPLEADOR,
   TASA_MUTUAL_BASICA,
   getTasaCesantiaEmpleador,
+  getTasaSIS,
+  getTramoReformaPrevisional,
+  periodoActualYYYYMM,
   resolverJornadaSemanalMaxima,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
+import { evaluarCesantiaOnceAnios } from "@/lib/domain/hr/antiguedadServicio";
 
 /**
  * Costo de mano de obra imputable a una partida de obra.
@@ -23,8 +26,9 @@ import {
  * ── Por qué NO es `sueldoBase / 30` ─────────────────────────────────────────
  * Esa cifra es lo que recibe el trabajador, no lo que gasta la empresa. El
  * costo empleador incluye las cotizaciones que paga la empresa POR SOBRE el
- * sueldo (SIS, mutualidad, AFC empleador), que en Chile suman del orden de un
- * 5% adicional. Imputar solo el sueldo base subvalora sistemáticamente el costo
+ * sueldo (SIS, mutualidad, AFC empleador y, desde agosto de 2026, la cotización
+ * de la reforma previsional que ya incluye el SIS), que en Chile suman del orden
+ * de un 8% adicional. Imputar solo el sueldo base subvalora sistemáticamente el costo
  * de obra — que es justamente el error que este módulo viene a corregir.
  *
  * NOTA: las cotizaciones de cargo del TRABAJADOR (AFP, salud, AFC trabajador)
@@ -54,6 +58,13 @@ export interface InputCostoDia {
    * Art. 40 bis). Por defecto, la ordinaria vigente.
    */
   jornadaSemanalHoras?: number;
+  /**
+   * Fecha de ingreso "YYYY-MM-DD" (hora de Chile, ver `fechaIngresoISODeTimestamp`).
+   * Con ella se aplica la regla de cesantía de los 11 años (empleador 0,8 %) a
+   * los indefinidos. Sin ella la estimación usa 2,4 % (puede sobrestimar 1,6
+   * puntos del imponible en trabajadores con 11 o más años).
+   */
+  fechaIngresoISO?: string;
 }
 
 export interface CostoDia {
@@ -65,6 +76,40 @@ export interface CostoDia {
   leyesSociales: number;
   /** Costo total para la empresa. Es lo que se imputa a la partida. */
   total: number;
+}
+
+/**
+ * Período de remuneración "YYYY-MM" de una fecha de asistencia. Una cadena
+ * "YYYY-MM-DD" se lee tal cual (sin pasar por zonas horarias); un `Date` se
+ * interpreta en hora de Chile. Sin fecha (o inválida): el mes en curso.
+ */
+function periodoDeFecha(fecha?: Date | string): string {
+  if (typeof fecha === "string") {
+    const m = /^(\d{4})-(\d{2})/.exec(fecha);
+    if (m) return `${m[1]}-${m[2]}`;
+  } else if (fecha instanceof Date && !Number.isNaN(fecha.getTime())) {
+    return periodoActualYYYYMM(fecha);
+  }
+  return periodoActualYYYYMM();
+}
+
+/**
+ * Tasa de leyes sociales del EMPLEADOR (sin AFC) que rige un período:
+ * mutual básica + cotización de la reforma previsional (Ley 21.735), más el
+ * SIS SOLO si se paga aparte. Desde las remuneraciones de agosto de 2026 el
+ * 3,5 % de la reforma ya incluye el SIS (2,5 % de seguro social), así que el
+ * efecto neto respecto del modelo anterior (SIS + mutual + AFC) es
+ * +3,5 % − SIS ≈ +1,71 puntos del imponible; antes de agosto de 2026 el SIS
+ * va aparte y entre ago-2025 y jul-2026 se suma además el 1 % de la reforma.
+ * Fuentes: ver `previredIndicadores.ts` (REFORMA_TASAS_POR_PERIODO, getTasaSIS).
+ */
+export function tasaLeyesSocialesEmpleadorSinAFC(periodo: string): number {
+  const tramo = getTramoReformaPrevisional(periodo);
+  const reforma = tramo
+    ? tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial
+    : 0;
+  const sisAparte = tramo && tramo.seguroSocial > 0 ? 0 : getTasaSIS(periodo);
+  return sisAparte + TASA_MUTUAL_BASICA + reforma;
 }
 
 /** Semanas del ciclo de 28 días con que la DT deriva el valor hora. */
@@ -135,11 +180,14 @@ export function calcularCostoDia(input: InputCostoDia): CostoDia {
   const imponibleDia = sueldoDia + sobresueldo;
 
   // Cotizaciones de cargo del EMPLEADOR.
-  const tasaAfcEmpleador = getTasaCesantiaEmpleador(
-    input.tipoContrato ?? "indefinido",
-  );
+  const tipoContrato = input.tipoContrato ?? "indefinido";
+  const periodo = periodoDeFecha(input.fecha);
+  const cumpleOnceAnios =
+    tipoContrato === "indefinido" &&
+    evaluarCesantiaOnceAnios(input.fechaIngresoISO, periodo).estado === "aplica";
+  const tasaAfcEmpleador = getTasaCesantiaEmpleador(tipoContrato, { cumpleOnceAnios });
   const leyesSociales =
-    imponibleDia * (TASA_SIS_EMPLEADOR + TASA_MUTUAL_BASICA + tasaAfcEmpleador);
+    imponibleDia * (tasaLeyesSocialesEmpleadorSinAFC(periodo) + tasaAfcEmpleador);
 
   const total = imponibleDia + leyesSociales;
 

@@ -6,7 +6,7 @@ import {
   DIAS_MES_REMUNERACIONAL,
 } from "@/lib/domain/hr/costoManoObra";
 import {
-  TASA_SIS_EMPLEADOR,
+  getTasaSIS,
   TASA_MUTUAL_BASICA,
   TASA_CESANTIA_EMPLEADOR_INDEFINIDO,
   TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO,
@@ -61,15 +61,17 @@ describe("calcularCostoDia", () => {
 
   describe("el costo NO es sueldoBase/30 — incluye leyes sociales del empleador", () => {
     it("supera el sueldo diario en la proporción de las cotizaciones patronales", () => {
-      const r = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" });
+      // Período fijo (jul-2026): el SIS se paga aparte y la reforma es 1 %.
+      const r = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", fecha: "2026-07-15" });
       const sueldoDia = SUELDO / DIAS_MES_REMUNERACIONAL;
 
       expect(r.sueldoDia).toBeCloseTo(sueldoDia, 6);
       expect(r.total).toBeGreaterThan(sueldoDia);
 
       const tasaEsperada =
-        TASA_SIS_EMPLEADOR +
+        getTasaSIS("2026-07") +
         TASA_MUTUAL_BASICA +
+        0.01 +
         TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
       expect(r.leyesSociales).toBeCloseTo(sueldoDia * tasaEsperada, 6);
       expect(r.total).toBe(Math.round(sueldoDia * (1 + tasaEsperada)));
@@ -125,9 +127,10 @@ describe("calcularCostoDia", () => {
         fecha: "2026-10-23",
       });
       const imponible = r.sueldoDia + r.sobresueldo;
+      // oct-2026: reforma 3,5 % que ya incluye el SIS (no se suma aparte).
       const tasa =
-        TASA_SIS_EMPLEADOR +
         TASA_MUTUAL_BASICA +
+        0.035 +
         TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
       expect(r.leyesSociales).toBeCloseTo(imponible * tasa, 6);
     });
@@ -245,5 +248,31 @@ describe("calcularDeltaImputacion — corregir asistencia no debe duplicar costo
         partidaNueva: undefined,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("calcularCostoDia — la tasa de leyes sociales depende del período (Ley 21.735)", () => {
+  const tasaDe = (fecha: string) => {
+    const r = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", fecha });
+    return r.leyesSociales / r.sueldoDia;
+  };
+  const afc = TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
+
+  it("antes de ago-2025: SIS + mutual + AFC, sin reforma", () => {
+    expect(tasaDe("2025-07-31")).toBeCloseTo(getTasaSIS("2025-07") + TASA_MUTUAL_BASICA + afc, 9);
+  });
+
+  it("ago-2025 a jul-2026: se suma el 1 % de la reforma y el SIS sigue aparte", () => {
+    expect(tasaDe("2025-08-01")).toBeCloseTo(getTasaSIS("2025-08") + TASA_MUTUAL_BASICA + 0.01 + afc, 9);
+    expect(tasaDe("2026-07-31")).toBeCloseTo(getTasaSIS("2026-07") + TASA_MUTUAL_BASICA + 0.01 + afc, 9);
+  });
+
+  it("desde ago-2026: 3,5 % que ABSORBE el SIS (no se cuenta dos veces)", () => {
+    expect(tasaDe("2026-08-01")).toBeCloseTo(TASA_MUTUAL_BASICA + 0.035 + afc, 9);
+    expect(tasaDe("2027-07-31")).toBeCloseTo(TASA_MUTUAL_BASICA + 0.035 + afc, 9);
+  });
+
+  it("desde ago-2027 sube el escalón a 4,25 %", () => {
+    expect(tasaDe("2027-08-01")).toBeCloseTo(TASA_MUTUAL_BASICA + 0.0425 + afc, 9);
   });
 });

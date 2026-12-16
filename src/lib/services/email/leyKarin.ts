@@ -1,8 +1,10 @@
 /**
  * OBRAPRO CHILE — Aviso a RRHH de una denuncia Ley Karin.
  *
- * La Ley 21.719 obliga a la empresa a ACCIONAR dentro de 3 días hábiles desde
- * la denuncia (medidas de resguardo, investigación, sanción si corresponde). Si
+ * La Ley Karin (Ley 21.643) obliga a la empresa a adoptar de inmediato las
+ * medidas de resguardo y, dentro de 3 días desde la denuncia, a investigar o
+ * derivarla a la Inspección del Trabajo (el texto oficial no precisa si son
+ * días hábiles o corridos: plazo no verificado; este correo no lo afirma). Si
  * la denuncia entra por el portal y nadie recibe el aviso, ese plazo corre en
  * silencio: el trabajador creyó que había denunciado y la empresa no se
  * enteró hasta que la registró.
@@ -72,7 +74,7 @@ function htmlDenunciaKarin({
       <tr><td style="padding:36px;">
         <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Denuncia recibida</p>
         <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">${esc(tipoLabel)}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Se recibió una denuncia en el portal del trabajador de <strong>${esc(empresaNombre)}</strong>. La ley 21.719 exige accionar dentro de 3 días hábiles.</p>
+        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Se recibió una denuncia en el portal del trabajador de <strong>${esc(empresaNombre)}</strong>. La Ley Karin (Ley 21.643) exige adoptar medidas de resguardo de inmediato y, dentro de 3 días, investigar o derivar la denuncia a la Inspección del Trabajo.</p>
         <div style="background:#FEF2F2;border:1px solid #EF4444;border-radius:8px;padding:16px;margin-bottom:24px;">
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr><td style="font-size:13px;color:#991B1B;font-weight:600;">Fecha:</td><td style="font-size:13px;color:#7F1D1D;text-align:right;font-weight:700;">${esc(fecha)}</td></tr>

@@ -87,7 +87,7 @@ export function PresupuestoTab() {
                       >
                         <td className="p-1">
                           <input
-                            className="w-full bg-transparent outline-none font-mono font-bold text-[var(--text-primary)]"
+                            className="w-full bg-transparent outline-none foco-visible font-mono font-bold text-[var(--text-primary)]"
                             value={r.c}
                             onChange={(e) =>
                               store.updatePptoRow(r.id, "c", e.target.value)
@@ -96,7 +96,7 @@ export function PresupuestoTab() {
                         </td>
                         <td colSpan={4} className="p-1">
                           <input
-                            className="w-full bg-transparent outline-none font-mono font-bold text-[var(--text-primary)]"
+                            className="w-full bg-transparent outline-none foco-visible font-mono font-bold text-[var(--text-primary)]"
                             value={r.d}
                             onChange={(e) =>
                               store.updatePptoRow(r.id, "d", e.target.value)

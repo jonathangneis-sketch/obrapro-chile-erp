@@ -246,13 +246,13 @@ export default function GarantiasPanel({
         </h4>
 
         <div>
-          <label className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
+          <label htmlFor="garantias-panel-boleta-de-seriedad" className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
             <span>% Boleta de Seriedad</span>
             <span className="text-[var(--status-warning)] font-black">
               {pctParticipacion}%
             </span>
           </label>
-          <input
+          <input id="garantias-panel-boleta-de-seriedad"
             type="range"
             min={1}
             max={10}

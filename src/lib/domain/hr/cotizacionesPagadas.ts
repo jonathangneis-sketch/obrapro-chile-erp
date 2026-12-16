@@ -21,6 +21,7 @@
  * liquidaciones traer de Firestore y solo le pasa el arreglo ya cargado.
  */
 import type { LiquidacionSueldo } from "./remuneracionesTypes";
+import { sisPagadoAparte } from "./costoEmpleador";
 
 // ---------------------------------------------------------------------------
 // Filtro común: liquidaciones EMITIDAS (no borrador) dentro de un rango de
@@ -193,7 +194,8 @@ export function resumenCotizacionesPorObra(
       saludTrabajador += l.descuentoSalud?.monto ?? 0;
       afcTrabajador += l.descuentoSeguroCesantia ?? 0;
       if (l.costoEmpleador) {
-        sisEmpleador += l.costoEmpleador.sis ?? 0;
+        // Desde ago-2026 el SIS está dentro de la reforma (3,5 %): no se suma dos veces.
+        sisEmpleador += sisPagadoAparte(l.periodo, l.costoEmpleador.sis);
         mutualEmpleador += l.costoEmpleador.mutual ?? 0;
         afcEmpleador += l.costoEmpleador.afcEmpleador ?? 0;
         ccafEmpleador += l.costoEmpleador.ccaf ?? 0;

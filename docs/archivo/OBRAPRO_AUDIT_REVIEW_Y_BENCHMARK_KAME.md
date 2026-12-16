@@ -258,7 +258,7 @@ Presupuesto → Comprometido → Incurrido → Proyección → Resultado
 | **LRE (Libro de Remuneraciones Electrónico)** | OBLIGATORIO (≥5 trabajadores, Ley 21.327) | ❌ **NO CONFIRMADO** — no se encontró generador dedicado |
 | **DT — Registro asistencia (Res. Ex. N°38)** | OBLIGATORIO | ⚠️ Implementa requisitos; **sistema NO autorizado por la DT** |
 | **Ley Karin** | OBLIGATORIO | ✅ `LeyKarinRepo` |
-| **Ley 21.719 (datos personales)** | OBLIGATORIO desde 1-dic-2026 | ⚠️ Geolocalización = dato sensible; sin DPIA ni consentimiento explícito |
+| **Ley 21.719 (datos personales)** | OBLIGATORIO desde 15-oct-2027 (Ley 21.855; antes 1-dic-2026) | ⚠️ Geolocalización = dato sensible; sin DPIA ni consentimiento explícito |
 | **Firma electrónica (Ley 19.799)** | IMPORTANTE | ❌ NO EXISTE |
 | **Retención honorarios 2ª categoría** | IMPORTANTE | ⚠️ NO CONFIRMADO |
 | **Jornada 42h (Ley 21.561)** | OBLIGATORIO | ✅ `HORAS_JORNADA_DIARIA = 42/5` correcto |

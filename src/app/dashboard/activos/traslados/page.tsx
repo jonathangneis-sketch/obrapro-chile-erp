@@ -248,7 +248,7 @@ function TrasladosModule() {
       <div className="flex flex-col @xl:flex-row gap-4 items-start @xl:items-center justify-between">
         <div className="relative w-full @xl:w-96">
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
+          <input aria-label="Buscar por máquina o proyecto…"
             type="text"
             placeholder="Buscar por máquina o proyecto…"
             value={search}
@@ -273,8 +273,8 @@ function TrasladosModule() {
           className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
-            <select
+            <label htmlFor="traslados-maquina-equipo" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
+            <select id="traslados-maquina-equipo"
               value={form.maquinariaId}
               onChange={(e) => setForm((f) => ({ ...f, maquinariaId: e.target.value }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
@@ -287,8 +287,8 @@ function TrasladosModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto Destino</label>
-            <select
+            <label htmlFor="traslados-proyecto-destino" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto Destino</label>
+            <select id="traslados-proyecto-destino"
               value={form.proyectoId}
               onChange={(e) =>
                 setForm((f) => ({ ...f, proyectoId: e.target.value, partidaId: undefined }))
@@ -303,8 +303,8 @@ function TrasladosModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Traslado</label>
-            <input
+            <label htmlFor="traslados-fecha-de-traslado" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Traslado</label>
+            <input id="traslados-fecha-de-traslado"
               type="date"
               value={form.fechaTraslado}
               onChange={(e) => setForm((f) => ({ ...f, fechaTraslado: e.target.value }))}
@@ -312,8 +312,8 @@ function TrasladosModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
-            <input
+            <label htmlFor="traslados-responsable" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
+            <input id="traslados-responsable"
               type="text"
               value={form.responsable}
               onChange={(e) => setForm((f) => ({ ...f, responsable: e.target.value }))}
@@ -321,8 +321,8 @@ function TrasladosModule() {
             />
           </div>
           <div className="@xl:col-span-2">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
-            <input
+            <label htmlFor="traslados-observaciones" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
+            <input id="traslados-observaciones"
               type="text"
               value={form.observaciones}
               onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
@@ -330,8 +330,8 @@ function TrasladosModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Horas de uso (opcional)</label>
-            <input
+            <label htmlFor="traslados-horas-de-uso-opcional" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Horas de uso (opcional)</label>
+            <input id="traslados-horas-de-uso-opcional"
               type="number"
               min="0"
               step="0.5"
@@ -342,8 +342,8 @@ function TrasladosModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tarifa por hora, neto CLP (vacío = ficha)</label>
-            <input
+            <label htmlFor="traslados-tarifa-por-hora-neto-clp-vacio-ficha" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tarifa por hora, neto CLP (vacío = ficha)</label>
+            <input id="traslados-tarifa-por-hora-neto-clp-vacio-ficha"
               type="number"
               min="0"
               step="1"

@@ -6,8 +6,8 @@
  * la organización personal de su userId, creando la org si no existe.
  * Los documentos sin userId se marcan con { huerfano: true }.
  *
- * USO:
- *   node scripts/backfill-organizaciones.cjs
+ * USO (EST-16: sin --apply NO hace nada, porque este script escribe en cada paso):
+ *   node scripts/backfill-organizaciones.cjs --apply
  *
  * PREREQUISITOS:
  *   - GOOGLE_APPLICATION_CREDENTIALS apuntando a una service account
@@ -18,6 +18,14 @@
  */
 
 const admin = require("firebase-admin");
+
+if (!process.argv.includes("--apply")) {
+  console.log(
+    "Este script ESCRIBE en Firestore y no tiene modo simulación.\n" +
+      "Si de verdad quieres ejecutarlo (con respaldo hecho): node scripts/backfill-organizaciones.cjs --apply",
+  );
+  process.exit(0);
+}
 
 // ---------------------------------------------------------------------------
 // Init Firebase Admin

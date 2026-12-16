@@ -1,20 +1,14 @@
 import * as Sentry from "@sentry/nextjs";
+import { opcionesSentry } from "@/lib/infrastructure/sentryConfig";
 
+/**
+ * Un solo punto de inicio de Sentry para servidor (nodejs) y Edge (EST-05).
+ * La configuración vive en `opcionesSentry()` (release dinámico, trazas al
+ * 10 %, limpieza de datos personales, sin DSN no hace nada).
+ */
 export function register() {
-  if (process.env.NEXT_RUNTIME === "nodejs") {
-    Sentry.init({
-      dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-      tracesSampleRate: 1.0,
-      debug: false,
-    });
-  }
-
-  if (process.env.NEXT_RUNTIME === "edge") {
-    Sentry.init({
-      dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-      tracesSampleRate: 1.0,
-      debug: false,
-    });
+  if (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge") {
+    Sentry.init(opcionesSentry());
   }
 }
 

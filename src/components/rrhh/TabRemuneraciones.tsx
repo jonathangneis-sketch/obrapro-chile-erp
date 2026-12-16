@@ -73,7 +73,7 @@ export default function TabRemuneraciones({
               className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               size={14}
             />
-            <input
+            <input aria-label="Buscar trabajador"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

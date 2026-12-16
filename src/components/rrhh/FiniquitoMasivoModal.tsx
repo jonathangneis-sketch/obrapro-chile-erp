@@ -49,6 +49,7 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { esDatoDesactualizado, formatFechaISO } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 
@@ -71,6 +72,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
   const [valorUF, setValorUF] = useState<number | null>(null);
   /** true si la UF vino del respaldo local (o no hubo dato) y no del cron diario. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
 
   const [fechaTermino, setFechaTermino] = useState("");
   const [causales, setCausales] = useState<Record<string, CausalFiniquito>>({});
@@ -119,6 +121,17 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         // Sin indicador del todo se trata igual que un respaldo: la UF no es
         // confiable y el tope del Art. 172 no se puede aplicar.
         setIndicadoresEnRespaldo(!ind || esIndicadorDeRespaldo(ind.fuente));
+        setIndicadorDesactualizadoDesde(
+          !ind
+            ? null
+            : "desactualizado" in ind
+              ? ind.desactualizado
+                ? ind.fechaDato
+                : null
+              : esDatoDesactualizado(formatFechaISO(new Date()), ind.fecha)
+                ? ind.fecha
+                : null,
+        );
       })
       .catch((err) => console.error("Error obteniendo valor UF:", err));
     return () => {
@@ -303,18 +316,21 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             No se generan finiquitos hasta que cargue.
           </div>
         )}
-        {indicadoresEnRespaldo && (
+        {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
           <AvisoIndicadoresRespaldo
             periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
+            desactualizadoDesde={
+              indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde
+            }
           />
         )}
         {/* Selección de obra y fecha */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-2">
-            <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+            <label htmlFor="finiquito-masivo-modal-obra-que-cierra" className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
               <Building2 size={13} /> Obra que cierra
             </label>
-            <select
+            <select id="finiquito-masivo-modal-obra-que-cierra"
               value={proyectoId}
               onChange={(e) => setProyectoId(e.target.value)}
               className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
@@ -326,8 +342,8 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de término (todos)</label>
-            <input
+            <label htmlFor="finiquito-masivo-modal-fecha-de-termino-todos" className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de término (todos)</label>
+            <input id="finiquito-masivo-modal-fecha-de-termino-todos"
               type="date"
               value={fechaTermino}
               onChange={(e) => setFechaTermino(e.target.value)}
@@ -375,7 +391,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                     return (
                       <tr key={t.id} className="border-b border-[var(--border-subtle)] last:border-0">
                         <td className="px-3 py-2.5">
-                          <input
+                          <input aria-label="Incluir trabajador en el finiquito masivo"
                             type="checkbox"
                             checked={incluidos[t.id] ?? true}
                             onChange={(e) => setIncluidos((p) => ({ ...p, [t.id]: e.target.checked }))}
@@ -388,7 +404,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                           <div className="text-[10.5px] font-mono text-[var(--text-muted)]">{t.rut}</div>
                         </td>
                         <td className="px-3 py-2.5">
-                          <select
+                          <select aria-label="Causal de término"
                             value={causal}
                             disabled={generando}
                             onChange={(e) => {
@@ -408,7 +424,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                           </select>
                         </td>
                         <td className="px-3 py-2.5">
-                          <input
+                          <input aria-label="Indemnización por años de servicio"
                             type="number"
                             value={monto.indemnizacion}
                             disabled={!tieneDerecho || generando}
@@ -420,7 +436,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                           {monto.obraFaena > 0 ? fmt(monto.obraFaena) : "—"}
                         </td>
                         <td className="px-3 py-2.5">
-                          <input
+                          <input aria-label="Indemnización sustitutiva del aviso previo"
                             type="number"
                             value={monto.aviso}
                             disabled={!tieneDerecho || generando}
@@ -429,7 +445,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                           />
                         </td>
                         <td className="px-3 py-2.5">
-                          <input
+                          <input aria-label="Feriado proporcional"
                             type="number"
                             value={monto.feriado}
                             disabled={generando}

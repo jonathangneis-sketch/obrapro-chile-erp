@@ -42,6 +42,31 @@
  * del PDF vigente antes de un envío real a Previred: la extracción fue
  * automatizada, no una lectura humana del documento.
  *
+ * ── Layout vigente: v101 (noviembre 2026) — revisado el 2026-12-11 ───────
+ * Previred publicó la versión 101 del mismo "Formato Largo Variable por
+ * Separador" (105 campos, https://www.previred.com/documents/FormatosArchivos/FormatoLargoVariablePorSeparador.pdf,
+ * leído el 2026-12-11). La posición de los campos que este archivo ya llena
+ * (1-13, 18-19, 26-29, 75, 77, 80, 96-102, 105) coincide con la v101. Lo que
+ * agrega la v101 son los campos 92 a 95 (Ley 21.735):
+ *   92 Renta imponible mes anterior a la licencia (RIMA) — solo para
+ *      expectativa de vida de trabajadores con licencia médica
+ *   93 Tipo de jornada (Tabla N°22: 1 = completa, 2 = parcial) — OBLIGATORIO
+ *   94 Cotización expectativa de vida, cargo del empleador
+ *   95 Cotización rentabilidad protegida, cargo del empleador, "pagada solo por
+ *      días trabajados"
+ * Implementado: SOLO el campo 93, a partir del tipo de jornada del contrato.
+ * NO implementados, a propósito (no hay especificación pública verificable que
+ * permita calcularlos sin adivinar):
+ *   - 94 y 95: el PDF dice "tasa de 0,9 %" para el 94, mientras Previred
+ *     publica hoy expectativa de vida 0,71 % y rentabilidad protegida 0,90 %;
+ *     el PDF no dice dónde se declara la cuenta individual (0,1 %) ni si el SIS
+ *     sigue en el campo 29 desde ago-2026, ni cómo se prorratea por licencia.
+ *   - 92: depende de datos de licencia médica por trabajador que el sistema no
+ *     entrega a este generador.
+ * Pendiente: obtener de Previred el instructivo/archivo de prueba v101 y el
+ * criterio de cada campo ANTES del plazo de pago de las remuneraciones de
+ * diciembre (13-ene-2027). Ver `REFORMA_SIN_CAMPO_EN_LAYOUT`.
+ *
  * ── Columnas que SÍ se llenan con datos reales del sistema ──────────────
  *   1-5   RUT, DV, apellidos, nombres
  *   6     Sexo (Trabajador.sexo)
@@ -54,6 +79,7 @@
  *   18-19 Tramo y N° cargas de asignación familiar (Trabajador.asignacionFamiliar)
  *   26-29 AFP: código, renta imponible, cotización obligatoria, SIS
  *   75,77,79 Salud: código institución (solo Fonasa — ver gap), renta imponible, cotización
+ *   93    Tipo de jornada (ContratoTrabajo.jornadaTipo; ver `resolverTipoJornadaPrevired`)
  *   96-98 Mutual: código, renta imponible, cotización
  *   100-102 Seguro de cesantía: renta imponible, aporte trabajador, aporte empleador
  *   105   Centro de costos / obra (RUT de obra o código interno del proyecto)
@@ -108,6 +134,12 @@ export interface FilaPreviredInput {
   diasTrabajados: number;
   tramoAsignacionFamiliar?: TramoAsignacionFamiliar;
   numeroCargas?: number;
+  /**
+   * Campo 93, Tipo de Jornada (Tabla N°22 de la v101): "1" completa, "2"
+   * parcial. Ver `resolverTipoJornadaPrevired`. Vacío = no se pudo determinar
+   * (el campo es obligatorio: el archivo advierte, no inventa).
+   */
+  tipoJornada?: "1" | "2" | "";
   /** Código Previred de la AFP (previredIndicadores.getTasaAFP(...)?.codigo). */
   codigoAFP: string;
   rentaImponibleAFP: number;
@@ -124,8 +156,8 @@ export interface FilaPreviredInput {
   rentaImponibleCesantia: number;
   cotizacionCesantiaTrabajador: number;
   cotizacionCesantiaEmpleador: number;
-  // La cotización del empleador de la Ley 21.735 NO tiene campo en este
-  // layout (v58, abril 2022, anterior a la ley): ver `REFORMA_SIN_CAMPO_EN_LAYOUT`.
+  // Campos 92, 94 y 95 de la v101 (Ley 21.735) NO se generan: ver
+  // `REFORMA_SIN_CAMPO_EN_LAYOUT` y el encabezado de este archivo.
   /** Columna 105 — RUT de obra o código interno del proyecto/faena. */
   centroCostosObra?: string;
 }
@@ -154,6 +186,24 @@ export function periodoAMMYYYY(periodo: string): string {
   if (!m) return "";
   const [, anio, mes] = m;
   return `${mes}${anio}`;
+}
+
+/**
+ * Código del campo 93 (Tabla N°22, v101) a partir del tipo de jornada del
+ * contrato. Jornada parcial (Art. 40 bis CT) → "2"; ordinaria o exenta →
+ * "1" (completa). Sin contrato o sin dato → "" (no se adivina).
+ *
+ * ⚠ VERIFICAR con el contador: la Tabla 22 solo conoce "completa" y "parcial";
+ * que la jornada exenta (Art. 22 inc. 2°) se declare como "completa" es una
+ * inferencia razonable, no un texto de Previred.
+ */
+export function resolverTipoJornadaPrevired(
+  jornadaTipo: string | undefined | null,
+): "1" | "2" | "" {
+  const t = (jornadaTipo || "").trim().toLowerCase();
+  if (t === "parcial") return "2";
+  if (t === "ordinaria" || t === "exenta") return "1";
+  return "";
 }
 
 const MAX_COLUMNAS_PREVIRED = 105;
@@ -199,6 +249,8 @@ export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
   col[76] = redondear(input.rentaImponibleSalud); // 77. Renta Imponible Isapre/Fonasa
   col[79] = redondear(input.cotizacionSalud); // 80. Cotización Obligatoria Isapre/Fonasa
 
+  col[92] = input.tipoJornada || ""; // 93. Tipo de Jornada (v101, obligatorio; 1 completa / 2 parcial)
+
   col[95] = input.codigoMutual || "00"; // 96. Código Mutualidad
   col[96] = redondear(input.rentaImponibleMutual); // 97. Renta Imponible Mutual
   col[97] = redondear(input.cotizacionMutual); // 98. Cotización Accidente del Trabajo (Mutual)
@@ -218,12 +270,16 @@ export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
 }
 
 /**
- * El layout que implementa este archivo (Previred "Formato Largo Variable por
- * Separador", v58 de abril 2022) es anterior a la Ley 21.735 y no tiene campo
- * para la cotización del empleador de la reforma previsional. Mientras no se
- * incorpore el layout vigente publicado por Previred, el archivo NO declara
- * esa cotización y la pantalla debe advertirlo con el monto a declarar aparte.
- * Verificado 2026-11-12 contra el PDF oficial (campos 88-105).
+ * La v101 del layout (noviembre 2026) SÍ tiene campos para la reforma
+ * previsional (92, 94 y 95), pero este generador todavía no los llena: no hay
+ * una especificación pública que diga con certeza la tasa del campo 94 (el PDF
+ * dice 0,9 %, Previred publica 0,71 %), dónde va la cuenta individual (0,1 %)
+ * ni cómo se prorratea por licencia. Mientras sea `true`, el archivo declara de
+ * MENOS la cotización del empleador de la reforma y la pantalla debe advertirlo
+ * y mostrar el monto a declarar aparte. Pasar a `false` solo cuando 92/94/95
+ * estén implementados contra el instructivo y probados con el archivo de
+ * prueba de Previred.
+ * Revisado 2026-12-11 contra la v101 (campos 1-105).
  */
 export const REFORMA_SIN_CAMPO_EN_LAYOUT = true;
 

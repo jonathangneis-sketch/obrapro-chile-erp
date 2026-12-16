@@ -192,7 +192,7 @@ export function CivilCalculator({
                           <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-2 col-span-1 @md:col-span-2">
                             {((inputs[f.k] as VanoDraft[] | undefined) || []).map((vano, i: number) => (
                               <div key={i} className="flex gap-2 items-center">
-                                <input
+                                <input aria-label="Ancho"
                                   type="number"
                                   placeholder="Ancho"
                                   value={vano.ancho}
@@ -204,7 +204,7 @@ export function CivilCalculator({
                                   className="w-16 px-2 py-1 text-xs border rounded"
                                 />
                                 <span className="text-xs">x</span>
-                                <input
+                                <input aria-label="Alto"
                                   type="number"
                                   placeholder="Alto"
                                   value={vano.alto}
@@ -216,7 +216,7 @@ export function CivilCalculator({
                                   className="w-16 px-2 py-1 text-xs border rounded"
                                 />
                                 <span className="text-xs">x</span>
-                                <input
+                                <input aria-label="Cant"
                                   type="number"
                                   placeholder="Cant"
                                   value={vano.cant}

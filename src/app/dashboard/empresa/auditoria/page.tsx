@@ -179,8 +179,8 @@ function AuditoriaModule() {
           className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Área Auditada</label>
-            <input
+            <label htmlFor="auditoria-area-auditada" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Área Auditada</label>
+            <input id="auditoria-area-auditada"
               type="text"
               value={form.area}
               onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
@@ -189,8 +189,8 @@ function AuditoriaModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Auditoría</label>
-            <select
+            <label htmlFor="auditoria-tipo-de-auditoria" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Auditoría</label>
+            <select id="auditoria-tipo-de-auditoria"
               value={form.tipoAuditoria}
               onChange={(e) => setForm((f) => ({ ...f, tipoAuditoria: e.target.value as TipoAuditoria }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
@@ -202,8 +202,8 @@ function AuditoriaModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
-            <input
+            <label htmlFor="auditoria-fecha" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
+            <input id="auditoria-fecha"
               type="date"
               value={form.fecha}
               onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
@@ -211,8 +211,8 @@ function AuditoriaModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
-            <input
+            <label htmlFor="auditoria-responsable" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
+            <input id="auditoria-responsable"
               type="text"
               value={form.responsable}
               onChange={(e) => setForm((f) => ({ ...f, responsable: e.target.value }))}
@@ -220,8 +220,8 @@ function AuditoriaModule() {
             />
           </div>
           <div className="@xl:col-span-2">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Hallazgos</label>
-            <input
+            <label htmlFor="auditoria-hallazgos" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Hallazgos</label>
+            <input id="auditoria-hallazgos"
               type="text"
               value={form.hallazgos}
               onChange={(e) => setForm((f) => ({ ...f, hallazgos: e.target.value }))}

@@ -155,22 +155,51 @@ export const TASA_CESANTIA_EMPLEADOR_INDEFINIDO = 0.024;
 /** Contrato a plazo fijo / por obra o faena: el trabajador NO cotiza. */
 export const TASA_CESANTIA_TRABAJADOR_PLAZO_FIJO = 0;
 export const TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO = 0.03;
+/**
+ * Indefinido con 11 años o más de relación laboral (Ley 19.728 arts. 5 y 9):
+ * el trabajador deja de cotizar y el empleador sigue solo con el 0,8 % al
+ * Fondo de Cesantía Solidario. Previred (rem. noviembre 2026, consultado
+ * 2026-12-11): "Indefinido de 11 años o más: empleador 0,8 %, trabajador no
+ * cotiza" — https://www.previred.com/indicadores-previsionales/ ; texto de la
+ * ley (act. junio 2026): https://www.spensiones.cl/portal/institucional/594/articles-3847_recurso_1.pdf
+ * La antigüedad y el criterio de conteo viven en `antiguedadServicio.ts`.
+ */
+export const TASA_CESANTIA_TRABAJADOR_ONCE_ANIOS = 0;
+export const TASA_CESANTIA_EMPLEADOR_ONCE_ANIOS = 0.008;
 
 export type TipoContratoCesantia =
   "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato";
 
+/** Opciones de la tasa de cesantía. */
+export interface OpcionesTasaCesantia {
+  /**
+   * true si el trabajador tiene 11 años o más de relación laboral al período
+   * (ver `evaluarCesantiaOnceAnios`). Solo cambia la tasa del contrato
+   * indefinido: Previred no publica una regla de 11 años para plazo fijo.
+   */
+  cumpleOnceAnios?: boolean;
+}
+
 /** Tasa de cesantía del trabajador según tipo de contrato (Trabajador.tipoContrato). */
-export function getTasaCesantiaTrabajador(tipo: TipoContratoCesantia): number {
-  return tipo === "indefinido"
-    ? TASA_CESANTIA_TRABAJADOR_INDEFINIDO
-    : TASA_CESANTIA_TRABAJADOR_PLAZO_FIJO;
+export function getTasaCesantiaTrabajador(
+  tipo: TipoContratoCesantia,
+  opciones?: OpcionesTasaCesantia,
+): number {
+  if (tipo !== "indefinido") return TASA_CESANTIA_TRABAJADOR_PLAZO_FIJO;
+  return opciones?.cumpleOnceAnios
+    ? TASA_CESANTIA_TRABAJADOR_ONCE_ANIOS
+    : TASA_CESANTIA_TRABAJADOR_INDEFINIDO;
 }
 
 /** Tasa de cesantía del empleador según tipo de contrato. */
-export function getTasaCesantiaEmpleador(tipo: TipoContratoCesantia): number {
-  return tipo === "indefinido"
-    ? TASA_CESANTIA_EMPLEADOR_INDEFINIDO
-    : TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO;
+export function getTasaCesantiaEmpleador(
+  tipo: TipoContratoCesantia,
+  opciones?: OpcionesTasaCesantia,
+): number {
+  if (tipo !== "indefinido") return TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO;
+  return opciones?.cumpleOnceAnios
+    ? TASA_CESANTIA_EMPLEADOR_ONCE_ANIOS
+    : TASA_CESANTIA_EMPLEADOR_INDEFINIDO;
 }
 
 // ---------------------------------------------------------------------------
@@ -179,41 +208,91 @@ export function getTasaCesantiaEmpleador(tipo: TipoContratoCesantia): number {
 
 /**
  * Tasa básica de cotización Ley 16.744, vigente 2026 (DS 110). Las mutuales
- * (ACHS/IST/ISL) además cobran una tasa adicional diferenciada (0%–3,4%,
- * DS 67) según siniestralidad — típicamente relevante y significativa en
+ * (ACHS/IST/ISL) además cobran una tasa adicional (0%–3,4 % por actividad,
+ * DS 110; 0%–6,8 % diferenciada, DS 67) según siniestralidad — típicamente relevante y significativa en
  * construcción. Esa tasa adicional NO está incluida aquí porque es
  * específica de cada empresa/mutual y se conoce solo tras la evaluación
  * bienal — no hay un valor "vigente" único que aplique a todas.
  */
 export const TASA_MUTUAL_BASICA = 0.0093;
 
-/** Seguro de Invalidez y Sobrevivencia (DL 3.500), 100% de cargo del empleador. */
 /**
  * Seguro de Invalidez y Sobrevivencia (DL 3.500), 100% de cargo del empleador.
  *
- * Verificado el 2026-10-22 contra el boletin de indicadores previsionales de
- * Previred (Octubre 2026, para cotizaciones a pagar en noviembre 2026), que
- * declara "Seguro de Invalidez y Sobrevivencia (SIS) 1,78%". Antes 1,62%.
+ * Tasa por PERÍODO de remuneración:
+ *  - 1,79 % desde las remuneraciones de noviembre de 2026. Previred, indicadores
+ *    previsionales (rem. noviembre 2026, pagos de diciembre), consultado
+ *    2026-12-11: "Seguro de Invalidez y Sobrevivencia (SIS) 1,79 %"
+ *    https://www.previred.com/indicadores-previsionales/ . La Superintendencia
+ *    de Pensiones (ficha del SIS, w3-propertyvalue-9917) lo publica "desde
+ *    noviembre de 2026" según la auditoría del 2026-12-11; esa página no cargó
+ *    al reconfirmarla, por eso la fecha exacta de inicio se apoya en Previred.
+ *  - 1,78 % hasta las remuneraciones de octubre de 2026 (boletín Previred de
+ *    octubre 2026, verificado 2026-10-22 en este repositorio; NO se reabrió el
+ *    2026-12-11).
+ *  - Antes de 2026-10 el historial NO está verificado: se aplica 1,78 % y
+ *    `periodoSisSinVerificar()` lo declara.
+ *
+ * Desde agosto de 2026 el SIS es parte del 2,5 % de "seguro social" de la
+ * reforma (Ley 21.735): el 3,5 % del empleador YA lo incluye y no se suma
+ * aparte (ver `sisIncluidoEnReforma`).
  */
-export const TASA_SIS_EMPLEADOR = 0.0178;
+export interface TramoSIS {
+  desdePeriodo: string;
+  tasa: number;
+}
+
+export const TASAS_SIS_POR_PERIODO: readonly TramoSIS[] = [
+  { desdePeriodo: "2026-11", tasa: 0.0179 },
+  { desdePeriodo: "2026-10", tasa: 0.0178 },
+];
+
+/** Último período con tasa SIS verificada hacia atrás: antes de éste el historial no está comprobado. */
+export const SIS_HISTORIAL_VERIFICADO_DESDE = "2026-10";
+
+/**
+ * Último período con la tasa SIS CONFIRMADA por Previred: su banner dice "Nuevas
+ * tasas para SIS y Seguro Social Previsional, períodos de remuneraciones
+ * noviembre 2026 a enero 2027" (previred.com/indicadores-previsionales, revisión
+ * independiente 2026-12-11). Desde febrero 2027 se sigue aplicando 1,79 % pero
+ * `periodoSisPosteriorAVerificado` lo declara: actualizar `TASAS_SIS_POR_PERIODO`
+ * cuando Previred publique la tasa de febrero y mover esta constante.
+ */
+export const SIS_VERIFICADO_HASTA = "2027-01";
+
+/** Tasa SIS vigente hoy (rem. noviembre 2026 en adelante). Para un período concreto usar `getTasaSIS(periodo)`. */
+export const TASA_SIS_EMPLEADOR = 0.0179;
+
+/** Tasa SIS que rige las remuneraciones de un período "YYYY-MM". Sin período: la vigente. */
+export function getTasaSIS(periodo?: string): number {
+  if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) return TASA_SIS_EMPLEADOR;
+  const tramo = TASAS_SIS_POR_PERIODO.find((t) => periodo >= t.desdePeriodo);
+  return tramo ? tramo.tasa : TASAS_SIS_POR_PERIODO[TASAS_SIS_POR_PERIODO.length - 1].tasa;
+}
+
+/** true si la tasa SIS de ese período es anterior a lo que se verificó (aviso, no bloqueo). */
+export function periodoSisSinVerificar(periodo: string): boolean {
+  return periodo < SIS_HISTORIAL_VERIFICADO_DESDE;
+}
+
+/** true si el período es posterior al último con tasa SIS confirmada (se usa la última conocida, con aviso). */
+export function periodoSisPosteriorAVerificado(periodo: string): boolean {
+  return /^\d{4}-\d{2}$/.test(periodo) && periodo > SIS_VERIFICADO_HASTA;
+}
 
 // ---------------------------------------------------------------------------
 // Reforma previsional (Ley 21.735) — cotización adicional de cargo del EMPLEADOR
 // ---------------------------------------------------------------------------
 
 /**
- * Cotización creada por la Ley 21.735, OBLIGATORIA desde las remuneraciones
- * de agosto de 2026 y de 100% cargo del empleador. Sube por calendario legal
- * durante ~9 años hasta llegar al 7%.
+ * Cotización creada por la Ley 21.735, 100 % de cargo del empleador: 1 % desde
+ * las remuneraciones de agosto de 2025, 3,5 % desde agosto de 2026 y escalones
+ * anuales cada agosto hasta 8,5 % (agosto de 2033). Ver el calendario completo
+ * y sus fuentes en `REFORMA_TASAS_POR_PERIODO`.
  *
- * Agregada el 2026-09-20: hasta esa fecha el sistema NO la consideraba en
- * ninguna parte (cero referencias en todo el código), así que el costo
- * empleador de cada liquidación venía subestimado en 3,5% del imponible y la
- * empresa no veía esa obligación por ningún lado.
- *
- * Fuente verificada el 2026-09-20 — Superintendencia de Pensiones,
- * "Cotización de cargo del empleador":
- * https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html
+ * Historia: el 2026-09-20 se agregó el tramo de 3,5 % (hasta esa fecha el
+ * sistema no consideraba la cotización); el 2026-12-11 se completaron el tramo
+ * de 1 % (ago-2025 a jul-2026) y los escalones de 2027 a 2033.
  */
 export interface TramoReformaPrevisional {
   /** Primer periodo de remuneraciones ("YYYY-MM") en que rige este tramo. */
@@ -227,28 +306,87 @@ export interface TramoReformaPrevisional {
 }
 
 /**
- * Tramos vigentes conocidos, del más nuevo al más antiguo. Cuando entre en
- * vigencia el tramo siguiente hay que agregar su fila ACÁ y mover
- * `REFORMA_VERIFICADA_HASTA_PERIODO` — no hay forma de deducir el calendario
- * completo desde el código, y publicar una tasa inventada sería peor que no
- * tenerla.
+ * Calendario COMPLETO de la cotización adicional del empleador (Ley 21.735),
+ * del más nuevo al más antiguo. Cada escalón rige desde las remuneraciones de
+ * AGOSTO de cada año. Porcentajes sobre la remuneración imponible, 100 % de
+ * cargo del empleador:
+ *
+ *   rem. de      total   cuenta individual  rent. protegida  seguro social*
+ *   ago-2025     1,0 %        0,1 %             0,9 %            —
+ *   ago-2026     3,5 %        0,1 %             0,9 %           2,5 %
+ *   ago-2027     4,25 %       0,25 %            1,5 %           2,5 %
+ *   ago-2028     5,0 %        1,0 %             1,5 %           2,5 %
+ *   ago-2029     5,7 %        1,7 %             1,5 %           2,5 %
+ *   ago-2030     6,4 %        2,4 %             1,5 %           2,5 %
+ *   ago-2031     7,1 %        3,1 %             1,5 %           2,5 %
+ *   ago-2032     7,8 %        3,8 %             1,5 %           2,5 %
+ *   ago-2033     8,5 %        4,5 %             1,5 %           2,5 %
+ *   (*) seguro social = expectativa de vida + SIS. El SIS YA ESTÁ incluido en
+ *       el 3,5 % (y siguientes): no se suma aparte desde agosto de 2026.
+ *
+ * Fuentes (consultadas 2026-12-11), los TOTALES y la cuenta individual
+ * coinciden en las dos:
+ *  - Subsecretaría de Previsión Social, "Nueva cotización del empleador":
+ *    https://previsionsocial.gob.cl/wp-content/uploads/2025/08/REFORMA-DE-PENSIONES_NUEVA-COTIZACION-EMPLEADOR.pdf
+ *  - Superintendencia de Pensiones, "Cotización de cargo del empleador":
+ *    https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html
+ *    (confirma 1 % ago-2025–jul-2026 con 0,1 % cuenta individual + 0,9 % FAPP,
+ *    y 3,5 % desde ago-2026 con SIS incluido; el cuadro de años siguientes no
+ *    se extrajo de esta página, sí de la de Previsión Social).
+ *
+ * ⚠ NO VERIFICADO: el desglose interno de rentabilidad protegida vs seguro
+ * social para 2027+ difiere entre la tabla (SS 4,0 % incluyendo RP 1,5 %) y
+ * los porcentajes que publica Previred hoy (RP 0,90 %, EV 0,71 %, SIS 1,79 %).
+ * Aquí se usa la partición 2027+ = cuenta individual + RP 1,5 % + SS 2,5 %,
+ * que suma exactamente el total oficial; el reparto entre RP y SS solo afecta
+ * el desglose, no el monto. Los tramos desde ago-2029 podrían cambiar si no se
+ * cumple una condición fiscal (fuente secundaria, NO verificada): ver
+ * `REFORMA_CALENDARIO_PODRIA_CAMBIAR_DESDE`.
  */
 export const REFORMA_TASAS_POR_PERIODO: TramoReformaPrevisional[] = [
+  { desdePeriodo: "2033-08", capitalizacionIndividual: 0.045, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
+  { desdePeriodo: "2032-08", capitalizacionIndividual: 0.038, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
+  { desdePeriodo: "2031-08", capitalizacionIndividual: 0.031, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
+  { desdePeriodo: "2030-08", capitalizacionIndividual: 0.024, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
+  { desdePeriodo: "2029-08", capitalizacionIndividual: 0.017, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
+  { desdePeriodo: "2028-08", capitalizacionIndividual: 0.01, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
+  { desdePeriodo: "2027-08", capitalizacionIndividual: 0.0025, rentabilidadProtegida: 0.015, seguroSocial: 0.025 },
   {
     desdePeriodo: "2026-08",
     capitalizacionIndividual: 0.001,
     rentabilidadProtegida: 0.009,
     seguroSocial: 0.025,
   },
+  // Ago-2025 a jul-2026: 1 % (0,1 % cuenta individual + 0,9 % FAPP). El SIS
+  // se pagaba APARTE (aún no existía el seguro social).
+  {
+    desdePeriodo: "2025-08",
+    capitalizacionIndividual: 0.001,
+    rentabilidadProtegida: 0.009,
+    seguroSocial: 0,
+  },
 ];
 
 /**
- * Último periodo para el que la tabla de arriba fue verificada contra la
- * fuente oficial. Más allá de esta fecha las tasas siguen aplicándose, pero
- * `periodoPosteriorAUltimaTasaVerificada()` devuelve true para que la UI o un
- * test puedan avisar en vez de dejar que el valor envejezca en silencio.
+ * Último período para el que el calendario de arriba se considera verificado.
+ * Más allá, las tasas siguen aplicándose pero `periodoPosteriorAUltimaTasaVerificada()`
+ * devuelve true para que la UI avise. Se fija en jul-2029 porque desde ago-2029
+ * hay una posible ruta más lenta (condición fiscal) solo documentada en una
+ * fuente secundaria.
  */
-export const REFORMA_VERIFICADA_HASTA_PERIODO = "2026-09";
+export const REFORMA_VERIFICADA_HASTA_PERIODO = "2029-07";
+
+/** Desde este período el calendario oficial podría cambiar (fuente secundaria, NO verificada). */
+export const REFORMA_CALENDARIO_PODRIA_CAMBIAR_DESDE = "2029-08";
+
+/**
+ * true si en ese período el 3,5 % (o más) de la reforma incluye el SIS, es
+ * decir, el SIS NO se paga aparte. Hasta jul-2026 el SIS iba aparte.
+ */
+export function sisIncluidoEnReforma(periodo?: string): boolean {
+  const tramo = getTramoReformaPrevisional(periodo ?? periodoActualYYYYMM());
+  return !!tramo && tramo.seguroSocial > 0;
+}
 
 export interface AporteReformaPrevisional {
   capitalizacionIndividual: number;
@@ -260,8 +398,24 @@ export interface AporteReformaPrevisional {
   tasaTotal: number;
 }
 
-/** Periodo "YYYY-MM" del mes en curso según el reloj del sistema. */
+/**
+ * Periodo "YYYY-MM" del mes en curso en HORA DE CHILE (America/Santiago). Con
+ * la hora del servidor (UTC) el 31-dic a las 21:00 en Chile ya figuraba como
+ * 1-ene y la liquidación tomaba el período siguiente.
+ */
 export function periodoActualYYYYMM(hoy: Date = new Date()): string {
+  try {
+    const partes = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Santiago",
+      year: "numeric",
+      month: "2-digit",
+    }).formatToParts(hoy);
+    const anio = partes.find((p) => p.type === "year")?.value;
+    const mes = partes.find((p) => p.type === "month")?.value;
+    if (anio && mes) return `${anio}-${mes}`;
+  } catch {
+    // Entorno sin datos de zona horaria: cae a la hora local.
+  }
   const mes = String(hoy.getMonth() + 1).padStart(2, "0");
   return `${hoy.getFullYear()}-${mes}`;
 }
@@ -270,6 +424,9 @@ export function periodoActualYYYYMM(hoy: Date = new Date()): string {
 export function getTramoReformaPrevisional(
   periodo: string,
 ): TramoReformaPrevisional | null {
+  // Un período mal formado ("2026-8") compararía como texto y activaría la
+  // reforma por error: sin formato "YYYY-MM" no se aplica ningún tramo.
+  if (!/^\d{4}-\d{2}$/.test(periodo)) return null;
   const aplicables = REFORMA_TASAS_POR_PERIODO.filter(
     (t) => periodo >= t.desdePeriodo,
   );
@@ -384,11 +541,48 @@ export function calcularGratificacionLegal(
  */
 /**
  * UTM de diciembre 2026 = $72.802 (SII, tabla UTM-UTA 2026, consulta
- * 2026-12-02). Antes 72.440 (noviembre 2026): el fallback congelado iba una UTM
- * atrasada y por lo tanto el impuesto unico de respaldo salia mas bajo que el
- * real. Enero 2027: subir esta constante cuando el SII publique la UTM de enero.
+ * 2026-12-02). Es el último valor "de siempre" que el código tenía como
+ * respaldo congelado. Desde 2026-12-11 el respaldo se elige POR PERÍODO con
+ * `resolverUTMRespaldo(periodo)` (tabla `UTM_POR_PERIODO` más abajo), así que
+ * el 1-ene-2027 el respaldo sube solo a $73.239 sin tocar el código.
  */
 export const UTM_VIGENTE = 72_802;
+
+/**
+ * UTM publicada por el SII, por mes. Solo valores OFICIALES ya publicados:
+ *  - 2026-12: $72.802 — https://www.sii.cl/valores_y_fechas/utm/utm2026.htm (consulta 2026-12-02)
+ *  - 2027-01: $73.239 (UTA $878.868) — https://www.sii.cl/valores_y_fechas/utm/utm2027.htm
+ *    (consulta 2026-12-11; el SII ya la publica; el resto de 2027 está en blanco).
+ * Agregar cada mes nuevo AQUÍ cuando el SII lo publique. Un período sin fila
+ * propia devuelve el último valor conocido con `exacto: false` — nunca en
+ * silencio: el motor lo avisa.
+ */
+export const UTM_POR_PERIODO: readonly { desdePeriodo: string; valor: number }[] = [
+  { desdePeriodo: "2026-12", valor: 72_802 },
+  { desdePeriodo: "2027-01", valor: 73_239 },
+];
+
+export interface UTMRespaldoResuelta {
+  valor: number;
+  /** true si el período tiene fila propia en `UTM_POR_PERIODO`; false si se arrastró el último valor conocido. */
+  exacto: boolean;
+  /** Período de la fila usada. */
+  periodoFuente: string;
+}
+
+/**
+ * UTM de respaldo que corresponde a un período "YYYY-MM" (el que usa el SII
+ * para el impuesto único de las remuneraciones de ese mes). Sin período
+ * válido: la del mes en curso en hora de Chile.
+ */
+export function resolverUTMRespaldo(periodo?: string): UTMRespaldoResuelta {
+  const p = periodo && /^\d{4}-\d{2}$/.test(periodo) ? periodo : periodoActualYYYYMM();
+  const filas = [...UTM_POR_PERIODO].sort((a, b) => (a.desdePeriodo < b.desdePeriodo ? 1 : -1));
+  const fila = filas.find((f) => p >= f.desdePeriodo);
+  if (fila) return { valor: fila.valor, exacto: fila.desdePeriodo === p, periodoFuente: fila.desdePeriodo };
+  const primera = filas[filas.length - 1];
+  return { valor: primera.valor, exacto: false, periodoFuente: primera.desdePeriodo };
+}
 
 /**
  * Calcula el Impuesto Único de Segunda Categoría.
@@ -449,8 +643,31 @@ export function calcularImpuestoUnico(
  */
 export const TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL = 0.017;
 
-/** Tope normativo de la tasa adicional total de mutualidad (DS 67): 0%–3,4%. */
-export const TASA_MUTUAL_ADICIONAL_TOPE = 0.034;
+/**
+ * Topes de las tasas adicionales de la Ley 16.744. ISL, "Cotizaciones"
+ * (https://www.isl.gob.cl/cotizaciones/, última actualización 2-dic-2026,
+ * consultada 2026-12-11): la cotización adicional por actividad (DS 110) "va
+ * del 0% hasta el 3,4%" y la cotización adicional diferenciada (DS 67) "va del
+ * 0% al 6,8% en tramos de 0,34%". Hasta 2026-12-11 el código llamaba "DS 67:
+ * 0%–3,4%" al tope y recortaba cualquier tasa mayor, lo que subestimaba el
+ * costo de una empresa con siniestralidad alta.
+ */
+export const TASA_MUTUAL_ADICIONAL_TOPE_DS110 = 0.034;
+export const TASA_MUTUAL_ADICIONAL_TOPE_DS67 = 0.068;
+
+/**
+ * Tope de la tasa adicional TOTAL que se acepta (actividad + diferenciada =
+ * 10,2 %). ⚠ VERIFICAR: la suma de ambos máximos es una derivación de las dos
+ * frases del ISL, no una cifra que la fuente publique como máximo conjunto. La
+ * tasa real de cada empresa viene en la resolución de su mutual: ante la duda,
+ * se registra la de la resolución. Este tope solo evita errores de digitación
+ * (p. ej. "17" en vez de "1,7").
+ */
+export const TASA_MUTUAL_ADICIONAL_TOPE =
+  TASA_MUTUAL_ADICIONAL_TOPE_DS110 + TASA_MUTUAL_ADICIONAL_TOPE_DS67;
+
+/** true mientras el tope conjunto (10,2 %) sea una derivación sin confirmar con la mutual. */
+export const VERIFICAR_TASA_MUTUAL_ADICIONAL_TOPE_CONJUNTO = true;
 
 /**
  * Tasa total de mutualidad (Ley 16.744) de cargo del EMPLEADOR: básica +

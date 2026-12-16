@@ -31,7 +31,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
-import { ejecutarCronReporteSemanal } from "@/lib/services/asistentes/reporteSemanalService";
+import { ejecutarCronReporteSemanal, presupuestoInicioObrasMs } from "@/lib/services/asistentes/reporteSemanalService";
 import {
   dependenciasReporteProduccion,
   obrasCronProduccion,
@@ -50,13 +50,20 @@ export async function GET(req: NextRequest) {
 
   // Vigilado (18-nov-2026): antes una falla general o un corte por tiempo solo
   // quedaban en el log, que en este plan dura 1 hora.
+  const presupuestoMs = presupuestoDeCron(maxDuration, 30_000);
   const r = await ejecutarCronVigilado(
     {
       origen: "reporte-semanal",
-      presupuestoMs: presupuestoDeCron(maxDuration, 30_000),
+      presupuestoMs,
       descripcion: "reporte del domingo",
     },
-    () => ejecutarCronReporteSemanal(dependenciasReporteProduccion(), obrasCronProduccion),
+    // Si la IA se agota, cada obra sale igual con la plantilla (ver
+    // `redactarResumen`). El cron deja de empezar obras con tiempo para que la
+    // última en curso (IA al tope + correo) termine antes del corte.
+    () =>
+      ejecutarCronReporteSemanal(dependenciasReporteProduccion(), obrasCronProduccion, {
+        presupuestoMs: presupuestoInicioObrasMs(presupuestoMs),
+      }),
   );
   if (r.estado !== "ok") {
     return NextResponse.json(

@@ -23,6 +23,7 @@ import {
   TASA_FONASA_CON_CCAF,
   TASA_SALUD_LEGAL,
   TASA_SIS_EMPLEADOR,
+  getTasaSIS,
   TASAS_AFP_VIGENTES,
   TOPE_IMPONIBLE_CESANTIA_UF,
   TOPE_IMPONIBLE_UF,
@@ -46,8 +47,10 @@ describe("valores legales verificados contra la fuente oficial (2026-10-22)", ()
     expect(IMM_VIGENTE).toBe(553_553);
   });
 
-  it("tasa del SIS = la del boletin de Previred de octubre 2026 (1,78%)", () => {
-    expect(TASA_SIS_EMPLEADOR).toBe(0.0178);
+  it("tasa del SIS = la del indicador de Previred de noviembre 2026 (1,79 %); octubre fue 1,78 %", () => {
+    expect(TASA_SIS_EMPLEADOR).toBe(0.0179);
+    expect(getTasaSIS("2026-11")).toBe(0.0179);
+    expect(getTasaSIS("2026-10")).toBe(0.0178);
   });
 
   it("reparto del 7% de salud con CCAF: 4,2% caja / 2,8% Fonasa (Fonasa, Decreto 18 de 2026)", () => {
@@ -118,7 +121,7 @@ describe("valores legales verificados contra la fuente oficial (2026-10-22)", ()
 });
 
 describe("registro de vigencia: las fechas reflects la verificacion real", () => {
-  it("los indicadores verificados el 2026-10-22 declaran esa fecha", () => {
+  it("los indicadores re-verificados el 2026-12-11 (Previred nov-2026, SP, DT, SII) declaran esa fecha", () => {
     const porClave = Object.fromEntries(
       REGISTRO_VIGENCIA_INDICADORES.map((i) => [i.clave, i.verificadoEl]),
     );
@@ -127,16 +130,21 @@ describe("registro de vigencia: las fechas reflects la verificacion real", () =>
       "imm",
       "sis",
       "reforma_ley_21735",
-      "impuesto_unico_tramos",
       "mutual_basica",
+      "asignacion_familiar",
+      "cesantia_once_anios",
+      "mutual_adicional_tope",
+      "previred_layout",
     ]) {
-      expect(porClave[clave], clave).toBe(VERIFICADO);
+      expect(porClave[clave], clave).toBe("2026-12-11");
     }
+    // El impuesto único no cambió: sigue la verificación del 2026-10-22.
+    expect(porClave["impuesto_unico_tramos"], "impuesto_unico_tramos").toBe(VERIFICADO);
     // Tasas AFP reconfirmadas el 2026-11-25 contra Previred (remuneraciones
     // noviembre 2026); la UTM de respaldo, el 2026-12-02 contra la tabla
     // UTM-UTA 2026 del SII (UTM de diciembre).
     expect(porClave["tasas_afp"], "tasas_afp").toBe("2026-11-25");
-    expect(porClave["utm_fallback"], "utm_fallback").toBe("2026-12-02");
+    expect(porClave["utm_fallback"], "utm_fallback").toBe("2026-12-11");
   });
 
   it("ninguna fuente del registro esta rota (404) — se comprobo al verificar", () => {

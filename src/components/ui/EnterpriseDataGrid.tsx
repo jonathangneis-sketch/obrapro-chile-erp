@@ -156,7 +156,8 @@ export default function EnterpriseDataGrid({
               onKeyDown={(e) => {
                 if (e.key === "Escape") cancelEdit();
               }}
-              className="absolute inset-0 w-full h-full border-0 outline-none bg-[var(--bg-surface)] text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-1.5 z-30 cursor-pointer"
+              aria-label={col.label}
+              className="absolute inset-0 w-full h-full border-0 outline-none foco-visible-interno bg-[var(--bg-surface)] text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-1.5 z-30 cursor-pointer"
             >
               {col.options.map((opt) => (
                 <option key={opt} value={opt}>
@@ -190,7 +191,8 @@ export default function EnterpriseDataGrid({
               }
               if (e.key === "Escape") cancelEdit();
             }}
-            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] border-0 outline-none px-1.5 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
+            aria-label={col.label}
+            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] border-0 outline-none foco-visible-interno px-1.5 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
           />
         </td>
       );

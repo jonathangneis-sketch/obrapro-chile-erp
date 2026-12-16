@@ -127,14 +127,66 @@ export function cumpleAnioDeServicio(fechaIngreso: Date, fechaTermino: Date): bo
 
 /**
  * Indemnización por término de contrato por obra o faena (Art. 163 inc. 3°,
- * Ley 21.122): 2,5 días de remuneración por cada mes trabajado y fracción
- * superior a 15 días, cuando el contrato terminó por la causal 159 N°5, duró
- * al menos un mes y se celebró desde el 1-ene-2019. Base: la del Art. 172
- * (tope 90 UF), igual que la de años de servicio. No tiene tope de meses.
- * El empleador puede descontar su aporte al seguro de cesantía (no se aplica
- * aquí: se informa aparte).
+ * Ley 21.122): días de remuneración por cada mes trabajado y fracción superior
+ * a 15 días, cuando el contrato terminó por la causal 159 N°5, duró al menos un
+ * mes y se celebró desde el 1-ene-2019. Los días por mes dependen de la FECHA
+ * DE CELEBRACIÓN del contrato (art. 23 transitorio, gradualidad):
+ *
+ *   1-ene-2019 a 30-jun-2020  → 1 día por mes
+ *   1-jul-2020 a 30-jun-2021  → 1,5 días
+ *   1-jul-2021 a 31-dic-2021  → 2 días
+ *   desde 1-ene-2022          → 2,5 días
+ *
+ * Fuente: Dirección del Trabajo, "Indemnización por término de contrato de
+ * obra o faena", https://dt.gob.cl/portal/1628/w3-article-118059.html
+ * (consultada 2026-12-11; cita Código del Trabajo arts. 163 y 159 N°5, art. 23
+ * transitorio y Dictamen 954/9 de 15-03-2019). Base: la del Art. 172 (tope 90
+ * UF), igual que la de años de servicio. La página NO menciona tope de meses
+ * (se aplica sin tope) ni cómo tratar una fracción de exactamente 15 días (se
+ * trata como "no superior": no suma el mes). El empleador puede descontar su
+ * aporte al seguro de cesantía: NO se aplica aquí (se informa aparte) porque la
+ * página tampoco lo confirma — pendiente con abogado laboral.
+ * Se usa la fecha de INICIO del contrato como fecha de celebración.
  */
 export const INICIO_LEY_21122 = new Date(2019, 0, 1);
+
+/** Escala de la Ley 21.122 (art. 23 transitorio): desde qué fecha de celebración rigen cuántos días por mes. */
+export const ESCALA_LEY_21122: readonly { desde: Date; diasPorMes: number }[] = [
+  { desde: new Date(2022, 0, 1), diasPorMes: 2.5 },
+  { desde: new Date(2021, 6, 1), diasPorMes: 2 },
+  { desde: new Date(2020, 6, 1), diasPorMes: 1.5 },
+  { desde: new Date(2019, 0, 1), diasPorMes: 1 },
+];
+
+/** Días de remuneración por mes trabajado según la fecha de celebración del contrato; 0 si es anterior al 1-ene-2019. */
+export function diasPorMesObraFaena(fechaCelebracion: Date): number {
+  const t = fechaCelebracion.getTime();
+  if (Number.isNaN(t)) return 0;
+  const tramo = ESCALA_LEY_21122.find((e) => t >= e.desde.getTime());
+  return tramo ? tramo.diasPorMes : 0;
+}
+
+/**
+ * Fecha de la UF con que se aplica el tope de 90 UF de un finiquito: el último
+ * día del mes ANTERIOR al pago (DT: "estará sujeta al límite de 90 unidades de
+ * fomento del último día del mes anterior al pago",
+ * https://dt.gob.cl/portal/1628/w3-article-60604.html, modificada 07-10-2021,
+ * consultada 2026-12-11). Recibe la fecha de pago "YYYY-MM-DD" y devuelve
+ * "YYYY-MM-DD"; `null` si la fecha no es válida.
+ */
+export function fechaUFTopeFiniquito(fechaPagoISO: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaPagoISO);
+  if (!m) return null;
+  const anio = Number(m[1]);
+  const mes = Number(m[2]);
+  const dia = Number(m[3]);
+  const real = new Date(Date.UTC(anio, mes - 1, dia));
+  if (real.getUTCFullYear() !== anio || real.getUTCMonth() !== mes - 1 || real.getUTCDate() !== dia) {
+    return null;
+  }
+  // Día 0 del mes de pago = último día del mes anterior.
+  return new Date(Date.UTC(anio, mes - 1, 0)).toISOString().slice(0, 10);
+}
 
 export function mesesParaObraFaena(fechaInicio: Date, fechaTermino: Date): number {
   if (fechaTermino <= fechaInicio) return 0;
@@ -160,7 +212,7 @@ export function calcularIndemnizacionObraFaena(
   if (fechaTermino < unMesDespues) return 0; // vigente al menos un mes
   const meses = mesesParaObraFaena(fechaInicioContrato, fechaTermino);
   const base = calcularBaseIndemnizatoria(remuneracion, valorUF);
-  return Math.round((base / 30) * 2.5 * meses);
+  return Math.round((base / 30) * diasPorMesObraFaena(fechaInicioContrato) * meses);
 }
 
 /**

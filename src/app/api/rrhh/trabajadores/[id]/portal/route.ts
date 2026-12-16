@@ -18,6 +18,9 @@ export const runtime = "nodejs";
 
 const LIMITE_INVITACION = { maxRequests: 20, windowMs: 60_000 };
 
+const MENSAJE_RUT_OTRA_ORG =
+  "Ese RUT ya tiene una cuenta de portal activa en otra empresa, así que no se puede habilitar aquí. Si el trabajador cambió de empleador, escribe a soporte para traspasar la cuenta.";
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -82,6 +85,10 @@ export async function POST(
             status: 409,
             error: "Ese RUT ya pertenece a una cuenta de usuario del ERP.",
           },
+          rut_con_cuenta_en_otra_organizacion: {
+            status: 409,
+            error: MENSAJE_RUT_OTRA_ORG,
+          },
         };
         const detalleRut = mensajesRut[resultado.motivo ?? ""] ?? {
           status: 400,
@@ -128,6 +135,15 @@ export async function POST(
         email_de_otro_trabajador: {
           status: 409,
           error: "Ese correo ya está asociado al portal de otro trabajador.",
+        },
+        email_cuenta_ajena: {
+          status: 409,
+          error:
+            "Ese correo ya tiene una cuenta en ObraPro que no es del portal de este trabajador. Usa otro correo.",
+        },
+        rut_con_cuenta_en_otra_organizacion: {
+          status: 409,
+          error: MENSAJE_RUT_OTRA_ORG,
         },
         trabajador_inactivo: {
           status: 409,

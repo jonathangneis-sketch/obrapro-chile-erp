@@ -21,6 +21,25 @@ import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
  * Authorization: Bearer {CRON_SECRET}. Vercel Cron lo inyecta solo.
  *
  * ── Resiliencia ──────────────────────────────────────────────────────────────
+ * Fuentes (ver `indicadores/fuentesIndicadores.ts`): mindicador.cl con 3
+ * intentos y, si falla, api.cmfchile.cl cuando existe la variable opcional
+ * `CMF_API_KEY`. Si ninguna responde y falta UF o UTM, el día NO se guarda, se
+ * avisa por correo (nombrando el indicador) y los lectores usan el último valor
+ * conocido marcándolo «desactualizado» (ver `indicadoresEconomicosService`).
+ *
+ * ── Guardado anticipado (10-dic-2026) ────────────────────────────────────────
+ * La UF se publica con semanas de anticipación, así que cuando la fuente
+ * responde el cron guarda también los días que vienen (hasta hoy + 35 días o el
+ * día 9 del mes siguiente, lo que llegue primero) con `anticipado: true` (ver
+ * `indicadores/anticipado.ts`). Si un día la fuente cae, el documento de ese día
+ * ya existe: el cron responde 200 («fuente caída; se usa el valor anticipado del
+ * día») y NO dispara la falla crítica. Cuando la fuente vuelve, el valor oficial
+ * reemplaza al anticipado. Sin dato de hoy, todo sigue igual: 502 y aviso.
+ *
+ * Con la misma serie anual el cron también RELLENA los huecos pasados (desde el día 1 de hace 3 meses hasta ayer, a lo más 125 días) con `anticipado: false`, para
+ * que la exigencia de Previred (UF del día exacto) no quede bloqueada por un día
+ * perdido (ver `rellenarHuecos`). Es no crítico, igual que el anticipado.
+ *
  * Si mindicador.cl falla para HOY, se intenta rellenar el hueco de AYER (por si
  * el cron no corrió un día por un incidente de Vercel) antes de responder con
  * error — así un solo día caído no deja un hueco permanente en el historial
@@ -32,7 +51,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
-import { valorVigente } from "@/lib/services/indicadores/valorVigente";
+import {
+  crearConsultaSerieAnual,
+  obtenerIndicadorConRespaldo,
+  type ConsultaSerieAnual,
+  type FuenteIndicador,
+  type PuntoSerie,
+} from "@/lib/services/indicadores/fuentesIndicadores";
+import {
+  aniosDeVentana,
+  diasDeRelleno,
+  guardarAnticipados,
+  rellenarHuecos,
+  type ReferenciaOficial,
+  type ResumenAnticipado,
+  type ResumenRelleno,
+} from "@/lib/services/indicadores/anticipado";
 
 export const runtime = "nodejs";
 // 60 s, como los demás cron (con Fluid Compute el límite del plan lo permite).
@@ -42,26 +76,6 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 const COL_INDICADORES = "indicadores_economicos_chile";
-
-interface IndicadorMindicador {
-  serie?: { fecha: string; valor: number }[];
-}
-
-/**
- * Tope por consulta y reintentos. Sin tope, una conexión colgada con
- * mindicador.cl dejaba la función esperando hasta el corte: el 19-nov-2026 la
- * corrida se agotó a los 45 s sin decir qué faltó. Con el tope, el error nombra
- * el indicador y queda tiempo para reintentar y avisar.
- *
- * Desde el 25-nov-2026: 3 intentos por indicador. Entre el 19 y el 24-nov el
- * cron falló todos los días y siempre por un indicador distinto (uf, utm,
- * «euro → HTTP 500», «ipc → fetch failed»): la fuente es intermitente, y con
- * cinco consultas que debían salir todas juntas, casi cualquier día fallaba
- * alguna. Ver `capturarYGuardarDia`.
- */
-const TIMEOUT_CONSULTA_MS = 8_000;
-const ESPERA_REINTENTO_MS = 1_000;
-const INTENTOS = 3;
 
 /** Indicadores que la nómina necesita sí o sí. Sin ellos no se guarda el día. */
 const OBLIGATORIOS = ["uf", "utm"] as const;
@@ -74,42 +88,6 @@ const CODIGOS = [
 ] as const;
 type Campo = (typeof CODIGOS)[number]["campo"];
 
-async function consultarMindicador(codigo: string, fecha: string): Promise<number> {
-  let res: Response;
-  try {
-    res = await fetch(`https://mindicador.cl/api/${codigo}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_CONSULTA_MS),
-    });
-  } catch (e) {
-    const nombre = e instanceof Error ? e.name : "";
-    if (nombre === "TimeoutError" || nombre === "AbortError") {
-      throw new Error(`mindicador.cl: ${codigo} no respondió en ${TIMEOUT_CONSULTA_MS / 1000} s`);
-    }
-    throw new Error(`mindicador.cl: ${codigo} → ${String(e)}`);
-  }
-  if (!res.ok) throw new Error(`mindicador.cl: ${codigo} → HTTP ${res.status}`);
-  const json = (await res.json()) as IndicadorMindicador;
-  const valor = valorVigente(json.serie, fecha);
-  if (valor === null) throw new Error(`mindicador.cl: sin valor de ${codigo} a ${fecha}`);
-  return valor;
-}
-
-/** Reintenta ante falla: un corte puntual de la fuente no deja el día vacío. */
-async function fetchIndicadorMindicador(codigo: string, fecha: string): Promise<number> {
-  let ultimo: unknown;
-  for (let intento = 1; intento <= INTENTOS; intento++) {
-    try {
-      return await consultarMindicador(codigo, fecha);
-    } catch (e) {
-      ultimo = e;
-      if (intento < INTENTOS) await new Promise((r) => setTimeout(r, ESPERA_REINTENTO_MS));
-    }
-  }
-  throw ultimo;
-}
-
 function formatFecha(d: Date): string {
   return d.toISOString().split("T")[0];
 }
@@ -121,15 +99,23 @@ function formatFecha(d: Date): string {
  * alguno falla, el día se guarda con los que llegaron y queda `faltantes` para
  * que la próxima corrida lo complete. Resultado: «ok» o «ok (faltan: eur)».
  */
-async function capturarYGuardarDia(fecha: string): Promise<string> {
+async function capturarYGuardarDia(
+  fecha: string,
+  serieAnual: ConsultaSerieAnual,
+): Promise<{ nota: string; uf: number; utm: number }> {
+  // La fuente alterna (CMF) solo se consulta si existe la llave opcional.
+  const cmfApiKey = process.env.CMF_API_KEY?.trim() || undefined;
   const respuestas = await Promise.allSettled(
-    CODIGOS.map((c) => fetchIndicadorMindicador(c.codigo, fecha)),
+    CODIGOS.map((c) => obtenerIndicadorConRespaldo(c.codigo, fecha, { cmfApiKey, serieAnual })),
   );
   const valores: Partial<Record<Campo, number>> = {};
+  const fuentes: Partial<Record<Campo, FuenteIndicador>> = {};
   const fallas: string[] = [];
   respuestas.forEach((r, i) => {
-    if (r.status === "fulfilled") valores[CODIGOS[i].campo] = r.value;
-    else fallas.push(r.reason instanceof Error ? r.reason.message : String(r.reason));
+    if (r.status === "fulfilled") {
+      valores[CODIGOS[i].campo] = r.value.valor;
+      fuentes[CODIGOS[i].campo] = r.value.fuente;
+    } else fallas.push(r.reason instanceof Error ? r.reason.message : String(r.reason));
   });
 
   const sinObligatorios = OBLIGATORIOS.filter((c) => valores[c] === undefined);
@@ -140,6 +126,8 @@ async function capturarYGuardarDia(fecha: string): Promise<string> {
   }
 
   const faltantes = CODIGOS.map((c) => c.campo).filter((c) => valores[c] === undefined);
+  const usadas = new Set(Object.values(fuentes));
+  const soloMindicador = usadas.size === 1 && usadas.has("mindicador.cl");
   await adminDb()
     .collection(COL_INDICADORES)
     .doc(fecha)
@@ -148,47 +136,195 @@ async function capturarYGuardarDia(fecha: string): Promise<string> {
         fecha,
         ...valores,
         faltantes,
-        fuente: "mindicador.cl (Banco Central de Chile)",
+        // Si el día estaba guardado como anticipado, este valor lo reemplaza.
+        anticipado: false,
+        // Texto histórico cuando todo vino de la fuente principal; si hubo
+        // respaldo se nombra cada fuente usada.
+        fuente: soloMindicador
+          ? "mindicador.cl (Banco Central de Chile)"
+          : [...usadas].join(" + "),
+        fuentes,
         actualizadoEn: new Date().toISOString(),
       },
       { merge: true },
     );
-  return faltantes.length > 0 ? `ok (faltan: ${faltantes.join(", ")})` : "ok";
+  const alternas = (Object.keys(fuentes) as Campo[]).filter((c) => fuentes[c] !== "mindicador.cl");
+  const nota = alternas.length > 0 ? ` [fuente alterna: ${alternas.join(", ")}]` : "";
+  return {
+    nota: faltantes.length > 0 ? `ok (faltan: ${faltantes.join(", ")})${nota}` : `ok${nota}`,
+    uf: valores.uf as number,
+    utm: valores.utm as number,
+  };
 }
 
-/** ¿El día ya está completo? Con `faltantes` se vuelve a intentar. */
-async function diaCompleto(fecha: string): Promise<boolean> {
+interface DocDia {
+  anticipado?: unknown;
+  faltantes?: unknown;
+  uf?: unknown;
+  utm?: unknown;
+}
+
+async function leerDia(fecha: string): Promise<DocDia | null> {
   const snap = await adminDb().collection(COL_INDICADORES).doc(fecha).get();
-  if (!snap.exists) return false;
-  const faltantes = (snap.data() as { faltantes?: unknown } | undefined)?.faltantes;
-  return !(Array.isArray(faltantes) && faltantes.length > 0);
+  return snap.exists ? ((snap.data() as DocDia | undefined) ?? {}) : null;
+}
+
+const esOficial = (d: DocDia | null): d is DocDia => d !== null && d.anticipado !== true;
+const numeroValido = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+/** UF y UTM válidas: el día sirve para la nómina aunque falten dólar, euro o IPC. */
+const tieneUfYUtm = (d: DocDia | null): d is DocDia => d !== null && numeroValido(d.uf) && numeroValido(d.utm);
+
+/**
+ * ¿El día ya está completo y es OFICIAL? Con `faltantes` se vuelve a intentar, y
+ * un día anticipado también: hay que consultar la fuente para reemplazarlo.
+ */
+function diaCompleto(d: DocDia | null): boolean {
+  if (!esOficial(d)) return false;
+  return !(Array.isArray(d.faltantes) && d.faltantes.length > 0);
+}
+
+/** Último valor oficial de UF y de UTM de los últimos 7 días (referencia de cordura). */
+async function ultimoOficial(fechaHoy: string): Promise<ReferenciaOficial> {
+  const fechas = Array.from({ length: 8 }, (_, i) => formatFecha(new Date(Date.parse(`${fechaHoy}T00:00:00Z`) - i * 86_400_000)));
+  const docs = await Promise.all(fechas.map((f) => leerDia(f).catch(() => null)));
+  const ref: ReferenciaOficial = {};
+  for (const d of docs) {
+    if (!esOficial(d)) continue;
+    if (ref.uf === undefined && numeroValido(d.uf)) ref.uf = d.uf;
+    if (ref.utm === undefined && numeroValido(d.utm)) ref.utm = d.utm;
+  }
+  return ref;
+}
+
+/** Serie anual ya consultada (o vacía si no respondió): el guardado anticipado nunca lanza por ella. */
+async function serieOVacia(consulta: ConsultaSerieAnual, codigo: "uf" | "utm", anios: string[]) {
+  const puntos: PuntoSerie[] = [];
+  const errores: string[] = [];
+  for (const r of await Promise.allSettled(anios.map((a) => consulta(codigo, a)))) {
+    if (r.status === "fulfilled") puntos.push(...r.value);
+    else errores.push(r.reason instanceof Error ? r.reason.message : String(r.reason));
+  }
+  return { puntos, errores };
+}
+
+const resumenVacioAnticipado = (error: string): ResumenAnticipado => ({
+  ventana: 0, guardados: 0, sinCambios: 0, oficialesRespetados: 0, descartadosCordura: 0, sinDato: 0, erroresEscritura: 0, error,
+});
+
+/**
+ * Relleno de huecos y guardado anticipado (los dos NO críticos): cualquier falla
+ * se anota en el resumen y el cron sigue. Ambos usan la misma serie anual ya
+ * consultada. `referenciaHoy` es el valor oficial de hoy si esta corrida lo
+ * obtuvo; si no, se busca el último oficial guardado.
+ */
+async function completarYAnticipar(
+  fechaHoy: string,
+  consulta: ConsultaSerieAnual,
+  referenciaHoy: ReferenciaOficial | null,
+): Promise<{ anticipado: ResumenAnticipado; relleno: ResumenRelleno }> {
+  const vacioRelleno = (error: string): ResumenRelleno => ({
+    revisados: 0, rellenados: 0, oficialesRespetados: 0, descartadosCordura: 0, sinDato: 0, error,
+  });
+  let uf: Awaited<ReturnType<typeof serieOVacia>>;
+  let utm: Awaited<ReturnType<typeof serieOVacia>>;
+  try {
+    const anios = [...new Set([...aniosDeVentana(fechaHoy), ...diasDeRelleno(fechaHoy).map((d) => d.slice(0, 4))])];
+    [uf, utm] = await Promise.all([serieOVacia(consulta, "uf", anios), serieOVacia(consulta, "utm", anios)]);
+  } catch (e) {
+    return { anticipado: resumenVacioAnticipado(String(e).slice(0, 400)), relleno: vacioRelleno(String(e).slice(0, 400)) };
+  }
+  if (uf.puntos.length === 0 || utm.puntos.length === 0) {
+    const error = `serie anual no disponible: ${[...uf.errores, ...utm.errores].join(" | ")}`.slice(0, 400);
+    return { anticipado: resumenVacioAnticipado(error), relleno: vacioRelleno(error) };
+  }
+  let referencia: ReferenciaOficial;
+  try {
+    referencia = referenciaHoy ?? (await ultimoOficial(fechaHoy));
+  } catch {
+    referencia = {};
+  }
+  // El relleno va primero: de él depende que Previred (UF del día exacto) no quede bloqueado.
+  let relleno: ResumenRelleno;
+  try {
+    relleno = await rellenarHuecos({ hoy: fechaHoy, serieUf: uf.puntos, serieUtm: utm.puntos, referenciaFallback: referencia });
+  } catch (e) {
+    console.error("[cron/indicadores-chile] relleno de huecos falló (no crítico):", e);
+    relleno = vacioRelleno(String(e).slice(0, 400));
+  }
+  let anticipado: ResumenAnticipado;
+  try {
+    anticipado = await guardarAnticipados({ hoy: fechaHoy, serieUf: uf.puntos, serieUtm: utm.puntos, referencia });
+  } catch (e) {
+    console.error("[cron/indicadores-chile] guardado anticipado falló (no crítico):", e);
+    anticipado = resumenVacioAnticipado(String(e).slice(0, 400));
+  }
+  return { anticipado, relleno };
 }
 
 async function capturarIndicadores(): Promise<{
   huboExito: boolean;
+  fuenteCaida: boolean;
   resultados: Record<string, "ok" | string>;
+  anticipado: ResumenAnticipado;
+  relleno: ResumenRelleno;
 }> {
   const hoy = new Date();
   const fechaHoy = formatFecha(hoy);
   const fechaAyer = formatFecha(new Date(hoy.getTime() - 24 * 60 * 60 * 1000));
   const resultados: Record<string, "ok" | string> = {};
+  // Se llenan dentro de las tareas paralelas de más abajo.
+  const estado: { fuenteCaida: boolean; referenciaHoy: ReferenciaOficial | null } = {
+    fuenteCaida: false,
+    referenciaHoy: null,
+  };
+
+  // Series anuales: se piden UNA vez, a la vez que las consultas diarias, y se
+  // reutilizan como tercer intento del valor de hoy/ayer y para el guardado
+  // anticipado. Así el respaldo no suma tiempo de espera al presupuesto del cron.
+  const serieAnual = crearConsultaSerieAnual();
+  for (const anio of new Set([...aniosDeVentana(fechaHoy), fechaAyer.slice(0, 4), ...diasDeRelleno(fechaHoy).map((d) => d.slice(0, 4))])) {
+    void serieAnual("uf", anio);
+    void serieAnual("utm", anio);
+  }
 
   // Hoy y el relleno de ayer (hueco por un incidente de Vercel) corren a la vez:
   // en serie, dos días con reintentos no caben en el presupuesto de 45 s.
   await Promise.all([
     (async () => {
+      let docHoy: DocDia | null = null;
       try {
-        // En ejecuciones manuales o reintentos evita llamadas externas redundantes.
-        resultados[fechaHoy] = (await diaCompleto(fechaHoy)) ? "ok" : await capturarYGuardarDia(fechaHoy);
+        docHoy = await leerDia(fechaHoy);
+      } catch {
+        // Sin poder leer, se intenta capturar igual (como antes).
+      }
+      try {
+        if (diaCompleto(docHoy)) {
+          resultados[fechaHoy] = "ok";
+          if (tieneUfYUtm(docHoy)) estado.referenciaHoy = { uf: docHoy.uf as number, utm: docHoy.utm as number };
+        } else {
+          const r = await capturarYGuardarDia(fechaHoy, serieAnual);
+          resultados[fechaHoy] = r.nota;
+          estado.referenciaHoy = { uf: r.uf, utm: r.utm };
+        }
       } catch (e) {
-        resultados[fechaHoy] = String(e);
+        // La fuente no dio el valor de hoy. Si ya hay un documento del día con
+        // UF y UTM válidas (anticipado, o guardado antes con faltantes), sirve.
+        if (tieneUfYUtm(docHoy)) {
+          estado.fuenteCaida = true;
+          const cual = esOficial(docHoy) ? "ya guardado" : "anticipado";
+          resultados[fechaHoy] = `ok (fuente caída; se usa el valor ${cual} del día)`;
+          console.warn(`[cron/indicadores-chile] fuente caída el ${fechaHoy}; se usa el valor ${cual}: ${String(e).slice(0, 300)}`);
+          if (!esOficial(docHoy)) await avisarSiLlevaDiasCaida(fechaHoy, String(e));
+        } else {
+          resultados[fechaHoy] = String(e);
+        }
       }
     })(),
     (async () => {
       try {
-        if (!(await diaCompleto(fechaAyer))) {
-          const r = await capturarYGuardarDia(fechaAyer);
-          resultados[fechaAyer] = `${r} (backfill)`;
+        if (!diaCompleto(await leerDia(fechaAyer))) {
+          const r = await capturarYGuardarDia(fechaAyer, serieAnual);
+          resultados[fechaAyer] = `${r.nota} (backfill)`;
         }
       } catch (e) {
         resultados[fechaAyer] = `backfill falló: ${String(e)}`;
@@ -196,8 +332,79 @@ async function capturarIndicadores(): Promise<{
     })(),
   ]);
 
-  const huboExito = Object.values(resultados).some((r) => r.toString().startsWith("ok"));
-  return { huboExito, resultados };
+  // Éxito = quedó dato de HOY (guardado ahora, o ya existente cuando la fuente
+  // cayó). Un relleno de ayer exitoso no tapa que hoy falló (antes eso dejaba el
+  // día sin UF y sin aviso).
+  const huboExito = String(resultados[fechaHoy] ?? "").startsWith("ok");
+  // Referencia de cordura: el valor oficial de hoy si lo hay; si no, se busca el último guardado.
+  const { anticipado, relleno } = await completarYAnticipar(fechaHoy, serieAnual, estado.referenciaHoy);
+  await avisarSiResumenIncompleto(fechaHoy, anticipado, relleno);
+  return { huboExito, fuenteCaida: estado.fuenteCaida, resultados, anticipado, relleno };
+}
+
+/**
+ * Sin silencio: el relleno y el anticipado no tumban el cron, pero si fallan o
+ * descartan datos hay que enterarse. Aviso de gravedad baja, uno por día
+ * (`claveExtra` con la fecha), que NOMBRA qué pasó (sin datos sensibles). No avisa
+ * lo esperable: «serie anual no disponible» ya lo cubre el flujo de fuente caída, y
+ * que falte la UTM de un mes aún no publicado en los días FUTUROS es normal;
+ * en cambio un día PASADO que la serie no cubre es un hueco que no se pudo cerrar.
+ */
+async function avisarSiResumenIncompleto(
+  fechaHoy: string,
+  anticipado: ResumenAnticipado,
+  relleno: ResumenRelleno,
+): Promise<void> {
+  const caidaDeFuente = (e?: string) => !!e && e.startsWith("serie anual no disponible");
+  const detalle: string[] = [];
+  if (relleno.error && !caidaDeFuente(relleno.error)) detalle.push(`Relleno de huecos falló: ${relleno.error}`);
+  if (relleno.descartadosCordura > 0) detalle.push(`Relleno: ${relleno.descartadosCordura} día(s) descartados por valor fuera de ±1,5 % del último oficial.`);
+  if (relleno.sinDato > 0) detalle.push(`Relleno: ${relleno.sinDato} día(s) pasados sin UF o UTM en la serie anual; siguen sin completarse.`);
+  if (relleno.sinReferencia) detalle.push("Relleno: sin valor oficial de referencia para validar los días.");
+  if (anticipado.error && !caidaDeFuente(anticipado.error)) detalle.push(`Guardado anticipado falló: ${anticipado.error}`);
+  if (anticipado.erroresEscritura > 0) detalle.push(`Guardado anticipado: ${anticipado.erroresEscritura} escritura(s) fallaron.`);
+  if (anticipado.descartadosCordura > 0) detalle.push(`Guardado anticipado: ${anticipado.descartadosCordura} día(s) descartados por valor fuera de ±1,5 % del último oficial.`);
+  if (anticipado.sinReferencia) detalle.push("Guardado anticipado: sin valor oficial de referencia; no se guardó nada.");
+  if (detalle.length === 0) return;
+  try {
+    await avisarFalla({
+      origen: "indicadores",
+      titulo: "UF/UTM: el relleno o el guardado anticipado quedaron incompletos",
+      detalle: [...detalle, "El cron siguió y el dato de hoy no se ve afectado; revisar la fuente mindicador.cl y Firestore."],
+      gravedad: "aviso",
+      fuente: "https://mindicador.cl",
+      claveExtra: `resumen:${fechaHoy}`,
+    });
+  } catch (e) {
+    console.error("[cron/indicadores-chile] no se pudo registrar el aviso del resumen:", e);
+  }
+}
+
+/**
+ * Aviso de gravedad baja si la fuente lleva varios días sin dar el valor oficial:
+ * hoy se usa el anticipado y los dos días anteriores también quedaron anticipados
+ * (el cron los habría reemplazado por el oficial de haber podido).
+ */
+async function avisarSiLlevaDiasCaida(fechaHoy: string, causa: string): Promise<void> {
+  try {
+    const previas = [1, 2].map((n) => formatFecha(new Date(Date.parse(`${fechaHoy}T00:00:00Z`) - n * 86_400_000)));
+    const docs = await Promise.all(previas.map((f) => leerDia(f)));
+    if (!docs.every((d) => d !== null && d.anticipado === true)) return;
+    await avisarFalla({
+      origen: "indicadores",
+      titulo: "mindicador.cl lleva varios días sin dar el valor oficial de la UF",
+      detalle: [
+        `Desde ${previas[1]} el cron no logra el valor oficial y usa el anticipado.`,
+        "La UF anticipada sirve, pero la ventana de anticipación se agota si la caída sigue.",
+        causa.slice(0, 300),
+      ],
+      gravedad: "aviso",
+      fuente: "https://mindicador.cl",
+      claveExtra: "fuente-caida",
+    });
+  } catch (e) {
+    console.error("[cron/indicadores-chile] no se pudo evaluar la caída prolongada:", e);
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -223,7 +430,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const { huboExito, resultados } = r.valor;
+  const { huboExito, fuenteCaida, resultados, anticipado, relleno } = r.valor;
   if (!huboExito) {
     await avisarFalla({
       origen: "indicadores",
@@ -233,7 +440,7 @@ export async function GET(req: NextRequest) {
     });
   }
   return NextResponse.json(
-    { ok: huboExito, resultados },
+    { ok: huboExito, resultados, fuenteCaida, anticipado, relleno },
     { status: huboExito ? 200 : 502 },
   );
 }

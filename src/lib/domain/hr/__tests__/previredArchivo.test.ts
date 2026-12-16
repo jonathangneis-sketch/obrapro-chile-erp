@@ -5,6 +5,8 @@ import {
   resolverCodigoNacionalidad,
   periodoAMMYYYY,
   filaPrevired105ATexto,
+  resolverTipoJornadaPrevired,
+  REFORMA_SIN_CAMPO_EN_LAYOUT,
   type FilaPreviredInput,
 } from "../previredArchivo";
 
@@ -174,5 +176,40 @@ describe("filaPrevired105ATexto", () => {
     const texto = filaPrevired105ATexto(inputBase);
     expect(texto.split(";")).toHaveLength(105);
     expect(texto.startsWith("12345678;5;Pérez;Soto;")).toBe(true);
+  });
+});
+
+describe("Previred layout v101 — campo 93 Tipo de Jornada (Tabla 22)", () => {
+  it("traduce la jornada del contrato: completa=1, parcial=2", () => {
+    expect(resolverTipoJornadaPrevired("ordinaria")).toBe("1");
+    expect(resolverTipoJornadaPrevired("exenta")).toBe("1");
+    expect(resolverTipoJornadaPrevired("parcial")).toBe("2");
+    expect(resolverTipoJornadaPrevired(" PARCIAL ")).toBe("2");
+  });
+
+  it("sin dato o valor desconocido queda VACÍO (no se inventa)", () => {
+    expect(resolverTipoJornadaPrevired(undefined)).toBe("");
+    expect(resolverTipoJornadaPrevired(null)).toBe("");
+    expect(resolverTipoJornadaPrevired("")).toBe("");
+    expect(resolverTipoJornadaPrevired("por_turnos")).toBe("");
+  });
+
+  it("escribe el tipo de jornada en la columna 93 (índice 92) y mantiene 105 columnas", () => {
+    const col = construirFilaPrevired105({ ...inputBase, tipoJornada: "2" });
+    expect(col).toHaveLength(105);
+    expect(col[92]).toBe("2");
+    expect(construirFilaPrevired105({ ...inputBase, tipoJornada: "1" })[92]).toBe("1");
+  });
+
+  it("sin tipo de jornada deja la columna 93 vacía", () => {
+    expect(construirFilaPrevired105(inputBase)[92]).toBe("");
+  });
+
+  it("no genera campos adivinados: 92, 94 y 95 (reforma) quedan vacíos mientras falte la especificación", () => {
+    expect(REFORMA_SIN_CAMPO_EN_LAYOUT).toBe(true);
+    const col = construirFilaPrevired105({ ...inputBase, tipoJornada: "1" });
+    expect(col[91]).toBe("");
+    expect(col[93]).toBe("");
+    expect(col[94]).toBe("");
   });
 });

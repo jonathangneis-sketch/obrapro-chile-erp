@@ -193,7 +193,7 @@ export default function CatalogoPicker({
             aria-hidden
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
           />
-          <input
+          <input aria-label="Buscar por descripción, código o capítulo…"
             autoFocus
             placeholder="Buscar por descripción, código o capítulo…"
             value={query}

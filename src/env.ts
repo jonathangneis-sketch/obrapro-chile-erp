@@ -53,7 +53,16 @@ const processEnv = {
 
 // Durante el build de Next.js, algunas variables pueden faltar.
 // Relajamos un poco la validación en tiempo de build si se requiere, pero en dev/prod debe estar estricto.
-const skipEnvValidation = !!process.env.SKIP_ENV_VALIDATION;
+// Las compilaciones de VISTA PREVIA de Vercel (ramas de trabajo) no tienen las
+// credenciales secretas del servidor y no deben tenerlas: se omite la
+// validación solo mientras se compila (`next build`) y solo en `preview`.
+// En Producción el build sigue siendo estricto y, en ejecución, la validación
+// se aplica siempre (NEXT_PHASE ya no es de build).
+const esBuildDeVistaPrevia =
+  process.env.NEXT_PHASE === "phase-production-build" &&
+  process.env.VERCEL_ENV === "preview";
+const skipEnvValidation =
+  !!process.env.SKIP_ENV_VALIDATION || esBuildDeVistaPrevia;
 
 const parsedServer = serverSchema.safeParse(processEnv);
 const parsedClient = clientSchema.safeParse(processEnv);

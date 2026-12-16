@@ -27,8 +27,11 @@
 
 import { db, isFirebaseReady } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
-import { UTM_VIGENTE } from "@/lib/domain/hr/previredIndicadores";
+import { resolverUTMRespaldo } from "@/lib/domain/hr/previredIndicadores";
 import {
+  conCamposInformativos,
+  DIAS_RETROCESO_MAXIMO,
+  esDatoDesactualizado,
   formatFechaISO,
   ultimoDiaDelPeriodo,
 } from "@/lib/domain/hr/fechaIndicadorPeriodo";
@@ -68,19 +71,37 @@ export interface IndicadorDiarioChile {
   actualizadoEn: string; // ISO datetime de cuándo el cron lo escribió
 }
 
+/**
+ * UF y UTM de un período, con la fecha del dato que realmente se encontró.
+ * `desactualizado` es true cuando ese dato es de varios días atrás (el cron no
+ * pudo actualizarse): sirve para operar, pero la pantalla debe decirlo.
+ */
+export interface IndicadorDelPeriodo {
+  uf: number;
+  utm: number;
+  fuente: string;
+  /** Fecha (YYYY-MM-DD) del dato usado; null si no hubo ninguno (respaldo local). */
+  fechaDato: string | null;
+  desactualizado: boolean;
+}
+
 /** Fallback si Firestore no tiene ningún dato — nunca debería usarse en
  *  operación normal salvo el primer día antes de la primera corrida del
  *  cron. Deja rastro explícito en consola para que no pase inadvertido. */
 function fallbackConAdvertencia(fecha: string): IndicadorDiarioChile {
+  // UTM de respaldo POR PERÍODO (tabla del SII), no una constante única: en
+  // enero 2027 sube sola a la publicada. Si el mes no está en la tabla, arrastra
+  // el último valor conocido (la fuente igual queda marcada "fallback-local").
+  const utmRespaldo = resolverUTMRespaldo(fecha.slice(0, 7)).valor;
   console.warn(
     `[indicadoresEconomicosService] Sin dato histórico para ${fecha} — usando ` +
-      `fallback UTM_VIGENTE (${UTM_VIGENTE}). Esto no debería pasar si el cron ` +
+      `UTM de respaldo (${utmRespaldo}). Esto no debería pasar si el cron ` +
       `/api/cron/indicadores-chile está corriendo: revisar logs de Vercel Cron.`,
   );
   return {
     fecha,
     uf: 0,
-    utm: UTM_VIGENTE,
+    utm: utmRespaldo,
     usd: 0,
     eur: 0,
     ipc: 0,
@@ -92,19 +113,19 @@ function fallbackConAdvertencia(fecha: string): IndicadorDiarioChile {
 export const indicadoresEconomicosService = {
   /**
    * Indicador del día exacto. Si no existe el doc de esa fecha (fin de
-   * semana en que el cron no corrió, feriado, o gap), retrocede hasta 5 días
-   * buscando el último valor conocido — la UF no varía tanto día a día como
+   * semana en que el cron no corrió, feriado, o gap), retrocede hasta
+   * `DIAS_RETROCESO_MAXIMO` días buscando el último valor conocido — la UF no varía tanto día a día como
    * para que esto introduzca un error material, y es preferible a un `throw`
    * duro en medio de un cierre de nómina.
    */
   async getDelDia(fecha: string): Promise<IndicadorDiarioChile | null> {
     if (!isFirebaseReady) return null;
     let cursor = new Date(fecha + "T00:00:00Z");
-    for (let intento = 0; intento < 6; intento++) {
+    for (let intento = 0; intento <= DIAS_RETROCESO_MAXIMO; intento++) {
       const key = formatFechaISO(cursor);
       try {
         const snap = await getDoc(doc(db, COL_INDICADORES, key));
-        if (snap.exists()) return snap.data() as IndicadorDiarioChile;
+        if (snap.exists()) return conCamposInformativos(snap.data() as IndicadorDiarioChile);
       } catch (e) {
         console.error(
           `[indicadoresEconomicosService] Error leyendo ${key}:`,
@@ -131,13 +152,19 @@ export const indicadoresEconomicosService = {
    */
   async getDelPeriodo(
     periodo: string,
-  ): Promise<{ uf: number; utm: number; fuente: string } | null> {
+  ): Promise<IndicadorDelPeriodo | null> {
     const ultimoDia = ultimoDiaDelPeriodo(periodo);
     const hoy = new Date();
     const fechaCorte = formatFechaISO(ultimoDia > hoy ? hoy : ultimoDia);
     const indicador = await this.getDelDia(fechaCorte);
     if (!indicador) return null;
-    return { uf: indicador.uf, utm: indicador.utm, fuente: indicador.fuente };
+    return {
+      uf: indicador.uf,
+      utm: indicador.utm,
+      fuente: indicador.fuente,
+      fechaDato: indicador.fecha ?? null,
+      desactualizado: esDatoDesactualizado(fechaCorte, indicador.fecha),
+    };
   },
 
   /**
@@ -148,10 +175,11 @@ export const indicadoresEconomicosService = {
    */
   async getDelPeriodoOFallback(
     periodo: string,
-  ): Promise<{ uf: number; utm: number; fuente: string }> {
+  ): Promise<IndicadorDelPeriodo> {
     const encontrado = await this.getDelPeriodo(periodo);
     if (encontrado) return encontrado;
     const fecha = formatFechaISO(ultimoDiaDelPeriodo(periodo));
-    return fallbackConAdvertencia(fecha);
+    const r = fallbackConAdvertencia(fecha);
+    return { uf: r.uf, utm: r.utm, fuente: r.fuente, fechaDato: null, desactualizado: true };
   },
 };

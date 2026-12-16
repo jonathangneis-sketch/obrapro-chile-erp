@@ -23,7 +23,10 @@ export function useProGate() {
   const sub = useSubscription();
 
   const allows = (feature: ProFeature): boolean => {
-    if (sub.loading) return true; // optimista mientras carga el estado (no bloquear a Pro)
+    // Optimista mientras carga o si no se pudo conocer el plan (COB-12): no se
+    // bloquea a un cliente que paga por una falla de carga, ni se le propone
+    // pagar. El servidor aplica el plan real.
+    if (sub.loading || !sub.planConocido) return true;
     if (feature === "pdfExport") return sub.canExportPdf;
     if (feature === "ia") return sub.canUseIA;
     return sub.isPro;

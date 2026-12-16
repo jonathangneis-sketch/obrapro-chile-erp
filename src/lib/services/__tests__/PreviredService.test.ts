@@ -15,7 +15,7 @@ import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
 import { calcularLiquidacionCompleta } from "@/lib/domain/hr/liquidacionEngine";
 import { filasPrevisionalesDesdeLiquidaciones } from "@/lib/domain/hr/resumenPrevisional";
-import { getTasaAFP, resolverTopesPrevisionales, TASA_SIS_EMPLEADOR } from "@/lib/domain/hr/previredIndicadores";
+import { getTasaAFP, resolverTopesPrevisionales, getTasaSIS } from "@/lib/domain/hr/previredIndicadores";
 
 const UF = 40000;
 
@@ -212,11 +212,58 @@ describe("D07-02 — una sola fuente de topes entre liquidación, archivo Previr
       vivos,
     );
     // Sin snapshot de costo empleador, el SIS se recalcula sobre la base topeada.
-    expect(fila.sis).toBe(Math.round(liquidacion.baseCotizableAFP * TASA_SIS_EMPLEADOR));
-    expect(fila.sis).toBe(liquidacion.costoEmpleador.sis);
+    // 2026-10: ya rige el 3,5 % que incluye el SIS, por eso va como informativo.
+    expect(fila.sisEnReforma).toBe(Math.round(liquidacion.baseCotizableAFP * getTasaSIS("2026-10")));
+    expect(fila.sisEnReforma).toBe(liquidacion.costoEmpleador.sis);
+    expect(fila.sis).toBe(0);
   });
 
   it("sin versión viva, todos caen a las constantes del código", () => {
     expect(resolverTopesPrevisionales(null)).toEqual({ topeImponibleUF: 90, topeCesantiaUF: 135.2 });
+  });
+});
+
+describe("PreviredService — fecha de ingreso en hora de Chile y SIS no confirmado", () => {
+  const sinAfc = { sis: 17_900, mutual: 9_500 };
+  const trabIngreso = (iso: string) =>
+    ({ ...trab, fechaIngreso: { toDate: () => new Date(iso) } }) as unknown as Trabajador;
+
+  it("ingreso el 1-nov-2015 a las 22:30 de Chile ya cumple 11 años en nov-2026: cesantía del empleador 0,8 %", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-11",
+      fuente([liq({ periodo: "2026-11", costoEmpleador: sinAfc })], [trabIngreso("2015-11-02T01:30:00Z")]),
+      UF,
+    );
+    const cols = r.csv.split(";");
+    expect(cols).toContain("8000");
+    expect(cols).not.toContain("24000");
+  });
+
+  it("ingreso el 1-nov-2015 a las 00:30 de Chile: también cumple en nov-2026", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-11",
+      fuente([liq({ periodo: "2026-11", costoEmpleador: sinAfc })], [trabIngreso("2015-11-01T03:30:00Z")]),
+      UF,
+    );
+    expect(r.csv.split(";")).toContain("8000");
+  });
+
+  it("ingreso el 2-nov-2015: aún no cumple en nov-2026 (2,4 %)", async () => {
+    const r = await PreviredService.generarArchivoCSV(
+      "o",
+      "2026-11",
+      fuente([liq({ periodo: "2026-11", costoEmpleador: sinAfc })], [trabIngreso("2015-11-02T12:00:00Z")]),
+      UF,
+    );
+    expect(r.csv.split(";")).toContain("24000");
+  });
+
+  it("advierte del SIS solo desde febrero 2027", async () => {
+    const hasta = await PreviredService.generarArchivoCSV("o", "2027-01", fuente([liq({ periodo: "2027-01" })]), UF);
+    expect(hasta.advertencias.some((a) => a.includes("tasa SIS"))).toBe(false);
+    const despues = await PreviredService.generarArchivoCSV("o", "2027-02", fuente([liq({ periodo: "2027-02" })]), UF);
+    expect(despues.advertencias.some((a) => a.includes("tasa SIS") && a.includes("2027-01"))).toBe(true);
   });
 });

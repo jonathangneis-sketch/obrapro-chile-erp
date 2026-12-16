@@ -327,10 +327,10 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+      <label htmlFor="apu-tab-campo-1" className="font-oswald text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
         {label}
       </label>
-      <input
+      <input id="apu-tab-campo-1"
         type={type}
         step={step}
         value={value}

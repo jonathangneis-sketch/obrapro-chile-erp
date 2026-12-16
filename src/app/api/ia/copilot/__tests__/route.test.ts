@@ -22,6 +22,7 @@ vi.mock("@/lib/infrastructure/rateLimiter", () => ({
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.plan }));
 
 import { POST } from "../route";
+import { reiniciarInterruptores } from "@/lib/infrastructure/fetchConTimeout";
 
 const req = () =>
   new NextRequest("http://x/api/ia/copilot", {
@@ -31,6 +32,7 @@ const req = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  reiniciarInterruptores();
   m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
   m.limite.mockResolvedValue({ allowed: true });
   m.plan.mockResolvedValue("pro");
@@ -58,6 +60,42 @@ describe("POST /api/ia/copilot — errores del proveedor", () => {
     const res = await POST(req());
     expect(res.status).toBe(429);
     expect((await res.json()).error).toMatch(/demanda/i);
+  });
+});
+
+describe("POST /api/ia/copilot — Anthropic lento o caído (EST-09)", () => {
+  it("si Anthropic no responde a tiempo: 503 amigable y la cuota se devuelve", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_u: unknown, init?: RequestInit) =>
+        new Promise<Response>((_ok, rechazar) => {
+          init?.signal?.addEventListener("abort", () => {
+            const e = new Error("aborted");
+            e.name = "AbortError";
+            rechazar(e);
+          });
+        }),
+      ),
+    );
+    vi.useFakeTimers();
+    const pendiente = POST(req());
+    await vi.advanceTimersByTimeAsync(31_000);
+    const res = await pendiente;
+    vi.useRealTimers();
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/no está disponible/i);
+    expect(m.devolver).toHaveBeenCalledTimes(1);
+  });
+
+  it("tras fallas seguidas del proveedor corta al instante sin llamar a Anthropic", async () => {
+    const f = vi.fn(async () => new Response("boom", { status: 500 }));
+    vi.stubGlobal("fetch", f);
+    for (let i = 0; i < 5; i++) await POST(req());
+    expect(f).toHaveBeenCalledTimes(5);
+    const res = await POST(req());
+    expect(res.status).toBe(503);
+    expect(f).toHaveBeenCalledTimes(5);
+    expect(m.devolver).toHaveBeenCalledTimes(6);
   });
 });
 

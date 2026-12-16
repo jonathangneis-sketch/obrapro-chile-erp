@@ -13,7 +13,7 @@ import {
   sincronizarMercadoPublico,
   pasarAEjecucionE2E,
 } from "@/app/actions/licitaciones";
-import { getSeguimientos } from "@/app/actions/licitacionesSeguimiento";
+import { getAnalisisBases, getSeguimientos } from "@/app/actions/licitacionesSeguimiento";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -423,6 +423,7 @@ export default function LicitacionesEstudiosPage() {
         const idToken = await user.getIdToken();
         const res = await getLicitaciones(idToken);
         const resPrivado = await getSeguimientos(idToken);
+        const resAnalisis = await getAnalisisBases(idToken);
 
         if (!res.success) {
           toast.error(
@@ -433,7 +434,14 @@ export default function LicitacionesEstudiosPage() {
           if (resPrivado.success && resPrivado.data) {
             merged = res.data.map((op) => ({
               ...op,
+              // Análisis de bases con IA de ESTA organización (SEC-04).
+              ...(resAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
               ...resPrivado.data[op.id], // Sobrescribe con datos privados (etapaLocal, tareas, etc.)
+            }));
+          } else if (resAnalisis.success) {
+            merged = res.data.map((op) => ({
+              ...op,
+              ...(resAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
             }));
           }
           setOportunidades(merged);
@@ -498,12 +506,19 @@ export default function LicitacionesEstudiosPage() {
       if (res.success) {
         const current = await getLicitaciones(idToken);
         const currentPrivado = await getSeguimientos(idToken);
+        const currentAnalisis = await getAnalisisBases(idToken);
         if (current.success) {
           let merged = current.data;
           if (currentPrivado.success && currentPrivado.data) {
             merged = current.data.map((op) => ({
               ...op,
+              ...(currentAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
               ...currentPrivado.data[op.id],
+            }));
+          } else if (currentAnalisis.success) {
+            merged = current.data.map((op) => ({
+              ...op,
+              ...(currentAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
             }));
           }
           setOportunidades(merged);
@@ -790,7 +805,7 @@ export default function LicitacionesEstudiosPage() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               size={15}
             />
-            <input
+            <input aria-label="Buscar ID, organismo, objeto..."
               type="text"
               placeholder="Buscar ID, organismo, objeto..."
               value={filtros.buscar}
@@ -823,10 +838,10 @@ export default function LicitacionesEstudiosPage() {
           >
             <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-5 gap-3">
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="licitaciones-estudios-tipo" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Tipo
                 </label>
-                <select
+                <select id="licitaciones-estudios-tipo"
                   value={filtros.tipo}
                   onChange={(e) => setFiltros({ tipo: e.target.value })}
                   className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
@@ -841,10 +856,10 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="licitaciones-estudios-region" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Región
                 </label>
-                <select
+                <select id="licitaciones-estudios-region"
                   value={filtros.region}
                   onChange={(e) => setFiltros({ region: e.target.value })}
                   className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none"
@@ -859,13 +874,13 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 flex justify-between">
+                <label htmlFor="licitaciones-estudios-score-minimo" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 flex justify-between">
                   <span>Score Mínimo</span>
                   <span className="text-[var(--primary)]">
                     {filtros.scoreMin}%
                   </span>
                 </label>
-                <input
+                <input id="licitaciones-estudios-score-minimo"
                   type="range"
                   min={0}
                   max={100}

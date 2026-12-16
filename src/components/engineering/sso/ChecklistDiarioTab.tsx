@@ -180,7 +180,7 @@ export default function ChecklistDiarioTab({
                     <label className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-error)]">
                       <AlertTriangle size={12} aria-hidden /> Acción correctiva
                     </label>
-                    <input
+                    <input aria-label="Acción correctiva"
                       value={r?.accion ?? ""}
                       onChange={(e) => anotar(it.id, e.target.value)}
                       maxLength={300}

@@ -4,7 +4,7 @@
 > antes de firmar con clientes. Completar los campos marcados con `[__]`.
 >
 > Fundamento legal: **Ley N° 19.628** (vigente) y **Ley N° 21.719** (vigente desde
-> el 1 de diciembre de 2026, art. 15 y siguientes sobre encargo de tratamiento).
+> el 15 de octubre de 2027 —Ley 21.855, antes 1 de diciembre de 2026—, art. 15 y siguientes sobre encargo de tratamiento).
 
 ---
 

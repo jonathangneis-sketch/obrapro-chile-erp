@@ -17,6 +17,7 @@ const m = vi.hoisted(() => {
     desvincular: vi.fn(),
     email: vi.fn(),
     auditoria: vi.fn(),
+    cuentasPorRut: vi.fn(),
   };
 });
 
@@ -32,6 +33,7 @@ vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
 }));
 vi.mock("@/lib/services/email/portalTrabajador", () => ({ enviarEmailInvitacionPortal: m.email }));
 vi.mock("@/lib/services/auditLogService", () => ({ registrarAuditoria: m.auditoria }));
+vi.mock("@/lib/services/portalCuentaRutService", () => ({ cuentasValidasPorRut: m.cuentasPorRut }));
 
 import { portalTrabajadorService } from "../portalTrabajadorService";
 
@@ -58,6 +60,7 @@ beforeEach(() => {
   m.auth.setCustomUserClaims.mockResolvedValue(undefined);
   m.auth.generatePasswordResetLink.mockResolvedValue("https://firebase/reset?oob=SECRETO");
   m.email.mockResolvedValue({ ok: true });
+  m.cuentasPorRut.mockResolvedValue([]);
 });
 
 describe("invitar", () => {
@@ -130,8 +133,40 @@ describe("invitar", () => {
     expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
+  it("M-3: un correo que existe en Auth SIN claims de portal (usuario ajeno) no se rehabilita ni se le pisan los claims", async () => {
+    m.auth.getUserByEmail.mockResolvedValue({ uid: "x1", disabled: true, customClaims: {} });
+    const r = await portalTrabajadorService.invitar(input);
+    expect(r).toEqual({ ok: false, motivo: "email_cuenta_ajena" });
+    expect(m.auth.updateUser).not.toHaveBeenCalled();
+    expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
+    expect(m.auth.generatePasswordResetLink).not.toHaveBeenCalled();
+    expect(m.vincular).not.toHaveBeenCalled();
+  });
+
+  it("M-3: el portal de OTRA organización (aunque sea el mismo id de trabajador) tampoco se reutiliza", async () => {
+    m.auth.getUserByEmail.mockResolvedValue({ uid: "x2", customClaims: { portal: true, portalOrgId: "orgX", trabajadorId: "t1" } });
+    const r = await portalTrabajadorService.invitar(input);
+    expect(r.motivo).toBe("email_cuenta_ajena");
+    expect(r.linkActivacion).toBeUndefined();
+    expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it("M-1: no habilita si el RUT ya tiene una cuenta de portal válida en OTRA organización", async () => {
+    m.cuentasPorRut.mockResolvedValue([{ uid: "uB", emailCuenta: "b@x.cl", ficha: { id: "tB", organizationId: "orgB" } }]);
+    const r = await portalTrabajadorService.invitar(input);
+    expect(r).toEqual({ ok: false, motivo: "rut_con_cuenta_en_otra_organizacion" });
+    expect(m.auth.createUser).not.toHaveBeenCalled();
+    expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
+    expect(m.vincular).not.toHaveBeenCalled();
+  });
+
+  it("M-1: una cuenta válida de la MISMA organización no bloquea (re-invitar)", async () => {
+    m.cuentasPorRut.mockResolvedValue([{ uid: "u1", emailCuenta: "a@x.cl", ficha: { id: "t1", organizationId: "org1" } }]);
+    expect((await portalTrabajadorService.invitar(input)).ok).toBe(true);
+  });
+
   it("re-invitar es idempotente: reutiliza la cuenta, la rehabilita y deja 'reinvitado' en la bitácora", async () => {
-    m.auth.getUserByEmail.mockResolvedValue({ uid: "u1", customClaims: { portal: true, trabajadorId: "t1" } });
+    m.auth.getUserByEmail.mockResolvedValue({ uid: "u1", customClaims: { portal: true, portalOrgId: "org1", trabajadorId: "t1" } });
     m.getTrabajador.mockResolvedValue(trab({ portalUid: "u1" }));
     const r = await portalTrabajadorService.invitar(input);
     expect(m.auth.createUser).not.toHaveBeenCalled();
@@ -234,12 +269,27 @@ describe("habilitarPorRut", () => {
   });
 
   it("si la cuenta ya existe restablece la clave y la rehabilita (puede venir revocada)", async () => {
-    m.auth.getUserByEmail.mockResolvedValue({ uid: "u1", customClaims: { portal: true, trabajadorId: "t1" } });
+    m.auth.getUserByEmail.mockResolvedValue({ uid: "u1", customClaims: { portal: true, portalOrgId: "org1", trabajadorId: "t1" } });
     const r = await portalTrabajadorService.habilitarPorRut(base);
     expect(r.claveInicial).toBe("Clave1234");
     expect(m.auth.updateUser).toHaveBeenCalledWith("u1", expect.objectContaining({ password: "Clave1234", disabled: false }));
     expect(m.auth.createUser).not.toHaveBeenCalled();
     expect(m.auditoria.mock.calls[0][0].accion).toBe("clave_restablecida_rut");
+  });
+
+  it("M-1: no habilita por RUT si ese RUT ya tiene cuenta de portal válida en otra organización", async () => {
+    m.cuentasPorRut.mockResolvedValue([{ uid: "uB", emailCuenta: "b@x.cl", ficha: { id: "tB", organizationId: "orgB" } }]);
+    const r = await portalTrabajadorService.habilitarPorRut(base);
+    expect(r).toEqual({ ok: false, motivo: "rut_con_cuenta_en_otra_organizacion" });
+    expect(m.auth.createUser).not.toHaveBeenCalled();
+    expect(m.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("M-3: una cuenta sintética sin claims de portal de este trabajador no se rehabilita", async () => {
+    m.auth.getUserByEmail.mockResolvedValue({ uid: "x", customClaims: {} });
+    expect((await portalTrabajadorService.habilitarPorRut(base)).motivo).toBe("rut_duplicado");
+    expect(m.auth.updateUser).not.toHaveBeenCalled();
+    expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
   it("no pisa a un usuario del ERP ni a la cuenta de otro trabajador", async () => {

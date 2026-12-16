@@ -217,10 +217,10 @@ export function ModalFacturarEdp({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-rut-mandante" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
                   RUT Mandante *
                 </label>
-                <input
+                <input id="modal-facturar-edp-rut-mandante"
                   type="text"
                   placeholder="76.123.456-7"
                   value={rut}
@@ -232,10 +232,10 @@ export function ModalFacturarEdp({
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-razon-social" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
                   Razón Social *
                 </label>
-                <input
+                <input id="modal-facturar-edp-razon-social"
                   type="text"
                   placeholder="Inmobiliaria Constructora SpA"
                   value={razonSocial}
@@ -247,10 +247,10 @@ export function ModalFacturarEdp({
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-giro-comercial" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
                   Giro Comercial *
                 </label>
-                <input
+                <input id="modal-facturar-edp-giro-comercial"
                   type="text"
                   value={giro}
                   onChange={(e) => setGiro(e.target.value)}
@@ -261,10 +261,10 @@ export function ModalFacturarEdp({
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-comuna" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
                   Comuna *
                 </label>
-                <input
+                <input id="modal-facturar-edp-comuna"
                   type="text"
                   placeholder="Las Condes"
                   value={comuna}
@@ -276,10 +276,10 @@ export function ModalFacturarEdp({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-direccion-tributaria" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
                   Dirección Tributaria *
                 </label>
-                <input
+                <input id="modal-facturar-edp-direccion-tributaria"
                   type="text"
                   placeholder="Av. Apoquindo 4500, Piso 12"
                   value={direccion}

@@ -50,15 +50,18 @@ import {
 import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
 import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSobrepagadas";
 import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import {
+  avisosParametrosLegales,
   parametrosEmpleadorDesdePerfil,
   parametrosLiquidacionTrabajador,
   type DatosContratoParaLiquidacion,
@@ -547,6 +550,7 @@ function LiquidacionesInner() {
   const [loading, setLoading] = useState(true);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showPreCierre, setShowPreCierre] = useState(false);
@@ -860,6 +864,7 @@ function LiquidacionesInner() {
         setValorUF(ind.uf || null);
         setUtmVigente(ind.utm || null);
         setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+        setIndicadorDesactualizadoDesde(ind.desactualizado ? ind.fechaDato : null);
       });
     return () => {
       cancelado = true;
@@ -988,9 +993,7 @@ function LiquidacionesInner() {
         proyectoId: t.proyectoId,
         activo: t.estado === "activo",
         tieneCorreoReal: Boolean(correoDeTrabajador(t)),
-        fechaIngresoISO: t.fechaIngreso?.toDate
-          ? fechaISOLocal(t.fechaIngreso.toDate())
-          : undefined,
+        fechaIngresoISO: fechaIngresoISODeTimestamp(t.fechaIngreso),
         fechaTerminoISO: t.fechaTermino?.toDate
           ? fechaISOLocal(t.fechaTermino.toDate())
           : undefined,
@@ -1302,6 +1305,8 @@ function LiquidacionesInner() {
           topeImponibleUF: parametrosVivos?.topeImponibleUF,
           topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
           periodo: params.periodo,
+          // Regla de cesantía de 11 años (Ley 19.728 art. 9): antigüedad desde el ingreso.
+          fechaIngresoISO: params.fechaIngresoISO,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
         });
@@ -1508,6 +1513,8 @@ function LiquidacionesInner() {
           topeImponibleUF: parametrosVivos?.topeImponibleUF,
           topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
           periodo: params.periodo,
+          // Regla de cesantía de 11 años (Ley 19.728 art. 9): antigüedad desde el ingreso.
+          fechaIngresoISO: params.fechaIngresoISO,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
         });
@@ -1656,9 +1663,18 @@ function LiquidacionesInner() {
         }
       />
 
-      {indicadoresEnRespaldo && (
-        <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />
+      {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+        <AvisoIndicadoresRespaldo
+          periodo={filtroPeriodo}
+          desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+        />
       )}
+
+      {/* Parámetros legales sin cargar o arrastrados de otro mes (p. ej. el
+          ingreso mínimo de enero 2027, pendiente de decreto): se ven antes de cerrar. */}
+      <AvisosLegales
+        avisos={avisosParametrosLegales({ periodo: filtroPeriodo, vivos: parametrosVivos })}
+      />
 
       <AvisoHorasExtraSobrepagadas
         resumen={auditarHorasExtraPeriodo(liquidacionesEnFiltro)}
@@ -1674,7 +1690,7 @@ function LiquidacionesInner() {
               aria-label="Período"
               value={filtroPeriodo}
               onChange={(e) => setFiltroPeriodo(e.target.value)}
-              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none"
+              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible"
             />
           </div>
           <button
@@ -1693,7 +1709,7 @@ function LiquidacionesInner() {
               aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as "todas" | EstadoLiquidacion)}
-              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none appearance-none pr-2"
+              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible appearance-none pr-2"
             >
               <option value="todas">Estado: Todas</option>
               <option value="borrador">Borrador</option>
@@ -1707,7 +1723,7 @@ function LiquidacionesInner() {
             size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
           />
-          <input
+          <input aria-label="Buscar por trabajador o RUT…"
             type="text"
             placeholder="Buscar por trabajador o RUT…"
             value={search}

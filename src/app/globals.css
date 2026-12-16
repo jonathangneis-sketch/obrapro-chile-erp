@@ -737,6 +737,22 @@
   }
 }
 
+/* ── Foco visible en campos sin borde propio ────────────────────────────────
+   Muchos campos usan `outline-none` porque viven dentro de una celda o una
+   barra con su propio borde; así el teclado quedaba sin ninguna señal de foco.
+   `.foco-visible` devuelve el contorno del token --border-focus solo cuando el
+   foco viene del teclado (:focus-visible). `.foco-visible-interno` lo dibuja
+   hacia adentro para editores que ocupan toda la celda (se recortarían afuera).
+   Sin @layer a propósito: debe ganarle a `outline-none` de las utilidades. */
+.foco-visible:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.foco-visible-interno:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
 /* Portal del Trabajador: radios de la app móvil, nombrados para no escribir
    valores sueltos en los componentes (lo exige sistemaDiseno.test.ts).
    Se usan junto a `.pt-redondo`, que levanta el radio 0 global. */

@@ -1095,7 +1095,7 @@ export default function CopilotoDrawer({
               <FileText size={15} className="text-[var(--text-muted)]" /> Notas
               Internas
             </h3>
-            <textarea
+            <textarea aria-label="Observaciones del equipo de estudios..."
               placeholder="Observaciones del equipo de estudios..."
               defaultValue={oportunidad.notasInternas}
               rows={4}

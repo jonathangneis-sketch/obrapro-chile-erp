@@ -193,7 +193,7 @@ export default function AsistenciaPage() {
               value={obraActiva}
               onChange={(e) => setObraActiva(e.target.value)}
               disabled={obras.length === 0}
-              className="w-full px-4 py-3 rounded-xl outline-none font-medium disabled:opacity-50 border"
+              className="w-full px-4 py-3 rounded-xl outline-none foco-visible font-medium disabled:opacity-50 border"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
             >
               {obras.length === 0 && <option>Cargando obras...</option>}
@@ -212,22 +212,22 @@ export default function AsistenciaPage() {
               type="date" 
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl outline-none font-medium border"
+              className="w-full px-4 py-3 rounded-xl outline-none foco-visible font-medium border"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }} 
             />
           </div>
 
           <div className="@3xl:col-span-5 space-y-1.5">
-            <label className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+            <label htmlFor="asistencia-buscar-trabajador" className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
               <Search size={16} className="text-[var(--status-info)]"/> Buscar Trabajador
             </label>
             <div className="relative">
-              <input 
+              <input id="asistencia-buscar-trabajador" 
                 type="text" 
                 placeholder="RUT o Apellidos..." 
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl outline-none border"
+                className="w-full pl-10 pr-4 py-3 rounded-xl outline-none foco-visible border"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }} 
               />
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />

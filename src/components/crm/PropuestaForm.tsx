@@ -163,10 +163,10 @@ export function PropuestaForm() {
 
           <div className="grid grid-cols-1 @xl:grid-cols-2 gap-5 mb-6">
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-razon-social-nombre" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
                 Razón Social / Nombre
               </label>
-              <input
+              <input id="propuesta-form-razon-social-nombre"
                 type="text"
                 name="nombreCliente"
                 value={formData.nombreCliente}
@@ -177,10 +177,10 @@ export function PropuestaForm() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-rut" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
                 RUT
               </label>
-              <input
+              <input id="propuesta-form-rut"
                 type="text"
                 name="rutCliente"
                 value={formData.rutCliente}
@@ -190,10 +190,10 @@ export function PropuestaForm() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-nombre-contacto" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
                 Nombre Contacto
               </label>
-              <input
+              <input id="propuesta-form-nombre-contacto"
                 type="text"
                 name="contacto"
                 value={formData.contacto}
@@ -203,10 +203,10 @@ export function PropuestaForm() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-email" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
                 Email
               </label>
-              <input
+              <input id="propuesta-form-email"
                 type="email"
                 name="email"
                 value={formData.email}
@@ -219,10 +219,10 @@ export function PropuestaForm() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+            <label htmlFor="propuesta-form-descripcion-del-requerimiento" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
               Descripción del Requerimiento
             </label>
-            <textarea
+            <textarea id="propuesta-form-descripcion-del-requerimiento"
               name="descripcion"
               value={formData.descripcion}
               onChange={handleInputChange}

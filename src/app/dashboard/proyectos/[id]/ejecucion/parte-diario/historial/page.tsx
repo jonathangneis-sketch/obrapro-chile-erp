@@ -228,7 +228,7 @@ export default function HistorialParteDiarioPage() {
             <div className="mt-1 flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] px-2">
               <Search size={14} />
               <input
-                className="w-full bg-transparent p-2 text-sm text-[var(--text-primary)] outline-none"
+                className="w-full bg-transparent p-2 text-sm text-[var(--text-primary)] outline-none foco-visible"
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 placeholder="Autor, actividad, observación…"

@@ -256,8 +256,8 @@ export default function DocumentosEmpresaPage() {
             }}
           >
             <div style={{ gridColumn: "1 / -1" }}>
-              <label style={labelStyle}>Nombre del Documento</label>
-              <input
+              <label htmlFor="documentos-nombre-del-documento" style={labelStyle}>Nombre del Documento</label>
+              <input id="documentos-nombre-del-documento"
                 type="text"
                 name="nombre"
                 value={formData.nombre}
@@ -268,8 +268,8 @@ export default function DocumentosEmpresaPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Tipo de Documento</label>
-              <select
+              <label htmlFor="documentos-tipo-de-documento" style={labelStyle}>Tipo de Documento</label>
+              <select id="documentos-tipo-de-documento"
                 name="tipo"
                 value={formData.tipo}
                 onChange={handleChange}
@@ -292,8 +292,8 @@ export default function DocumentosEmpresaPage() {
               </select>
             </div>
             <div>
-              <label style={labelStyle}>URL del Archivo (PDF, JPG, etc)</label>
-              <input
+              <label htmlFor="documentos-url-del-archivo-pdf-jpg-etc" style={labelStyle}>URL del Archivo (PDF, JPG, etc)</label>
+              <input id="documentos-url-del-archivo-pdf-jpg-etc"
                 type="url"
                 name="archivoURL"
                 value={formData.archivoURL}
@@ -314,8 +314,8 @@ export default function DocumentosEmpresaPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Fecha de Emisión (Opcional)</label>
-              <input
+              <label htmlFor="documentos-fecha-de-emision-opcional" style={labelStyle}>Fecha de Emisión (Opcional)</label>
+              <input id="documentos-fecha-de-emision-opcional"
                 type="date"
                 name="fechaEmision"
                 value={formData.fechaEmision}
@@ -324,8 +324,8 @@ export default function DocumentosEmpresaPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Fecha de Vencimiento (Opcional)</label>
-              <input
+              <label htmlFor="documentos-fecha-de-vencimiento-opcional" style={labelStyle}>Fecha de Vencimiento (Opcional)</label>
+              <input id="documentos-fecha-de-vencimiento-opcional"
                 type="date"
                 name="fechaVencimiento"
                 value={formData.fechaVencimiento}

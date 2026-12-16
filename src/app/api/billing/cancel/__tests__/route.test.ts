@@ -93,3 +93,51 @@ describe("POST /api/billing/cancel — quién puede cancelar", () => {
     expect(m.runTransaction).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/billing/cancel — COB-08: no corta lo ya pagado", () => {
+  const FUTURO = new Date(Date.now() + 10 * 86_400_000).toISOString();
+  const PASADO = new Date(Date.now() - 2 * 86_400_000).toISOString();
+
+  /** Ejecuta la transacción con un `tx` falso y devuelve lo que escribió. */
+  async function cancelar() {
+    const escrituras: { update: unknown[]; set: unknown[] } = { update: [], set: [] };
+    m.runTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) => {
+      await fn({
+        update: (_r: unknown, v: unknown) => escrituras.update.push(v),
+        set: (_r: unknown, v: unknown) => escrituras.set.push(v),
+      });
+    });
+    const res = await llamar({ idToken: "t", reason: "precio" });
+    return { res, escrituras };
+  }
+
+  it("pagada y al día: marca cancelaAlVencer y NO toca plan ni estado", async () => {
+    m.subGet.mockResolvedValue({ exists: true, data: () => ({ plan: "pro", estado: "active", venceEn: FUTURO }) });
+    const { res, escrituras } = await cancelar();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, cancelaAlVencer: true, venceEn: FUTURO });
+    expect(escrituras.update[0]).toMatchObject({ cancelaAlVencer: true });
+    expect(escrituras.update[0]).not.toHaveProperty("plan");
+    expect(escrituras.update[0]).not.toHaveProperty("estado");
+    expect(escrituras.set[0]).toMatchObject({ modo: "al_vencer", planAnterior: "pro" });
+  });
+
+  it("ya vencida (o en gracia): no hay nada pagado que conservar, baja a free de inmediato", async () => {
+    m.subGet.mockResolvedValue({ exists: true, data: () => ({ plan: "pro", estado: "past_due", venceEn: PASADO }) });
+    const { res, escrituras } = await cancelar();
+    expect(res.status).toBe(200);
+    expect((await res.json()).cancelaAlVencer).toBe(false);
+    expect(escrituras.update[0]).toMatchObject({ plan: "free", estado: "cancelled" });
+    expect(escrituras.set[0]).toMatchObject({ modo: "inmediata" });
+  });
+
+  it("cancelar dos veces: 400 y no vuelve a escribir", async () => {
+    m.subGet.mockResolvedValue({
+      exists: true,
+      data: () => ({ plan: "pro", estado: "active", venceEn: FUTURO, cancelaAlVencer: true }),
+    });
+    const res = await llamar({ idToken: "t" });
+    expect(res.status).toBe(400);
+    expect(m.runTransaction).not.toHaveBeenCalled();
+  });
+});

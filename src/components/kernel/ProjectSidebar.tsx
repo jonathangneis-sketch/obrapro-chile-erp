@@ -129,7 +129,7 @@ function NavLink({
       aria-label={colapsado ? label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center text-[13px] outline-none transition-colors",
+        "group relative flex items-center text-[13px] outline-none foco-visible transition-colors",
         "focus-visible:bg-[var(--bg-subtle)]",
         colapsado ? "h-11 justify-center" : "h-10 gap-3 px-4",
         active
@@ -258,7 +258,7 @@ export default function ProjectSidebar({ proyectoId }: { proyectoId: string }) {
                   href={`${base}${item.suffix}`}
                   aria-current={activo ? "page" : undefined}
                   className={cn(
-                    "relative flex h-11 items-center gap-2 whitespace-nowrap px-4 text-[13px] outline-none transition-colors",
+                    "relative flex h-11 items-center gap-2 whitespace-nowrap px-4 text-[13px] outline-none foco-visible transition-colors",
                     "focus-visible:bg-[var(--bg-subtle)]",
                     activo
                       ? "font-semibold text-[var(--text-primary)]"

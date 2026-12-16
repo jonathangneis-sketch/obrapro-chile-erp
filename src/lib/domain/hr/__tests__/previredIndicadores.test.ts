@@ -164,9 +164,19 @@ describe("calcularImpuestoUnico (Art. 43 LIR)", () => {
 });
 
 describe("Reforma previsional Ley 21.735 — cotización del empleador", () => {
-  it("no rige para remuneraciones anteriores a agosto de 2026", () => {
-    expect(getTramoReformaPrevisional("2026-07")).toBeNull();
-    expect(calcularAporteReformaEmpleador(1_000_000, "2026-07").total).toBe(0);
+  it("no rige para remuneraciones anteriores a agosto de 2025", () => {
+    expect(getTramoReformaPrevisional("2025-07")).toBeNull();
+    expect(calcularAporteReformaEmpleador(1_000_000, "2025-07").total).toBe(0);
+  });
+
+  it("entre agosto 2025 y julio 2026 rige el tramo de 1 % (0,1 % CI + 0,9 % rentabilidad protegida)", () => {
+    for (const periodo of ["2025-08", "2026-01", "2026-07"]) {
+      const r = calcularAporteReformaEmpleador(1_000_000, periodo);
+      expect(r.capitalizacionIndividual, periodo).toBe(1_000);
+      expect(r.rentabilidadProtegida, periodo).toBe(9_000);
+      expect(r.seguroSocial, periodo).toBe(0);
+      expect(r.total, periodo).toBe(10_000);
+    }
   });
 
   it("aplica 3,5% desglosado en sus tres destinos desde agosto de 2026", () => {
@@ -193,7 +203,9 @@ describe("Reforma previsional Ley 21.735 — cotización del empleador", () => {
     expect(
       periodoPosteriorAUltimaTasaVerificada(REFORMA_VERIFICADA_HASTA_PERIODO),
     ).toBe(false);
-    expect(periodoPosteriorAUltimaTasaVerificada("2027-01")).toBe(true);
+    // El calendario se verificó hasta jul-2029 (Previsión Social): 2027-01 ya está cubierto.
+    expect(periodoPosteriorAUltimaTasaVerificada("2027-01")).toBe(false);
+    expect(periodoPosteriorAUltimaTasaVerificada("2029-08")).toBe(true);
   });
 
   it("no cotiza sobre base cero o negativa", () => {

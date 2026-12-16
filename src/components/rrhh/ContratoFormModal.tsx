@@ -562,7 +562,7 @@ export default function ContratoFormModal({
               </h3>
             </div>
             <div className="space-y-4">
-              <select
+              <select aria-label="Trabajador"
                 required
                 value={trabajadorId}
                 onChange={(e) => setTrabajadorId(e.target.value)}
@@ -663,11 +663,11 @@ export default function ContratoFormModal({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-tipo-de-contrato" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Tipo de Contrato{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
-                <select
+                <select id="contrato-form-modal-tipo-de-contrato"
                   value={tipoContrato}
                   onChange={(e) => setTipoContrato(e.target.value as Trabajador["tipoContrato"])}
                   className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
@@ -680,11 +680,11 @@ export default function ContratoFormModal({
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-centro-de-costo-obra" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Centro de Costo / Obra{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
-                <select
+                <select id="contrato-form-modal-centro-de-costo-obra"
                   required
                   value={proyectoId}
                   onChange={(e) => setProyectoId(e.target.value)}
@@ -700,11 +700,11 @@ export default function ContratoFormModal({
                 </select>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-lugar-de-prestacion-de-los-servicios" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Lugar de prestación de los servicios{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
-                <input
+                <input id="contrato-form-modal-lugar-de-prestacion-de-los-servicios"
                   type="text"
                   required
                   placeholder="Ej. Av. Los Conquistadores 1234, Providencia"
@@ -714,7 +714,7 @@ export default function ContratoFormModal({
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-fecha-de-inicio" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Fecha de Inicio{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -723,7 +723,7 @@ export default function ContratoFormModal({
                     size={16}
                     className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
                   />
-                  <input
+                  <input id="contrato-form-modal-fecha-de-inicio"
                     type="date"
                     required
                     value={fechaInicio}
@@ -733,7 +733,7 @@ export default function ContratoFormModal({
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-fecha-de-termino-si-aplica" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Fecha de Término (Si aplica)
                 </label>
                 <div className="relative">
@@ -741,7 +741,7 @@ export default function ContratoFormModal({
                     size={16}
                     className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
                   />
-                  <input
+                  <input id="contrato-form-modal-fecha-de-termino-si-aplica"
                     type="date"
                     value={fechaTermino}
                     onChange={(e) => {
@@ -849,10 +849,10 @@ export default function ContratoFormModal({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2 md:col-span-1">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-cargo" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Cargo <span className="text-[var(--status-error)]">*</span>
                 </label>
-                <input
+                <input id="contrato-form-modal-cargo"
                   type="text"
                   required
                   value={cargo}
@@ -862,11 +862,11 @@ export default function ContratoFormModal({
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-naturaleza-de-los-servicios-funciones" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Naturaleza de los servicios / funciones{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
-                <textarea
+                <textarea id="contrato-form-modal-naturaleza-de-los-servicios-funciones"
                   value={funciones}
                   onChange={(e) => setFunciones(e.target.value)}
                   placeholder="Describa de manera precisa las labores a desarrollar según el perfil de cargo..."
@@ -1036,7 +1036,7 @@ export default function ContratoFormModal({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-sueldo-base-legal" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Sueldo Base Legal{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -1044,7 +1044,7 @@ export default function ContratoFormModal({
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
                     $
                   </span>
-                  <input
+                  <input id="contrato-form-modal-sueldo-base-legal"
                     type="number"
                     required
                     min={1}
@@ -1055,14 +1055,14 @@ export default function ContratoFormModal({
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-bono-colacion" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Bono Colación
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
                     $
                   </span>
-                  <input
+                  <input id="contrato-form-modal-bono-colacion"
                     type="number"
                     value={bonoColacion}
                     onChange={(e) => setBonoColacion(e.target.value)}
@@ -1071,14 +1071,14 @@ export default function ContratoFormModal({
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-bono-movilizacion" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Bono Movilización
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
                     $
                   </span>
-                  <input
+                  <input id="contrato-form-modal-bono-movilizacion"
                     type="number"
                     value={bonoMovilizacion}
                     onChange={(e) => setBonoMovilizacion(e.target.value)}
@@ -1087,14 +1087,14 @@ export default function ContratoFormModal({
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-viaticos-terreno" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Viáticos Terreno
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
                     $
                   </span>
-                  <input
+                  <input id="contrato-form-modal-viaticos-terreno"
                     type="number"
                     value={viaticos}
                     onChange={(e) => setViaticos(e.target.value)}
@@ -1103,10 +1103,10 @@ export default function ContratoFormModal({
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-forma-de-pago" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Forma de Pago
                 </label>
-                <select
+                <select id="contrato-form-modal-forma-de-pago"
                   value={formaPago}
                   onChange={(e) => setFormaPago(e.target.value)}
                   className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
@@ -1118,10 +1118,10 @@ export default function ContratoFormModal({
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-periodo-de-pago" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Período de Pago
                 </label>
-                <select
+                <select id="contrato-form-modal-periodo-de-pago"
                   value={periodoPago}
                   onChange={(e) =>
                     setPeriodoPago(
@@ -1141,10 +1141,10 @@ export default function ContratoFormModal({
                 </p>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-codigo-previred" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Código Previred
                 </label>
-                <input
+                <input id="contrato-form-modal-codigo-previred"
                   type="text"
                   placeholder="Ej. 01"
                   value={codigoPrevired}
@@ -1185,10 +1185,10 @@ export default function ContratoFormModal({
                 </label>
               </div>
               <div className="space-y-2">
-                <label className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-otras-clausulas-libres" className="text-[13px] font-bold text-[var(--text-secondary)]">
                   Otras Cláusulas Libres
                 </label>
-                <textarea
+                <textarea id="contrato-form-modal-otras-clausulas-libres"
                   value={clausulas}
                   onChange={(e) => setClausulas(e.target.value)}
                   placeholder="Ej. Pacto horas extras, herramientas a cargo..."
@@ -1208,7 +1208,7 @@ export default function ContratoFormModal({
               </h3>
             </div>
             <div className="w-64">
-              <select
+              <select aria-label="Estado del contrato"
                 value={estadoContrato}
                 onChange={(e) => setEstadoContrato(e.target.value as ContratoTrabajo["estadoContrato"])}
                 className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
