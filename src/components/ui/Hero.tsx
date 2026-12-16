@@ -14,7 +14,7 @@ const FICHA: { clave: string; valor: string }[] = [
   { clave: "Obra", valor: "Gantt, parte diario, subcontratos, bodega" },
   { clave: "Personas", valor: "Remuneraciones, Previred, LRE, portal del trabajador" },
   { clave: "Finanzas", valor: "Estados de pago, flujo de caja, compras y pagos" },
-  { clave: "Normativa", valor: "RIC · RIDAA · DS 66 · NCh 853 · NCh 433" },
+  { clave: "Normativa", valor: "RIC · RIDAA · DS 66 · NCh 853" },
   { clave: "En desarrollo", valor: "Factura electrónica ante el SII" },
 ];
 

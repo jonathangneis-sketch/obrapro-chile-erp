@@ -22,8 +22,8 @@ const FUNCIONES = [
     Icono: Clock,
   },
   {
-    titulo: "Ley Karin: información y derivación",
-    desc: "El portal informa sus derechos bajo la Ley 21.643 y lo deriva al canal oficial de la Dirección del Trabajo. ObraPro no recibe ni almacena denuncias.",
+    titulo: "Ley Karin: información y canal de denuncias",
+    desc: "El portal informa sus derechos bajo la Ley 21.643 y ofrece el canal de denuncias de tu empresa (también anónimo, con código de seguimiento) o la derivación a la Dirección del Trabajo. Las denuncias internas quedan guardadas en tu cuenta y las ve RR.HH.",
     Icono: ShieldCheck,
   },
 ];
