@@ -5,6 +5,9 @@ import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
 import { quitarAnalisisIAGlobal } from "@/lib/domain/licitaciones/analisisBasesOrg";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { invalidarCacheLicitaciones, leerCatalogoLicitaciones } from "@/lib/services/catalogoLicitaciones";
+import { crearProyectoDesdeOrigen } from "@/lib/services/proyectoDesdeOrigen";
+import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+import type { RolObrasPro } from "@/types/core";
 
 /**
  * ⚠ CORREGIDO 2026-09-16 — auditoría de seguridad encontró que ninguna de las
@@ -85,6 +88,20 @@ export async function sincronizarMercadoPublico(idToken: string) {
   }
 }
 
+export type ResultadoPasarAEjecucion =
+  | {
+      success: true;
+      proyectoId: string;
+      /** Solo cuando se creó en esta llamada (hoy nadie lo lee: ver nota en el código). */
+      centroCostoId?: string;
+      /** true si la licitación ya tenía proyecto y se devolvió ese mismo. */
+      yaExistia: boolean;
+      clienteId?: string;
+      clienteCreado: boolean;
+      avisos: string[];
+    }
+  | { success: false; error: string; upgrade?: boolean };
+
 export async function pasarAEjecucionE2E({
   idToken,
   licitacionId,
@@ -98,15 +115,19 @@ export async function pasarAEjecucionE2E({
   monto: number;
   /** Organismo mandante de la licitación (opcional). */
   mandante?: string;
-}) {
+}): Promise<ResultadoPasarAEjecucion> {
   let orgId: string | undefined;
   let rol: unknown;
+  let rolAplicacion: unknown;
+  let uid = "";
   let esPortal = false;
   try {
     const decodedToken = await adminAuth().verifyIdToken(idToken);
     esPortal = decodedToken.portal === true;
     orgId = decodedToken.organizationId as string | undefined;
     rol = decodedToken.role;
+    rolAplicacion = decodedToken.rolAplicacion;
+    uid = decodedToken.uid;
   } catch (error) {
     console.error("[E2E] Token inválido:", error);
     return { success: false, error: "Sesión inválida o expirada. Vuelve a iniciar sesión." };
@@ -136,90 +157,86 @@ export async function pasarAEjecucionE2E({
   const db = adminDb();
 
   try {
-    console.log(`[E2E] Iniciando Transacción Atómica para: ${licitacionId} (org ${orgId})`);
+    // Roles que pueden leer y escribir el CRM (espejo de PERMISSIONS.crm y de
+    // firestore.rules): solo ellos enlazan o crean el cliente. Quien no lo es
+    // igualmente crea el proyecto, sin cliente enlazado.
+    const puedeUsarCRM = PERMISSIONS.crm.includes(rolAplicacion as RolObrasPro);
 
-    // Generar IDs para las nuevas entidades
-    const proyectoRef = db.collection("proyectos").doc();
+    const seguimientoRef = db
+      .collection("organizaciones")
+      .doc(orgId)
+      .collection("oportunidades_seguimiento")
+      .doc(licitacionId);
     const centroCostoRef = db.collection("centros_costo").doc();
 
-    // Ejecutar Transacción Atómica
-    await db.runTransaction(async (transaction) => {
-      // Ya no leemos licitacionRef para verificar si fue adjudicada por otra org,
-      // porque ahora la adjudicación es PRIVADA por organización.
-      const seguimientoRef = db
-        .collection("organizaciones")
-        .doc(orgId)
-        .collection("oportunidades_seguimiento")
-        .doc(licitacionId);
-
-      const seguimientoSnap = await transaction.get(seguimientoRef);
-      if (seguimientoSnap.exists && seguimientoSnap.data()?.proyectoRefId) {
-        throw new Error(
-          "Tu organización ya adjudicó y convirtió esta licitación en proyecto anteriormente.",
+    // Reutiliza la creación común (idempotente, con límite de plan y cliente del
+    // CRM). La adjudicación es PRIVADA por organización: el seguimiento vive en
+    // `organizaciones/{org}/oportunidades_seguimiento`.
+    let centroCostoCreado = false;
+    const r = await crearProyectoDesdeOrigen({
+      organizationId: orgId,
+      uid,
+      origen: { tipo: "licitacion", id: licitacionId },
+      vinculos: { licitacionId },
+      nombre: objeto,
+      monto,
+      cliente: { nombre: mandante },
+      puedeUsarCRM,
+      // Licitaciones convertidas antes de este cambio: su proyecto tiene id
+      // aleatorio y está anotado en el seguimiento.
+      buscarExistente: async (leer) => {
+        const ref = (await leer(seguimientoRef)).data()?.proyectoRefId;
+        return typeof ref === "string" ? ref : undefined;
+      },
+      alCrear: (transaction, { proyectoId, ahora }) => {
+        // Se guarda etapa y vínculo al proyecto de forma PRIVADA para esta org.
+        transaction.set(
+          seguimientoRef,
+          {
+            etapaLocal: "Adjudicadas", // Alineado con la constante del store
+            proyectoRefId: proyectoId,
+            centroCostoRefId: centroCostoRef.id,
+            fechaAdjudicacion: ahora,
+          },
+          { merge: true },
         );
-      }
-
-      // 1. Guardar etapaLocal e IDs de proyectos de forma PRIVADA para esta org.
-      transaction.set(seguimientoRef, {
-        etapaLocal: "Adjudicadas", // Alineado con la constante del store
-        proyectoRefId: proyectoRef.id,
-        centroCostoRefId: centroCostoRef.id,
-        fechaAdjudicacion: new Date().toISOString(),
-      }, { merge: true });
-
-      // 2. Crear Proyecto (Operaciones) — CON organizationId: antes se creaba
-      //    sin él, así que quedaba huérfano e invisible para cualquier
-      //    pantalla del ERP que filtra proyectos por organización (todas).
-      //    Forma del modelo de dominio (`Proyecto`): antes se guardaba `estado:
-      //    "Inicio"`, `presupuestoMeta` y `fechaCreacion`, campos que ninguna
-      //    pantalla lee, y el proyecto aparecía con presupuesto $0 y sin fechas.
-      const ahora = new Date().toISOString();
-      transaction.set(proyectoRef, {
-        nombre: objeto,
-        codigo: `P-${new Date().getFullYear()}-${proyectoRef.id.slice(0, 5).toUpperCase()}`,
-        estado: "ADJUDICADO",
-        moneda: "CLP",
-        presupuestoVenta: Number.isFinite(monto) && monto > 0 ? monto : 0,
-        costoDirectoEstimado: 0,
-        ...(mandante ? { mandante } : {}),
-        organizationId: orgId,
-        licitacionOrigenId: licitacionId,
-        origenLicitacionId: licitacionId,
-        creadoEn: ahora,
-        actualizadoEn: ahora,
-        fechaCreacion: ahora,
-      });
-
-      // 3. Crear Centro de Costo (Finanzas) — mismo fix de organizationId.
-      transaction.set(centroCostoRef, {
-        proyectoId: proyectoRef.id,
-        organizationId: orgId,
-        nombreCosto: `CC - ${objeto.substring(0, 30)}`,
-        presupuestoAprobado: monto,
-        saldoDisponible: monto,
-        gastosTotales: 0,
-        estado: "Abierto",
-        origenLicitacionId: licitacionId,
-        fechaApertura: new Date().toISOString(),
-      });
-
-      // 4. Se inyecta en RRHH de forma indirecta:
-      // El Módulo de RRHH lee la colección "proyectos" para mostrar a dónde asignar a los trabajadores.
+        // Centro de costo (Finanzas). OJO: hoy NINGUNA pantalla lo lee y las
+        // reglas lo declaran solo-servidor; se sigue escribiendo para no perder
+        // el dato si se retoma. Ver docs: decisión pendiente del dueño.
+        transaction.set(centroCostoRef, {
+          proyectoId,
+          organizationId: orgId,
+          nombreCosto: `CC - ${objeto.substring(0, 30)}`,
+          presupuestoAprobado: monto,
+          saldoDisponible: monto,
+          gastosTotales: 0,
+          estado: "Abierto",
+          origenLicitacionId: licitacionId,
+          fechaApertura: ahora,
+        });
+        centroCostoCreado = true;
+      },
     });
 
-    console.log(`[E2E] Transacción Exitosa. Proyecto creado: ${proyectoRef.id}`);
+    if (!r.ok) {
+      return { success: false, error: r.error, ...(r.upgrade ? { upgrade: true } : {}) };
+    }
+    console.log(`[E2E] Proyecto ${r.yaExistia ? "ya existente" : "creado"}: ${r.proyectoId}`);
 
     return {
       success: true,
-      proyectoId: proyectoRef.id,
-      centroCostoId: centroCostoRef.id
+      proyectoId: r.proyectoId,
+      centroCostoId: centroCostoCreado ? centroCostoRef.id : undefined,
+      yaExistia: r.yaExistia,
+      clienteId: r.clienteId,
+      clienteCreado: r.clienteCreado,
+      avisos: r.avisos,
     };
-
   } catch (error) {
     console.error("[E2E] Fallo en Transacción:", error);
     return {
       success: false,
-      error: mensajeErrorUsuario(error, "Rollback ejecutado. Error al conectar los módulos del ERP.")
+      error: mensajeErrorUsuario(error, "Rollback ejecutado. Error al conectar los módulos del ERP."),
     };
   }
 }

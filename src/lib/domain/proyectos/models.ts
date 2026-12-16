@@ -84,6 +84,12 @@ export interface Proyecto extends BaseEntity {
   
   // Vínculos a otros módulos
   licitacionOrigenId?: string; // Si provino del módulo de Licitaciones
+  /** Cliente del CRM (`crm_clientes`) al que pertenece la obra; `mandante` queda como texto de respaldo. */
+  clienteId?: string;
+  propuestaOrigenId?: string; // Si nació de una propuesta aceptada del CRM
+  oportunidadOrigenId?: string; // Si nació de una oportunidad del pipeline del CRM
+  /** Origen único (licitación, propuesta u oportunidad): evita crear dos proyectos para lo mismo. */
+  origenProyecto?: { tipo: "licitacion" | "propuesta" | "oportunidad"; id: string };
   gerenteProyectoId?: string;  // uid del responsable
   
   creadoEn: string;

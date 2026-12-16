@@ -50,6 +50,8 @@ interface CopilotoDrawerProps {
   onClose: () => void;
   oportunidad: Oportunidad | null;
   onAdjudicar: () => void;
+  /** Abre el proyecto ya creado para esta licitación. */
+  onVerProyecto?: (proyectoId: string) => void;
 }
 
 type TabId =
@@ -573,6 +575,7 @@ export default function CopilotoDrawer({
   onClose,
   oportunidad,
   onAdjudicar,
+  onVerProyecto,
 }: CopilotoDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabId>("auditor");
   const { updateEtapa, updateOportunidad } = useLicitacionesStore();
@@ -706,16 +709,26 @@ export default function CopilotoDrawer({
               ))}
             </select>
 
-            {oportunidad.etapaLocal === "Adjudicadas" && (
-              <B2BButton
-                type="button"
-                variant="primary"
-                icon={ArrowRight}
-                onClick={onAdjudicar}
-              >
-                Crear Proyecto E2E
-              </B2BButton>
-            )}
+            {oportunidad.etapaLocal === "Adjudicadas" &&
+              (oportunidad.proyectoRefId && onVerProyecto ? (
+                <B2BButton
+                  type="button"
+                  variant="outline"
+                  icon={ArrowRight}
+                  onClick={() => onVerProyecto(oportunidad.proyectoRefId!)}
+                >
+                  Ver proyecto
+                </B2BButton>
+              ) : (
+                <B2BButton
+                  type="button"
+                  variant="primary"
+                  icon={ArrowRight}
+                  onClick={onAdjudicar}
+                >
+                  Crear proyecto
+                </B2BButton>
+              ))}
           </div>
         </div>
 
