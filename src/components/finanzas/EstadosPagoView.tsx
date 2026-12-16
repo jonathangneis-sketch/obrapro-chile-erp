@@ -416,6 +416,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           monto: edp.montoNetoCobrado,
           montoNeto: edp.montoNetoCobrado,
           montoTotal: edp.montoTotalCobrado,
+          montoRetencionGarantia: edp.montoRetencionGarantia,
+          montoLiquidoAPagar: edp.montoLiquidoAPagar,
           numeroEdp: edp.numeroEdp,
           nombreCorto: edp.nombreCorto,
           fechaAprobacion: timestampAhora(),

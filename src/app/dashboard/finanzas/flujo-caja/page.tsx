@@ -8,7 +8,11 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
+import type { FacturaFinanzas, CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
+import {
+  ingresosEdpEsperados,
+  montoFlujoFactura,
+} from "@/lib/domain/finanzas/flujoCajaCobros";
 import { obtenerNominaProyectada } from "@/lib/services/dotacionClient";
 import { motion } from "framer-motion";
 import {
@@ -138,6 +142,7 @@ function CustomAreaTooltip({ active, payload, label }: CustomTooltipProps) {
 function FlujoCajaModule() {
   const { user, sesion } = useAuth();
   const [facturas, setFacturas] = useState<FacturaFinanzas[]>([]);
+  const [cuentasEdp, setCuentasEdp] = useState<CuentaPorCobrar[]>([]);
   const [loading, setLoading] = useState(true);
   const [sinSueldoCount, setSinSueldoCount] = useState(0);
   // Cargas parciales que fallaron: las cifras se muestran, pero con aviso.
@@ -164,15 +169,24 @@ function FlujoCajaModule() {
         // gerente de proyecto necesita el total, no el sueldo de cada persona
         // (la ficha del trabajador es solo de nómina en firestore.rules).
         const avisos: string[] = [];
-        const [docs, nomina] = await Promise.all([
+        const [docs, nomina, cuentas] = await Promise.all([
           finanzasApplicationService.listarFacturas(sesion.organizationId),
           obtenerNominaProyectada().catch((e: unknown) => {
             console.error("[FlujoCaja] No se pudo obtener la nómina proyectada:", e);
             avisos.push("la nómina proyectada");
             return null;
           }),
+          // Estados de pago aprobados aún sin facturar: ingreso esperado.
+          finanzasApplicationService
+            .listarCuentasPorCobrar(sesion.organizationId)
+            .catch((e: unknown) => {
+              console.error("[FlujoCaja] No se pudieron leer los estados de pago por cobrar:", e);
+              avisos.push("los estados de pago aprobados sin facturar");
+              return [] as CuentaPorCobrar[];
+            }),
         ]);
         setAvisosCarga(avisos);
+        setCuentasEdp(cuentas);
 
         const totalNomina = nomina?.totalMensual ?? 0;
         const countSinSueldo = nomina?.sinSueldo ?? 0;
@@ -224,6 +238,7 @@ function FlujoCajaModule() {
       } catch (err) {
         console.error("[FlujoCaja] Error Firestore:", err);
         setFacturas([]);
+        setCuentasEdp([]);
         setErrorCarga(
           mensajeErrorUsuario(err, "No se pudo cargar el flujo de caja."),
         );
@@ -257,12 +272,36 @@ function FlujoCajaModule() {
   }, [pendientesACobrar, pendientesAPagar]);
 
   // ── Resumen próximos 30 días ───────────────────────────────────────────────
+  // Estados de pago aprobados sin facturar: ingreso ESPERADO (no es factura).
+  // Solo entran al calendario si ya tienen fecha estimada de pago; sin fecha
+  // se muestran aparte, sin inventarles una.
+  const ingresosEdp = useMemo(
+    () => ingresosEdpEsperados(cuentasEdp, facturas),
+    [cuentasEdp, facturas],
+  );
+  const edpConFecha = useMemo(
+    () => ingresosEdp.filter((i) => i.fecha !== null).map((i) => ({ ...i, dias: diasHasta(i.fecha as string) })),
+    [ingresosEdp],
+  );
+  const edpSinFecha = useMemo(() => ingresosEdp.filter((i) => i.fecha === null), [ingresosEdp]);
+  const edpSinFechaTotal = edpSinFecha.reduce((s, i) => s + i.monto, 0);
+  const retencionPorCobrarTotal = useMemo(
+    () =>
+      facturas
+        .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
+        .reduce((s, f) => s + (f.monto - montoFlujoFactura(f)), 0) +
+      ingresosEdp.reduce((s, i) => s + i.retencion, 0),
+    [facturas, ingresosEdp],
+  );
   const porCobrar30d = useMemo(
     () =>
       pendientesACobrar
         .filter((f) => f.dias >= 0 && f.dias <= 30)
-        .reduce((s, f) => s + f.monto, 0),
-    [pendientesACobrar],
+        .reduce((s, f) => s + montoFlujoFactura(f), 0) +
+      edpConFecha
+        .filter((i) => i.dias >= 0 && i.dias <= 30)
+        .reduce((s, i) => s + i.monto, 0),
+    [pendientesACobrar, edpConFecha],
   );
   const porPagar30d = useMemo(
     () =>
@@ -295,7 +334,7 @@ function FlujoCajaModule() {
     const saldoInicial =
       facturas
         .filter((f) => isEmitida(f.tipo) && f.estado === "Pagada")
-        .reduce((s, f) => s + f.monto, 0) -
+        .reduce((s, f) => s + montoFlujoFactura(f), 0) -
       facturas
         .filter((f) => isRecibida(f.tipo) && f.estado === "Pagada")
         .reduce((s, f) => s + f.monto, 0);
@@ -314,10 +353,14 @@ function FlujoCajaModule() {
         if (idx === 0 && fv < inicio) return true;
         return fv >= inicio && fv <= fin;
       };
-      const cobros = facturas
-        .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
-        .filter((f) => enSemana(f.fechaVencimiento))
-        .reduce((s, f) => s + f.monto, 0);
+      const cobros =
+        facturas
+          .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
+          .filter((f) => enSemana(f.fechaVencimiento))
+          .reduce((s, f) => s + montoFlujoFactura(f), 0) +
+        edpConFecha
+          .filter((i) => enSemana(i.fecha as string))
+          .reduce((s, i) => s + i.monto, 0);
       const pagos = facturas
         .filter((f) => isRecibida(f.tipo) && f.estado === "Pendiente")
         .filter((f) => enSemana(f.fechaVencimiento))
@@ -352,7 +395,7 @@ function FlujoCajaModule() {
       },
       [],
     );
-  }, [facturas, semanas8]);
+  }, [facturas, edpConFecha, semanas8]);
 
   // ── Color del saldo según tendencia ───────────────────────────────────────
   const saldoFinal = chartData[chartData.length - 1]?.Saldo ?? 0;
@@ -524,7 +567,37 @@ function FlujoCajaModule() {
                 .length
             }{" "}
             facturas emitidas pendientes
+            {edpConFecha.filter((i) => i.dias >= 0 && i.dias <= 30).length > 0 &&
+              ` + ${edpConFecha.filter((i) => i.dias >= 0 && i.dias <= 30).length} estados de pago aprobados (ingreso esperado)`}
           </p>
+          {edpSinFecha.length > 0 && (
+            <p
+              style={{
+                fontSize: "10.5px",
+                color: "var(--text-muted)",
+                marginTop: "4px",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              Ingreso esperado sin fecha: {formatCLP(edpSinFechaTotal)} en{" "}
+              {edpSinFecha.length} estado{edpSinFecha.length === 1 ? "" : "s"} de pago
+              aprobado{edpSinFecha.length === 1 ? "" : "s"} sin facturar (no
+              entra al gráfico).
+            </p>
+          )}
+          {retencionPorCobrarTotal > 0 && (
+            <p
+              style={{
+                fontSize: "10.5px",
+                color: "var(--text-muted)",
+                marginTop: "4px",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              Descontada la retención de garantía: {formatCLP(retencionPorCobrarTotal)}{" "}
+              se cobra al cierre de la obra.
+            </p>
+          )}
         </motion.div>
 
         {/* Por Pagar */}

@@ -563,6 +563,12 @@ describe("ATAQUE 3 — borrar o falsear auditoría y registros inmutables", () =
   it("domain_events: inmutables", async () => { await assertFails(D(ID.ownerA(), `domain_events/ea`)); });
   it("EDP: borrar un estado de pago", async () => { await assertFails(D(ID.ownerA(), `proyectos/${PA}/estados_de_pago/d1`)); });
   it("EDP: crear uno con número inventado", async () => { await assertFails(S(ID.ownerA(), `proyectos/${PA}/estados_de_pago/atk`, { numero: 99 })); });
+  it("EDP: marcarlo «pagado» desde el navegador sigue negado (el cobro lo registra el servidor, las reglas no se aflojan)", async () => {
+    for (const quien of [ID.ownerA, ID.adminA, ID.contadorA]) {
+      await assertFails(U(quien(), `proyectos/${PA}/estados_de_pago/d1`, { estadoPago: "pagado", fechaPago: "2026-12-10" }));
+      await assertFails(U(quien(), `proyectos/${PA}/estados_de_pago/d1`, { flujoEstado: "pagado" }));
+    }
+  });
   it("EDP: adelantar el correlativo contadores/edp", async () => { await assertFails(U(ID.ownerA(), `proyectos/${PA}/contadores/edp`, { ultimo: 999 })); });
   it("NC: bajar el correlativo", async () => { await assertFails(U(ID.ownerA(), `proyectos/${PA}/contadores/no_conformidades`, { ultimo: 0 })); });
   it("NC: borrar", async () => { await assertFails(D(ID.ownerA(), `proyectos/${PA}/no_conformidades/d1`)); });
