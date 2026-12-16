@@ -81,7 +81,7 @@ export const projectService = {
     if (!legacyUserId) return propios;
     // Puente legado [DEPRECATED→Paso 4]: docs aún sin organizationId
     try {
-      const legados = await projectRepo.listByUserId(legacyUserId);
+      const legados = await projectRepo.listByUserId(legacyUserId, organizationId);
       const ids = new Set(propios.map((p) => p.id));
       return [
         ...propios,
@@ -100,7 +100,10 @@ export const projectService = {
    * @deprecated Puente legado (muere en Paso 4 — backfill). Usar
    * listByOrganization(sesion.organizationId, uid).
    */
-  async listByUser(userId: string): Promise<ProjectRecord[]> {
+  async listByUser(
+    userId: string,
+    organizationId?: string,
+  ): Promise<ProjectRecord[]> {
     if (!userId) {
       console.error(
         "projectService.listByUser: userId requerido — query no acotada prohibida por las rules.",
@@ -108,7 +111,7 @@ export const projectService = {
       return [];
     }
     try {
-      return await projectRepo.listByUserId(userId);
+      return await projectRepo.listByUserId(userId, organizationId);
     } catch (error) {
       console.error("Error fetching projects from Firestore:", error);
       return [];

@@ -482,24 +482,22 @@ export class HRRepository {
       PERIODOS_CERRADOS_COLLECTION,
       `${organizationId}_${periodo}`,
     );
-    try {
-      await updateDoc(docRef, {
+    // `setDoc` con merge: si el período aún no tiene documento lo crea (con
+    // organizationId y periodo); si ya existe, solo actualiza los campos de
+    // abajo. Antes se hacía `updateDoc` y, si fallaba, `setDoc`: pero Firestore
+    // responde "permiso denegado" (no "no encontrado") al actualizar un
+    // documento que no existe, así que el respaldo nunca corría y el primer
+    // cierre de cada período fallaba.
+    await setDoc(
+      docRef,
+      {
+        organizationId,
+        periodo,
         cerrado,
         actualizadoPor: user.uid,
         actualizadoEn: new Date().toISOString(),
-      });
-    } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "not-found") {
-        await setDoc(docRef, {
-          organizationId,
-          periodo,
-          cerrado,
-          actualizadoPor: user.uid,
-          actualizadoEn: new Date().toISOString(),
-        });
-      } else {
-        throw err;
-      }
-    }
+      },
+      { merge: true },
+    );
   }
 }

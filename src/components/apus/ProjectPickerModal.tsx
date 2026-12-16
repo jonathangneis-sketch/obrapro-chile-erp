@@ -34,9 +34,9 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
 
         if (orgId) {
           docs = await repo.listByOrganization(orgId);
-        } else if (uid) {
-          docs = await repo.listByUserId(uid);
         }
+        // Sin organización activa no hay nada que listar: consultar solo por
+        // userId lo rechazan las reglas (exigen acotar por organizationId).
 
         if (!cancelled) {
           setProyectos(docs);

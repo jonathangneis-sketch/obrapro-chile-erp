@@ -90,6 +90,22 @@ interface ParteDiarioStore {
   fotos: FotoReporte[];
   agregarFoto: (foto: FotoReporte) => void;
   eliminarFoto: (id: string) => void;
+  /**
+   * Marca una foto como ya subida a Storage: guarda su ruta y suelta el
+   * archivo. Así el siguiente «Guardar borrador» la referencia en vez de
+   * subirla otra vez (Storage no permite sobrescribir).
+   */
+  marcarFotoSubida: (
+    id: string,
+    subida: {
+      ruta: string;
+      bytes?: number;
+      ancho?: number | null;
+      alto?: number | null;
+      tomadaEn?: string;
+      leyenda?: string;
+    },
+  ) => void;
 
   novedades: NovedadItem[];
   agregarNovedad: (novedad: NovedadItem) => void;
@@ -147,6 +163,23 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
   agregarFoto: (foto) => set((state) => ({ fotos: [...state.fotos, foto] })),
   eliminarFoto: (id) =>
     set((state) => ({ fotos: state.fotos.filter((f) => f.id !== id) })),
+  marcarFotoSubida: (id, subida) =>
+    set((state) => ({
+      fotos: state.fotos.map((f) =>
+        f.id === id
+          ? {
+              ...f,
+              file: undefined,
+              ruta: subida.ruta,
+              tamanio: subida.bytes ?? f.tamanio,
+              ancho: subida.ancho ?? f.ancho,
+              alto: subida.alto ?? f.alto,
+              tomadaEn: subida.tomadaEn ?? f.tomadaEn,
+              leyenda: subida.leyenda ?? f.leyenda,
+            }
+          : f,
+      ),
+    })),
   novedades: [],
   operativo: OPERATIVO_VACIO,
   hidratarOperativo: (datos) => set({ operativo: datos ?? OPERATIVO_VACIO }),

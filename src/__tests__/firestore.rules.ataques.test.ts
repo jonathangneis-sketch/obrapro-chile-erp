@@ -29,6 +29,7 @@ import {
   updateDoc,
   where,
   deleteField,
+  writeBatch,
 } from "firebase/firestore";
 
 let testEnv: RulesTestEnvironment;
@@ -945,5 +946,136 @@ describe("CORRECCIÓN — colecciones solo-servidor cerradas de forma explícita
   it("analisis_licitaciones (SEC-04): un editor no escribe el análisis IA de su org desde el navegador; otra org no lo lee", async () => {
     await assertFails(S(ID.adminA(), `organizaciones/${A}/analisis_licitaciones/lic-1`, { resumenIA: "envenenado" }));
     await assertFails(G(ID.ownerB(), `organizaciones/${A}/analisis_licitaciones/lic-1`));
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+describe("CORRECCIÓN QA (dic-2026) — leer un documento que NO existe en colecciones de tenancy simple", () => {
+  reseed();
+  // Hallazgos A1/A2/A3: addSubcontrato y similares hacen getDoc antes de "crear si no existe".
+  it.each(TENANCY_SIMPLE)("%s: miembro de A lee un doc inexistente → permitido (viene vacío)", async (c) => {
+    const snap = await assertSucceeds(G(ID.ownerA(), `${c}/no-existe`));
+    if (snap.exists()) throw new Error("el doc inexistente no debería existir");
+  });
+  it.each(TENANCY_SIMPLE)("%s: lector de A también puede preguntar por un doc inexistente", async (c) => {
+    await assertSucceeds(G(ID.viewerA(), `${c}/no-existe`));
+  });
+  it.each(TENANCY_SIMPLE)("%s: usuario de OTRA organización: inexistente permitido (no hay nada que filtrar)", async (c) => {
+    await assertSucceeds(G(ID.ownerB(), `${c}/no-existe`));
+  });
+  it.each(TENANCY_SIMPLE)("%s: usuario de B sigue DENEGADO leyendo un doc EXISTENTE de A", async (c) => {
+    await assertFails(G(ID.ownerB(), `${c}/a1`));
+    await assertFails(G(ID.ownerB(), `${c}/a-cerrado`));
+  });
+  it.each(TENANCY_SIMPLE)("%s: usuario de A sigue DENEGADO leyendo un doc EXISTENTE de B (organizationId y empresaId)", async (c) => {
+    await assertFails(G(ID.ownerA(), `${c}/b1`));
+    await assertFails(G(ID.ownerA(), `${c}/be1`));
+  });
+  it.each(TENANCY_SIMPLE)("%s: sin sesión y portal del trabajador: ni siquiera el inexistente", async (c) => {
+    await assertFails(G(ID.noAuth(), `${c}/no-existe`));
+    await assertFails(G(ID.portal(), `${c}/no-existe`));
+    await assertFails(G(ID.portalHibrido(), `${c}/no-existe`));
+  });
+  it.each(TENANCY_SIMPLE)("%s: las CONSULTAS no se aflojan (barrido sin filtro y filtro de otra org siguen denegados)", async (c) => {
+    await assertFails(getDocs(collection(ID.ownerA(), c)));
+    await assertFails(L(ID.ownerA(), c, "organizationId", B));
+    await assertFails(L(ID.ownerB(), c, "organizationId", A));
+  });
+  it.each(TENANCY_SIMPLE.filter((c) => c !== "audit_logs"))("%s: CONTROL: miembro lista su propia organización", async (c) => {
+    await assertSucceeds(L(ID.ownerA(), c, "organizationId", A));
+  });
+  it("leer un inexistente no habilita escribirlo: lector de A no crea; B no crea con organizationId=A", async () => {
+    await assertFails(S(ID.viewerA(), "subcontratos/nuevo-1", { organizationId: A, nombre: "x" }));
+    await assertFails(S(ID.ownerB(), "subcontratos/nuevo-2", { organizationId: A, nombre: "x" }));
+  });
+  it("CONTROL: flujo addSubcontrato — getDoc inexistente y luego crear por owner/editor de A", async () => {
+    await assertSucceeds(G(ID.adminA(), "subcontratos/sc-nuevo"));
+    await assertSucceeds(S(ID.adminA(), "subcontratos/sc-nuevo", { organizationId: A, nombre: "Subcontrato nuevo" }));
+  });
+  it("colecciones con regla de rol: leer inexistente sigue como antes (rol permitido sí, sin rol no)", async () => {
+    await assertSucceeds(G(ID.rrhhA(), "trabajadores/no-existe"));
+    await assertFails(G(ID.bodegueroA(), "trabajadores/no-existe"));
+  });
+  it("A5: y sobre un período que YA existe, el setDoc con merge (reabrir) también es permitido y no deja cambiar de organización", async () => {
+    const p = `rrhh_periodos_cerrados/${A}_2026-11`;
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), p), { organizationId: A, periodo: "2026-11", cerrado: true });
+    });
+    await assertSucceeds(setDoc(doc(ID.rrhhA(), p), { organizationId: A, periodo: "2026-11", cerrado: false, actualizadoPor: "u-rrhh-a" }, { merge: true }));
+    await assertFails(setDoc(doc(ID.rrhhA(), p), { organizationId: B, periodo: "2026-11", cerrado: true }, { merge: true }));
+    await assertFails(setDoc(doc(ID.bodegueroA(), p), { organizationId: A, periodo: "2026-11", cerrado: true }, { merge: true }));
+  });
+  it("A5: rrhh_periodos_cerrados — setDoc con merge sobre un período aún inexistente (RRHH) es permitido", async () => {
+    await assertSucceeds(
+      setDoc(doc(ID.rrhhA(), `rrhh_periodos_cerrados/${A}_2026-12`), { organizationId: A, periodo: "2026-12", cerrado: true }, { merge: true }),
+    );
+  });
+});
+
+describe("CORRECCIÓN QA (dic-2026) — apus/{apuId}/detalles hereda la pertenencia del APU padre", () => {
+  beforeEach(async () => {
+    await testEnv.clearFirestore();
+    await seed();
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      const f = c.firestore();
+      await setDoc(doc(f, "apus/a1/detalles/d1"), { recurso: "cemento", cantidad: 2 });
+      await setDoc(doc(f, "apus/b1/detalles/d1"), { recurso: "fierro", cantidad: 3 });
+      await setDoc(doc(f, "apus/be1/detalles/d1"), { recurso: "arena", cantidad: 1 });
+    });
+  });
+  const detallesDe = (db: ReturnType<typeof ID.ownerA>, apu: string) => getDocs(collection(db, `apus/${apu}/detalles`));
+
+  it("miembro (owner, editor ADMIN y lector) de A lee y lista los detalles de un APU de A", async () => {
+    for (const quien of [ID.ownerA, ID.adminA, ID.viewerA]) {
+      await assertSucceeds(G(quien(), "apus/a1/detalles/d1"));
+      await assertSucceeds(detallesDe(quien(), "a1"));
+    }
+  });
+  it("owner/editor de A crea, edita y borra detalles de un APU de A", async () => {
+    await assertSucceeds(S(ID.adminA(), "apus/a1/detalles/d2", { recurso: "ripio", cantidad: 5 }));
+    await assertSucceeds(U(ID.adminA(), "apus/a1/detalles/d2", { cantidad: 6 }));
+    await assertSucceeds(D(ID.adminA(), "apus/a1/detalles/d2"));
+  });
+  it("lote como el de APURepository.update: edita el APU y escribe varios detalles a la vez", async () => {
+    const db = ID.adminA();
+    const batch = writeBatch(db);
+    batch.update(doc(db, "apus/a1"), { nombre: "editado" });
+    for (let i = 0; i < 25; i++) batch.set(doc(db, `apus/a1/detalles/lote-${i}`), { recurso: `r${i}`, cantidad: i });
+    await assertSucceeds(batch.commit());
+  });
+  it("lote que CREA el APU y sus detalles a la vez es válido para A", async () => {
+    const db = ID.adminA();
+    const batch = writeBatch(db);
+    batch.set(doc(db, "apus/nuevo-lote"), { organizationId: A, nombre: "nuevo" });
+    batch.set(doc(db, "apus/nuevo-lote/detalles/d1"), { recurso: "x", cantidad: 1 });
+    await assertSucceeds(batch.commit());
+  });
+  it("lector de A NO escribe, edita ni borra detalles", async () => {
+    await assertFails(S(ID.viewerA(), "apus/a1/detalles/d2", { recurso: "ripio" }));
+    await assertFails(U(ID.viewerA(), "apus/a1/detalles/d1", { cantidad: 99 }));
+    await assertFails(D(ID.viewerA(), "apus/a1/detalles/d1"));
+  });
+  it("otra organización (B) NO lee, lista ni escribe detalles de un APU de A", async () => {
+    await assertFails(G(ID.ownerB(), "apus/a1/detalles/d1"));
+    await assertFails(detallesDe(ID.ownerB(), "a1"));
+    await assertFails(S(ID.ownerB(), "apus/a1/detalles/d2", { recurso: "x" }));
+    await assertFails(U(ID.ownerB(), "apus/a1/detalles/d1", { cantidad: 0 }));
+    await assertFails(D(ID.ownerB(), "apus/a1/detalles/d1"));
+  });
+  it("A tampoco toca detalles de un APU de B (organizationId ni empresaId)", async () => {
+    await assertFails(G(ID.ownerA(), "apus/b1/detalles/d1"));
+    await assertFails(detallesDe(ID.ownerA(), "be1"));
+    await assertFails(S(ID.ownerA(), "apus/b1/detalles/d2", { recurso: "x" }));
+    await assertFails(D(ID.ownerA(), "apus/be1/detalles/d1"));
+  });
+  it("detalles de un APU que no existe: nadie escribe (sin padre no hay organización)", async () => {
+    await assertFails(S(ID.ownerA(), "apus/fantasma/detalles/d1", { recurso: "x" }));
+    await assertFails(G(ID.ownerA(), "apus/fantasma/detalles/d1"));
+  });
+  it("sin sesión y portal del trabajador quedan fuera", async () => {
+    await assertFails(G(ID.noAuth(), "apus/a1/detalles/d1"));
+    await assertFails(G(ID.portal(), "apus/a1/detalles/d1"));
+    await assertFails(S(ID.noAuth(), "apus/a1/detalles/d2", { recurso: "x" }));
+    await assertFails(S(ID.portalHibrido(), "apus/a1/detalles/d2", { recurso: "x" }));
   });
 });

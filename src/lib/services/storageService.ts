@@ -13,11 +13,29 @@ export function extensionDeArchivo(nombre: string, porDefecto: string): string {
 }
 
 /**
+ * Sufijo único para el nombre de una subida (marca de tiempo + azar).
+ * Dos subidas de la misma foto nunca caen en la misma ruta.
+ */
+export function sufijoUnicoDeSubida(): string {
+  const azar =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID().replace(/-/g, "").slice(0, 8)
+      : Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+  return `${Date.now().toString(36)}${azar}`;
+}
+
+/**
  * Sube una fotografía para el Parte Diario a Firebase Storage respetando
  * la estructura Multi-Tenant.
  *
- * Ruta Storage: obras/{empresaId}/{proyectoId}/parte-diario/{YYYY-MM-DD}/{fotoId}.ext
+ * Ruta Storage: obras/{empresaId}/{proyectoId}/parte-diario/{YYYY-MM-DD}/{fotoId}-{sufijo}.jpg
  * ({empresaId} == organizationId — mismo valor, ver storage.rules comentario v2)
+ *
+ * Cada subida usa un nombre ÚNICO (`{fotoId}-{sufijo}`): storage.rules solo
+ * permite CREAR en esta carpeta (la evidencia no se sobrescribe), así que
+ * volver a subir la misma foto a la misma ruta —segundo «Guardar borrador» o
+ * un reintento de la cola offline— fallaba con `storage/unauthorized`. El
+ * parte guarda la ruta que devuelve esta función, que es la del archivo nuevo.
  */
 export async function uploadParteDiarioFoto(
   empresaId: string,
@@ -46,8 +64,8 @@ export async function uploadParteDiarioFoto(
   }
 
   // 2. Construir la ruta respetando storage.rules
-  // obras/{empresaId}/{proyectoId}/parte-diario/{YYYY-MM-DD}/{fotoId}.jpg
-  const fileName = `${fotoId}.jpg`;
+  // obras/{empresaId}/{proyectoId}/parte-diario/{YYYY-MM-DD}/{fotoId}-{sufijo}.jpg
+  const fileName = `${fotoId}-${sufijoUnicoDeSubida()}.jpg`;
   const filePath = `obras/${empresaId}/${proyectoId}/parte-diario/${fecha}/${fileName}`;
 
   const storageRef = ref(storage, filePath);

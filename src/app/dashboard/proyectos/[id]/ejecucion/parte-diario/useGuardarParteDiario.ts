@@ -81,13 +81,18 @@ export function useGuardarParteDiario({
             });
             return null;
           }
-          return uploadParteDiarioFoto(
+          const subida = await uploadParteDiarioFoto(
             organizationId,
             proyectoId,
             fechaStr,
             foto.id,
             archivo,
           );
+          // La foto ya está en Storage (y Storage no se puede sobrescribir):
+          // se recuerda su ruta para que el próximo «Guardar borrador» la
+          // referencie en vez de volver a subirla.
+          useParteDiarioStore.getState().marcarFotoSubida(foto.id, subida);
+          return subida;
         }),
       );
       const payload: ParteDiarioData = {

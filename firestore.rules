@@ -889,7 +889,20 @@ service cloud.firestore {
      */
 
     match /{collectionId}/{docId} {
-      allow read: if esColeccionPlanaConTenancy(collectionId)
+      // `get` (lectura de un documento puntual): si el documento NO existe
+      // (`resource == null`) se responde "no existe" en vez de "permiso
+      // denegado". Sin esto, cualquier getDoc previo a un "crear si no existe"
+      // (p. ej. addSubcontrato) fallaba. No filtra datos: no hay nada que leer.
+      // Un documento EXISTENTE de otra organización sigue denegado, y las
+      // consultas (`list`) NO se aflojan: exigen la pertenencia de siempre.
+      allow get: if esColeccionPlanaConTenancy(collectionId)
+        && isAuth()
+        && (
+          resource == null ||
+          ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
+        );
+      allow list: if esColeccionPlanaConTenancy(collectionId)
         && (
           ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
@@ -935,6 +948,30 @@ service cloud.firestore {
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
         );
+    }
+
+    // ── apus/{apuId}/detalles/{detId} ────────────────────────────────────────────
+    // Líneas (recursos) de cada APU. Antes no tenían regla y caían en el
+    // "denegar todo" final: el detalle del APU y el editor de partida no
+    // cargaban. Misma pertenencia que el documento padre `apus/{apuId}`
+    // (lectura: miembro; escritura: owner/editor con el plan que habilita
+    // `apus`). La organización se toma del padre; si el padre no existe o no
+    // la declara, la regla falla y deniega. En escrituras se usa getAfter()
+    // para que un lote que crea el APU y sus detalles a la vez también valide.
+    function orgDeApu(apuId) {
+      return get(/databases/$(database)/documents/apus/$(apuId)).data.get('organizationId',
+        get(/databases/$(database)/documents/apus/$(apuId)).data.get('empresaId', ''));
+    }
+    function orgDeApuTrasLote(apuId) {
+      return getAfter(/databases/$(database)/documents/apus/$(apuId)).data.get('organizationId',
+        getAfter(/databases/$(database)/documents/apus/$(apuId)).data.get('empresaId', ''));
+    }
+    match /apus/{apuId}/detalles/{detId} {
+      allow read: if isMiembro(orgDeApu(apuId));
+      allow create, update: if planHabilitaEscritura('apus')
+        && esOwnerOEditor(orgDeApuTrasLote(apuId));
+      allow delete: if planHabilitaEscritura('apus')
+        && esOwnerOEditor(orgDeApu(apuId));
     }
 
     // ── Subcolecciones de proyectos/{proyectoId}/** ────────────────────────────

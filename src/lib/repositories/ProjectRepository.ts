@@ -42,20 +42,39 @@ export class ProjectRepository {
   /**
    * @deprecated Puente legado para documentos sin backfill (muere en Paso 4).
    * Usar listByOrganization.
+   *
+   * Con `organizationId` la consulta lleva SIEMPRE el filtro de organización:
+   * firestore.rules solo deja listar `proyectos` si la consulta lo trae; sin él
+   * Firestore rechaza la consulta entera (permiso denegado) y la pantalla se
+   * queda vacía. Sin `organizationId` se conserva el comportamiento anterior.
    */
-  async listByUserId(userId: string): Promise<ProjectRecord[]> {
-    const q = query(collection(db, COLLECTION), where("userId", "==", userId));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectRecord);
-  }
-
-  async searchByUserId(
+  async listByUserId(
     userId: string,
-    maxResults = 20,
+    organizationId?: string,
   ): Promise<ProjectRecord[]> {
     const q = query(
       collection(db, COLLECTION),
       where("userId", "==", userId),
+      ...(organizationId ? [where("organizationId", "==", organizationId)] : []),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectRecord);
+  }
+
+  /**
+   * Proyectos del usuario para la búsqueda global. `organizationId` es
+   * obligatorio en la práctica (ver listByUserId): sin él las reglas rechazan
+   * la consulta.
+   */
+  async searchByUserId(
+    userId: string,
+    maxResults = 20,
+    organizationId?: string,
+  ): Promise<ProjectRecord[]> {
+    const q = query(
+      collection(db, COLLECTION),
+      where("userId", "==", userId),
+      ...(organizationId ? [where("organizationId", "==", organizationId)] : []),
       limit(maxResults),
     );
     const snap = await getDocs(q);

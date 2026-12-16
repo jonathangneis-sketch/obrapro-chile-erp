@@ -78,7 +78,8 @@ describe("listByOrganization (tenancy)", () => {
     ]);
     const r = await projectService.listByOrganization("org1", "u1");
     expect(r.map((p) => p.id)).toEqual(["a", "b", "c", "d"]);
-    expect(h.listByUserId).toHaveBeenCalledWith("u1");
+    // el puente legado también va acotado por organización (las reglas lo exigen)
+    expect(h.listByUserId).toHaveBeenCalledWith("u1", "org1");
   });
 
   it("un proyecto del mismo usuario que pertenece a OTRA organización no se cuela por el puente legado", async () => {
@@ -139,6 +140,12 @@ describe("listByUser (legado)", () => {
   it("con uid consulta por usuario", async () => {
     h.listByUserId.mockResolvedValue([proy("a")]);
     expect((await projectService.listByUser("u1")).map((p) => p.id)).toEqual(["a"]);
+  });
+
+  it("con organizationId la consulta por usuario va acotada por organización", async () => {
+    h.listByUserId.mockResolvedValue([proy("a")]);
+    await projectService.listByUser("u1", "org1");
+    expect(h.listByUserId).toHaveBeenCalledWith("u1", "org1");
   });
 });
 
