@@ -15,6 +15,7 @@ import { FileSpreadsheet, Search, Plus, X, Loader2, CheckCircle2, Clock3, Link2 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BInput } from "@/components/b2b/B2BInput";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -309,48 +310,48 @@ function PropuestasModule() {
                 <option key={c.id} value={c.id}>{c.razonSocial}</option>
               ))}
             </select>
-            <button
+            <B2BButton
               type="button"
+              variant="ghost"
               onClick={() => setNuevoCliente((v) => !v)}
               aria-expanded={nuevoCliente}
-              className="mt-2 text-[12px] font-bold text-[var(--primary)] hover:underline"
+              className="mt-2"
             >
               {nuevoCliente ? "Cancelar nuevo cliente" : "+ Nuevo cliente"}
-            </button>
+            </B2BButton>
             {nuevoCliente && (
-              <div className="mt-2 space-y-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
-                <input
+              <div
+                className="mt-2 space-y-2 p-3"
+                style={{ border: "1px solid var(--border-default)", borderRadius: "var(--radius-md)", background: "var(--bg-base)" }}
+              >
+                <B2BInput
                   type="text"
                   aria-label="Razón social del cliente"
                   placeholder="Nombre o razón social"
                   value={clienteForm.razonSocial}
                   onChange={(e) => setClienteForm((c) => ({ ...c, razonSocial: e.target.value }))}
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
                 />
-                <input
+                <B2BInput
                   type="text"
                   aria-label="RUT del cliente"
                   placeholder="RUT (ej: 76.123.456-7)"
                   value={clienteForm.rut}
                   onChange={(e) => setClienteForm((c) => ({ ...c, rut: e.target.value }))}
                   onBlur={() => setClienteForm((c) => ({ ...c, rut: esRutValido(c.rut) ? formatearRut(c.rut) : c.rut }))}
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
                 />
-                <input
+                <B2BInput
                   type="email"
                   aria-label="Correo del cliente (opcional)"
                   placeholder="Correo (opcional)"
                   value={clienteForm.email}
                   onChange={(e) => setClienteForm((c) => ({ ...c, email: e.target.value }))}
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
                 />
-                <input
+                <B2BInput
                   type="tel"
                   aria-label="Teléfono del cliente (opcional)"
                   placeholder="Teléfono (opcional)"
                   value={clienteForm.telefono}
                   onChange={(e) => setClienteForm((c) => ({ ...c, telefono: e.target.value }))}
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
                 />
                 <B2BButton type="button" onClick={handleCrearCliente} disabled={creandoCliente}>
                   {creandoCliente ? "Creando…" : "Crear cliente"}
