@@ -46,7 +46,9 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: usuario }) })
 import { useSubscription } from "../useSubscription";
 import { useProGate } from "../useProGate";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const { push, toast } = vi.hoisted(() => ({ push: vi.fn(), toast: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("sonner", () => ({ toast }));
 
 const fetchMock = vi.fn();
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
@@ -57,6 +59,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   getIdToken.mockClear();
+  push.mockClear();
+  toast.mockClear();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -115,8 +119,6 @@ describe("useSubscription", () => {
 describe("useProGate con el plan desconocido", () => {
   it("no bloquea ni propone pagar: ejecuta la acción (el servidor aplica el plan real)", async () => {
     fetchMock.mockResolvedValue(falla());
-    const confirmar = vi.fn(() => false);
-    vi.stubGlobal("confirm", confirmar);
     const { result } = renderHook(() => useProGate());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
@@ -125,18 +127,25 @@ describe("useProGate con el plan desconocido", () => {
     const accion = vi.fn();
     result.current.requirePro(accion, "ia");
     expect(accion).toHaveBeenCalledTimes(1);
-    expect(confirmar).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("con plan gratuito conocido sí frena y ofrece ver los planes", async () => {
     fetchMock.mockResolvedValue(ok({ plan: "free", planEfectivo: "free" }));
-    const confirmar = vi.fn(() => false);
-    vi.stubGlobal("confirm", confirmar);
     const { result } = renderHook(() => useProGate());
     await waitFor(() => expect(result.current.planConocido).toBe(true));
     const accion = vi.fn();
     result.current.requirePro(accion, "ia");
     expect(accion).not.toHaveBeenCalled();
-    expect(confirmar).toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledTimes(1);
+    const [mensaje, opciones] = toast.mock.calls[0] as [
+      string,
+      { action: { label: string; onClick: () => void } },
+    ];
+    expect(mensaje).toContain("plan Pro");
+    expect(opciones.action.label).toBe("Ver planes");
+    expect(push).not.toHaveBeenCalled();
+    opciones.action.onClick();
+    expect(push).toHaveBeenCalledWith("/dashboard/billing");
   });
 });

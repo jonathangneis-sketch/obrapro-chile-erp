@@ -114,7 +114,7 @@ export default function CotizacionPublicaPage() {
 
     const itemsValidos = itemsForm.filter((it) => it.precioUnitario > 0);
     if (itemsValidos.length === 0) {
-      alert("Por favor ingrese precio unitario para al menos un insumo.");
+      setErrorMsg("Ingrese el precio unitario de al menos un insumo para enviar su cotización.");
       return;
     }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useSubscription } from "./useSubscription";
 
 type ProFeature = "pdfExport" | "ia" | "pro";
@@ -40,10 +41,12 @@ export function useProGate() {
       action();
       return;
     }
-    const irAPlanes = window.confirm(
-      "Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?",
-    );
-    if (irAPlanes) router.push("/dashboard/billing");
+    toast("Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?", {
+      action: {
+        label: "Ver planes",
+        onClick: () => router.push("/dashboard/billing"),
+      },
+    });
   };
 
   return { ...sub, allows, requirePro };

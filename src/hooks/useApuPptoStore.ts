@@ -1,6 +1,7 @@
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { toast } from "sonner";
 
 export interface ApuResource {
   id: string;
@@ -337,7 +338,7 @@ export const useApuPptoStore = create<ApuPptoState>()(
         const pu = Math.round(state.apuCD);
 
         if (!cod || !pu) {
-          alert("Genere un APU válido primero (CD = $0)");
+          toast.error("Genere un APU válido primero (CD = $0)");
           return;
         }
 
@@ -365,7 +366,7 @@ export const useApuPptoStore = create<ApuPptoState>()(
         set({ rows: newRows });
         get().calcAll();
         get().syncEpFromPpto();
-        alert(`PU ${formatCLPCanonical(pu)} aplicado a partida ${cod}`);
+        toast.success(`PU ${formatCLPCanonical(pu)} aplicado a partida ${cod}`);
       },
 
       loadDemoData: () => {
