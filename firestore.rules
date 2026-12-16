@@ -1065,7 +1065,15 @@ service cloud.firestore {
       // (Admin SDK, en una transacción): con `create` abierto, un editor podía
       // escribir desde la consola un EDP con cualquier número y montos. Su update
       // y delete quedan gobernados por su regla específica más arriba (H6).
+      // `bodega` y `movimientosBodega`: ya NO se escriben desde el navegador.
+      // Stock y movimientos los fija bodegaActions (Admin SDK, transaccional y
+      // con asiento en el libro de costos). Con el comodín abierto, un editor
+      // (bodeguero, jefe de terreno) podía ajustar el stock desde la consola y
+      // saltarse el libro y las validaciones. La lectura sigue abierta a los
+      // miembros de la organización.
       allow create: if coleccion != 'partes_diarios'
+        && coleccion != 'bodega'
+        && coleccion != 'movimientosBodega'
         && coleccion != 'recepciones_oc'
         && coleccion != 'adicionales'
         && coleccion != 'no_conformidades'
@@ -1077,6 +1085,8 @@ service cloud.firestore {
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
       allow update, delete: if coleccion != 'partes_diarios'
+        && coleccion != 'bodega'
+        && coleccion != 'movimientosBodega'
         && coleccion != 'audit_logs'
         && coleccion != 'snapshots'
         && coleccion != 'recepciones_oc'

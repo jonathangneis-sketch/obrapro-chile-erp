@@ -311,6 +311,33 @@ describe("ATAQUE 1c — proyectos/{B}/** desde org A", () => {
   });
 });
 
+describe("ATAQUE 1c-bis — bodega solo se escribe por servidor (16-dic-2026)", () => {
+  reseed();
+  const QUIENES: Array<[string, () => any]> = [
+    ["owner", ID.ownerA], ["admin", ID.adminA], ["jefe de terreno", ID.jefeA], ["bodeguero", ID.bodegueroA],
+  ];
+  for (const col of ["bodega", "movimientosBodega"]) {
+    describe.each(QUIENES)(`%s sobre proyectos/A/${col}`, (_n, quien) => {
+      it("crear desde el navegador", async () => {
+        await assertFails(S(quien(), `proyectos/${PA}/${col}/atk`, { organizationId: A, stockActual: 999, cantidad: 999 }));
+      });
+      it("actualizar stock desde el navegador", async () => {
+        await assertFails(U(quien(), `proyectos/${PA}/${col}/d1`, { stockActual: 1, cantidad: 1 }));
+      });
+      it("borrar desde el navegador", async () => {
+        await assertFails(D(quien(), `proyectos/${PA}/${col}/d1`));
+      });
+    });
+  }
+  it("la lectura de la bodega sigue abierta a los miembros", async () => {
+    await assertSucceeds(G(ID.bodegueroA(), `proyectos/${PA}/bodega/d1`));
+    await assertSucceeds(G(ID.jefeA(), `proyectos/${PA}/bodega/d1`));
+  });
+  it("el comodín sigue permitiendo escribir otras subcolecciones a un editor (sin regresión)", async () => {
+    await assertSucceeds(S(ID.jefeA(), `proyectos/${PA}/cronograma/ok1`, { organizationId: A, nombre: "tarea" }));
+  });
+});
+
 describe("ATAQUE 1d — otras raíces con tenencia por path o por campo", () => {
   reseed();
   it("empresas/B leer", async () => { await assertFails(G(ID.ownerA(), `empresas/${B}/contadores/oc`)); });

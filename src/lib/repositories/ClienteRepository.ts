@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Cliente, ClienteInput } from "@/types/crm";
+import { sinUndefined } from "@/lib/utils/firestoreData";
 
 /**
  * ClienteRepository — capa de acceso a datos para crm_clientes.
@@ -66,7 +67,8 @@ export class ClienteRepository {
       actualizadoEn: now,
     };
     const docRef = doc(db, "crm_clientes", id);
-    await setDoc(docRef, cliente);
+    // Firestore rechaza `undefined`: los opcionales vacíos (región, dirección, notas) se omiten.
+    await setDoc(docRef, sinUndefined(cliente));
     return cliente;
   }
 

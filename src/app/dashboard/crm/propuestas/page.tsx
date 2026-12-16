@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { ClienteRepository } from "@/lib/repositories/ClienteRepository";
 import type { Cliente } from "@/types/crm";
+import { esRutValido, formatearRut, normalizarRut } from "@/lib/rut";
 import { FileSpreadsheet, Search, Plus, X, Loader2, CheckCircle2, Clock3, Link2 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
@@ -83,6 +84,9 @@ function PropuestasModule() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nuevoCliente, setNuevoCliente] = useState(false);
+  const [clienteForm, setClienteForm] = useState({ razonSocial: "", rut: "", email: "", telefono: "" });
+  const [creandoCliente, setCreandoCliente] = useState(false);
 
   const [form, setForm] = useState<Partial<Propuesta>>({
     oportunidadId: undefined,
@@ -143,6 +147,40 @@ function PropuestasModule() {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId]);
+
+  const handleCrearCliente = async () => {
+    if (!organizationId) return;
+    const razonSocial = clienteForm.razonSocial.trim();
+    if (!razonSocial) {
+      toast.error("Escribe el nombre o razón social del cliente.");
+      return;
+    }
+    if (!esRutValido(clienteForm.rut)) {
+      toast.error("El RUT no es válido. Revisa el número y el dígito verificador.");
+      return;
+    }
+    setCreandoCliente(true);
+    try {
+      const creado = await ClienteRepository.crearCliente(organizationId, {
+        razonSocial,
+        rut: normalizarRut(clienteForm.rut) ?? clienteForm.rut,
+        tipo: "Empresa",
+        email: clienteForm.email.trim(),
+        telefono: clienteForm.telefono.trim(),
+        contactoPrincipal: "",
+        comuna: "",
+      });
+      setClientes((prev) => [creado, ...prev]);
+      setForm((f) => ({ ...f, clienteId: creado.id }));
+      setClienteForm({ razonSocial: "", rut: "", email: "", telefono: "" });
+      setNuevoCliente(false);
+      toast.success(`Cliente "${creado.razonSocial}" creado y seleccionado.`);
+    } catch (error) {
+      toast.error(mensajeErrorUsuario(error, "No se pudo crear el cliente. Inténtalo de nuevo."));
+    } finally {
+      setCreandoCliente(false);
+    }
+  };
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -271,6 +309,54 @@ function PropuestasModule() {
                 <option key={c.id} value={c.id}>{c.razonSocial}</option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setNuevoCliente((v) => !v)}
+              aria-expanded={nuevoCliente}
+              className="mt-2 text-[12px] font-bold text-[var(--primary)] hover:underline"
+            >
+              {nuevoCliente ? "Cancelar nuevo cliente" : "+ Nuevo cliente"}
+            </button>
+            {nuevoCliente && (
+              <div className="mt-2 space-y-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
+                <input
+                  type="text"
+                  aria-label="Razón social del cliente"
+                  placeholder="Nombre o razón social"
+                  value={clienteForm.razonSocial}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, razonSocial: e.target.value }))}
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
+                />
+                <input
+                  type="text"
+                  aria-label="RUT del cliente"
+                  placeholder="RUT (ej: 76.123.456-7)"
+                  value={clienteForm.rut}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, rut: e.target.value }))}
+                  onBlur={() => setClienteForm((c) => ({ ...c, rut: esRutValido(c.rut) ? formatearRut(c.rut) : c.rut }))}
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
+                />
+                <input
+                  type="email"
+                  aria-label="Correo del cliente (opcional)"
+                  placeholder="Correo (opcional)"
+                  value={clienteForm.email}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, email: e.target.value }))}
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
+                />
+                <input
+                  type="tel"
+                  aria-label="Teléfono del cliente (opcional)"
+                  placeholder="Teléfono (opcional)"
+                  value={clienteForm.telefono}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, telefono: e.target.value }))}
+                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-[13px] text-[var(--text-primary)]"
+                />
+                <B2BButton type="button" onClick={handleCrearCliente} disabled={creandoCliente}>
+                  {creandoCliente ? "Creando…" : "Crear cliente"}
+                </B2BButton>
+              </div>
+            )}
           </div>
           <div>
             <label htmlFor="propuestas-proyecto-referencia" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
