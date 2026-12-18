@@ -75,7 +75,7 @@ describe("leerNoConformidadesDeObra", () => {
       { id: "otra", estado: "Abierta", proyectoId: "p2" } as never,
     ];
     datos.porProyecto = { p1: [{ id: "nueva", estado: "En revisión" }], p2: [{ id: "ajena", estado: "Abierta" }] };
-    const r = await DashboardRepository.leerNoConformidadesDeObra<{ estado: string }>("org", "p1");
+    const r = await DashboardRepository.leerNoConformidadesDeObra<{ proyectoId?: string; estado?: string }>("org", "p1");
     expect(r.fuentesConError).toEqual([]);
     expect(r.items.map((x) => x.id).sort()).toEqual(["nueva", "vieja"]);
   });
