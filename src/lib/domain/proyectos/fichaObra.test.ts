@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   alertasDeObra,
+  ncAbierta,
+  ocAtrasada,
   diasEntre,
   esDiaHabilChile,
   resumirCostoObra,
@@ -153,5 +155,36 @@ describe("utilidades", () => {
     expect(
       rutaAlerta({ id: "x", nivel: "atencion", titulo: "", detalle: "", destino: "/dashboard/rrhh/vencimientos" }, "p1"),
     ).toBe("/dashboard/rrhh/vencimientos");
+  });
+});
+
+describe("ocAtrasada", () => {
+  const ayer = new Date(Date.UTC(2026, 11, 17));
+  const hoyMs = Date.UTC(2026, 11, 18);
+
+  it("alerta una OC recibida en parte cuya fecha ya pasó", () => {
+    expect(ocAtrasada({ estado: "RECEPCIONADA_PARCIAL", fechaEntregaEsperada: ayer }, hoyMs)).toBe(true);
+  });
+  it("alerta aprobadas y enviadas atrasadas", () => {
+    expect(ocAtrasada({ estado: "APROBADA", fechaEntregaEsperada: ayer }, hoyMs)).toBe(true);
+    expect(ocAtrasada({ estado: "ENVIADA", fechaEntregaEsperada: ayer }, hoyMs)).toBe(true);
+  });
+  it("no alerta las completas, anuladas, borradores ni sin fecha", () => {
+    for (const estado of ["RECEPCIONADA", "ANULADA", "BORRADOR", "PENDIENTE_APROBACION"]) {
+      expect(ocAtrasada({ estado, fechaEntregaEsperada: ayer }, hoyMs), estado).toBe(false);
+    }
+    expect(ocAtrasada({ estado: "ENVIADA" }, hoyMs)).toBe(false);
+  });
+  it("no alerta si la fecha es futura", () => {
+    expect(ocAtrasada({ estado: "ENVIADA", fechaEntregaEsperada: new Date(Date.UTC(2026, 11, 20)) }, hoyMs)).toBe(false);
+  });
+});
+
+describe("ncAbierta", () => {
+  it("cuenta Abierta y En revisión, no Cerrada", () => {
+    expect(ncAbierta("Abierta")).toBe(true);
+    expect(ncAbierta("En revisión")).toBe(true);
+    expect(ncAbierta("Cerrada")).toBe(false);
+    expect(ncAbierta(undefined)).toBe(false);
   });
 });

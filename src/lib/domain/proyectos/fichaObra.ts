@@ -322,3 +322,35 @@ export function rutaAlerta(alerta: AlertaObra, proyectoId: string): string {
     ? alerta.destino
     : `/dashboard/proyectos/${proyectoId}/${alerta.destino}`;
 }
+
+/**
+ * Estados en que una orden de compra todavía espera mercadería. Son los
+ * nombres reales de `EstadoOC` (antes la ficha buscaba "EMITIDA" y
+ * "RECEPCION_PARCIAL", que no existen, y una OC parcial atrasada no alertaba).
+ */
+export const ESTADOS_OC_ESPERANDO_ENTREGA: ReadonlySet<string> = new Set([
+  "APROBADA",
+  "ENVIADA",
+  "RECEPCIONADA_PARCIAL",
+]);
+
+/** ¿La OC sigue sin llegar completa y ya pasó su fecha de entrega? */
+export function ocAtrasada(
+  oc: { estado: string; fechaEntregaEsperada?: Date | null },
+  ahoraMs: number,
+): boolean {
+  return (
+    ESTADOS_OC_ESPERANDO_ENTREGA.has(oc.estado) &&
+    !!oc.fechaEntregaEsperada &&
+    oc.fechaEntregaEsperada.getTime() < ahoraMs
+  );
+}
+
+/** Una no conformidad cuenta como abierta mientras no esté «Cerrada». */
+export function ncAbierta(estado: string | undefined): boolean {
+  return (
+    estado === "Abierta" || estado === "En revisión" ||
+    // Formas antiguas de la colección raíz.
+    estado === "abierta" || estado === "ABIERTA" || estado === "pendiente" || estado === "Pendiente"
+  );
+}

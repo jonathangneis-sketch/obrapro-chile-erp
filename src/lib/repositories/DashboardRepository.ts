@@ -122,6 +122,46 @@ export class DashboardRepository {
   }
 
   /**
+   * NC de UNA obra (ficha de obra). Mismas dos fuentes que `leerNoConformidades`
+   * pero sin recorrer todos los proyectos de la empresa: lee la subcolección de
+   * la obra y, de la colección raíz antigua, solo las de esa obra.
+   */
+  static async leerNoConformidadesDeObra<T extends { proyectoId?: string } = Record<string, unknown>>(
+    organizationId: string,
+    proyectoId: string,
+  ): Promise<LecturaNoConformidades<T>> {
+    const porId = new Map<string, T & { id: string }>();
+    const fuentesConError: string[] = [];
+
+    try {
+      const snap = await getDocs(
+        query(
+          collection(db, "no_conformidades"),
+          where("organizationId", "==", organizationId),
+          where("proyectoId", "==", proyectoId),
+        ),
+      );
+      for (const d of snap.docs) {
+        const dato = { id: d.id, ...d.data() } as T & { id: string };
+        if (dato.proyectoId === proyectoId) porId.set(d.id, dato);
+      }
+    } catch {
+      fuentesConError.push(FUENTE_NC_RAIZ);
+    }
+
+    try {
+      const snap = await getDocs(collection(db, "proyectos", proyectoId, "no_conformidades"));
+      for (const d of snap.docs) {
+        porId.set(d.id, { id: d.id, ...d.data() } as T & { id: string });
+      }
+    } catch {
+      fuentesConError.push(FUENTE_NC_PROYECTOS);
+    }
+
+    return { items: [...porId.values()], fuentesConError };
+  }
+
+  /**
    * NC de obra: las nuevas viven en `proyectos/{id}/no_conformidades`; la
    * colección raíz es la forma antigua. Se leen ambas, el doc del proyecto
    * gana ante el mismo id. Nunca lanza: informa qué fuentes fallaron.

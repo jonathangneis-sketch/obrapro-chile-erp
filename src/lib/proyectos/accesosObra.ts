@@ -5,9 +5,10 @@
  * Los principales son lo que se usa en terreno todos los días (pensados para
  * el pulgar del jefe de obra); el resto queda detrás de «Más».
  *
- * Nunca se enlaza una pantalla «aún no disponible» (Calidad, Documentación):
- * un botón principal que lleva a un aviso de «en construcción» le quita
- * seriedad al producto frente a la empresa. Vuelven cuando tengan backend.
+ * Nunca se enlaza una pantalla «aún no disponible»: un botón que lleva a un
+ * aviso de «en construcción» le quita seriedad al producto frente a la
+ * empresa (el test lo comprueba). Calidad (No Conformidades) y Documentación
+ * (CDE) volvieron en dic-2026 porque ya tienen backend y reglas propias.
  */
 export type IconoObra =
   | "parte" | "asistencia" | "plan" | "bodega" | "sso" | "calidad" | "oc"
@@ -42,6 +43,8 @@ export const ACCESOS_MAS_OBRA: AccesoObra[] = [
   { ruta: "finanzas/edp", etiqueta: "Estados de pago", icono: "edp" },
   { ruta: "ejecucion/subcontratos", etiqueta: "Subcontratos", icono: "subcontratos" },
   { ruta: "permisos", etiqueta: "Permisos", icono: "permisos" },
+  { ruta: "calidad", etiqueta: "Calidad", icono: "calidad" },
+  { ruta: "documentacion", etiqueta: "Documentación", icono: "documentos" },
   { ruta: "ejecucion/expediente-dom", etiqueta: "Expediente DOM", icono: "expediente" },
   { ruta: "asistentes", etiqueta: "Asistentes", icono: "ia" },
   { ruta: "ia", etiqueta: "Copiloto IA", icono: "ia" },

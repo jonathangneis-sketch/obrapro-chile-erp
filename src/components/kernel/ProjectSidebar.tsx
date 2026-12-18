@@ -28,6 +28,8 @@ import {
   HardHat,
   CalendarRange,
   ShieldAlert,
+  BadgeCheck,
+  FolderOpen,
   Package,
   Receipt,
   ShoppingBag,
@@ -55,7 +57,7 @@ interface ProjectNavSection {
   items: ProjectNavItem[];
 }
 
-const NAV_SECTIONS: ProjectNavSection[] = [
+export const NAV_SECTIONS: ProjectNavSection[] = [
   {
     id: "general",
     label: "General",
@@ -81,6 +83,7 @@ const NAV_SECTIONS: ProjectNavSection[] = [
       { suffix: "/plan-semanal", label: "Plan semanal", icon: CalendarRange },
       { suffix: "/asistentes", label: "Asistentes", icon: Bot },
       { suffix: "/sso", label: "Prevención SSO", icon: ShieldAlert },
+      { suffix: "/calidad", label: "Calidad", icon: BadgeCheck },
       { suffix: "/bodega", label: "Bodega y pañol", icon: Package },
     ],
   },
@@ -96,6 +99,7 @@ const NAV_SECTIONS: ProjectNavSection[] = [
         icon: ClipboardCheck,
       },
       { suffix: "/permisos", label: "Permisos", icon: Stamp },
+      { suffix: "/documentacion", label: "Documentación", icon: FolderOpen },
       { suffix: "/ia", label: "Copiloto IA", icon: Sparkles },
     ],
   },
