@@ -13,6 +13,7 @@ import {
   type FilaPlanilla,
 } from "@/lib/domain/cubicacion/planilla";
 import { PLANTILLAS } from "@/lib/engines/cubicacionEngine";
+import { claveLicenciaHandsontable } from "@/lib/config/licenciaHandsontable";
 
 // Registrar todos los módulos de Handsontable
 registerAllModules();
@@ -90,7 +91,7 @@ export function CubicacionGrid({ datos, onCambio, onFilaSeleccionada }: Cubicaci
         manualColumnResize={true}
         manualRowResize={true}
         minSpareRows={5}
-        licenseKey="non-commercial-and-evaluation"
+        licenseKey={claveLicenciaHandsontable()}
         width="100%"
         height="100%"
         className="text-[11px] font-mono"
