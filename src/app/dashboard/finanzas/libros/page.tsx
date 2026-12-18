@@ -15,6 +15,7 @@ import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { BotonPaqueteContador } from "@/components/finanzas/BotonPaqueteContador";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const mesActual = () => fechaISOLocal().slice(0, 7);
@@ -151,6 +152,12 @@ function LibrosModule() {
             >
               <Download size={14} /> CSV
             </B2BButton>
+            <BotonPaqueteContador
+              periodo={periodo}
+              libroCompras={libroCompras}
+              libroVentas={libroVentas}
+              cargando={loading}
+            />
           </div>
         }
       />

@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDocs,
+  getCountFromServer,
   setDoc,
   deleteDoc,
   onSnapshot,
@@ -119,6 +120,17 @@ export const presupuestoMaestroService = {
         console.error("Error al suscribirse a partidas:", error);
       },
     );
+  },
+
+  /**
+   * Cuántas partidas tiene la obra, sin descargarlas (una consulta de conteo).
+   * Misma colección que `listPartidas`, así que rigen las mismas reglas.
+   */
+  async contarPartidas(proyectoId: string): Promise<number> {
+    const snap = await getCountFromServer(
+      collection(db, `proyectos/${proyectoId}/presupuesto_partidas`),
+    );
+    return snap.data().count;
   },
 
   /** Lectura puntual (no realtime) — para rollups/dashboards que agregan varios proyectos a la vez. */
