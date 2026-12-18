@@ -281,9 +281,11 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     fechaPublicacion: "2002-12-26",
     fechaVigencia: "2003-01-01",
     // Se deja en 'verificar': las secciones A y B se cargaron en
-    // `domain/finanzas/depreciacion.ts` desde una lectura automática de la
-    // página del SII (25-11-2026); falta el cotejo humano contra el documento
-    // oficial y las modificaciones posteriores (p. ej. Res. Ex. N°56/2021).
+    // `domain/finanzas/depreciacion.ts` (archivo retirado en la limpieza de
+    // dic-2026 por no estar conectado a ninguna pantalla; sigue en el historial
+    // de git) desde una lectura automática de la página del SII (25-11-2026);
+    // falta el cotejo humano contra el documento oficial y las modificaciones
+    // posteriores (p. ej. Res. Ex. N°56/2021).
     estado: "verificar",
     ultimaVerificacion: "2026-11-25",
     urlFuenteOficial: "https://www.sii.cl/documentos/resoluciones/2002/reso43.htm",
