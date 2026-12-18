@@ -288,7 +288,7 @@ export function FichaTecnica({ filas }: { filas: [string, string | undefined][] 
         {filas.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--text-muted)]">{k}</dt>
-            <dd className="mt-0.5 break-words text-[13px] font-bold text-[var(--text-primary)]">{v || "—"}</dd>
+            <dd className="mt-0.5 break-words text-[13px] font-bold text-[var(--text-primary)]">{v || "Sin definir"}</dd>
           </div>
         ))}
       </dl>

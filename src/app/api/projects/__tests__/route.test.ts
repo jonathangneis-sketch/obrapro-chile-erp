@@ -117,4 +117,28 @@ describe("POST /api/projects", () => {
     expect(guardado?.nombre).toBe("Edificio Costanera");
     expect(guardado).not.toHaveProperty("campoInventado");
   });
+
+  it("201 con lo mínimo que envía «Nueva obra»: nombre y mandante, el resto vacío o en 0", async () => {
+    const res = await llamar(
+      JSON.stringify({
+        idToken: "tok",
+        data: {
+          nombre: "Obra de prueba",
+          mandante: "Cliente Falso SpA",
+          estado: "EN_ESTUDIO",
+          ubicacion: { region: "", comuna: "", direccion: "" },
+          plazoDias: 0,
+          presupuestoVenta: 0,
+          costoDirectoEstimado: 0,
+          moneda: "CLP",
+        },
+      }),
+    );
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const guardado = m.db!.docs.get(`proyectos/${id}`);
+    expect(guardado?.mandante).toBe("Cliente Falso SpA");
+    expect(guardado?.presupuestoVenta).toBe(0);
+    expect(guardado?.plazoDias).toBe(0);
+  });
 });

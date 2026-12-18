@@ -201,6 +201,7 @@ export default function FichaObraPage() {
               <FichaTecnica
                 filas={[
                   ["Mandante", p.mandante],
+                  ["Ubicación", lugar || undefined],
                   ["Director de obra", p.encargado],
                   ["I.T.O.", p.ito],
                   ["Contacto", p.telefono],
