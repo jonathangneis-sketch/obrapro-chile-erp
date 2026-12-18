@@ -17,6 +17,7 @@ import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
 import { obtenerFechaUltimoParteDiario } from "@/lib/services/parteDiarioService";
 import { calcularAvanceFisico } from "@/lib/services/proyectoAvanceService";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import { vistaProyecto, type FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 import {
@@ -26,6 +27,7 @@ import {
   ncAbierta,
   ocAtrasada,
   resumirCostoObra,
+  presupuestoParaCosto,
   type AlertaObra,
   type ResumenCostoObra,
 } from "@/lib/domain/proyectos/fichaObra";
@@ -155,6 +157,17 @@ export function useFichaObra(id: string | undefined): FichaObra {
           IngenieriaRepository.getMetadataProyecto(orgId, id),
         ]);
 
+      // Obra pactada en UF: el costo está en pesos, así que el presupuesto se convierte con la UF del día.
+      let ufDelDia: { uf: number; desactualizado?: boolean } | null = null;
+      if (v.moneda === "UF") {
+        try {
+          ufDelDia = await obtenerIndicadoresChile();
+        } catch {
+          ufDelDia = null;
+        }
+      }
+      const { presupuestoCLP, nota: notaPresupuesto } = presupuestoParaCosto(v.moneda, v.presupuesto, ufDelDia);
+
       const val = <T,>(x: PromiseSettledResult<T>): T | null => (x.status === "fulfilled" ? x.value : null);
 
       const avanceReal = val(avance);
@@ -206,7 +219,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
         cargando: false,
         proyecto,
         plazo: calcularPlazo(proyecto.fechaInicio, proyecto.fechaTermino),
-        costo: entradas.status === "fulfilled" ? resumirCostoObra(entradas.value, v.presupuesto) : null,
+        costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto } : null,
         dotacion: deLaObra.length,
         presentesHoy: listaMarcajes ? new Set(listaMarcajes.map((m) => m.trabajadorId)).size : null,
         ultimoParte: val(ultimoParte),

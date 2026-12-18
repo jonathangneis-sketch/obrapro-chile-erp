@@ -47,6 +47,39 @@ export interface ResumenCostoObra {
   usadoPct: number | null;
   /** Solo categorías con movimiento, en orden fijo. */
   porCategoria: CostoCategoria[];
+  /**
+   * Razón por la que no hay presupuesto en pesos para comparar (obra pactada en
+   * UF sin UF confiable). Si viene, la pantalla muestra "—" y este texto.
+   */
+  notaPresupuesto?: string | null;
+}
+
+/** UF que entrega `obtenerIndicadoresChile()` (solo lo que se necesita). */
+export interface UFDelDia {
+  uf: number;
+  /** true si el valor no es de hoy o es de referencia. */
+  desactualizado?: boolean;
+}
+
+export const NOTA_UF_NO_CONFIABLE =
+  "Presupuesto pactado en UF: no hay una UF al día para convertirlo a pesos, así que no se calcula el porcentaje usado.";
+
+/**
+ * Presupuesto en pesos para comparar contra el costo (que siempre está en pesos).
+ * Obra en UF: se convierte con la UF del día; si la UF falló o viene
+ * desactualizada NO se inventa un porcentaje: presupuesto 0 + nota con la razón.
+ */
+export function presupuestoParaCosto(
+  moneda: "CLP" | "UF",
+  presupuesto: number,
+  uf: UFDelDia | null,
+): { presupuestoCLP: number; nota: string | null } {
+  if (moneda !== "UF") return { presupuestoCLP: presupuesto, nota: null };
+  if (!(presupuesto > 0)) return { presupuestoCLP: 0, nota: null };
+  if (!uf || !Number.isFinite(uf.uf) || uf.uf <= 0 || uf.desactualizado) {
+    return { presupuestoCLP: 0, nota: NOTA_UF_NO_CONFIABLE };
+  }
+  return { presupuestoCLP: Math.round(presupuesto * uf.uf), nota: null };
 }
 
 export function resumirCostoObra(

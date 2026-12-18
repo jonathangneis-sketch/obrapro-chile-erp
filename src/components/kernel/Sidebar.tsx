@@ -125,7 +125,7 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
         href: "/dashboard/proyectos",
         icon: FolderKanban,
         permission: "proyectos",
-        matchPrefix: ["/dashboard/proyectos", "/dashboard/presupuestos"],
+        matchPrefix: ["/dashboard/proyectos"],
       },
       {
         // El RouteGuard protege /apu con el módulo "proyectos" (ALIAS_MODULO_RUTA).

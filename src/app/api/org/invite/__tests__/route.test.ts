@@ -173,6 +173,17 @@ describe("POST /api/org/invite", () => {
     sinInvitacion();
   });
 
+  it("Cliente y Subcontratista no se pueden invitar: 400 con mensaje claro", async () => {
+    for (const rolAplicacion of ["CLIENTE", "SUBCONTRATISTA"]) {
+      const res = await llamar({ ...cuerpoBase, rol: "lector", rolAplicacion });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/no tienen portal/);
+    }
+    // Lector sin rol explícito caía en CLIENTE: ahora también se rechaza.
+    expect((await llamar({ ...cuerpoBase, rol: "lector", rolAplicacion: undefined })).status).toBe(400);
+    sinInvitacion();
+  });
+
   it("cupo del plan agotado: 403 con código PLAN_LIMIT_REACHED", async () => {
     m.cupo.mockResolvedValue({ ok: false, plan: "free", maxUsuarios: 3, mensaje: "Tu plan permite 3 usuarios." });
     const res = await llamar();

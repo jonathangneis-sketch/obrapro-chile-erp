@@ -3,7 +3,7 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileMinus2,
@@ -337,7 +337,6 @@ function NotasModule() {
 
   return (
     <div className="space-y-6 text-[var(--text-primary)]">
-      <Toaster richColors position="top-right" />
 
       <EncabezadoPagina
         seccion="Finanzas"

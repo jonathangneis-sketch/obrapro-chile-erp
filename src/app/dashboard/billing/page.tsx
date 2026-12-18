@@ -30,7 +30,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 
 /** Respuesta de /api/billing/status: la suscripción más lo que decide el servidor hoy. */
 type EstadoFacturacion = Partial<Suscripcion> & {
@@ -690,7 +690,6 @@ function BillingContent() {
 
   return (
     <div className="w-full p-4 @md:p-6 @3xl:p-8">
-      <Toaster richColors position="top-right" />
 
       {/* Cancel Modal */}
       {showCancelModal && (

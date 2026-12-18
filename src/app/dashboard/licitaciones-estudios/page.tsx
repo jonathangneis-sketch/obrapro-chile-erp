@@ -51,6 +51,8 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { formatCLPCompacto } from "@/lib/utils/formatoMoneda";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
@@ -411,7 +413,7 @@ export default function LicitacionesEstudiosPage() {
   const [adjudicando, setAdjudicando] = useState(false);
   const [confirmarAdjudicar, setConfirmarAdjudicar] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
 
   // ── Carga inicial ──
@@ -694,6 +696,8 @@ export default function LicitacionesEstudiosPage() {
     },
   ];
 
+  if (isLoading) return <EsqueletoPagina mensaje="Cargando licitaciones…" />;
+
   return (
     <div className="flex flex-col gap-6 p-4 @xl:p-6 @3xl:p-8 min-h-full bg-[var(--bg-base)]">
       {/* ── HEADER ── */}
@@ -703,14 +707,14 @@ export default function LicitacionesEstudiosPage() {
         titulo="Estudios y licitaciones"
         className="!mb-0"
         acciones={
-          <button
+          <B2BButton
+            variant="outline"
+            icon={RefreshCw}
             onClick={handleSyncAPI}
-            disabled={isSyncing}
-            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
+            cargando={isSyncing}
           >
-            <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
             {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
-          </button>
+          </B2BButton>
         }
       >
         {urgentes > 0 && (
@@ -1685,7 +1689,7 @@ export default function LicitacionesEstudiosPage() {
         titulo="Crear proyecto de la licitación"
         mensaje={
           selectedOp
-            ? `Se creará el proyecto "${selectedOp.objeto.slice(0, 120)}" con el monto adjudicado de ${fmtMillones(selectedOp.monto)}, enlazado al cliente "${selectedOp.organismo}" del CRM (si no existe, se crea). Si esta licitación ya tiene proyecto, se abrirá el mismo y no se creará otro.`
+            ? `Se creará el proyecto "${selectedOp.objeto.slice(0, 120)}" con el monto adjudicado de ${fmtMillones(selectedOp.monto)}, enlazado al cliente "${selectedOp.organismo}" del CRM (si no existe, se crea). Moneda por confirmar: el monto se guarda en pesos (CLP) porque la licitación no informa su moneda. Si esta licitación ya tiene proyecto, se abrirá el mismo y no se creará otro.`
             : ""
         }
         textoConfirmar="Crear proyecto"

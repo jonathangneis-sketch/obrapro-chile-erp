@@ -52,6 +52,11 @@ interface IntegConfig {
   categoria: string;
   docs?: string;
   configFields?: ConfigField[];
+  /**
+   * Se muestra en el catálogo pero no se puede configurar: la función aún no
+   * existe en ObraPro. Evita que se guarden claves que nada usa.
+   */
+  proximamente?: boolean;
 }
 
 interface ConfigField {
@@ -351,11 +356,12 @@ const INTEGRACIONES: IntegConfig[] = [
     id: "whatsapp",
     nombre: "WhatsApp Business — Notificaciones",
     descripcion:
-      "Alertas de stock mínimo, vencimiento de contratos y aprobaciones de OC al celular del jefe de obra.",
+      "Alertas de stock mínimo, vencimiento de contratos y aprobaciones de OC al celular del jefe de obra. En preparación: hoy ObraPro todavía no envía mensajes por WhatsApp, por eso la configuración está desactivada.",
     icon: Phone,
     color: "var(--status-success)",
     status: "not_configured",
     categoria: "Comunicaciones",
+    proximamente: true,
     docs: "https://developers.facebook.com/docs/whatsapp/cloud-api",
     configFields: [
       {
@@ -974,7 +980,23 @@ function IntegCard({
           >
             {integ.nombre}
           </span>
-          <StatusBadge status={integ.status} />
+          {integ.proximamente ? (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                fontSize: 10,
+                color: "var(--text-muted)",
+                fontFamily: "JetBrains Mono,monospace",
+                fontWeight: 600,
+              }}
+            >
+              <Zap size={11} aria-hidden /> En preparación
+            </span>
+          ) : (
+            <StatusBadge status={integ.status} />
+          )}
         </div>
         <p
           style={{
@@ -990,13 +1012,16 @@ function IntegCard({
         {integ.status !== "connected" && integ.status !== "coming_soon" && integ.status !== "manual_export" && (
           <button
             onClick={() => onConfigure(integ)}
+            disabled={integ.proximamente}
+            title={integ.proximamente ? "Esta integración está en preparación y todavía no se puede usar" : undefined}
             style={{
               background: "var(--primary)",
               color: "var(--bg-surface)",
               border: "none",
               borderRadius: 6,
               padding: "5px 14px",
-              cursor: "pointer",
+              cursor: integ.proximamente ? "not-allowed" : "pointer",
+              opacity: integ.proximamente ? 0.4 : 1,
               fontSize: 11,
               fontWeight: 600,
               display: "inline-flex",
@@ -1004,7 +1029,7 @@ function IntegCard({
               gap: 5,
             }}
           >
-            <Settings size={11} aria-hidden /> Configurar
+            <Settings size={11} aria-hidden /> {integ.proximamente ? "En preparación" : "Configurar"}
           </button>
         )}
         {integ.status === "manual_export" && (
@@ -1125,7 +1150,7 @@ export default function IntegracionesPage() {
     (i) => i.status === "connected",
   ).length;
   const configured = INTEGRACIONES.filter(
-    (i) => i.status === "not_configured",
+    (i) => i.status === "not_configured" && !i.proximamente,
   ).length;
 
   return (
@@ -1156,8 +1181,9 @@ export default function IntegracionesPage() {
           { label: "Sin configurar", value: configured, color: "var(--status-warning)" },
           {
             label: "Total disponibles",
-            value: INTEGRACIONES.filter((i) => i.status !== "coming_soon")
-              .length,
+            value: INTEGRACIONES.filter(
+              (i) => i.status !== "coming_soon" && !i.proximamente,
+            ).length,
             color: "var(--primary)",
           },
         ].map((k) => (
@@ -1262,7 +1288,7 @@ export default function IntegracionesPage() {
                   key={integ.id}
                   integ={{
                     ...integ,
-                    status: savedConfigs[integ.id] ? "connected" : integ.status,
+                    status: savedConfigs[integ.id] && !integ.proximamente ? "connected" : integ.status,
                   }}
                   onConfigure={setModalOpen}
                 />

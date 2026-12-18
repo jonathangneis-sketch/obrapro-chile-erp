@@ -20,6 +20,8 @@ import {
   ROLES_PERMITIDOS_POR_TENANCY,
   puedeGestionarEquipo,
   puedeOtorgarRol,
+  esRolInvitable,
+  MENSAJE_ROL_SIN_PORTAL,
   type RolTenancy,
 } from "@/lib/auth/rolesOrg";
 import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
@@ -116,6 +118,11 @@ export async function POST(request: NextRequest) {
       );
     }
     const { idToken, email, rol, rolAplicacion } = parsedBody.data;
+
+    // Cliente y Subcontratista no tienen portal: no se invitan.
+    if (!esRolInvitable(rolAplicacion)) {
+      return NextResponse.json({ error: MENSAJE_ROL_SIN_PORTAL }, { status: 400 });
+    }
 
     // ── 1. Verificar token y obtener uid + organizationId del claim ──────
     let uid: string;

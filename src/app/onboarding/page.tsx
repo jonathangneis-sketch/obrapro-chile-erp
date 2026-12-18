@@ -5,7 +5,7 @@ import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import { planConfig, type Plan } from "@/types/billing";
@@ -200,7 +200,6 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-dvh bg-[var(--bg-base)] flex flex-col items-center justify-center px-4 py-16">
-      <Toaster />
 
       {/* Logo */}
       <div className="mb-12 text-[var(--text-primary)]">

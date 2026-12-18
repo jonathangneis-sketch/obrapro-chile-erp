@@ -126,7 +126,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
     icon: HardHat,
     seccion: "obras",
     permiso: "proyectos",
-    matchPrefix: ["/dashboard/proyectos", "/dashboard/presupuestos"],
+    matchPrefix: ["/dashboard/proyectos"],
   },
   {
     id: "apu",

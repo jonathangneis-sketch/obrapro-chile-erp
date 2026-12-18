@@ -4,3 +4,4 @@ export * from "./controlPartidas";
 export * from "./sensibilidad";
 export * from "./auditoriaPresupuesto";
 export * from "./conciliacionCubicacion";
+export * from "./partidasSinPrecio";

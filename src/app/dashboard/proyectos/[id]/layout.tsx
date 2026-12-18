@@ -8,6 +8,9 @@ import { projectApplicationService } from "@/lib/services/projectApplicationServ
 import { ProjectProvider } from "@/contexts/ProjectContext";
 import { BackLink } from "@/components/kernel/BackLink";
 import ProjectSidebar from "@/components/kernel/ProjectSidebar";
+import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
+import { B2BButton } from "@/components/b2b";
+import { puedeAbrirObra } from "@/lib/domain/proyectos/accesoObra";
 
 /**
  * Rutas de proyecto que gestionan su propio botón "volver" y por tanto NO
@@ -45,38 +48,60 @@ export default function ProjectLayout({ children, params }: Props) {
   const { user, sesion } = useAuth();
   const [proyecto, setProyecto] = useState<ProjectRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     // Esperar a que la sesión multi-tenant esté resuelta (evita redirect prematuro)
     if (!user || !sesion) return;
+    let activo = true;
     const fetchProject = async () => {
       try {
         const repo = projectApplicationService;
         const p = await repo.getById(resolvedParams.id);
+        if (!activo) return;
         // Autorización por organización (canónica) con puente legado por
         // userId para documentos pre-backfill [DEPRECATED→Paso 4].
-        const esDeLaOrg =
-          !!p?.organizationId && p.organizationId === sesion?.organizationId;
-        const esLegadoPropio = !p?.organizationId && p?.userId === user.uid;
-        if (!p || (!esDeLaOrg && !esLegadoPropio)) {
-          router.push("/dashboard/proyectos");
-        } else {
+        if (puedeAbrirObra(p, sesion?.organizationId, user.uid)) {
           setProyecto(p);
+        } else {
+          setProyecto(null);
         }
       } catch (error) {
         console.error(error);
-        router.push("/dashboard/proyectos");
+        if (activo) setProyecto(null);
       } finally {
-        setLoading(false);
+        if (activo) setLoading(false);
       }
     };
+    setLoading(true);
     fetchProject();
-  }, [user, sesion, resolvedParams.id, router]);
+    return () => {
+      activo = false;
+    };
+  }, [user, sesion, resolvedParams.id, intento]);
 
-  if (loading || !proyecto) {
+  if (loading) {
+    return <EsqueletoPagina mensaje="Cargando la obra" />;
+  }
+
+  if (!proyecto) {
     return (
-      <div className="flex min-h-[50dvh] w-full items-center justify-center bg-[var(--bg-base)]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary)]" />
+      <div
+        role="alert"
+        className="mx-auto flex min-h-[50dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center"
+      >
+        <h1 className="text-lg font-bold text-[var(--text-primary)]">No se pudo abrir la obra</h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Puede que ya no exista, que pertenezca a otra empresa o que haya fallado la conexión. Puedes reintentar o volver a la lista de proyectos.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <B2BButton variant="outline" onClick={() => router.push("/dashboard/proyectos")}>
+            Volver a proyectos
+          </B2BButton>
+          <B2BButton variant="primary" onClick={() => setIntento((n) => n + 1)}>
+            Reintentar
+          </B2BButton>
+        </div>
       </div>
     );
   }

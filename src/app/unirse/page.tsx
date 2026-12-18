@@ -4,7 +4,7 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import {
   Building2,
   LogIn,
@@ -252,7 +252,6 @@ function UnirseContenido() {
 
   return (
     <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4">
-      <Toaster />
 
       <div className="relative z-10 w-full max-w-[480px] animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* Logo */}

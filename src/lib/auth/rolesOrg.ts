@@ -47,6 +47,21 @@ export const ROLES_SOLO_LECTURA: readonly RolObrasPro[] = [
 ];
 
 /**
+ * Roles que existen en tipos y permisos pero que todavía no tienen portal: se
+ * pueden tener (cuentas antiguas) pero NO se pueden invitar, porque quien
+ * recibiera la invitación no tendría adónde entrar.
+ */
+export const ROLES_SIN_PORTAL: readonly RolObrasPro[] = ["CLIENTE", "SUBCONTRATISTA"];
+
+export const MENSAJE_ROL_SIN_PORTAL =
+  "Los roles Cliente y Subcontratista todavía no tienen portal, así que no se pueden invitar. Elige otro rol.";
+
+/** ¿Se puede invitar a alguien con este rol? */
+export function esRolInvitable(rol: string): boolean {
+  return !(ROLES_SIN_PORTAL as readonly string[]).includes(rol);
+}
+
+/**
  * Techo de privilegio por rol de tenancy. SUPER_ADMIN queda reservado a `owner`:
  * no es auto-asignable ni se entrega por invitación a un editor.
  */

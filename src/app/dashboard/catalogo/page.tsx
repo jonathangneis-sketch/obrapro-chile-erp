@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Boxes, Plus, Search, RotateCcw, Archive } from "lucide-react";
 import type { Resource, ResourceCategory } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
@@ -296,7 +296,6 @@ export default function CatalogoRecursosPage() {
         onSaved={handleSaved}
       />
 
-      <Toaster position="top-right" richColors />
     </div>
   );
 }

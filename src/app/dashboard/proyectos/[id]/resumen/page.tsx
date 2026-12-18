@@ -93,7 +93,7 @@ export default function FichaObraPage() {
       icono: Wallet,
       valor: f.costo?.usadoPct != null ? `${Math.round(f.costo.usadoPct)}%` : "—",
       etiqueta: "Costo",
-      detalle: f.costo ? `${formatMoneda(f.costo.usado, p.moneda)} usado` : "Sin acceso",
+      detalle: f.costo ? `${formatMoneda(f.costo.usado, "CLP")} usado` : "Sin acceso",
       alerta: sobrecosto,
     },
     {
@@ -129,9 +129,9 @@ export default function FichaObraPage() {
     {
       href: `${base}/ejecucion`,
       icono: Activity,
-      valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), p.moneda) : "—",
+      valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), "CLP") : "—",
       etiqueta: "Valor ganado",
-      detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), p.moneda)}` : "Sin presupuesto",
+      detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), "CLP")}` : "Sin presupuesto",
     },
     {
       href: `${base}/finanzas`,
@@ -144,7 +144,7 @@ export default function FichaObraPage() {
       etiqueta: "Margen proyectado",
       detalle:
         evm.kpis?.eac != null
-          ? `Costo est. ${formatMoneda(evm.kpis.eac, p.moneda)}`
+          ? `Costo est. ${formatMoneda(evm.kpis.eac, "CLP")}`
           : "Sin datos EVM",
       alerta: evm.kpis?.margenProyectadoPct != null && evm.kpis.margenProyectadoPct < -5,
     },

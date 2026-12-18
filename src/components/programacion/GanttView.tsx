@@ -9,7 +9,7 @@ import {
   Download,
   ListTodo,
 } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import {
   aISODia,
@@ -234,7 +234,6 @@ export default function GanttView({ projectId }: { projectId: string }) {
       className="flex flex-col h-full"
       style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}
     >
-      <Toaster position="bottom-right" />
 
       {/* Header */}
       <div

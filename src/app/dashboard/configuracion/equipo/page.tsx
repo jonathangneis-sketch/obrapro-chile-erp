@@ -14,7 +14,6 @@ import {
   Copy,
   Check,
   HardHat,
-  Wrench,
   Calculator,
   BookOpen,
   Package,
@@ -94,7 +93,10 @@ function modulosDeRol(rol: RolObrasPro): string[] {
     .map((m) => `${MODULO_LABEL[m] ?? m}${soloLectura ? " (solo lectura)" : ""}`);
 }
 
-/** Roles que se pueden asignar desde esta pantalla. SUPER_ADMIN es solo del dueño. */
+/**
+ * Roles que se pueden asignar desde esta pantalla. SUPER_ADMIN es solo del dueño.
+ * Cliente y Subcontratista no están: todavía no tienen portal (ver `ROLES_SIN_PORTAL`).
+ */
 const ROLES_DEF: RolDef[] = [
   {
     id: "ADMIN",
@@ -152,18 +154,14 @@ const ROLES_DEF: RolDef[] = [
     icon: <Eye size={18} />,
     color: "var(--text-secondary)",
   },
-  {
-    id: "CLIENTE",
-    label: "Cliente",
-    descripcion: "Seguimiento solo lectura (el portal externo aún no existe).",
-    icon: <Wrench size={18} />,
-    color: "var(--text-muted)",
-  },
 ];
 
 /** Color (token) por rol de aplicación para avatares y badges. */
 const ROL_COLOR: Record<string, string> = {
   SUPER_ADMIN: "var(--accent)",
+  // Sin portal: no se pueden invitar, pero pueden existir cuentas antiguas con estos roles.
+  CLIENTE: "var(--text-muted)",
+  SUBCONTRATISTA: "var(--text-muted)",
   ...Object.fromEntries(ROLES_DEF.map((r) => [r.id, r.color])),
 };
 

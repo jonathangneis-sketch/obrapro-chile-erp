@@ -6,6 +6,8 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { verificarCupoUsuarios } from "@/lib/services/cupoUsuariosService";
 import {
   esRolAplicacion,
+  esRolInvitable,
+  MENSAJE_ROL_SIN_PORTAL,
   normalizarRolesInvitacion,
   puedeGestionarEquipo,
   puedeOtorgarRol,
@@ -33,8 +35,6 @@ const ROLES_PERMITIDOS: RolObrasPro[] = [
   "CONTADOR",
   "BODEGUERO",
   "ITO",
-  "CLIENTE",
-  "SUBCONTRATISTA",
 ];
 
 /** RFC 5321 */
@@ -216,6 +216,9 @@ export async function POST(request: NextRequest) {
       "GERENTE_PROYECTO";
     const email = sanitizeString(rawBody.email, 254).toLowerCase();
 
+    if (!esRolInvitable(rolPedido)) {
+      return badRequest(MENSAJE_ROL_SIN_PORTAL);
+    }
     if (
       !ROLES_PERMITIDOS.includes(rolPedido as RolObrasPro) ||
       !esRolAplicacion(rolPedido)

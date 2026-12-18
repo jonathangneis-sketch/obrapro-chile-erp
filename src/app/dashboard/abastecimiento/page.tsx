@@ -6,7 +6,6 @@ import {
   Users,
   Package,
   ClipboardList,
-  UserPlus,
   Truck,
   FileCheck,
   TrendingUp,
@@ -205,8 +204,7 @@ export default function AbastecimientoHubPage() {
             icon={<Users size={22} />}
             themeColor="blue"
             links={[
-              { label: "Directorio de Proveedores", href: "/dashboard/abastecimiento/proveedores", icon: <Users size={18} /> },
-              { label: "Evaluación de Proveedores", href: "/dashboard/abastecimiento/proveedores", icon: <UserPlus size={18} /> },
+              { label: "Directorio y evaluación de proveedores", href: "/dashboard/abastecimiento/proveedores", icon: <Users size={18} /> },
               { label: "Subcontratos", href: "/dashboard/abastecimiento/subcontratos", icon: <HardHat size={18} />, badge: "Ley 20.123" },
             ]}
           />

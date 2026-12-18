@@ -6,6 +6,8 @@ import {
   diasEntre,
   esDiaHabilChile,
   resumirCostoObra,
+  presupuestoParaCosto,
+  NOTA_UF_NO_CONFIABLE,
   rutaAlerta,
   type DatosAlertasObra,
 } from "./fichaObra";
@@ -186,5 +188,28 @@ describe("ncAbierta", () => {
     expect(ncAbierta("En revisión")).toBe(true);
     expect(ncAbierta("Cerrada")).toBe(false);
     expect(ncAbierta(undefined)).toBe(false);
+  });
+});
+
+describe("presupuestoParaCosto (obra en UF)", () => {
+  it("obra en pesos: deja el presupuesto tal cual", () => {
+    expect(presupuestoParaCosto("CLP", 1_000_000, null)).toEqual({ presupuestoCLP: 1_000_000, nota: null });
+  });
+  it("obra en UF con UF al día: convierte a pesos", () => {
+    expect(presupuestoParaCosto("UF", 100, { uf: 38_000 })).toEqual({ presupuestoCLP: 3_800_000, nota: null });
+  });
+  it("obra en UF sin UF o con UF desactualizada: no inventa porcentaje", () => {
+    for (const uf of [null, { uf: 0 }, { uf: 37_900, desactualizado: true }]) {
+      const r = presupuestoParaCosto("UF", 100, uf);
+      expect(r.presupuestoCLP).toBe(0);
+      expect(r.nota).toBe(NOTA_UF_NO_CONFIABLE);
+      expect(resumirCostoObra([{ tipo: "INCURRIDO", categoria: "EQUIPOS", montoNeto: 5_000_000 }], r.presupuestoCLP).usadoPct).toBeNull();
+    }
+  });
+  it("sin porcentaje engañoso: 100 UF contra costo en pesos ya no da 5.000.000 %", () => {
+    const sinFix = resumirCostoObra([{ tipo: "INCURRIDO", categoria: "EQUIPOS", montoNeto: 3_800_000 }], 100).usadoPct;
+    expect(sinFix).toBe(3_800_000);
+    const { presupuestoCLP } = presupuestoParaCosto("UF", 100, { uf: 38_000 });
+    expect(resumirCostoObra([{ tipo: "INCURRIDO", categoria: "EQUIPOS", montoNeto: 3_800_000 }], presupuestoCLP).usadoPct).toBe(100);
   });
 });

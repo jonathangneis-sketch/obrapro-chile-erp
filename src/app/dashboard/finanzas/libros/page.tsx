@@ -2,7 +2,7 @@
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { BookOpen, Download, Loader2, Info } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
@@ -123,7 +123,6 @@ function LibrosModule() {
 
   return (
     <div className="space-y-6 text-[var(--text-primary)]">
-      <Toaster richColors position="top-right" />
 
       <EncabezadoPagina
         seccion="Finanzas"
