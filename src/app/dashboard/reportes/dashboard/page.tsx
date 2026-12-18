@@ -1,5 +1,5 @@
 "use client";
-import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { formatCLP as formatCLPCanonical, formatUF } from "@/lib/formato";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,34 +25,20 @@ import {
 } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
-
-interface ProyectoDashboard {
-  id: string;
-  nombre: string;
-  tipo?: string;
-  cliente?: string;
-  estado?: string;
-  presupuesto?: number;
-  presupuestoTotal?: number;
-  avance?: number;
-  avanceFisico?: number;
-  fechaTermino?: string;
-}
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import {
+  proyectosParaReporte,
+  resumenCartera,
+  type ProyectoReporte,
+} from "@/lib/domain/reportes/resumenProyectos";
+import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 
 const formatCLP = (amount: number) => {
   return formatCLPCanonical(amount);
 };
 
-/** Estados en que el proyecto ya cerró: no generan alerta de cierre. */
-const ESTADOS_CERRADOS = [
-  "terminado",
-  "finalizado",
-  "historico",
-  "histórico",
-  "cerrado",
-];
-const esCerrado = (estado?: string) =>
-  ESTADOS_CERRADOS.includes((estado || "").toLowerCase());
+/** Fases en que el proyecto ya cerró: no generan alerta de cierre. */
+const esCerrado = (fase: FaseProyecto) => fase === "finalizado" || fase === "historico";
 
 /**
  * Un subcontrato está al día si tiene F30 y F30-1 Y el F30 no está vencido por
@@ -74,7 +60,11 @@ export default function DashboardReportesPage() {
   const [fuentesFallidas, setFuentesFallidas] = useState<string[]>([]);
   const [reintento, setReintento] = useState(0);
 
-  const [proyectos, setProyectos] = useState<ProyectoDashboard[]>([]);
+  const [proyectos, setProyectos] = useState<ProyectoReporte[]>([]);
+  // Valor de la UF del día; 0 si no hay obras en UF o no se pudo leer.
+  const [valorUF, setValorUF] = useState(0);
+  // Si la UF no es del día (o es una cifra de referencia) se avisa con su fecha.
+  const [avisoUF, setAvisoUF] = useState<string | null>(null);
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
 
@@ -114,7 +104,27 @@ export default function DashboardReportesPage() {
           return;
         }
         setErrorCarga(null);
-        setProyectos(pRes.value as unknown as ProyectoDashboard[]);
+        const lista = proyectosParaReporte(pRes.value as unknown as Array<Record<string, unknown>>);
+        setProyectos(lista);
+
+        // UF del día solo si alguna obra está pactada en UF.
+        let uf = 0;
+        let avisoDeUF: string | null = null;
+        if (lista.some((p) => p.moneda === "UF")) {
+          try {
+            const ind = await obtenerIndicadoresChile();
+            uf = ind.uf;
+            if (ind.desactualizado) {
+              avisoDeUF = `La UF usada (${ind.uf.toLocaleString("es-CL")}) no es la del día: es del ${ind.fechaActualizacion}. Los montos de obras en UF son referenciales.`;
+            }
+          } catch (err) {
+            console.error("Dashboard: valor UF", err);
+            fallidas.push("valor de la UF");
+          }
+        }
+        if (cancelado) return;
+        setValorUF(uf);
+        setAvisoUF(avisoDeUF);
 
         if (tRes.status === "fulfilled") setTrabajadores(tRes.value);
         else {
@@ -180,13 +190,7 @@ export default function DashboardReportesPage() {
     );
   }
 
-  const activosProyectos = proyectos.filter(
-    (p) => (p.estado || "").toLowerCase() === "activo",
-  );
-  const presuTotal = activosProyectos.reduce(
-    (acc, p) => acc + (Number(p.presupuestoTotal || p.presupuesto) || 0),
-    0,
-  );
+  const cartera = resumenCartera(proyectos, valorUF);
   const trabActivos = trabajadores.filter(
     (t) => (t.estado || "").toLowerCase() === "activo",
   ).length;
@@ -195,18 +199,17 @@ export default function DashboardReportesPage() {
   const alertSubcontratos = subcontratos.filter((s) => !f30AlDia(s));
   // Cierre en los próximos 30 días O ya vencido sin haberse cerrado el proyecto.
   const alertProyectos = proyectos.filter((p) => {
-    if (esCerrado(p.estado)) return false;
-    const dias = diasHastaFecha(p.fechaTermino);
+    if (esCerrado(p.fase)) return false;
+    const dias = diasHastaFecha(p.fechaTermino || undefined);
     return dias !== null && dias <= 30;
   });
 
-  const getProyBadgeColor = (estado: string) => {
-    const e = (estado || "").toLowerCase();
-    if (e === "activo")
+  const getProyBadgeColor = (fase: FaseProyecto) => {
+    if (fase === "ejecucion")
       return "text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]";
-    if (e === "pausado")
+    if (fase === "pausado")
       return "text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]";
-    if (esCerrado(estado))
+    if (esCerrado(fase))
       return "text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]";
     return "text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--border-strong)_10%,transparent)] border-[color-mix(in_srgb,var(--border-strong)_20%,transparent)]";
   };
@@ -221,6 +224,15 @@ export default function DashboardReportesPage() {
           descripcion="Métricas consolidadas de la empresa en tiempo real."
           className="mb-0!"
         />
+
+        {avisoUF && (
+          <div
+            role="status"
+            className="p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium"
+          >
+            {avisoUF}
+          </div>
+        )}
 
         {fuentesFallidas.length > 0 && (
           <div
@@ -247,13 +259,18 @@ export default function DashboardReportesPage() {
             className="min-w-0"
             etiqueta="Proyectos activos"
             icono={BarChart3}
-            valor={activosProyectos.length}
+            valor={cartera.activos}
           />
           <B2BKpi
             className="min-w-0"
             etiqueta="Ppto. comprometido"
             icono={TrendingUp}
-            valor={formatCLP(presuTotal)}
+            valor={formatCLP(cartera.presupuestoCLP)}
+            nota={
+              cartera.obrasEnUFSinConvertir > 0
+                ? `Sin ${cartera.obrasEnUFSinConvertir} obra(s) en UF: no hay valor de la UF`
+                : undefined
+            }
           />
           <B2BKpi
             className="min-w-0"
@@ -316,9 +333,7 @@ export default function DashboardReportesPage() {
                         </tr>
                       ) : (
                         proyectos.map((p) => {
-                          const avance = clampAvance(
-                            Number(p.avance || p.avanceFisico || 0),
-                          );
+                          const avance = clampAvance(p.avance);
                           return (
                             <tr
                               key={p.id}
@@ -334,9 +349,9 @@ export default function DashboardReportesPage() {
                                 {p.cliente || "Sin registro"}
                               </td>
                               <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
-                                {formatCLP(
-                                  p.presupuestoTotal || p.presupuesto || 0,
-                                )}
+                                {p.moneda === "UF"
+                                  ? formatUF(p.presupuesto)
+                                  : formatCLP(p.presupuesto)}
                               </td>
                               <td className="p-4">
                                 <div className="flex items-center gap-3">
@@ -353,9 +368,9 @@ export default function DashboardReportesPage() {
                               </td>
                               <td className="p-4">
                                 <span
-                                  className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${getProyBadgeColor(p.estado || "")}`}
+                                  className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${getProyBadgeColor(p.fase)}`}
                                 >
-                                  {p.estado || "Desconocido"}
+                                  {p.etiquetaFase}
                                 </span>
                               </td>
                             </tr>

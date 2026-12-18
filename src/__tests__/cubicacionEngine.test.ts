@@ -340,6 +340,16 @@ describe("cubicacionEngine — Reglas de redondeo (unitario=ceil, continuo=2 dec
 // ── calcularTotalCubicacion — agregación de líneas ──────────────────────────
 
 describe("cubicacionEngine — calcularTotalCubicacion (agregación)", () => {
+  it("no mezcla unidades: m3 y m2 quedan en subtotales separados", () => {
+    const hormigon = linea("hormigon_cimiento", { largo: 10, ancho: 2, alto: 0.5 }); // m3
+    const pintura = linea("pintura", { largo: 4, alto: 3 }); // m2
+    const t = calcularTotalCubicacion([hormigon, pintura]);
+    expect(t.unidad).toBe("m3");
+    expect(t.subtotalNeto).toBe(hormigon.resultadoNeto.cantidadNeta);
+    expect(t.subtotalesPorUnidad?.map((u) => u.unidad)).toEqual(["m3", "m2"]);
+    expect(t.subtotalesPorUnidad?.reduce((a, u) => a + u.lineas, 0)).toBe(2);
+  });
+
   it("lista vacía retorna totales en cero", () => {
     const t = calcularTotalCubicacion([]);
     expect(t.subtotalNeto).toBe(0);

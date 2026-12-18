@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import type { TotalCubicacion } from "../engines/cubicacionEngine";
+import { sinUndefined } from "../utils/firestoreData";
 
 const COLLECTION_NAME = "proyectos";
 
@@ -38,7 +39,8 @@ export async function guardarCubicacion({
     ? doc(cubicacionesRef, cubicacionId) 
     : doc(cubicacionesRef);
 
-  const data = {
+  // Firestore rechaza `undefined`: se limpia todo el documento antes de guardarlo.
+  const data = sinUndefined({
     id: docRef.id,
     organizationId,
     proyectoId,
@@ -48,9 +50,10 @@ export async function guardarCubicacion({
     mermaPromedio: total.mermaPromedio,
     totalConMerma: total.totalConMerma,
     insumosTotales: total.insumosTotales,
+    subtotalesPorUnidad: total.subtotalesPorUnidad ?? [],
     lineas: total.lineas,
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   await setDoc(docRef, data, { merge: true });
   return docRef.id;

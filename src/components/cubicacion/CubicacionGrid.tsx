@@ -1,113 +1,125 @@
 "use client";
 
-import { useRef, useMemo } from "react";
+import { useRef } from "react";
 import { HotTable, HotTableClass } from "@handsontable/react";
 import { registerAllModules } from "handsontable/registry";
+import { textRenderer } from "handsontable/renderers";
 import "handsontable/styles/handsontable.min.css";
-import { HyperFormula } from "hyperformula";
-import type { LineaCubicacion } from "@/types/cubicacion";
+import {
+  calcularFila,
+  filaTieneValorFijo,
+  nuevoIdFila,
+  UNIDADES_PLANILLA,
+  type FilaPlanilla,
+} from "@/lib/domain/cubicacion/planilla";
+import { PLANTILLAS } from "@/lib/engines/cubicacionEngine";
 
 // Registrar todos los módulos de Handsontable
 registerAllModules();
 
 interface CubicacionGridProps {
-  lineas: LineaCubicacion[];
-  onLineaSelected: (linea: LineaCubicacion | null) => void;
-  onDataChange?: (newData: Record<string, unknown>[]) => void;
+  /** Filas con que arranca la planilla. Cambiar esta referencia recarga la rejilla. */
+  datos: FilaPlanilla[];
+  /** Se llama con una copia de las filas cada vez que el usuario edita. */
+  onCambio: (filas: FilaPlanilla[]) => void;
+  /** Índice de la fila seleccionada (o null). */
+  onFilaSeleccionada?: (indice: number | null) => void;
 }
 
-export function CubicacionGrid({
-  lineas,
-  onDataChange,
-  onLineaSelected,
-}: CubicacionGridProps) {
+const PARTIDAS = Object.keys(PLANTILLAS);
+/** En una fila de la calculadora estas celdas no se editan: su neto sale de otras medidas. */
+const CAMPOS_BLOQUEADOS = new Set<string>(["cantidad", "largo", "ancho", "alto", "unidad"]);
+const FORMATO = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Las columnas de resultado se calculan al dibujar: nunca quedan desfasadas de lo escrito. */
+function renderCalculado(campo: "neto" | "unidad" | "calculo") {
+  return function renderer(
+    instance: Parameters<typeof textRenderer>[0],
+    td: HTMLTableCellElement,
+    row: number,
+    col: number,
+    prop: string | number,
+    _valor: unknown,
+    props: Parameters<typeof textRenderer>[6],
+  ) {
+    const fila = instance.getSourceDataAtRow(row) as FilaPlanilla | null;
+    const r = fila ? calcularFila(fila) : null;
+    let texto = "";
+    if (r?.error) texto = campo === "calculo" ? r.error : "";
+    else if (r) texto = campo === "neto" ? FORMATO.format(r.neto) : campo === "unidad" ? r.unidad : r.formula;
+    textRenderer(instance, td, row, col, prop, texto, props);
+    td.style.color = r?.error ? "var(--status-danger)" : "";
+    td.style.fontWeight = campo === "neto" ? "600" : "";
+    if (campo === "neto") td.classList.add("htRight");
+  };
+}
+
+const COLUMNAS = [
+  { data: "plano", title: "Plano", type: "text" },
+  { data: "revision", title: "Rev.", type: "text" },
+  { data: "nivel", title: "Nivel", type: "text" },
+  { data: "ejes", title: "Ejes", type: "text" },
+  { data: "tag", title: "Tag", type: "text" },
+  { data: "partida", title: "Partida", type: "dropdown", source: PARTIDAS, strict: false },
+  // Texto, no numérico: así se acepta «0,5» y «0.5» (ver parsearNumero).
+  { data: "cantidad", title: "Cant.", type: "text", className: "htRight" },
+  { data: "largo", title: "L (m)", type: "text", className: "htRight" },
+  { data: "ancho", title: "A (m)", type: "text", className: "htRight" },
+  { data: "alto", title: "H (m)", type: "text", className: "htRight" },
+  { data: "unidad", title: "Un (si no hay L/A/H)", type: "dropdown", source: ["", ...UNIDADES_PLANILLA], strict: true, allowInvalid: false },
+  { data: "_calculo", title: "Cálculo", readOnly: true, renderer: renderCalculado("calculo") },
+  { data: "_neto", title: "Neto", readOnly: true, renderer: renderCalculado("neto") },
+  { data: "_un", title: "Un.", readOnly: true, renderer: renderCalculado("unidad") },
+];
+
+export function CubicacionGrid({ datos, onCambio, onFilaSeleccionada }: CubicacionGridProps) {
   const hotRef = useRef<HotTableClass>(null);
 
-  // Mapeamos los datos de las lineas al formato que usará Handsontable
-  // Si las líneas cambian desde fuera, actualizamos el estado inicial, pero HT mantiene su propio estado interno
-  const data = useMemo(() => {
-    if (lineas.length === 0) {
-      // Filas vacías por defecto si no hay data
-      return Array(50).fill(0).map(() => ({
-        plano: "",
-        revision: "",
-        nivel: "",
-        ejes: "",
-        tag: "",
-        cantidad: 1,
-        largo: null,
-        ancho: null,
-        alto: null,
-        formula: "",
-        neto: "=IF(ISBLANK(J$ROW),0,J$ROW)", // Placeholder o la fórmula misma
-        unidad: "m3"
-      }));
-    }
-
-    return lineas.map((l) => ({
-      plano: l.referencia.codigoDocumentoSnapshot,
-      revision: l.referencia.revisionSnapshot,
-      nivel: l.referencia.nivelId || "",
-      ejes: l.referencia.ejesSnapshot || "",
-      tag: l.referencia.tagElemento || "",
-      cantidad: l.cantidadElementos || 1,
-      largo: l.camposGeometria.largo || null,
-      ancho: l.camposGeometria.ancho || null,
-      alto: l.camposGeometria.alto || l.camposGeometria.profundidad || null,
-      formula: l.formulaSnapshot || "",
-      neto: l.resultadoNeto.cantidadNeta,
-      unidad: l.resultadoNeto.unidadNormativa
-    }));
-  }, [lineas]);
-
-  // Configuración de columnas
-  const columns = [
-    { data: "plano", title: "Plano", type: "text" },
-    { data: "revision", title: "Rev.", type: "text" },
-    { data: "nivel", title: "Nivel", type: "text" },
-    { data: "ejes", title: "Ejes", type: "text" },
-    { data: "tag", title: "Tag", type: "text" },
-    { data: "cantidad", title: "Cant.", type: "numeric" },
-    { data: "largo", title: "L", type: "numeric", numericFormat: { pattern: "0,0.00" } },
-    { data: "ancho", title: "A", type: "numeric", numericFormat: { pattern: "0,0.00" } },
-    { data: "alto", title: "H", type: "numeric", numericFormat: { pattern: "0,0.00" } },
-    { data: "formula", title: "Fórmula (ej: =F1*G1*H1)", type: "text" },
-    { data: "neto", title: "Neto", type: "numeric", numericFormat: { pattern: "0,0.00" }, readOnly: true },
-    { data: "unidad", title: "Un", type: "text", readOnly: true },
-  ];
 
   return (
     <div className="relative h-full w-full flex-1 overflow-hidden">
       <HotTable
         ref={hotRef}
-        data={data}
-        columns={columns}
+        data={datos}
+        columns={COLUMNAS}
         colHeaders={true}
         rowHeaders={true}
         contextMenu={true}
         autoWrapRow={true}
         autoWrapCol={true}
-        formulas={{
-          engine: HyperFormula,
-        }}
         manualColumnResize={true}
         manualRowResize={true}
+        minSpareRows={5}
         licenseKey="non-commercial-and-evaluation"
         width="100%"
         height="100%"
-        className="text-[11px] font-mono htRight"
-        afterChange={(changes, source) => {
-          if (source !== "loadData" && onDataChange && hotRef.current?.hotInstance) {
-            const rawData = hotRef.current.hotInstance.getSourceData();
-            onDataChange(rawData as Record<string, unknown>[]);
+        className="text-[11px] font-mono"
+        cells={function (this: { instance: { getSourceDataAtRow: (r: number) => unknown } }, fila: number, _col: number, prop: string | number) {
+          // Fila de la calculadora: sus medidas no se tocan (se borra y se recalcula).
+          const origen = this.instance?.getSourceDataAtRow(fila) as FilaPlanilla | null | undefined;
+          if (origen && filaTieneValorFijo(origen) && typeof prop === "string" && CAMPOS_BLOQUEADOS.has(prop)) {
+            return { readOnly: true, className: "htDimmed" };
           }
+          return {};
         }}
-        afterSelectionEnd={(r) => {
-           // Notificamos si se selecciona una fila para ver el snapshot de fórmula
-           if (onLineaSelected && lineas[r]) {
-             onLineaSelected(lineas[r]);
-           }
+        afterChange={(cambios, source) => {
+          // Cargar datos desde afuera no es una edición del usuario.
+          const hot = hotRef.current?.hotInstance;
+          if (source === "loadData" || !hot) return;
+          for (const [fila] of cambios ?? []) {
+            // Toda fila que recibe datos queda con un id propio y estable.
+            const origen = hot.getSourceDataAtRow(hot.toPhysicalRow(fila)) as FilaPlanilla | null;
+            if (origen && !origen.id) origen.id = nuevoIdFila();
+          }
+          hot.render();
+          onCambio((hot.getSourceData() as FilaPlanilla[]).map((f) => ({ ...f })));
         }}
+        afterRemoveRow={() => {
+          if (!hotRef.current?.hotInstance) return;
+          const filas = hotRef.current.hotInstance.getSourceData() as FilaPlanilla[];
+          onCambio(filas.map((f) => ({ ...f })));
+        }}
+        afterSelectionEnd={(fila) => onFilaSeleccionada?.(fila >= 0 ? fila : null)}
       />
     </div>
   );

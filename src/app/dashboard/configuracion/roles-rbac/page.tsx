@@ -138,14 +138,14 @@ const ROLES: RolDef[] = [
   {
     id: "CLIENTE",
     nombre: "Cliente",
-    descripcion: "Mandante. Seguimiento de su propio proyecto.",
+    descripcion: "Mandante. Aún sin pantallas propias: el portal externo para clientes no existe todavía.",
     icon: UserCheck,
     color: "var(--text-muted)",
   },
   {
     id: "SUBCONTRATISTA",
     nombre: "Subcontratista",
-    descripcion: "Ve su subcontrato y sus estados de pago.",
+    descripcion: "Aún sin pantallas propias: el portal para subcontratistas no existe todavía.",
     icon: Wrench,
     color: "var(--accent)",
   },

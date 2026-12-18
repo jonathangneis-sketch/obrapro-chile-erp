@@ -39,6 +39,7 @@ import {
   LayoutGrid,
   LayoutDashboard,
   Gavel,
+  Calculator,
   Briefcase,
   Box,
   ShoppingCart,
@@ -125,6 +126,15 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
         icon: FolderKanban,
         permission: "proyectos",
         matchPrefix: ["/dashboard/proyectos", "/dashboard/presupuestos"],
+      },
+      {
+        // El RouteGuard protege /apu con el módulo "proyectos" (ALIAS_MODULO_RUTA).
+        id: "apu",
+        name: "Precios Unitarios (APU)",
+        href: "/dashboard/apu",
+        icon: Calculator,
+        permission: "proyectos",
+        matchPrefix: ["/dashboard/apu", "/dashboard/apus", "/dashboard/catalogo"],
       },
       {
         id: "licitacion",
@@ -219,6 +229,9 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
         name: "Asistente IA Normativo",
         href: "/dashboard/ia",
         icon: Bot,
+        // Sin esto el menú lo mostraba a todos los roles y el RouteGuard
+        // expulsaba a quien no tiene el módulo "ia".
+        permission: "ia",
         badge: "pro",
         matchPrefix: ["/dashboard/ia"],
       },

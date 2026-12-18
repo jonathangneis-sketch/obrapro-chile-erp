@@ -40,13 +40,27 @@ export function BarraEstadoCubicacion({
         <span>Registros: {registros}</span>
       </div>
       <div className="flex items-center gap-4 font-mono font-bold">
-        <span>
-          {total.unidad}: {formatNumeroDecimal(total.subtotalNeto, 2)}
-        </span>
-        <span>{formatNumeroDecimal(total.mermaPromedio, 0)} % merma</span>
-        <span className="text-[var(--text-primary)]">
-          Total c/m: {formatNumeroDecimal(total.totalConMerma, 2)}
-        </span>
+        {total.subtotalesPorUnidad && total.subtotalesPorUnidad.length > 1 ? (
+          // Con unidades distintas no hay un total único: se muestra cada una.
+          total.subtotalesPorUnidad.map((u) => (
+            <span key={u.unidad}>
+              {u.unidad}: {formatNumeroDecimal(u.cantidadNeta, 2)}
+              <span className="font-normal text-[var(--text-muted)]">
+                {" "}(c/m {formatNumeroDecimal(u.cantidadCompra, 2)})
+              </span>
+            </span>
+          ))
+        ) : (
+          <>
+            <span>
+              {total.unidad}: {formatNumeroDecimal(total.subtotalNeto, 2)}
+            </span>
+            <span>{formatNumeroDecimal(total.mermaPromedio, 0)} % merma</span>
+            <span className="text-[var(--text-primary)]">
+              Total c/m: {formatNumeroDecimal(total.totalConMerma, 2)}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

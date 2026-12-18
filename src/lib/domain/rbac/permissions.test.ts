@@ -5,6 +5,7 @@ import {
   ALIAS_MODULO_RUTA,
   PERMISSIONS,
   moduloDeRuta,
+  rutaPermitida,
 } from "./permissions";
 
 const DIR_DASHBOARD = join(process.cwd(), "src", "app", "dashboard");
@@ -72,5 +73,36 @@ describe("moduloDeRuta", () => {
       expect(PERMISSIONS[modulo], carpeta).toContain("SUPER_ADMIN");
       expect(PERMISSIONS[modulo], carpeta).toContain("ADMIN");
     }
+  });
+});
+
+describe("rutaPermitida (enlaces que no deben expulsar al usuario)", () => {
+  const como = (rol: string) => (modulo: string) => (PERMISSIONS[modulo] ?? []).includes(rol as never);
+
+  it("el jefe de terreno no puede abrir Abastecimiento ni Reportes, pero sí Proyectos y Activos", () => {
+    const jt = como("JEFE_TERRENO");
+    expect(rutaPermitida("/dashboard/abastecimiento/solicitudes", jt)).toBe(false);
+    expect(rutaPermitida("/dashboard/reportes/dashboard", jt)).toBe(false);
+    expect(rutaPermitida("/dashboard/proyectos/p1/compras", jt)).toBe(true);
+    expect(rutaPermitida("/dashboard/activos/maquinaria", jt)).toBe(true);
+  });
+
+  it("el contador no puede abrir Proyectos pero sí Finanzas y Reportes", () => {
+    const c = como("CONTADOR");
+    expect(rutaPermitida("/dashboard/proyectos/p1/presupuesto/general", c)).toBe(false);
+    expect(rutaPermitida("/dashboard/finanzas/presupuestos", c)).toBe(true);
+    expect(rutaPermitida("/dashboard/reportes", c)).toBe(true);
+  });
+
+  it("ignora query y hash, y deja pasar módulos públicos y rutas sin módulo", () => {
+    const jt = como("JEFE_TERRENO");
+    expect(rutaPermitida("/dashboard/abastecimiento/ordenes-compra?tab=porrecibir", jt)).toBe(false);
+    expect(rutaPermitida("/dashboard/perfil", jt)).toBe(true);
+    expect(rutaPermitida("/dashboard", jt)).toBe(true);
+  });
+
+  it("Gerente de proyecto abre Abastecimiento; Bodeguero no abre Proyectos", () => {
+    expect(rutaPermitida("/dashboard/abastecimiento/solicitudes", como("GERENTE_PROYECTO"))).toBe(true);
+    expect(rutaPermitida("/dashboard/proyectos/nuevo", como("BODEGUERO"))).toBe(false);
   });
 });

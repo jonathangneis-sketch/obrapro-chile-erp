@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { Database } from "lucide-react";
@@ -10,13 +10,25 @@ import {
   type EspecialidadId,
   type TotalCubicacion,
 } from "@/lib/engines/cubicacionEngine";
-import type {
-  LineaCubicacion,
-  EspecificacionHormigon,
-} from "@/types/cubicacion";
+import type { EspecificacionHormigon, LineaCubicacion } from "@/types/cubicacion";
+import {
+  calcularFila,
+  filaDesdeLinea,
+  filaTieneDatos,
+  filaVacia,
+  lineaDesdeFila,
+  nuevoIdFila,
+  parsearNumero,
+  UNIDADES_PLANILLA,
+  type FilaPlanilla,
+  type UnidadPlanilla,
+} from "@/lib/domain/cubicacion/planilla";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { guardarCubicacion } from "@/lib/repositories/cubicacionRepo";
+import {
+  guardarCubicacion,
+  obtenerCubicacionesProyecto,
+} from "@/lib/repositories/cubicacionRepo";
 import { CivilCalculator } from "@/components/cubicacion/CivilCalculator";
 import {
   BarraEstadoCubicacion,
@@ -62,12 +74,21 @@ export default function CubicacionExcelPage() {
   const proyectoId = params.id as string;
   const { sesion } = useAuth();
 
-  const [lineas, setLineas] = useState<LineaCubicacion[]>([]);
-  const [rawData, setRawData] = useState<Record<string, unknown>[]>([]);
+  const FILAS_VACIAS_INICIALES = 20;
+  const crearFilasVacias = useCallback(
+    (partida: string) => Array.from({ length: FILAS_VACIAS_INICIALES }, () => filaVacia(partida)),
+    [],
+  );
+
+  // La planilla es la única fuente: el total y lo que se guarda salen de `filas`.
+  const [datosGrid, setDatosGrid] = useState<FilaPlanilla[]>(() => crearFilasVacias(""));
+  const [filas, setFilas] = useState<FilaPlanilla[]>(datosGrid);
+  const [cubicacionId, setCubicacionId] = useState<string | undefined>(undefined);
   const [nombrePresupuesto, setNombrePresupuesto] = useState("Estudio_01_Base");
   const [isSaving, setIsSaving] = useState(false);
-  const [lineaSeleccionada, setLineaSeleccionada] =
-    useState<LineaCubicacion | null>(null);
+  const [cargandoGuardada, setCargandoGuardada] = useState(true);
+  const [filaSeleccionada, setFilaSeleccionada] = useState<number | null>(null);
+  const hayEdicionRef = useRef(false);
 
   const [activeTab, setActiveTab] = useState<CubicacionTab>("Inicio");
   const [especialidadGral, setEspecialidadGral] = useState("Hormigón Armado");
@@ -82,14 +103,67 @@ export default function CubicacionExcelPage() {
     tamanoMaximoAridoMm: 20,
   });
 
+  const { lineasPlanilla, filasConError } = useMemo(() => {
+    const ahora = new Date().toISOString();
+    const ctx = {
+      organizationId: sesion?.organizationId || "",
+      proyectoId,
+      calculistaId: sesion?.uid || "user",
+      partidaPorDefecto: partidaId,
+      ahora,
+    };
+    const lineas: LineaCubicacion[] = [];
+    const vistos = new Set<string>();
+    let errores = 0;
+    for (const fila of filas) {
+      if (!filaTieneDatos(fila)) continue;
+      const l = lineaDesdeFila(fila, ctx);
+      if (!l) {
+        errores += 1;
+        continue;
+      }
+      // Dos filas nunca comparten id (p. ej. una fila copiada con su id).
+      if (vistos.has(l.id)) l.id = nuevoIdFila();
+      vistos.add(l.id);
+      lineas.push(l);
+    }
+    return { lineasPlanilla: lineas, filasConError: errores };
+  }, [filas, partidaId, proyectoId, sesion?.organizationId, sesion?.uid]);
+
   const total: TotalCubicacion = useMemo(
-    () => calcularTotalCubicacion(lineas),
-    [lineas],
+    () => calcularTotalCubicacion(lineasPlanilla),
+    [lineasPlanilla],
   );
 
-  const handleDataChange = (newData: Record<string, unknown>[]) => {
-    setRawData(newData);
-  };
+  // Reabre la última cubicación guardada del proyecto (antes la pantalla
+  // siempre arrancaba vacía y cada «Guardar» creaba otro documento).
+  useEffect(() => {
+    let vigente = true;
+    obtenerCubicacionesProyecto(proyectoId)
+      .then((lista) => {
+        if (!vigente || hayEdicionRef.current || lista.length === 0) return;
+        const g = lista[0] as { id?: string; nombre?: string; lineas?: Parameters<typeof filaDesdeLinea>[0][] };
+        const cargadas = (g.lineas ?? []).filter((l) => !l.eliminadoEn).map(filaDesdeLinea);
+        if (cargadas.length === 0) return;
+        const todas = [...cargadas, ...crearFilasVacias("")];
+        setDatosGrid(todas);
+        setFilas(todas);
+        setCubicacionId(g.id);
+        if (g.nombre) setNombrePresupuesto(g.nombre);
+      })
+      .catch((err) => console.error("No se pudo cargar la cubicación guardada", err))
+      .finally(() => {
+        if (vigente) setCargandoGuardada(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [proyectoId, crearFilasVacias]);
+
+  const handleCambioPlanilla = useCallback((nuevas: FilaPlanilla[]) => {
+    hayEdicionRef.current = true;
+    setFilas(nuevas);
+  }, []);
 
   const handleInsertFromCalculator = (
     resultado: {
@@ -104,58 +178,56 @@ export default function CubicacionExcelPage() {
   ) => {
     // El motor de cálculo emite "m²", "m³" y "ml"; el modelo de cubicación usa
     // "m2", "m3" y "m". Se traduce sin asumir una unidad que no corresponde.
-    const MAPA_UNIDADES: Record<string, "m" | "m2" | "m3" | "kg" | "un" | "gl"> = {
+    const MAPA_UNIDADES: Record<string, UnidadPlanilla> = {
       m: "m", ml: "m", m2: "m2", "m²": "m2", m3: "m3", "m³": "m3",
       kg: "kg", un: "un", gl: "gl",
     };
-    const unidadNormalizada = MAPA_UNIDADES[resultado.unidad.trim().toLowerCase()] ?? "un";
+    const unidad = MAPA_UNIDADES[resultado.unidad.trim().toLowerCase()] ?? "un";
+    if (!UNIDADES_PLANILLA.includes(unidad)) return;
 
-    const newLinea: LineaCubicacion = {
-      id: `calc-${Date.now()}`,
-      organizationId: sesion?.organizationId || "org",
-      proyectoId,
-      capituloId: "ESTRUCTURAS",
-      especialidadId: especialidadGral,
-      partidaId,
-      reglaCubicacionId: "NCh353-PARAMETRICA",
-      versionRegla: "NCh353:2018",
-      metodoIngreso: "PARAMETRICO",
-      cantidadElementos: 1,
-      referencia: {
-        documentoId: "DOC-CALC",
-        revisionId: "REV-0",
-        codigoDocumentoSnapshot: "CALC-PARAM",
-        revisionSnapshot: "0",
-        tagElemento:
-          typeof inputs.tag === "string"
-            ? inputs.tag
-            : typeof inputs.tipo === "string"
-              ? inputs.tipo
-              : "ELEMENTO",
-        ubicacionSnapshot: "Auto",
-        ejesSnapshot: "A-B / 1-2",
-      },
-      camposGeometria: inputs as Record<string, number | string | boolean>,
-      descuentos: [],
-      intersecciones: [],
-      formulaSnapshot:
-        resultado.pasos?.[0] || `${resultado.neto} ${resultado.unidad}`,
-      variablesFormulaSnapshot: inputs as Record<string, number | string>,
-      resultadoNeto: {
-        cantidadNeta: resultado.neto,
-        unidadNormativa: unidadNormalizada,
-        precision: 2,
-        mermaCompraPct: resultado.mermaPct || 0,
-        cantidadCompra: resultado.bruto || resultado.neto,
-      },
+    const numero = (v: unknown) => {
+      const n = parsearNumero(v);
+      return n !== null && !Number.isNaN(n) ? n : null;
+    };
+    const extras = Object.fromEntries(
+      Object.entries(inputs).filter(
+        ([k, v]) =>
+          !["largo", "ancho", "alto"].includes(k) &&
+          (typeof v === "number" || typeof v === "string" || typeof v === "boolean"),
+      ),
+    ) as Record<string, number | string | boolean>;
+
+    const nueva: FilaPlanilla = {
+      ...filaVacia(partidaId),
+      id: nuevoIdFila(),
+      plano: "CALC-PARAM",
+      revision: "0",
+      ejes: "A-B / 1-2",
+      tag:
+        typeof inputs.tag === "string"
+          ? inputs.tag
+          : typeof inputs.tipo === "string"
+            ? inputs.tipo
+            : "ELEMENTO",
+      cantidad: 1,
+      largo: numero(inputs.largo),
+      ancho: numero(inputs.ancho),
+      alto: numero(inputs.alto) ?? numero(inputs.profundidad),
+      unidad,
+      netoFijo: resultado.neto,
+      unidadFija: unidad,
+      brutoFijo: resultado.bruto || resultado.neto,
+      mermaPct: resultado.mermaPct || 0,
       estado: "EN_REVISION",
-      calculistaId: sesion?.uid || "user",
-      creadoEn: new Date().toISOString(),
-      actualizadoEn: new Date().toISOString(),
-      version: 1,
+      camposCalculadora: extras,
     };
 
-    setLineas((prev) => [newLinea, ...prev]);
+    // La fila nueva va arriba; lo que ya estaba escrito en la planilla se conserva.
+    const conDatos = filas.filter(filaTieneDatos);
+    const todas = [nueva, ...conDatos, ...crearFilasVacias(partidaId)];
+    hayEdicionRef.current = true;
+    setDatosGrid(todas);
+    setFilas(todas);
     toast.success("Partida agregada desde Asistente NCh 353");
   };
 
@@ -166,15 +238,29 @@ export default function CubicacionExcelPage() {
       );
       return;
     }
+    if (lineasPlanilla.length === 0) {
+      toast.error("No hay partidas para guardar. Escribe al menos una fila con sus medidas.");
+      return;
+    }
+    if (filasConError > 0) {
+      toast.error(
+        `Hay ${filasConError} fila(s) con error. Corrígelas o bórralas antes de guardar; no se guarda una cubicación incompleta.`,
+      );
+      return;
+    }
     setIsSaving(true);
     try {
-      await guardarCubicacion({
+      const id = await guardarCubicacion({
         organizationId: sesion.organizationId,
         proyectoId,
+        cubicacionId,
         nombre: nombrePresupuesto,
         total,
       });
-      toast.success("Cubicación guardada.");
+      setCubicacionId(id);
+      toast.success(
+        `Cubicación guardada: ${lineasPlanilla.length} partida(s).`,
+      );
     } catch (err) {
       console.error("Error guardando cubicación", err);
       toast.error("No se pudo guardar la cubicación. Inténtalo nuevamente.");
@@ -184,11 +270,11 @@ export default function CubicacionExcelPage() {
   };
 
   const isHormigon = partidaId.includes("hormigon");
-  const registros =
-    rawData.length > 0
-      ? rawData.filter((row) => Boolean(row.plano || row.tag)).length
-      : lineas.length;
-  const formulaSeleccionada = lineaSeleccionada?.formulaSnapshot ?? "";
+  const registros = lineasPlanilla.length;
+  const formulaSeleccionada =
+    filaSeleccionada !== null && filas[filaSeleccionada]
+      ? (calcularFila(filas[filaSeleccionada])?.formula ?? "")
+      : "";
 
   return (
     <div className="flex min-h-[calc(100dvh-8rem)] w-full flex-col bg-[var(--bg-base)] text-sm">
@@ -218,7 +304,7 @@ export default function CubicacionExcelPage() {
           }
           isHormigon={isHormigon}
           isSaving={isSaving}
-          canSave={rawData.length > 0}
+          canSave={lineasPlanilla.length > 0 && filasConError === 0 && !cargandoGuardada}
           onSave={handleSave}
         />
 
@@ -238,9 +324,9 @@ export default function CubicacionExcelPage() {
 
           <div className="relative z-0 flex flex-1 flex-col overflow-hidden">
             <CubicacionGrid
-              lineas={lineas}
-              onLineaSelected={setLineaSeleccionada}
-              onDataChange={handleDataChange}
+              datos={datosGrid}
+              onCambio={handleCambioPlanilla}
+              onFilaSeleccionada={setFilaSeleccionada}
             />
           </div>
         </div>

@@ -23,6 +23,8 @@ export interface PremiumModuleCardProps {
 }
 
 export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps) {
+  // Una tarjeta sin enlaces (p. ej. todos ocultos por rol) no se dibuja vacía.
+  if (links.length === 0) return null;
   return (
     <div 
       className="flex flex-col h-full group/card transition-colors duration-300"

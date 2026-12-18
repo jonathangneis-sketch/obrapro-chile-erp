@@ -17,8 +17,10 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import { Proyecto } from "@/lib/domain/proyectos/models";
 import { faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function ProyectosHubPage() {
+  const { puedeIrA } = usePermissions();
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -176,7 +178,7 @@ export default function ProyectosHubPage() {
                   href: "/dashboard/reportes/dashboard",
                   icon: <ClipboardList size={16} strokeWidth={1.5} />,
                 },
-              ]}
+              ].filter((l) => puedeIrA(l.href))}
             />
 
             {/* Cierre y Archivo Histórico */}
