@@ -16,6 +16,24 @@ vi.mock("../lib/firebase", () => ({
 describe("ObraPro Chile - APU Calculation Engine", () => {
   const apuService = new APUService();
 
+  it("lanza error claro si el cálculo daría NaN (no devuelve NaN)", () => {
+    const detail = {
+      id: "det_nan",
+      recurso: {
+        recursoId: "mat_1",
+        categoria: "MATERIAL",
+        precioSnapshot: Number.NaN,
+        codigo: "M01",
+        descripcion: "Cemento",
+        unidad: "bolsa",
+      },
+      rendimiento: 2,
+      factorAjuste: 1,
+      subtotal: 0,
+    } as APUDetail;
+    expect(() => apuService.calculateDetailCost(detail, 0)).toThrow(/Costo inválido/);
+  });
+
   it("calcula costo puro sin merma ni leyes sociales", () => {
     const detail: APUDetail = {
       id: "det_1",

@@ -9,6 +9,7 @@ import {
 import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
+import { validarEntradaRecurso } from "@/lib/domain/apu/validarEntradaApu";
 import type { Resource } from "@/types/apu";
 
 /**
@@ -53,6 +54,10 @@ export async function PUT(
   try {
     const body = await req.json();
     const { id } = await params;
+    const validacion = validarEntradaRecurso(body);
+    if (!validacion.ok) {
+      return NextResponse.json({ error: validacion.error }, { status: 400 });
+    }
 
     // Validación extra: asegurarse de que el recurso pertenece al tenant
     const existing = await resourceService.getResource(organizationId, id);

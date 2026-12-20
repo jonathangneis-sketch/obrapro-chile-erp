@@ -28,6 +28,11 @@ export class APUService {
       baseCost = baseCost * factorLeyes;
     }
 
+    // Red de seguridad: un número inválido nunca debe guardarse como NaN.
+    if (!Number.isFinite(baseCost)) {
+      throw new Error("Costo inválido: revisa rendimiento, factor de ajuste y precio de la línea.");
+    }
+
     return Math.round(baseCost);
   }
 

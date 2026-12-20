@@ -3,6 +3,7 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import type { Suscripcion } from "@/types/billing";
 import { getActivePlan } from "@/lib/services/planService";
 import { DIAS_GRACIA_SUSCRIPCION, resolverVigencia } from "@/lib/billing/vigencia";
+import { leerOrdenesPendientes } from "@/lib/billing/ordenesPendientes";
 import { marcarVencidaSiCorresponde } from "@/lib/billing/marcarVencida";
 
 /** Debe coincidir con la ventana de `checkout` (órdenes pendientes = pago en curso). */
@@ -11,14 +12,9 @@ const VENTANA_PAGO_EN_CURSO_MIN = 30;
 /** ¿Hay una orden de pago pendiente reciente? La pantalla no ofrece pagar de nuevo mientras tanto. */
 async function hayPagoEnCurso(organizationId: string): Promise<boolean> {
   try {
-    const snap = await adminDb()
-      .collection("billing_orders")
-      .where("orgId", "==", organizationId)
-      .where("estado", "==", "pending")
-      .limit(20)
-      .get();
+    const ordenes = await leerOrdenesPendientes(adminDb(), organizationId);
     const limite = Date.now() - VENTANA_PAGO_EN_CURSO_MIN * 60_000;
-    return snap.docs.some((d) => Date.parse((d.data() as { creadoEn?: string }).creadoEn ?? "") >= limite);
+    return ordenes.some((o) => Date.parse(o.creadoEn ?? "") >= limite);
   } catch {
     return false;
   }

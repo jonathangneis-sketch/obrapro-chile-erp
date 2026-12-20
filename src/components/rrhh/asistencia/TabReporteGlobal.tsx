@@ -1,4 +1,5 @@
 "use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { formatFechaConOpciones } from "@/lib/formato";
 
 /**
@@ -84,7 +85,7 @@ function formatHora(ts: unknown): string {
 }
 
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  return fechaISOChile();
 }
 
 function buildQRUrl(token: string) {
@@ -359,10 +360,19 @@ export default function TabReporteGlobal() {
     setMarcandoCapataz(true);
     setResultadoCapataz(null);
     let ok = 0;
+    let idToken = "";
     // Escritura server-side (fix de seguridad, jul-2026): ver comentario de
     // cabecera en /api/asistencia/marcar/route.ts. El timestamp de la cadena
     // de hashes ahora lo pone el reloj del servidor, no el del navegador.
-    const idToken = await user.getIdToken();
+    try {
+      idToken = await user.getIdToken();
+    } catch {
+      setMarcandoCapataz(false);
+      setResultadoCapataz(
+        "No se pudo verificar tu sesión. Vuelve a iniciar sesión e inténtalo de nuevo.",
+      );
+      return;
+    }
     for (const tId of seleccionados) {
       const t = trabajadoresCapataz.find((w) => w.id === tId);
       if (!t) continue;
@@ -389,8 +399,11 @@ export default function TabReporteGlobal() {
       }
     }
     setMarcandoCapataz(false);
+    const total = seleccionados.size;
     setResultadoCapataz(
-      `✓ ${ok} de ${seleccionados.size} trabajadores marcados.`,
+      ok === total
+        ? `✓ ${ok} de ${total} trabajadores marcados.`
+        : `Se marcaron ${ok} de ${total} trabajadores; ${total - ok} no se pudieron marcar. Revisa e inténtalo de nuevo.`,
     );
     void cargarMarcajes();
   };

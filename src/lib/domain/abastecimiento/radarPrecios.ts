@@ -6,6 +6,7 @@
  * órdenes de compra aprobadas o ejecutadas en cualquier obra.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import type { OrdenCompra, EstadoOC } from "@/types/abastecimiento";
 
 export interface CompraHistorica {
@@ -105,7 +106,7 @@ export function extraerRadarPreciosInsumo(
           proveedorNombre: oc.proveedorNombre || "Proveedor",
           fecha: oc.creadoEn
             ? new Date(oc.creadoEn).toISOString().slice(0, 10)
-            : new Date().toISOString().slice(0, 10),
+            : fechaISOChile(),
           precioUnitario: item.precioUnitario,
           unidad: item.unidad,
           cantidad: item.cantidad,

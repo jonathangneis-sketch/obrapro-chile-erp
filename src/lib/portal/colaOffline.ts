@@ -276,3 +276,18 @@ export async function limpiarColaOffline(): Promise<void> {
     }
   }
 }
+
+/**
+ * ¿El servidor rechazó la marca de forma DEFINITIVA (hay que sacarla de la cola)?
+ *
+ * Solo los rechazos de negocio lo son (400 tipo inválido, 409 duplicada, 422 sin
+ * obra asignada…). Estos 4xx son TRANSITORIOS y la marca debe quedarse en la cola
+ * para reintentarse: 401 (sesión vencida al volver la conexión), 403 (p. ej.
+ * cambio de clave pendiente), 408 (tiempo agotado), 425 y 429 (demasiadas
+ * solicitudes). Antes todo 4xx se borraba y la asistencia del trabajador se
+ * perdía sin aviso.
+ */
+export function esRechazoDefinitivoDeMarca(status: number): boolean {
+  if (status < 400 || status >= 500) return false;
+  return ![401, 403, 408, 425, 429].includes(status);
+}

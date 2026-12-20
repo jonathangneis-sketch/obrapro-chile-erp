@@ -19,6 +19,7 @@
  * organizaciones/{orgId}/cost_ledger/{entryId} para garantizar que
  * las Firestore Rules basen la autorización en la ruta, no en un campo.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { Money } from '../value-objects/Money';
 import { IdempotencyKey } from '../value-objects/IdempotencyKey';
 import {
@@ -199,7 +200,7 @@ export class CostLedgerEntry {
       origenTipo: CostEntryOriginType.REVERSA,
       origenId: original.id,
       origenNumero: `REVERSA:${original.origenNumero ?? original.origenId}`,
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: fechaISOChile(),
       creadoEn: new Date(),
       creadoPor: reversadoPor,
       idempotencyKey: IdempotencyKey.reversa(original.id, original.obraId),

@@ -9,6 +9,7 @@
  * canónico están en los componentes de `@/components/engineering/sso`.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { useCallback, useMemo, useState } from "react";
 import type { SetStateAction } from "react";
 import { useParams } from "next/navigation";
@@ -109,7 +110,7 @@ export default function SSOPage() {
   // ── Nuevo accidente ──────────────────────────────────────────────────────────
   const [showFormAcc, setShowFormAcc] = useState(false);
   const [newAcc, setNewAcc] = useState<Omit<AccidenteRegistro, "id">>({
-    fecha: new Date().toISOString().split("T")[0],
+    fecha: fechaISOChile(),
     tipo: "leve",
     diasPerdidos: 0,
     descripcion: "",
@@ -127,7 +128,7 @@ export default function SSOPage() {
     consecuencia: 3,
     medidasControl: "",
     responsable: "",
-    plazo: new Date().toISOString().split("T")[0],
+    plazo: fechaISOChile(),
     estado: "pendiente",
   });
 
@@ -165,7 +166,7 @@ export default function SSOPage() {
     if (!newAcc.descripcion.trim()) return;
     setAccidentes((prev) => [...prev, { ...newAcc, id: `acc-${Date.now()}` }]);
     setNewAcc({
-      fecha: new Date().toISOString().split("T")[0],
+      fecha: fechaISOChile(),
       tipo: "leve",
       diasPerdidos: 0,
       descripcion: "",
@@ -202,7 +203,7 @@ export default function SSOPage() {
       consecuencia: 3,
       medidasControl: "",
       responsable: "",
-      plazo: new Date().toISOString().split("T")[0],
+      plazo: fechaISOChile(),
       estado: "pendiente",
     });
     setShowFormIPER(false);

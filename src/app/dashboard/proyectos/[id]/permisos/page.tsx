@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -42,7 +43,7 @@ function nuevaTramite(proyectoId: string): Tramite {
     nombre: TIPOS_TRAMITE[0],
     entidad: ENTIDADES[0],
     estado: "pendiente",
-    fechaIngreso: new Date().toISOString().split("T")[0],
+    fechaIngreso: fechaISOChile(),
     fechaVencimiento: "",
     numero: "",
     notas: "",

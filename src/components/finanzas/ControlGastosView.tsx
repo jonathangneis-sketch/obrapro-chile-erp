@@ -1,4 +1,5 @@
 ﻿"use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
@@ -201,7 +202,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     numeroDocumento: "",
     rutProveedor: "",
     razonSocial: "",
-    fechaEmision: new Date().toISOString().split("T")[0],
+    fechaEmision: fechaISOChile(),
     montoNeto: 0,
     categoria: "materiales" as CategoriaGasto,
     descripcion: "",

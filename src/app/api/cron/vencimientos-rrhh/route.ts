@@ -39,6 +39,7 @@
  * Para decenas de organizaciones funciona perfectamente. Para cientos, separar
  * por un mensaje de cola (Cloud Tasks / Vercel Queue) — no es el caso hoy.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHService";
@@ -203,7 +204,7 @@ async function revisarVencimientos(): Promise<{
 
       // ── 5. Aviso dentro de la aplicación (campana) ───────────────────────
       // Una por organización y día: si el cron corre dos veces no se duplica.
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = fechaISOChile();
       const vencidos = alertasUrgentes.filter((a) => a.nivel === "vencido").length;
       const criticos = alertasUrgentes.filter((a) => a.nivel === "critico").length;
       const urgentes = alertasUrgentes.length - vencidos - criticos;

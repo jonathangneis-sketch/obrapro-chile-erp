@@ -1,4 +1,5 @@
 "use client";
+import { claveContenidoApu } from "@/lib/apu/claveContenidoApu";
 import {
   formatCLP as formatCLPCanonical,
   formatCLPConDecimales as formatCLPExacto,
@@ -41,15 +42,14 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   >("IDLE");
   const [lastSavedTime, setLastSavedTime] = useState<string>("");
 
-  // Track first render to avoid auto-saving immediately on mount
-  const isFirstRender = useRef(true);
+  // Huella del último contenido guardado (o cargado): el autoguardado solo corre si la
+  // persona cambió algo. Sin esto, la respuesta del servidor (costo, fecha) modificaba
+  // el estado y disparaba otro guardado cada ~1,5 s para siempre.
+  const ultimaClaveGuardada = useRef(claveContenidoApu(initialApu));
 
   // Auto-Save Effect
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (claveContenidoApu(apu) === ultimaClaveGuardada.current) return;
 
     const timer = setTimeout(() => {
       saveApu(apu);
@@ -80,6 +80,8 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       }
 
       const updatedApu = await response.json();
+      // Lo que se envió ya está guardado: una edición posterior (otra huella) sí vuelve a guardar.
+      ultimaClaveGuardada.current = claveContenidoApu(currentApu);
 
       setApu((prev) => ({
         ...prev,

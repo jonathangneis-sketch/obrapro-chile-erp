@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   contarPendientesOffline,
+  esRechazoDefinitivoDeMarca,
   eliminarMarcaOffline,
   guardarMarcaOffline,
   limpiarColaOffline,
@@ -135,5 +136,25 @@ describe("colaOffline", () => {
     await limpiarColaOffline();
 
     expect(await contarPendientesOffline()).toBe(0);
+  });
+});
+
+describe("esRechazoDefinitivoDeMarca", () => {
+  it("los rechazos de negocio sacan la marca de la cola", () => {
+    for (const status of [400, 404, 409, 410, 422]) {
+      expect(esRechazoDefinitivoDeMarca(status)).toBe(true);
+    }
+  });
+
+  it("los 4xx transitorios NO la descartan: se reintenta más tarde", () => {
+    for (const status of [401, 403, 408, 425, 429]) {
+      expect(esRechazoDefinitivoDeMarca(status)).toBe(false);
+    }
+  });
+
+  it("éxito y errores de servidor no son rechazo definitivo", () => {
+    for (const status of [200, 204, 500, 502, 503]) {
+      expect(esRechazoDefinitivoDeMarca(status)).toBe(false);
+    }
   });
 });

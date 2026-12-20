@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   orgGet: vi.fn(),
   orderSet: vi.fn(),
   pendientes: vi.fn(),
+  ordenesFalsa: null as null | { collection: () => { where: () => unknown } },
   FlowConfigErrorFalso: class FlowConfigErrorFalso extends Error {},
 }));
 const { FlowConfigErrorFalso } = m;
@@ -21,7 +22,10 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: (nombre: string) => ({
       doc: () => (nombre === "billing_orders" ? { set: m.orderSet } : { get: m.orgGet }),
-      where: () => ({ where: () => ({ limit: () => ({ get: m.pendientes }) }) }),
+      where: () =>
+        m.ordenesFalsa
+          ? m.ordenesFalsa.collection().where()
+          : { where: () => ({ orderBy: () => ({ limit: () => ({ get: m.pendientes }) }) }) },
     }),
   }),
 }));
@@ -35,6 +39,7 @@ vi.mock("@/lib/security/apiAuth", () => ({
 }));
 
 import { POST } from "../route";
+import { crearDbOrdenesFalsa } from "@/lib/testing/dbOrdenesFalsa";
 
 const llamar = (body: unknown, headers: Record<string, string> = {}) =>
   POST(
@@ -52,6 +57,7 @@ const staff = (role: string, rolAplicacion: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.ordenesFalsa = null;
   process.env.NEXT_PUBLIC_APP_URL = "https://app.ejemplo.cl";
   m.sesion.mockResolvedValue(staff("owner", "SUPER_ADMIN"));
   m.orgGet.mockResolvedValue({ exists: true });
@@ -156,4 +162,36 @@ describe("POST /api/billing/checkout", () => {
     expect(res.status).toBe(503);
     expect(m.orderSet).not.toHaveBeenCalled();
   });
+
+  describe("muchas órdenes pendientes abandonadas", () => {
+    const viejas = Array.from({ length: 25 }, (_, i) => ({
+      plan: "pro",
+      flowUrl: `https://flow.cl/pay?token=vieja${i}`,
+      creadoEn: new Date(Date.now() - (5 + i) * 3_600_000).toISOString(),
+    }));
+    const reciente = {
+      plan: "pro",
+      flowUrl: "https://flow.cl/pay?token=reciente",
+      creadoEn: new Date(Date.now() - 2 * 60_000).toISOString(),
+    };
+
+    it("con 25 órdenes viejas y 1 reciente, detecta la reciente y no deja pagar dos veces", async () => {
+      // La reciente queda al final del orden de inserción: sin ordenar, quedaba fuera del tope de 20.
+      m.ordenesFalsa = crearDbOrdenesFalsa([...viejas, reciente]).db;
+      const res = await llamar({ idToken: "t", plan: "pro" });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ redirectUrl: "https://flow.cl/pay?token=reciente", reutilizada: true });
+      expect(m.crearPago).not.toHaveBeenCalled();
+      expect(m.orderSet).not.toHaveBeenCalled();
+    });
+
+    it("si falta el índice ordenado, usa la lectura de respaldo y también detecta la reciente", async () => {
+      m.ordenesFalsa = crearDbOrdenesFalsa([...viejas, reciente], { sinIndice: true }).db;
+      const res = await llamar({ idToken: "t", plan: "pro" });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ reutilizada: true });
+      expect(m.crearPago).not.toHaveBeenCalled();
+    });
+  });
 });
+

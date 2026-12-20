@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   APUS_BIBLIOTECA_2026,
   APUS_NUÑOA_2024,
@@ -11,6 +11,7 @@ import {
   buscarRecursoCatalogo,
   getAPUsPorCapitulo,
   getCapitulosDisponibles,
+  obtenerApuRealConDetalle,
   precioPorDescripcionSC,
   recursoToMaterial,
   rendimientoToManoObra,
@@ -363,5 +364,31 @@ describe("integridad del catálogo unificado", () => {
     const codigos = CATALOGO_APU_UNIFICADO.map((a) => a.codigo);
     const repetidos = codigos.filter((c, i) => codigos.indexOf(c) !== i);
     expect(repetidos).toEqual([]);
+  });
+});
+
+describe("obtenerApuRealConDetalle", () => {
+  const respuesta = (ok: boolean, cuerpo: unknown) =>
+    vi.fn().mockResolvedValue({ ok, json: async () => cuerpo }) as unknown as typeof fetch;
+
+  it("pide el detalle del APU con el token y devuelve el APU con sus recursos", async () => {
+    const f = respuesta(true, { id: "a1", detalles: [{ id: "d1" }] });
+    const apu = await obtenerApuRealConDetalle("a/1", "tok", f);
+    expect(apu.detalles).toHaveLength(1);
+    const [url, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("/api/apus/a%2F1");
+    expect((init as RequestInit).headers).toEqual({ Authorization: "Bearer tok" });
+  });
+
+  it("falla con mensaje claro si el servidor responde error", async () => {
+    await expect(obtenerApuRealConDetalle("a1", "tok", respuesta(false, {}))).rejects.toThrow(
+      "No se pudo cargar el detalle del APU.",
+    );
+  });
+
+  it("falla si el APU llega sin detalle (evita partidas en 0)", async () => {
+    await expect(
+      obtenerApuRealConDetalle("a1", "tok", respuesta(true, { id: "a1" })),
+    ).rejects.toThrow("sin su detalle");
   });
 });

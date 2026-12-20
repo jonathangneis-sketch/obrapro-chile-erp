@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useState, useEffect } from "react";
 import { Clock, CheckCircle2, XCircle, AlertCircle, Calendar, MapPin, Search, FileText, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ export default function AsistenciaPage() {
   
   const [obras, setObras] = useState<Proyecto[]>([]);
   const [obraActiva, setObraActiva] = useState<string>("");
-  const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
+  const [fecha, setFecha] = useState(fechaISOChile());
   const [busqueda, setBusqueda] = useState("");
   
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);

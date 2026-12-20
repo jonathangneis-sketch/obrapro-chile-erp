@@ -20,6 +20,7 @@
  *   Tailwind fijos.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -77,7 +78,7 @@ function colorEstado(estado: EstadoAsistencia): string {
 }
 
 function hoyISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return fechaISOChile();
 }
 
 // ─── Tipos locales de fila editable ─────────────────────────────────────────

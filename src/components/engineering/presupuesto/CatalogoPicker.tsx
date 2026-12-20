@@ -24,6 +24,7 @@ import {
   seedToAPUDetallado,
   seedToPartidaAPU,
   apuRealToAPUDetallado,
+  obtenerApuRealConDetalle,
 } from "@/lib/services/catalogoBridge";
 import {
   getCapitulosDisponiblesAction,
@@ -33,6 +34,7 @@ import type { APUSeed } from "@/lib/data/catalogo-maestro-seed";
 import type { APUDetallado, PartidaAPU } from "@/lib/engines/apuEngine";
 import type { APU } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -146,9 +148,25 @@ export default function CatalogoPicker({
     onClose();
   }
 
-  function handleSelectReal(apu: APU) {
+  // La lista trae los APU sin recursos: se pide el detalle del elegido antes de convertirlo
+  // (si no, la partida entra con costo 0).
+  const [cargandoDetalleId, setCargandoDetalleId] = useState<string | null>(null);
+  async function handleSelectReal(apu: APU) {
+    if (cargandoDetalleId) return;
     if (mode === "apu" && onSelectAPU) {
-      onSelectAPU(apuRealToAPUDetallado(apu));
+      if (!user) return;
+      setCargandoDetalleId(apu.id);
+      try {
+        const token = await user.getIdToken();
+        const completo = await obtenerApuRealConDetalle(apu.id, token);
+        onSelectAPU(apuRealToAPUDetallado(completo));
+      } catch (err) {
+        console.error("[CatalogoPicker] No se pudo cargar el detalle del APU:", err);
+        toast.error("No se pudo cargar el detalle de ese APU. Inténtalo de nuevo.");
+        setCargandoDetalleId(null);
+        return;
+      }
+      setCargandoDetalleId(null);
     }
     onClose();
   }
@@ -261,8 +279,7 @@ export default function CatalogoPicker({
                         {apu.descripcion}
                       </p>
                       <span className="text-[10px] text-[var(--text-muted)]">
-                        {apu.detalles.length} recurso
-                        {apu.detalles.length !== 1 ? "s" : ""}
+                        {cargandoDetalleId === apu.id ? "Cargando recursos…" : "Catálogo propio"}
                       </span>
                     </div>
                     <div className="shrink-0 text-right">

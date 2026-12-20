@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
@@ -93,7 +94,7 @@ export default function NuevoTrabajadorPage() {
     // Contrato
     cargoId: "", tipoContrato: "indefinido" as Trabajador["tipoContrato"], sueldoBase: "",
     colacion: "0", movilizacion: "0",
-    fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as EstadoTrabajador,
+    fechaIngreso: fechaISOChile(), estado: "activo" as EstadoTrabajador,
     proyectoId: "", 
     
     // Previsión e Instituciones

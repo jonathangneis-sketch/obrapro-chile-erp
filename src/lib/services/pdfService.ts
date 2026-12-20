@@ -1,3 +1,4 @@
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import {
   formatCLP as formatCLPCanonical,
   formatFechaConOpciones,
@@ -92,7 +93,7 @@ export const PDFService = {
       empresa: empresaDocumentosActual(),
       tipo: `Proyecto ${projectTitle}`.slice(0, 80),
       titulo: data.titulo || "Memoria técnica explicativa",
-      numero: `OP-SEC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`,
+      numero: `OP-SEC-${fechaISOChile().replace(/-/g, "")}`,
     });
 
     // Body

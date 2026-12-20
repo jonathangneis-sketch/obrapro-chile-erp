@@ -1,4 +1,5 @@
 "use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import {
   formatFechaConOpciones,
 } from "@/lib/formato";
@@ -322,7 +323,7 @@ const emptyForm = (): FormData => ({
   afp: "Habitat",
   prevision: "fonasa",
   mutual: "achs",
-  fechaIngreso: new Date().toISOString().split("T")[0],
+  fechaIngreso: fechaISOChile(),
   tieneODI: false,
   fechaNacimiento: "",
   estadoCivil: "",

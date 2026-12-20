@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import { B2BModal, B2BButton } from "@/components/b2b";
@@ -27,7 +28,7 @@ export function ModalNuevoAdicional({
   const { user } = useAuth();
   const [descripcion, setDescripcion] = useState("");
   const [montoNeto, setMontoNeto] = useState("");
-  const [fechaPactada, setFechaPactada] = useState(new Date().toISOString().split("T")[0]);
+  const [fechaPactada, setFechaPactada] = useState(fechaISOChile());
   const [actaPdfUrl, setActaPdfUrl] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string | null>(null);

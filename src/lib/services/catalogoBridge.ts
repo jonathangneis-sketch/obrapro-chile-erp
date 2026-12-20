@@ -394,3 +394,27 @@ export {
   CATALOGO_RECURSOS,
 };
 export type { APUSeed, RecursoCatalogo, RendimientoMO };
+
+/**
+ * Trae un APU del catálogo propio CON sus recursos.
+ *
+ * `/api/apus` (la lista) devuelve cada APU con `detalles: []` a propósito, para no
+ * leer una subcolección por APU. Convertir ese APU sin pedir el detalle producía una
+ * partida con costo 0, sin materiales, mano de obra ni equipos. Hay que pedir el
+ * detalle de uno solo (`/api/apus/{id}`) antes de convertirlo.
+ */
+export async function obtenerApuRealConDetalle(
+  apuId: string,
+  token: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<APUReal> {
+  const res = await fetchFn(`/api/apus/${encodeURIComponent(apuId)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("No se pudo cargar el detalle del APU.");
+  const apu = (await res.json()) as APUReal;
+  if (!apu || !Array.isArray(apu.detalles)) {
+    throw new Error("El APU llegó sin su detalle.");
+  }
+  return apu;
+}

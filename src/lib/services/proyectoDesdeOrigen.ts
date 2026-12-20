@@ -28,6 +28,7 @@ import {
   type TipoOrigenProyecto,
 } from "@/lib/domain/proyectos/origenProyecto";
 import { limpiarRut } from "@/lib/rut";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 export type LeerDoc = (ref: DocumentReference) => Promise<DocumentSnapshot>;
 
@@ -161,7 +162,8 @@ export async function crearProyectoDesdeOrigen(
     const { licitacionId, propuestaId, oportunidadId } = entrada.vinculos;
     tx.set(proyectoRef, {
       nombre: entrada.nombre,
-      codigo: `P-${new Date().getFullYear()}-${proyectoId.slice(3, 8).toUpperCase()}`,
+      // Año en hora de Chile: el servidor corre en UTC y el 31-dic de noche ya sería el año siguiente.
+      codigo: `P-${fechaISOChile().slice(0, 4)}-${proyectoId.slice(3, 8).toUpperCase()}`,
       estado: "ADJUDICADO",
       moneda: "CLP",
       presupuestoVenta: monto,

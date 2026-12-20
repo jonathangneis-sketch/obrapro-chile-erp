@@ -7,6 +7,7 @@ import { createFlowPayment, flowConfigured, FlowConfigError } from "@/lib/servic
 import { PLANES } from "@/types/billing";
 import type { Plan } from "@/types/billing";
 import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
+import { leerOrdenesPendientes } from "@/lib/billing/ordenesPendientes";
 import { checkRateLimitAsync, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
 
 /**
@@ -104,16 +105,11 @@ export async function POST(request: NextRequest) {
   }
 
   // COB-05: frenar órdenes pendientes duplicadas (doble clic, otra pestaña, otro
-  // administrador). Solo igualdad en la consulta: no requiere índice compuesto.
+  // administrador). Se leen las pendientes MÁS RECIENTES primero para que una
+  // orden nueva nunca quede fuera por haber muchas abandonadas.
   const limiteMs = Date.now() - VENTANA_ORDEN_PENDIENTE_MIN * 60_000;
-  const pendientes = await adminDb()
-    .collection("billing_orders")
-    .where("orgId", "==", organizationId)
-    .where("estado", "==", "pending")
-    .limit(20)
-    .get();
-  const vigente = pendientes.docs
-    .map((d) => d.data() as { plan?: string; flowUrl?: string; creadoEn?: string })
+  const pendientes = await leerOrdenesPendientes(adminDb(), organizationId);
+  const vigente = pendientes
     .filter((o) => Date.parse(o.creadoEn ?? "") >= limiteMs)
     .sort((a, b) => Date.parse(b.creadoEn ?? "") - Date.parse(a.creadoEn ?? ""))[0];
   if (vigente) {

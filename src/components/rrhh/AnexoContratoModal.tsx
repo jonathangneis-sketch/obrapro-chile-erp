@@ -9,6 +9,7 @@
  *  3. POST /api/rrhh/contratos/anexos/{id} → genera el PDF y lo devuelve.
  *  4. El PDF se abre en una nueva pestaña.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState } from "react";
 import { FileSignature, ChevronDown } from "lucide-react";
@@ -50,7 +51,7 @@ export default function AnexoContratoModal({
   const { sesion } = useAuth();
   const [tipo, setTipo] = useState<TipoAnexo>("cargo");
   const [fechaModificacion, setFechaModificacion] = useState(
-    new Date().toISOString().slice(0, 10),
+    fechaISOChile(),
   );
   const [guardando, setGuardando] = useState(false);
 

@@ -1,3 +1,4 @@
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 /**
  * Registro de vigencias y trazabilidad de normas legales — ObraPro Chile
  *
@@ -517,7 +518,7 @@ function formatearFechaDDMMAAAA(iso: string): string {
  * Función pura que audita y categoriza el registro de normas legales contra una fecha de referencia.
  */
 export function verificarRegistro(
-  fechaReferencia: string = new Date().toISOString().slice(0, 10),
+  fechaReferencia: string = fechaISOChile(),
   normas: readonly NormaLegal[] = REGISTRO_NORMAS_VIGENTES,
 ): ReporteVigencias {
   const refTime = parsearFechaUTC(fechaReferencia).getTime();
@@ -640,7 +641,7 @@ export function verificarRegistro(
  */
 export function leyendaNormativaEspecialidad(
   especialidad: EspecialidadNorma,
-  fechaReferencia: string = new Date().toISOString().slice(0, 10),
+  fechaReferencia: string = fechaISOChile(),
 ): string {
   const reporte = verificarRegistro(fechaReferencia);
   return reporte.especialidades[especialidad]?.leyendaPie ?? "Normativa por verificar";

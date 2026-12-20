@@ -10,6 +10,7 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import { APUService } from "@/lib/services/APUService";
+import { validarEntradaApu } from "@/lib/domain/apu/validarEntradaApu";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 
 const apuService = new APUService();
@@ -62,6 +63,11 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
+    // Números inválidos darían NaN en el costo: se rechazan antes de guardar.
+    const validacion = validarEntradaApu(body);
+    if (!validacion.ok) {
+      return NextResponse.json({ error: validacion.error }, { status: 400 });
+    }
     const apuId = crypto.randomUUID();
     const apuData = {
       ...body,

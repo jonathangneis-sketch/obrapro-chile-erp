@@ -51,8 +51,11 @@ export default function APUsListPage() {
       a.codigo.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  const [creando, setCreando] = useState(false);
+
   const handleCreate = async () => {
-    if (!sesion?.organizationId || !user) return;
+    if (!sesion?.organizationId || !user || creando) return;
+    setCreando(true);
     try {
       const idToken = await user.getIdToken();
       const response = await fetch("/api/apus", {
@@ -73,6 +76,7 @@ export default function APUsListPage() {
     } catch (error) {
       console.error("Error al crear la partida:", error);
       toast.error("Error al crear la partida. Verifica tus permisos.");
+      setCreando(false);
     }
   };
 
@@ -104,7 +108,8 @@ export default function APUsListPage() {
           acciones={
             <button
               onClick={handleCreate}
-              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 text-[12px] font-bold transition-colors shadow-md hover:shadow-lg"
+              disabled={creando}
+              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 text-[12px] font-bold transition-colors shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Plus size={14} strokeWidth={2.5} aria-hidden />
               Nueva Partida

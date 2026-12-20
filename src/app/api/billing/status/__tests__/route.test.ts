@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   subGet: vi.fn(),
   subGetTx: vi.fn(),
   pendientes: vi.fn(),
+  ordenesFalsa: null as null | { collection: () => { where: () => unknown } },
   refUpdate: vi.fn(),
 }));
 
@@ -21,7 +22,10 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: () => ({
       doc: () => ({ get: m.subGet }),
-      where: () => ({ where: () => ({ limit: () => ({ get: m.pendientes }) }) }),
+      where: () =>
+        m.ordenesFalsa
+          ? m.ordenesFalsa.collection().where()
+          : { where: () => ({ orderBy: () => ({ limit: () => ({ get: m.pendientes }) }) }) },
     }),
     // La marca de vencida relee el documento dentro de una transacción.
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) =>
@@ -31,12 +35,14 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.getActivePlan }));
 
 import { GET } from "../route";
+import { crearDbOrdenesFalsa } from "@/lib/testing/dbOrdenesFalsa";
 
 const llamar = () =>
   GET(new NextRequest("http://localhost/api/billing/status", { headers: { Authorization: "Bearer t" } }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.ordenesFalsa = null;
   m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "o1", plan: "free" });
   m.getUser.mockResolvedValue({ customClaims: { organizationId: "o1", role: "owner", rolAplicacion: "SUPER_ADMIN", plan: "free" } });
   m.getActivePlan.mockResolvedValue("pro");
@@ -138,3 +144,29 @@ describe("GET /api/billing/status — COB-11: estado coherente con lo que aplica
     expect(body).toMatchObject({ estado: "active", planEfectivo: "pro", fase: "vigente" });
   });
 });
+
+describe("GET /api/billing/status — pagoEnCurso con muchas órdenes abandonadas", () => {
+  const viejas = Array.from({ length: 25 }, (_, i) => ({
+    creadoEn: new Date(Date.now() - (5 + i) * 3_600_000).toISOString(),
+  }));
+  const reciente = { creadoEn: new Date(Date.now() - 2 * 60_000).toISOString() };
+
+  it("con 25 órdenes viejas y 1 reciente, pagoEnCurso es true", async () => {
+    m.ordenesFalsa = crearDbOrdenesFalsa([...viejas, reciente]).db;
+    const body = await (await llamar()).json();
+    expect(body.pagoEnCurso).toBe(true);
+  });
+
+  it("sin índice ordenado, el respaldo también marca pagoEnCurso", async () => {
+    m.ordenesFalsa = crearDbOrdenesFalsa([...viejas, reciente], { sinIndice: true }).db;
+    const body = await (await llamar()).json();
+    expect(body.pagoEnCurso).toBe(true);
+  });
+
+  it("con solo órdenes viejas, pagoEnCurso es false", async () => {
+    m.ordenesFalsa = crearDbOrdenesFalsa(viejas).db;
+    const body = await (await llamar()).json();
+    expect(body.pagoEnCurso).toBe(false);
+  });
+});
+

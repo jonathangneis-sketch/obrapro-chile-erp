@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import React, { useState, useEffect } from "react";
@@ -226,7 +227,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
   const [asistencia, setAsistencia] =
     useState<RegistroAsistenciaMensual | null>(null);
   const [mesCorte, setMesCorte] = useState<string>(
-    new Date().toISOString().substring(0, 7),
+    fechaISOChile().slice(0, 7),
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

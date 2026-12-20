@@ -9,6 +9,7 @@
  *  3. POST /api/rrhh/cartas-aviso/{id} → genera el PDF y lo devuelve.
  *  4. PDF se abre en nueva pestaña.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState } from "react";
 import { AlertTriangle, ChevronDown } from "lucide-react";
@@ -57,7 +58,7 @@ export default function CartaAviso162Modal({
   const [causal, setCausal] = useState<CausalFiniquito>("161");
   const [hechos, setHechos] = useState("");
   const [fechaTermino, setFechaTermino] = useState(
-    new Date().toISOString().slice(0, 10),
+    fechaISOChile(),
   );
   const [pagaIndemnizacion, setPagaIndemnizacion] = useState(true);
   const [montoSustitutiva, setMontoSustitutiva] = useState(

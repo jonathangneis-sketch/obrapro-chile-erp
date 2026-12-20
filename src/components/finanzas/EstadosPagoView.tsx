@@ -1,4 +1,5 @@
 "use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -293,8 +294,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     mandanteId: string;
   } = {
     nombreCorto: "",
-    fechaCorte: new Date().toISOString().split("T")[0],
-    fechaEmision: new Date().toISOString().split("T")[0],
+    fechaCorte: fechaISOChile(),
+    fechaEmision: fechaISOChile(),
     porcentajeAvanceAcumulado: 0,
     montoNetoCobrado: 0,
     porcentajeRetencionGarantia: retencionPactada,
