@@ -25,6 +25,7 @@
  * Campana: `claveUnica` por organización y día. Correo: marcador
  * `cron_cobranza/{orgId}_{AAAA-MM-DD}`, escrito solo tras un envío exitoso.
  */
+import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
@@ -100,6 +101,7 @@ async function revisarCobranza() {
   for (const orgDoc of orgsSnap.docs) {
     const orgId = orgDoc.id;
     const orgData = orgDoc.data();
+    let reservado: DocumentoMarcador | null = null;
     try {
       const modulo = await verificarModuloDelPlan(orgId, "finanzas");
       if (!modulo.ok) continue;
@@ -128,10 +130,6 @@ async function revisarCobranza() {
 
       // ── Correo ───────────────────────────────────────────────────────────
       const marcador = db.collection(COLECCION_MARCADOR).doc(`${orgId}_${hoy}`);
-      if ((await marcador.get()).exists) {
-        yaAvisadas++;
-        continue;
-      }
       const destinatario =
         [orgData.emailAdmin, orgData.emailContacto].find(parecidoACorreo)?.trim() ??
         (await correoAdministradorOrganizacion(orgId, orgData.members));
@@ -139,6 +137,12 @@ async function revisarCobranza() {
         sinCorreo++;
         continue;
       }
+      // Se reserva ANTES de enviar: dos corridas simultáneas no duplican el correo.
+      if (!(await reservarMarcadorCron(marcador, { organizationId: orgId, dia: hoy }))) {
+        yaAvisadas++;
+        continue;
+      }
+      reservado = marcador;
       const resultado = await enviarAvisoCobranza({
         destinatario,
         organizationId: orgId,
@@ -147,16 +151,18 @@ async function revisarCobranza() {
       });
       if (resultado.ok) {
         correosEnviados++;
-        await marcador.set({
+        await confirmarMarcadorCron(marcador, {
           organizationId: orgId,
           dia: hoy,
           enviadoEn: new Date().toISOString(),
           facturas: resumen.cantidad,
         });
       } else {
+        await liberarMarcadorCron(marcador);
         errores.push(`org ${orgId}: ${sinCorreos(resultado.error ?? "error desconocido")}`);
       }
     } catch (err) {
+      if (reservado) await liberarMarcadorCron(reservado);
       errores.push(`org ${orgId}: ${sinCorreos(String(err))}`);
     }
   }

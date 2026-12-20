@@ -39,6 +39,7 @@
  * Para decenas de organizaciones funciona perfectamente. Para cientos, separar
  * por un mensaje de cola (Cloud Tasks / Vercel Queue) — no es el caso hoy.
  */
+import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -135,6 +136,7 @@ async function revisarVencimientos(): Promise<{
     const orgData = orgDoc.data();
     const orgId = orgDoc.id;
 
+    let reservado: DocumentoMarcador | null = null;
     try {
       // ── 3. Cargar la nómina de la organización ─────────────────────────────
       const trabajadoresSnap = await db
@@ -245,10 +247,12 @@ async function revisarVencimientos(): Promise<{
       // (reintento de Vercel o disparo manual) no se duplica. El marcador se
       // escribe solo tras un envío exitoso.
       const marcador = db.collection(COLECCION_MARCADOR).doc(`${orgId}_${hoy}`);
-      if ((await marcador.get()).exists) {
+      // Se reserva ANTES de enviar: dos corridas simultáneas no duplican el correo.
+      if (!(await reservarMarcadorCron(marcador, { organizationId: orgId, dia: hoy }))) {
         yaAvisadas++;
         continue;
       }
+      reservado = marcador;
       const resultado = await notificarVencimientosEmpleador({
         destinatario: destino.email,
         empresaNombre: orgData.razonSocial ?? orgData.nombre ?? orgId,
@@ -267,7 +271,7 @@ async function revisarVencimientos(): Promise<{
       if (resultado.ok) {
         correosEnviados++;
         if (usaRespaldo) conRespaldoAdmin++;
-        await marcador.set({
+        await confirmarMarcadorCron(marcador, {
           organizationId: orgId,
           dia: hoy,
           enviadoEn: new Date().toISOString(),
@@ -275,9 +279,11 @@ async function revisarVencimientos(): Promise<{
           origenDestinatario: destino.origen,
         });
       } else {
+        await liberarMarcadorCron(marcador);
         errores.push(`org ${orgId}: ${sinCorreos(resultado.error ?? "error desconocido")}`);
       }
     } catch (err) {
+      if (reservado) await liberarMarcadorCron(reservado);
       errores.push(`org ${orgId}: ${sinCorreos(String(err))}`);
     }
   }

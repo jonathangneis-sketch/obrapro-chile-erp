@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   alertas: [] as Record<string, unknown>[],
   marcadorExiste: false,
   marcadorSet: vi.fn(async () => undefined),
+  marcadorBorrar: vi.fn(async () => undefined),
   avisarFalla: vi.fn(async () => ({})),
   /** Correo del administrador que devuelve el respaldo (null = no hay administrador). */
   adminCorreo: null as string | null,
@@ -23,7 +24,11 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: (nombre: string) => ({
       get: async () => ({ docs: h.orgs.map((o) => ({ id: o.id, data: () => o.data })) }),
-      doc: () => ({ get: async () => ({ exists: h.marcadorExiste }), set: h.marcadorSet }),
+      doc: () => ({ create: async () => {
+          if (h.marcadorExiste) throw Object.assign(new Error("6 ALREADY_EXISTS"), { code: 6 });
+        },
+        set: h.marcadorSet,
+        delete: h.marcadorBorrar, }),
       where: () => ({
         get: async () => ({
           docs: nombre === "trabajadores" ? [{ id: "t1", data: () => ({ nombre: "Ana" }) }] : [],
@@ -202,6 +207,9 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     const res = await GET({} as never);
     const cuerpo = await res.json();
     expect(cuerpo.errores).toEqual(["org org-a: dirección rechazada: [correo]"]);
+    // El envío falló: la reserva se libera para reintentar, no queda marcador de "enviado".
+    expect(h.marcadorBorrar).toHaveBeenCalledTimes(1);
+    expect(h.marcadorSet).not.toHaveBeenCalled();
     expect(h.avisarFalla).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(h.avisarFalla.mock.calls[0])).not.toContain("rrhh@empresa.cl");
   });

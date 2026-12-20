@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   correo: vi.fn(async () => ({ ok: true })),
   marcadorExiste: false,
   marcadorSet: vi.fn(async () => undefined),
+  marcadorBorrar: vi.fn(async () => undefined),
   avisarFalla: vi.fn(async () => ({})),
   adminCorreo: null as string | null,
   secretoValido: true,
@@ -21,7 +22,11 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: (nombre: string) => ({
       get: async () => ({ docs: h.orgs.map((o) => ({ id: o.id, data: () => o.data })) }),
-      doc: () => ({ get: async () => ({ exists: h.marcadorExiste }), set: h.marcadorSet }),
+      doc: () => ({ create: async () => {
+          if (h.marcadorExiste) throw Object.assign(new Error("6 ALREADY_EXISTS"), { code: 6 });
+        },
+        set: h.marcadorSet,
+        delete: h.marcadorBorrar, }),
       where: (_c: string, _o: string, org: string) => ({
         where: () => ({
           get: async () => ({
@@ -122,6 +127,8 @@ describe("GET /api/cron/cobranza", () => {
     const cuerpo = await res.json();
     expect(JSON.stringify(cuerpo)).not.toContain("admin@empresa.cl");
     expect(h.marcadorSet).not.toHaveBeenCalled();
+    // La reserva se libera para reintentar en la próxima corrida.
+    expect(h.marcadorBorrar).toHaveBeenCalledTimes(1);
     expect(h.avisarFalla).toHaveBeenCalledTimes(1);
   });
 
@@ -134,5 +141,13 @@ describe("GET /api/cron/cobranza", () => {
     expect(asuntoAvisoCobranza(2)).toBe("Tienes 2 facturas vencidas sin cobrar");
     expect(html).not.toMatch(/Cliente Secreto|777|Constructora A/);
     expect(html).toContain("15 días");
+  });
+
+  it("si el envío lanza una excepción, libera la reserva del marcador", async () => {
+    h.correo.mockRejectedValueOnce(new Error("sin red"));
+    const res = await GET({} as never);
+    expect((await res.json()).ok).toBe(true);
+    expect(h.marcadorBorrar).toHaveBeenCalledTimes(1);
+    expect(h.marcadorSet).not.toHaveBeenCalled();
   });
 });
