@@ -108,4 +108,15 @@ describe("resumirPasos", () => {
   it("una lista vacía no cuenta como terminada", () => {
     expect(resumirPasos([]).terminado).toBe(false);
   });
+
+  it("si el plan no incluye Capital Humano, el paso de trabajadores no se muestra", () => {
+    const r = calcularPrimerosPasos({ rrhhDisponible: false });
+    expect(r.pasos.map((p) => p.id)).not.toContain("trabajadores");
+    expect(r.total).toBe(4);
+  });
+
+  it("sin dato sobre el plan, el paso de trabajadores se muestra", () => {
+    expect(calcularPrimerosPasos({}).pasos.map((p) => p.id)).toContain("trabajadores");
+    expect(calcularPrimerosPasos({ rrhhDisponible: true }).total).toBe(5);
+  });
 });

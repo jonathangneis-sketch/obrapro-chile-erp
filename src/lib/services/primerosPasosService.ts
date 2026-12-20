@@ -10,6 +10,7 @@ import { organizacionRepository } from "@/lib/repositories/OrganizacionRepositor
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { mensajeModuloNoIncluido } from "@/lib/domain/billing/moduloAcceso";
 import type { EstadoPrimerosPasos } from "@/lib/domain/onboarding/primerosPasos";
 
 type Perfil = Record<string, unknown>;
@@ -50,6 +51,27 @@ export interface EntradaPrimerosPasos {
   consultarTrabajadores: boolean;
 }
 
+/**
+ * Cuenta trabajadores. Si el plan de la empresa no incluye Capital Humano (el
+ * caso de toda empresa nueva en plan gratuito) la API responde con ese motivo:
+ * no es una falla, solo significa que el paso no aplica. Cualquier otro error
+ * sí se propaga para no mostrar información falsa.
+ */
+async function leerTrabajadores(
+  fuentes: FuentesPrimerosPasos,
+  consultar: boolean,
+): Promise<{ cantidad: number; disponible: boolean }> {
+  if (!consultar) return { cantidad: 0, disponible: true };
+  try {
+    return { cantidad: await fuentes.contarTrabajadores(), disponible: true };
+  } catch (err) {
+    if (err instanceof Error && err.message === mensajeModuloNoIncluido("rrhh")) {
+      return { cantidad: 0, disponible: false };
+    }
+    throw err;
+  }
+}
+
 export async function reunirEstadoPrimerosPasos(
   entrada: EntradaPrimerosPasos,
   fuentes: FuentesPrimerosPasos = FUENTES_REALES,
@@ -57,7 +79,7 @@ export async function reunirEstadoPrimerosPasos(
   const [perfil, conteos, trabajadores] = await Promise.all([
     fuentes.getPerfil(entrada.organizationId),
     Promise.all(entrada.idsObras.map((id) => fuentes.contarPartidas(id))),
-    entrada.consultarTrabajadores ? fuentes.contarTrabajadores() : Promise.resolve(0),
+    leerTrabajadores(fuentes, entrada.consultarTrabajadores),
   ]);
   if (!perfil) throw new Error("No se encontró la ficha de la empresa.");
 
@@ -71,7 +93,8 @@ export async function reunirEstadoPrimerosPasos(
       }) !== null,
     cantidadObras: entrada.cantidadObras,
     obrasConPresupuesto: conteos.filter((n) => n > 0).length,
-    cantidadTrabajadores: trabajadores,
+    cantidadTrabajadores: trabajadores.cantidad,
+    rrhhDisponible: trabajadores.disponible,
     cantidadMiembrosEquipo: contarMiembros(perfil),
   };
 }

@@ -6,6 +6,7 @@ vi.mock("@/lib/repositories/OrganizacionRepository", () => ({ organizacionReposi
 vi.mock("@/lib/services/presupuestoMaestroService", () => ({ presupuestoMaestroService: {} }));
 vi.mock("@/lib/services/dotacionClient", () => ({ listarDotacion: vi.fn() }));
 
+import { mensajeModuloNoIncluido } from "@/lib/domain/billing/moduloAcceso";
 import {
   contarMiembros,
   perfilEmpresaCompleto,
@@ -44,7 +45,35 @@ describe("reunirEstadoPrimerosPasos", () => {
       obrasConPresupuesto: 1,
       cantidadTrabajadores: 4,
       cantidadMiembrosEquipo: 2,
+      rrhhDisponible: true,
     });
+  });
+
+  it("plan gratuito: si Capital Humano no está incluido, no es una falla: el paso no aplica", async () => {
+    const e = await reunirEstadoPrimerosPasos(
+      entrada,
+      fuentes({
+        contarTrabajadores: async () => {
+          throw new Error(mensajeModuloNoIncluido("rrhh"));
+        },
+      }),
+    );
+    expect(e.rrhhDisponible).toBe(false);
+    expect(e.cantidadTrabajadores).toBe(0);
+    expect(e.cantidadObras).toBe(2);
+  });
+
+  it("cualquier otro error al contar trabajadores sí se propaga (la guía se oculta)", async () => {
+    await expect(
+      reunirEstadoPrimerosPasos(
+        entrada,
+        fuentes({
+          contarTrabajadores: async () => {
+            throw new Error("Fallo interno");
+          },
+        }),
+      ),
+    ).rejects.toThrow("Fallo interno");
   });
 
   it("sin correo de RR.HH. ni de respaldo, el correo no cuenta", async () => {

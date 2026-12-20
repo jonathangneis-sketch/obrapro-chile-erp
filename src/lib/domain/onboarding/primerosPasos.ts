@@ -18,6 +18,12 @@ export interface EstadoPrimerosPasos {
   cantidadTrabajadores: number;
   /** Miembros de la organización, contando a quien la creó. */
   cantidadMiembrosEquipo: number;
+  /**
+   * false si el plan de la empresa no incluye Capital Humano: ese paso no se
+   * muestra (mandar a alguien a un módulo que no puede operar sería un callejón).
+   * Cualquier otro valor se trata como "disponible".
+   */
+  rrhhDisponible?: boolean;
 }
 
 export type IdPrimerPaso =
@@ -101,7 +107,7 @@ export function calcularPrimerosPasos(
     },
   ];
 
-  return resumirPasos(pasos);
+  return resumirPasos(e.rrhhDisponible === false ? pasos.filter((p) => p.id !== "trabajadores") : pasos);
 }
 
 /** Cuenta avance sobre una lista de pasos (también sirve tras ocultar los que el rol no puede abrir). */
