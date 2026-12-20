@@ -31,6 +31,8 @@ import {
   type EstadoSolicitudArcop,
 } from "@/lib/domain/legal/derechosArcop";
 import { notificarSolicitudArcopRecibida } from "@/lib/services/email/rrhhNotificaciones";
+import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { avisarFalla } from "@/lib/services/avisoFallos";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { aFecha, fechaCorta } from "@/lib/portal/fechas";
 import { json } from "@/lib/portal/perfil/respuesta";
@@ -155,14 +157,9 @@ export async function POST(request: NextRequest) {
 
     const docRef = await db.collection(COLECCION).add(nuevaSolicitud);
 
-    // Correo a RRHH: mismo orden de fallback que el cron de vencimientos
-    // (emailRrhh → emailContacto → emailAdmin), para que "quién recibe estos
-    // avisos" sea una sola respuesta en todo el proyecto, no una por ruta.
-    const emailRRHH: string | null =
-      orgData?.emailRrhh ??
-      orgData?.emailContacto ??
-      orgData?.emailAdmin ??
-      null;
+    // Correo a RRHH: la misma regla que Ley Karin y los vencimientos
+    // (emailRrhh → emailContacto → emailAdmin, ignorando campos vacíos).
+    const emailRRHH = resolverDestinatarioRrhh(orgData);
 
     if (emailRRHH) {
       try {
@@ -192,11 +189,30 @@ export async function POST(request: NextRequest) {
           "[api/portal/derechos-arcop] Error notificando a RRHH:",
           err,
         );
+        await avisarFalla({
+          origen: "arcop-aviso",
+          titulo: "No se pudo avisar a RRHH de una solicitud de derechos (ARCOP)",
+          detalle: [
+            `Organización ${sesion.organizationId} · solicitud ${docRef.id}.`,
+            // Sin el mensaje del error: puede traer la dirección de correo. El detalle queda en los registros del servidor.
+            "El envío del correo falló; revisa los registros del servidor.",
+          ],
+          gravedad: "critica",
+          claveExtra: `${sesion.organizationId}-${docRef.id}`,
+        }).catch(() => undefined);
       }
     } else {
-      console.warn(
-        `[api/portal/derechos-arcop] organización ${sesion.organizationId} sin correo RRHH configurado (emailRrhh/emailContacto/emailAdmin) — nadie fue notificado.`,
-      );
+      // Hay un plazo legal corriendo (30 días): no puede quedar un aviso mudo.
+      await avisarFalla({
+        origen: "arcop-aviso",
+        titulo: "Entró una solicitud de derechos (ARCOP) y no hay correo de RRHH configurado",
+        detalle: [
+          `Organización ${sesion.organizationId} · solicitud ${docRef.id}.`,
+          "Nadie fue notificado. Revisa Derechos ARCOP en RRHH y configura el correo de RRHH.",
+        ],
+        gravedad: "critica",
+        claveExtra: `${sesion.organizationId}-${docRef.id}`,
+      }).catch(() => undefined);
     }
 
     return json({ ok: true, id: docRef.id });
