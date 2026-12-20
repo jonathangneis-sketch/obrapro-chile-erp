@@ -47,7 +47,6 @@ import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleOb
 import type { Gasto } from "@/types/finanzas";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
-import { PDFService } from "@/lib/services/pdfService";
 import type { Presupuesto } from "@/types/presupuestos";
 import NuevaPartidaAPUModal from "./NuevaPartidaAPUModal";
 import {
@@ -268,7 +267,9 @@ function PartidasTab({
   // Propuesta exportable — broche del wedge (21-jul-2026).
   // Mapea partidas + cierre al contrato Presupuesto
   // que consume PDFService.generateBudgetPDF.
-  const exportarPdf = () => {
+  // jsPDF y ExcelJS pesan cientos de KB: se cargan al pulsar el botón, no al abrir la pantalla.
+  const exportarPdf = async () => {
+    const { PDFService } = await import("@/lib/services/pdfService");
     void PDFService.generateBudgetPDF(
       {
         id: proyectoId,

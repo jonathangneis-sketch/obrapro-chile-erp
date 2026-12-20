@@ -31,7 +31,6 @@ import {
   SubcontratoAPU,
   LEYES_SOCIALES_PCT,
 } from "@/lib/engines/apuEngine";
-import { PDFService } from "@/lib/services/pdfService";
 import LeyesSocialesWidget from "./LeyesSocialesWidget";
 import { APUAuditorService, AuditResult } from "@/lib/engines/apuAuditor";
 
@@ -607,9 +606,11 @@ export default function NuevaPartidaAPUModal({
             type="button"
             variant="outline"
             icon={Printer}
-            onClick={() => {
-              // Generar PDF usando el core actual y un nombre de proyecto dummy o sacarlo de las props
-              PDFService.generateApuPDF(apuCore, "PROYECTO EN CURSO");
+            onClick={async () => {
+              // Generar PDF usando el core actual y un nombre de proyecto dummy o sacarlo de las props.
+              // jsPDF se carga al pulsar, no al abrir el modal.
+              const { PDFService } = await import("@/lib/services/pdfService");
+              void PDFService.generateApuPDF(apuCore, "PROYECTO EN CURSO");
             }}
           >
             Imprimir APU
