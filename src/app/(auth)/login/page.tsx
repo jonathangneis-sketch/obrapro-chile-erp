@@ -2,7 +2,7 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import React, { use, useState, useEffect } from "react";
+import React, { use, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -34,6 +34,7 @@ import {
 } from "@/lib/auth/intentosLogin";
 import { interpretarErrorGoogle } from "@/lib/auth/errorGoogle";
 import { useRedireccionLogin } from "@/hooks/useRedireccionLogin";
+import { asegurarCuentaDeAcceso, type RegistroPendiente } from "@/lib/auth/reanudarRegistro";
 
 const PASSWORD_MIN_LENGTH = LARGO_MINIMO_CLAVE_PANEL;
 
@@ -61,6 +62,8 @@ export default function LoginPage({
   );
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Cuenta ya creada cuyo alta de empresa falló (p. ej. RUT repetido): el reintento no la vuelve a crear.
+  const registroPendienteRef = useRef<RegistroPendiente | null>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -186,7 +189,8 @@ export default function LoginPage({
 
     try {
       setLoading(true);
-      await signUpWithEmail(regEmail, regPassword, "Admin");
+      await asegurarCuentaDeAcceso(registroPendienteRef, regEmail, regPassword, auth.currentUser?.email, () =>
+        signUpWithEmail(regEmail, regPassword, "Admin"));
       const currentUser = auth.currentUser;
       if (currentUser) {
         const orgId = orgPersonalId(currentUser.uid);
