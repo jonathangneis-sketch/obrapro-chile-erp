@@ -97,3 +97,18 @@ describe("POST /api/finance/invoices", () => {
     expect(m.crear).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/finance/invoices — cuerpo que no es JSON", () => {
+  it("responde 400 (no 500) y no escribe nada", async () => {
+    const res = await POST(
+      new NextRequest("http://localhost/api/finance/invoices", {
+        method: "POST",
+        headers: { Authorization: "Bearer t" },
+        body: "no-es-json",
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("se esperaba JSON");
+    expect(m.crear).not.toHaveBeenCalled();
+  });
+});

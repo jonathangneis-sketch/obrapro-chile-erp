@@ -133,3 +133,12 @@ describe("POST /api/gemini/chat — plan, cuota y tamaño de la consulta (IA-02)
   });
 });
 
+describe("POST /api/gemini/chat — cuerpo que no es JSON", () => {
+  it("responde 400 (no 500) y no descuenta cuota", async () => {
+    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+    const res = await POST(new Request("http://x/api/gemini/chat", { method: "POST", body: "no-es-json" }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("se esperaba JSON");
+    expect(m.consumir).not.toHaveBeenCalled();
+  });
+});

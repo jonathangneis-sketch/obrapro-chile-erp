@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { leerCuerpoJson, MENSAJE_CUERPO_NO_JSON } from '@/lib/infrastructure/leerCuerpoJson';
 import { z } from 'zod';
 import { ColaNoDisponibleError, createTask } from '@/lib/cloudTasks/queueClient';
 import { avisarFalla } from '@/lib/services/avisoFallos';
@@ -42,8 +43,11 @@ export async function POST(req: NextRequest) {
   if (!acceso.ok) return NextResponse.json({ error: acceso.error }, { status: acceso.status });
 
   try {
-    const body = await req.json();
-    const parsed = InvoiceSchema.safeParse(body);
+    const lectura = await leerCuerpoJson(req);
+    if (!lectura.ok) {
+      return NextResponse.json({ error: MENSAJE_CUERPO_NO_JSON }, { status: 400 });
+    }
+    const parsed = InvoiceSchema.safeParse(lectura.cuerpo);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid payload', details: parsed.error.flatten() }, { status: 400 });
     }

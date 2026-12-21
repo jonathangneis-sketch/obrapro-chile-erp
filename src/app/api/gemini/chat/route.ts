@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { leerCuerpoJson, MENSAJE_CUERPO_NO_JSON } from "@/lib/infrastructure/leerCuerpoJson";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import {
@@ -78,7 +79,14 @@ export async function POST(req: Request) {
   let cuotaConsumida = false;
 
   try {
-    const { prompt: promptCrudo, subject: subjectCrudo } = await req.json();
+    const lectura = await leerCuerpoJson(req);
+    if (!lectura.ok) {
+      return NextResponse.json({ error: MENSAJE_CUERPO_NO_JSON }, { status: 400 });
+    }
+    const { prompt: promptCrudo, subject: subjectCrudo } = lectura.cuerpo as {
+      prompt?: unknown;
+      subject?: unknown;
+    };
 
     if (typeof promptCrudo !== "string" || !promptCrudo.trim()) {
       return NextResponse.json(

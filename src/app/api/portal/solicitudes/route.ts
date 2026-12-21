@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { leerCuerpoJson, MENSAJE_CUERPO_NO_JSON } from "@/lib/infrastructure/leerCuerpoJson";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -137,8 +138,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const { fechaInicio, fechaFin, observaciones } = body;
+    const lectura = await leerCuerpoJson(request);
+    if (!lectura.ok) {
+      return responder({ error: MENSAJE_CUERPO_NO_JSON }, 400);
+    }
+    const { fechaInicio, fechaFin, observaciones } = lectura.cuerpo as {
+      fechaInicio?: unknown;
+      fechaFin?: unknown;
+      observaciones?: unknown;
+    };
 
     if (!fechaInicio || !fechaFin) {
       return responder({ error: "Indica desde qué día y hasta qué día quieres tus vacaciones." }, 400);
