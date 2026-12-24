@@ -26,6 +26,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -117,6 +118,9 @@ export default function EmpresaPerfilPage() {
   // Otro correo de la organización que sirve de destino si falta el de RR.HH.
   // (contacto o administrador); no se edita en esta pantalla.
   const [hayOtroCorreo, setHayOtroCorreo] = useState(false);
+  // Último correo de RR.HH. que está guardado en la organización: solo se llama a
+  // la API de contactos cuando el usuario lo cambió.
+  const [emailRrhhGuardado, setEmailRrhhGuardado] = useState("");
 
   const orgId = sesion?.organizationId;
   const isGuest = esSesionInvitada(user);
@@ -149,6 +153,7 @@ export default function EmpresaPerfilPage() {
             if (typeof v === "string") next[campo] = v;
           }
           setData(next);
+          setEmailRrhhGuardado(next.emailRrhh.trim());
           setHayOtroCorreo(
             resolverDestinatarioRrhh({ emailContacto: perfil.emailContacto, emailAdmin: perfil.emailAdmin }) !== null,
           );
@@ -193,6 +198,26 @@ export default function EmpresaPerfilPage() {
         rutRepresentanteLegal: data.rutRepresentanteLegal.trim() ? formatearRut(data.rutRepresentanteLegal) : "",
       };
       await organizacionRepository.updatePerfil(sesion.organizationId, limpio);
+
+      // El correo de RR.HH. recibe denuncias Ley Karin y solicitudes ARCOP: se
+      // guarda por el servidor (solo administración/RR.HH. y con registro), no
+      // directo en Firestore.
+      const emailRrhhNuevo = limpio.emailRrhh.trim();
+      if (emailRrhhNuevo !== emailRrhhGuardado) {
+        const res = await authFetch("/api/org/contactos", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ emailRrhh: emailRrhhNuevo }),
+        });
+        if (!res.ok) {
+          const motivo = await mensajeDeError(res, "Intenta de nuevo en unos minutos.");
+          setData(limpio);
+          toast.error(`El perfil se guardó, pero no se pudo cambiar el correo de RR.HH.: ${motivo}`);
+          return;
+        }
+        setEmailRrhhGuardado(emailRrhhNuevo);
+      }
+
       setData(limpio);
       toast.success("Perfil actualizado exitosamente");
     } catch (error) {
