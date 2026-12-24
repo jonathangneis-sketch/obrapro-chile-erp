@@ -744,9 +744,26 @@ service cloud.firestore {
     // usa el flujo real de FinanzasRepository.actualizarFactura (estado +
     // fechaPago + updatedAt) y anularNotaDTE. Corregir un monto = anular y
     // emitir otro documento.
-    function selloDeCierreIntacto() {
+    //
+    // dic-2026: excepción única — emitir el finiquito cierra la relación laboral,
+    // así que un contrato_trabajo firmado puede pasar a `estadoContrato:
+    // 'terminado'` y, si se informa, estampar `fechaTermino` (timestamp). Solo
+    // esas dos claves: contenido, remuneración, firma y fechas de firma siguen
+    // sellados, y un contrato terminado no vuelve a vigente (ni se le cambia
+    // después la fecha). Ver RRHHDocumentosRepository.crearFiniquito.
+    function cierreDeContratoPermitido(collectionId) {
+      let cambios = request.resource.data.diff(resource.data).affectedKeys();
+      return collectionId == 'contratos_trabajo'
+        && cambios.hasOnly(['estadoContrato', 'fechaTermino'])
+        && 'estadoContrato' in cambios
+        && request.resource.data.estadoContrato == 'terminado'
+        && (!('fechaTermino' in cambios) || request.resource.data.fechaTermino is timestamp);
+    }
+
+    function selloDeCierreIntacto(collectionId) {
       let cambios = request.resource.data.diff(resource.data).affectedKeys();
       return !esDocumentoCerrado()
+        || cierreDeContratoPermitido(collectionId)
         || (cambios.hasOnly(['estado', 'estadoCobranza', 'fechaPago', 'fechaCobro',
                              'anuladaEn', 'anuladaPor', 'anuladoEn', 'anuladoPor',
                              'motivoAnulacion', 'actualizadoEn', 'updatedAt', '_ts'])
@@ -873,7 +890,7 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && sinTocarCamposDTEUpdate(collectionId)
-        && selloDeCierreIntacto()
+        && selloDeCierreIntacto(collectionId)
         && trabajadorUpdateSeguro(collectionId)
         // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
         && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
