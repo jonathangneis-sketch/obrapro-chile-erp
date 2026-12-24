@@ -54,8 +54,8 @@ interface ItemPortafolio {
   avance: number | null;
 }
 
-/** Fases que el portafolio muestra (finalizados e históricos viven en Archivo Histórico). */
-const FASES_VIGENTES: FaseProyecto[] = ["estudio", "ejecucion", "pausado", "recepcion"];
+/** Terminados y archivados: no consumen cupo del plan y solo se ven con el filtro "Archivados". */
+const FASES_ARCHIVADAS: FaseProyecto[] = ["finalizado", "historico"];
 
 export default function MisProyectosPage() {
   const { user, sesion } = useAuth();
@@ -78,8 +78,7 @@ export default function MisProyectosPage() {
       try {
         const docs = await ProyectoRepository.getAll();
         const vistas = docs
-          .map((d) => vistaProyecto(d as unknown as Record<string, unknown>))
-          .filter((v) => FASES_VIGENTES.includes(v.fase));
+          .map((d) => vistaProyecto(d as unknown as Record<string, unknown>));
 
         let valorUF = 0;
         if (vistas.some((v) => v.moneda === "UF")) {
@@ -130,7 +129,13 @@ export default function MisProyectosPage() {
   const filteredItems = items.filter((it) => {
     const matchSearch =
       !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q);
-    const matchEstado = filtroEstado === "todos" ? true : it.fase === filtroEstado;
+    const archivado = FASES_ARCHIVADAS.includes(it.fase);
+    const matchEstado =
+      filtroEstado === "todos"
+        ? !archivado
+        : filtroEstado === "archivados"
+          ? archivado
+          : it.fase === filtroEstado;
     return matchSearch && matchEstado;
   });
 
@@ -237,6 +242,7 @@ export default function MisProyectosPage() {
               <option value="estudio">EN ESTUDIO</option>
               <option value="recepcion">EN RECEPCIÓN</option>
               <option value="pausado">DETENIDOS</option>
+              <option value="archivados">ARCHIVADOS Y TERMINADOS</option>
             </B2BSelect>
           </div>
         </div>
