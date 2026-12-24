@@ -239,9 +239,21 @@ service cloud.firestore {
       // cliente — la membresía (invitar/unirse/revocar) es exclusivamente
       // server-side vía Admin SDK (/api/org/invite, /api/org/join,
       // /api/org/invitations/revoke), que salta estas reglas a propósito.
+      //
+      // dic-2026 (N-03): `emailRrhh`, `emailContacto` y `emailAdmin` reciben las
+      // denuncias Ley Karin y las solicitudes ARCOP. Un rol de aplicación
+      // ADMIN/RRHH también es tenencia 'editor', así que la regla no puede
+      // distinguirlo de un JEFE_TERRENO (que podría ser el denunciado): el
+      // cliente no los modifica y se cambian solo por `PUT /api/org/contactos`
+      // (Admin SDK, solo SUPER_ADMIN/ADMIN/RRHH, con registro de auditoría).
+      // `affectedKeys()` solo cuenta claves cuyo valor cambia, así que reenviar
+      // el mismo valor no se bloquea.
       allow update: if esOwnerOEditor(orgId)
         && request.resource.data.members == resource.data.members
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'suscripcion', 'billing']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'plan', 'suscripcion', 'billing',
+          'emailRrhh', 'emailContacto', 'emailAdmin'
+        ]);
 
       allow delete: if false;
 
@@ -445,7 +457,9 @@ service cloud.firestore {
           && !(coleccion in [
             'integraciones', 'uso_ia', 'config', 'trabajadores',
             'marcajes_asistencia', 'asistencia_tails', 'resumen_jornada',
-            'cost_ledger', 'audit_log', 'audit_log_asistencia'
+            'cost_ledger', 'audit_log', 'audit_log_asistencia',
+            // dic-2026 (N-01): vínculos sesión QR -> trabajador; solo el servidor.
+            'qr_vinculos'
           ]);
         allow write: if esOwnerOEditor(orgId)
           && !esColeccionSensibleConRol(coleccion)
@@ -455,7 +469,11 @@ service cloud.firestore {
             'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia', 'config',
             'trabajadores', 'partes_diarios', 'suscripcion', 'billing', 'subscriptions', 'miembros',
             // SEC-04 (dic-2026): análisis IA de bases por organización; lo escribe solo el servidor.
-            'analisis_licitaciones'
+            'analisis_licitaciones',
+            // N-01 (dic-2026): `qr_vinculos/{uid}` lo escribe solo el servidor (vinculoQr.ts,
+            // Admin SDK) tras verificar el PIN. Si un editor pudiera escribirlo, vincularía
+            // una sesión a nombre de otro trabajador y marcaría asistencia sin PIN.
+            'qr_vinculos'
           ]);
       }
 

@@ -27,6 +27,7 @@ export default defineConfig({
       "src/__tests__/storage.rules.test.ts",
       // Pruebas de ataque contra los emuladores (Firestore y Storage): `npm run test:rules` y `npm run test:storage-rules`.
       "src/__tests__/firestore.rules.ataques.test.ts",
+      "src/__tests__/firestore.rules.seguridad-contactos.test.ts",
       "src/__tests__/storage.rules.ataques.test.ts",
       // Idem (necesita Firestore y Storage a la vez): `npm run test:storage-rules`.
       "src/__tests__/storage.cde.rules.test.ts",
