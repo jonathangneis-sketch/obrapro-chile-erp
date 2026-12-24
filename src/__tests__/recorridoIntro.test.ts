@@ -214,7 +214,10 @@ describe("pasos", () => {
   it("el shell expone todas las anclas (si alguien las borra, este test falla)", () => {
     const leer = (f: string) =>
       readFileSync(join(process.cwd(), "src/components/kernel", f), "utf8");
-    const shell = leer("Sidebar.tsx") + leer("CommandCenter.tsx");
+    const shell =
+      leer("Sidebar.tsx") +
+      leer("BarraInferiorMovil.tsx") +
+      leer("CommandCenter.tsx");
     for (const a of ANCLAS_RECORRIDO)
       expect(shell).toContain(`${ATRIBUTO_RECORRIDO}="${a}"`);
     expect(leer("DashboardShell.tsx")).toContain("<RecorridoIntro />");
