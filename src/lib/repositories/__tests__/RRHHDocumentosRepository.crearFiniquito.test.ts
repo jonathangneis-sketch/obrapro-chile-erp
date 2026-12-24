@@ -11,7 +11,7 @@ type Ref = { col: string; id: string };
 const batchSet = vi.fn();
 const batchUpdate = vi.fn();
 const batchCommit = vi.fn(async () => undefined);
-const updateDocMock = vi.fn(async () => undefined);
+const updateDocMock = vi.fn<(...a: unknown[]) => Promise<undefined>>(async () => undefined);
 const getDocMock = vi.fn();
 const getDocsMock = vi.fn();
 
