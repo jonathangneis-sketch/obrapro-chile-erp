@@ -11,6 +11,7 @@ import {
   where,
   serverTimestamp,
   writeBatch,
+  type Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { LreExport, SeguridadRRHH } from "@/types/rrhh";
@@ -343,18 +344,31 @@ export class RRHHDocumentosRepository {
   }
 
   /**
-   * Crea el finiquito y marca al trabajador como inactivo en UNA escritura
-   * atómica. Antes eran un `addDoc` y un `updateDoc` separados: si el segundo
-   * fallaba quedaba un finiquito sin baja del trabajador (y un doble clic
-   * creaba dos finiquitos). El id es determinístico `trabajadorId_YYYY-MM-DD`
-   * (fecha de término) para que reintentar no duplique el documento.
+   * Crea el finiquito y cierra la relación laboral en UNA escritura atómica:
+   *  - finiquito (id determinístico `trabajadorId_YYYY-MM-DD`: reintentar no
+   *    lo duplica);
+   *  - trabajador → `estado: "inactivo"` + `fechaTermino` (la del finiquito),
+   *    que leen los paneles de vencimientos y la prorrata del último mes;
+   *  - contratos `vigente` del trabajador → `estadoContrato: "terminado"` +
+   *    `fechaTermino` (se conserva una fecha anterior si el contrato ya había
+   *    vencido). Sin contrato vigente no es error.
+   *
+   * Los contratos se buscan con `getDocs` ANTES del batch (como el finiquito
+   * existente). Un contrato ya firmado por el trabajador (`firmadaEn`) es un
+   * "documento cerrado" para firestore.rules (`selloDeCierreIntacto` solo deja
+   * tocar estado/fechaPago/…), así que meterlo al batch haría rechazar TODO el
+   * finiquito. Esos contratos se cierran en una escritura posterior de mejor
+   * esfuerzo (si las reglas la deniegan se avisa en consola y el finiquito
+   * igual queda emitido). Ver informe: hay que permitir `estadoContrato` y
+   * `fechaTermino` en esa lista blanca para que también sean atómicos.
    */
   static async crearFiniquito<T extends object>(
     orgId: string,
     trabajadorId: string,
     data: T,
   ): Promise<string> {
-    const fecha = (data as { fechaTermino?: { toDate?: () => Date } }).fechaTermino?.toDate?.();
+    const fechaTermino = (data as { fechaTermino?: Timestamp }).fechaTermino;
+    const fecha = fechaTermino?.toDate?.();
     const ref = fecha
       ? doc(db, "finiquitos", `${trabajadorId}_${fechaISOLocal(fecha)}`)
       : doc(collection(db, "finiquitos"));
@@ -364,14 +378,53 @@ export class RRHHDocumentosRepository {
         throw new Error("Ya existe un finiquito de este trabajador con esa fecha de término.");
       }
     }
+
+    const contratosSnap = await getDocs(
+      query(
+        collection(db, "contratos_trabajo"),
+        where("trabajadorId", "==", trabajadorId),
+        where("organizationId", "==", orgId),
+      ),
+    );
+    const vigentes = contratosSnap.docs.filter(
+      (d) => (d.data() as { estadoContrato?: string }).estadoContrato === "vigente",
+    );
+    const cierreDe = (d: (typeof vigentes)[number]): Record<string, unknown> => {
+      const previa = (d.data() as { fechaTermino?: Timestamp }).fechaTermino;
+      const cierre: Record<string, unknown> = { estadoContrato: "terminado" };
+      if (fechaTermino && !(previa?.toMillis && previa.toMillis() < fechaTermino.toMillis())) {
+        cierre.fechaTermino = fechaTermino;
+      }
+      return cierre;
+    };
+    const esCerrado = (d: (typeof vigentes)[number]) => "firmadaEn" in (d.data() as object);
+
     const batch = writeBatch(db);
     batch.set(ref, {
       ...data,
       organizationId: orgId,
       creadoEn: serverTimestamp(),
     });
-    batch.update(doc(db, "trabajadores", trabajadorId), { estado: "inactivo" });
+    batch.update(doc(db, "trabajadores", trabajadorId), {
+      estado: "inactivo",
+      ...(fechaTermino ? { fechaTermino } : {}),
+    });
+    for (const d of vigentes) {
+      if (!esCerrado(d)) batch.update(d.ref, cierreDe(d));
+    }
     await batch.commit();
+
+    for (const d of vigentes) {
+      if (!esCerrado(d)) continue;
+      try {
+        await updateDoc(d.ref, cierreDe(d));
+      } catch (error) {
+        console.warn(
+          `[crearFiniquito] No se pudo cerrar el contrato firmado ${d.id} (reglas de documento cerrado); el finiquito ya quedó emitido.`,
+          error,
+        );
+      }
+    }
     return ref.id;
   }
 
