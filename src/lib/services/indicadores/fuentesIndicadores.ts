@@ -7,9 +7,10 @@
  * falla. Orden de consulta, por indicador:
  *
  *   1. mindicador.cl (principal, sin llave), con reintentos.
- *   2. mindicador.cl, serie ANUAL (`/api/{uf|utm}/{año}`, solo UF y UTM): otro
- *      endpoint de la misma fuente; sirve cuando el diario responde 500 pero el
- *      anual no. Con la misma serie el cron guarda la UF por adelantado (ver
+ *   2. Serie ANUAL de UF y UTM: primero mindicador.cl (`/api/{uf|utm}/{año}`, otro
+ *      endpoint de la misma fuente) y, si también cae, las tablas oficiales del SII
+ *      (`fuenteSii.ts`, sin llave; es HTML, no API, y no se ha probado desde
+ *      Vercel). Con la misma serie el cron guarda la UF por adelantado (ver
  *      `anticipado.ts`).
  *   3. api.cmfchile.cl (CMF, alterna): SOLO si existe la variable opcional
  *      `CMF_API_KEY` (la llave es gratuita, se pide en la CMF). Sin llave no se
@@ -22,10 +23,11 @@
  * Seguridad: la llave de la CMF viaja en la URL (así lo exige su API). Nunca se
  * incluye la URL ni la llave en los mensajes de error ni en los logs.
  */
+import { consultarSerieSii } from "./fuenteSii";
 import { valorVigente } from "./valorVigente";
 
 export type CodigoIndicador = "uf" | "utm" | "dolar" | "euro" | "ipc";
-export type FuenteIndicador = "mindicador.cl" | "mindicador.cl (serie anual)" | "api.cmfchile.cl";
+export type FuenteIndicador = "mindicador.cl" | "serie anual (mindicador.cl o sii.cl)" | "api.cmfchile.cl";
 
 export interface ValorIndicador {
   valor: number;
@@ -223,7 +225,17 @@ export function crearConsultaSerieAnual(
     const clave = `${codigo}/${anio}`;
     let p = cache.get(clave);
     if (!p) {
-      p = conReintentos(() => consultarSerieAnual(codigo, anio, fetchFn), esperar, INTENTOS_SERIE_ANUAL);
+      p = conReintentos(() => consultarSerieAnual(codigo, anio, fetchFn), esperar, INTENTOS_SERIE_ANUAL).catch(
+        async (errorMindicador: unknown) => {
+          // mindicador.cl cayó por completo: respaldo oficial del SII (un solo intento).
+          try {
+            return await consultarSerieSii(codigo, anio, fetchFn);
+          } catch (errorSii) {
+            const texto = (e: unknown) => (e instanceof Error ? e.message : String(e));
+            throw new Error(`${texto(errorMindicador)} | ${texto(errorSii)}`);
+          }
+        },
+      );
       // Si nadie la espera todavía, que un rechazo no cuente como «sin manejar».
       p.catch(() => undefined);
       cache.set(clave, p);
@@ -346,7 +358,7 @@ export async function obtenerIndicadorConRespaldo(
       const consulta = deps.serieAnual ?? crearConsultaSerieAnual(fetchFn, esperar);
       const serie = await consulta(codigo, fecha.slice(0, 4));
       const valor = valorDeSerieAnual(codigo, serie, fecha);
-      if (valor !== null && positivo(valor)) return { valor, fuente: "mindicador.cl (serie anual)" };
+      if (valor !== null && positivo(valor)) return { valor, fuente: "serie anual (mindicador.cl o sii.cl)" };
       errores.push(`mindicador.cl: ${codigo} (serie ${fecha.slice(0, 4)}) sin valor a ${fecha}`);
     } catch (e) {
       errores.push(e instanceof Error ? e.message : String(e));

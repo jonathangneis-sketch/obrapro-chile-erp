@@ -209,7 +209,7 @@ export async function guardarAnticipados(args: {
           faltantes: ["usd", "eur", "ipc"],
           anticipado: true,
           fuente: FUENTE_ANTICIPADO,
-          fuentes: { uf: "mindicador.cl (serie anual)", utm: "mindicador.cl (serie anual)" },
+          fuentes: { uf: "serie anual (mindicador.cl o sii.cl)", utm: "serie anual (mindicador.cl o sii.cl)" },
           actualizadoEn: ahoraISO,
         });
         resumen.guardados++;
@@ -346,7 +346,7 @@ export async function rellenarHuecos(args: {
         faltantes,
         anticipado: false,
         fuente: FUENTE_RELLENO,
-        fuentes: { uf: "mindicador.cl (serie anual)", utm: "mindicador.cl (serie anual)" },
+        fuentes: { uf: "serie anual (mindicador.cl o sii.cl)", utm: "serie anual (mindicador.cl o sii.cl)" },
         actualizadoEn: ahoraISO,
       },
     });

@@ -78,8 +78,9 @@ describe("obtenerIndicadorConRespaldo", () => {
     });
     await expect(
       obtenerIndicadorConRespaldo("uf", FECHA, { fetchFn: f as never, esperar: sinEspera }),
-    ).rejects.toThrow(/mindicador\.cl: uf no respondió en 8 s.*falta CMF_API_KEY/);
-    expect(f).toHaveBeenCalledTimes(5);
+    ).rejects.toThrow(/mindicador\.cl: uf no respondió en 8 s.*sii\.cl: uf \(2026\) no respondió en 8 s.*falta CMF_API_KEY/);
+    // 3 diarias + 2 de la serie anual de mindicador + 1 del SII (respaldo oficial, un solo intento).
+    expect(f).toHaveBeenCalledTimes(6);
   });
 
   it("si todas caen el error nombra el indicador y las dos fuentes, sin filtrar la llave", async () => {
@@ -250,7 +251,7 @@ describe("serie anual de mindicador", () => {
       return json({ serie: [{ fecha: "2026-12-08T03:00:00.000Z", valor: 40_990 }, { fecha: `${FECHA}T03:00:00.000Z`, valor: 41_000 }] });
     });
     const r = await obtenerIndicadorConRespaldo("uf", FECHA, { fetchFn: f as never, cmfApiKey: LLAVE, esperar: sinEspera });
-    expect(r).toEqual({ valor: 41_000, fuente: "mindicador.cl (serie anual)" });
+    expect(r).toEqual({ valor: 41_000, fuente: "serie anual (mindicador.cl o sii.cl)" });
     expect(urls.some((u) => u.includes("cmfchile"))).toBe(false);
   });
 
@@ -268,7 +269,7 @@ describe("serie anual de mindicador", () => {
     );
     expect(await obtenerIndicadorConRespaldo("utm", FECHA, { fetchFn: g as never, esperar: sinEspera })).toEqual({
       valor: 70_500,
-      fuente: "mindicador.cl (serie anual)",
+      fuente: "serie anual (mindicador.cl o sii.cl)",
     });
   });
 
