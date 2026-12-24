@@ -36,7 +36,6 @@ import { cn } from "@/lib/utils";
 import {
   FolderOpen,
   FolderKanban,
-  LayoutGrid,
   LayoutDashboard,
   Gavel,
   Calculator,
@@ -73,6 +72,7 @@ import {
 import {
   EVENTO_ABRIR_MENU,
 } from "@/components/kernel/eventosShell";
+import BarraInferiorMovil from "@/components/kernel/BarraInferiorMovil";
 import { CARPETAS_FIJAS_PROYECTOS } from "@/lib/navegacion/volver";
 
 // ── Tipos y Configuración ──────────────────────────────────────────────────
@@ -791,38 +791,7 @@ export default function Sidebar() {
       </aside>
 
       {/* ── Barra inferior móvil ── */}
-      <nav
-        aria-label="Accesos móviles principales"
-        data-recorrido="menu-movil"
-        className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden"
-        style={{
-          height: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom))",
-          paddingBottom: "env(safe-area-inset-bottom)",
-        }}
-      >
-        <Link
-          href="/dashboard"
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <FolderOpen size={19} />
-          <span>Inicio</span>
-        </Link>
-        <Link
-          href="/dashboard/proyectos"
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <LayoutGrid size={19} />
-          <span>Proyectos</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <Users size={19} />
-          <span>Menú</span>
-        </button>
-      </nav>
+      <BarraInferiorMovil onAbrirMenu={() => setMobileOpen(true)} />
     </>
   );
 }
