@@ -42,6 +42,21 @@ export const CAUSALES_CON_INDEMNIZACION: readonly CausalFiniquito[] = ["161", "1
 export const CAUSALES_CON_AVISO_PREVIO: readonly CausalFiniquito[] = ["161", "161_2", "163_bis"];
 
 /** Etiquetas legales de cada causal — fuente única para todos los selectores de finiquito (individual y masivo). */
+/**
+ * Causal que se puede sugerir SIN equivocarse según el tipo de contrato:
+ * por faena → fin de la obra (Art. 159 N°5); plazo fijo → vencimiento del plazo
+ * (Art. 159 N°4). Para un contrato indefinido (o subcontrato) NO hay causal por
+ * defecto: elegir mal deja sin indemnización ni aviso a quien sí los tenía
+ * (exposición a demanda por despido injustificado), así que se obliga a elegir.
+ */
+export function causalSugeridaPorContrato(
+  tipoContrato: "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato" | undefined,
+): CausalFiniquito | undefined {
+  if (tipoContrato === "por_faena") return "159_5";
+  if (tipoContrato === "plazo_fijo") return "159_4";
+  return undefined;
+}
+
 export const CAUSAL_FINIQUITO_LABELS: Record<CausalFiniquito, string> = {
   "159_1": "Art. 159 N°1 — Mutuo acuerdo de las partes",
   "159_2": "Art. 159 N°2 — Renuncia voluntaria del trabajador",

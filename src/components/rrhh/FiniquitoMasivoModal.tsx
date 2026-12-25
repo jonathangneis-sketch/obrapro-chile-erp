@@ -13,8 +13,9 @@
  *   2. Lista los trabajadores ACTIVOS vinculados a esa obra (`Trabajador.proyectoId`
  *      — el mismo campo que ya usa `liquidaciones/page.tsx` para snapshotear la
  *      obra en cada liquidación).
- *   3. Pre-selecciona la causal 159 N°5 para cada uno (editable por fila: no
- *      todos los términos de un cierre de obra son necesariamente esa causal).
+ *   3. Sugiere la causal SOLO cuando el tipo de contrato la determina (faena →
+ *      159 N°5, plazo fijo → 159 N°4). Para un indefinido no hay causal por
+ *      defecto ni queda marcado: se elige a mano (editable por fila).
  *   4. Calcula el monto sugerido de cada uno con `calcularFiniquitoSugerido`
  *      — el MISMO motor que usa el finiquito individual, nunca una copia.
  *   5. Genera los finiquitos en un proceso con RESULTADO POR ÍTEM: si uno
@@ -40,6 +41,7 @@ import { projectApplicationService } from "@/lib/services/projectApplicationServ
 import type { Trabajador, Finiquito } from "@/types/rrhh";
 import {
   calcularFiniquitoSugerido,
+  causalSugeridaPorContrato,
   CAUSAL_FINIQUITO_LABELS,
   type CausalFiniquito,
   type FiniquitoSugerido,
@@ -139,7 +141,8 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     };
   }, [isOpen, fechaTermino]);
 
-  // Al elegir la obra, carga su dotación activa y pre-selecciona 159 N°5 para todos.
+  // Al elegir la obra, carga su dotación activa. La causal se sugiere SOLO cuando el tipo de contrato la
+  // determina (faena → 159 N°5, plazo fijo → 159 N°4); un indefinido queda sin causal y sin marcar: hay que elegirla.
   useEffect(() => {
     if (!organizationId || !proyectoId) {
       setTrabajadores([]);
@@ -150,8 +153,11 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       .then((lista) => {
         const activos = lista.filter((t) => t.estado === "activo");
         setTrabajadores(activos);
-        setCausales(Object.fromEntries(activos.map((t) => [t.id, "159_5" as CausalFiniquito])));
-        setIncluidos(Object.fromEntries(activos.map((t) => [t.id, true])));
+        const sugeridas = activos.map((t) => [t.id, causalSugeridaPorContrato(t.tipoContrato)] as const);
+        setCausales(
+          Object.fromEntries(sugeridas.filter(([, c]) => c !== undefined)) as Record<string, CausalFiniquito>,
+        );
+        setIncluidos(Object.fromEntries(sugeridas.map(([id, c]) => [id, c !== undefined])));
         setOverrides({});
         setResultados({});
       })
@@ -168,13 +174,15 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     if (!fechaTermino) return map;
     const termino = new Date(`${fechaTermino}T00:00:00`);
     for (const t of trabajadores) {
+      const causalElegida = causales[t.id];
+      if (!causalElegida) continue; // sin causal no se calcula nada (no se inventa una por defecto)
       map.set(
         t.id,
         calcularFiniquitoSugerido({
           sueldoBase: t.sueldoBase,
           fechaIngreso: t.fechaIngreso.toDate(),
           fechaTermino: termino,
-          causal: causales[t.id] ?? "159_5",
+          causal: causalElegida,
           valorUF,
           tipoContrato: t.tipoContrato,
           esFestivo: esFeriadoNacional,
@@ -228,7 +236,8 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     let fallidos = 0;
     for (const t of seleccionados) {
       try {
-        const causal = causales[t.id] ?? "159_5";
+        const causal = causales[t.id];
+        if (!causal) throw new Error("Elige la causal de término de este trabajador.");
         const monto = montoFinal(t.id);
         if (fechaTermino < fechaISOLocal(t.fechaIngreso.toDate())) {
           throw new Error("La fecha de término es anterior a su fecha de ingreso.");
@@ -281,7 +290,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       abierto={isOpen}
       onCerrar={onClose}
       titulo="Finiquito Masivo por Cierre de Obra"
-      descripcion="Art. 159 N°5 CT — conclusión del trabajo o servicio que dio origen al contrato"
+      descripcion="Término de los contratos de una obra. La causal se sugiere solo para contratos por faena o a plazo fijo; en un indefinido debes elegirla tú."
       icono={Users}
       tamano="xl"
       pie={
@@ -385,7 +394,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                 <tbody>
                   {trabajadores.map((t) => {
                     const monto = montoFinal(t.id);
-                    const causal = causales[t.id] ?? "159_5";
+                    const causal = causales[t.id];
                     const tieneDerecho = sugeridos.get(t.id)?.tieneDerechoIndemnizacion ?? false;
                     const resultado = resultados[t.id];
                     return (
@@ -405,7 +414,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                         </td>
                         <td className="px-3 py-2.5">
                           <select aria-label="Causal de término"
-                            value={causal}
+                            value={causal ?? ""}
                             disabled={generando}
                             onChange={(e) => {
                               setCausales((p) => ({ ...p, [t.id]: e.target.value as CausalFiniquito }));
@@ -418,6 +427,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                             }}
                             className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-medium outline-none focus:border-[var(--primary)] max-w-[220px]"
                           >
+                            {!causal && <option value="" disabled>Elige la causal…</option>}
                             {(Object.keys(CAUSAL_FINIQUITO_LABELS) as CausalFiniquito[]).map((c) => (
                               <option key={c} value={c}>{CAUSAL_FINIQUITO_LABELS[c]}</option>
                             ))}

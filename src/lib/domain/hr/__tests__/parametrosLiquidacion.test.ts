@@ -4,6 +4,7 @@ import {
   parametrosEmpleadorDesdePerfil,
   resolverIMMPeriodo,
   planIsapreUFDe,
+  PLAN_ISAPRE_UF_MAXIMO_CORDURA,
   jornadaSemanalParaPeriodo,
   diasRemunerablesEnPeriodo,
   haberesNoImponiblesDelContrato,
@@ -79,6 +80,13 @@ describe("planIsapreUFDe", () => {
     expect(planIsapreUFDe("fonasa", 4.2)).toBeUndefined();
     expect(planIsapreUFDe("isapre", 0)).toBeUndefined();
     expect(planIsapreUFDe("isapre", undefined)).toBeUndefined();
+  });
+  it("un monto en pesos guardado como UF se ignora (cae al 7 % legal)", () => {
+    // Antes: $85.000 se leía como 85.000 UF → ~$3.485 millones de cotización de salud.
+    expect(planIsapreUFDe("isapre", 85000)).toBeUndefined();
+    expect(planIsapreUFDe("isapre", PLAN_ISAPRE_UF_MAXIMO_CORDURA + 0.01)).toBeUndefined();
+    expect(planIsapreUFDe("isapre", PLAN_ISAPRE_UF_MAXIMO_CORDURA)).toBe(PLAN_ISAPRE_UF_MAXIMO_CORDURA);
+    expect(planIsapreUFDe("isapre", 12.5)).toBe(12.5);
   });
 });
 

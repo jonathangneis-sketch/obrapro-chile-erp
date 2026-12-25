@@ -12,6 +12,7 @@ import {
   diasHabilesFeriadoADiasCorridos,
   esDiaHabilParaFeriado,
   calcularFiniquitoSugerido,
+  causalSugeridaPorContrato,
 } from "../finiquitoCalculos";
 
 describe("calcularAniosServicioIndemnizables (Art. 163 CT)", () => {
@@ -211,5 +212,18 @@ describe("calcularFiniquitoSugerido — base del Art. 172 y aviso previo", () =>
     expect(r.indemnizacion).toBe(0);
     expect(r.aviso).toBe(0);
     expect(r.total).toBe(r.feriado);
+  });
+});
+
+
+describe("causalSugeridaPorContrato", () => {
+  it("sugiere solo cuando el tipo de contrato lo determina", () => {
+    expect(causalSugeridaPorContrato("por_faena")).toBe("159_5");
+    expect(causalSugeridaPorContrato("plazo_fijo")).toBe("159_4");
+  });
+  it("indefinido, subcontrato o sin dato: no hay causal por defecto (hay que elegirla)", () => {
+    expect(causalSugeridaPorContrato("indefinido")).toBeUndefined();
+    expect(causalSugeridaPorContrato("subcontrato")).toBeUndefined();
+    expect(causalSugeridaPorContrato(undefined)).toBeUndefined();
   });
 });
