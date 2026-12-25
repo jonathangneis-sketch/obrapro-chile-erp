@@ -166,13 +166,13 @@ describe("vencimientos para el empleador", () => {
 
   it("el nivel desconocido usa un color neutro, no uno de alerta", async () => {
     await notificarVencimientosEmpleador(params([alerta({ nivel: "otro" })]));
-    expect(llamada().html).toContain("color:#6B7280;\">OTRO");
+    expect(llamada().html).toMatch(/color:#6B7280;[^"]*">OTRO</);
   });
 
   it("incluye la cantidad de alertas en el cuerpo y el enlace al panel", async () => {
     await notificarVencimientosEmpleador(params([alerta(), alerta()]));
     const { html } = llamada();
-    expect(html).toContain("<strong>2 alertas</strong>");
+    expect(html).toMatch(/<strong[^>]*>2 alertas<\/strong>/);
     expect(html).toContain('href="https://app/panel"');
   });
 });
@@ -203,13 +203,13 @@ describe("derechos ARCOP", () => {
     const acogida = llamada();
     expect(acogida.asunto).toBe("Tu solicitud de Oposición fue respondida — ObraPro");
     expect(acogida.html).toContain(">Acogida<");
-    expect(acogida.html).toContain("#F0FDF4");
+    expect(acogida.html).toContain("#15803D"); // tono "todo en orden"
 
     h.enviar.mockClear();
     await notificarSolicitudArcopResuelta({ ...base, acogida: false });
     const rechazada = llamada();
     expect(rechazada.html).toContain(">Rechazada<");
-    expect(rechazada.html).toContain("#FEF2F2");
+    expect(rechazada.html).toContain("#B45309"); // tono "requiere atención"
     expect(rechazada.html).toContain("Resolución de RRHH");
   });
 });
@@ -502,7 +502,7 @@ describe("textos escritos por personas", () => {
     expect(llamada().html).toContain("Línea 1\nLínea 2 &amp; fin");
   });
 
-  it("los enlaces que arma el servidor van tal cual en el href (no se escapan)", async () => {
+  it("los enlaces del servidor llegan completos al href (el & se escribe como &amp;, que es lo válido en HTML)", async () => {
     await notificarLiquidacion({
       destinatario: "a@b.cl",
       nombreTrabajador: "A",
@@ -510,6 +510,6 @@ describe("textos escritos por personas", () => {
       alcanceLiquido: 1,
       portalUrl: "https://app.obrapro.cl/portal?periodo=2026-10&x=1",
     });
-    expect(llamada().html).toContain('href="https://app.obrapro.cl/portal?periodo=2026-10&x=1"');
+    expect(llamada().html).toContain('href="https://app.obrapro.cl/portal?periodo=2026-10&amp;x=1"');
   });
 });

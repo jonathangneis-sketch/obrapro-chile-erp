@@ -210,7 +210,7 @@ describe("enviarEmailLiquidacion — envío", () => {
       }),
     );
     const { html, subject, text } = enviado();
-    expect(html).toContain("Hola María Núñez,");
+    expect(html).toContain("Hola, María Núñez");
     expect(html).toContain("Constructora &quot;Los Álamos&quot; &amp; Hijos");
     expect(html).not.toContain("&amp;amp;");
     expect(html).not.toMatch(/&(?:[aeiou]acute|ntilde);/i);
