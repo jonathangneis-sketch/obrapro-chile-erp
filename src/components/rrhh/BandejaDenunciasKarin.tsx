@@ -159,8 +159,8 @@ export function BandejaDenunciasKarin() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-        Información confidencial: solo Administración y RRHH acceden a esta bandeja. Los plazos se cuentan en días hábiles
-        de lunes a viernes sin descontar feriados, por lo que pueden marcar vencido uno o dos días antes que el cómputo legal.
+        Información confidencial: solo Administración y RRHH acceden a esta bandeja. Los plazos se calculan como ayuda de gestión, en días hábiles
+        de lunes a viernes sin descontar feriados, por lo que pueden marcar vencido uno o dos días antes. La Dirección del Trabajo no precisa si son hábiles o corridos: confírmalo antes de actuar.
       </p>
       {denuncias.map((d) => {
         const color = COLOR_SEVERIDAD[d.plazo.severidad];

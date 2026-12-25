@@ -171,7 +171,7 @@ export default function LeyKarinPage() {
           </div>
           <p className="text-xs text-[var(--text-muted)] mb-8 leading-relaxed">
             La empresa debe iniciar la investigación o remitirla a la Dirección del
-            Trabajo dentro de 3 días hábiles (Ley 21.643). Si eso no ocurre, puedes
+            Trabajo dentro de 3 días (Ley 21.643). Si eso no ocurre, puedes
             denunciar directamente en la DT.
           </p>
           <B2BButton
@@ -222,7 +222,7 @@ export default function LeyKarinPage() {
           <AlertTriangle size={18} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
           <p className="text-[13px] leading-relaxed text-[var(--status-warning)]">
             También puedes denunciar directamente ante la Dirección del Trabajo, sin pasar
-            por la empresa. Si denuncias acá, la empresa tiene 3 días hábiles para investigar
+            por la empresa. Si denuncias acá, la empresa tiene 3 días para investigar
             o remitir el caso a la DT.
           </p>
         </div>
