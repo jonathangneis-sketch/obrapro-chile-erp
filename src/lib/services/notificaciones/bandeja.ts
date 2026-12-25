@@ -6,7 +6,7 @@
  * notificaciones de otra organización: el filtro de organización sale de la
  * sesión verificada, no de la petición.
  */
-import { FieldPath, FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLECCION_NOTIFICACIONES } from "./notificar";
 import type { NotificacionDto, TipoNotificacion } from "./tipos";
@@ -18,8 +18,15 @@ export interface Destinatario {
 }
 
 const TIPOS: readonly TipoNotificacion[] = ["info", "warning", "success", "error"];
-/** Cuántas se traen de la base (las más nuevas por id) antes de filtrar. */
-const REVISADAS = 100;
+/** Cuántas se traen por página (las más nuevas por id) antes de filtrar. */
+const POR_PAGINA = 100;
+/**
+ * Tope de documentos revisados por consulta. Se filtra por rol en memoria (una
+ * consulta con rol + organización pediría un índice compuesto nuevo), así que se
+ * sigue paginando hasta juntar las que le corresponden al usuario o llegar a
+ * este tope. Sin él, los avisos de otros roles tapaban los propios.
+ */
+const MAX_REVISADAS = 500;
 const MAX_ENTREGADAS = 30;
 const MAX_IDS_POR_LLAMADA = 50;
 
@@ -57,15 +64,25 @@ function aDto(id: string, d: DocNotificacion, uid: string): NotificacionDto {
 }
 
 export async function listarNotificaciones(quien: Destinatario): Promise<NotificacionDto[]> {
-  const snap = await adminDb()
+  const base = adminDb()
     .collection(COLECCION_NOTIFICACIONES)
-    .where("organizationId", "==", quien.organizationId)
-    .orderBy(FieldPath.documentId())
-    .limit(REVISADAS)
-    .get();
-  return snap.docs
-    .map((doc) => ({ id: doc.id, d: doc.data() as DocNotificacion }))
-    .filter(({ d }) => leCorresponde(d, quien))
+    .where("organizationId", "==", quien.organizationId);
+  const propias: { id: string; d: DocNotificacion }[] = [];
+  let revisadas = 0;
+  let ultimo: QueryDocumentSnapshot | undefined;
+  while (revisadas < MAX_REVISADAS && propias.length < MAX_ENTREGADAS) {
+    const ordenada = base.orderBy(FieldPath.documentId());
+    const snap = await (ultimo ? ordenada.startAfter(ultimo) : ordenada).limit(POR_PAGINA).get();
+    for (const doc of snap.docs) {
+      const d = doc.data() as DocNotificacion;
+      if (leCorresponde(d, quien)) propias.push({ id: doc.id, d });
+    }
+    revisadas += snap.docs.length;
+    // Página incompleta: ya no queda nada más que leer.
+    if (snap.docs.length < POR_PAGINA) break;
+    ultimo = snap.docs[snap.docs.length - 1];
+  }
+  return propias
     .map(({ id, d }) => aDto(id, d, quien.uid))
     .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
     .slice(0, MAX_ENTREGADAS);

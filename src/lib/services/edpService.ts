@@ -163,6 +163,10 @@ export async function guardarBorradorEDP(
  * (Responsabilidad Solidaria, Ley 20.123). Solo aplica a EDPs que tienen
  * `lineas` (generados desde el itemizado) — un EDP manual sin líneas no
  * tiene partidas que sellar.
+ *
+ * @deprecated Corre en el navegador: depende solo de las reglas de Firestore y
+ * no valida rol ni deja bitácora. La pantalla usa `avanzarFlujoEdpAction`
+ * (`src/app/actions/edpFlujoActions.ts`), que hace lo mismo en el servidor.
  */
 export async function aprobarEDP(
   proyectoId: string,

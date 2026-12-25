@@ -40,6 +40,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { usePlanCompartido } from "@/contexts/SubscriptionContext";
+import { formatFechaHoraChile } from "@/lib/formato";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { planConfig } from "@/types/billing";
 import {
@@ -83,8 +84,14 @@ export default function CommandCenter() {
   const { canAccess } = usePermissions();
   const { plan, loading: cargandoPlan } = usePlanCompartido();
   const { workspaceActivo } = useWorkspace();
-  const { notifications, unreadCount, markAllAsRead, markAsRead } =
-    useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    markAllAsRead,
+    markAsRead,
+    errorCarga,
+    recargar,
+  } = useNotifications();
   const router = useRouter();
 
   const [buscando, setBuscando] = useState(false);
@@ -376,10 +383,27 @@ export default function CommandCenter() {
                 )}
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
+                {errorCarga && (
+                  <div
+                    role="alert"
+                    className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3 text-[12px] text-[var(--text-secondary)]"
+                  >
+                    <span>No pudimos cargar tus avisos.</span>
+                    <button
+                      type="button"
+                      onClick={() => void recargar()}
+                      className="font-medium text-[var(--text-primary)] underline underline-offset-2"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
                 {notifications.length === 0 ? (
-                  <p className="px-5 py-10 text-center text-[12px] text-[var(--text-secondary)]">
-                    No tienes avisos pendientes.
-                  </p>
+                  errorCarga ? null : (
+                    <p className="px-5 py-10 text-center text-[12px] text-[var(--text-secondary)]">
+                      No tienes avisos pendientes.
+                    </p>
+                  )
                 ) : (
                   notifications.map((n) => (
                     <button
@@ -416,6 +440,14 @@ export default function CommandCenter() {
                       <span className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
                         {n.message}
                       </span>
+                      {formatFechaHoraChile(n.createdAt, "") && (
+                        <time
+                          dateTime={n.createdAt.toISOString()}
+                          className="mt-1 text-[11px] text-[var(--text-tertiary,var(--text-secondary))]"
+                        >
+                          {formatFechaHoraChile(n.createdAt, "")}
+                        </time>
+                      )}
                     </button>
                   ))
                 )}
