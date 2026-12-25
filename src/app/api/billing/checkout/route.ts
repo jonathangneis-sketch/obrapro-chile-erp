@@ -9,6 +9,10 @@ import type { Plan } from "@/types/billing";
 import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
 import { leerOrdenesPendientes } from "@/lib/billing/ordenesPendientes";
 import { checkRateLimitAsync, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
+import { formatFechaConOpciones } from "@/lib/formato";
+import { resolverVigencia } from "@/lib/billing/vigencia";
+import type { SuscripcionVigenciaEntrada } from "@/lib/billing/vigencia";
+import { CODIGO_BAJA_DE_PLAN, esBajaDePlan, mensajeBajaDePlan } from "@/lib/billing/bajaDePlan";
 
 /**
  * Ventana en la que una orden `pending` cuenta como "pago en curso" (COB-05).
@@ -25,7 +29,9 @@ const VENTANA_ORDEN_PENDIENTE_MIN = 30;
  * Inicia una sesión de pago en Flow para suscribir una organización al plan Pro.
  * Requiere autenticación (idToken en body). Retorna la URL de redirección a Flow.
  *
- * Body: { idToken: string, plan: "pro" }  (se acepta también `token`)
+ * Body: { idToken: string, plan: "pro", confirmarBajaDePlan?: true }
+ * (se acepta también `token`). `confirmarBajaDePlan` es obligatorio solo para
+ * pasar a un plan más barato con el actual todavía vigente (409 si falta).
  *
  * ⚠ 2026-10-07: el 2026-09-21 este archivo se cambió a Stripe, pero producción
  * nunca tuvo claves de Stripe (solo FLOW_API_KEY/FLOW_SECRET_KEY) y el webhook
@@ -48,9 +54,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { idToken?: string; token?: string; plan?: string };
+  let body: { idToken?: string; token?: string; plan?: string; confirmarBajaDePlan?: unknown };
   try {
-    body = (await request.json()) as { idToken?: string; token?: string; plan?: string };
+    body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: "Body inválido" }, { status: 400 });
   }
@@ -101,6 +107,42 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Organización no encontrada" },
       { status: 404 },
+    );
+  }
+
+  // Baja de plan: pasar a un plan más barato con el actual aún vigente quita
+  // de inmediato los módulos ya pagados (el webhook cambia el plan al pagar y
+  // no hay crédito ni reembolso). Se exige confirmación explícita. El plan
+  // actual sale de la suscripción leída aquí, nunca del body; si no se puede
+  // leer, no se sigue (no se sabe si se estaría pisando un plan pagado).
+  let suscripcion: SuscripcionVigenciaEntrada | null = null;
+  try {
+    const subSnap = await adminDb().collection("subscriptions").doc(organizationId).get();
+    suscripcion = subSnap.exists ? (subSnap.data() as SuscripcionVigenciaEntrada) : null;
+  } catch (error) {
+    console.error("[billing/checkout] No se pudo leer la suscripción:", error);
+    return NextResponse.json(
+      { error: "No pudimos verificar tu plan actual. Intenta nuevamente en unos minutos." },
+      { status: 503 },
+    );
+  }
+  const vigencia = resolverVigencia(suscripcion);
+  if (
+    esBajaDePlan(vigencia.planEfectivo, vigencia.fase, plan) &&
+    body.confirmarBajaDePlan !== true
+  ) {
+    return NextResponse.json(
+      {
+        error: mensajeBajaDePlan(
+          vigencia.venceEn
+            ? formatFechaConOpciones(vigencia.venceEn, { day: "numeric", month: "long", year: "numeric" })
+            : null,
+        ),
+        codigo: CODIGO_BAJA_DE_PLAN,
+        planActual: vigencia.planEfectivo,
+        venceEn: vigencia.venceEn,
+      },
+      { status: 409 },
     );
   }
 
