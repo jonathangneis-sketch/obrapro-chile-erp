@@ -403,7 +403,7 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label htmlFor="propuestas-monto-clp" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto (CLP)</label>
+            <label htmlFor="propuestas-monto-clp" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto total con IVA (CLP)</label>
             <input id="propuestas-monto-clp"
               type="number"
               value={form.montoTotal ?? ""}
