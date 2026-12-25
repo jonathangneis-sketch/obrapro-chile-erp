@@ -25,6 +25,7 @@ import {
   forbidden,
   tooManyRequests,
 } from "@/lib/infrastructure/apiError";
+import { origenPublicoApp, resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 const ROLES_PERMITIDOS: RolObrasPro[] = [
   "ADMIN",
@@ -281,13 +282,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Generar URL segura desde host real (no hardcoded localhost)
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ??
-      (() => {
-        const host = request.headers.get("host") ?? "localhost:3000";
-        const proto = request.headers.get("x-forwarded-proto") ?? "https";
-        return `${proto}://${host}`;
-      })();
+    const appUrl = resolverAppOrigin(request) || origenPublicoApp();
     const inviteUrl = `${appUrl}/unirse?token=${token}`;
 
     let emailSent = false;

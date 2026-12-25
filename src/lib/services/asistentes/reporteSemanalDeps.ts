@@ -14,9 +14,10 @@ import {
 import { correoReporteSemanal } from "@/lib/services/email/reporteSemanal";
 import type { PuertoIA } from "@/lib/domain/asistentes/reporteSemanal";
 import { ASISTENTE_REPORTE_SEMANAL, type DependenciasReporte, type ObraParaCron, type PuertoObrasCron } from "./reporteSemanalService";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 export function origenApp(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl").replace(/\/+$/, "");
+  return origenPublicoApp().replace(/\/+$/, "");
 }
 
 export function dependenciasReporteProduccion(): DependenciasReporte {

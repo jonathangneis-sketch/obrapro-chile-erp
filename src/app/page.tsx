@@ -2,10 +2,11 @@ import { Metadata } from "next";
 import LandingPage from "./page-client";
 import { faqJsonLd } from "@/components/landing/faqData";
 import "./landing.css";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 // Ver layout.tsx (18-sep-2026): mismo fallback, mismo motivo — no hardcodear
 // un dominio que todavía no se posee.
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+const siteUrl = origenPublicoApp();
 
 export const metadata: Metadata = {
   title: "ObraPro Chile | ERP para constructoras — de la cubicación al estado de pago",

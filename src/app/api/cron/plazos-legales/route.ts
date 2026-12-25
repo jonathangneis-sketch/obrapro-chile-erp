@@ -48,6 +48,7 @@ import {
   type DerechoArcop,
   type EstadoSolicitudArcop,
 } from "@/lib/domain/legal/derechosArcop";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -101,7 +102,7 @@ export async function GET(req: NextRequest) {
 
 async function revisarPlazos() {
   const db = adminDb();
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl";
+  const appOrigin = origenPublicoApp();
   const hoy = new Date();
   const dia = hoy.toISOString().slice(0, 10);
 

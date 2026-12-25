@@ -46,6 +46,7 @@ import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh"
 import { resolverVigencia, tramoDeAviso, type SuscripcionVigenciaEntrada } from "@/lib/billing/vigencia";
 import { planConfig } from "@/types/billing";
 import { marcarVencidaSiCorresponde } from "@/lib/billing/marcarVencida";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -142,7 +143,7 @@ async function revisarSuscripciones(): Promise<{
 }> {
   const db = adminDb();
   const ahora = new Date();
-  const appOrigin = (process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl").replace(/\/+$/, "");
+  const appOrigin = origenPublicoApp().replace(/\/+$/, "");
   const enlaceFacturacion = `${appOrigin}/dashboard/billing`;
 
   const snap = await db.collection("subscriptions").get();

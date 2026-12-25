@@ -39,6 +39,7 @@ import { enviarAvisoCobranza } from "@/lib/services/email/avisoCobranza";
 import { resumenFacturasVencidas } from "@/lib/domain/finanzas/cobranza";
 import { formatCLP } from "@/lib/formato";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -87,7 +88,7 @@ export async function GET(req: NextRequest) {
 
 async function revisarCobranza() {
   const db = adminDb();
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl";
+  const appOrigin = origenPublicoApp();
   const hoy = fechaISOChile();
   const orgsSnap = await db.collection("organizaciones").get();
 
