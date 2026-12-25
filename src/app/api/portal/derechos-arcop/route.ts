@@ -33,6 +33,7 @@ import {
 import { notificarSolicitudArcopRecibida } from "@/lib/services/email/rrhhNotificaciones";
 import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
 import { avisarFalla } from "@/lib/services/avisoFallos";
+import { avisarCasoLegalEnCampana } from "@/lib/services/notificaciones/avisoCasoLegal";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { aFecha, fechaCorta } from "@/lib/portal/fechas";
 import { json } from "@/lib/portal/perfil/respuesta";
@@ -156,6 +157,13 @@ export async function POST(request: NextRequest) {
     };
 
     const docRef = await db.collection(COLECCION).add(nuevaSolicitud);
+
+    // Aviso en la campana (mejor esfuerzo, sin datos personales).
+    await avisarCasoLegalEnCampana({
+      caso: "arcop",
+      organizationId: sesion.organizationId,
+      registroId: docRef.id,
+    });
 
     // Correo a RRHH: la misma regla que Ley Karin y los vencimientos (emailRrhh → emailContacto →
     // emailAdmin → un administrador de la empresa, ignorando campos vacíos).

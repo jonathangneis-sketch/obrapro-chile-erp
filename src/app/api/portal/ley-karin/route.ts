@@ -7,6 +7,7 @@ import { randomBytes } from "crypto";
 import { json } from "@/lib/portal/perfil/respuesta";
 import { avisarDenunciaKarinARrhh } from "@/lib/services/email/avisoDenunciaKarin";
 import { etiquetaTipoDenuncia } from "@/lib/services/email/leyKarin";
+import { avisarCasoLegalEnCampana } from "@/lib/services/notificaciones/avisoCasoLegal";
 import { fechaCorta } from "@/lib/portal/fechas";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 
@@ -219,6 +220,13 @@ export async function POST(request: NextRequest) {
       fechaDenuncia: FieldValue.serverTimestamp(),
       registradoPor: esAnonima ? "auto" : sesion.trabajadorId,
       canal: "portal_trabajador",
+    });
+
+    // Aviso en la campana (mejor esfuerzo, sin datos personales).
+    await avisarCasoLegalEnCampana({
+      caso: "ley_karin",
+      organizationId: sesion.organizationId,
+      registroId: docRef.id,
     });
 
     // ── Aviso a RRHH ─────────────────────────────────────────────────────────
