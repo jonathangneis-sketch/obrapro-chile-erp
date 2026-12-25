@@ -19,6 +19,7 @@
  *
  * No envía nada ni toca la base de datos: es una función pura.
  */
+import { formatFechaConOpciones } from "@/lib/formato";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 
@@ -136,13 +137,7 @@ const COLOR_VALIDO = /^#[0-9A-Fa-f]{6}$/;
 
 /** "viernes 25 de diciembre de 2026", en hora de Chile y con la primera letra en mayúscula. */
 function fechaLarga(fecha: Date): string {
-  const t = fecha.toLocaleDateString("es-CL", {
-    timeZone: "America/Santiago",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const t = formatFechaConOpciones(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 

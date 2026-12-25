@@ -112,7 +112,8 @@ describe("registrarAccesoPanel — dispositivo nuevo", () => {
     const malo = '<a href="https://falso.example">cambia tu clave</a>';
     await registrarAccesoPanel(datos({ userAgent: malo }));
     const html = h.enviarEmail.mock.calls[0][2] as string;
-    expect(html).not.toContain("<a href");
+    // El pie de la plantilla lleva sus propios enlaces; lo que no debe existir es el enlace del user-agent.
+    expect(html).not.toContain('<a href="https://falso.example"');
     expect(html).toContain("&lt;a href");
     expect(html).toContain(
       "Dispositivo: &lt;a href=&quot;https://falso.example&quot;&gt;cambia tu clave&lt;/a&gt;",
@@ -129,7 +130,7 @@ describe("registrarAccesoPanel — dispositivo nuevo", () => {
   it("la IP también se escapa (llega en una cabecera como X-Forwarded-For)", async () => {
     await registrarAccesoPanel(datos({ ip: `1.2.3.4"><img src=x onerror=alert(1)>` }));
     const html = h.enviarEmail.mock.calls[0][2] as string;
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
     expect(html).toContain("desde la IP 1.2.3.4&quot;&gt;&lt;img src=x onerror=alert(1)&gt;");
   });
 
@@ -150,8 +151,10 @@ describe("registrarAccesoPanel — dispositivo nuevo", () => {
     expect(html).toContain("Se inició sesión en tu cuenta de ObraPro desde la IP 190.1.2.3 el ");
     expect(html).toContain(`Dispositivo: ${UA}`);
     expect(html).toContain("Si no reconoces este acceso, cambia tu contraseña y avisa a quien administra tu organización.");
-    // Ni una sola entidad: nada de lo que se mostró necesitaba escape.
-    expect(html).not.toMatch(/&[#\w]+;/);
+    // Nada de lo que se mostró necesitaba escape: ni doble escape, ni acentos hechos entidad.
+    expect(html).not.toContain("&amp;amp;");
+    expect(html).not.toMatch(/&(?:[aeiou]acute|ntilde);/i);
+    expect(html).not.toContain("&lt;");
   });
 });
 
