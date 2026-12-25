@@ -254,6 +254,11 @@ export class FinanzasRepository {
     return ref.id;
   }
 
+  /**
+   * @deprecated No cambiar `flujoEstado` desde aquí (escritura directa desde el
+   * navegador, sin validar rol ni transición ni bitácora): usa
+   * `avanzarFlujoEdpAction` (`src/app/actions/edpFlujoActions.ts`).
+   */
   async updateEstadoDePago(
     projectId: string,
     edpId: string,

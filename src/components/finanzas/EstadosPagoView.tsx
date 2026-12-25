@@ -10,15 +10,9 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { EstadoDePago } from "@/types/finanzas";
-import { aprobarEDP } from "@/lib/services/edpService";
-import {
-  edpToCxc,
-  EstadoDePago as EdpDomain,
-} from "@/lib/domain/finanzas/edpToCxc";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import Link from "next/link";
-import { timestampAhora } from "@/lib/utils/firestoreTimestamp";
 import {
   Plus,
   ClipboardCheck,
@@ -39,6 +33,8 @@ import { ModalFacturarEdp } from "./ModalFacturarEdp";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { devolverRetencionEdpAction } from "@/app/actions/edpFacturacionActions";
 import { crearEdpAction } from "@/app/actions/edpActions";
+import { avanzarFlujoEdpAction } from "@/app/actions/edpFlujoActions";
+import { ROLES_AVANZAR_FLUJO_EDP } from "@/lib/domain/finanzas/flujoEdp";
 import {
   puedeRegistrarDevolucionRetencion,
   resumenRetencionesGarantia,
@@ -399,41 +395,22 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const avanzarEstado = async (edp: EdpConFlujo) => {
     const flujoActual = edp.flujoEstado ?? "borrador";
     const siguiente = FLUJO_NEXT[flujoActual];
-    if (!siguiente || !sesion?.organizationId || !user?.uid) return;
+    if (!siguiente || siguiente === "facturado" || !sesion?.organizationId || !user?.uid) return;
     setAdvancingId(edp.id);
     try {
-      if (siguiente === "aprobado_mandante") {
-        // aprobarEDP (no solo un update de flujoEstado) es indispensable
-        // acá: aplica el hard-block de Compliance F30-1 (Ley 20.123,
-        // Responsabilidad Solidaria) y sella `cantidadFacturada` en cada
-        // partida cobrada. Sin esto, este botón aprobaba el pago sin
-        // validar el F30-1 y las partidas nunca quedaban selladas — el
-        // próximo EDP generado desde el itemizado habría vuelto a cobrar
-        // la misma cantidad de avance.
-        const edpDomain: EdpDomain = {
-          id: edp.id,
-          organizationId: edp.organizationId,
-          proyectoId: edp.projectId,
-          monto: edp.montoNetoCobrado,
-          montoNeto: edp.montoNetoCobrado,
-          montoTotal: edp.montoTotalCobrado,
-          montoRetencionGarantia: edp.montoRetencionGarantia,
-          montoLiquidoAPagar: edp.montoLiquidoAPagar,
-          numeroEdp: edp.numeroEdp,
-          nombreCorto: edp.nombreCorto,
-          fechaAprobacion: timestampAhora(),
-          estado: "aprobado_mandante",
-        };
-        const cxc = edpToCxc(edpDomain, edp.mandanteId || edp.projectId);
-        // Aprobación + cuenta por cobrar en una sola transacción.
-        await aprobarEDP(projectId, edp.id, user.uid, {
-          ...cxc,
-          organizationId: sesion.organizationId,
-        });
-      } else {
-        await repo.updateEstadoDePago(projectId, edp.id, {
-          flujoEstado: siguiente,
-        });
+      // El servidor valida rol, organización y transición; al aprobar aplica el
+      // bloqueo F30-1 (Ley 20.123), sella `cantidadFacturada` en las partidas y
+      // crea la cuenta por cobrar en la misma transacción. El navegador ya no
+      // escribe el EDP directamente.
+      const res = await avanzarFlujoEdpAction(
+        await getAuthToken(),
+        projectId,
+        edp.id,
+        siguiente,
+      );
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
       }
       setEdps((p) =>
         p.map((e) => (e.id === edp.id ? { ...e, flujoEstado: siguiente } : e)),
@@ -444,18 +421,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           : `EDP N° ${edp.numeroEdp} marcado como enviado al mandante.`,
       );
     } catch (err) {
-      // Mutación crítica de dinero (avanza el EDP y crea la cuenta por cobrar).
-      // Un fallo silencioso aquí hace que el usuario crea que aprobó el pago
-      // cuando no ocurrió — se avisa siempre y NO se toca el estado local.
+      // Mutación crítica de dinero: un fallo silencioso haría creer que el pago
+      // se aprobó cuando no ocurrió. Se avisa siempre y NO se toca el estado local.
       console.error(err);
-      const msg = mensajeErrorUsuario(err, "");
-      if (msg.includes("ComplianceError")) {
-        toast.error(msg.replace("ComplianceError: ", ""));
-      } else {
-        toast.error(
-          "No se pudo avanzar el estado de pago. La operación no se completó — vuelve a intentarlo.",
-        );
-      }
+      toast.error(
+        "No se pudo avanzar el estado de pago. La operación no se completó — vuelve a intentarlo.",
+      );
     } finally {
       setAdvancingId(null);
     }
@@ -470,6 +441,9 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     (e) =>
       e.flujoEstado === "aprobado_mandante" || e.flujoEstado === "facturado",
   ).length;
+  const puedeAvanzar =
+    !!sesion &&
+    (ROLES_AVANZAR_FLUJO_EDP as readonly string[]).includes(sesion.rolAplicacion);
   const puedeFacturar =
     !!sesion && ROLES_FACTURACION.includes(sesion.rolAplicacion);
   const retenciones = resumenRetencionesGarantia(edps);
@@ -721,7 +695,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     >
                       {stepCfg?.label}
                     </span>
-                    {siguiente && siguiente !== "facturado" && (
+                    {siguiente && siguiente !== "facturado" && puedeAvanzar && (
                       <B2BButton
                         onClick={() => avanzarEstado(edp)}
                         disabled={advancingId === edp.id}
