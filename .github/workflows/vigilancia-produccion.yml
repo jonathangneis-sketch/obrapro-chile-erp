@@ -1,0 +1,41 @@
+name: Vigilancia de produccion
+
+# Cada 6 horas comprueba que el sitio publicado responde. Si falla, el
+# trabajo queda en rojo y GitHub avisa por correo a quien tenga activadas las
+# notificaciones de Actions (ver docs/AUTOMATIZACION.md). No toca datos ni
+# usa secretos: solo hace peticiones GET públicas.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilancia-produccion
+  cancel-in-progress: true
+
+jobs:
+  sitio-responde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITIO: https://obrapro-chile.vercel.app
+    steps:
+      - name: La pagina de ingreso responde 200
+        run: |
+          set -euo pipefail
+          codigo=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --retry 3 --retry-delay 10 --retry-all-errors --max-time 20 "$SITIO/login")
+          echo "GET /login -> $codigo"
+          test "$codigo" = "200"
+
+      - name: La portada responde 200
+        run: |
+          set -euo pipefail
+          codigo=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --retry 3 --retry-delay 10 --retry-all-errors --max-time 20 "$SITIO/")
+          echo "GET / -> $codigo"
+          test "$codigo" = "200"
