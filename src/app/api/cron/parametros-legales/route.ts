@@ -162,10 +162,13 @@ async function leerYGuardar(): Promise<NextResponse> {
   const anterior = versiones.find((v) => v.periodo < nuevo.periodo) ?? versiones.find((v) => v.periodo === nuevo.periodo) ?? null;
 
   // UF del último día cargado por el cron de indicadores, para cruzar el tope en pesos.
+  // Solo hasta hoy: el cron también guarda días FUTUROS por adelantado y no deben
+  // servir de referencia del día.
   let ufReferencia: number | undefined;
   try {
     const uf = await adminDb()
       .collection("indicadores_economicos_chile")
+      .where("fecha", "<=", ahora.slice(0, 10))
       .orderBy("fecha", "desc")
       .limit(1)
       .get();

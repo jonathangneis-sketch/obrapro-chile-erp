@@ -67,3 +67,24 @@ describe("leerNoConformidades", () => {
     expect(r.items.map((x) => x.id)).toEqual(["x"]);
   });
 });
+
+describe("leerNoConformidadesDeObra", () => {
+  it("lee solo la obra pedida: sus NC nuevas y las antiguas de la raíz que son suyas", async () => {
+    datos.raiz = [
+      { id: "vieja", estado: "Abierta", proyectoId: "p1" } as never,
+      { id: "otra", estado: "Abierta", proyectoId: "p2" } as never,
+    ];
+    datos.porProyecto = { p1: [{ id: "nueva", estado: "En revisión" }], p2: [{ id: "ajena", estado: "Abierta" }] };
+    const r = await DashboardRepository.leerNoConformidadesDeObra<{ proyectoId?: string; estado?: string }>("org", "p1");
+    expect(r.fuentesConError).toEqual([]);
+    expect(r.items.map((x) => x.id).sort()).toEqual(["nueva", "vieja"]);
+  });
+
+  it("si una fuente falla lo informa y conserva la otra", async () => {
+    datos.raizFalla = true;
+    datos.porProyecto = { p1: [{ id: "nueva", estado: "Abierta" }] };
+    const r = await DashboardRepository.leerNoConformidadesDeObra("org", "p1");
+    expect(r.fuentesConError).toEqual(["raiz"]);
+    expect(r.items.map((x) => x.id)).toEqual(["nueva"]);
+  });
+});

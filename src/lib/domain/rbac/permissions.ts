@@ -118,3 +118,14 @@ export function moduloDeRuta(pathname: string): string | null {
   if (MODULOS_PUBLICOS.includes(segmento)) return "publico";
   return ALIAS_MODULO_RUTA[segmento] ?? segmento;
 }
+
+/**
+ * ¿Puede este rol abrir la ruta? Sirve para ocultar enlaces y botones que, de
+ * tocarse, solo terminarían en el RouteGuard expulsando al usuario al inicio.
+ * Misma regla que el RouteGuard: módulo público o sin módulo → siempre.
+ */
+export function rutaPermitida(href: string, canAccess: (modulo: string) => boolean): boolean {
+  const ruta = href.split(/[?#]/)[0];
+  const modulo = moduloDeRuta(ruta);
+  return modulo === null || modulo === "publico" || canAccess(modulo);
+}

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   ROLES_APLICACION_VALIDOS,
   ROLES_PERMITIDOS_POR_TENANCY,
+  esRolInvitable,
   normalizarRolesInvitacion,
   puedeGestionarEquipo,
   puedeOtorgarRol,
@@ -109,5 +110,16 @@ describe("puedeOtorgarRol", () => {
   it("quien no gestiona el equipo no otorga nada", () => {
     const jefe = { rolTenancy: "editor", rolAplicacion: "JEFE_TERRENO" };
     expect(puedeOtorgarRol(jefe, "CLIENTE").ok).toBe(false);
+  });
+});
+
+describe("roles invitables (sin portal)", () => {
+  it("Cliente y Subcontratista no se invitan; el resto sí", () => {
+    expect(esRolInvitable("CLIENTE")).toBe(false);
+    expect(esRolInvitable("SUBCONTRATISTA")).toBe(false);
+    const invitables = ROLES_APLICACION_VALIDOS.filter((r) => esRolInvitable(r));
+    expect(invitables).toContain("ITO");
+    expect(invitables).toContain("ADMIN");
+    expect(invitables).not.toContain("CLIENTE");
   });
 });

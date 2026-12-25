@@ -15,6 +15,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
 import { TotalCubicacion } from "@/lib/engines/cubicacionEngine";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { getSolicitudes } from "@/lib/repositories/solicitudesRepository";
 import type { OrdenCompra, SolicitudMaterial } from "@/types/abastecimiento";
@@ -40,6 +41,7 @@ function contar(ocs: OrdenCompra[], sols: SolicitudMaterial[]): Contadores {
 
 export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId: string }) {
   const { sesion } = useAuth();
+  const { puedeIrA } = usePermissions();
   const orgId = sesion?.organizationId ?? "";
 
   const [cubicacion, setCubicacion] = useState<TotalCubicacion | null>(null);
@@ -137,12 +139,14 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
         titulo="Abastecimiento de obra"
         descripcion="Compras del proyecto contrastadas con los requerimientos de la línea base cubicada."
         acciones={
+          puedeIrA("/dashboard/abastecimiento/solicitudes") ? (
           <Link
             href="/dashboard/abastecimiento/solicitudes"
             className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
           >
             <Plus size={14} aria-hidden /> Nueva solicitud de compra
           </Link>
+          ) : undefined
         }
       />
 
@@ -221,20 +225,31 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
             )}
 
             <div className="space-y-3">
-              {filas.map((f) => (
-                <Link
-                  key={f.label}
-                  href={f.href ?? "#"}
-                  className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
-                >
-                  <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)] min-w-0">
-                    {f.icono} {f.label}
+              {filas.map((f) => {
+                const clases =
+                  "p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3";
+                const contenido = (
+                  <>
+                    <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)] min-w-0">
+                      {f.icono} {f.label}
+                    </div>
+                    <div className="font-mono font-bold text-[var(--text-primary)] shrink-0 tabular-nums">
+                      {f.valor === undefined ? "…" : f.valor}
+                    </div>
+                  </>
+                );
+                // Un rol sin acceso al módulo ve la cifra, pero no un enlace
+                // que lo expulsaría al inicio.
+                return f.href && puedeIrA(f.href) ? (
+                  <Link key={f.label} href={f.href} className={`${clases} hover:border-[var(--border-strong)] transition-colors`}>
+                    {contenido}
+                  </Link>
+                ) : (
+                  <div key={f.label} className={clases}>
+                    {contenido}
                   </div>
-                  <div className="font-mono font-bold text-[var(--text-primary)] shrink-0 tabular-nums">
-                    {f.valor === undefined ? "…" : f.valor}
-                  </div>
-                </Link>
-              ))}
+                );
+              })}
             </div>
           </B2BPanel>
         </div>

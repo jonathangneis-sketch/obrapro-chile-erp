@@ -8,9 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { dbFalsa } from "@/lib/portal/perfil/__tests__/dbFalsa";
 
-const { verificarSesionPortal, notificar, estado } = vi.hoisted(() => ({
+const { verificarSesionPortal, notificar, avisarFalla, estado } = vi.hoisted(() => ({
   verificarSesionPortal: vi.fn(),
   notificar: vi.fn(),
+  avisarFalla: vi.fn(),
   estado: { db: null as unknown },
 }));
 
@@ -22,6 +23,7 @@ vi.mock("firebase-admin/firestore", () => ({
 vi.mock("@/lib/services/email/rrhhNotificaciones", () => ({
   notificarSolicitudArcopRecibida: notificar,
 }));
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla }));
 vi.mock("@/lib/utils/appOrigin", () => ({
   resolverAppOrigin: () => "https://app.test",
 }));
@@ -50,6 +52,16 @@ const post = (body: unknown) =>
     }),
   );
 
+/**
+ * El límite de solicitudes (10/min) es por trabajador y vive en memoria: las pruebas
+ * nuevas usan un trabajador propio para no agotar el del resto. Su ficha se clona de trab1.
+ */
+const conTrabajador = (id: string) => {
+  verificarSesionPortal.mockResolvedValue({ ok: true, sesion: { ...SESION.sesion, trabajadorId: id } });
+  return id;
+};
+
+const FICHA = { organizationId: "orgA", nombres: "Ana", apellidos: "Soto", rut: "12.345.678-5" };
 const DETALLE = "Mi dirección registrada es la antigua, me mudé en marzo.";
 let fake: ReturnType<typeof dbFalsa>;
 
@@ -76,6 +88,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   verificarSesionPortal.mockResolvedValue(SESION);
   notificar.mockResolvedValue(undefined);
+  avisarFalla.mockResolvedValue({ alertaNueva: true, correoEnviado: true });
   montar();
 });
 
@@ -246,6 +259,56 @@ describe("POST /api/portal/derechos-arcop", () => {
   it("la solicitud queda guardada aunque falle el correo", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     notificar.mockRejectedValue(new Error("smtp caído"));
+    const r = await post({ derecho: "oposicion", detalle: DETALLE });
+    expect(r.status).toBe(200);
+    expect(fake.escrituras).toHaveLength(1);
+  });
+
+  it("si la organización no tiene correo de RRHH deja una alerta crítica y la solicitud queda guardada", async () => {
+    const t = conTrabajador("trab-sin-correo");
+    montar({ trabajadores: { [t]: FICHA }, organizaciones: { orgA: { nombre: "Alfa", emailRrhh: "  ", emailContacto: "" } } });
+    const r = await post({ derecho: "oposicion", detalle: DETALLE });
+    expect(r.status).toBe(200);
+    expect(fake.escrituras).toHaveLength(1);
+    expect(notificar).not.toHaveBeenCalled();
+    expect(avisarFalla).toHaveBeenCalledTimes(1);
+    const alerta = avisarFalla.mock.calls[0][0];
+    expect(alerta.gravedad).toBe("critica");
+    expect(alerta.origen).toBe("arcop-aviso");
+    // Sin datos personales del trabajador en la alerta.
+    const texto = JSON.stringify(alerta);
+    for (const dato of ["12.345.678-5", "Ana", "Soto", DETALLE]) expect(texto).not.toContain(dato);
+  });
+
+  it("usa el correo de contacto cuando no hay correo de RRHH, ignorando campos vacíos", async () => {
+    const t = conTrabajador("trab-contacto");
+    montar({ trabajadores: { [t]: FICHA }, organizaciones: { orgA: { nombre: "Alfa", emailRrhh: "", emailContacto: "contacto@alfa.cl" } } });
+    const r = await post({ derecho: "oposicion", detalle: DETALLE });
+    expect(r.status).toBe(200);
+    expect(notificar.mock.calls[0][0].destinatario).toBe("contacto@alfa.cl");
+    expect(avisarFalla).not.toHaveBeenCalled();
+  });
+
+  it("si el correo falla, deja una alerta crítica y no rompe la solicitud", async () => {
+    const t = conTrabajador("trab-correo-falla");
+    montar({ trabajadores: { [t]: FICHA } });
+    const espia = vi.spyOn(console, "error").mockImplementation(() => {});
+    notificar.mockRejectedValue(new Error("smtp caído: rrhh@alfa.cl"));
+    const r = await post({ derecho: "oposicion", detalle: DETALLE });
+    expect(r.status).toBe(200);
+    expect(avisarFalla).toHaveBeenCalledTimes(1);
+    const alerta = avisarFalla.mock.calls[0][0];
+    expect(alerta.gravedad).toBe("critica");
+    // La alerta no arrastra el mensaje del error (puede traer un correo) ni datos del trabajador.
+    const texto = JSON.stringify(alerta);
+    for (const dato of ["rrhh@alfa.cl", "12.345.678-5", "Ana", "Soto", DETALLE]) expect(texto).not.toContain(dato);
+    espia.mockRestore();
+  });
+
+  it("si avisarFalla rechaza, la solicitud igual responde 200", async () => {
+    conTrabajador("trab-alerta-falla");
+    montar({ trabajadores: { "trab-alerta-falla": FICHA }, organizaciones: { orgA: { nombre: "Alfa" } } });
+    avisarFalla.mockRejectedValue(new Error("sin red"));
     const r = await post({ derecho: "oposicion", detalle: DETALLE });
     expect(r.status).toBe(200);
     expect(fake.escrituras).toHaveLength(1);

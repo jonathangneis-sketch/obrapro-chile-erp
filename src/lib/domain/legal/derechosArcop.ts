@@ -11,7 +11,8 @@
  * forma de ejercer Cancelación.
  *
  * Los otros cuatro eran una promesa escrita sin nada detrás — y a partir del
- * 1 de diciembre de 2026, fecha de entrada en plena vigencia de la ley, es una
+ * 15 de octubre de 2027, fecha de entrada en plena vigencia de la ley (la Ley
+ * 21.855, D.O. 23-11-2026, la postergó desde el 1 de diciembre de 2026), es una
  * promesa exigible ante la Agencia de Protección de Datos Personales.
  *
  * ── Quién responde qué ──────────────────────────────────────────────────────

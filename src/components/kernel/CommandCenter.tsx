@@ -79,7 +79,7 @@ function normalizar(texto: string): string {
 }
 
 export default function CommandCenter() {
-  const { user } = useAuth();
+  const { user, sesion } = useAuth();
   const { canAccess } = usePermissions();
   const { plan, loading: cargandoPlan } = usePlanCompartido();
   const { workspaceActivo } = useWorkspace();
@@ -185,11 +185,12 @@ export default function CommandCenter() {
 
   // Proyectos: se consultan con espera de 250 ms (antes, una consulta por tecla).
   useEffect(() => {
-    if (!buscando || !q || !user || !puedeProyectos) return;
+    const organizationId = sesion?.organizationId; // las reglas exigen acotar por organización
+    if (!buscando || !q || !user || !puedeProyectos || !organizationId) return;
     let vigente = true;
     const temporizador = setTimeout(async () => {
       try {
-        const proyectos = await projectRepo.searchByUserId(user.uid, 10);
+        const proyectos = await projectRepo.searchByUserId(user.uid, 10, organizationId);
         if (!vigente) return;
         setHallazgo({
           q,
@@ -212,7 +213,7 @@ export default function CommandCenter() {
       vigente = false;
       clearTimeout(temporizador);
     };
-  }, [buscando, q, user, puedeProyectos]);
+  }, [buscando, q, user, sesion?.organizationId, puedeProyectos]);
 
   // Los grupos van contiguos: el orden de la lista es el orden en pantalla.
   const resultados = useMemo<Resultado[]>(() => {
@@ -472,7 +473,7 @@ export default function CommandCenter() {
                   }}
                   onKeyDown={alTeclearEnBuscador}
                   placeholder="Buscar módulos y proyectos…"
-                  className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none foco-visible placeholder:text-[var(--text-muted)]"
                 />
                 {consulta && (
                   <button

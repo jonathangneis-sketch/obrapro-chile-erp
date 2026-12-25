@@ -144,7 +144,7 @@ function FormularioNuevo({ reunionId, api, onCambio }: { reunionId: string | nul
 
   return (
     <div className="space-y-2">
-      <Campo etiqueta="Nuevo compromiso"><textarea className={`${INPUT} min-h-20`} value={descripcion} maxLength={1000} onChange={(e) => setDescripcion(e.target.value)} placeholder="Qué se comprometió a hacer" /></Campo>
+      <Campo etiqueta="Nuevo compromiso"><textarea aria-label="Qué se comprometió a hacer" className={`${INPUT} min-h-20`} value={descripcion} maxLength={1000} onChange={(e) => setDescripcion(e.target.value)} placeholder="Qué se comprometió a hacer" /></Campo>
       <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2">
         <Campo etiqueta="Responsable"><input className={INPUT} value={responsable} maxLength={120} onChange={(e) => setResponsable(e.target.value)} /></Campo>
         <Campo etiqueta="Fecha comprometida (opcional)"><input type="date" className={INPUT} value={fecha} onChange={(e) => setFecha(e.target.value)} /></Campo>

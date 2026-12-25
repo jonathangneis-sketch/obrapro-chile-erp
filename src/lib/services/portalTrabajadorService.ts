@@ -24,12 +24,17 @@ import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminR
 import { normalizarRut } from "@/lib/rut";
 import { enviarEmailInvitacionPortal } from "@/lib/services/email/portalTrabajador";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { cuentasValidasPorRut } from "@/lib/services/portalCuentaRutService";
 
 export type MotivoRechazoPortal =
   | "trabajador_no_encontrado"
   | "email_invalido"
   | "email_pertenece_a_staff"
   | "email_de_otro_trabajador"
+  /** El correo ya tiene una cuenta que no es del portal de ESTA organización. */
+  | "email_cuenta_ajena"
+  /** Ese RUT ya tiene una cuenta de portal válida en OTRA organización. */
+  | "rut_con_cuenta_en_otra_organizacion"
   | "trabajador_inactivo";
 
 export interface InvitarPortalInput {
@@ -68,6 +73,23 @@ async function buscarUsuarioPorEmail(email: string) {
     if (code === "auth/user-not-found") return null;
     throw err;
   }
+}
+
+/**
+ * M-1 (revisión 11-dic-2026): ¿ya hay una cuenta de portal VÁLIDA de OTRA
+ * organización para este RUT? Si la hay, no se habilita otra: cualquier RR.HH.
+ * podría "ocupar" el RUT de una persona ajena (creando una ficha con su RUT) y
+ * dejar a la víctima sin poder recuperar su clave por RUT (dos cuentas válidas →
+ * ambigüedad). La propia organización sí puede re-habilitar su cuenta.
+ */
+async function rutTieneCuentaEnOtraOrganizacion(
+  rutCrudo: string | undefined,
+  organizationId: string,
+): Promise<boolean> {
+  const rutCanonico = normalizarRut(rutCrudo);
+  if (!rutCanonico) return false; // RUT inválido: lo rechazan las demás reglas
+  const cuentas = await cuentasValidasPorRut(rutCanonico);
+  return cuentas.some((c) => c.ficha.organizationId !== organizationId);
 }
 
 /** ¿El error es "ese usuario ya no existe"? (cuenta borrada a mano en Firebase) */
@@ -145,6 +167,10 @@ export const portalTrabajadorService = {
       return { ok: false, motivo: "trabajador_inactivo" };
     }
 
+    if (await rutTieneCuentaEnOtraOrganizacion(trabajador.rut, input.organizationId)) {
+      return { ok: false, motivo: "rut_con_cuenta_en_otra_organizacion" };
+    }
+
     const empresa = await liquidacionAdminRepository.getOrganizacion(
       input.organizationId,
     );
@@ -164,6 +190,19 @@ export const portalTrabajadorService = {
       // remuneraciones del otro.
       if (claims.trabajadorId && claims.trabajadorId !== input.trabajadorId) {
         return { ok: false, motivo: "email_de_otro_trabajador" };
+      }
+      // M-3 (revisión 11-dic-2026): solo se reutiliza una cuenta que YA es el
+      // portal de ESTE trabajador en ESTA organización. Un correo que existe en
+      // Auth sin esos claims (usuario recién registrado, cuenta deshabilitada por
+      // el equipo, portal de otra empresa) es una identidad ajena: no se
+      // rehabilita, no se le reemplazan los claims y no se devuelve un enlace de
+      // restablecimiento de una cuenta que no es de este portal.
+      if (
+        claims.portal !== true ||
+        claims.portalOrgId !== input.organizationId ||
+        claims.trabajadorId !== input.trabajadorId
+      ) {
+        return { ok: false, motivo: "email_cuenta_ajena" };
       }
     }
 
@@ -303,6 +342,11 @@ export const portalTrabajadorService = {
     }
     const rutLimpio = rutCanonico.replace(/[^0-9K]/gi, "").toUpperCase();
 
+    // M-1: no se ocupa el RUT de otra organización (ver arriba).
+    if (await rutTieneCuentaEnOtraOrganizacion(trabajador.rut, input.organizationId)) {
+      return { ok: false, motivo: "rut_con_cuenta_en_otra_organizacion" };
+    }
+
     // La cuenta sintética se arma con la forma COMPACTA del RUT (sin guion) para
     // coincidir exactamente con la que resuelve `loginPortal.ts`:
     // `123456785@portal.obrapro.cl`.
@@ -320,6 +364,15 @@ export const portalTrabajadorService = {
       }
       // Si ya es el portal de otra persona (RUT duplicado?)
       if (claims.trabajadorId && claims.trabajadorId !== input.trabajadorId) {
+        return { ok: false, motivo: "rut_duplicado" };
+      }
+      // M-3: una cuenta con este correo sintético que no es el portal de ESTE
+      // trabajador en ESTA organización no se rehabilita ni se le cambia la clave.
+      if (
+        claims.portal !== true ||
+        claims.portalOrgId !== input.organizationId ||
+        claims.trabajadorId !== input.trabajadorId
+      ) {
         return { ok: false, motivo: "rut_duplicado" };
       }
       // Restablecimiento de clave: se genera una nueva aleatoria y la cuenta

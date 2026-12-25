@@ -116,8 +116,8 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
     >
       <form id="form-cambio-contrasena" onSubmit={handleSubmit} className="space-y-4" data-testid="password-modal">
         <div>
-          <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Contraseña Actual</label>
-          <input 
+          <label htmlFor="password-form-modal-contrasena-actual" className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Contraseña Actual</label>
+          <input id="password-form-modal-contrasena-actual" 
             type="password" 
             data-testid="current-password"
             value={current}
@@ -128,8 +128,8 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Nueva Contraseña</label>
-          <input 
+          <label htmlFor="password-form-modal-nueva-contrasena" className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Nueva Contraseña</label>
+          <input id="password-form-modal-nueva-contrasena" 
             type="password" 
             data-testid="new-password"
             value={newPass}
@@ -158,8 +158,8 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Confirmar Nueva Contraseña</label>
-          <input 
+          <label htmlFor="password-form-modal-confirmar-nueva-contrasena" className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Confirmar Nueva Contraseña</label>
+          <input id="password-form-modal-confirmar-nueva-contrasena" 
             type="password" 
             data-testid="confirm-password"
             value={confirm}

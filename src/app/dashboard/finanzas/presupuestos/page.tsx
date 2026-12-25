@@ -6,7 +6,8 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { usePermissions } from "@/hooks/usePermissions";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
@@ -40,6 +41,7 @@ const fmt = (n: number) => formatCLPCanonical(n);
 
 function PresupuestosModule() {
   const { sesion, loading: authLoading, isAnonymous } = useAuth();
+  const { puedeIrA } = usePermissions();
   const organizationId = sesion?.organizationId;
 
   const [filas, setFilas] = useState<FilaPresupuesto[]>([]);
@@ -256,12 +258,15 @@ function PresupuestosModule() {
                         {fmt(Math.abs(desviacion))}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <Link
-                          href={`/dashboard/proyectos/${f.proyectoId}/presupuesto/general`}
-                          className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--primary)] hover:underline"
-                        >
-                          Ver detalle <ArrowRight size={12} />
-                        </Link>
+                        {/* El contador no tiene el módulo Proyectos: sin enlace que lo expulse. */}
+                        {puedeIrA("/dashboard/proyectos") && (
+                          <Link
+                            href={`/dashboard/proyectos/${f.proyectoId}/presupuesto/general`}
+                            className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--primary)] hover:underline"
+                          >
+                            Ver detalle <ArrowRight size={12} />
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   );
@@ -283,7 +288,6 @@ function PresupuestosModule() {
 export default function Page() {
   return (
     <ModuleErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <EncabezadoPagina
           seccion="Finanzas"

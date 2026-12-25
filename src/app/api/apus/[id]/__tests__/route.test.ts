@@ -91,3 +91,28 @@ describe("PUT /api/apus/[id] — lista blanca de campos", () => {
     expect(m.commit).not.toHaveBeenCalled();
   });
 });
+
+describe("PUT /api/apus/[id] — números inválidos", () => {
+  const linea = (extra: Record<string, unknown> = {}, recurso: Record<string, unknown> = {}) => ({
+    id: "d1",
+    rendimiento: 2,
+    factorAjuste: 1.05,
+    recurso: { recursoId: "r1", categoria: "MATERIAL", precioSnapshot: 1000, ...recurso },
+    ...extra,
+  });
+
+  it.each([
+    ["leyesSocialesPct texto", { leyesSocialesPct: "abc" }, "leyesSocialesPct"],
+    ["rendimiento inválido", { detalles: [linea({ rendimiento: Number.NaN })] }, "rendimiento inválido"],
+    ["rendimiento texto", { detalles: [linea({ rendimiento: "dos" })] }, "rendimiento inválido"],
+    ["factorAjuste en 0", { detalles: [linea({ factorAjuste: 0 })] }, "factorAjuste inválido"],
+    ["precioSnapshot texto", { detalles: [linea({}, { precioSnapshot: "mil" })] }, "precioSnapshot inválido"],
+  ])("400 y no guarda con %s", async (_n, body, texto) => {
+    const res = await llamar(body);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain(texto);
+    expect(m.commit).not.toHaveBeenCalled();
+    expect(m.batchUpdate).not.toHaveBeenCalled();
+  });
+});
+

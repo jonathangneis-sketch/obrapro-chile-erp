@@ -34,6 +34,14 @@ La plantilla para un clon nuevo es `.env.example` (en la raíz, versionada, sin 
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | no | `src/lib/firebase.ts (+2)` |
 | `TASKS_HMAC_KEY` | no | `src/workers/invoiceWorker.ts` |
 
+## Indicadores económicos
+
+| Variable | Obligatoria | Se lee en |
+|---|---|---|
+| `CMF_API_KEY` | no. Llave gratuita de la CMF (api.cmfchile.cl): activa la fuente ALTERNA de UF/UTM cuando mindicador.cl no responde. Sin ella el cron solo usa mindicador.cl | `src/app/api/cron/indicadores-chile/route.ts` |
+
+El cron de indicadores guarda la UF por adelantado (hasta 35 días o el día 9 del mes siguiente, lo que llegue primero, con `anticipado: true`) cada vez que mindicador.cl responde, así que una caída de la fuente no deja un día sin UF: el valor oficial reemplaza al anticipado cuando llega su día. Además completa con la misma serie anual los días sin UF/UTM desde el día 1 de hace 3 meses hasta ayer (así Previred de un período reciente no queda bloqueado por un hueco), y deja un aviso de gravedad baja si el relleno o el guardado anticipado fallan o descartan datos. Por eso mismo, la generación del archivo de Previred exige la UF del día EXACTO del cierre del período (sin tolerancia de días): si no está cargada, responde 409 con el código `UF_NO_ACTUALIZADA` y avisa, en vez de generar el archivo.
+
 ## Correo y avisos
 
 | Variable | Obligatoria | Se lee en |
@@ -133,6 +141,15 @@ Estas no las lee la aplicación en ejecución; solo `scripts/`, `next.config.ts`
 | `SENTRY_ORG` | no | `next.config.ts` (organización de Sentry para la subida de sourcemaps) |
 | `SENTRY_PROJECT` | no | `next.config.ts` (proyecto de Sentry para la subida de sourcemaps) |
 | `TZ` | no | pruebas de fechas (`lreArchivo.test.ts`, `obligacionPrevisional.test.ts`, `f29Calculator.test.ts`) la cambian a propósito para comprobar que los cálculos no dependen de la zona horaria; en el servidor la fija el proveedor |
+
+## Memoria del build (Vercel)
+
+El build (`npm run build` = `next build --webpack`) es pesado. El 8-dic-2026 un despliegue murió con `out_of_memory` (SIGKILL) y se resolvió volviendo a desplegar. Qué está hecho y qué falta:
+
+- **En el código** (`next.config.ts`): se evaluó `experimental.webpackMemoryOptimizations` y se descartó. Medido el 10-dic-2026 en un entorno de 8 GB, el pico de memoria fue casi igual con y sin la opción (5.712 MB vs 5.846 MB, 2 % menos) y ninguna de las dos compilaciones terminó, así que no hay evidencia de que ayude. Next la marca como experimental.
+- **En CI** (`.github/workflows/ci.yml` y `ci-e2e.yml`): `NODE_OPTIONS=--max-old-space-size=6144`, puesto como variable del paso, no en el script. Por eso `package.json` NO lleva `NODE_OPTIONS` en el script `build`: la sintaxis `VAR=valor comando` no funciona en Windows (los `.bat` del equipo corren en PC) y `cross-env` no es una dependencia.
+- **Recomendación para Vercel (pendiente, la hace el dueño)**: en Project Settings → Environment Variables agregar `NODE_OPTIONS` = `--max-old-space-size=6144` para el entorno Production (y Preview si se usa). Es el mismo valor que ya usa el CI; no subirlo más (el contenedor de build estándar de Vercel tiene unos 8 GB en total —dato de su documentación, no verificado en este proyecto— y el heap es solo una parte), porque un valor mayor puede volver a terminar en SIGKILL en lugar de un error de heap. Esta variable solo afecta al build y al runtime de Node, no es un secreto.
+- **Sin comprobar**: el efecto de `NODE_OPTIONS` no se ha medido en Vercel. Tras aplicarlo, comparar en los siguientes despliegues si vuelve a aparecer `out_of_memory`.
 
 ## Mantener esta lista
 

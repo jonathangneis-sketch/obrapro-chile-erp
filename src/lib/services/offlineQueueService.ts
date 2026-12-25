@@ -194,6 +194,17 @@ async function syncAvancePartida(
   });
 }
 
+/**
+ * Fotos del parte ya subidas por una acción de la cola, para que un reintento
+ * (el PUT falló después de subirlas) no las suba otra vez. Clave:
+ * `${action.id}:${foto.id}`. Vive en memoria: tras recargar la página una foto
+ * podría subirse de nuevo, con un nombre nuevo (ya no choca en Storage).
+ */
+const fotosParteSubidas = new Map<
+  string,
+  Awaited<ReturnType<typeof uploadParteDiarioFoto>>
+>();
+
 async function syncParteDiario(
   action: QueuedAction,
   organizationId: string,
@@ -207,15 +218,20 @@ async function syncParteDiario(
   ) as Record<string, unknown>;
   const fotosExistentes = Array.isArray(clima.fotos) ? clima.fotos : [];
   const fotosSubidas = await Promise.all(
-    (pendiente.fotosPendientes ?? []).map((foto) =>
-      uploadParteDiarioFoto(
+    (pendiente.fotosPendientes ?? []).map(async (foto) => {
+      const clave = `${action.id}:${foto.id}`;
+      const yaSubida = fotosParteSubidas.get(clave);
+      if (yaSubida) return yaSubida;
+      const metadata = await uploadParteDiarioFoto(
         organizationId,
         action.projectId,
         pendiente.fecha,
         foto.id,
         foto.file,
-      ).then((metadata) => metadata),
-    ),
+      );
+      fotosParteSubidas.set(clave, metadata);
+      return metadata;
+    }),
   );
   data.clima = { ...clima, fotos: [...fotosExistentes, ...fotosSubidas] };
   const token = await user.getIdToken();
@@ -237,6 +253,9 @@ async function syncParteDiario(
     throw new Error(
       `RDO_API_RECHAZO: ${result?.error ?? "La API rechazó la sincronización del RDO."}`,
     );
+  }
+  for (const foto of pendiente.fotosPendientes ?? []) {
+    fotosParteSubidas.delete(`${action.id}:${foto.id}`);
   }
 }
 

@@ -34,6 +34,9 @@ export const CAMPOS_PERFIL_EMPRESA = [
   "region",
   "telefono",
   "email",
+  // Correo de RR.HH. (2026-12-09): destino de los avisos de vencimientos y plazos
+  // legales; si falta, los cron usan el de un administrador de la organización.
+  "emailRrhh",
   "website",
   "logo",
   "representanteLegal",
@@ -52,6 +55,14 @@ export const CAMPOS_PERFIL_EMPRESA = [
 
 export type CampoPerfilEmpresa = (typeof CAMPOS_PERFIL_EMPRESA)[number];
 
+/**
+ * Campos del perfil que se LEEN en la pantalla pero que el cliente ya no puede
+ * escribir: las Firestore Rules los bloquean (dic-2026, N-03) porque reciben las
+ * denuncias Ley Karin y las solicitudes ARCOP. Se cambian por
+ * `PUT /api/org/contactos` (solo SUPER_ADMIN/ADMIN/RRHH, con auditoría).
+ */
+export const CAMPOS_PERFIL_SOLO_SERVIDOR: readonly CampoPerfilEmpresa[] = ["emailRrhh"];
+
 export class OrganizacionRepository {
   // --- Perfil de la Organización ---
   async getPerfil(orgId: string) {
@@ -67,6 +78,8 @@ export class OrganizacionRepository {
     const docRef = doc(db, "organizaciones", orgId);
     const limpio: Record<string, string> = {};
     for (const campo of CAMPOS_PERFIL_EMPRESA) {
+      // Nunca se envía al SDK de cliente: la regla rechazaría TODO el guardado.
+      if (CAMPOS_PERFIL_SOLO_SERVIDOR.includes(campo)) continue;
       const valor = data[campo];
       if (typeof valor === "string") limpio[campo] = valor.trim();
     }

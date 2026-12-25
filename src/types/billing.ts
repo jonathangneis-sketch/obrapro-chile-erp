@@ -49,6 +49,13 @@ export interface Suscripcion {
   venceEn: string;
   creadoEn: string;
   actualizadoEn: string;
+  /**
+   * El cliente pidió cancelar: conserva el plan pagado hasta `venceEn` y luego
+   * baja a gratuito (COB-08). Se limpia al volver a pagar.
+   */
+  cancelaAlVencer?: boolean;
+  /** Último pago aplicado (commerceOrder): protección extra de idempotencia. */
+  ultimoPagoOrden?: string;
 }
 
 /**

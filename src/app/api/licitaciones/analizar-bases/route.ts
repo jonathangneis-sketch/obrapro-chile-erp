@@ -16,6 +16,7 @@ import {
 import { modeloActual } from "@/lib/ai/asistentes/gemini";
 import { getActivePlan } from "@/lib/services/planService";
 import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
+import { SUBCOL_ANALISIS } from "@/lib/domain/licitaciones/analisisBasesOrg";
 import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 
 /** Slug con que se cuenta esta ruta en `uso_ia/{mes}.porAsistente`. */
@@ -30,9 +31,16 @@ const ASISTENTE_CUOTA = "bases-licitacion";
  * y genera un análisis real con Gemini: resumen ejecutivo, red flags,
  * checklist de habilitantes y criterios de evaluación.
  *
- * El resultado se guarda en el documento COMPARTIDO `licitaciones/{id}` —
- * es contenido objetivo derivado de un documento público, no dato privado de
- * una organización (ver comentario en licitacionBasesAiService.ts).
+ * ── SEC-04 (auditoría 11-dic-2026) ───────────────────────────────────────────
+ * El resultado se guarda POR ORGANIZACIÓN en
+ * `organizaciones/{orgId}/analisis_licitaciones/{licitacionId}`, NUNCA en el
+ * documento global `licitaciones/{id}`. Ese documento es un catálogo que ven
+ * todas las organizaciones: antes, cualquier organización con IA podía subir un
+ * PDF falso y dejar su "resumen" y sus "banderas rojas" como las que veían las
+ * demás empresas que evalúan la misma licitación (y texto arbitrario que luego
+ * leerían otros asistentes). Ahora lo escrito por una organización solo lo ve
+ * ella (lo lee `getAnalisisBases`, en `actions/licitacionesSeguimiento.ts`).
+ * El documento global solo lo escribe la sincronización con Mercado Público.
  *
  * FormData: { licitacionId: string, file: File (PDF), forzar?: "true" }
  * Devuelve: { ok, cached, analisis }
@@ -45,7 +53,8 @@ const MAX_BYTES_PDF = 15 * 1024 * 1024; // 15 MB — igual criterio que uploadDo
 
 export async function POST(req: Request) {
   // ── Auth ─────────────────────────────────────────────────────────────────
-  const auth = await verifyRequestAuth(req);
+  // Gasta cuota de IA: una sesión revocada no debe poder seguir usándola.
+  const auth = await verifyRequestAuth(req, { comprobarRevocacion: true });
   if (auth.error !== null) return auth.error;
 
   const forbidden = denyIfReadOnly(auth.role);
@@ -76,6 +85,10 @@ export async function POST(req: Request) {
     if (!licitacionId) {
       return NextResponse.json({ error: "Falta licitacionId." }, { status: 400 });
     }
+    // Es un id de documento: sin separadores de ruta ni largos absurdos.
+    if (licitacionId.length > 200 || licitacionId.includes("/")) {
+      return NextResponse.json({ error: "licitacionId inválido." }, { status: 400 });
+    }
     if (!file) {
       return NextResponse.json({ error: "Falta el archivo de bases (PDF)." }, { status: 400 });
     }
@@ -98,7 +111,15 @@ export async function POST(req: Request) {
     if (!licSnap.exists) {
       return NextResponse.json({ error: "Licitación no encontrada." }, { status: 404 });
     }
-    const licData = licSnap.data() ?? {};
+
+    // Análisis de ESTA organización (nunca el del documento global).
+    const orgId = auth.organizationId ?? `org_${auth.uid}`;
+    const analisisRef = db
+      .collection("organizaciones")
+      .doc(orgId)
+      .collection(SUBCOL_ANALISIS)
+      .doc(licitacionId);
+    const analisisPrevio = (await analisisRef.get()).data() ?? {};
 
     // ── Extraer texto del PDF ────────────────────────────────────────────
     // `extraerPaginasPdf` copia a un Uint8Array plano antes de parsear:
@@ -133,19 +154,19 @@ export async function POST(req: Request) {
     }
 
     const hash = hashTextoBases(texto);
-    const yaAnalizado = licData.analisisIA?.hashTexto === hash;
+    const yaAnalizado = analisisPrevio.analisisIA?.hashTexto === hash;
 
     if (yaAnalizado && !forzar) {
       return NextResponse.json({
         ok: true,
         cached: true,
         analisis: {
-          resumenIA: licData.resumenIA,
-          redFlags: licData.redFlags ?? [],
-          habilitantes: licData.habilitantes ?? [],
-          criteriosEvaluacion: licData.criteriosEvaluacion ?? [],
+          resumenIA: analisisPrevio.resumenIA,
+          redFlags: analisisPrevio.redFlags ?? [],
+          habilitantes: analisisPrevio.habilitantes ?? [],
+          criteriosEvaluacion: analisisPrevio.criteriosEvaluacion ?? [],
         },
-        analisisIA: licData.analisisIA,
+        analisisIA: analisisPrevio.analisisIA,
       });
     }
 
@@ -153,7 +174,6 @@ export async function POST(req: Request) {
     // se va a llamar al modelo (el resultado en caché de arriba no cuesta), y
     // se devuelve si el modelo falla. Sin organización en el claim se usa la
     // organización personal, que no tiene plan con IA (402).
-    const orgId = auth.organizationId ?? `org_${auth.uid}`;
     const parametrosCuota = { organizationId: orgId, asistente: ASISTENTE_CUOTA, uid: auth.uid };
     try {
       const plan = await getActivePlan(orgId);
@@ -182,8 +202,11 @@ export async function POST(req: Request) {
       generadoPorUid: auth.uid,
     };
 
-    await licRef.set(
+    await analisisRef.set(
       {
+        organizationId: orgId,
+        licitacionId,
+        actualizadoEn: new Date().toISOString(),
         basesExtraidas: true,
         textoBases: texto.slice(0, MAX_CHARS_TEXTO_GUARDADO),
         resumenIA: analisis.resumenIA,

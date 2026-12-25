@@ -1,4 +1,5 @@
 ﻿"use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
@@ -201,7 +202,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     numeroDocumento: "",
     rutProveedor: "",
     razonSocial: "",
-    fechaEmision: new Date().toISOString().split("T")[0],
+    fechaEmision: fechaISOChile(),
     montoNeto: 0,
     categoria: "materiales" as CategoriaGasto,
     descripcion: "",
@@ -462,7 +463,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                 transform: "translateY(-50%)",
               }}
             />
-            <input
+            <input aria-label="Buscar por proveedor, glosa o N° doc…"
               type="text"
               placeholder="Buscar por proveedor, glosa o N° doc…"
               value={search}
@@ -819,8 +820,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                   }}
                 >
                   <div className="sm:col-span-2">
-                    <label style={st.label}>Orden de Compra de origen</label>
-                    <select
+                    <label htmlFor="control-gastos-view-orden-de-compra-de-origen" style={st.label}>Orden de Compra de origen</label>
+                    <select id="control-gastos-view-orden-de-compra-de-origen"
                       name="ocId"
                       value={form.ocId}
                       onChange={handleOcChange}
@@ -887,8 +888,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     )}
                   </div>
                   <div>
-                    <label style={st.label}>Tipo de Documento</label>
-                    <select
+                    <label htmlFor="control-gastos-view-tipo-de-documento" style={st.label}>Tipo de Documento</label>
+                    <select id="control-gastos-view-tipo-de-documento"
                       name="tipoDocumento"
                       value={form.tipoDocumento}
                       onChange={handleChange}
@@ -902,8 +903,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     </select>
                   </div>
                   <div>
-                    <label style={st.label}>N° Documento</label>
-                    <input
+                    <label htmlFor="control-gastos-view-n-documento" style={st.label}>N° Documento</label>
+                    <input id="control-gastos-view-n-documento"
                       type="number"
                       name="numeroDocumento"
                       value={form.numeroDocumento || ""}
@@ -914,8 +915,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     />
                   </div>
                   <div>
-                    <label style={st.label}>RUT Proveedor</label>
-                    <input
+                    <label htmlFor="control-gastos-view-rut-proveedor" style={st.label}>RUT Proveedor</label>
+                    <input id="control-gastos-view-rut-proveedor"
                       name="rutProveedor"
                       value={form.rutProveedor}
                       onChange={handleChange}
@@ -925,8 +926,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     />
                   </div>
                   <div>
-                    <label style={st.label}>Fecha Emisión</label>
-                    <input
+                    <label htmlFor="control-gastos-view-fecha-emision" style={st.label}>Fecha Emisión</label>
+                    <input id="control-gastos-view-fecha-emision"
                       type="date"
                       name="fechaEmision"
                       value={form.fechaEmision}
@@ -936,8 +937,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label style={st.label}>Razón Social Proveedor</label>
-                    <input
+                    <label htmlFor="control-gastos-view-razon-social-proveedor" style={st.label}>Razón Social Proveedor</label>
+                    <input id="control-gastos-view-razon-social-proveedor"
                       name="razonSocial"
                       value={form.razonSocial}
                       onChange={handleChange}
@@ -947,8 +948,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     />
                   </div>
                   <div>
-                    <label style={st.label}>Categoría</label>
-                    <select
+                    <label htmlFor="control-gastos-view-categoria" style={st.label}>Categoría</label>
+                    <select id="control-gastos-view-categoria"
                       name="categoria"
                       value={form.categoria}
                       onChange={handleChange}
@@ -962,8 +963,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     </select>
                   </div>
                   <div>
-                    <label style={st.label}>Monto Neto ($)</label>
-                    <input
+                    <label htmlFor="control-gastos-view-monto-neto" style={st.label}>Monto Neto ($)</label>
+                    <input id="control-gastos-view-monto-neto"
                       type="number"
                       name="montoNeto"
                       value={form.montoNeto || ""}
@@ -975,8 +976,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label style={st.label}>Glosa / Descripción</label>
-                    <input
+                    <label htmlFor="control-gastos-view-glosa-descripcion" style={st.label}>Glosa / Descripción</label>
+                    <input id="control-gastos-view-glosa-descripcion"
                       name="descripcion"
                       value={form.descripcion}
                       onChange={handleChange}

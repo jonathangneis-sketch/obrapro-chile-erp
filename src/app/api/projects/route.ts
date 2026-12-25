@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
-import { getActivePlan } from "@/lib/services/planService";
-import { planLimits } from "@/types/billing";
+import { comprobarLimiteProyectos } from "@/lib/services/limiteProyectos";
 import { denyIfReadOnly } from "@/lib/auth/apiAuth";
 
 /**
@@ -128,22 +127,12 @@ export async function POST(request: NextRequest) {
   if (forbidden) return forbidden;
 
   // Enforcement de límite por plan (solo si el plan es finito).
-  const plan = await getActivePlan(organizationId);
-  const maxProyectos = planLimits(plan).maxProyectos;
-  if (Number.isFinite(maxProyectos)) {
-    const snap = await adminDb()
-      .collection("proyectos")
-      .where("organizationId", "==", organizationId)
-      .get();
-    if (snap.docs.length >= maxProyectos) {
-      return NextResponse.json(
-        {
-          error: `Tu plan ${plan} permite ${maxProyectos} proyecto(s). Actualiza a Pro para crear proyectos ilimitados.`,
-          upgrade: true,
-        },
-        { status: 403 },
-      );
-    }
+  const limite = await comprobarLimiteProyectos(organizationId);
+  if (!limite.ok) {
+    return NextResponse.json(
+      { error: limite.error, upgrade: limite.upgrade },
+      { status: 403 },
+    );
   }
 
   // Whitelist de campos — nunca confiar en el cliente para organizationId/id.

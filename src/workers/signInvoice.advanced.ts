@@ -18,6 +18,7 @@
  * NO prueba que el SII acepte el DTE: su esquema y sus requisitos de
  * referencia se validan solo contra el ambiente de certificación del SII.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import forge from 'node-forge';
 import { SignedXml } from 'xml-crypto';
 import { create } from 'xmlbuilder2';
@@ -56,7 +57,7 @@ export async function signInvoiceXmlAdvanced(invoiceData: SignInvoiceAdvancedDat
           IdDoc: {
             TipoDTE: invoiceData.tipo_dte,
             Folio: invoiceData.folio || 0,
-            FchEmis: invoiceData.fecha_emision || new Date().toISOString().slice(0,10)
+            FchEmis: invoiceData.fecha_emision || fechaISOChile()
           },
           Emisor: {
             RUTEmisor: invoiceData.emisor_rut,

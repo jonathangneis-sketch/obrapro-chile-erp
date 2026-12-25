@@ -6,12 +6,36 @@ const m = vi.hoisted(() => ({
   guardar: vi.fn(async () => undefined),
   confirmar: vi.fn(async () => undefined),
   aviso: vi.fn(async () => ({ alertaNueva: true, correoEnviado: true })),
+  /** Filtros `where` que la ruta aplicó a la colección de indicadores. */
+  filtros: [] as unknown[][],
+  /** UF de referencia que la consulta (ya filtrada) entregó. */
+  ufEntregada: [] as number[],
 }));
 
+// La colección de indicadores trae un día FUTURO (anticipado) con una UF distinta: la ruta debe
+// filtrar `fecha <= hoy` y ordenar por fecha. Sin el `where` este mock no tiene `orderBy` y falla.
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: () => ({
-      orderBy: () => ({ limit: () => ({ get: async () => ({ docs: [{ data: () => ({ uf: 41_247.63 }) }] }) }) }),
+      where: (campo: string, op: string, valor: string) => {
+        m.filtros.push([campo, op, valor]);
+        return {
+          orderBy: () => ({
+            limit: () => ({
+              get: async () => {
+                const docs = [
+                  { fecha: "2099-01-09", uf: 99_999 },
+                  { fecha: "2026-01-01", uf: 41_247.63 },
+                ]
+                  .filter((d) => (op === "<=" ? d.fecha <= valor : true))
+                  .sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
+                m.ufEntregada.push(docs[0].uf);
+                return { docs: [{ data: () => docs[0] }] };
+              },
+            }),
+          }),
+        };
+      },
     }),
   }),
 }));
@@ -50,6 +74,8 @@ function fuente(html: string, status = 200) {
 beforeEach(() => {
   vi.clearAllMocks();
   m.versiones = [];
+  m.filtros.length = 0;
+  m.ufEntregada.length = 0;
   process.env.CRON_SECRET = "secreto";
   process.env.ALERTAS_EMAIL = "dueno@example.com";
 });
@@ -59,6 +85,14 @@ describe("GET /api/cron/parametros-legales", () => {
     fuente(HTML);
     expect((await GET(req("otro"))).status).toBe(401);
     expect(m.guardar).not.toHaveBeenCalled();
+  });
+
+  it("la UF de referencia sale de la colección filtrada a fecha <= hoy (no de un día futuro anticipado)", async () => {
+    fuente(HTML);
+    await GET(req());
+    const hoy = new Date().toISOString().slice(0, 10);
+    expect(m.filtros).toEqual([["fecha", "<=", hoy]]);
+    expect(m.ufEntregada).toEqual([41_247.63]);
   });
 
   it("guarda la versión nueva cuando la lectura es completa y válida", async () => {

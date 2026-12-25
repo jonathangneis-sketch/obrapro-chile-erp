@@ -2,7 +2,8 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 export interface B2BFieldProps extends React.HTMLAttributes<HTMLDivElement> {
-  id: string;
+  /** Opcional: si no se entrega se genera uno estable con useId. */
+  id?: string;
   label: string;
   help?: string;
   error?: string;
@@ -12,7 +13,7 @@ export interface B2BFieldProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /** Campo canónico: etiqueta, control asociado, ayuda y error accesibles. */
 export function B2BField({
-  id,
+  id: idProp,
   label,
   help,
   error,
@@ -21,6 +22,8 @@ export function B2BField({
   className,
   ...props
 }: B2BFieldProps) {
+  const idGenerado = React.useId();
+  const id = idProp ?? idGenerado;
   const describedBy =
     [help ? `${id}-help` : null, error ? `${id}-error` : null]
       .filter(Boolean)
@@ -38,11 +41,13 @@ export function B2BField({
         id?: string;
         "aria-describedby"?: string;
         "aria-invalid"?: boolean;
+        "aria-required"?: boolean;
       }>(children)
         ? React.cloneElement(children, {
             id,
             "aria-describedby": describedBy,
             "aria-invalid": error ? true : undefined,
+            "aria-required": required ? true : undefined,
           })
         : children}
       {help ? (

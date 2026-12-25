@@ -231,7 +231,7 @@ export default function TareasPanel({
             exit={{ opacity: 0, y: -10 }}
             className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3"
           >
-            <input
+            <input aria-label="Título de la tarea..."
               type="text"
               placeholder="Título de la tarea..."
               value={nuevaTarea.titulo}

@@ -245,7 +245,7 @@ export default function ContratosPage() {
 
   /** FIX: Renovar navega a la ficha del trabajador para crear el anexo desde ahí */
   const handleRenovar = (contrato: { id: string; name: string }) => {
-    router.push(`/dashboard/rrhh/trabajadores/${contrato.id}`);
+    router.push(`/dashboard/rrhh/trabajadores/${contrato.id}?tab=contratos`);
     toast.info(
       `Abriendo ficha de ${contrato.name} para generar el Anexo de Renovación`,
     );

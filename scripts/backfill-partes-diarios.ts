@@ -11,8 +11,8 @@
  * existen en obras/. Tras verificar conteos, el Paso 3 retira el write legado.
  *
  * Ejecución:
- *   DRY_RUN=true npx ts-node scripts/backfill-partes-diarios.ts   (simular, NO escribe)
- *   npx ts-node scripts/backfill-partes-diarios.ts                (ejecuta)
+ *   npx ts-node scripts/backfill-partes-diarios.ts   (simula; es el modo por defecto)
+ *   CONFIRMAR_PROYECTO=<id> npx ts-node scripts/backfill-partes-diarios.ts --apply   (ejecuta de verdad)
  *
  * Requisitos (igual que migrate-rbac-roles.ts):
  *   - FIREBASE_ADMIN_SDK_KEY  → JSON del service account (recomendado), o
@@ -21,13 +21,14 @@
  * Seguridad:
  *   - IDEMPOTENTE: usa merge; correrlo N veces deja el mismo resultado.
  *   - NO borra nada del path legado (eso es el Paso 3, manual y revisado).
- *   - DRY_RUN=true simula e imprime el plan sin tocar la BD.
+ *   - Sin --apply simula e imprime el plan sin tocar la BD (modo por defecto).
  *   - Batch de 400 (margen bajo el límite de 500 de Firestore).
  */
 
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
+import { modoEscritura } from "./_guardia";
 // ── Init Admin SDK ──────────────────────────────────────────────────────────────
 function initAdmin() {
   if (getApps().length) return;
@@ -59,7 +60,8 @@ function initAdmin() {
 initAdmin();
 
 const db = getFirestore();
-const DRY_RUN = process.env.DRY_RUN === "true";
+// Por defecto SIMULA (EST-16). Para escribir: --apply (o APLICAR=true) + CONFIRMAR_PROYECTO=<id>.
+const DRY_RUN = modoEscritura("backfill-partes-diarios").dryRun;
 
 /**
  * Extrae {proyectoId, docId} de una ruta legada

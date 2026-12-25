@@ -3,11 +3,21 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import { MENSAJE_SIN_PERMISO_PLAN, puedeGestionarPlan } from "@/lib/auth/gestionPlan";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
-import { createFlowPayment, flowConfigured } from "@/lib/services/flowService";
+import { createFlowPayment, flowConfigured, FlowConfigError } from "@/lib/services/flowService";
 import { PLANES } from "@/types/billing";
 import type { Plan } from "@/types/billing";
 import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
+import { leerOrdenesPendientes } from "@/lib/billing/ordenesPendientes";
 import { checkRateLimitAsync, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
+
+/**
+ * Ventana en la que una orden `pending` cuenta como "pago en curso" (COB-05).
+ * Dentro de ella no se crea otra orden para la misma organización: si es del
+ * mismo plan se devuelve el enlace de pago ya creado; si es de otro plan se
+ * responde 409. Pasada la ventana la orden se considera abandonada.
+ * TODO sandbox: confirmar que el enlace de Flow sigue vigente en esta ventana.
+ */
+const VENTANA_ORDEN_PENDIENTE_MIN = 30;
 
 /**
  * POST /api/billing/checkout
@@ -73,7 +83,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: MENSAJE_SIN_PERMISO_PLAN }, { status: 403 });
   }
   const { uid, organizationId } = ses.sesion;
-  const email = ses.sesion.email ?? "";
+  const email = (ses.sesion.email ?? "").trim();
+  // COB-21: Flow rechaza un pago sin correo y el cliente veía un 502 genérico.
+  if (!email) {
+    return NextResponse.json(
+      { error: "Tu cuenta no tiene un correo asociado; agrégalo en tu perfil para poder pagar." },
+      { status: 400 },
+    );
+  }
 
   // Verificar que el usuario pertenece a la organización.
   const orgSnap = await adminDb()
@@ -84,6 +101,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Organización no encontrada" },
       { status: 404 },
+    );
+  }
+
+  // COB-05: frenar órdenes pendientes duplicadas (doble clic, otra pestaña, otro
+  // administrador). Se leen las pendientes MÁS RECIENTES primero para que una
+  // orden nueva nunca quede fuera por haber muchas abandonadas.
+  const limiteMs = Date.now() - VENTANA_ORDEN_PENDIENTE_MIN * 60_000;
+  const pendientes = await leerOrdenesPendientes(adminDb(), organizationId);
+  const vigente = pendientes
+    .filter((o) => Date.parse(o.creadoEn ?? "") >= limiteMs)
+    .sort((a, b) => Date.parse(b.creadoEn ?? "") - Date.parse(a.creadoEn ?? ""))[0];
+  if (vigente) {
+    if (vigente.plan === plan && vigente.flowUrl) {
+      return NextResponse.json({ redirectUrl: vigente.flowUrl, reutilizada: true });
+    }
+    return NextResponse.json(
+      {
+        error: `Ya hay un pago en curso para tu organización. Complétalo o espera unos ${VENTANA_ORDEN_PENDIENTE_MIN} minutos antes de iniciar otro, para no pagar dos veces.`,
+        pagoPendiente: true,
+      },
+      { status: 409 },
     );
   }
 
@@ -104,7 +142,9 @@ export async function POST(request: NextRequest) {
       amount: planConfig.precioCLP,
       email,
       urlConfirmation: `${origin}/api/billing/webhook`,
-      urlReturn: `${origin}/dashboard/billing?status=pendiente`,
+      // Ruta que acepta GET y POST, consulta el estado real y devuelve al usuario
+      // a la pantalla de facturación (COB-07).
+      urlReturn: `${origin}/api/billing/retorno`,
     });
 
     // Guardar la orden pendiente para verificarla en el webhook.
@@ -118,6 +158,7 @@ export async function POST(request: NextRequest) {
         plan: plan as Plan,
         amount: planConfig.precioCLP,
         flowToken: payment.token,
+        flowUrl: payment.redirectUrl,
         estado: "pending",
         creadoEn: new Date().toISOString(),
       });
@@ -128,6 +169,13 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[billing/checkout] Error Flow:", error);
+    if (error instanceof FlowConfigError) {
+      // Ya se avisó (avisarFalla) desde flowService: mensaje claro al usuario.
+      return NextResponse.json(
+        { error: "El cobro no está disponible en este momento. Ya avisamos al equipo; intenta más tarde." },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Error al iniciar el pago. Intenta nuevamente." },
       { status: 502 },

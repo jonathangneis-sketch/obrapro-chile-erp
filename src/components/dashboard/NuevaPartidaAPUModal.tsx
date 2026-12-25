@@ -31,7 +31,6 @@ import {
   SubcontratoAPU,
   LEYES_SOCIALES_PCT,
 } from "@/lib/engines/apuEngine";
-import { PDFService } from "@/lib/services/pdfService";
 import LeyesSocialesWidget from "./LeyesSocialesWidget";
 import { APUAuditorService, AuditResult } from "@/lib/engines/apuAuditor";
 
@@ -482,9 +481,9 @@ export default function NuevaPartidaAPUModal({
             descripcion: m.descripcion,
             categoria: "MATERIAL",
             unidad: m.unidad,
-            precioSnapshot: m.precioComercial,
+            precioSnapshot: m.precioComercial || 0,
           } as ResourceSnapshot,
-          rendimiento: m.consumo,
+          rendimiento: m.consumo || 0,
           factorAjuste: 1,
           subtotal: m.costoUnitario || 0,
         })),
@@ -607,9 +606,11 @@ export default function NuevaPartidaAPUModal({
             type="button"
             variant="outline"
             icon={Printer}
-            onClick={() => {
-              // Generar PDF usando el core actual y un nombre de proyecto dummy o sacarlo de las props
-              PDFService.generateApuPDF(apuCore, "PROYECTO EN CURSO");
+            onClick={async () => {
+              // Generar PDF usando el core actual y un nombre de proyecto dummy o sacarlo de las props.
+              // jsPDF se carga al pulsar, no al abrir el modal.
+              const { PDFService } = await import("@/lib/services/pdfService");
+              void PDFService.generateApuPDF(apuCore, "PROYECTO EN CURSO");
             }}
           >
             Imprimir APU
@@ -703,10 +704,10 @@ export default function NuevaPartidaAPUModal({
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                <label htmlFor="nueva-partida-apumodal-nombre-de-la-partida" className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
                   Nombre de la Partida
                 </label>
-                <input
+                <input id="nueva-partida-apumodal-nombre-de-la-partida"
                   type="text"
                   value={apuCore.descripcion}
                   onChange={(e) =>
@@ -718,10 +719,10 @@ export default function NuevaPartidaAPUModal({
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                  <label htmlFor="nueva-partida-apumodal-unidad" className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
                     Unidad
                   </label>
-                  <input
+                  <input id="nueva-partida-apumodal-unidad"
                     type="text"
                     value={apuCore.unidad}
                     onChange={(e) =>

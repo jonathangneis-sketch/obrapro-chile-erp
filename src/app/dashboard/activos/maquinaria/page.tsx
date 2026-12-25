@@ -245,7 +245,7 @@ export default function MaquinariaPage() {
           color="var(--text-muted)"
           style={{ position: "absolute", left: "10px", top: "10px" }}
         />
-        <input
+        <input aria-label="Buscar patente o modelo..."
           type="text"
           placeholder="Buscar patente o modelo..."
           value={search}
@@ -285,8 +285,8 @@ export default function MaquinariaPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Patente / PPU</label>
-              <input
+              <label htmlFor="maquinaria-patente-ppu" style={labelStyle}>Patente / PPU</label>
+              <input id="maquinaria-patente-ppu"
                 type="text"
                 name="patente"
                 value={formData.patente}
@@ -297,8 +297,8 @@ export default function MaquinariaPage() {
               />
             </div>
             <div className="@xl:col-span-2">
-              <label style={labelStyle}>Marca y Modelo</label>
-              <input
+              <label htmlFor="maquinaria-marca-y-modelo" style={labelStyle}>Marca y Modelo</label>
+              <input id="maquinaria-marca-y-modelo"
                 type="text"
                 name="marcaModelo"
                 value={formData.marcaModelo}
@@ -308,8 +308,8 @@ export default function MaquinariaPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Tipo de Activo</label>
-              <select
+              <label htmlFor="maquinaria-tipo-de-activo" style={labelStyle}>Tipo de Activo</label>
+              <select id="maquinaria-tipo-de-activo"
                 name="tipo"
                 value={formData.tipo}
                 onChange={handleChange}
@@ -336,8 +336,8 @@ export default function MaquinariaPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Última Mantención</label>
-              <input
+              <label htmlFor="maquinaria-ultima-mantencion" style={labelStyle}>Última Mantención</label>
+              <input id="maquinaria-ultima-mantencion"
                 type="date"
                 name="ultimaMantencion"
                 value={formData.ultimaMantencion}
@@ -347,8 +347,8 @@ export default function MaquinariaPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Próxima Mantención</label>
-              <input
+              <label htmlFor="maquinaria-proxima-mantencion" style={labelStyle}>Próxima Mantención</label>
+              <input id="maquinaria-proxima-mantencion"
                 type="date"
                 name="proximaMantencion"
                 value={formData.proximaMantencion}
@@ -358,8 +358,8 @@ export default function MaquinariaPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Tarifa por hora, neto CLP (opcional)</label>
-              <input
+              <label htmlFor="maquinaria-tarifa-por-hora-neto-clp-opcional" style={labelStyle}>Tarifa por hora, neto CLP (opcional)</label>
+              <input id="maquinaria-tarifa-por-hora-neto-clp-opcional"
                 type="number"
                 min="0"
                 step="1"
@@ -370,8 +370,8 @@ export default function MaquinariaPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Estado Operativo</label>
-              <select
+              <label htmlFor="maquinaria-estado-operativo" style={labelStyle}>Estado Operativo</label>
+              <select id="maquinaria-estado-operativo"
                 name="estado"
                 value={formData.estado}
                 onChange={handleChange}

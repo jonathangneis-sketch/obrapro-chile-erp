@@ -1,14 +1,51 @@
 name: CI
 
+# ─────────────────────────────────────────────────────────────────────────────
+# QUÉ BLOQUEA UN MERGE (léelo antes de tocar este archivo)
+#
+# Este archivo NO bloquea nada por sí solo: GitHub solo impide unir un cambio si
+# en Settings > Branches > main se marcó como "obligatoria" la comprobación.
+# Pasos exactos en docs/PROTECCION_DE_RAMA.md.
+#
+# Comprobación obligatoria recomendada:  "CI / ci"  (este job).
+# Si CUALQUIER paso de abajo falla, el job queda en rojo y el merge se bloquea:
+#   coherencia · tsc · eslint · Vitest (con cobertura mínima de vitest.config.mts)
+#   · reglas de Firestore · reglas de Storage · build de Next.js.
+#
+# Lo que NO bloquea:
+#   · "CI - Playwright E2E / e2e" (ci-e2e.yml): marcarla obligatoria solo cuando
+#     lleve unas semanas estable en verde.
+#   · "Firebase Security Rules CI / test-rules" (firebase-rules.yml): corre solo
+#     si cambian reglas o repositorios; NO marcarla obligatoria (en los demás PR
+#     quedaría "pendiente" para siempre y bloquearía todo).
+#   · La subida del informe de cobertura.
+#
+# Los E2E (Playwright) ya NO se ejecutan aquí: estaban duplicados con
+# ci-e2e.yml y, sin servidor levantado, arrancaban `npm run dev` y fallaban.
+# ─────────────────────────────────────────────────────────────────────────────
+
 on:
   push:
     branches: [ "main", "develop" ]
   pull_request:
     branches: [ "main", "develop" ]
 
+# Mínimo permiso: este flujo solo lee el código.
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama de un PR cancela la ejecución anterior (ahorra
+# minutos). En main/develop NUNCA se cancela: dos merges seguidos deben quedar
+# ambos verificados.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # Una ejecución colgada no debe gastar minutos hasta el límite de 6 horas.
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -75,42 +112,26 @@ jobs:
       - name: Build (Next.js)
         run: npm run build
         env:
-          # CI no tiene secretos reales: el build solo compila. src/env.ts valida
-          # variables en runtime; aquí se omite la validación y se usan valores
-          # de relleno (nunca credenciales). Si luego se agregan Secrets, prevalecen.
+          # CI no usa secretos: el build solo compila. src/env.ts valida variables
+          # en runtime; aquí se omite la validación y se usan valores de relleno
+          # (nunca credenciales reales). NEXT_PUBLIC_* es público por diseño.
           SKIP_ENV_VALIDATION: "1"
           # El build de Next (webpack) supera el heap por defecto de Node (~2 GB)
           # y aborta con código 134; el runner tiene memoria de sobra.
           NODE_OPTIONS: "--max-old-space-size=6144"
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY || 'ci-placeholder' }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'ci-placeholder.firebaseapp.com' }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'ci-placeholder' }}
-          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
-          # Server-side (no son NEXT_PUBLIC_ pero Next.js las expone al build de API routes)
-          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
-          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'ci-placeholder.appspot.com' }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '0' }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID || 'ci-placeholder' }}
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          # Datos de servidor FALSOS y obvios: el build no se conecta a nada.
+          # (Antes se pasaban la clave privada de Firebase y la de Resend desde
+          # Secrets a cada PR; ya no hace falta y era un riesgo.)
+          FIREBASE_PROJECT_ID: ci-placeholder
+          # "PENDIENTE" es el valor que firebaseAdmin.ts ya trata como "sin configurar".
+          FIREBASE_CLIENT_EMAIL: PENDIENTE
+          FIREBASE_PRIVATE_KEY: PENDIENTE
 
-      # ── E2E (Playwright) — no bloqueante mientras no haya servidor en CI ─────
-      # Para activar E2E en CI: levantar un servidor de preview con
-      # `npm run build && npx serve .next/standalone` y apuntar BASE_URL.
-      # Por ahora se ejecutan con continue-on-error para no bloquear el merge.
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
-      - name: E2E tests (Playwright) — no bloqueante
-        run: npx playwright test
-        continue-on-error: true
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:3000
-
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
+      # Los E2E de Playwright viven en ci-e2e.yml (ver cabecera de este archivo).

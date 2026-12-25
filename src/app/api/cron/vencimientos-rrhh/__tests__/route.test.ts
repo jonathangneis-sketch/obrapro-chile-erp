@@ -11,14 +11,24 @@ const h = vi.hoisted(() => ({
   alertas: [] as Record<string, unknown>[],
   marcadorExiste: false,
   marcadorSet: vi.fn(async () => undefined),
+  marcadorBorrar: vi.fn(async () => undefined),
   avisarFalla: vi.fn(async () => ({})),
+  /** Correo del administrador que devuelve el respaldo (null = no hay administrador). */
+  adminCorreo: null as string | null,
+  /** Si se define, cada organización tiene SU administrador (prueba de aislamiento). */
+  adminPorOrg: null as Record<string, string | null> | null,
+  consultadas: [] as string[],
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: (nombre: string) => ({
       get: async () => ({ docs: h.orgs.map((o) => ({ id: o.id, data: () => o.data })) }),
-      doc: () => ({ get: async () => ({ exists: h.marcadorExiste }), set: h.marcadorSet }),
+      doc: () => ({ create: async () => {
+          if (h.marcadorExiste) throw Object.assign(new Error("6 ALREADY_EXISTS"), { code: 6 });
+        },
+        set: h.marcadorSet,
+        delete: h.marcadorBorrar, }),
       where: () => ({
         get: async () => ({
           docs: nombre === "trabajadores" ? [{ id: "t1", data: () => ({ nombre: "Ana" }) }] : [],
@@ -38,6 +48,12 @@ vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
 }));
 vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: h.notificar }));
 vi.mock("@/lib/services/email/rrhhNotificaciones", () => ({ notificarVencimientosEmpleador: h.correo }));
+vi.mock("@/lib/services/email/adminOrganizacion", () => ({
+  correoAdministradorOrganizacion: async (orgId: string) => {
+    h.consultadas.push(orgId);
+    return h.adminPorOrg ? (h.adminPorOrg[orgId] ?? null) : h.adminCorreo;
+  },
+}));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
 vi.mock("@/lib/infrastructure/apiError", () => ({ verificarSecretoCron: () => true }));
 
@@ -58,6 +74,9 @@ beforeEach(() => {
   h.alertas = [alerta("vencido"), alerta("critico"), alerta("urgente"), alerta("proximo")];
   h.orgs = [{ id: "org-a", data: { nombre: "Constructora A" } }];
   h.marcadorExiste = false;
+  h.adminCorreo = null;
+  h.adminPorOrg = null;
+  h.consultadas = [];
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -79,7 +98,11 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect(n.cuerpo).toContain("1 vencido(s), 1 crítico(s) y 1 urgente(s)");
     expect(n.claveUnica).toMatch(/^vencimientos_rrhh:org-a:\d{4}-\d{2}-\d{2}$/);
     expect(h.correo).not.toHaveBeenCalled();
-    expect((await res.json()).sinCorreo).toBe(1);
+    expect(n.cuerpo).toContain("no salió ningún correo");
+    const resumen = await res.json();
+    expect(resumen.sinCorreo).toBe(1);
+    expect(resumen.conRespaldoAdmin).toBe(0);
+    expect(resumen.orgsSinCorreoRrhh).toEqual(["org-a"]);
     // A4: ya no es solo un log: avisa al sistema, una vez por organización y día.
     expect(h.avisarFalla).toHaveBeenCalledTimes(1);
     expect(h.avisarFalla.mock.calls[0]).toEqual([
@@ -116,6 +139,79 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect(h.notificar).toHaveBeenCalledTimes(1);
     expect(h.correo).toHaveBeenCalledTimes(1);
     expect((await res.json()).correosEnviados).toBe(1);
+  });
+
+  it("sin correo de RR.HH. pero con administrador: el correo sale al administrador y se deja dicho", async () => {
+    h.orgs = [{ id: "org-a", data: { nombre: "Constructora A", members: { u1: "owner" } } }];
+    h.adminCorreo = "admin@empresa.cl";
+    const res = await GET({} as never);
+    expect(h.correo).toHaveBeenCalledTimes(1);
+    expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "admin@empresa.cl" });
+    // La campana avisa que se usó el respaldo para que el dueño cargue el correo.
+    const n = (h.notificar.mock.calls[0] as unknown[])[0] as { cuerpo: string };
+    expect(n.cuerpo).toContain("No hay correo de RR.HH. cargado: el correo salió al administrador");
+    // El resumen del cron también.
+    const resumen = await res.json();
+    expect(resumen).toMatchObject({ correosEnviados: 1, sinCorreo: 0, conRespaldoAdmin: 1, orgsSinCorreoRrhh: ["org-a"] });
+    expect(h.marcadorSet).toHaveBeenCalledWith(expect.objectContaining({ origenDestinatario: "adminOrg" }));
+    // El equipo (ALERTAS_EMAIL) también se entera de que falta cargar el correo,
+    // sin datos personales: ni el correo del administrador ni nombres.
+    expect(h.avisarFalla).toHaveBeenCalledTimes(1);
+    expect((h.avisarFalla.mock.calls[0] as unknown[])[0]).toMatchObject({ origen: "vencimientos-rrhh", gravedad: "aviso" });
+    expect(JSON.stringify(h.avisarFalla.mock.calls[0])).not.toContain("admin@empresa.cl");
+  });
+
+  it("dos organizaciones sin correo: cada una usa SU administrador y nunca el de la otra", async () => {
+    h.orgs = [
+      { id: "org-a", data: { nombre: "A", members: { ua: "owner" } } },
+      { id: "org-b", data: { nombre: "B", members: { ub: "owner" } } },
+    ];
+    h.adminPorOrg = { "org-a": "admin-a@a.cl", "org-b": null };
+    await GET({} as never);
+    expect(h.consultadas).toEqual(["org-a", "org-b"]);
+    // Solo la A tiene a quién escribirle: el correo de la A no se usa para la B.
+    expect(h.correo).toHaveBeenCalledTimes(1);
+    expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "admin-a@a.cl" });
+    const titulos = h.avisarFalla.mock.calls.map((c) => (c as unknown as [{ titulo: string }])[0].titulo);
+    expect(titulos.some((t) => t.includes("nadie a quien escribir"))).toBe(true);
+  });
+
+  it("con correo de RR.HH. no usa el respaldo ni lo anota en el resumen", async () => {
+    h.orgs = [{ id: "org-a", data: { emailRrhh: "rrhh@empresa.cl" } }];
+    h.adminCorreo = "admin@empresa.cl";
+    const res = await GET({} as never);
+    expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "rrhh@empresa.cl" });
+    const n = (h.notificar.mock.calls[0] as unknown[])[0] as { cuerpo: string };
+    expect(n.cuerpo).not.toContain("No hay correo de RR.HH.");
+    expect(await res.json()).toMatchObject({ conRespaldoAdmin: 0, orgsSinCorreoRrhh: [] });
+  });
+
+  it("sin correo y sin administrador: solo campana + avisarFalla, sin PII (solo orgId y conteos)", async () => {
+    h.adminCorreo = null;
+    const res = await GET({} as never);
+    expect(h.correo).not.toHaveBeenCalled();
+    expect(h.notificar).toHaveBeenCalledTimes(1);
+    expect((await res.json()).sinCorreo).toBe(1);
+    expect(h.avisarFalla).toHaveBeenCalledTimes(1);
+    const falla = (h.avisarFalla.mock.calls[0] as unknown[])[0] as { titulo: string; detalle: string[] };
+    expect(falla.titulo).toContain("Falta correo de RR.HH.");
+    const texto = [falla.titulo, ...falla.detalle].join(" | ");
+    expect(texto).toContain("org-a");
+    expect(texto).toContain("3 alerta(s) urgente(s) (1 vencido(s), 1 crítico(s))");
+    expect(texto).not.toMatch(/Ana|1-9|@/);
+  });
+
+  it("los errores de envío no devuelven correos en el resumen", async () => {
+    h.orgs = [{ id: "org-a", data: { emailRrhh: "rrhh@empresa.cl" } }];
+    h.correo.mockResolvedValueOnce({ ok: false, error: "dirección rechazada: rrhh@empresa.cl" } as never);
+    const res = await GET({} as never);
+    const cuerpo = await res.json();
+    expect(cuerpo.errores).toEqual(["org org-a: dirección rechazada: [correo]"]);
+    // El envío falló: la reserva se libera para reintentar, no queda marcador de "enviado".
+    expect(h.marcadorBorrar).toHaveBeenCalledTimes(1);
+    expect(h.marcadorSet).not.toHaveBeenCalled();
+    expect(h.avisarFalla).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(h.avisarFalla.mock.calls[0])).not.toContain("rrhh@empresa.cl");
   });
 
   it("si no hay alertas urgentes no avisa ni escribe a nadie", async () => {

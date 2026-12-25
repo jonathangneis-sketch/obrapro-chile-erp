@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { toast } from "sonner";
+import { formatPrecioRecurso } from "@/lib/formato";
 import { B2BButton, B2BModal } from "@/components/b2b";
 
 interface ResourceTableProps {
@@ -188,9 +189,7 @@ export default function ResourceTable({
                   className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  {res.moneda === "CLP" ? "$" : ""}
-                  {res.precioBase.toLocaleString()}
-                  {res.moneda === "UF" ? " UF" : ""}
+                  {formatPrecioRecurso(res.precioBase, res.moneda)}
                 </td>
                 <td
                   className="px-4 py-3 text-center"

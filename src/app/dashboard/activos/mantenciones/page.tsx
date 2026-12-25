@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { toast } from "sonner";
+import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import {
   diasHastaFecha,
   fechaISOLocal,
@@ -137,6 +139,10 @@ export default function MantencionesPage() {
     "Todas",
   );
   const [mounted, setMounted] = useState(false);
+  // Costo real al completar una mantención (antes: window.prompt nativo).
+  const [costoPendiente, setCostoPendiente] = useState<Mantencion | null>(null);
+  const [costoTexto, setCostoTexto] = useState("");
+  const [completando, setCompletando] = useState(false);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
@@ -218,39 +224,50 @@ export default function MantencionesPage() {
   };
 
   const cambiarEstado = async (item: Mantencion, estado: EstadoMantencion) => {
+    if (estado === "Completada") {
+      // Pide el costo real en un diálogo propio (sin window.prompt).
+      setCostoTexto(item.costoEstimado ? String(item.costoEstimado) : "");
+      setCostoPendiente(item);
+      return;
+    }
     try {
-      if (estado === "Completada") {
-        const entrada = window.prompt(
-          `Costo real de la mantención de ${item.maquinariaNombre} (CLP, neto). Déjalo vacío si no lo conoces:`,
-          item.costoEstimado ? String(item.costoEstimado) : "",
-        );
-        if (entrada === null) return;
-        const costoReal =
-          entrada.trim() === ""
-            ? item.costoReal
-            : Number(entrada.replace(/\./g, "").replace(",", "."));
-        if (!Number.isFinite(costoReal) || costoReal < 0) {
-          toast.error("El costo real debe ser un número mayor o igual a 0.");
-          return;
-        }
-        // Cierra la mantención y actualiza `ultimaMantencion` de la máquina.
-        await mantencionRepository.completar(item.id, item.maquinariaId, {
-          fechaEjecucion: fechaISOLocal(),
-          costoReal,
-        });
-      } else {
-        await mantencionRepository.actualizarEstado(item.id, estado);
-      }
-      toast.success(
-        estado === "Completada"
-          ? "Mantención completada."
-          : "Mantención en curso.",
-      );
+      await mantencionRepository.actualizarEstado(item.id, estado);
+      toast.success("Mantención en curso.");
       void fetchData();
     } catch (e) {
       toast.error(
         mensajeErrorUsuario(e, "No se pudo actualizar la mantención."),
       );
+    }
+  };
+
+  const confirmarCompletada = async () => {
+    const item = costoPendiente;
+    if (!item || completando) return;
+    const costoReal =
+      costoTexto.trim() === ""
+        ? item.costoReal
+        : Number(costoTexto.replace(/\./g, "").replace(",", "."));
+    if (!Number.isFinite(costoReal) || costoReal < 0) {
+      toast.error("El costo real debe ser un número mayor o igual a 0.");
+      return;
+    }
+    setCompletando(true);
+    try {
+      // Cierra la mantención y actualiza `ultimaMantencion` de la máquina.
+      await mantencionRepository.completar(item.id, item.maquinariaId, {
+        fechaEjecucion: fechaISOLocal(),
+        costoReal,
+      });
+      toast.success("Mantención completada.");
+      setCostoPendiente(null);
+      void fetchData();
+    } catch (e) {
+      toast.error(
+        mensajeErrorUsuario(e, "No se pudo actualizar la mantención."),
+      );
+    } finally {
+      setCompletando(false);
     }
   };
 
@@ -425,7 +442,7 @@ export default function MantencionesPage() {
             color="var(--text-muted)"
             style={{ position: "absolute", left: 10, top: 10 }}
           />
-          <input
+          <input aria-label="Buscar por equipo, técnico..."
             type="text"
             placeholder="Buscar por equipo, técnico..."
             value={busqueda}
@@ -812,8 +829,8 @@ export default function MantencionesPage() {
                       }}
                     >
                       <div className="sm:col-span-2">
-                        <label style={st.label}>Equipo / Maquinaria</label>
-                        <select
+                        <label htmlFor="mantenciones-equipo-maquinaria" style={st.label}>Equipo / Maquinaria</label>
+                        <select id="mantenciones-equipo-maquinaria"
                           name="maquinariaId"
                           value={form.maquinariaId}
                           onChange={handleChange}
@@ -839,8 +856,8 @@ export default function MantencionesPage() {
                         )}
                       </div>
                       <div>
-                        <label style={st.label}>Tipo de Mantención</label>
-                        <select
+                        <label htmlFor="mantenciones-tipo-de-mantencion" style={st.label}>Tipo de Mantención</label>
+                        <select id="mantenciones-tipo-de-mantencion"
                           name="tipo"
                           value={form.tipo}
                           onChange={handleChange}
@@ -860,8 +877,8 @@ export default function MantencionesPage() {
                         </select>
                       </div>
                       <div>
-                        <label style={st.label}>Estado</label>
-                        <select
+                        <label htmlFor="mantenciones-estado" style={st.label}>Estado</label>
+                        <select id="mantenciones-estado"
                           name="estado"
                           value={form.estado}
                           onChange={handleChange}
@@ -880,8 +897,8 @@ export default function MantencionesPage() {
                         </select>
                       </div>
                       <div className="sm:col-span-2">
-                        <label style={st.label}>Descripción del Trabajo</label>
-                        <input
+                        <label htmlFor="mantenciones-descripcion-del-trabajo" style={st.label}>Descripción del Trabajo</label>
+                        <input id="mantenciones-descripcion-del-trabajo"
                           name="descripcion"
                           value={form.descripcion}
                           onChange={handleChange}
@@ -890,8 +907,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Técnico Responsable</label>
-                        <input
+                        <label htmlFor="mantenciones-tecnico-responsable" style={st.label}>Técnico Responsable</label>
+                        <input id="mantenciones-tecnico-responsable"
                           name="tecnico"
                           value={form.tecnico}
                           onChange={handleChange}
@@ -900,8 +917,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Fecha Programada</label>
-                        <input
+                        <label htmlFor="mantenciones-fecha-programada" style={st.label}>Fecha Programada</label>
+                        <input id="mantenciones-fecha-programada"
                           type="date"
                           name="fechaProgramada"
                           value={form.fechaProgramada}
@@ -911,8 +928,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Fecha Ejecución Real</label>
-                        <input
+                        <label htmlFor="mantenciones-fecha-ejecucion-real" style={st.label}>Fecha Ejecución Real</label>
+                        <input id="mantenciones-fecha-ejecucion-real"
                           type="date"
                           name="fechaEjecucion"
                           value={form.fechaEjecucion}
@@ -921,8 +938,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Costo Estimado (CLP)</label>
-                        <input
+                        <label htmlFor="mantenciones-costo-estimado-clp" style={st.label}>Costo Estimado (CLP)</label>
+                        <input id="mantenciones-costo-estimado-clp"
                           type="number"
                           name="costoEstimado"
                           value={form.costoEstimado || ""}
@@ -933,8 +950,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div>
-                        <label style={st.label}>Costo Real (CLP)</label>
-                        <input
+                        <label htmlFor="mantenciones-costo-real-clp" style={st.label}>Costo Real (CLP)</label>
+                        <input id="mantenciones-costo-real-clp"
                           type="number"
                           name="costoReal"
                           value={form.costoReal || ""}
@@ -945,8 +962,8 @@ export default function MantencionesPage() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label style={st.label}>Observaciones</label>
-                        <textarea
+                        <label htmlFor="mantenciones-observaciones" style={st.label}>Observaciones</label>
+                        <textarea id="mantenciones-observaciones"
                           name="observaciones"
                           value={form.observaciones}
                           onChange={handleChange}
@@ -1006,6 +1023,68 @@ export default function MantencionesPage() {
           </AnimatePresence>,
           document.body,
         )}
+
+      <B2BModal
+        abierto={costoPendiente !== null}
+        onCerrar={() => {
+          if (!completando) setCostoPendiente(null);
+        }}
+        titulo="Completar mantención"
+        descripcion={
+          costoPendiente
+            ? `Costo real de la mantención de ${costoPendiente.maquinariaNombre} (CLP, neto). Déjalo vacío si no lo conoces.`
+            : undefined
+        }
+        tamano="sm"
+        pie={
+          <>
+            <B2BButton
+              type="button"
+              variant="outline"
+              onClick={() => setCostoPendiente(null)}
+              disabled={completando}
+            >
+              Cancelar
+            </B2BButton>
+            <B2BButton
+              type="button"
+              onClick={() => void confirmarCompletada()}
+              disabled={completando}
+            >
+              {completando ? "Guardando…" : "Completar"}
+            </B2BButton>
+          </>
+        }
+      >
+        <label
+          htmlFor="costo-real-mantencion"
+          className="block text-sm font-bold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
+          Costo real (CLP, neto)
+        </label>
+        <input
+          id="costo-real-mantencion"
+          type="text"
+          inputMode="numeric"
+          value={costoTexto}
+          onChange={(e) => setCostoTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void confirmarCompletada();
+            }
+          }}
+          className="w-full p-3 border text-sm"
+          style={{
+            borderRadius: "var(--radius-md)",
+            background: "var(--bg-elevated)",
+            borderColor: "var(--border-default)",
+            color: "var(--text-primary)",
+          }}
+          autoFocus
+        />
+      </B2BModal>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { leerCuerpoJson, MENSAJE_CUERPO_NO_JSON } from "@/lib/infrastructure/leerCuerpoJson";
 import { ragEngine } from "@/lib/ai/rag-engine";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import {
@@ -49,7 +50,15 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { content, domain, projectContext } = await req.json();
+    const lectura = await leerCuerpoJson(req);
+    if (!lectura.ok) {
+      return NextResponse.json({ error: MENSAJE_CUERPO_NO_JSON }, { status: 400 });
+    }
+    const { content, domain, projectContext } = lectura.cuerpo as {
+      content?: string;
+      domain?: "OGUC" | "RIC" | "RIDDA" | "ALL";
+      projectContext?: Record<string, unknown>;
+    };
 
     if (!content) {
       return NextResponse.json(

@@ -32,7 +32,8 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 import { getActivePlan } from "@/lib/services/planService";
 
 const FUTURO = new Date(Date.now() + 86_400_000).toISOString();
-const PASADO = new Date(Date.now() - 86_400_000).toISOString();
+// Más allá de la gracia (DIAS_GRACIA_SUSCRIPCION = 3 días).
+const PASADO = new Date(Date.now() - 10 * 86_400_000).toISOString();
 
 beforeEach(() => h.reset());
 
@@ -59,12 +60,50 @@ describe("getActivePlan", () => {
     expect(await getActivePlan("org_A")).toBe("free");
   });
 
-  it("free si el estado no es 'active' (past_due/cancelled)", async () => {
+  it("free si el estado es cancelled (aunque venceEn sea futuro)", async () => {
+    h.store.subscriptions["org_A"] = {
+      plan: "pro",
+      estado: "cancelled",
+      venceEn: FUTURO,
+    };
+    expect(await getActivePlan("org_A")).toBe("free");
+  });
+
+  it("C-1: past_due con venceEn futuro (pago que renovó y una escritura vieja pisó el estado) sigue siendo pro", async () => {
     h.store.subscriptions["org_A"] = {
       plan: "pro",
       estado: "past_due",
       venceEn: FUTURO,
     };
+    expect(await getActivePlan("org_A")).toBe("pro");
+  });
+});
+
+describe("getActivePlan — gracia y cancelación al vencer (COB-03 / COB-08)", () => {
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
+
+  it("vencida hace 1 día pero dentro de la gracia: sigue el plan pagado", async () => {
+    h.store.subscriptions["org_A"] = { plan: "pro", estado: "past_due", venceEn: hace(1) };
+    expect(await getActivePlan("org_A")).toBe("pro");
+  });
+
+  it("pasada la gracia: gratuito", async () => {
+    h.store.subscriptions["org_A"] = { plan: "pro", estado: "past_due", venceEn: hace(10) };
+    expect(await getActivePlan("org_A")).toBe("free");
+  });
+
+  it("cancelada al vencer: conserva el plan hasta venceEn", async () => {
+    h.store.subscriptions["org_A"] = { plan: "pro", estado: "active", venceEn: FUTURO, cancelaAlVencer: true };
+    expect(await getActivePlan("org_A")).toBe("pro");
+  });
+
+  it("cancelada al vencer y ya vencida: gratuito, sin gracia", async () => {
+    h.store.subscriptions["org_A"] = { plan: "pro", estado: "active", venceEn: hace(1), cancelaAlVencer: true };
+    expect(await getActivePlan("org_A")).toBe("free");
+  });
+
+  it("estado cancelled: gratuito", async () => {
+    h.store.subscriptions["org_A"] = { plan: "pro", estado: "cancelled", venceEn: FUTURO };
     expect(await getActivePlan("org_A")).toBe("free");
   });
 });

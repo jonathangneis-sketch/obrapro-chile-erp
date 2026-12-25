@@ -12,6 +12,7 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import type { Resource } from "@/types/apu";
+import { validarEntradaRecurso } from "@/lib/domain/apu/validarEntradaApu";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 
 const resourceService = new ResourceService();
@@ -81,6 +82,10 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json()) as NuevoRecursoPayload;
+    const validacion = validarEntradaRecurso(body);
+    if (!validacion.ok) {
+      return NextResponse.json({ error: validacion.error }, { status: 400 });
+    }
 
     // withOrganizationId() descarta cualquier `tenantId`/`organizationId` que
     // venga del body y estampa el organizationId resuelto server-side. Esto es

@@ -80,19 +80,83 @@ const HOSTS_BLOQUEADOS = new Set([
   "metadata",
 ]);
 
+/**
+ * Convierte una IPv6 (con o sin corchetes, con `::`, con IPv4 incrustada al
+ * final o con zona `%eth0`) en sus 8 grupos de 16 bits. `null` si no es una
+ * IPv6 bien formada.
+ *
+ * Importa porque `new URL("http://[::ffff:127.0.0.1]/").hostname` la entrega
+ * normalizada a la forma HEXADECIMAL (`[::ffff:7f00:1]`): una expresión que solo
+ * reconozca la forma con puntos deja pasar el loopback y la metadata de la
+ * instancia (SEC-06, auditoría 11-dic-2026).
+ */
+function ipv6AGrupos(ip: string): number[] | null {
+  let norm = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  const zona = norm.indexOf("%");
+  if (zona >= 0) norm = norm.slice(0, zona);
+  if (!norm.includes(":")) return null;
+
+  // IPv4 incrustada al final (`::ffff:1.2.3.4`) → dos grupos hexadecimales.
+  const v4 = norm.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4) {
+    const n = ipv4ANumero(v4[2]);
+    if (n === null) return null;
+    norm = `${v4[1]}${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
+  }
+
+  const dobles = norm.split("::");
+  if (dobles.length > 2) return null;
+  const aGrupos = (txt: string): number[] | null => {
+    if (txt === "") return [];
+    const out: number[] = [];
+    for (const g of txt.split(":")) {
+      if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+      out.push(parseInt(g, 16));
+    }
+    return out;
+  };
+  const izq = aGrupos(dobles[0]);
+  const der = dobles.length === 2 ? aGrupos(dobles[1]) : [];
+  if (!izq || !der) return null;
+  if (dobles.length === 1) return izq.length === 8 ? izq : null;
+  const faltan = 8 - izq.length - der.length;
+  if (faltan < 1) return null;
+  return [...izq, ...Array<number>(faltan).fill(0), ...der];
+}
+
+/** IPv4 contenida en dos grupos IPv6 (`h6`, `h7`) → "a.b.c.d". */
+function v4DeGrupos(h6: number, h7: number): string {
+  return `${h6 >> 8}.${h6 & 0xff}.${h7 >> 8}.${h7 & 0xff}`;
+}
+
 function ipv6Bloqueada(ip: string): boolean {
-  const norm = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  if (norm === "::1" || norm === "::") return true;
-  // Loopback mapeado y link-local fe80::/10
-  if (
-    norm.startsWith("fe80:") ||
-    norm.startsWith("fc") ||
-    norm.startsWith("fd")
-  )
-    return true;
-  // IPv4 mapeada en IPv6 (::ffff:127.0.0.1)
-  const mapeada = norm.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapeada) return ipEnRedBloqueada(mapeada[1]);
+  // Una IPv4 se juzga aparte (`ipEnRedBloqueada`).
+  if (!ip.includes(":")) return false;
+  const g = ipv6AGrupos(ip);
+  // Una "IPv6" que no se puede interpretar se rechaza: ante la duda, no se sale.
+  if (!g) return true;
+
+  // :: (sin especificar) y ::1 (loopback)
+  if (g.slice(0, 7).every((x) => x === 0) && (g[7] === 0 || g[7] === 1)) return true;
+  // fc00::/7 (únicas locales), fe80::/10 (enlace local), fec0::/10 (sitio local, obsoleta)
+  if ((g[0] & 0xfe00) === 0xfc00) return true;
+  if ((g[0] & 0xffc0) === 0xfe80) return true;
+  if ((g[0] & 0xffc0) === 0xfec0) return true;
+  // ff00::/8 multidifusión
+  if ((g[0] & 0xff00) === 0xff00) return true;
+  // 100::/64 (descarte), 2001:db8::/32 (documentación), 2001::/32 (Teredo)
+  if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true;
+  if (g[0] === 0x2001 && (g[1] === 0x0db8 || g[1] === 0)) return true;
+  // 64:ff9b::/32 (NAT64 y su rango local): puentea a IPv4 arbitraria
+  if (g[0] === 0x0064 && g[1] === 0xff9b) return true;
+
+  // IPv4 mapeada (::ffff:a.b.c.d), compatible (::a.b.c.d) → se juzga la IPv4.
+  const prefijoCero = g.slice(0, 5).every((x) => x === 0);
+  if (prefijoCero && (g[5] === 0xffff || g[5] === 0)) {
+    return ipEnRedBloqueada(v4DeGrupos(g[6], g[7]));
+  }
+  // 6to4 (2002:a.b:c.d::/48) lleva la IPv4 en los grupos 1 y 2.
+  if (g[0] === 0x2002) return ipEnRedBloqueada(v4DeGrupos(g[1], g[2]));
   return false;
 }
 

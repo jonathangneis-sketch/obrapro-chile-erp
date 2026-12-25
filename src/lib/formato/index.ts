@@ -7,6 +7,7 @@ export {
   formatNumeroCL,
   formatNumeroDecimal,
   formatPorcentaje,
+  formatPrecioRecurso,
   formatUF,
   formatUSD,
 } from "./moneda";

@@ -55,6 +55,7 @@
  */
 
 import { CAUSAL_FINIQUITO_LABELS } from "./finiquitoCalculos";
+import { totalLeyesSocialesNormalizado } from "./costoEmpleador";
 import type { LiquidacionSueldo } from "./remuneracionesTypes";
 import type { Finiquito } from "@/types/rrhh";
 
@@ -220,7 +221,9 @@ export function construirFilaLRE(input: FilaLREInput): string[] {
     redondear(liq.costoEmpleador?.afcEmpleador),
     redondear(liq.costoEmpleador?.mutual),
     redondear(liq.costoEmpleador?.sis),
-    redondear(liq.costoEmpleador?.totalLeyesSocialesEmpleador),
+    // Normalizado: las liquidaciones de ago-dic 2026 guardaron el SIS aparte y
+    // dentro del 3,5 % de la reforma; aquí no se declara dos veces.
+    redondear(totalLeyesSocialesNormalizado(liq.periodo, liq.costoEmpleador)),
     redondear(liq.alcanceLiquido),
     liq.periodo,
     input.rutObra || "",

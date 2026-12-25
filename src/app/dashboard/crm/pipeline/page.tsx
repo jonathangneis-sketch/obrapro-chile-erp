@@ -357,10 +357,10 @@ export default function CRMPipelinePage() {
             <form onSubmit={handleSave}>
               <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4 @xl:gap-6 mb-8">
                 <div className="@xl:col-span-2 @4xl:col-span-3">
-                  <label className={labelClasses}>
+                  <label htmlFor="pipeline-nombre-del-proyecto-licitacion" className={labelClasses}>
                     Nombre del Proyecto / Licitación
                   </label>
-                  <input
+                  <input id="pipeline-nombre-del-proyecto-licitacion"
                     type="text"
                     name="nombreProyecto"
                     value={formData.nombreProyecto}
@@ -371,8 +371,8 @@ export default function CRMPipelinePage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Razón Social Cliente</label>
-                  <input
+                  <label htmlFor="pipeline-razon-social-cliente" className={labelClasses}>Razón Social Cliente</label>
+                  <input id="pipeline-razon-social-cliente"
                     type="text"
                     name="clienteRazonSocial"
                     value={formData.clienteRazonSocial}
@@ -383,8 +383,8 @@ export default function CRMPipelinePage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>RUT Cliente</label>
-                  <input
+                  <label htmlFor="pipeline-rut-cliente" className={labelClasses}>RUT Cliente</label>
+                  <input id="pipeline-rut-cliente"
                     type="text"
                     name="rutCliente"
                     value={formData.rutCliente}
@@ -395,7 +395,7 @@ export default function CRMPipelinePage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>
+                  <label htmlFor="pipeline-monto-estimado-neto-clp" className={labelClasses}>
                     Monto Estimado Neto (CLP)
                   </label>
                   <div className="relative">
@@ -404,7 +404,7 @@ export default function CRMPipelinePage() {
                       aria-hidden
                       className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
                     />
-                    <input
+                    <input id="pipeline-monto-estimado-neto-clp"
                       type="number"
                       name="montoEstimadoNeto"
                       value={formData.montoEstimadoNeto}
@@ -416,8 +416,8 @@ export default function CRMPipelinePage() {
                   </div>
                 </div>
                 <div>
-                  <label className={labelClasses}>Probabilidad Éxito (%)</label>
-                  <input
+                  <label htmlFor="pipeline-probabilidad-exito" className={labelClasses}>Probabilidad Éxito (%)</label>
+                  <input id="pipeline-probabilidad-exito"
                     type="number"
                     name="probabilidadExito"
                     value={formData.probabilidadExito}
@@ -429,8 +429,8 @@ export default function CRMPipelinePage() {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Etapa Inicial</label>
-                  <select
+                  <label htmlFor="pipeline-etapa-inicial" className={labelClasses}>Etapa Inicial</label>
+                  <select id="pipeline-etapa-inicial"
                     name="etapaActual"
                     value={formData.etapaActual}
                     onChange={handleChange}
@@ -444,8 +444,8 @@ export default function CRMPipelinePage() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelClasses}>Fecha Estimada Cierre</label>
-                  <input
+                  <label htmlFor="pipeline-fecha-estimada-cierre" className={labelClasses}>Fecha Estimada Cierre</label>
+                  <input id="pipeline-fecha-estimada-cierre"
                     type="date"
                     name="fechaEstimadaCierre"
                     value={formData.fechaEstimadaCierre}
@@ -455,8 +455,8 @@ export default function CRMPipelinePage() {
                   />
                 </div>
                 <div className="@xl:col-span-2 @4xl:col-span-3">
-                  <label className={labelClasses}>Descripción (opcional)</label>
-                  <textarea
+                  <label htmlFor="pipeline-descripcion-opcional" className={labelClasses}>Descripción (opcional)</label>
+                  <textarea id="pipeline-descripcion-opcional"
                     name="descripcion"
                     value={formData.descripcion}
                     onChange={handleChange}

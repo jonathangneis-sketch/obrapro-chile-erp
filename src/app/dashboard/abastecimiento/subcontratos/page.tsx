@@ -564,7 +564,7 @@ export default function SubcontratosPage() {
             style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="subcontratos-proyecto"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -573,7 +573,7 @@ export default function SubcontratosPage() {
               >
                 Proyecto
               </label>
-              <select
+              <select id="subcontratos-proyecto"
                 value={form.proyectoId}
                 onChange={(e) => setForm({ ...form, proyectoId: e.target.value })}
                 style={{
@@ -595,7 +595,7 @@ export default function SubcontratosPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="subcontratos-rut-empresa-subcontratista"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -604,7 +604,7 @@ export default function SubcontratosPage() {
               >
                 RUT Empresa Subcontratista
               </label>
-              <input
+              <input id="subcontratos-rut-empresa-subcontratista"
                 type="text"
                 value={form.rut}
                 onChange={(e) => setForm({ ...form, rut: e.target.value })}
@@ -623,7 +623,7 @@ export default function SubcontratosPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="subcontratos-razon-social-proveedor"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -632,7 +632,7 @@ export default function SubcontratosPage() {
               >
                 Razón Social Proveedor
               </label>
-              <input
+              <input id="subcontratos-razon-social-proveedor"
                 type="text"
                 value={form.proveedor}
                 onChange={(e) =>
@@ -653,7 +653,7 @@ export default function SubcontratosPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="subcontratos-especialidad-partida"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -662,7 +662,7 @@ export default function SubcontratosPage() {
               >
                 Especialidad / Partida
               </label>
-              <select
+              <select id="subcontratos-especialidad-partida"
                 value={form.especialidad}
                 onChange={(e) =>
                   setForm({ ...form, especialidad: e.target.value })
@@ -692,7 +692,7 @@ export default function SubcontratosPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="subcontratos-monto-total-contrato-neto"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -701,7 +701,7 @@ export default function SubcontratosPage() {
               >
                 Monto Total Contrato (Neto)
               </label>
-              <input
+              <input id="subcontratos-monto-total-contrato-neto"
                 type="number"
                 min="0"
                 value={form.monto}
@@ -721,7 +721,7 @@ export default function SubcontratosPage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label
+              <label htmlFor="subcontratos-retencion-garantia"
                 style={{
                   fontSize: 13,
                   fontWeight: 600,
@@ -730,7 +730,7 @@ export default function SubcontratosPage() {
               >
                 Retención Garantía (%)
               </label>
-              <input
+              <input id="subcontratos-retencion-garantia"
                 type="number"
                 min="0"
                 max="100"
@@ -779,8 +779,8 @@ export default function SubcontratosPage() {
                 F30-1 al día (Cumplimiento Laboral — leyes sociales pagadas)
               </label>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>Vencimiento F30 (opcional)</label>
-                <input
+                <label htmlFor="subcontratos-vencimiento-f30-opcional" style={{ fontSize: 12, color: "var(--text-secondary)" }}>Vencimiento F30 (opcional)</label>
+                <input id="subcontratos-vencimiento-f30-opcional"
                   type="date"
                   value={form.vencimientoF30}
                   onChange={(e) => setForm({ ...form, vencimientoF30: e.target.value })}

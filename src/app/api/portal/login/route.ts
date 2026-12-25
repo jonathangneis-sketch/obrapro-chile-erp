@@ -47,11 +47,12 @@
 import { NextRequest } from "next/server";
 import { adminAuth } from "@/lib/firebaseAdmin";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
+import { fetchConTimeout } from "@/lib/infrastructure/fetchConTimeout";
 import {
   resolverIdentificadorPortal,
   rutCanonicoPortal,
 } from "@/lib/portal/loginPortal";
-import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { resolverCuentaPortalPorRut } from "@/lib/services/portalCuentaRutService";
 import { json } from "@/lib/portal/perfil/respuesta";
 import { estaBloqueado, mensajeBloqueo } from "@/lib/portal/bloqueoLogin";
 import { construirAccesoPortal, type ResultadoAccesoPortal } from "@/lib/portal/accesoPortal";
@@ -117,13 +118,16 @@ async function verificarCredenciales(
   const base = emulador
     ? `http://${emulador}/identitytoolkit.googleapis.com`
     : "https://identitytoolkit.googleapis.com";
-  const resp = await fetch(
+  // EST-09: tope de tiempo; si Firebase no responde, el error sube como fallo de
+  // servicio (500 aguas arriba), nunca como "credenciales malas".
+  const resp = await fetchConTimeout(
     `${base}/v1/accounts:signInWithPassword?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, returnSecureToken: false }),
     },
+    { timeoutMs: 10_000, nombreServicio: "firebase-auth-portal" },
   );
 
   const data = (await resp
@@ -136,7 +140,8 @@ async function verificarCredenciales(
   // desde afuera ("no entras"). Se registran solo del lado del servidor.
   if (data.error?.message) {
     console.warn(
-      `[api/portal/login] login rechazado (${data.error.message}) para ${email}`,
+      // Sin el correo: la cuenta sintética contiene el RUT (SEC-20).
+      `[api/portal/login] login rechazado (${data.error.message})`,
     );
   }
   return null;
@@ -150,9 +155,9 @@ async function verificarCredenciales(
  *   · Alta por RUT → cuenta sintética `rut@portal.obrapro.cl`.
  *   · Alta por correo (invitación) → cuenta con el correo real del trabajador.
  *
- * Para el segundo caso se busca la ficha por RUT y se usa su `portalEmail`
- * (que es justamente el correo con el que se creó la cuenta). Si no hay ficha
- * con cuenta de portal, se cae al correo sintético: el intento se rechazará
+ * Para el segundo caso se resuelve la cuenta por RUT (validada contra los
+ * claims de Firebase Auth, ver `portalCuentaRutService`) y se usa el correo de
+ * ESA cuenta. Si no hay cuenta válida, se cae al correo sintético: el intento se rechazará
  * igual, pero sin distinguir el motivo hacia afuera.
  *
  * El correo devuelto NUNCA se expone al cliente: solo se usa para la llamada a
@@ -166,13 +171,16 @@ async function resolverCuenta(
   if (!rutCanonico) return { email: emailSintetico, ficha: null };
 
   try {
-    const ficha =
-      await liquidacionAdminRepository.buscarTrabajadorPorRut(rutCanonico);
-    const portalEmail = ficha?.portalEmail?.trim();
-    if (ficha && portalEmail && ficha.portalUid) {
-      return { email: portalEmail, ficha };
+    // SEC-01: la ficha por RUT solo vale si la cuenta de Auth (claims del
+    // servidor) la reconoce. Una ficha inventada en otra organización no
+    // cambia la cuenta contra la que se verifica ni recibe avisos.
+    const cuenta = await resolverCuentaPortalPorRut(rutCanonico);
+    if (cuenta.estado === "ok") {
+      return { email: cuenta.emailCuenta, ficha: cuenta.ficha };
     }
-    return { email: emailSintetico, ficha: ficha ?? null };
+    // Sin cuenta o ambiguo: se sigue con la sintética (se rechazará igual si
+    // no existe) y sin ficha, para no avisar ni registrar a ciegas.
+    return { email: emailSintetico, ficha: null };
   } catch (err) {
     // Si la búsqueda falla, se sigue con el correo sintético: un error de
     // lectura no debe convertirse en un login imposible. El fallo queda en el

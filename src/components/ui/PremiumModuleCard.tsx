@@ -23,6 +23,8 @@ export interface PremiumModuleCardProps {
 }
 
 export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps) {
+  // Una tarjeta sin enlaces (p. ej. todos ocultos por rol) no se dibuja vacía.
+  if (links.length === 0) return null;
   return (
     <div 
       className="flex flex-col h-full group/card transition-colors duration-300"
@@ -80,7 +82,7 @@ export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps
               <div className="flex items-center gap-3 shrink-0 ml-2">
                 {link.badge && (
                   <span 
-                    className="px-2 py-0.5 text-[9.5px] font-mono font-black uppercase tracking-widest transition-colors duration-200 group-hover/link:bg-[var(--primary)] group-hover/link:border-[var(--primary)] group-hover/link:text-[var(--bg-surface)] shrink-0"
+                    className="px-2 py-0.5 text-[10.5px] font-mono font-black uppercase tracking-widest transition-colors duration-200 group-hover/link:bg-[var(--primary)] group-hover/link:border-[var(--primary)] group-hover/link:text-[var(--bg-surface)] shrink-0"
                     style={{
                       background: "var(--bg-elevated)",
                       border: "1px solid var(--border-default)",

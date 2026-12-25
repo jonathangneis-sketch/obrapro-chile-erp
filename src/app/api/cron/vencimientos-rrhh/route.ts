@@ -18,9 +18,18 @@
  *
  * ── Correo del responsable ───────────────────────────────────────────────────
  * Lo resuelve `resolverDestinatarioRrhh` (emailRrhh → emailContacto →
- * emailAdmin, ignorando campos vacíos). Si ninguno está disponible no se envía
- * correo: el aviso en la aplicación sí se crea y se deja `avisarFalla` (una vez
- * por organización y día).
+ * emailAdmin, ignorando campos vacíos). Si ninguno está cargado, respaldo: el
+ * correo de un administrador de la organización (SUPER_ADMIN/ADMIN; el primero
+ * por orden alfabético de correo; ver `adminOrganizacion.ts`). El respaldo se
+ * deja dicho en la campana y en el resumen (`conRespaldoAdmin`) para que el
+ * dueño cargue el correo de RR.HH. Si tampoco hay administrador con correo no se
+ * envía nada: el aviso en la aplicación sí se crea y se deja `avisarFalla` (una
+ * vez por organización y día).
+ *
+ * ── Privacidad ───────────────────────────────────────────────────────────────
+ * Logs, `avisarFalla` y el resumen llevan solo id de organización y conteos:
+ * nunca nombres ni RUT de trabajadores ni correos (los errores se limpian con
+ * `sinCorreos`). El asunto del correo trae solo la cantidad y la empresa.
  *
  * ── Idempotencia ─────────────────────────────────────────────────────────────
  * Marcador `cron_vencimientos_rrhh/{orgId}_{AAAA-MM-DD}` (solo tras envío
@@ -30,10 +39,12 @@
  * Para decenas de organizaciones funciona perfectamente. Para cientos, separar
  * por un mensaje de cola (Cloud Tasks / Vercel Queue) — no es el caso hoy.
  */
+import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHService";
-import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
 import { notificarVencimientosEmpleador } from "@/lib/services/email/rrhhNotificaciones";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificar } from "@/lib/services/notificaciones/notificar";
@@ -48,6 +59,11 @@ export const maxDuration = 300; // 5 min — suficiente para N organizaciones
 const COLECCION_MARCADOR = "cron_vencimientos_rrhh";
 
 const NIVELES_QUE_NOTIFICAN = new Set(["vencido", "critico", "urgente"]);
+
+/** Quita direcciones de correo de un texto de error antes de registrarlo o devolverlo. */
+function sinCorreos(texto: string): string {
+  return texto.replace(/[^\s@<>"']+@[^\s@<>"']+/g, "[correo]");
+}
 
 export async function GET(req: NextRequest) {
   // ── 1. Autenticación por CRON_SECRET (timing-safe) ────────────────────────
@@ -93,6 +109,10 @@ async function revisarVencimientos(): Promise<{
   organizacionesRevisadas: number;
   correosEnviados: number;
   sinCorreo: number;
+  /** Organizaciones sin correo de RR.HH. cuyo aviso salió al administrador. */
+  conRespaldoAdmin: number;
+  /** Ids de las organizaciones con alertas urgentes y sin correo de RR.HH. cargado. */
+  orgsSinCorreoRrhh: string[];
   yaAvisadas: number;
   sinAlertas: number;
   errores: string[];
@@ -106,6 +126,8 @@ async function revisarVencimientos(): Promise<{
   let organizacionesRevisadas = 0;
   let correosEnviados = 0;
   let sinCorreo = 0;
+  let conRespaldoAdmin = 0;
+  const orgsSinCorreoRrhh: string[] = [];
   let yaAvisadas = 0;
   let sinAlertas = 0;
   const errores: string[] = [];
@@ -114,12 +136,7 @@ async function revisarVencimientos(): Promise<{
     const orgData = orgDoc.data();
     const orgId = orgDoc.id;
 
-    // Correo de destino: emailRrhh → emailContacto → emailAdmin (ignora vacíos).
-    // Sin correo la organización igual se revisa: el aviso dentro de la
-    // aplicación (campana) no lo necesita. Si además hay alertas urgentes, más
-    // abajo se avisa al sistema (una vez por organización y día).
-    const emailDestino = resolverDestinatarioRrhh(orgData);
-
+    let reservado: DocumentoMarcador | null = null;
     try {
       // ── 3. Cargar la nómina de la organización ─────────────────────────────
       const trabajadoresSnap = await db
@@ -164,9 +181,32 @@ async function revisarVencimientos(): Promise<{
         continue;
       }
 
+      // Correo de destino: emailRrhh → emailContacto → emailAdmin (ignora vacíos)
+      // y, si no hay ninguno, un administrador de la organización. Sin destino la
+      // organización igual se revisa: la campana no lo necesita. Se resuelve acá
+      // (solo con alertas urgentes) para no consultar administradores en vano.
+      const destino = await resolverDestinatarioRrhhConRespaldo(orgId, orgData);
+      const usaRespaldo = destino?.origen === "adminOrg";
+      if (!destino || usaRespaldo) orgsSinCorreoRrhh.push(orgId);
+
+      // Con el respaldo el correo sale igual, pero el equipo tiene que saber que
+      // falta cargar el correo de RR.HH. (si no, solo se vería en la campana).
+      if (usaRespaldo) {
+        await avisarFalla({
+          origen: "vencimientos-rrhh",
+          titulo: "Falta correo de RR.HH.: el aviso de vencimientos salió al administrador",
+          detalle: [
+            `Organización ${orgId} · ${alertasUrgentes.length} alerta(s) urgente(s).`,
+            "Cargar el correo de RR.HH. en Empresa > Perfil de empresa.",
+          ],
+          gravedad: "aviso",
+          claveExtra: `${orgId}:respaldo`,
+        });
+      }
+
       // ── 5. Aviso dentro de la aplicación (campana) ───────────────────────
       // Una por organización y día: si el cron corre dos veces no se duplica.
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = fechaISOChile();
       const vencidos = alertasUrgentes.filter((a) => a.nivel === "vencido").length;
       const criticos = alertasUrgentes.filter((a) => a.nivel === "critico").length;
       const urgentes = alertasUrgentes.length - vencidos - criticos;
@@ -174,7 +214,13 @@ async function revisarVencimientos(): Promise<{
         organizationId: orgId,
         evento: "vencimientos_rrhh",
         titulo: `Vencimientos de RR.HH.: ${alertasUrgentes.length} por atender`,
-        cuerpo: `${vencidos} vencido(s), ${criticos} crítico(s) y ${urgentes} urgente(s). Revisa el detalle en el panel.`,
+        cuerpo:
+          `${vencidos} vencido(s), ${criticos} crítico(s) y ${urgentes} urgente(s). Revisa el detalle en el panel.` +
+          (!destino
+            ? " No hay correo de RR.HH. cargado ni un administrador con correo: no salió ningún correo. Cárgalo en Empresa > Perfil de empresa."
+            : usaRespaldo
+              ? " No hay correo de RR.HH. cargado: el correo salió al administrador. Cárgalo en Empresa > Perfil de empresa."
+              : ""),
         tipo: vencidos > 0 ? "error" : "warning",
         enlace: "/dashboard/rrhh/vencimientos",
         audiencia: { roles: ["SUPER_ADMIN", "ADMIN", "RRHH"] },
@@ -182,14 +228,14 @@ async function revisarVencimientos(): Promise<{
       });
 
       // ── 6. Enviar correo ──────────────────────────────────────────────────
-      if (!emailDestino) {
+      if (!destino) {
         sinCorreo++;
         await avisarFalla({
           origen: "vencimientos-rrhh",
-          titulo: "Hay vencimientos de RR.HH. urgentes y no hay correo de RRHH configurado",
+          titulo: "Falta correo de RR.HH.: hay vencimientos urgentes y nadie a quien escribir",
           detalle: [
-            `Organización ${orgId} · ${alertasUrgentes.length} alerta(s) urgente(s) (${vencidos} vencido(s)).`,
-            "Solo se avisó en la campana. Configura el correo de RRHH de la organización.",
+            `Organización ${orgId} · ${alertasUrgentes.length} alerta(s) urgente(s) (${vencidos} vencido(s), ${criticos} crítico(s)).`,
+            "Falta correo de RR.HH. y no hay administrador con correo: solo se avisó en la campana. Cargar el correo de RR.HH. en el perfil de la organización.",
           ],
           gravedad: "aviso",
           claveExtra: orgId,
@@ -201,12 +247,14 @@ async function revisarVencimientos(): Promise<{
       // (reintento de Vercel o disparo manual) no se duplica. El marcador se
       // escribe solo tras un envío exitoso.
       const marcador = db.collection(COLECCION_MARCADOR).doc(`${orgId}_${hoy}`);
-      if ((await marcador.get()).exists) {
+      // Se reserva ANTES de enviar: dos corridas simultáneas no duplican el correo.
+      if (!(await reservarMarcadorCron(marcador, { organizationId: orgId, dia: hoy }))) {
         yaAvisadas++;
         continue;
       }
+      reservado = marcador;
       const resultado = await notificarVencimientosEmpleador({
-        destinatario: emailDestino,
+        destinatario: destino.email,
         empresaNombre: orgData.razonSocial ?? orgData.nombre ?? orgId,
         alertas: alertasUrgentes.map((a) => ({
           trabajadorNombre: a.trabajadorNombre,
@@ -222,19 +270,32 @@ async function revisarVencimientos(): Promise<{
 
       if (resultado.ok) {
         correosEnviados++;
-        await marcador.set({
+        if (usaRespaldo) conRespaldoAdmin++;
+        await confirmarMarcadorCron(marcador, {
           organizationId: orgId,
           dia: hoy,
           enviadoEn: new Date().toISOString(),
           alertas: alertasUrgentes.length,
+          origenDestinatario: destino.origen,
         });
       } else {
-        errores.push(`org ${orgId}: ${resultado.error ?? "error desconocido"}`);
+        await liberarMarcadorCron(marcador);
+        errores.push(`org ${orgId}: ${sinCorreos(resultado.error ?? "error desconocido")}`);
       }
     } catch (err) {
-      errores.push(`org ${orgId}: ${String(err)}`);
+      if (reservado) await liberarMarcadorCron(reservado);
+      errores.push(`org ${orgId}: ${sinCorreos(String(err))}`);
     }
   }
 
-  return { organizacionesRevisadas, correosEnviados, sinCorreo, yaAvisadas, sinAlertas, errores };
+  return {
+    organizacionesRevisadas,
+    correosEnviados,
+    sinCorreo,
+    conRespaldoAdmin,
+    orgsSinCorreoRrhh,
+    yaAvisadas,
+    sinAlertas,
+    errores,
+  };
 }

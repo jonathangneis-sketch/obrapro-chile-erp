@@ -11,7 +11,9 @@ import {
   getCodigoMutual,
   getTasaCesantiaEmpleador,
   calcularTasaMutualTotal,
-  TASA_SIS_EMPLEADOR,
+  getTasaSIS,
+  SIS_VERIFICADO_HASTA,
+  periodoSisPosteriorAVerificado,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   aplicarTopeImponible,
   resolverTopesPrevisionales,
@@ -20,10 +22,13 @@ import {
 } from "@/lib/domain/hr/previredIndicadores";
 import {
   construirFilaPrevired105,
+  resolverTipoJornadaPrevired,
   splitRutPrevired,
+  REFORMA_SIN_CAMPO_EN_LAYOUT,
   type FilaPreviredInput,
 } from "@/lib/domain/hr/previredArchivo";
 import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
+import { evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 
 /**
  * OBRAPRO CHILE — Generador REAL del archivo Previred (105 columnas).
@@ -83,6 +88,12 @@ export interface ResultadoArchivoPrevired {
   csv: string;
   totalCotizacionesPrevisionales: number;
   cantidadTrabajadores: number;
+  /**
+   * Cosas que RRHH debe revisar antes de subir el archivo a Previred (campos
+   * obligatorios de la v101 que no se pudieron llenar, cotizaciones de la
+   * reforma que el archivo no declara). Vacío si no hay nada.
+   */
+  advertencias: string[];
 }
 
 export interface FuenteDatosPrevired {
@@ -192,6 +203,8 @@ export class PreviredService {
     }
 
     const trabajadoresSinAFPReconocida: string[] = [];
+    const sinTipoJornada: string[] = [];
+    const sinFechaIngresoIndefinido: string[] = [];
     const filas: string[] = [];
     // Se acumula con los MISMOS montos que ya se escriben en cada fila del
     // archivo — nunca un recálculo aparte — para que el total que llega a
@@ -257,11 +270,31 @@ export class PreviredService {
       const montoMutual =
         liq.costoEmpleador?.mutual ??
         Math.round(baseCotizableAFP * calcularTasaMutualTotal(tasaMutualAdicional));
+      // Campo 29 (SIS): se sigue declarando aquí (la v101 no dice otra cosa); la
+      // tasa es la del período, no una constante.
       const montoSIS =
-        liq.costoEmpleador?.sis ?? Math.round(baseCotizableAFP * TASA_SIS_EMPLEADOR);
+        liq.costoEmpleador?.sis ?? Math.round(baseCotizableAFP * getTasaSIS(liq.periodo));
+      // Cesantía del empleador: lo que dice el snapshot de la liquidación; si no
+      // lo trae, se recalcula con la regla de los 11 años según la fecha de
+      // ingreso del trabajador.
+      const fechaIngresoISO = fechaIngresoISODeTimestamp(trabajador?.fechaIngreso);
+      const cesantia11 =
+        liq.tipoContrato === "indefinido"
+          ? evaluarCesantiaOnceAnios(fechaIngresoISO, liq.periodo)
+          : null;
+      if (cesantia11?.estado === "sin_fecha") {
+        sinFechaIngresoIndefinido.push(liq.trabajadorRut || liq.trabajadorId);
+      }
       const montoCesantiaEmpleador =
         liq.costoEmpleador?.afcEmpleador ??
-        Math.round(baseCotizableCesantia * getTasaCesantiaEmpleador(liq.tipoContrato));
+        Math.round(
+          baseCotizableCesantia *
+            getTasaCesantiaEmpleador(liq.tipoContrato, {
+              cumpleOnceAnios: cesantia11?.estado === "aplica",
+            }),
+        );
+      const tipoJornada = resolverTipoJornadaPrevired(contrato?.jornadaTipo);
+      if (!tipoJornada) sinTipoJornada.push(liq.trabajadorRut || liq.trabajadorId);
 
       const filaInput: FilaPreviredInput = {
         rut: liq.trabajadorRut,
@@ -280,6 +313,7 @@ export class PreviredService {
         diasTrabajados: liq.diasTrabajados ?? 30,
         tramoAsignacionFamiliar: trabajador?.asignacionFamiliar?.tramo,
         numeroCargas: trabajador?.asignacionFamiliar?.numeroCargas,
+        tipoJornada,
         codigoAFP: tasaAFPInfo.codigo,
         rentaImponibleAFP: baseCotizableAFP,
         cotizacionAFP: liq.descuentoAFP.monto,
@@ -323,10 +357,38 @@ export class PreviredService {
 
     // En el formato 105 de Previred no hay cabecera: solo datos, una fila
     // por trabajador, separadas por CRLF.
+    const advertencias: string[] = [];
+    if (REFORMA_SIN_CAMPO_EN_LAYOUT && periodo >= "2025-08") {
+      advertencias.push(
+        "Este archivo NO declara los campos 92, 94 y 95 de la v101 de Previred (cotización del empleador de la " +
+          "reforma previsional, Ley 21.735): declara de menos. Calcula y declara esa cotización aparte hasta que el " +
+          "generador se actualice con el instructivo oficial.",
+      );
+    }
+    if (periodoSisPosteriorAVerificado(periodo)) {
+      advertencias.push(
+        `La tasa SIS de ${periodo} (campo 29) es la de noviembre 2026: Previred la confirmó solo hasta ` +
+          `${SIS_VERIFICADO_HASTA}. Compárala con los indicadores de Previred antes de subir el archivo.`,
+      );
+    }
+    if (sinTipoJornada.length > 0) {
+      advertencias.push(
+        `El campo 93 (tipo de jornada, obligatorio en la v101) quedó en blanco para ${sinTipoJornada.length} trabajador(es) ` +
+          "sin contrato con jornada registrada: complétalo antes de subir el archivo.",
+      );
+    }
+    if (sinFechaIngresoIndefinido.length > 0) {
+      advertencias.push(
+        `${sinFechaIngresoIndefinido.length} trabajador(es) indefinido(s) sin fecha de ingreso: no se pudo comprobar la ` +
+          "regla de cesantía de 11 años (Ley 19.728 art. 9).",
+      );
+    }
+
     return {
       csv: filas.join("\r\n"),
       totalCotizacionesPrevisionales,
       cantidadTrabajadores: filas.length,
+      advertencias,
     };
   }
 

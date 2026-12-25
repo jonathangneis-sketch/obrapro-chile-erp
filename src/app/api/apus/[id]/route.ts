@@ -11,6 +11,7 @@ import {
 import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
+import { validarEntradaApu } from "@/lib/domain/apu/validarEntradaApu";
 import type { APU } from "@/types/apu";
 
 /**
@@ -103,6 +104,11 @@ export async function PUT(
     }
 
     const body = await req.json();
+    // Números inválidos darían NaN en el costo: se rechazan antes de guardar.
+    const validacion = validarEntradaApu(body);
+    if (!validacion.ok) {
+      return NextResponse.json({ error: validacion.error }, { status: 400 });
+    }
 
     // Use Admin SDK to bypass Client Security Rules (since 'apus' is missing in Prod rules)
     const db = adminDb();

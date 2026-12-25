@@ -32,12 +32,16 @@ import {
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   TASA_MUTUAL_ADICIONAL_TOPE,
   calcularTasaMutualTotal,
-  TASA_SIS_EMPLEADOR,
+  getTasaSIS,
+  sisIncluidoEnReforma,
   aplicarTopeImponible,
   calcularAporteReformaEmpleador,
   resolverTopesPrevisionales,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
+import { evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
+import { REFORMA_SIN_CAMPO_EN_LAYOUT } from "@/lib/domain/hr/previredArchivo";
+import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import {
   indicadoresEconomicosService,
   esIndicadorDeRespaldo,
@@ -89,6 +93,7 @@ export default function PreviredMutualPage() {
   const [loading, setLoading] = useState(true);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
   // AAAA-MM en hora local (toISOString da el mes siguiente desde las ~20:00 del último día).
   const [periodo, setPeriodo] = useState(() => fechaISOLocal().slice(0, 7));
   /** "liquidaciones": cifras reales del período (las del archivo). "estimacion": sueldo base de la ficha. */
@@ -137,6 +142,7 @@ export default function PreviredMutualPage() {
         if (cancelado) return;
         setValorUF(ind.uf || null);
         setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+        setIndicadorDesactualizadoDesde(ind.desactualizado ? ind.fechaDato : null);
       })
       .catch((err) => {
         console.error("[Previred] No se pudo leer la UF del período:", err);
@@ -219,12 +225,18 @@ export default function PreviredMutualPage() {
 
           const afp = baseCotizable * (tasaAFPInfo?.tasaTotal ?? 0);
           const salud = baseCotizable * TASA_SALUD_LEGAL;
+          // Regla de los 11 años (Ley 19.728 art. 9): antigüedad desde la fecha de ingreso.
+          const fechaIngresoISO = fechaIngresoISODeTimestamp(trab.fechaIngreso);
+          const cumpleOnceAnios =
+            tipoContrato === "indefinido" &&
+            evaluarCesantiaOnceAnios(fechaIngresoISO, periodo).estado === "aplica";
           const cesantiaTrab =
-            baseCotizable * getTasaCesantiaTrabajador(tipoContrato);
+            baseCotizable * getTasaCesantiaTrabajador(tipoContrato, { cumpleOnceAnios });
           const cesantiaEmp =
-            baseCotizable * getTasaCesantiaEmpleador(tipoContrato);
+            baseCotizable * getTasaCesantiaEmpleador(tipoContrato, { cumpleOnceAnios });
           const mutual = baseCotizable * calcularTasaMutualTotal(tasaMutualAdicional);
-          const sis = baseCotizable * TASA_SIS_EMPLEADOR;
+          // Desde ago-2026 el SIS ya está dentro del 3,5 % de la reforma: no se suma aparte.
+          const sis = sisIncluidoEnReforma(periodo) ? 0 : baseCotizable * getTasaSIS(periodo);
           const reforma = calcularAporteReformaEmpleador(baseCotizable, periodo).total;
 
           const totalDescuentos = afp + salud + cesantiaTrab;
@@ -358,7 +370,24 @@ export default function PreviredMutualPage() {
 
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={periodo} />}
+      {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+        <AvisoIndicadoresRespaldo
+          periodo={periodo}
+          desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+        />
+      )}
+      {REFORMA_SIN_CAMPO_EN_LAYOUT && (
+        <AvisosLegales
+          avisos={[
+            {
+              codigo: "previred_layout_incompleto",
+              severidad: "advertencia",
+              texto:
+                "El archivo sigue el layout v101 de Previred (nov-2026) pero NO declara los campos 92, 94 y 95 (cotización del empleador de la reforma previsional, Ley 21.735): declara de menos. Calcula y declara esa cotización aparte, y prueba el archivo con Previred antes del plazo de pago (13 de cada mes, electrónico).",
+            },
+          ]}
+        />
+      )}
       <EncabezadoPagina
         seccion="Recursos humanos"
         icono={Shield}
@@ -373,7 +402,7 @@ export default function PreviredMutualPage() {
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
                 aria-label="Período"
-                className="min-h-8 min-w-0 border-none bg-transparent text-[var(--text-primary)] outline-none text-[14px] font-bold"
+                className="min-h-8 min-w-0 border-none bg-transparent text-[var(--text-primary)] outline-none foco-visible text-[14px] font-bold"
               />
             </div>
             <B2BButton
@@ -506,7 +535,9 @@ export default function PreviredMutualPage() {
                     { label: "Instituciones de Salud (Salud 7%)", value: summary.totalSalud },
                     { label: "Seguro Cesantía (AFC Trab. + Emp.)", value: summary.totalCesantia },
                     { label: `Seguro Accidentes (Mutual ${(calcularTasaMutualTotal(tasaMutualAdicional) * 100).toFixed(2)}%)`, value: summary.totalMutual },
-                    { label: `Seguro Invalidez y Sobrevivencia (${(TASA_SIS_EMPLEADOR * 100).toFixed(2).replace(".", ",")}%)`, value: summary.totalSIS },
+                    sisIncluidoEnReforma(periodo)
+                      ? { label: `SIS (${(getTasaSIS(periodo) * 100).toFixed(2).replace(".", ",")}%) — incluido en la cotización de la reforma`, value: 0 }
+                      : { label: `Seguro Invalidez y Sobrevivencia (${(getTasaSIS(periodo) * 100).toFixed(2).replace(".", ",")}%)`, value: summary.totalSIS },
                     ...(summary.totalReforma > 0
                       ? [{ label: "Cotización empleador reforma previsional (Ley 21.735)", value: summary.totalReforma }]
                       : []),
@@ -531,7 +562,7 @@ export default function PreviredMutualPage() {
                   <ShieldAlert aria-hidden size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
                 <p className="text-[13px] text-[var(--text-secondary)] font-medium mb-4 leading-relaxed">
-                  La Tasa de Cotización Básica es del {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% de las remuneraciones imponibles. La cotización adicional (DS 67) depende de la siniestralidad de TU empresa — configúrala aquí cuando tu mutualidad te la informe.
+                  La Tasa de Cotización Básica es del {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% de las remuneraciones imponibles. La cotización adicional (DS 110 por actividad, hasta 3,4 %; DS 67 diferenciada, hasta 6,8 %) depende de TU empresa — configúrala aquí cuando tu mutualidad te la informe.
                 </p>
                 <div className="space-y-2 mb-3">
                   <label htmlFor="previred-tasa-mutual-adicional" className="text-[11px] font-bold text-[var(--text-muted)] block">

@@ -186,7 +186,7 @@ export default function DirectorioTrabajadoresPage() {
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             size={14}
           />
-          <input
+          <input aria-label="BUSCAR POR NOMBRE, RUT O CARGO..."
             type="text"
             placeholder="BUSCAR POR NOMBRE, RUT O CARGO..."
             className="w-full pl-9 pr-4 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"

@@ -53,14 +53,15 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
     );
   });
 
-  it("Ley 21.719 figura por entrar en vigencia con 30 días restantes al 2026-11-01", () => {
+  it("Ley 21.719 figura por entrar en vigencia el 15-oct-2027 (Ley 21.855), con 348 días restantes al 2026-11-01", () => {
     const reporte = verificarRegistro("2026-11-01");
     expect(reporte.porEntrarEnVigencia).toHaveLength(1);
 
     const ley21719 = reporte.porEntrarEnVigencia[0];
     expect(ley21719.id).toBe("ley-21719");
-    expect(ley21719.fechaVigencia).toBe("2026-12-01");
-    expect(ley21719.diasRestantes).toBe(30);
+    // La Ley 21.855 (D.O. 23-nov-2026) postergó la vigencia desde el 1-dic-2026.
+    expect(ley21719.fechaVigencia).toBe("2027-10-15");
+    expect(ley21719.diasRestantes).toBe(348);
   });
 
   it("las normas no contrastadas exhaustivamente contra BCN quedan como 'verificar'", () => {
@@ -212,9 +213,9 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
 
     const ley21735 = mapaNormas.get("ley-21735");
     expect(ley21735?.proximoCambio).toEqual({
-      fecha: "2027-07-01",
+      fecha: "2027-08-01",
       descripcion:
-        "Termina el tramo del 3,5%; comienza el alza gradual hacia 8,5% (vigente desde agosto de 2033).",
+        "Sube la cotización del empleador de 3,5 % a 4,25 % (0,25 % cuenta individual + 1,5 % rentabilidad protegida + 2,5 % seguro social); luego cada agosto hasta 8,5 % en agosto de 2033.",
     });
 
     const ley21561 = mapaNormas.get("ley-21561");

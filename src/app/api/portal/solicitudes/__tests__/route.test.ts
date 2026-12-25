@@ -161,3 +161,19 @@ describe("POST /api/portal/solicitudes", () => {
     expect(cuerpo.startDateAdjusted).toBe("2026-11-02");
   });
 });
+
+describe("POST /api/portal/solicitudes — cuerpo que no es JSON", () => {
+  it("responde 400 (no 500) y no escribe nada", async () => {
+    const fake = montar();
+    const res = await POST(
+      new NextRequest("http://localhost/api/portal/solicitudes", {
+        method: "POST",
+        headers: { Authorization: "Bearer t" },
+        body: "no-es-json",
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("se esperaba JSON");
+    expect(fake.consultas.some((c) => c.coleccion === "vacaciones")).toBe(false);
+  });
+});

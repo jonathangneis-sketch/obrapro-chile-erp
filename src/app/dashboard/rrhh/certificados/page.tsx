@@ -231,7 +231,7 @@ export default function CertificadosPage() {
 
         <div className="relative mb-5 max-w-sm">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
+          <input aria-label="Buscar trabajador..."
             type="text"
             placeholder="Buscar trabajador..."
             value={search}

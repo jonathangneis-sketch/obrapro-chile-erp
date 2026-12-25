@@ -25,6 +25,8 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { useFinanzasDashboard } from "@/hooks/useFinanzasDashboard";
 import { usePermissions } from "@/hooks/usePermissions";
 import { FilaAccion, AccesoRapido } from "@/components/dashboard/inicio/AccionesInicio";
+import { GuiaPrimerosPasos } from "@/components/dashboard/inicio/GuiaPrimerosPasos";
+import { usePrimerosPasos } from "@/hooks/usePrimerosPasos";
 import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
 import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
@@ -170,6 +172,9 @@ export default function DashboardPage() {
     partesDiariosPendientes,
     partesDiariosDisponibles,
     primerPartePendiente,
+    totalProyectos,
+    idsProyectos,
+    proyectosDisponibles,
     error: errorDatos,
     loading,
   } = useDashboardData();
@@ -185,7 +190,14 @@ export default function DashboardPage() {
   } = useFinanzasDashboard();
   const { rdiAbiertas, ncrPendientes, incompleto: riesgosIncompletos } = useRiesgosKPIs();
   const asistencia = useAsistenciaHoy();
-  const puedeVerFinanzas = usePermissions().canAccess("finanzas");
+  const { canAccess, puedeIrA } = usePermissions();
+  const puedeVerFinanzas = canAccess("finanzas");
+  const primerosPasos = usePrimerosPasos({
+    totalProyectos,
+    idsProyectos,
+    proyectosDisponibles: proyectosDisponibles && !errorDatos,
+    puedeVerRrhh: puedeIrA("/dashboard/rrhh"),
+  });
 
   if (loading || authLoading || loadingFinanzas) {
     return (
@@ -291,6 +303,14 @@ export default function DashboardPage() {
             </p>
           </div>
         )}
+
+      {/* ══ Primeros pasos (solo empresas con pasos pendientes) ══ */}
+      {sesion.organizationId && (
+        <GuiaPrimerosPasos
+          estado={primerosPasos.estado}
+          organizationId={sesion.organizationId}
+        />
+      )}
 
       {/* ══ KPIs ══ */}
       <div className="order-1 grid grid-cols-2 gap-3 @xl:gap-4 @5xl:grid-cols-4 @5xl:gap-6">
@@ -538,10 +558,11 @@ export default function DashboardPage() {
           ) : (
             <div className="px-5 py-12 text-center">
               <p className="font-mono text-[12px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
-                Sin proyectos
+                Aún no tienes obras
               </p>
-              <p className="mt-2 text-[12.5px] text-[var(--text-muted)]">
-                Crea el primero para ver avance, dotación y costos acá.
+              <p className="mx-auto mt-2 max-w-[44ch] text-[12.5px] text-[var(--text-muted)]">
+                Cuando crees la primera con «Nuevo Proyecto», aquí verás su estado,
+                su avance y su presupuesto.
               </p>
             </div>
           )}

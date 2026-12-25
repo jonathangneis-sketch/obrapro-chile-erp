@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             {
               error:
-                "Ya existe una organización registrada con ese RUT. Si crees que es un error, escríbenos.",
+                "Ya existe una organización registrada con ese RUT. Revisa el RUT y vuelve a intentar; si crees que es un error, escríbenos.",
             },
             { status: 409 },
           );

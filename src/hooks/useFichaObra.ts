@@ -17,13 +17,17 @@ import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
 import { obtenerFechaUltimoParteDiario } from "@/lib/services/parteDiarioService";
 import { calcularAvanceFisico } from "@/lib/services/proyectoAvanceService";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import { vistaProyecto, type FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 import {
   alertasDeObra,
   diasEntre,
   esDiaHabilChile,
+  ncAbierta,
+  ocAtrasada,
   resumirCostoObra,
+  presupuestoParaCosto,
   type AlertaObra,
   type ResumenCostoObra,
 } from "@/lib/domain/proyectos/fichaObra";
@@ -94,14 +98,11 @@ function calcularPlazo(fechaInicio?: string, fechaTermino?: string): PlazoObra |
   };
 }
 
-const ESTADOS_PENDIENTES = new Set(["Abierta", "abierta", "ABIERTA", "pendiente", "Pendiente"]);
-
 export function useFichaObra(id: string | undefined): FichaObra {
   const { sesion, isAnonymous } = useAuth();
   const vencimientos = useVencimientosRRHH(usePermissions().canAccess("rrhh"));
   const [base, setBase] = useState<Omit<FichaObra, "alertas"> & {
     trabajadorIds: string[];
-    rdi: number;
     ncr: number;
     oc: number;
     ocAtrasadas: number;
@@ -116,7 +117,6 @@ export function useFichaObra(id: string | undefined): FichaObra {
     presentesHoy: null,
     ultimoParte: null,
     trabajadorIds: [],
-    rdi: 0,
     ncr: 0,
     oc: 0,
     ocAtrasadas: 0,
@@ -144,11 +144,10 @@ export function useFichaObra(id: string | undefined): FichaObra {
       const str = (k: string) => (typeof r[k] === "string" && r[k] ? (r[k] as string) : undefined);
       const contacto = r.contacto as { telefono?: string } | undefined;
 
-      const [avance, rdis, ncrs, trabajadores, marcajes, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta] =
+      const [avance, ncrs, trabajadores, marcajes, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta] =
         await Promise.allSettled([
           calcularAvanceFisico(id),
-          DashboardRepository.getRdis<{ proyectoId?: string; estado?: string }>(orgId),
-          DashboardRepository.getNoConformidades<{ proyectoId?: string; estado?: string }>(orgId),
+          DashboardRepository.leerNoConformidadesDeObra<{ proyectoId?: string; estado?: string }>(orgId, id),
           listarDotacion(),
           asistenciaRepository.getMarcajesPorFecha(orgId, fechaHoyChile(), id),
           new FirestoreCostLedgerRepository().list({ obraId: id, orgId, incluirReversas: true }),
@@ -157,6 +156,17 @@ export function useFichaObra(id: string | undefined): FichaObra {
           legalRepository.listGarantias<{ proyectoId?: string; estado?: string; fechaVencimiento?: string }>(orgId),
           IngenieriaRepository.getMetadataProyecto(orgId, id),
         ]);
+
+      // Obra pactada en UF: el costo está en pesos, así que el presupuesto se convierte con la UF del día.
+      let ufDelDia: { uf: number; desactualizado?: boolean } | null = null;
+      if (v.moneda === "UF") {
+        try {
+          ufDelDia = await obtenerIndicadoresChile();
+        } catch {
+          ufDelDia = null;
+        }
+      }
+      const { presupuestoCLP, nota: notaPresupuesto } = presupuestoParaCosto(v.moneda, v.presupuesto, ufDelDia);
 
       const val = <T,>(x: PromiseSettledResult<T>): T | null => (x.status === "fulfilled" ? x.value : null);
 
@@ -188,11 +198,8 @@ export function useFichaObra(id: string | undefined): FichaObra {
 
       const todasOcs = val(ocs) ?? [];
       const ocPendientes = todasOcs.filter((o) => o.estado === "PENDIENTE_APROBACION").length;
-      const ESTADOS_ACTIVAS_OC = new Set(["APROBADA", "EMITIDA", "ENVIADA", "RECEPCION_PARCIAL"]);
       const hoyMs = new Date().getTime();
-      const ocAtrasadas = todasOcs.filter(
-        (o) => ESTADOS_ACTIVAS_OC.has(o.estado) && o.fechaEntregaEsperada && o.fechaEntregaEsperada.getTime() < hoyMs,
-      ).length;
+      const ocAtrasadas = todasOcs.filter((o) => ocAtrasada(o, hoyMs)).length;
 
       const hoyStr = fechaHoyChile();
       const garantiasList = val(garantiasRaw) ?? [];
@@ -212,13 +219,14 @@ export function useFichaObra(id: string | undefined): FichaObra {
         cargando: false,
         proyecto,
         plazo: calcularPlazo(proyecto.fechaInicio, proyecto.fechaTermino),
-        costo: entradas.status === "fulfilled" ? resumirCostoObra(entradas.value, v.presupuesto) : null,
+        costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto } : null,
         dotacion: deLaObra.length,
         presentesHoy: listaMarcajes ? new Set(listaMarcajes.map((m) => m.trabajadorId)).size : null,
         ultimoParte: val(ultimoParte),
         trabajadorIds: deLaObra.map((t) => t.id),
-        rdi: (val(rdis) ?? []).filter((x) => x.proyectoId === id && ESTADOS_PENDIENTES.has(x.estado ?? "")).length,
-        ncr: (val(ncrs) ?? []).filter((x) => x.proyectoId === id && ESTADOS_PENDIENTES.has(x.estado ?? "")).length,
+        // Las NC nuevas viven en proyectos/{id}/no_conformidades; antes solo se
+        // leía la colección raíz antigua y las nuevas nunca se contaban.
+        ncr: (val(ncrs)?.items ?? []).filter((x) => ncAbierta(x.estado)).length,
         oc: ocPendientes,
         ocAtrasadas,
         garantias: garantiasPorVencer,
@@ -246,7 +254,9 @@ export function useFichaObra(id: string | undefined): FichaObra {
         avancePct: base.proyecto.avance,
         plazoPct: base.plazo?.pct ?? null,
         costoPct: base.costo?.usadoPct ?? null,
-        rdiAbiertas: base.rdi,
+        // No existe pantalla que cree RDI (la colección `rdis` no tiene
+        // escritores), así que contarlas daba siempre 0: no se consulta.
+        rdiAbiertas: 0,
         ncrAbiertas: base.ncr,
         dotacion: base.dotacion,
         presentesHoy: base.presentesHoy,

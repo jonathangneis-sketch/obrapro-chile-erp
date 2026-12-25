@@ -134,10 +134,10 @@ export default function MemoriaAlimentador({
 
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+              <label htmlFor="memoria-alimentador-destino-tipo-edificio" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                 Destino / Tipo Edificio
               </label>
-              <select
+              <select id="memoria-alimentador-destino-tipo-edificio"
                 value={input.tipoEdificio}
                 onChange={(e) => handleUpdate("tipoEdificio", e.target.value)}
                 className="w-full border-2 border-[var(--text-primary)] p-2 font-mono text-sm focus:outline-none focus:border-[var(--status-info)] bg-[var(--bg-surface)]"
@@ -197,10 +197,10 @@ export default function MemoriaAlimentador({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-alimentador-fases" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Fases
                 </label>
-                <select
+                <select id="memoria-alimentador-fases"
                   value={input.fases}
                   disabled={!!declarado?.fases}
                   onChange={(e) =>
@@ -216,10 +216,10 @@ export default function MemoriaAlimentador({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-alimentador-temp-ambiente-c" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   Temp. Ambiente (°C)
                 </label>
-                <input
+                <input id="memoria-alimentador-temp-ambiente-c"
                   type="number"
                   value={input.temperaturaAmbC}
                   onChange={(e) =>
@@ -232,10 +232,10 @@ export default function MemoriaAlimentador({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
+                <label htmlFor="memoria-alimentador-n-cond-ducto" className="block text-xs font-bold text-[var(--text-secondary)] font-mono mb-1">
                   N° Cond. Ducto
                 </label>
-                <input
+                <input id="memoria-alimentador-n-cond-ducto"
                   type="number"
                   value={input.numCondDucto}
                   onChange={(e) =>

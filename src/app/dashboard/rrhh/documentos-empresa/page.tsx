@@ -172,7 +172,7 @@ function FilaDocumento({
       </div>
 
       <div className="flex flex-col gap-2 shrink-0 @2xl:w-48">
-        <input
+        <input aria-label="Seleccionar documento de la empresa"
           ref={inputRef}
           type="file"
           accept="application/pdf,image/jpeg,image/png"

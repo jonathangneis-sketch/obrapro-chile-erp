@@ -1,8 +1,13 @@
 import { RrhhComplianceService } from "./RrhhComplianceService";
 import { publishEvent } from "../events/eventBus";
 import { HRRepository } from "../repositories/HRRepository";
+import {
+  solicitarCostoLaboralServidor,
+  type ResultadoCostoLaboralCliente,
+} from "./costoLaboralClient";
 import type { LiquidacionSueldo } from "../domain/hr/remuneracionesTypes";
 import type { User } from "firebase/auth";
+import { costoTotalEmpleadorNormalizado, aporteEmpleadorPrevired } from "../domain/hr/costoEmpleador";
 
 export type ComplianceCheck = {
   codigo: string;
@@ -316,28 +321,18 @@ export async function liquidarConGate(params: {
  * `conciliacionJornada.ts`. Volver esto un bloqueo duro queda para cuando se
  * pueda confirmar que el dato de ODI/EPP está poblado en la dotación real.
  */
-/**
- * Lo que el empleador debe pagar a Previred por una liquidación: SIS, mutual,
- * seguro de cesantía del empleador, CCAF y la cotización de la reforma
- * previsional (Ley 21.735). Las liquidaciones anteriores a la reforma no
- * traen `reformaPrevisional`: ahí aporta 0.
- */
-export function aporteEmpleadorPrevired(
-  costo: LiquidacionSueldo["costoEmpleador"] | undefined,
-): number {
-  if (!costo) return 0;
-  return (
-    (costo.sis || 0) +
-    (costo.mutual || 0) +
-    (costo.afcEmpleador || 0) +
-    (costo.ccaf || 0) +
-    (costo.reformaPrevisional?.total || 0)
-  );
-}
+// `aporteEmpleadorPrevired` vive en el dominio (puro) para que el servidor lo use
+// sin arrastrar el SDK del navegador; se re-exporta aquí por compatibilidad.
+export { aporteEmpleadorPrevired };
 
 export interface RegistroEventoLiquidacionResult {
   compliance: ComplianceResult | null;
   eventoPublicado: boolean;
+  /**
+   * Costo de obra y cuentas por pagar, registrados por el SERVIDOR. Si falló, trae
+   * el motivo para que la pantalla avise (antes el fallo se perdía en la consola).
+   */
+  costoLaboral: ResultadoCostoLaboralCliente;
 }
 
 export async function registrarEventoLiquidacion(params: {
@@ -379,39 +374,6 @@ export async function registrarEventoLiquidacion(params: {
     );
   }
 
-  let partidaId = "mo_general";
-  try {
-    const hrRepo = new HRRepository();
-    const asis = await hrRepo.getAsistenciaPorTrabajadorYPeriodo(
-      liquidacion.trabajadorId,
-      liquidacion.periodo,
-      organizationId,
-    );
-
-    // Contar días por partida
-    const conteos = {} as Record<string, number>;
-    let maxPartida = "mo_general";
-    let maxCount = -1;
-
-    for (const a of asis) {
-      if (a.partidaId) {
-        conteos[a.partidaId] = (conteos[a.partidaId] || 0) + 1;
-        if (conteos[a.partidaId] > maxCount) {
-          maxCount = conteos[a.partidaId];
-          maxPartida = a.partidaId;
-        }
-      }
-    }
-    if (maxCount > 0) {
-      partidaId = maxPartida;
-    }
-  } catch (err) {
-    console.error(
-      "[ComplianceGate] Error al resolver partidaId para liquidación:",
-      err,
-    );
-  }
-
   let eventoPublicado = false;
   try {
     await publishEvent(
@@ -423,16 +385,16 @@ export async function registrarEventoLiquidacion(params: {
         trabajadorRut: liquidacion.trabajadorRut,
         obraId: liquidacion.proyectoId || null,
         periodo: liquidacion.periodo,
-        partidaId,
+        // Neto del SIS contado dos veces en las liquidaciones de ago-dic 2026.
         costoEmpresa:
-          liquidacion.costoEmpleador?.costoTotalEmpleador ??
+          costoTotalEmpleadorNormalizado(liquidacion.periodo, liquidacion.costoEmpleador) ??
           liquidacion.totalHaberes,
         liquido: liquidacion.alcanceLiquido,
         previredTrabajador:
           (liquidacion.descuentoAFP?.monto || 0) +
           (liquidacion.descuentoSalud?.monto || 0) +
           (liquidacion.descuentoSeguroCesantia || 0),
-        previredEmpleador: aporteEmpleadorPrevired(liquidacion.costoEmpleador),
+        previredEmpleador: aporteEmpleadorPrevired(liquidacion.costoEmpleador, liquidacion.periodo),
       },
       {
         tenantId: organizationId,
@@ -448,5 +410,12 @@ export async function registrarEventoLiquidacion(params: {
     );
   }
 
-  return { compliance, eventoPublicado };
+  // El costo de obra y la cuenta por pagar de sueldos los registra el servidor
+  // (verifica sesión, rol y plan; funciona también cuando liquida RR.HH.).
+  // El evento de arriba queda como bitácora: ya nada escribe costos desde el navegador.
+  const costoLaboral = liquidacion.id
+    ? await solicitarCostoLaboralServidor(liquidacion.id)
+    : ({ ok: false, error: "La liquidación no tiene identificador." } as const);
+
+  return { compliance, eventoPublicado, costoLaboral };
 }

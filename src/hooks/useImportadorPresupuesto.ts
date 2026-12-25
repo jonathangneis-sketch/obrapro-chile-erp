@@ -190,9 +190,12 @@ export function useImportadorPresupuesto(proyectoId: string) {
         // Es lo que hace que esto sea reversible. Sin esto, cualquier error de
         // red o de permisos a mitad del proceso dejaba el presupuesto a medias.
         if (existentes.length > 0) {
+          // `doc(db, "a/b/c")` exige un número PAR de segmentos; la ruta de
+          // la colección tiene 3 y lanzaba "Invalid document reference" justo
+          // cuando el presupuesto ya tenía partidas. Se toma la colección y
+          // `doc(coleccion)` genera el id del snapshot.
           const snapRef = doc(
-            db,
-            `proyectos/${proyectoId}/${COLECCION_SNAPSHOTS}`,
+            collection(db, `proyectos/${proyectoId}/${COLECCION_SNAPSHOTS}`),
           );
           const batchSnap = writeBatch(db);
           batchSnap.set(snapRef, {

@@ -30,7 +30,6 @@ import {
   BookOpen,
   Users,
 } from "lucide-react";
-import { exportarApuResumenPdf } from "@/lib/services/pdf/apuResumenPdfService";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
@@ -343,7 +342,9 @@ export default function APUPage() {
   );
 
   // ── Export PDF (delegado a la capa src/lib/services/pdf) ─────────────────
-  const exportarPDF = useCallback(() => {
+  const exportarPDF = useCallback(async () => {
+    // jsPDF se carga al pulsar el botón, no al abrir la pantalla.
+    const { exportarApuResumenPdf } = await import("@/lib/services/pdf/apuResumenPdfService");
     exportarApuResumenPdf({
       partidas,
       leyesPct,

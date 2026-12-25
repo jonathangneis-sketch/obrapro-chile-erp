@@ -96,7 +96,7 @@ export default function CumpleanosPage() {
         {/* Buscar y todos */}
         <div className="flex flex-col md:flex-row gap-4 mb-4">
           <div className="w-full md:w-[400px]">
-            <B2BInput 
+            <B2BInput aria-label="BUSCAR COLABORADOR..." 
               icon={Search}
               type="text"
               placeholder="BUSCAR COLABORADOR..."

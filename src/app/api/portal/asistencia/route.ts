@@ -137,6 +137,18 @@ export async function POST(request: NextRequest) {
 
   const proyectoSnap = await db.collection("proyectos").doc(proyectoId).get();
   const proyectoData = proyectoSnap.exists ? proyectoSnap.data() : null;
+  // SEC-03: el `proyectoId` de la ficha no prueba que la obra sea de la empresa
+  // (lo puede escribir RR.HH. de otra organización). Si el proyecto existe y es
+  // de otra organización, no se marca contra él ni se lee su nombre/geocerca.
+  if (proyectoData && proyectoData.organizationId !== organizationId) {
+    return responder(
+      {
+        error:
+          "La obra asignada en tu ficha no pertenece a tu empresa. Avísale a Recursos Humanos para que la corrijan.",
+      },
+      422,
+    );
+  }
   const nombreObra =
     typeof proyectoData?.nombre === "string" ? proyectoData.nombre : null;
 

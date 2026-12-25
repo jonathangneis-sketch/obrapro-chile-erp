@@ -73,3 +73,14 @@ describe('POST /api/v1/finance/invoices — no declara éxito si no encoló', ()
     expect(m.crear).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/v1/finance/invoices — cuerpo que no es JSON', () => {
+  it('responde 400 (no 500) y no encola', async () => {
+    const res = await POST(
+      new NextRequest('http://localhost/api/v1/finance/invoices', { method: 'POST', body: 'no-es-json' }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain('se esperaba JSON');
+    expect(m.crear).not.toHaveBeenCalled();
+  });
+});

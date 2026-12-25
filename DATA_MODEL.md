@@ -393,6 +393,15 @@ El plan efectivo de una organización sale siempre de aquí, en el servidor
   de `/api/cron/plazos-legales` y `/api/cron/vencimientos-rrhh`. Se escriben solo
   tras un envío exitoso, para no duplicar el correo si el cron corre dos veces el
   mismo día. Campos del primero: `organizationId`, `dia`, `enviadoEn`, `casos`.
+- `cron_cobranza/{orgId}_{AAAA-MM-DD}`: marcador de idempotencia del aviso
+  semanal de facturas emitidas vencidas (`/api/cron/cobranza`). Se escribe solo
+  tras un correo exitoso. Campos: `organizationId`, `dia`, `enviadoEn`, `facturas`.
+- Cobro de un EDP (dic-2026): `registrarCobroEdpAction` deja en una transacción la
+  factura (`estado: "Pagada"`) o la CxC (`estadoCobranza: "cobrado"`), su hermana y
+  el EDP (`estadoPago: "pagado"`, `fechaPago`) con los mismos valores. Las CxC
+  nuevas traen `montoRetencionGarantia` y `montoLiquidoAPagar` (opcionales: las
+  antiguas no los tienen y se cobran por el total); `fechaPagoEstimada` (opcional)
+  no la escribe ninguna pantalla todavía.
 - `alertas_sistema/{origen}-{AAAA-MM-DD}`: ya descrita en el nivel Global; la
   escriben `avisoFallos.ts` y `parametrosLegalesAdminService.ts`
   (constante `COL_ALERTAS_SISTEMA`).

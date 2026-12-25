@@ -153,9 +153,16 @@ describe("POST /api/org/invitations", () => {
     expect(r2.status).toBe(400);
   });
 
+  it("400 sin correo: la invitación debe ir atada a un correo (SEC-02) y no se escribe nada", async () => {
+    const res = await POST(reqPost(JSON.stringify({ rol: "ITO" }), "tok-ok"));
+    expect(res.status).toBe(400);
+    expect((await res.json() as { error: string }).error).toMatch(/correo/i);
+    expect(m.db!.escrituras).toHaveLength(0);
+  });
+
   it("403 si se alcanzó el cupo de usuarios del plan", async () => {
     m.verificarCupo.mockResolvedValue({ ok: false, mensaje: "Límite alcanzado" });
-    const res = await POST(reqPost(JSON.stringify({ rol: "ITO" }), "tok-ok"));
+    const res = await POST(reqPost(JSON.stringify({ rol: "ITO", email: "x@y.cl" }), "tok-ok"));
     expect(res.status).toBe(403);
     const data = (await res.json()) as { code?: string };
     expect(data.code).toBe("PLAN_LIMIT_REACHED");
@@ -167,7 +174,7 @@ describe("POST /api/org/invitations", () => {
         JSON.stringify({
           organizationId: "org-ajena",
           rol: "JEFE_TERRENO",
-          email: "nuevo@empresa.cl",
+          email: "  Nuevo@Empresa.CL ",
         }),
         "tok-ok",
       ),
@@ -178,12 +185,15 @@ describe("POST /api/org/invitations", () => {
     expect(data.emailSent).toBe(true);
     const creada = m.db!.escrituras.find((e) => e.ruta.startsWith("invitaciones/"));
     expect(creada?.data?.organizationId).toBe("org-1");
+    // SEC-02: se guardan los dos campos, normalizados.
+    expect(creada?.data?.email).toBe("nuevo@empresa.cl");
+    expect(creada?.data?.emailInvitado).toBe("nuevo@empresa.cl");
     expect(m.registrarAuditoria).toHaveBeenCalledTimes(1);
   });
 
   it("500 ante fallo interno sin filtrar e.message crudo", async () => {
     m.verificarCupo.mockRejectedValue(new Error("SECRET_FIRESTORE_DETAIL_XYZ"));
-    const res = await POST(reqPost(JSON.stringify({ rol: "ITO" }), "tok-ok"));
+    const res = await POST(reqPost(JSON.stringify({ rol: "ITO", email: "x@y.cl" }), "tok-ok"));
     expect(res.status).toBe(500);
     const texto = await res.text();
     expect(texto).not.toContain("SECRET_FIRESTORE_DETAIL_XYZ");

@@ -118,7 +118,34 @@ const h = vi.hoisted(() => {
     };
   };
 
-  const adminDb = () => ({ collection, batch });
+  // Transacción mínima: lecturas directas y escrituras en cola que se aplican al
+  // terminar (como el SDK real). `join` la usa para consumir el token (SEC-02).
+  const runTransaction = async <T,>(
+    fn: (tx: {
+      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
+      update: (ref: { update: (v: Doc) => Promise<void> }, v: Doc) => void;
+      set: (
+        ref: { set: (v: Doc, o?: { merge?: boolean }) => Promise<void> },
+        v: Doc,
+        o?: { merge?: boolean },
+      ) => void;
+    }) => Promise<T>,
+  ): Promise<T> => {
+    const ops: Array<() => Promise<void>> = [];
+    const out = await fn({
+      get: (ref) => ref.get(),
+      update: (ref, v) => {
+        ops.push(() => ref.update(v));
+      },
+      set: (ref, v, o) => {
+        ops.push(() => ref.set(v, o));
+      },
+    });
+    for (const op of ops) await op();
+    return out;
+  };
+
+  const adminDb = () => ({ collection, batch, runTransaction });
   const adminAuth = () => ({
     verifyIdToken: async (t: string) => {
       if (!t || t === "bad") throw new Error("invalid token");
@@ -178,6 +205,12 @@ const postReq = (url: string, body: unknown) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+
+/**
+ * SEC-02: quien canjea debe tener el correo VERIFICADO al que se envió la
+ * invitación (`nuevo@empresa.cl`, ver el `beforeEach`).
+ */
+const JOIN_TOKEN = "uid_new||nuevo@empresa.cl";
 
 const FUTURO = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -284,7 +317,7 @@ describe("POST /api/org/join", () => {
   it("acepta una invitación válida: agrega miembro, setea claim y marca aceptada", async () => {
     const res = await joinOrg(
       postReq("/api/org/join", {
-        idToken: "uid_new|",
+        idToken: JOIN_TOKEN,
         token: "tok-secreto-123",
       }),
     );
@@ -324,13 +357,13 @@ describe("POST /api/org/join", () => {
   it("una invitación ya usada no se puede volver a aceptar (anti-replay)", async () => {
     await joinOrg(
       postReq("/api/org/join", {
-        idToken: "uid_new|",
+        idToken: JOIN_TOKEN,
         token: "tok-secreto-123",
       }),
     );
     const res2 = await joinOrg(
       postReq("/api/org/join", {
-        idToken: "uid_otro|",
+        idToken: "uid_otro||nuevo@empresa.cl",
         token: "tok-secreto-123",
       }),
     );
@@ -356,7 +389,7 @@ describe("Flujo: revocar bloquea el join posterior", () => {
     );
     const res = await joinOrg(
       postReq("/api/org/join", {
-        idToken: "uid_new|",
+        idToken: JOIN_TOKEN,
         token: "tok-secreto-123",
       }),
     );

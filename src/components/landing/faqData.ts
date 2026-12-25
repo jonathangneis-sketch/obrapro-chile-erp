@@ -22,7 +22,7 @@ export const FAQS: readonly FaqItem[] = [
   },
   {
     q: "¿Cumple con la normativa chilena?",
-    a: "ObraPro calcula con los criterios de RIC, RIDAA, DS 66, NCh 853 y NCh 433, y su módulo de personas sigue la legislación laboral chilena (Previred, Libro de Remuneraciones, Ley 21.643). Los resultados de ingeniería son una ayuda de cálculo, en algunos casos de pre-dimensionamiento: los proyectos y memorias siguen requiriendo la firma del profesional habilitado.",
+    a: "ObraPro calcula con los criterios de RIC, RIDAA, DS 66 y NCh 853, y su módulo de personas sigue la legislación laboral chilena (Previred, Libro de Remuneraciones, Ley 21.643). Los resultados de ingeniería son una ayuda de cálculo, en algunos casos de pre-dimensionamiento: los proyectos y memorias siguen requiriendo la firma del profesional habilitado.",
   },
   {
     q: "¿Los estados de pago se conectan con el avance real?",

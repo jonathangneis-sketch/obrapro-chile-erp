@@ -280,7 +280,7 @@ export default function DerechosArcopRRHHPage() {
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
-            <input
+            <input aria-label="Buscar trabajador, RUT o detalle..."
               type="text"
               placeholder="Buscar trabajador, RUT o detalle..."
               value={search}
@@ -432,7 +432,7 @@ export default function DerechosArcopRRHHPage() {
 
                   {expandida && !cerrado && (
                     <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/50 p-4 space-y-3">
-                      <textarea
+                      <textarea aria-label="Explica al trabajador qué decidiste y por qué — este texto le llega por correo."
                         value={respuesta}
                         onChange={(e) => setRespuesta(e.target.value)}
                         rows={3}

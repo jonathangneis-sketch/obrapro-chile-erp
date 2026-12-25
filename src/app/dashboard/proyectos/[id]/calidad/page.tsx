@@ -227,7 +227,7 @@ export default function CalidadPage() {
       >
         <div className="grid gap-4 @md:grid-cols-2">
           <B2BField id="nc-desc" label="Descripción del hallazgo" required error={errores.descripcion} className="@md:col-span-2">
-            <textarea
+            <textarea aria-label="Qué se encontró, dónde y contra qué requisito (plano, especificación, norma)."
               className={CAMPO_TEXTO}
               value={form.descripcion ?? ""}
               onChange={(e) => setForm({ ...form, descripcion: e.target.value })}

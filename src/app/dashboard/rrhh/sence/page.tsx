@@ -323,7 +323,7 @@ export default function SencePage() {
             color="var(--text-muted)"
             style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)" }}
           />
-          <input
+          <input aria-label="Buscar por curso u OTEC…"
             type="text"
             placeholder="Buscar por curso u OTEC…"
             value={search}
@@ -364,8 +364,8 @@ export default function SencePage() {
             }}
           >
             <div className="@xl:col-span-2">
-              <label style={labelStyle}>Nombre del Curso</label>
-              <input
+              <label htmlFor="sence-nombre-del-curso" style={labelStyle}>Nombre del Curso</label>
+              <input id="sence-nombre-del-curso"
                 type="text"
                 name="nombreCurso"
                 value={formData.nombreCurso}
@@ -375,8 +375,8 @@ export default function SencePage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Organismo Técnico (OTEC)</label>
-              <input
+              <label htmlFor="sence-organismo-tecnico-otec" style={labelStyle}>Organismo Técnico (OTEC)</label>
+              <input id="sence-organismo-tecnico-otec"
                 type="text"
                 name="otec"
                 value={formData.otec}
@@ -386,8 +386,8 @@ export default function SencePage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Fecha Ejecución</label>
-              <input
+              <label htmlFor="sence-fecha-ejecucion" style={labelStyle}>Fecha Ejecución</label>
+              <input id="sence-fecha-ejecucion"
                 type="month"
                 name="fechaEjecucion"
                 value={formData.fechaEjecucion}
@@ -407,8 +407,8 @@ export default function SencePage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Costo Total Facturado (CLP)</label>
-              <input
+              <label htmlFor="sence-costo-total-facturado-clp" style={labelStyle}>Costo Total Facturado (CLP)</label>
+              <input id="sence-costo-total-facturado-clp"
                 type="number"
                 name="costoTotal"
                 value={formData.costoTotal}
@@ -419,10 +419,10 @@ export default function SencePage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>
+              <label htmlFor="sence-monto-imputable-franquicia-sence" style={labelStyle}>
                 Monto Imputable (Franquicia SENCE)
               </label>
-              <input
+              <input id="sence-monto-imputable-franquicia-sence"
                 type="number"
                 name="montoImputable"
                 value={formData.montoImputable}
@@ -433,10 +433,10 @@ export default function SencePage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>
+              <label htmlFor="sence-n-de-participantes-trabajadores" style={labelStyle}>
                 Nº de Participantes (Trabajadores)
               </label>
-              <input
+              <input id="sence-n-de-participantes-trabajadores"
                 type="number"
                 name="participantes"
                 value={formData.participantes}
@@ -447,8 +447,8 @@ export default function SencePage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Estado</label>
-              <select
+              <label htmlFor="sence-estado" style={labelStyle}>Estado</label>
+              <select id="sence-estado"
                 name="estado"
                 value={formData.estado}
                 onChange={handleChange}

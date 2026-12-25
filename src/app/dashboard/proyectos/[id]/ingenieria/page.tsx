@@ -22,7 +22,7 @@ export default function IngenieriaHubPage() {
   const params = useParams();
   const id = params?.id as string;
   const { sesion } = useAuth();
-  const { plan, isPro } = useSubscription();
+  const { plan, isPro, planConocido } = useSubscription();
   const { proyecto } = useProyectoActivo();
 
   const [metadata, setMetadata] = useState<
@@ -74,7 +74,7 @@ export default function IngenieriaHubPage() {
             <div className="flex items-center gap-1.5 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] px-3 py-1">
               <Crown size={10} className="text-[var(--primary)]" aria-hidden />
               <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--primary)]">
-                Plan {isPro ? "PRO" : plan.toUpperCase()}
+                Plan {!planConocido ? "—" : isPro ? "PRO" : plan.toUpperCase()}
               </span>
             </div>
           }

@@ -69,8 +69,8 @@ export default function NuevoRecursoPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Código Interno</label>
-                <input required type="text" value={formData.codigo} onChange={e => setFormData({...formData, codigo: e.target.value})} placeholder="Ej: MAT-001" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
+                <label htmlFor="nuevo-codigo-interno" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Código Interno</label>
+                <input id="nuevo-codigo-interno" required type="text" value={formData.codigo} onChange={e => setFormData({...formData, codigo: e.target.value})} placeholder="Ej: MAT-001" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Categoría</label>
@@ -82,12 +82,12 @@ export default function NuevoRecursoPage() {
                 </select>
               </div>
               <div className="@xl:col-span-2">
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Descripción</label>
-                <input required type="text" value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})} placeholder="Ej: Cemento Melón Especial 25kg" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
+                <label htmlFor="nuevo-descripcion" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Descripción</label>
+                <input id="nuevo-descripcion" required type="text" value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})} placeholder="Ej: Cemento Melón Especial 25kg" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Unidad de Medida</label>
-                <input required type="text" value={formData.unidad} onChange={e => setFormData({...formData, unidad: e.target.value})} placeholder="Ej: un, m3, hh, gl" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
+                <label htmlFor="nuevo-unidad-de-medida" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Unidad de Medida</label>
+                <input id="nuevo-unidad-de-medida" required type="text" value={formData.unidad} onChange={e => setFormData({...formData, unidad: e.target.value})} placeholder="Ej: un, m3, hh, gl" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Precio Costo Directo Neto</label>
@@ -100,8 +100,8 @@ export default function NuevoRecursoPage() {
                 </div>
               </div>
               <div className="@xl:col-span-2">
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Proveedor Referencial (Opcional)</label>
-                <input type="text" value={formData.proveedor} onChange={e => setFormData({...formData, proveedor: e.target.value})} placeholder="Ej: Easy, Sodimac, Imperial" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
+                <label htmlFor="nuevo-proveedor-referencial-opcional" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">Proveedor Referencial (Opcional)</label>
+                <input id="nuevo-proveedor-referencial-opcional" type="text" value={formData.proveedor} onChange={e => setFormData({...formData, proveedor: e.target.value})} placeholder="Ej: Easy, Sodimac, Imperial" className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm" />
               </div>
             </div>
 

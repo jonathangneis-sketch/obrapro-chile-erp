@@ -9,14 +9,102 @@
  *   FLOW_SECRET_KEY   — Clave secreta para firmar requests (HMAC-SHA256)
  *   FLOW_BASE_URL     — https://sandbox.flow.cl/api  (test)
  *                       https://www.flow.cl/api       (producción)
+ *                       OBLIGATORIA en producción (ver `baseUrl`).
  */
 
 import { createHmac } from "crypto";
+import { avisarFalla } from "@/lib/services/avisoFallos";
 
 const FLOW_API_KEY = process.env.FLOW_API_KEY ?? "";
 const FLOW_SECRET_KEY = process.env.FLOW_SECRET_KEY ?? "";
-const FLOW_BASE_URL =
-  process.env.FLOW_BASE_URL ?? "https://sandbox.flow.cl/api";
+
+const FLOW_SANDBOX_URL = "https://sandbox.flow.cl/api";
+
+/** Tope de espera por llamada a Flow (EST-09): sin esto una caída de Flow deja colgada la función. */
+export const FLOW_TIMEOUT_MS = 10_000;
+
+/** La pasarela está mal configurada para este ambiente (no se debe cobrar). */
+export class FlowConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "FlowConfigError";
+  }
+}
+
+/**
+ * Flow respondió con error (`status` = código HTTP) o no respondió (`status`
+ * null: tiempo agotado o red caída). Los 4xx suelen ser "token desconocido" o
+ * parámetros inválidos; los 5xx y la falta de respuesta son transitorios.
+ */
+export class FlowApiError extends Error {
+  readonly status: number | null;
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.name = "FlowApiError";
+    this.status = status;
+  }
+  get esClienteError(): boolean {
+    return this.status !== null && this.status >= 400 && this.status < 500;
+  }
+}
+
+/**
+ * URL base de Flow.
+ *
+ * SEC-05 / COB-19: antes, si faltaba `FLOW_BASE_URL` se usaba el sandbox en
+ * silencio; en producción eso permitiría "pagar" con tarjetas de prueba y
+ * obtener un plan de pago gratis. Ahora, en producción real (NODE_ENV y
+ * VERCEL_ENV ambos "production") la variable es obligatoria y no puede apuntar
+ * al sandbox: se falla de forma visible (error claro + aviso al dueño) y no se
+ * crea ni se confirma ningún pago. En desarrollo y Preview se sigue usando el
+ * sandbox por omisión.
+ */
+export function esProduccionReal(): boolean {
+  return process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production";
+}
+
+async function baseUrl(): Promise<string> {
+  const configurada = process.env.FLOW_BASE_URL?.trim();
+  if (!esProduccionReal()) return configurada || FLOW_SANDBOX_URL;
+
+  let problema: string | null = null;
+  if (!configurada) {
+    problema = "Falta FLOW_BASE_URL en Producción (antes se usaba el sandbox por omisión).";
+  } else if (/sandbox/i.test(configurada)) {
+    problema = "FLOW_BASE_URL apunta al sandbox de Flow en Producción.";
+  }
+  if (problema) {
+    await avisarFalla({
+      origen: "flow-config",
+      titulo: "Cobros bloqueados: Flow mal configurado en Producción",
+      detalle: [
+        problema,
+        "No se crean ni confirman pagos hasta corregirlo. Definir FLOW_BASE_URL=https://www.flow.cl/api con las claves de producción en Vercel (Production) y volver a desplegar.",
+      ],
+      gravedad: "critica",
+    });
+    throw new FlowConfigError(
+      "Flow no está bien configurado para producción (FLOW_BASE_URL). No se puede procesar el pago.",
+    );
+  }
+  return configurada!;
+}
+
+/** `fetch` con tope de tiempo. Un tiempo agotado se informa como `FlowApiError` sin código HTTP. */
+async function fetchFlow(ruta: string, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(FLOW_TIMEOUT_MS) });
+  } catch (e) {
+    const nombre = (e as { name?: string } | null)?.name;
+    if (nombre === "TimeoutError" || nombre === "AbortError") {
+      throw new FlowApiError(
+        `Flow ${ruta} no respondió en ${FLOW_TIMEOUT_MS / 1000} s`,
+        null,
+      );
+    }
+    throw e;
+  }
+}
 
 export interface FlowPaymentParams {
   commerceOrder: string;
@@ -101,7 +189,8 @@ export async function createFlowPayment(
     urlReturn: p.urlReturn,
   };
 
-  const res = await fetch(`${FLOW_BASE_URL}/payment/create`, {
+  const base = await baseUrl();
+  const res = await fetchFlow("/payment/create", `${base}/payment/create`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: buildSignedForm(params),
@@ -109,7 +198,7 @@ export async function createFlowPayment(
 
   if (!res.ok) {
     const text = await res.text().catch(() => res.status.toString());
-    throw new Error(`Flow /payment/create falló: ${text}`);
+    throw new FlowApiError(`Flow /payment/create falló: ${text}`, res.status);
   }
 
   const data = (await res.json()) as { token: string; url: string };
@@ -133,12 +222,13 @@ export async function getFlowPaymentStatus(
   };
 
   const signed = buildSignedForm(params);
-  const url = `${FLOW_BASE_URL}/payment/getStatus?${signed.toString()}`;
+  const base = await baseUrl();
+  const url = `${base}/payment/getStatus?${signed.toString()}`;
 
-  const res = await fetch(url, { method: "GET" });
+  const res = await fetchFlow("/payment/getStatus", url, { method: "GET" });
   if (!res.ok) {
     const text = await res.text().catch(() => res.status.toString());
-    throw new Error(`Flow /payment/getStatus falló: ${text}`);
+    throw new FlowApiError(`Flow /payment/getStatus falló: ${text}`, res.status);
   }
 
   return res.json() as Promise<FlowPaymentStatus>;

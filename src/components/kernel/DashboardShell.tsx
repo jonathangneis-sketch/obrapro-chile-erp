@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";
 import { sendEmailVerification } from "firebase/auth";
 import { toast } from "sonner";
+import { confirmarVerificacionCorreo } from "@/lib/auth/confirmarVerificacionCorreo";
 import { ShieldCheck, WifiOff, RefreshCw, MailCheck, LogOut } from "lucide-react";
 import {
   processOfflineQueue,
@@ -193,7 +194,7 @@ function SyncNotification({ synced }: { synced: number }) {
 }
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, sincronizarSesionServidor } = useAuth();
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
   const [isGuestSession] = useState(
@@ -233,16 +234,23 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     if (!auth.currentUser) return;
     setComprobandoVerificacion(true);
     try {
-      await auth.currentUser.reload();
-      if (auth.currentUser.emailVerified) {
+      // Además de recargar al usuario, renueva el token y la cookie de sesión:
+      // sin eso el servidor sigue viendo "correo sin verificar" hasta una hora.
+      const verificado = await confirmarVerificacionCorreo(
+        auth.currentUser,
+        sincronizarSesionServidor,
+      );
+      if (verificado) {
         setVerificadoManualmente(true);
       } else {
         toast.error("Todavía no detectamos la confirmación. Revisa tu correo (y spam).");
       }
+    } catch {
+      toast.error("No pudimos comprobar la verificación. Revisa tu conexión e intenta de nuevo.");
     } finally {
       setComprobandoVerificacion(false);
     }
-  }, []);
+  }, [sincronizarSesionServidor]);
 
   // Offline state
   const [isOnline, setIsOnline] = useState(

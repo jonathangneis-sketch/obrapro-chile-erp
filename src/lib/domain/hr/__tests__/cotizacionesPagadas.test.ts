@@ -174,7 +174,9 @@ describe("resumenCotizacionesPorObra", () => {
       }),
     ]);
     expect(filas[0].reformaEmpleador).toBe(35_000);
-    expect(filas[0].totalEmpleador).toBe(17_800 + 26_300 + 24_000 + 35_000);
+    // 2026-11: el SIS (17.800 en el snapshot) ya está dentro de los 35.000.
+    expect(filas[0].sisEmpleador).toBe(0);
+    expect(filas[0].totalEmpleador).toBe(26_300 + 24_000 + 35_000);
   });
 
   it("agrupa las liquidaciones sin proyectoId bajo proyectoId null en vez de descartarlas", () => {

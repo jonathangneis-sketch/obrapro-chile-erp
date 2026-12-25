@@ -25,6 +25,8 @@ import { presupuestoMaestroService } from "./presupuestoMaestroService";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import type { PuntoCurvaS } from "@/lib/engines/motor-gantt";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { planificarCronograma } from "@/lib/domain/programacion/planificador";
+import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 
 export interface HitoProximo {
   id: string;
@@ -178,9 +180,21 @@ export const evmService = {
     const margenProyectadoPct = cpi && cpi > 0 ? Math.round((1 - 1 / cpi) * 1000) / 10 : null;
 
     // ── Próximos hitos leídos de la programación ──
-    const rawProgramacion = programacionResult.estado?.data as { tareas?: Array<{ tareaId: string; partidaId: string; avanceReal?: number; holgura?: number; inicioEstimado?: string | Date; terminoEstimado?: string | Date }> } | undefined;
+    const rawProgramacion = programacionResult.estado?.data as { tareas?: Array<{ tareaId: string; partidaId: string; avanceReal?: number; holgura?: number; duracionDias?: number; predecesoras?: string[]; inicioEstimado?: string | Date; terminoEstimado?: string | Date }> } | undefined;
     const tareasProgramadas = rawProgramacion?.tareas ?? [];
     const hoyISO = fechaISOChile(hoy);
+    // Las programaciones guardadas antes traen `holgura: 0` en todas las tareas
+    // (la importación no la calculaba). Si hay duraciones y dependencias, la
+    // holgura se recalcula con el camino crítico; si no, se usa la guardada.
+    const sePuedeCalcular =
+      tareasProgramadas.length > 0 &&
+      tareasProgramadas.every((t) => typeof t.duracionDias === "number" && Array.isArray(t.predecesoras));
+    const planProgramacion = sePuedeCalcular
+      ? planificarCronograma(tareasProgramadas as unknown as NodoGantt[], { hoyISO })
+      : null;
+    const holguraCalculada = planProgramacion && planProgramacion.ciclo.length === 0
+      ? new Map(planProgramacion.tareas.map((t) => [t.tareaId, t.holgura]))
+      : null;
     const proximosHitos: HitoProximo[] = tareasProgramadas
       .filter((t) => (t.avanceReal || 0) < 100 && (t.terminoEstimado || t.inicioEstimado))
       .map((t) => {
@@ -193,7 +207,7 @@ export const evmService = {
           nombre: t.partidaId,
           fechaISO: fISO,
           diasRestantes,
-          esCritico: (t.holgura ?? 0) <= 0,
+          esCritico: (holguraCalculada?.get(t.tareaId) ?? t.holgura ?? 0) <= 0,
         };
       })
       .sort((a, b) => a.diasRestantes - b.diasRestantes)

@@ -178,8 +178,8 @@ function DirectorioModule() {
           className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
         >
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
-            <input
+            <label htmlFor="directorio-fecha" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
+            <input id="directorio-fecha"
               type="date"
               value={form.fecha}
               onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
@@ -187,8 +187,8 @@ function DirectorioModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Sesión</label>
-            <select
+            <label htmlFor="directorio-tipo-de-sesion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Sesión</label>
+            <select id="directorio-tipo-de-sesion"
               value={form.tipoSesion}
               onChange={(e) => setForm((f) => ({ ...f, tipoSesion: e.target.value as TipoSesion }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
@@ -198,8 +198,8 @@ function DirectorioModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Asistentes</label>
-            <input
+            <label htmlFor="directorio-asistentes" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Asistentes</label>
+            <input id="directorio-asistentes"
               type="text"
               value={form.asistentes}
               onChange={(e) => setForm((f) => ({ ...f, asistentes: e.target.value }))}
@@ -207,8 +207,8 @@ function DirectorioModule() {
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Acuerdos de la Sesión</label>
-            <textarea
+            <label htmlFor="directorio-acuerdos-de-la-sesion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Acuerdos de la Sesión</label>
+            <textarea id="directorio-acuerdos-de-la-sesion"
               value={form.acuerdos}
               onChange={(e) => setForm((f) => ({ ...f, acuerdos: e.target.value }))}
               rows={3}

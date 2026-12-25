@@ -10,6 +10,7 @@
  * - Human-in-the-loop en red flags críticos: generamos alerta sin auto-aprobar
  */
 
+import { ErrorCircuitoAbierto, fetchConTimeout } from "@/lib/infrastructure/fetchConTimeout";
 import { adminDb } from "@/lib/firebaseAdmin";
 import type { Oportunidad, EtapaLicitacion } from "@/lib/stores/useLicitacionesStore";
 
@@ -125,6 +126,10 @@ function extraerRedFlags(raw: MPLicitacionRaw): string[] {
   return flags;
 }
 
+/** Tope por llamada a Mercado Público y espera máxima ante un 429. */
+const TIMEOUT_MP_MS = 12_000;
+const MAX_ESPERA_429_S = 20;
+
 // ── Fetcher con retry y backoff ───────────────────────────────────────────────
 async function fetchWithRetry(
   url: string,
@@ -134,13 +139,19 @@ async function fetchWithRetry(
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 0 }, // No cachear en Next.js — siempre fresco
-      });
+      const res = await fetchConTimeout(
+        url,
+        {
+          headers: { Accept: "application/json" },
+          next: { revalidate: 0 }, // No cachear en Next.js — siempre fresco
+        },
+        { timeoutMs: TIMEOUT_MP_MS, nombreServicio: "mercado-publico", conInterruptor: true },
+      );
 
       if (res.status === 429) {
-        const retryAfter = Number(res.headers.get("Retry-After") || 30);
+        // Tope a la espera pedida por el servidor: el cron tiene presupuesto de tiempo.
+        const pedido = Number(res.headers.get("Retry-After") || 30);
+        const retryAfter = Math.min(Number.isFinite(pedido) ? pedido : 30, MAX_ESPERA_429_S);
         console.warn(`[MP Sync] Rate limited. Esperando ${retryAfter}s...`);
         await new Promise((r) => setTimeout(r, retryAfter * 1000));
         continue;
@@ -160,6 +171,8 @@ async function fetchWithRetry(
       return data as MPApiResponse;
     } catch (err) {
       console.error(`[MP Sync] Error de red en intento ${attempt + 1}:`, err);
+      // Servicio en pausa por fallas seguidas: no tiene sentido reintentar ahora.
+      if (err instanceof ErrorCircuitoAbierto) return null;
       if (attempt < maxRetries - 1) {
         await new Promise((r) =>
           setTimeout(r, BASE_DELAY * Math.pow(2, attempt))

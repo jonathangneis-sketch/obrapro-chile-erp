@@ -8,6 +8,7 @@
  * contenido exacto, solo el archivo cambió de lugar/convención.
  */
 import * as Sentry from "@sentry/nextjs";
+import { limpiarEventoSentry } from "./lib/infrastructure/sentryScrub";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -23,9 +24,12 @@ Sentry.init({
   // No enviar en local para no gastar cuota
   enabled: process.env.NODE_ENV === "production",
 
-  // Contexto ObraPro
-  environment: process.env.NODE_ENV,
-  release: "obrapro-chile@1.0.0",
+  // Contexto ObraPro. `NEXT_PUBLIC_VERCEL_*` las expone Vercel solo si en el
+  // proyecto está activada "Automatically expose System Environment Variables"
+  // (Settings > Environment Variables). Sin eso, cae a NODE_ENV y sin release.
+  environment: process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.NODE_ENV,
+  release: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || undefined,
+  sendDefaultPii: false,
 
   // Ignorar errores de Firebase conocidos y no accionables
   ignoreErrors: [
@@ -35,13 +39,12 @@ Sentry.init({
     "Non-Error promise rejection captured",
   ],
 
+  // Sin datos personales (RUT, correos, tokens) ni cuerpos de petición.
   beforeSend(event) {
-    // No enviar datos personales en el mensaje de error
-    if (event.user) {
-      delete event.user.email;
-      delete event.user.ip_address;
-    }
-    return event;
+    return limpiarEventoSentry(event);
+  },
+  beforeSendTransaction(event) {
+    return limpiarEventoSentry(event);
   },
 });
 

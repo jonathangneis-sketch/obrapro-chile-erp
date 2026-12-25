@@ -1,4 +1,5 @@
 "use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import {
   formatFechaConOpciones,
   formatCLP as formatCLPCanonical,
@@ -176,7 +177,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
   const [edps, setEdps] = useState<EstadoDePago[]>([]);
   const [loading, setLoading] = useState(true);
   const [mesCorte, setMesCorte] = useState<string>(
-    new Date().toISOString().substring(0, 7),
+    fechaISOChile().slice(0, 7),
   );
   const [tasaPPM, setTasaPPM] = useState<number>(1.5);
   const [remanente, setRemanente] = useState<number>(0);

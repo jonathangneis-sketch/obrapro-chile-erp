@@ -9,6 +9,7 @@
  *  3. POST /api/rrhh/contratos/anexos/{id} → genera el PDF y lo devuelve.
  *  4. El PDF se abre en una nueva pestaña.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState } from "react";
 import { FileSignature, ChevronDown } from "lucide-react";
@@ -50,7 +51,7 @@ export default function AnexoContratoModal({
   const { sesion } = useAuth();
   const [tipo, setTipo] = useState<TipoAnexo>("cargo");
   const [fechaModificacion, setFechaModificacion] = useState(
-    new Date().toISOString().slice(0, 10),
+    fechaISOChile(),
   );
   const [guardando, setGuardando] = useState(false);
 
@@ -187,11 +188,11 @@ export default function AnexoContratoModal({
       >
         {/* Tipo de anexo */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="anexo-contrato-modal-tipo-de-modificacion" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
             Tipo de modificación
           </label>
           <div className="relative">
-            <select
+            <select id="anexo-contrato-modal-tipo-de-modificacion"
               value={tipo}
               onChange={(e) => setTipo(e.target.value as TipoAnexo)}
               className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
@@ -211,10 +212,10 @@ export default function AnexoContratoModal({
 
         {/* Fecha de modificación */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="anexo-contrato-modal-rige-desde" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
             Rige desde
           </label>
-          <input
+          <input id="anexo-contrato-modal-rige-desde"
             type="date"
             value={fechaModificacion}
             onChange={(e) => setFechaModificacion(e.target.value)}
@@ -227,10 +228,10 @@ export default function AnexoContratoModal({
         {tipo === "cargo" && (
           <>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevo-cargo" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                 Nuevo cargo
               </label>
-              <input
+              <input id="anexo-contrato-modal-nuevo-cargo"
                 type="text"
                 value={cargoNuevo}
                 onChange={(e) => setCargoNuevo(e.target.value)}
@@ -240,11 +241,11 @@ export default function AnexoContratoModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevas-funciones-opcional" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                 Nuevas funciones{" "}
                 <span className="font-normal normal-case">(opcional)</span>
               </label>
-              <textarea
+              <textarea id="anexo-contrato-modal-nuevas-funciones-opcional"
                 value={funcionesNuevas}
                 onChange={(e) => setFuncionesNuevas(e.target.value)}
                 rows={3}
@@ -258,10 +259,10 @@ export default function AnexoContratoModal({
         {tipo === "remuneracion" && (
           <>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevo-sueldo-base" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                 Nuevo sueldo base ($)
               </label>
-              <input
+              <input id="anexo-contrato-modal-nuevo-sueldo-base"
                 type="number"
                 value={sueldoNuevo}
                 onChange={(e) => setSueldoNuevo(e.target.value)}
@@ -273,10 +274,10 @@ export default function AnexoContratoModal({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-colacion-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                   Colación ($) <span className="font-normal">(opc.)</span>
                 </label>
-                <input
+                <input id="anexo-contrato-modal-colacion-opc"
                   type="number"
                   value={bonoColacionNuevo}
                   onChange={(e) => setBonoColacionNuevo(e.target.value)}
@@ -286,10 +287,10 @@ export default function AnexoContratoModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-movilizacion-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                   Movilización ($) <span className="font-normal">(opc.)</span>
                 </label>
-                <input
+                <input id="anexo-contrato-modal-movilizacion-opc"
                   type="number"
                   value={bonoMovilizacionNuevo}
                   onChange={(e) => setBonoMovilizacionNuevo(e.target.value)}
@@ -306,10 +307,10 @@ export default function AnexoContratoModal({
           <>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-horas-semanales" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                   Horas semanales
                 </label>
-                <input
+                <input id="anexo-contrato-modal-horas-semanales"
                   type="number"
                   value={horasSemanalesNuevo}
                   onChange={(e) => setHorasSemanalesNuevo(e.target.value)}
@@ -321,10 +322,10 @@ export default function AnexoContratoModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-distribucion" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                   Distribución
                 </label>
-                <input
+                <input id="anexo-contrato-modal-distribucion"
                   type="text"
                   value={jornadaNueva}
                   onChange={(e) => setJornadaNueva(e.target.value)}
@@ -335,10 +336,10 @@ export default function AnexoContratoModal({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevo-horario-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
                 Nuevo horario <span className="font-normal">(opc.)</span>
               </label>
-              <input
+              <input id="anexo-contrato-modal-nuevo-horario-opc"
                 type="text"
                 value={horarioNuevo}
                 onChange={(e) => setHorarioNuevo(e.target.value)}
@@ -351,12 +352,12 @@ export default function AnexoContratoModal({
 
         {(tipo === "lugar" || tipo === "faena") && (
           <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="anexo-contrato-modal-campo-11" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
               {tipo === "faena"
                 ? "Nombre de la obra / faena"
                 : "Nuevo lugar de trabajo"}
             </label>
-            <input
+            <input id="anexo-contrato-modal-campo-11"
               type="text"
               value={lugarNuevo}
               onChange={(e) => setLugarNuevo(e.target.value)}
@@ -369,10 +370,10 @@ export default function AnexoContratoModal({
 
         {tipo === "plazo" && (
           <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="anexo-contrato-modal-nueva-fecha-de-termino" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
               Nueva fecha de término
             </label>
-            <input
+            <input id="anexo-contrato-modal-nueva-fecha-de-termino"
               type="date"
               value={fechaTerminoNuevo}
               onChange={(e) => setFechaTerminoNuevo(e.target.value)}
@@ -384,10 +385,10 @@ export default function AnexoContratoModal({
 
         {tipo === "otro" && (
           <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="anexo-contrato-modal-texto-de-la-modificacion" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
               Texto de la modificación
             </label>
-            <textarea
+            <textarea id="anexo-contrato-modal-texto-de-la-modificacion"
               value={clausulaLibre}
               onChange={(e) => setClausulaLibre(e.target.value)}
               required

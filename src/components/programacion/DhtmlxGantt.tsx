@@ -15,6 +15,8 @@ type GanttLike = (typeof import("dhtmlx-gantt"))["gantt"];
 type NodoGantt = Record<string, unknown>;
 
 interface GanttProps {
+  /** Feriados "YYYY-MM-DD": el Gantt los cuenta como días no laborables, igual que los fines de semana. */
+  feriados?: readonly string[];
   tasks: {
     data: NodoGantt[];
     links: NodoGantt[];
@@ -44,7 +46,7 @@ async function cargarGantt(): Promise<GanttLike | null> {
   return m.gantt ?? m.default?.gantt ?? null;
 }
 
-export default function DhtmlxGantt({ tasks, onDataUpdated }: GanttProps) {
+export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ganttRef = useRef<GanttLike | null>(null);
 
@@ -55,6 +57,9 @@ export default function DhtmlxGantt({ tasks, onDataUpdated }: GanttProps) {
   useEffect(() => {
     onDataUpdatedRef.current = onDataUpdated;
   }, [onDataUpdated]);
+
+  // Los feriados se leen al inicializar; no deben reiniciar el Gantt.
+  const feriadosRef = useRef(feriados);
 
   useEffect(() => {
     if (typeof window === "undefined" || !containerRef.current) return;
@@ -78,12 +83,18 @@ export default function DhtmlxGantt({ tasks, onDataUpdated }: GanttProps) {
       gantt.config.drag_progress = true;
       gantt.config.work_time = true; // Skip weekends
       gantt.config.skip_off_time = true;
+      // Feriados de Chile como días no laborables (las barras no los cuentan).
+      for (const iso of feriadosRef.current ?? []) {
+        const [anio, mes, dia] = iso.split("-").map(Number);
+        gantt.setWorkTime({ date: new Date(anio, mes - 1, dia), hours: false });
+      }
 
       // Basic columns
       gantt.config.columns = [
         { name: "text", label: "Partida", tree: true, width: "*" },
         { name: "start_date", label: "Inicio", align: "center", width: 80 },
         { name: "duration", label: "Días", align: "center", width: 60 },
+        { name: "holgura", label: "Holgura", align: "center", width: 70 },
         { name: "add", label: "", width: 44 },
       ];
 

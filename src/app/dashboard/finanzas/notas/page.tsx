@@ -3,7 +3,7 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileMinus2,
@@ -337,7 +337,6 @@ function NotasModule() {
 
   return (
     <div className="space-y-6 text-[var(--text-primary)]">
-      <Toaster richColors position="top-right" />
 
       <EncabezadoPagina
         seccion="Finanzas"
@@ -367,8 +366,8 @@ function NotasModule() {
           >
             <div className="p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
               <div>
-                <label className={label}>Tipo</label>
-                <select
+                <label htmlFor="notas-tipo" className={label}>Tipo</label>
+                <select id="notas-tipo"
                   className={input}
                   value={tipo}
                   onChange={(e) => cambiarTipo(e.target.value as TipoNotaDTE)}
@@ -378,8 +377,8 @@ function NotasModule() {
                 </select>
               </div>
               <div className="@xl:col-span-2">
-                <label className={label}>Factura de origen</label>
-                <select
+                <label htmlFor="notas-factura-de-origen" className={label}>Factura de origen</label>
+                <select id="notas-factura-de-origen"
                   className={input}
                   value={facturaId}
                   onChange={(e) => setFacturaId(e.target.value)}
@@ -403,8 +402,8 @@ function NotasModule() {
                 )}
               </div>
               <div>
-                <label className={label}>Motivo</label>
-                <select
+                <label htmlFor="notas-motivo" className={label}>Motivo</label>
+                <select id="notas-motivo"
                   className={input}
                   value={motivo}
                   onChange={(e) => setMotivo(e.target.value)}
@@ -417,8 +416,8 @@ function NotasModule() {
                 </select>
               </div>
               <div>
-                <label className={label}>Folio de la nota</label>
-                <input
+                <label htmlFor="notas-folio-de-la-nota" className={label}>Folio de la nota</label>
+                <input id="notas-folio-de-la-nota"
                   className={input}
                   value={emitiendo ? "" : folio}
                   onChange={(e) => setFolio(e.target.value)}
@@ -428,8 +427,8 @@ function NotasModule() {
                 />
               </div>
               <div>
-                <label className={label}>Fecha de emisión</label>
-                <input
+                <label htmlFor="notas-fecha-de-emision" className={label}>Fecha de emisión</label>
+                <input id="notas-fecha-de-emision"
                   type="date"
                   className={input}
                   value={fecha}
@@ -438,8 +437,8 @@ function NotasModule() {
                 />
               </div>
               <div>
-                <label className={label}>Monto neto (CLP)</label>
-                <input
+                <label htmlFor="notas-monto-neto-clp" className={label}>Monto neto (CLP)</label>
+                <input id="notas-monto-neto-clp"
                   type="number"
                   min={1}
                   className={input}
@@ -457,8 +456,8 @@ function NotasModule() {
                 </span>
               </div>
               <div>
-                <label className={label}>RUT contraparte (opcional)</label>
-                <input
+                <label htmlFor="notas-rut-contraparte-opcional" className={label}>RUT contraparte (opcional)</label>
+                <input id="notas-rut-contraparte-opcional"
                   className={input}
                   value={rut}
                   onChange={(e) => setRut(e.target.value)}
@@ -489,8 +488,8 @@ function NotasModule() {
                 </div>
               )}
               <div className="@xl:col-span-2 @4xl:col-span-3">
-                <label className={label}>Glosa (obligatoria)</label>
-                <input
+                <label htmlFor="notas-glosa-obligatoria" className={label}>Glosa (obligatoria)</label>
+                <input id="notas-glosa-obligatoria"
                   className={input}
                   value={glosa}
                   onChange={(e) => setGlosa(e.target.value)}

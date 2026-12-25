@@ -47,6 +47,39 @@ export interface ResumenCostoObra {
   usadoPct: number | null;
   /** Solo categorías con movimiento, en orden fijo. */
   porCategoria: CostoCategoria[];
+  /**
+   * Razón por la que no hay presupuesto en pesos para comparar (obra pactada en
+   * UF sin UF confiable). Si viene, la pantalla muestra "—" y este texto.
+   */
+  notaPresupuesto?: string | null;
+}
+
+/** UF que entrega `obtenerIndicadoresChile()` (solo lo que se necesita). */
+export interface UFDelDia {
+  uf: number;
+  /** true si el valor no es de hoy o es de referencia. */
+  desactualizado?: boolean;
+}
+
+export const NOTA_UF_NO_CONFIABLE =
+  "Presupuesto pactado en UF: no hay una UF al día para convertirlo a pesos, así que no se calcula el porcentaje usado.";
+
+/**
+ * Presupuesto en pesos para comparar contra el costo (que siempre está en pesos).
+ * Obra en UF: se convierte con la UF del día; si la UF falló o viene
+ * desactualizada NO se inventa un porcentaje: presupuesto 0 + nota con la razón.
+ */
+export function presupuestoParaCosto(
+  moneda: "CLP" | "UF",
+  presupuesto: number,
+  uf: UFDelDia | null,
+): { presupuestoCLP: number; nota: string | null } {
+  if (moneda !== "UF") return { presupuestoCLP: presupuesto, nota: null };
+  if (!(presupuesto > 0)) return { presupuestoCLP: 0, nota: null };
+  if (!uf || !Number.isFinite(uf.uf) || uf.uf <= 0 || uf.desactualizado) {
+    return { presupuestoCLP: 0, nota: NOTA_UF_NO_CONFIABLE };
+  }
+  return { presupuestoCLP: Math.round(presupuesto * uf.uf), nota: null };
 }
 
 export function resumirCostoObra(
@@ -321,4 +354,36 @@ export function rutaAlerta(alerta: AlertaObra, proyectoId: string): string {
   return alerta.destino.startsWith("/")
     ? alerta.destino
     : `/dashboard/proyectos/${proyectoId}/${alerta.destino}`;
+}
+
+/**
+ * Estados en que una orden de compra todavía espera mercadería. Son los
+ * nombres reales de `EstadoOC` (antes la ficha buscaba "EMITIDA" y
+ * "RECEPCION_PARCIAL", que no existen, y una OC parcial atrasada no alertaba).
+ */
+export const ESTADOS_OC_ESPERANDO_ENTREGA: ReadonlySet<string> = new Set([
+  "APROBADA",
+  "ENVIADA",
+  "RECEPCIONADA_PARCIAL",
+]);
+
+/** ¿La OC sigue sin llegar completa y ya pasó su fecha de entrega? */
+export function ocAtrasada(
+  oc: { estado: string; fechaEntregaEsperada?: Date | null },
+  ahoraMs: number,
+): boolean {
+  return (
+    ESTADOS_OC_ESPERANDO_ENTREGA.has(oc.estado) &&
+    !!oc.fechaEntregaEsperada &&
+    oc.fechaEntregaEsperada.getTime() < ahoraMs
+  );
+}
+
+/** Una no conformidad cuenta como abierta mientras no esté «Cerrada». */
+export function ncAbierta(estado: string | undefined): boolean {
+  return (
+    estado === "Abierta" || estado === "En revisión" ||
+    // Formas antiguas de la colección raíz.
+    estado === "abierta" || estado === "ABIERTA" || estado === "pendiente" || estado === "Pendiente"
+  );
 }

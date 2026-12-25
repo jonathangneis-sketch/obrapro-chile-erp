@@ -679,7 +679,7 @@ export default function MarcaAsistenciaPage() {
                       pointerEvents: "none",
                     }}
                   />
-                  <input
+                  <input aria-label="Escribe tu RUT"
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"

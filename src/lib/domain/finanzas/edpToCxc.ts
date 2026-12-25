@@ -7,6 +7,9 @@
   nombreCorto?: string;
   montoNeto?: number;
   montoTotal?: number;
+  /** Retención de garantía y líquido del EDP: el flujo de caja los descuenta del ingreso esperado. */
+  montoRetencionGarantia?: number;
+  montoLiquidoAPagar?: number;
   [key: string]: unknown;
 }
 
@@ -40,6 +43,12 @@ export function edpToCxc(
     montoNeto: edp.montoNeto ?? edp.monto,
     montoTotal: edp.montoTotal ?? edp.monto,
     fechaEmisionCxC: new Date().toISOString(),
+    // Solo si el EDP los trae: documentos antiguos siguen igual y el flujo
+    // de caja cobra entonces el total, sin inventar una retención.
+    ...(typeof edp.montoRetencionGarantia === "number" ? { montoRetencionGarantia: edp.montoRetencionGarantia } : {}),
+    ...(typeof edp.montoLiquidoAPagar === "number" && edp.montoLiquidoAPagar > 0
+      ? { montoLiquidoAPagar: edp.montoLiquidoAPagar }
+      : {}),
     estadoCobranza: "pendiente",
   };
 }

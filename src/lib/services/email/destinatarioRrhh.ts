@@ -18,7 +18,7 @@ export interface CorreosOrganizacionRrhh {
   emailAdmin?: unknown;
 }
 
-function parecidoACorreo(valor: unknown): valor is string {
+export function parecidoACorreo(valor: unknown): valor is string {
   if (typeof valor !== "string") return false;
   const d = valor.trim();
   if (d.length < 3 || d.length > 254 || d === "null" || d === "undefined") return false;
@@ -26,12 +26,33 @@ function parecidoACorreo(valor: unknown): valor is string {
   return arroba > 0 && arroba < d.length - 1;
 }
 
+/** De dónde salió el correo: el campo de la organización o, de respaldo, un administrador. */
+export type OrigenDestinatarioRrhh = "emailRrhh" | "emailContacto" | "emailAdmin" | "adminOrg";
+
+export interface DestinatarioRrhh {
+  email: string;
+  origen: OrigenDestinatarioRrhh;
+}
+
+/**
+ * Igual que `resolverDestinatarioRrhh`, pero dice de qué campo salió el correo.
+ * Solo mira los tres campos de la organización (sin consultas): el respaldo con
+ * un administrador vive en `destinatarioRrhhConRespaldo.ts` porque necesita Admin SDK.
+ */
+export function resolverDestinatarioRrhhConOrigen(
+  org: CorreosOrganizacionRrhh | null | undefined,
+): DestinatarioRrhh | null {
+  if (!org) return null;
+  const campos = ["emailRrhh", "emailContacto", "emailAdmin"] as const;
+  for (const origen of campos) {
+    const candidato = org[origen];
+    if (parecidoACorreo(candidato)) return { email: candidato.trim(), origen };
+  }
+  return null;
+}
+
 export function resolverDestinatarioRrhh(
   org: CorreosOrganizacionRrhh | null | undefined,
 ): string | null {
-  if (!org) return null;
-  for (const candidato of [org.emailRrhh, org.emailContacto, org.emailAdmin]) {
-    if (parecidoACorreo(candidato)) return candidato.trim();
-  }
-  return null;
+  return resolverDestinatarioRrhhConOrigen(org)?.email ?? null;
 }

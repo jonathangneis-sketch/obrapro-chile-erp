@@ -260,6 +260,21 @@ describe("parte diario (por API del servidor)", () => {
     expect(JSON.parse(init.body).clima.fotos).toEqual(["vieja", { id: "f1", url: "u" }]);
   });
 
+  it("reintento tras un rechazo de la API: no vuelve a subir las fotos ya subidas y envía la misma ruta", async () => {
+    h.subirFoto.mockResolvedValue({ ruta: "obras/org1/p1/parte-diario/2026-11-02/f1-abc.jpg" });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "caída" }) })
+      .mockResolvedValueOnce({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    await addToOfflineQueue(parte({ fotosPendientes: [{ id: "f1", nombre: "a.jpg", file: {} }] }));
+    expect((await processOfflineQueue()).failed).toBe(1);
+    expect((await processOfflineQueue()).synced).toBe(1);
+    expect(h.subirFoto).toHaveBeenCalledTimes(1);
+    const cuerpo = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(cuerpo.clima.fotos).toEqual(["vieja", { ruta: "obras/org1/p1/parte-diario/2026-11-02/f1-abc.jpg" }]);
+  });
+
   it("si la API lo rechaza, queda en cola con un reintento más", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: "fecha cerrada" }) }));
     const id = await addToOfflineQueue(parte());

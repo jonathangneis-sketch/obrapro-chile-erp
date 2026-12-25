@@ -71,6 +71,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 }));
 
 import { syncMercadoPublico, getTicketForOrg, reconciliarDeadLetters } from "../mercadoPublicoSyncService";
+import { reiniciarInterruptores } from "@/lib/infrastructure/fetchConTimeout";
 
 const TICKET = "ticket-de-prueba-123";
 
@@ -104,6 +105,7 @@ beforeEach(() => {
   h.commitError = false;
   h.getError.clear();
   vi.stubEnv("MERCADO_PUBLICO_TICKET", TICKET);
+  reiniciarInterruptores();
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   // sin esperas reales entre lotes ni reintentos
@@ -281,6 +283,22 @@ describe("syncMercadoPublico", () => {
       .mockResolvedValueOnce(respuesta([raw()]));
     const r = await syncMercadoPublico("publicada", 1);
     expect(r.nuevas).toBe(1);
+  });
+
+  it("EST-09: un Retry-After desmedido se acota (no duerme minutos)", async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 429, headers: { get: () => "9999" } } as unknown as Response)
+      .mockResolvedValueOnce(respuesta([raw()]));
+    await syncMercadoPublico("publicada", 1);
+    const esperas = (setTimeout as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[1] as number);
+    expect(Math.max(...esperas.filter((n) => typeof n === "number"))).toBeLessThanOrEqual(20_000);
+  });
+
+  it("EST-09: cada llamada a Mercado Público lleva una señal de tiempo límite", async () => {
+    fetchMock.mockResolvedValue(respuesta([]));
+    await syncMercadoPublico("publicada", 1);
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("tras agotar los reintentos termina sin explotar", async () => {

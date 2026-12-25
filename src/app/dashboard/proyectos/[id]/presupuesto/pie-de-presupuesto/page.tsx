@@ -567,7 +567,7 @@ export default function CostosIndirectosPage() {
 
           <B2BPanel relleno="normal" className="grid gap-3">
             <Campo etiqueta="Motivo del cambio (queda en el historial)">
-              <B2BInput
+              <B2BInput aria-label="Ej.: itemizado según la oferta adjudicada"
                 value={razon}
                 onChange={(e) => setRazon(e.target.value)}
                 placeholder="Ej.: itemizado según la oferta adjudicada"

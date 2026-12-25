@@ -336,8 +336,8 @@ export default function PerfilPage() {
                   
                   <div className="space-y-6 flex-1">
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Nombre Completo</label>
-                      <input 
+                      <label htmlFor="perfil-nombre-completo" className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Nombre Completo</label>
+                      <input id="perfil-nombre-completo" 
                         type="text" 
                         value={personal.displayName} 
                         onChange={(e) => setPersonal({...personal, displayName: e.target.value})}
@@ -362,8 +362,8 @@ export default function PerfilPage() {
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Cargo</label>
-                      <input 
+                      <label htmlFor="perfil-cargo" className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Cargo</label>
+                      <input id="perfil-cargo" 
                         type="text" 
                         value={personal.cargo} 
                         onChange={(e) => setPersonal({...personal, cargo: e.target.value})}
@@ -373,8 +373,8 @@ export default function PerfilPage() {
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Biografía</label>
-                      <textarea 
+                      <label htmlFor="perfil-biografia" className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Biografía</label>
+                      <textarea id="perfil-biografia" 
                         value={personal.biography} 
                         onChange={(e) => setPersonal({...personal, biography: e.target.value})}
                         className="text-xs text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full resize-none min-h-[60px]" 
@@ -429,7 +429,7 @@ export default function PerfilPage() {
                         aria-label="Tema visual"
                         value={theme}
                         onChange={(e) => setTheme(e.target.value as ThemeId)}
-                        className="bg-[var(--bg-surface)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] px-4 py-2 outline-none cursor-pointer max-w-[140px] uppercase"
+                        className="bg-[var(--bg-surface)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] px-4 py-2 outline-none foco-visible cursor-pointer max-w-[140px] uppercase"
                       >
                         {themes.map(t => (
                           <option key={t.id} value={t.id}>{t.name}</option>

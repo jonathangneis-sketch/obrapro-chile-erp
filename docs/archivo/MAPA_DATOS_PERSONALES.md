@@ -2,7 +2,7 @@
 
 > **Documento de Auditoría y Cumplimiento Normativo**  
 > **Fecha de formulación:** 01-nov-2026  
-> **Marco regulatorio:** Ley N° 21.719 sobre Protección y Tratamiento de Datos Personales (publicada en el Diario Oficial el 12-sep-2024; entrada en vigencia general el 01-dic-2026).
+> **Marco regulatorio:** Ley N° 21.719 sobre Protección y Tratamiento de Datos Personales (publicada en el Diario Oficial el 13-dic-2024; entrada en vigencia general el 15-oct-2027 según la Ley 21.855, D.O. 23-nov-2026, que reemplazó el 01-dic-2026).
 
 ---
 

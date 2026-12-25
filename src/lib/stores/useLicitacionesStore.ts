@@ -176,6 +176,8 @@ export interface Oportunidad {
   estadoMP: "Publicada" | "Cerrada" | "Adjudicada" | "Desierta";
   matchScore: number;
   etapaLocal: EtapaLicitacion;
+  /** Proyecto creado al adjudicar (lo anota el servidor en el seguimiento privado de la organización). */
+  proyectoRefId?: string;
   // Análisis IA — generado por licitacionBasesAiService a partir del PDF de
   // bases subido por cualquier organización que estudie esta licitación. Es
   // contenido objetivo derivado de un documento público (las bases son

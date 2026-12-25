@@ -45,14 +45,25 @@ import {
   calcularGratificacionLegal,
   calcularImpuestoUnico,
   getTasaCesantiaTrabajador,
+  periodoActualYYYYMM,
+  periodoPosteriorAUltimaTasaVerificada,
+  periodoSisSinVerificar,
+  resolverUTMRespaldo,
   type TasaAFP,
   type TipoContratoCesantia,
 } from "./previredIndicadores";
 import {
+  evaluarCesantiaOnceAnios,
+  type ResultadoCesantiaOnceAnios,
+} from "./antiguedadServicio";
+import {
   calcularHorasExtra,
   type ResultadoHorasExtra,
 } from "./horasExtraCalculos";
-import { jornadaSemanalParaPeriodo } from "./parametrosLiquidacion";
+import {
+  jornadaSemanalParaPeriodo,
+  type AvisoLegal,
+} from "./parametrosLiquidacion";
 import {
   sumarHaberesImponibles,
   sumarHaberesNoImponibles,
@@ -93,6 +104,15 @@ export interface InputLiquidacionCompleta {
 
   tasaAFP: TasaAFP | null;
   tipoContrato: TipoContratoCesantia;
+  /**
+   * Fecha de ingreso del trabajador ("YYYY-MM-DD"): inicio de la relación
+   * laboral con este empleador. Con ella se aplica la regla de cesantía de los
+   * 11 años (el trabajador deja de cotizar; el empleador solo 0,8 %). La
+   * antigüedad se mide al primer día del PERÍODO liquidado — ver
+   * `antiguedadServicio.ts`. Sin fecha el motor descuenta como hasta ahora y
+   * lo avisa en `avisosLegales`.
+   */
+  fechaIngresoISO?: string;
   /** Valor del plan Isapre pactado, en UF. Si no se informa (o es 0), se descuenta el 7% legal de Fonasa. */
   planIsapreUF?: number;
 
@@ -154,6 +174,12 @@ export interface ResultadoLiquidacionCompleta {
   descuentoAFP: DescuentoCalculado;
   descuentoSalud: DescuentoCalculado;
   descuentoSeguroCesantia: number;
+  /** Tasa de cesantía del trabajador efectivamente aplicada (decimal; 0 con 11 años o más, o contrato no indefinido). */
+  tasaCesantiaTrabajador: number;
+  /** Resultado de la regla de los 11 años; `null` si el contrato no es indefinido (no aplica). */
+  cesantiaOnceAnios: ResultadoCesantiaOnceAnios | null;
+  /** Avisos legales que el motor detectó (fecha de ingreso faltante, UTM arrastrada, tasas sin verificar). */
+  avisosLegales: AvisoLegal[];
 
   baseTributable: number;
   impuestoUnico: number;
@@ -279,7 +305,16 @@ export function calcularLiquidacionCompleta(
     monto: montoSalud,
   };
 
-  const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(input.tipoContrato);
+  // Regla de los 11 años (Ley 19.728 arts. 5 y 9): solo el contrato indefinido.
+  const periodoLiquidacion = input.periodo ?? periodoActualYYYYMM();
+  const cesantiaOnceAnios =
+    input.tipoContrato === "indefinido"
+      ? evaluarCesantiaOnceAnios(input.fechaIngresoISO, periodoLiquidacion)
+      : null;
+  const cumpleOnceAnios = cesantiaOnceAnios?.estado === "aplica";
+  const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(input.tipoContrato, {
+    cumpleOnceAnios,
+  });
   const descuentoSeguroCesantia = Math.round(
     baseCotizableAFC * tasaCesantiaTrabajador,
   );
@@ -295,7 +330,14 @@ export function calcularLiquidacionCompleta(
     input.valorUF > 0 ? Math.min(montoSalud, topeRebajaSalud) : montoSalud;
   const baseTributable =
     totalImponible - montoAFP - saludRebajable - descuentoSeguroCesantia;
-  const impuestoUnico = calcularImpuestoUnico(baseTributable, input.utmVigente);
+  // Sin UTM del período (el servicio de indicadores no la entregó) se usa la
+  // de respaldo POR PERÍODO — no una constante congelada — y se avisa si hubo
+  // que arrastrar la de otro mes.
+  const utmRespaldo = input.utmVigente ? null : resolverUTMRespaldo(periodoLiquidacion);
+  const impuestoUnico = calcularImpuestoUnico(
+    baseTributable,
+    input.utmVigente ?? utmRespaldo?.valor,
+  );
 
   const itemsDescuentosAdicionales = input.itemsDescuentosAdicionales ?? [];
   const totalDescuentosAdicionales = sumarDescuentosAdicionales(
@@ -324,7 +366,44 @@ export function calcularLiquidacionCompleta(
     // Mismos topes vivos que usa la liquidación (D07-02).
     topeImponibleUF,
     topeCesantiaUF,
+    cumpleOnceAniosCesantia: cumpleOnceAnios,
   });
+
+  const avisosLegales: AvisoLegal[] = [];
+  if (cesantiaOnceAnios?.estado === "sin_fecha") {
+    avisosLegales.push({
+      codigo: "cesantia_sin_fecha_ingreso",
+      severidad: "advertencia",
+      texto:
+        "Falta la fecha de ingreso del trabajador: no se pudo comprobar la regla de cesantía de 11 años " +
+        "(con 11 años o más el trabajador no cotiza y el empleador paga solo 0,8 %). Se descontó el 0,6 % habitual.",
+    });
+  }
+  if (utmRespaldo && !utmRespaldo.exacto) {
+    avisosLegales.push({
+      codigo: "utm_arrastrada",
+      severidad: "advertencia",
+      texto:
+        `No hay UTM de ${periodoLiquidacion}: se usó la de ${utmRespaldo.periodoFuente} ` +
+        `($${utmRespaldo.valor.toLocaleString("es-CL")}) para el impuesto único. Carga la UTM publicada por el SII.`,
+    });
+  }
+  if (periodoPosteriorAUltimaTasaVerificada(periodoLiquidacion)) {
+    avisosLegales.push({
+      codigo: "reforma_sin_verificar",
+      severidad: "advertencia",
+      texto:
+        `La cotización del empleador de la reforma previsional de ${periodoLiquidacion} está fuera de lo verificado ` +
+        "(el calendario podría cambiar). Revísala en la Superintendencia de Pensiones.",
+    });
+  }
+  if (periodoSisSinVerificar(periodoLiquidacion)) {
+    avisosLegales.push({
+      codigo: "sis_sin_verificar",
+      severidad: "info",
+      texto: `La tasa SIS de ${periodoLiquidacion} es anterior al historial verificado; el costo del empleador es aproximado.`,
+    });
+  }
 
   return {
     proporcion,
@@ -344,6 +423,9 @@ export function calcularLiquidacionCompleta(
     descuentoAFP,
     descuentoSalud,
     descuentoSeguroCesantia,
+    tasaCesantiaTrabajador,
+    cesantiaOnceAnios,
+    avisosLegales,
     baseTributable,
     impuestoUnico,
     itemsDescuentosAdicionales,

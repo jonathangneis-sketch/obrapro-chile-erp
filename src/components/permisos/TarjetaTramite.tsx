@@ -205,7 +205,7 @@ export default function TarjetaTramite({
                 label="Registro de observaciones"
                 className="@md:col-span-2 @3xl:col-span-3"
               >
-                <textarea
+                <textarea aria-label="Detalle de documentos faltantes, actas de inspección, profesionales a cargo..."
                   value={tramite.notas}
                   onChange={(e) =>
                     onActualizar(tramite.id, "notas", e.target.value)

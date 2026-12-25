@@ -1,4 +1,5 @@
 "use client";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import {
   formatFechaConOpciones,
 } from "@/lib/formato";
@@ -322,7 +323,7 @@ const emptyForm = (): FormData => ({
   afp: "Habitat",
   prevision: "fonasa",
   mutual: "achs",
-  fechaIngreso: new Date().toISOString().split("T")[0],
+  fechaIngreso: fechaISOChile(),
   tieneODI: false,
   fechaNacimiento: "",
   estadoCivil: "",
@@ -576,7 +577,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       <div style={sty.search}>
         <div style={sty.searchInner}>
           <Search size={16} style={sty.searchIcon} />
-          <input
+          <input aria-label="Buscar por RUT, Nombre o Cargo..."
             type="text"
             placeholder="Buscar por RUT, Nombre o Cargo..."
             value={filtro}
@@ -678,8 +679,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
 
               <div style={sty.formGrid}>
                 <div>
-                  <label style={sty.label}>Nombres</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-nombres" style={sty.label}>Nombres</label>
+                  <input id="directorio-personal-view-nombres"
                     value={form.nombres}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, nombres: e.target.value }))
@@ -689,8 +690,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Apellidos</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-apellidos" style={sty.label}>Apellidos</label>
+                  <input id="directorio-personal-view-apellidos"
                     value={form.apellidos}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, apellidos: e.target.value }))
@@ -700,8 +701,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>RUT (sin puntos, con guión)</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-rut-sin-puntos-con-guion" style={sty.label}>RUT (sin puntos, con guión)</label>
+                  <input id="directorio-personal-view-rut-sin-puntos-con-guion"
                     value={form.rut}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, rut: e.target.value }))
@@ -711,8 +712,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Cargo</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-cargo" style={sty.label}>Cargo</label>
+                  <input id="directorio-personal-view-cargo"
                     value={form.cargoId}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, cargoId: e.target.value }))
@@ -722,8 +723,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Tipo Contrato</label>
-                  <select
+                  <label htmlFor="directorio-personal-view-tipo-contrato" style={sty.label}>Tipo Contrato</label>
+                  <select id="directorio-personal-view-tipo-contrato"
                     value={form.tipoContrato}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -741,8 +742,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>Sueldo Base (CLP)</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-sueldo-base-clp" style={sty.label}>Sueldo Base (CLP)</label>
+                  <input id="directorio-personal-view-sueldo-base-clp"
                     type="number"
                     value={form.sueldoBase}
                     onChange={(e) =>
@@ -753,8 +754,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>AFP</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-afp" style={sty.label}>AFP</label>
+                  <input id="directorio-personal-view-afp"
                     value={form.afp}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, afp: e.target.value }))
@@ -764,8 +765,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Previsión de Salud</label>
-                  <select
+                  <label htmlFor="directorio-personal-view-prevision-de-salud" style={sty.label}>Previsión de Salud</label>
+                  <select id="directorio-personal-view-prevision-de-salud"
                     value={form.prevision}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -780,8 +781,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>Mutual de Seguridad</label>
-                  <select
+                  <label htmlFor="directorio-personal-view-mutual-de-seguridad" style={sty.label}>Mutual de Seguridad</label>
+                  <select id="directorio-personal-view-mutual-de-seguridad"
                     value={form.mutual}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -804,8 +805,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>Fecha de Ingreso</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-fecha-de-ingreso" style={sty.label}>Fecha de Ingreso</label>
+                  <input id="directorio-personal-view-fecha-de-ingreso"
                     type="date"
                     value={form.fechaIngreso}
                     onChange={(e) =>
@@ -815,8 +816,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Jornada</label>
-                  <select
+                  <label htmlFor="directorio-personal-view-jornada" style={sty.label}>Jornada</label>
+                  <select id="directorio-personal-view-jornada"
                     value={form.jornada}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -832,8 +833,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>Fecha de Nacimiento</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-fecha-de-nacimiento" style={sty.label}>Fecha de Nacimiento</label>
+                  <input id="directorio-personal-view-fecha-de-nacimiento"
                     type="date"
                     value={form.fechaNacimiento}
                     onChange={(e) =>
@@ -846,8 +847,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Estado Civil</label>
-                  <select
+                  <label htmlFor="directorio-personal-view-estado-civil" style={sty.label}>Estado Civil</label>
+                  <select id="directorio-personal-view-estado-civil"
                     value={form.estadoCivil}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -868,8 +869,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>Banco</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-banco" style={sty.label}>Banco</label>
+                  <input id="directorio-personal-view-banco"
                     value={form.banco}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, banco: e.target.value }))
@@ -879,8 +880,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>N° de Cuenta</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-n-de-cuenta" style={sty.label}>N° de Cuenta</label>
+                  <input id="directorio-personal-view-n-de-cuenta"
                     value={form.numeroCuenta}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, numeroCuenta: e.target.value }))
@@ -890,8 +891,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Contacto de Emergencia</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-contacto-de-emergencia" style={sty.label}>Contacto de Emergencia</label>
+                  <input id="directorio-personal-view-contacto-de-emergencia"
                     value={form.contactoNombre}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, contactoNombre: e.target.value }))
@@ -901,8 +902,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Teléfono de Emergencia</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-telefono-de-emergencia" style={sty.label}>Teléfono de Emergencia</label>
+                  <input id="directorio-personal-view-telefono-de-emergencia"
                     value={form.contactoTelefono}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -915,8 +916,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Asignación Familiar</label>
-                  <select
+                  <label htmlFor="directorio-personal-view-asignacion-familiar" style={sty.label}>Asignación Familiar</label>
+                  <select id="directorio-personal-view-asignacion-familiar"
                     value={form.asignacionTramo}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -935,8 +936,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>N° de Cargas</label>
-                  <input
+                  <label htmlFor="directorio-personal-view-n-de-cargas" style={sty.label}>N° de Cargas</label>
+                  <input id="directorio-personal-view-n-de-cargas"
                     type="number"
                     min={0}
                     disabled={!form.asignacionTramo}

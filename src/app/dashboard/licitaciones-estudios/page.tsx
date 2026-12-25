@@ -2,7 +2,7 @@
 import { formatFechaConOpciones } from "@/lib/formato";
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
-import React, { useState, useTransition, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   useLicitacionesStore,
   type EtapaLicitacion,
@@ -13,7 +13,7 @@ import {
   sincronizarMercadoPublico,
   pasarAEjecucionE2E,
 } from "@/app/actions/licitaciones";
-import { getSeguimientos } from "@/app/actions/licitacionesSeguimiento";
+import { getAnalisisBases, getSeguimientos } from "@/app/actions/licitacionesSeguimiento";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -48,6 +48,11 @@ import CopilotoDrawer from "@/components/licitaciones/CopilotoDrawer";
 import { CountdownBadge } from "@/components/licitaciones/CountdownBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
+import { B2BButton } from "@/components/b2b/B2BButton";
+import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { formatCLPCompacto } from "@/lib/utils/formatoMoneda";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
@@ -383,7 +388,7 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
 // ─── PAGE PRINCIPAL ───────────────────────────────────────────────────────────
 export default function LicitacionesEstudiosPage() {
   const { user, sesion, isAnonymous } = useAuth();
-  const { oportunidades, setOportunidades, filtros, setFiltros, updateEtapa } =
+  const { oportunidades, setOportunidades, filtros, setFiltros, updateEtapa, updateOportunidad } =
     useLicitacionesStore();
 
   type ViewMode = "kanban" | "radar" | "documentos" | "cobranza";
@@ -404,9 +409,11 @@ export default function LicitacionesEstudiosPage() {
       desc: string;
     }>
   >([]);
-  const [, startTransition] = useTransition();
+  const router = useRouter();
+  const [adjudicando, setAdjudicando] = useState(false);
+  const [confirmarAdjudicar, setConfirmarAdjudicar] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
 
   // ── Carga inicial ──
@@ -423,6 +430,7 @@ export default function LicitacionesEstudiosPage() {
         const idToken = await user.getIdToken();
         const res = await getLicitaciones(idToken);
         const resPrivado = await getSeguimientos(idToken);
+        const resAnalisis = await getAnalisisBases(idToken);
 
         if (!res.success) {
           toast.error(
@@ -433,7 +441,14 @@ export default function LicitacionesEstudiosPage() {
           if (resPrivado.success && resPrivado.data) {
             merged = res.data.map((op) => ({
               ...op,
+              // Análisis de bases con IA de ESTA organización (SEC-04).
+              ...(resAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
               ...resPrivado.data[op.id], // Sobrescribe con datos privados (etapaLocal, tareas, etc.)
+            }));
+          } else if (resAnalisis.success) {
+            merged = res.data.map((op) => ({
+              ...op,
+              ...(resAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
             }));
           }
           setOportunidades(merged);
@@ -498,12 +513,19 @@ export default function LicitacionesEstudiosPage() {
       if (res.success) {
         const current = await getLicitaciones(idToken);
         const currentPrivado = await getSeguimientos(idToken);
+        const currentAnalisis = await getAnalisisBases(idToken);
         if (current.success) {
           let merged = current.data;
           if (currentPrivado.success && currentPrivado.data) {
             merged = current.data.map((op) => ({
               ...op,
+              ...(currentAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
               ...currentPrivado.data[op.id],
+            }));
+          } else if (currentAnalisis.success) {
+            merged = current.data.map((op) => ({
+              ...op,
+              ...(currentAnalisis.data[op.id] as Partial<Oportunidad> | undefined),
             }));
           }
           setOportunidades(merged);
@@ -526,47 +548,55 @@ export default function LicitacionesEstudiosPage() {
   };
 
   // ── Adjudicar E2E ──
-  const handlePasarEjecucion = () => {
+  // Crea (o recupera) el proyecto de la licitación ganada, enlazado al cliente del CRM.
+  // Es idempotente: si la licitación ya tenía proyecto, el servidor devuelve ese mismo.
+  const handlePasarEjecucion = async () => {
     if (!selectedOp || !user) return;
-    startTransition(async () => {
-      try {
-        const idToken = await user.getIdToken();
-        const res = await pasarAEjecucionE2E({
-          idToken,
-          licitacionId: selectedOp.id,
-          objeto: selectedOp.objeto,
-          monto: selectedOp.monto,
-          mandante: selectedOp.organismo,
-        });
-        if (res.success) {
-          updateEtapa(selectedOp.id, "Adjudicadas");
-          setSelectedOp(null);
-          toast.success(
-            "Licitación adjudicada: se creó el proyecto y su centro de costo.",
-            {
-              action: res.proyectoId
-                ? {
-                    label: "Ver proyecto",
-                    onClick: () => {
-                      window.location.href = `/dashboard/proyectos/${res.proyectoId}/resumen`;
-                    },
-                  }
-                : undefined,
+    setAdjudicando(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await pasarAEjecucionE2E({
+        idToken,
+        licitacionId: selectedOp.id,
+        objeto: selectedOp.objeto,
+        monto: selectedOp.monto,
+        mandante: selectedOp.organismo,
+      });
+      if (res.success) {
+        updateEtapa(selectedOp.id, "Adjudicadas");
+        updateOportunidad(selectedOp.id, { proyectoRefId: res.proyectoId });
+        setConfirmarAdjudicar(false);
+        setSelectedOp(null);
+        toast.success(
+          res.yaExistia
+            ? "Esta licitación ya tenía su proyecto."
+            : "Licitación adjudicada: se creó el proyecto enlazado a su cliente del CRM.",
+          {
+            description: res.avisos.length > 0 ? res.avisos.join(" ") : undefined,
+            action: {
+              label: "Ver proyecto",
+              onClick: () => {
+                router.push(`/dashboard/proyectos/${res.proyectoId}/resumen`);
+              },
             },
-          );
-        } else {
-          console.error("Error al pasar a ejecución:", res.error);
-          toast.error(
-            res.error || "No se pudo pasar la licitación a ejecución.",
-          );
-        }
-      } catch (e) {
-        console.error("Error al pasar a ejecución:", e);
+          },
+        );
+      } else {
         toast.error(
-          "No se pudo pasar la licitación a ejecución. Inténtalo nuevamente.",
+          res.error || "No se pudo crear el proyecto de la licitación.",
+          res.upgrade
+            ? { action: { label: "Ver planes", onClick: () => { router.push("/dashboard/billing"); } } }
+            : undefined,
         );
       }
-    });
+    } catch (e) {
+      console.error("Error al pasar a ejecución:", e);
+      toast.error(
+        mensajeErrorUsuario(e, "No se pudo crear el proyecto de la licitación. Inténtalo nuevamente."),
+      );
+    } finally {
+      setAdjudicando(false);
+    }
   };
 
   // ── Filtrado ──
@@ -666,6 +696,8 @@ export default function LicitacionesEstudiosPage() {
     },
   ];
 
+  if (isLoading) return <EsqueletoPagina mensaje="Cargando licitaciones…" />;
+
   return (
     <div className="flex flex-col gap-6 p-4 @xl:p-6 @3xl:p-8 min-h-full bg-[var(--bg-base)]">
       {/* ── HEADER ── */}
@@ -675,14 +707,14 @@ export default function LicitacionesEstudiosPage() {
         titulo="Estudios y licitaciones"
         className="!mb-0"
         acciones={
-          <button
+          <B2BButton
+            variant="outline"
+            icon={RefreshCw}
             onClick={handleSyncAPI}
-            disabled={isSyncing}
-            className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] hover:text-[var(--primary)] transition-colors disabled:opacity-50"
+            cargando={isSyncing}
           >
-            <RefreshCw size={15} className={isSyncing ? "animate-spin" : ""} />
             {isSyncing ? "Sincronizando..." : "Radar MercadoPúblico"}
-          </button>
+          </B2BButton>
         }
       >
         {urgentes > 0 && (
@@ -790,7 +822,7 @@ export default function LicitacionesEstudiosPage() {
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               size={15}
             />
-            <input
+            <input aria-label="Buscar ID, organismo, objeto..."
               type="text"
               placeholder="Buscar ID, organismo, objeto..."
               value={filtros.buscar}
@@ -823,10 +855,10 @@ export default function LicitacionesEstudiosPage() {
           >
             <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-5 gap-3">
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="licitaciones-estudios-tipo" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Tipo
                 </label>
-                <select
+                <select id="licitaciones-estudios-tipo"
                   value={filtros.tipo}
                   onChange={(e) => setFiltros({ tipo: e.target.value })}
                   className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
@@ -841,10 +873,10 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="licitaciones-estudios-region" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
                   Región
                 </label>
-                <select
+                <select id="licitaciones-estudios-region"
                   value={filtros.region}
                   onChange={(e) => setFiltros({ region: e.target.value })}
                   className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none"
@@ -859,13 +891,13 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 flex justify-between">
+                <label htmlFor="licitaciones-estudios-score-minimo" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 flex justify-between">
                   <span>Score Mínimo</span>
                   <span className="text-[var(--primary)]">
                     {filtros.scoreMin}%
                   </span>
                 </label>
-                <input
+                <input id="licitaciones-estudios-score-minimo"
                   type="range"
                   min={0}
                   max={100}
@@ -1642,7 +1674,25 @@ export default function LicitacionesEstudiosPage() {
         isOpen={!!selectedOp}
         onClose={() => setSelectedOp(null)}
         oportunidad={selectedOp}
-        onAdjudicar={handlePasarEjecucion}
+        onAdjudicar={() => setConfirmarAdjudicar(true)}
+        onVerProyecto={(proyectoId) => {
+          router.push(`/dashboard/proyectos/${proyectoId}/resumen`);
+        }}
+      />
+
+      <B2BConfirmModal
+        abierto={confirmarAdjudicar && !!selectedOp}
+        onCerrar={() => setConfirmarAdjudicar(false)}
+        onConfirmar={handlePasarEjecucion}
+        cargando={adjudicando}
+        variante="primary"
+        titulo="Crear proyecto de la licitación"
+        mensaje={
+          selectedOp
+            ? `Se creará el proyecto "${selectedOp.objeto.slice(0, 120)}" con el monto adjudicado de ${fmtMillones(selectedOp.monto)}, enlazado al cliente "${selectedOp.organismo}" del CRM (si no existe, se crea). Moneda por confirmar: el monto se guarda en pesos (CLP) porque la licitación no informa su moneda. Si esta licitación ya tiene proyecto, se abrirá el mismo y no se creará otro.`
+            : ""
+        }
+        textoConfirmar="Crear proyecto"
       />
     </div>
   );

@@ -83,13 +83,23 @@ export interface ResultadoLinea {
 
 export interface InsumoDesglosado { material: string; cantidad: number; unidad: string; nota?: string; }
 export interface ResultadoLinea { cantidadNeta: number; unidad: string; mermaFactor: number; cantidadConMerma: number; insumos: InsumoDesglosado[]; nota: string; }
+export interface SubtotalPorUnidad {
+  unidad: string;
+  cantidadNeta: number;
+  cantidadCompra: number;
+  lineas: number;
+}
+
 export interface TotalCubicacion {
+  /** Neto de las líneas en `unidad` (la de la primera línea). Nunca mezcla m2 con m3. */
   subtotalNeto: number;
   unidad: string;
   mermaPromedio: number;
   totalConMerma: number;
   insumosTotales: InsumoDesglosado[];
   lineas: LineaCubicacion[];
+  /** Un subtotal por cada unidad presente. Ausente en cubicaciones guardadas antes de este campo. */
+  subtotalesPorUnidad?: SubtotalPorUnidad[];
 }
 
 // ── Enums normativos ──────────────────────────────────────────────────────────
@@ -1030,20 +1040,39 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
       totalConMerma: 0,
       insumosTotales: [],
       lineas: [],
+      subtotalesPorUnidad: [],
     };
   }
 
-  const unidad = lineas[0].resultadoNeto.unidadNormativa;
-  const subtotalNeto = Number(lineas.reduce((s, l) => s + l.resultadoNeto.cantidadNeta, 0).toFixed(2));
-  const totalConMerma = Number(lineas.reduce((s, l) => s + (l.resultadoNeto.cantidadCompra || l.resultadoNeto.cantidadNeta), 0).toFixed(2));
+  // Sumar solo cantidades de la misma unidad: antes se sumaban m2 con m3 y
+  // kg y el total no significaba nada. Cada unidad lleva su propio subtotal.
+  const porUnidad = new Map<string, SubtotalPorUnidad>();
+  for (const l of lineas) {
+    const u = l.resultadoNeto.unidadNormativa;
+    const acc = porUnidad.get(u) ?? { unidad: u, cantidadNeta: 0, cantidadCompra: 0, lineas: 0 };
+    acc.cantidadNeta += l.resultadoNeto.cantidadNeta;
+    acc.cantidadCompra += l.resultadoNeto.cantidadCompra || l.resultadoNeto.cantidadNeta;
+    acc.lineas += 1;
+    porUnidad.set(u, acc);
+  }
+  const subtotalesPorUnidad = [...porUnidad.values()].map((a) => ({
+    ...a,
+    cantidadNeta: Number(a.cantidadNeta.toFixed(2)),
+    cantidadCompra: Number(a.cantidadCompra.toFixed(2)),
+  }));
+
+  const principal = subtotalesPorUnidad.find((a) => a.unidad === lineas[0].resultadoNeto.unidadNormativa)!;
+  const subtotalNeto = principal.cantidadNeta;
+  const totalConMerma = principal.cantidadCompra;
   const mermaPromedio = subtotalNeto > 0 ? Number(((totalConMerma / subtotalNeto - 1) * 100).toFixed(2)) : 0;
 
   return {
     subtotalNeto,
-    unidad,
+    unidad: principal.unidad,
     mermaPromedio,
     totalConMerma,
     insumosTotales: [],
     lineas,
+    subtotalesPorUnidad,
   };
 }

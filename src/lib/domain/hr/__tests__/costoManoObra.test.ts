@@ -28,9 +28,9 @@ import {
   calcularDeltaImputacion,
   DIAS_MES_REMUNERACIONAL,
   RECARGO_HORA_EXTRA,
+  tasaLeyesSocialesEmpleadorSinAFC,
 } from "../costoManoObra";
 import {
-  TASA_SIS_EMPLEADOR,
   TASA_MUTUAL_BASICA,
   getTasaCesantiaEmpleador,
   resolverJornadaSemanalMaxima,
@@ -100,12 +100,13 @@ describe("valorHoraOrdinaria", () => {
 
 describe("calcularCostoDia — qué días se imputan a la partida", () => {
   it("un día presente cuesta el sueldo diario más las leyes sociales", () => {
-    const c = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente" });
+    const c = calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", fecha: "2026-10-15" });
     const sueldoDia = SUELDO / 30;
+    // oct-2026: la reforma (3,5 %) ya incluye el SIS.
     const tasas =
-      TASA_SIS_EMPLEADOR +
-      TASA_MUTUAL_BASICA +
+      tasaLeyesSocialesEmpleadorSinAFC("2026-10") +
       getTasaCesantiaEmpleador("indefinido");
+    expect(tasaLeyesSocialesEmpleadorSinAFC("2026-10")).toBeCloseTo(TASA_MUTUAL_BASICA + 0.035, 9);
 
     expect(c.sueldoDia).toBeCloseTo(sueldoDia, 6);
     expect(c.sobresueldo).toBe(0);
@@ -331,5 +332,31 @@ describe("calcularDeltaImputacion — corregir un registro de asistencia", () =>
         partidaNueva: undefined,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("calcularCostoDia — regla de cesantía de 11 años (si se conoce el ingreso)", () => {
+  const dia = (extra: Record<string, unknown>) =>
+    calcularCostoDia({ sueldoBase: SUELDO, estado: "presente", fecha: "2026-10-15", ...extra });
+  const sueldoDia = SUELDO / 30;
+
+  it("con 11 años cumplidos el empleador cotiza 0,8 % y no 2,4 %", () => {
+    const normal = dia({ fechaIngresoISO: "2020-01-01" });
+    const once = dia({ fechaIngresoISO: "2015-10-01" });
+    expect(normal.leyesSociales - once.leyesSociales).toBeCloseTo(sueldoDia * 0.016, 6);
+  });
+
+  it("límite: 10 años y 11 meses todavía cotiza 2,4 %", () => {
+    expect(dia({ fechaIngresoISO: "2015-10-02" }).leyesSociales).toBeCloseTo(dia({}).leyesSociales, 9);
+  });
+
+  it("sin fecha de ingreso mantiene la estimación de 2,4 % (limitación documentada)", () => {
+    expect(dia({}).leyesSociales).toBeCloseTo(dia({ fechaIngresoISO: "2024-01-01" }).leyesSociales, 9);
+  });
+
+  it("plazo fijo no usa la regla aunque tenga muchos años", () => {
+    const pf = dia({ tipoContrato: "plazo_fijo", fechaIngresoISO: "2000-01-01" });
+    const pfSin = dia({ tipoContrato: "plazo_fijo" });
+    expect(pf.leyesSociales).toBeCloseTo(pfSin.leyesSociales, 9);
   });
 });

@@ -19,6 +19,7 @@ import { planConfig, planLimits } from "@/types/billing";
 import { MensajeAsistente, type MensajeIA } from "./MensajeAsistente";
 import { PanelBloqueoPlan } from "./PanelBloqueoPlan";
 import { PanelLateralNormativo } from "./PanelLateralNormativo";
+import { AvisoPlanNoVerificado } from "@/components/billing/AvisoPlanNoVerificado";
 
 const MAX_CONSULTA = 3_000;
 
@@ -207,6 +208,7 @@ export function AsistenteNormativo() {
         }
       />
 
+      <AvisoPlanNoVerificado />
       <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           {bloqueado ? (

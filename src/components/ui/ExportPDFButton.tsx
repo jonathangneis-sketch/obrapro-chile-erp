@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Download, FileText, Loader2 } from "lucide-react";
-import { GeneratorService } from "@/lib/services/GeneratorService";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +25,8 @@ export function ExportPDFButton({
     const toastId = toast.loading("Generando documento corporativo...");
 
     try {
+      // html2canvas y jsPDF se cargan al pulsar el botón, no con la pantalla.
+      const { GeneratorService } = await import("@/lib/services/GeneratorService");
       await GeneratorService.exportElementToPDF(targetElementId, filename, {
         orientation: "portrait",
         format: "a4",

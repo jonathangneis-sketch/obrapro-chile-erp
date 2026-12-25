@@ -5,7 +5,7 @@ import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import { planConfig, type Plan } from "@/types/billing";
@@ -200,7 +200,6 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-dvh bg-[var(--bg-base)] flex flex-col items-center justify-center px-4 py-16">
-      <Toaster />
 
       {/* Logo */}
       <div className="mb-12 text-[var(--text-primary)]">
@@ -488,13 +487,13 @@ export default function OnboardingPage() {
                 className={`flex items-center justify-between p-5 ${COLOR_PLAN[plan.id]}`}
               >
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-60 mb-1">
+                  <p className="text-[11px] font-bold uppercase tracking-widest opacity-60 mb-1">
                     Plan recomendado
                   </p>
                   <p className="text-xl font-semibold">{plan.nombre}</p>
                   <p className="text-sm opacity-70 mt-0.5">{planPrecio}</p>
                   {plan.precioCLP > 0 && (
-                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mt-3 bg-[var(--bg-base)]/5 inline-block px-2 py-1 ">
+                    <p className="text-[11px] font-bold uppercase tracking-widest opacity-80 mt-3 bg-[var(--bg-base)]/5 inline-block px-2 py-1 ">
                       Renovación Mensual • Sin amarras
                     </p>
                   )}
@@ -507,12 +506,12 @@ export default function OnboardingPage() {
               {/* Nombre del workspace */}
               <form onSubmit={handleCrear} className="space-y-4">
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">
+                  <label htmlFor="onboarding-campo-1" className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">
                     {actor === "persona_natural"
                       ? "Tu nombre o marca personal"
                       : "Nombre de tu empresa"}
                   </label>
-                  <input
+                  <input id="onboarding-campo-1"
                     type="text"
                     value={nombreOrg}
                     onChange={(e) => setNombreOrg(e.target.value)}

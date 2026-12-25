@@ -29,11 +29,11 @@ export function avisarLimitadorDegradado(
         claveExtra: motivo,
         titulo:
           motivo === "upstash_fallo"
-            ? "El limitador de peticiones (Upstash) falló: se está dejando pasar el tráfico sin límite"
+            ? "El limitador de peticiones (Upstash) no responde: se está usando un límite en memoria por instancia"
             : "El limitador de peticiones corre solo en memoria: no limita entre instancias",
         detalle: [
           detalle,
-          "El sistema sigue funcionando, pero sin protección contra abuso. Revisa las variables UPSTASH_REDIS_REST_URL/TOKEN (o KV_REST_API_URL/TOKEN) y el estado de Upstash.",
+          "El sistema sigue funcionando con un límite menos preciso (por instancia). Revisa las variables UPSTASH_REDIS_REST_URL/TOKEN (o KV_REST_API_URL/TOKEN) y el estado de Upstash.",
         ],
         gravedad: "aviso",
       }),

@@ -50,15 +50,18 @@ import {
 import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
 import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSobrepagadas";
 import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
 import {
+  avisosParametrosLegales,
   parametrosEmpleadorDesdePerfil,
   parametrosLiquidacionTrabajador,
   type DatosContratoParaLiquidacion,
@@ -547,6 +550,7 @@ function LiquidacionesInner() {
   const [loading, setLoading] = useState(true);
   /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showPreCierre, setShowPreCierre] = useState(false);
@@ -860,6 +864,7 @@ function LiquidacionesInner() {
         setValorUF(ind.uf || null);
         setUtmVigente(ind.utm || null);
         setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+        setIndicadorDesactualizadoDesde(ind.desactualizado ? ind.fechaDato : null);
       });
     return () => {
       cancelado = true;
@@ -988,9 +993,7 @@ function LiquidacionesInner() {
         proyectoId: t.proyectoId,
         activo: t.estado === "activo",
         tieneCorreoReal: Boolean(correoDeTrabajador(t)),
-        fechaIngresoISO: t.fechaIngreso?.toDate
-          ? fechaISOLocal(t.fechaIngreso.toDate())
-          : undefined,
+        fechaIngresoISO: fechaIngresoISODeTimestamp(t.fechaIngreso),
         fechaTerminoISO: t.fechaTermino?.toDate
           ? fechaISOLocal(t.fechaTermino.toDate())
           : undefined,
@@ -1104,7 +1107,7 @@ function LiquidacionesInner() {
       // por obra) DESPUÉS del guardado real y exitoso — nunca lo condiciona.
       // Ver la nota de decisión en ComplianceGate.ts sobre por qué esto es
       // informativo y no un bloqueo duro.
-      const { compliance } = await registrarEventoLiquidacion({
+      const { compliance, costoLaboral } = await registrarEventoLiquidacion({
         liquidacion: saved,
         organizationId: sesion.organizationId,
         userId: user.uid,
@@ -1114,6 +1117,16 @@ function LiquidacionesInner() {
           `Liquidación guardada, pero ${formData.trabajadorNombre} tiene compliance pendiente: ${compliance.faltantes.join(", ")}.`,
           { duration: 8000 },
         );
+      }
+      // El costo de obra y la cuenta por pagar de sueldos los registra el servidor:
+      // si no se pudo, se avisa (antes se perdía sin decir nada).
+      if (!costoLaboral.ok) {
+        toast.warning(
+          `Liquidación guardada, pero no se registró su costo de obra ni la cuenta por pagar: ${costoLaboral.error} Vuelve a guardar la liquidación para reintentar.`,
+          { duration: 12000 },
+        );
+      } else if (costoLaboral.avisos.length > 0) {
+        toast.warning(costoLaboral.avisos.join(" "), { duration: 12000 });
       }
     } catch (err) {
       console.error(err);
@@ -1194,6 +1207,8 @@ function LiquidacionesInner() {
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
     let conTratos = 0;
+    let costosSinRegistrar = 0;
+    let costosSinProyecto = 0;
 
     // Licencias y permisos del mes: la licencia y el permiso sin goce no los
     // remunera el empleador. Si no se pueden leer, se avisa y se sigue con los
@@ -1302,6 +1317,8 @@ function LiquidacionesInner() {
           topeImponibleUF: parametrosVivos?.topeImponibleUF,
           topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
           periodo: params.periodo,
+          // Regla de cesantía de 11 años (Ley 19.728 art. 9): antigüedad desde el ingreso.
+          fechaIngresoISO: params.fechaIngresoISO,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
         });
@@ -1342,11 +1359,13 @@ function LiquidacionesInner() {
 
         // Best-effort: el evento no debe abortar el cierre de nómina si falla.
         try {
-          await registrarEventoLiquidacion({
+          const { costoLaboral } = await registrarEventoLiquidacion({
             liquidacion: saved,
             organizationId,
             userId: user.uid,
           });
+          if (!costoLaboral.ok) costosSinRegistrar++;
+          else if (costoLaboral.destinos.some((d) => d.sinProyecto)) costosSinProyecto++;
         } catch (eventoErr) {
           console.error(
             `[Liquidaciones] No se pudo publicar el evento de liquidación de ${t.nombre}:`,
@@ -1365,6 +1384,18 @@ function LiquidacionesInner() {
       }
     }
 
+    if (costosSinRegistrar > 0) {
+      toast.warning(
+        `${costosSinRegistrar} liquidación(es) quedaron guardadas, pero NO se registró su costo de obra ni la cuenta por pagar. Vuelve a guardarlas para reintentar.`,
+        { duration: 15000 },
+      );
+    }
+    if (costosSinProyecto > 0) {
+      toast.warning(
+        `${costosSinProyecto} trabajador(es) no tienen proyecto asignado: su costo quedó en «Sin proyecto». Asígnales un proyecto y vuelve a guardar sus liquidaciones.`,
+        { duration: 15000 },
+      );
+    }
     if (conTratos > 0) {
       toast.info(
         `${conTratos} borrador(es) incluyen tratos. La semana corrida (Art. 45 CT) NO se calculó en el cierre masivo: ábrelos para confirmarla.`,
@@ -1416,6 +1447,8 @@ function LiquidacionesInner() {
     const organizationId = sesion.organizationId;
     const fallidos: { trabajador: string; motivo: string }[] = [];
     let count = 0;
+    let costosSinRegistrar = 0;
+    let costosSinProyecto = 0;
 
     for (const fila of filas) {
       const t = fila.trabajador;
@@ -1508,6 +1541,8 @@ function LiquidacionesInner() {
           topeImponibleUF: parametrosVivos?.topeImponibleUF,
           topeCesantiaUF: parametrosVivos?.topeCesantiaUF,
           periodo: params.periodo,
+          // Regla de cesantía de 11 años (Ley 19.728 art. 9): antigüedad desde el ingreso.
+          fechaIngresoISO: params.fechaIngresoISO,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
         });
@@ -1532,11 +1567,13 @@ function LiquidacionesInner() {
         count++;
 
         try {
-          await registrarEventoLiquidacion({
+          const { costoLaboral } = await registrarEventoLiquidacion({
             liquidacion: saved,
             organizationId,
             userId: user.uid,
           });
+          if (!costoLaboral.ok) costosSinRegistrar++;
+          else if (costoLaboral.destinos.some((d) => d.sinProyecto)) costosSinProyecto++;
         } catch (eventoErr) {
           console.error(
             `[Liquidaciones] Fallo evento para ${t.nombre}:`,
@@ -1552,6 +1589,18 @@ function LiquidacionesInner() {
       }
     }
 
+    if (costosSinRegistrar > 0) {
+      toast.warning(
+        `${costosSinRegistrar} liquidación(es) quedaron guardadas, pero NO se registró su costo de obra ni la cuenta por pagar. Vuelve a guardarlas para reintentar.`,
+        { duration: 15000 },
+      );
+    }
+    if (costosSinProyecto > 0) {
+      toast.warning(
+        `${costosSinProyecto} trabajador(es) no tienen proyecto asignado: su costo quedó en «Sin proyecto». Asígnales un proyecto y vuelve a guardar sus liquidaciones.`,
+        { duration: 15000 },
+      );
+    }
     if (fallidos.length === 0) {
       toast.success(
         `Importación completada. ${count} liquidaciones generadas.`,
@@ -1656,9 +1705,18 @@ function LiquidacionesInner() {
         }
       />
 
-      {indicadoresEnRespaldo && (
-        <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />
+      {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+        <AvisoIndicadoresRespaldo
+          periodo={filtroPeriodo}
+          desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+        />
       )}
+
+      {/* Parámetros legales sin cargar o arrastrados de otro mes (p. ej. el
+          ingreso mínimo de enero 2027, pendiente de decreto): se ven antes de cerrar. */}
+      <AvisosLegales
+        avisos={avisosParametrosLegales({ periodo: filtroPeriodo, vivos: parametrosVivos })}
+      />
 
       <AvisoHorasExtraSobrepagadas
         resumen={auditarHorasExtraPeriodo(liquidacionesEnFiltro)}
@@ -1674,7 +1732,7 @@ function LiquidacionesInner() {
               aria-label="Período"
               value={filtroPeriodo}
               onChange={(e) => setFiltroPeriodo(e.target.value)}
-              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none"
+              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible"
             />
           </div>
           <button
@@ -1693,7 +1751,7 @@ function LiquidacionesInner() {
               aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as "todas" | EstadoLiquidacion)}
-              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none appearance-none pr-2"
+              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible appearance-none pr-2"
             >
               <option value="todas">Estado: Todas</option>
               <option value="borrador">Borrador</option>
@@ -1707,7 +1765,7 @@ function LiquidacionesInner() {
             size={16}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
           />
-          <input
+          <input aria-label="Buscar por trabajador o RUT…"
             type="text"
             placeholder="Buscar por trabajador o RUT…"
             value={search}

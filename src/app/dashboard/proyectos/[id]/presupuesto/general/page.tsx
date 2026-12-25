@@ -9,38 +9,14 @@
  * apuntaba a sí misma (/presupuesto). Conectada 03-07-2026.
  */
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { PanelPresupuestoMaestro } from "@/components/dashboard/PanelPresupuestoMaestro";
 
 export default function PresupuestoGeneralPage() {
   const { proyecto, proyectoId } = useProyectoActivo();
-  const [presupuestoBase, setPresupuestoBase] = useState<number | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    if (!proyectoId) return;
-    let activo = true;
-    const projectRepo = projectApplicationService;
-    projectRepo
-      .getById(proyectoId)
-      .then((data) => {
-        if (!activo) return;
-        if (data && typeof data.presupuesto === "number") {
-          setPresupuestoBase(data.presupuesto);
-        }
-      })
-      .catch(() => {
-        /* silencioso — el panel funciona igual sin este dato */
-      });
-    return () => {
-      activo = false;
-    };
-  }, [proyectoId]);
 
   return (
     <div className="relative p-4 @3xl:p-8 @6xl:p-12 max-w-7xl mx-auto">
@@ -63,7 +39,6 @@ export default function PresupuestoGeneralPage() {
         <PanelPresupuestoMaestro
           proyectoId={proyectoId}
           proyectoNombre={proyecto?.nombre}
-          presupuestoBase={presupuestoBase}
         />
       )}
     </div>

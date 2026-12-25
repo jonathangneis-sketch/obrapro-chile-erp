@@ -23,15 +23,19 @@ export class ProjectApplicationService {
   }
 
   /** @deprecated Puente legado para documentos sin backfill. Usar listByOrganization. */
-  async listByUserId(userId: string): Promise<ProjectRecord[]> {
-    return await this.repo.listByUserId(userId);
+  async listByUserId(
+    userId: string,
+    organizationId?: string,
+  ): Promise<ProjectRecord[]> {
+    return await this.repo.listByUserId(userId, organizationId);
   }
 
   async searchByUserId(
     userId: string,
     maxResults = 20,
+    organizationId?: string,
   ): Promise<ProjectRecord[]> {
-    return await this.repo.searchByUserId(userId, maxResults);
+    return await this.repo.searchByUserId(userId, maxResults, organizationId);
   }
 
   async getById(id: string): Promise<ProjectRecord | null> {

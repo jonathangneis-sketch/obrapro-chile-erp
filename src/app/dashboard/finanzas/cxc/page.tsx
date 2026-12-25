@@ -4,7 +4,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
@@ -428,7 +428,6 @@ function CxcModule() {
 export default function Page() {
   return (
     <ModuleErrorBoundary>
-      <Toaster position="top-right" />
       <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
         <EncabezadoPagina
           seccion="Finanzas"

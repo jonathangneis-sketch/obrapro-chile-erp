@@ -14,6 +14,7 @@ import {
   obtenerMarcasOffline,
   registrarFalloSincronizacion,
   type MarcaOffline,
+  esRechazoDefinitivoDeMarca,
 } from "@/lib/portal/colaOffline";
 
 export interface SincronizadorOfflineEstado {
@@ -93,7 +94,7 @@ export function useSincronizadorOffline({
           if (res.ok) {
             await eliminarMarcaOffline(marca.id);
             exitosos += 1;
-          } else if (res.status >= 400 && res.status < 500) {
+          } else if (esRechazoDefinitivoDeMarca(res.status)) {
             // Rechazo de negocio definitivo (ej. 422 sin obra asignada, 400 tipo inválido)
             // Se retira de la cola para no bloquear el flujo del trabajador
             const errData = (await res.json().catch(() => ({}))) as {

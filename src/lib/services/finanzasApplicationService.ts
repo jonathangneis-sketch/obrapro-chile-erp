@@ -8,6 +8,7 @@ import type {
   CuentaBancariaInput,
   MovimientoBancario,
   MovimientoBancarioInput,
+  ResultadoCobroEdp,
 } from "@/lib/repositories/FinanzasRepository";
 import type { DocumentData } from "firebase/firestore";
 import type {
@@ -656,8 +657,8 @@ export class FinanzasApplicationService {
     movimientoId: string,
     refId: string,
     refTipo: "factura" | "cxc",
-  ): Promise<void> {
-    await FinanzasRepository.conciliarMovimiento(movimientoId, refId, refTipo);
+  ): Promise<ResultadoCobroEdp> {
+    return FinanzasRepository.conciliarMovimiento(movimientoId, refId, refTipo);
   }
 }
 

@@ -45,8 +45,11 @@ describe("parametrosEmpleadorDesdePerfil", () => {
     expect(p.tasaMutualConocida).toBe(true);
     expect(p.organismoLey16744).toBe("museg");
   });
-  it("topa la tasa adicional al máximo del DS 67", () => {
-    expect(parametrosEmpleadorDesdePerfil({ tasaCotizacionAdicional: "9" }).tasaMutualAdicional).toBe(TASA_MUTUAL_ADICIONAL_TOPE);
+  it("topa la tasa adicional al máximo (DS 110 3,4 % + DS 67 6,8 % = 10,2 %)", () => {
+    expect(TASA_MUTUAL_ADICIONAL_TOPE).toBeCloseTo(0.102, 9);
+    expect(parametrosEmpleadorDesdePerfil({ tasaCotizacionAdicional: "12" }).tasaMutualAdicional).toBe(TASA_MUTUAL_ADICIONAL_TOPE);
+    // 9 % ya no se recorta: cabe dentro de DS 110 + DS 67.
+    expect(parametrosEmpleadorDesdePerfil({ tasaCotizacionAdicional: "9" }).tasaMutualAdicional).toBeCloseTo(0.09, 9);
   });
   it("solo está afiliada a CCAF si informa una caja válida", () => {
     expect(parametrosEmpleadorDesdePerfil({ cajaCompensacion: "los_andes" }).afiliadaCCAF).toBe(true);

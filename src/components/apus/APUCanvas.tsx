@@ -1,4 +1,5 @@
 "use client";
+import { claveContenidoApu } from "@/lib/apu/claveContenidoApu";
 import {
   formatCLP as formatCLPCanonical,
   formatCLPConDecimales as formatCLPExacto,
@@ -41,15 +42,14 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   >("IDLE");
   const [lastSavedTime, setLastSavedTime] = useState<string>("");
 
-  // Track first render to avoid auto-saving immediately on mount
-  const isFirstRender = useRef(true);
+  // Huella del último contenido guardado (o cargado): el autoguardado solo corre si la
+  // persona cambió algo. Sin esto, la respuesta del servidor (costo, fecha) modificaba
+  // el estado y disparaba otro guardado cada ~1,5 s para siempre.
+  const ultimaClaveGuardada = useRef(claveContenidoApu(initialApu));
 
   // Auto-Save Effect
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (claveContenidoApu(apu) === ultimaClaveGuardada.current) return;
 
     const timer = setTimeout(() => {
       saveApu(apu);
@@ -80,6 +80,8 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       }
 
       const updatedApu = await response.json();
+      // Lo que se envió ya está guardado: una edición posterior (otra huella) sí vuelve a guardar.
+      ultimaClaveGuardada.current = claveContenidoApu(currentApu);
 
       setApu((prev) => ({
         ...prev,
@@ -381,10 +383,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       <div className="p-4 @xl:p-6 shrink-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] shadow-sm">
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-6">
           <div className="@xl:col-span-2 @4xl:col-span-1">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+            <label htmlFor="apucanvas-descripcion-de-la-partida" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Descripción de la Partida
             </label>
-            <input
+            <input id="apucanvas-descripcion-de-la-partida"
               type="text"
               value={apu.descripcion}
               onChange={(e) =>
@@ -394,10 +396,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+            <label htmlFor="apucanvas-unidad" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Unidad
             </label>
-            <input
+            <input id="apucanvas-unidad"
               type="text"
               value={apu.unidad}
               onChange={(e) => handleUpdateHeader("unidad", e.target.value)}
@@ -405,13 +407,13 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             />
           </div>
           <div>
-            <label
+            <label htmlFor="apucanvas-rendimiento-cant-dia"
               className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
               title="Para Carta Gantt"
             >
               Rendimiento (Cant/Día)
             </label>
-            <input
+            <input id="apucanvas-rendimiento-cant-dia"
               type="number"
               min="0"
               step="0.01"
@@ -423,13 +425,13 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             />
           </div>
           <div>
-            <label
+            <label htmlFor="apucanvas-leyes-sociales"
               className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
               title="Aplica sobre MO"
             >
               Leyes Sociales (%)
             </label>
-            <input
+            <input id="apucanvas-leyes-sociales"
               type="number"
               min="0"
               step="1"

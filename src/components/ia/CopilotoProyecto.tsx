@@ -22,6 +22,7 @@ import { useProjectAI, type QuickAction } from "@/hooks/useProjectAI";
 import { CopilotoChat } from "./CopilotoChat";
 import { PanelBloqueoPlan } from "./PanelBloqueoPlan";
 import { SaludObra } from "./SaludObra";
+import { AvisoPlanNoVerificado } from "@/components/billing/AvisoPlanNoVerificado";
 
 const ACCIONES: {
   action: QuickAction;
@@ -135,6 +136,7 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
         }
       />
 
+      <AvisoPlanNoVerificado />
       {bloqueado ? (
         <PanelBloqueoPlan
           titulo="Tu plan actual no incluye el Copiloto IA"

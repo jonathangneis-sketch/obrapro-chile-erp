@@ -290,7 +290,7 @@ export default function DimensionamientoGLP({
               </B2BSelect>
             </Campo>
             <Campo etiqueta="Temperatura manual °C (opcional)">
-              <B2BInput
+              <B2BInput aria-label="según Tabla XVIII"
                 inputMode="decimal"
                 value={e.temperaturaManual}
                 placeholder="según Tabla XVIII"

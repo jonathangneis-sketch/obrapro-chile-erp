@@ -199,3 +199,34 @@ describe("construirFilaLRE / filaLREATexto", () => {
     expect(texto.split(";")).toHaveLength(ENCABEZADO_LRE.split(";").length);
   });
 });
+
+describe("construirFilaLRE — total de leyes sociales sin el SIS doble (ago-dic 2026)", () => {
+  const costoLegado = {
+    sueldoBruto: 1_090_000,
+    sis: 17_800,
+    mutual: 9_300,
+    tasaMutualTotal: 0.0093,
+    afcEmpleador: 24_000,
+    ccaf: 0,
+    totalLeyesSocialesEmpleador: 17_800 + 9_300 + 24_000 + 35_000,
+    costoTotalEmpleador: 1_176_100,
+    reformaPrevisional: { capitalizacionIndividual: 1_000, rentabilidadProtegida: 9_000, seguroSocial: 25_000, total: 35_000, tasaTotal: 0.035 },
+  };
+  const fila = (periodo: string, costo: typeof costoLegado) =>
+    construirFilaLRE({ ...inputBase, liquidacion: { ...liquidacionBase, periodo, costoEmpleador: costo } });
+
+  it("una liquidación guardada de 2026-09 declara 68.300 y no 86.100", () => {
+    const f = fila("2026-09", costoLegado);
+    expect(f).toContain("68300");
+    expect(f).not.toContain("86100");
+  });
+
+  it("antes de agosto 2026 (SIS aparte) el total se declara tal cual", () => {
+    const f = fila("2026-07", { ...costoLegado, reformaPrevisional: { ...costoLegado.reformaPrevisional, total: 10_000 }, totalLeyesSocialesEmpleador: 61_100 });
+    expect(f).toContain("61100");
+  });
+
+  it("el monto del SIS sigue como columna informativa", () => {
+    expect(fila("2026-09", costoLegado)).toContain("17800");
+  });
+});

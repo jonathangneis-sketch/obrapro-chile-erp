@@ -59,6 +59,16 @@ export interface AuthError {
 
 // ── Función principal ─────────────────────────────────────────────────────────────
 
+export interface OpcionesVerifyRequestAuth {
+  /**
+   * SEC-07: además de la firma, consulta si la sesión fue REVOCADA (despido,
+   * robo de equipo) con la caché de 60 s de `verificarTokenConRevocacion`.
+   * Por defecto se omite (esta función solo valida la firma, sin red a Google);
+   * actívalo en las rutas sensibles o que gastan dinero (IA, etc.).
+   */
+  comprobarRevocacion?: boolean;
+}
+
 /**
  * Verifica el token JWT de Firebase del request.
  *
@@ -67,6 +77,7 @@ export interface AuthError {
  */
 export async function verifyRequestAuth(
   req: Request,
+  opciones: OpcionesVerifyRequestAuth = {},
 ): Promise<AuthResult | AuthError> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
@@ -133,6 +144,14 @@ export async function verifyRequestAuth(
           { status: 403 },
         ),
       };
+    }
+
+    if (opciones.comprobarRevocacion) {
+      // Import dinámico: solo las rutas que lo piden cargan el Admin SDK aquí.
+      const { verificarTokenConRevocacion } = await import(
+        "@/lib/auth/verificacionRevocada"
+      );
+      await verificarTokenConRevocacion(token); // lanza si fue revocado → 401
     }
 
     return {

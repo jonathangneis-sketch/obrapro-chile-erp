@@ -847,8 +847,8 @@ export default function SolicitudesMaterialesPage() {
               }}
             >
               <div>
-                <label style={labelSt}>Prioridad *</label>
-                <select
+                <label htmlFor="solicitudes-prioridad" style={labelSt}>Prioridad *</label>
+                <select id="solicitudes-prioridad"
                   value={prioridad}
                   onChange={(e) =>
                     setPrioridad(e.target.value as PrioridadSolicitud)
@@ -863,8 +863,8 @@ export default function SolicitudesMaterialesPage() {
                 </select>
               </div>
               <div>
-                <label style={labelSt}>Fecha de necesidad en obra</label>
-                <input
+                <label htmlFor="solicitudes-fecha-de-necesidad-en-obra" style={labelSt}>Fecha de necesidad en obra</label>
+                <input id="solicitudes-fecha-de-necesidad-en-obra"
                   type="date"
                   value={fechaNecesidad}
                   onChange={(e) => setFechaNecesidad(e.target.value)}
@@ -874,8 +874,8 @@ export default function SolicitudesMaterialesPage() {
             </div>
 
             <div>
-              <label style={labelSt}>Justificación *</label>
-              <textarea
+              <label htmlFor="solicitudes-justificacion" style={labelSt}>Justificación *</label>
+              <textarea id="solicitudes-justificacion"
                 value={justificacion}
                 onChange={(e) => setJustificacion(e.target.value)}
                 rows={3}
@@ -947,7 +947,7 @@ export default function SolicitudesMaterialesPage() {
                           <label style={{ ...labelSt, fontSize: 10 }}>
                             Descripción
                           </label>
-                          <input
+                          <input aria-label="Descripción"
                             value={fila.descripcion}
                             onChange={(e) =>
                               onDescripcionChange(fila, e.target.value)
@@ -960,7 +960,7 @@ export default function SolicitudesMaterialesPage() {
                           <label style={{ ...labelSt, fontSize: 10 }}>
                             Unidad
                           </label>
-                          <input
+                          <input aria-label="Unidad"
                             value={fila.unidad}
                             onChange={(e) =>
                               setFila(fila.key, { unidad: e.target.value })
@@ -973,7 +973,7 @@ export default function SolicitudesMaterialesPage() {
                           <label style={{ ...labelSt, fontSize: 10 }}>
                             Cantidad
                           </label>
-                          <input
+                          <input aria-label="Cantidad"
                             type="number"
                             min={0}
                             step="any"
@@ -1011,7 +1011,7 @@ export default function SolicitudesMaterialesPage() {
                         </B2BButton>
                       </div>
 
-                      <input
+                      <input aria-label="Observación (opcional): marca, calidad, dónde entregar…"
                         value={fila.observacion}
                         onChange={(e) =>
                           setFila(fila.key, { observacion: e.target.value })
@@ -1130,8 +1130,8 @@ export default function SolicitudesMaterialesPage() {
             </DialogTitle>
           </DialogHeader>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <label style={labelSt}>Motivo del rechazo *</label>
-            <textarea
+            <label htmlFor="solicitudes-motivo-del-rechazo" style={labelSt}>Motivo del rechazo *</label>
+            <textarea id="solicitudes-motivo-del-rechazo"
               value={motivoRechazo}
               onChange={(e) => setMotivoRechazo(e.target.value)}
               rows={3}

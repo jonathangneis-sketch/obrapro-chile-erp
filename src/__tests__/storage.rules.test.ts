@@ -46,6 +46,14 @@ describe("Storage rules del RDO", () => {
     await assertFails(deleteObject(photo));
   });
 
+  it("A6: la misma foto subida de nuevo con un nombre ÚNICO (como hace el cliente) SÍ se acepta; el nombre repetido sigue denegado", async () => {
+    const dir = `obras/${ORG}/${PROJECT}/parte-diario/2026-10-24`;
+    const img = new Uint8Array([1, 2, 3]);
+    await assertSucceeds(uploadBytes(ref(context(), `${dir}/f1-m1abc123.jpg`), img, { contentType: "image/jpeg" }));
+    await assertSucceeds(uploadBytes(ref(context(), `${dir}/f1-m1xyz789.jpg`), img, { contentType: "image/jpeg" }));
+    await assertFails(uploadBytes(ref(context(), `${dir}/f1-m1abc123.jpg`), img, { contentType: "image/jpeg" }));
+  });
+
   it("prohíbe que un cliente cree un PDF archivado", async () => {
     await assertFails(
       uploadBytes(ref(context(), pdfPath), new Uint8Array([37, 80, 68, 70]), {

@@ -218,10 +218,10 @@ export default function ExpedienteDOMPage({
           </div>
           <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
+              <label htmlFor="expediente-dom-municipalidad" className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
                 Municipalidad
               </label>
-              <input
+              <input id="expediente-dom-municipalidad"
                 type="text"
                 value={municipalidad}
                 onChange={(e) => setMunicipalidad(e.target.value)}
@@ -230,10 +230,10 @@ export default function ExpedienteDOMPage({
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
+              <label htmlFor="expediente-dom-n-de-expediente-municipal-opcional" className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
                 N° de expediente municipal (opcional)
               </label>
-              <input
+              <input id="expediente-dom-n-de-expediente-municipal-opcional"
                 type="text"
                 value={numeroExpediente}
                 onChange={(e) => setNumeroExpediente(e.target.value)}
@@ -242,10 +242,10 @@ export default function ExpedienteDOMPage({
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
+              <label htmlFor="expediente-dom-fecha-de-ingreso-dom" className="block text-sm font-semibold text-[var(--text-primary)] mb-1">
                 Fecha de Ingreso DOM
               </label>
-              <input
+              <input id="expediente-dom-fecha-de-ingreso-dom"
                 type="date"
                 value={fechaIngreso}
                 onChange={(e) => setFechaIngreso(e.target.value)}

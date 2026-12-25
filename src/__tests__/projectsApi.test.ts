@@ -26,7 +26,7 @@ const h = vi.hoisted(() => {
       get: async () => {
         const docs = Object.entries(store[coll] ?? {})
           .filter(([, d]) => filters.every((fl) => (d as Doc)[fl.f] === fl.v))
-          .map(([id]) => ({ id }));
+          .map(([id, d]) => ({ id, data: () => d }));
         return { empty: docs.length === 0, docs };
       },
     };

@@ -10,6 +10,7 @@
  * cada monto se pueda explicar.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -68,7 +69,7 @@ export default function AsistenteCrearEDP() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [fechaCorte, setFechaCorte] = useState(new Date().toISOString().split("T")[0]);
+  const [fechaCorte, setFechaCorte] = useState(fechaISOChile());
   // La retención es contractual: se toma del último EDP de la obra. En el
   // primero se pide (vacía y obligatoria), sin suponer un 10 % que nadie pactó.
   const [retencionTexto, setRetencionTexto] = useState("");

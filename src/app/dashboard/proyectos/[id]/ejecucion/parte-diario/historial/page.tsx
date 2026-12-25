@@ -35,6 +35,7 @@ export default function HistorialParteDiarioPage() {
   const [texto, setTexto] = useState("");
   const [partes, setPartes] = useState<ParteHistorial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [guardandoAnotacion, setGuardandoAnotacion] = useState(false);
   const [anotacion, setAnotacion] = useState<{
     fecha: string;
     texto: string;
@@ -155,7 +156,8 @@ export default function HistorialParteDiarioPage() {
   }
 
   async function guardarAnotacion() {
-    if (!anotacion || !user) return;
+    if (!anotacion || !user || guardandoAnotacion) return;
+    setGuardandoAnotacion(true);
     try {
       const token = await user.getIdToken();
       const response = await fetch(
@@ -181,6 +183,8 @@ export default function HistorialParteDiarioPage() {
       toast.error(
         mensajeErrorUsuario(error, "Error al guardar anotación."),
       );
+    } finally {
+      setGuardandoAnotacion(false);
     }
   }
 
@@ -228,7 +232,7 @@ export default function HistorialParteDiarioPage() {
             <div className="mt-1 flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] px-2">
               <Search size={14} />
               <input
-                className="w-full bg-transparent p-2 text-sm text-[var(--text-primary)] outline-none"
+                className="w-full bg-transparent p-2 text-sm text-[var(--text-primary)] outline-none foco-visible"
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 placeholder="Autor, actividad, observación…"
@@ -385,7 +389,7 @@ export default function HistorialParteDiarioPage() {
               <B2BButton type="button" variant="outline" onClick={() => setAnotacion(null)}>
                 Cancelar
               </B2BButton>
-              <B2BButton type="button" variant="primary" onClick={() => void guardarAnotacion()}>
+              <B2BButton type="button" variant="primary" cargando={guardandoAnotacion} onClick={() => void guardarAnotacion()}>
                 Agregar al registro
               </B2BButton>
             </>

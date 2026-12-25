@@ -6,12 +6,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { fechaCL } from "@/lib/shared/trabajador";
-import { Loader2, CheckCircle2, Clock, FileText, Download, Mail } from "lucide-react";
+import { Loader2, CheckCircle2, Clock, FileText, FileSignature, AlertTriangle, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import AnexoContratoModal from "@/components/rrhh/AnexoContratoModal";
+import CartaAviso162Modal from "@/components/rrhh/CartaAviso162Modal";
 
 export default function TabContratos({ trabajadorId }: { trabajadorId: string }) {
   const { sesion } = useAuth();
@@ -20,6 +22,10 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
   const [generandoId, setGenerandoId] = useState<string | null>(null);
   const [notificandoId, setNotificandoId] = useState<string | null>(null);
   const [aprobandoId, setAprobandoId] = useState<string | null>(null);
+  // Anexo de contrato y carta de aviso (art. 162): modales ya hechos que no
+  // tenían ninguna pantalla desde donde abrirse.
+  const [anexoDe, setAnexoDe] = useState<ContratoTrabajo | null>(null);
+  const [cartaAbierta, setCartaAbierta] = useState(false);
 
   /** El PDF oficial existe si quedó guardado (la aprobación y el portal lo necesitan). */
   const pdfGenerado = (c: ContratoTrabajo) =>
@@ -111,6 +117,13 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
     }
   };
 
+  // Solo un contrato vigente admite anexo o carta de aviso: un borrador aún no
+  // rige y uno terminado o finiquitado ya no tiene qué modificar ni avisar.
+  const vigentes = contratos.filter((c) => c.estadoContrato === "vigente");
+  const contratoVigente = [...vigentes].sort(
+    (a, b) => (b.fechaInicio?.seconds ?? 0) - (a.fechaInicio?.seconds ?? 0),
+  )[0];
+
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -129,6 +142,11 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
             <h3 className="text-lg font-bold text-[var(--text-primary)]">Contratos</h3>
             <p className="text-sm text-[var(--text-secondary)]">Listado de contratos</p>
           </div>
+          {contratoVigente && (
+            <B2BButton variant="outline" tamano="sm" onClick={() => setCartaAbierta(true)}>
+              <AlertTriangle size={14} aria-hidden /> Carta de aviso (art. 162)
+            </B2BButton>
+          )}
         </div>
         
         <h4 className="text-sm font-bold text-[var(--text-primary)] uppercase mb-2 tracking-wider">CONTRATOS ({contratos.length})</h4>
@@ -194,6 +212,11 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                           <CheckCircle2 size={14} aria-hidden /> Aprobar para firma
                         </B2BButton>
                       )}
+                      {c.estadoContrato === "vigente" && (
+                        <B2BButton variant="outline" tamano="sm" onClick={() => setAnexoDe(c)} title="Modificar cargo, sueldo, jornada, lugar o plazo con un anexo">
+                          <FileSignature size={14} aria-hidden /> Anexo
+                        </B2BButton>
+                      )}
                       {!firmado && !borrador && (
                         <button
                           onClick={() => handleNotificar(c)}
@@ -241,6 +264,25 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
           </div>
         </B2BPanel>
       </div>
+
+      {anexoDe && (
+        <AnexoContratoModal
+          trabajadorId={trabajadorId}
+          trabajadorNombre={anexoDe.trabajadorNombre}
+          contratoId={anexoDe.id}
+          cargoActual={anexoDe.cargo}
+          sueldoActual={anexoDe.sueldoBase}
+          onClose={() => setAnexoDe(null)}
+        />
+      )}
+      {cartaAbierta && contratoVigente && (
+        <CartaAviso162Modal
+          trabajadorId={trabajadorId}
+          trabajadorNombre={contratoVigente.trabajadorNombre}
+          sueldoBase={contratoVigente.sueldoBase}
+          onClose={() => setCartaAbierta(false)}
+        />
+      )}
     </div>
   );
 }

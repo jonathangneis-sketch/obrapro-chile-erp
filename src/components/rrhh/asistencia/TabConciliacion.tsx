@@ -24,6 +24,7 @@
  * y testeada); acá no se calcula nada, solo se muestra.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -88,7 +89,7 @@ const ESTADO_JORNADA_LABEL: Record<string, string> = {
 };
 
 function hoyISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return fechaISOChile();
 }
 
 function horas(valor: number): string {

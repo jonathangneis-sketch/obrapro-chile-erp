@@ -17,10 +17,13 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { motion } from "framer-motion";
-import type { Proyecto } from "@/lib/domain/proyectos/models";
+import {
+  armarDatosNuevaObra,
+  hayUbicacion,
+  validarNuevaObra,
+} from "@/lib/domain/proyectos/nuevoProyecto";
 import { validarRut, formatearRut } from "@/lib/utils";
 import { consultaDireccion, geocodificar } from "@/lib/services/geocodificacionService";
-import { aFechaLocal } from "@/lib/utils/fechaChile";
 
 export default function NuevoProyectoPage() {
   const { user, sesion } = useAuth();
@@ -41,7 +44,7 @@ export default function NuevoProyectoPage() {
     presupuestoTotal: "",
     presupuestoMeta: "",
     fechaEntregaTerreno: "",
-    plazoDias: "120",
+    plazoDias: "",
     // Sin formulario de "edición de proyecto" propio en el sistema (solo
     // existe este de creación). rutObra/codigoActividadSII quedan
     // editables acá; se pueden dejar en blanco y completar después.
@@ -59,16 +62,6 @@ export default function NuevoProyectoPage() {
     }));
   };
 
-  /** YYYY-MM-DD de `inicio` + `dias`, en calendario local. */
-  const sumarDiasISO = (inicio: string, dias: number): string | undefined => {
-    const d = aFechaLocal(inicio);
-    if (!d || dias <= 0) return undefined;
-    d.setDate(d.getDate() + dias);
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    return `${d.getFullYear()}-${mm}-${dd}`;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !sesion?.organizationId) {
@@ -81,54 +74,38 @@ export default function NuevoProyectoPage() {
       toast.error("El RUT de la obra no es válido. Revisa el dígito verificador.");
       return;
     }
-    const presupuesto = Number(formData.presupuestoTotal);
-    if (!Number.isFinite(presupuesto) || presupuesto <= 0) {
-      toast.error("Ingresa un presupuesto oficial mayor a cero.");
+    // Solo nombre y mandante son obligatorios; el resto se completa después.
+    const errores = validarNuevaObra(formData);
+    const primerError = Object.values(errores)[0];
+    if (primerError) {
+      toast.error(primerError);
       return;
     }
 
     setSaving(true);
     try {
       const idToken = await user.getIdToken();
-      const plazoDias = Math.max(0, Math.round(Number(formData.plazoDias) || 0));
-      const direccion = formData.direccion.trim() || "No especificada";
 
       // Coordenadas para el Mapa de Obras. Es un complemento: si el geocodificador
-      // no responde, el proyecto se crea igual y el mapa lo ubica por comuna.
-      const coordenadas = await geocodificar(
-        consultaDireccion({ direccion, comuna: formData.comuna, region: formData.region }),
-        idToken,
-      );
+      // no responde (o no hay ninguna dirección), el proyecto se crea igual y el
+      // mapa lo ubica por comuna cuando se complete.
+      const coordenadas = hayUbicacion(formData)
+        ? await geocodificar(
+            consultaDireccion({
+              direccion: formData.direccion.trim(),
+              comuna: formData.comuna,
+              region: formData.region,
+            }),
+            idToken,
+          )
+        : null;
 
-      const presupuestoMeta = formData.presupuestoMeta ? Number(formData.presupuestoMeta) : undefined;
-      const fechaInicio = !isLicitacion ? formData.fechaEntregaTerreno || undefined : undefined;
-
-      const data: Partial<Omit<Proyecto, "id" | "organizationId" | "creadoEn" | "actualizadoEn">> = {
-        nombre: formData.nombre.trim(),
-        codigo: formData.codigo.trim() || `P-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`,
-        estado: isLicitacion ? "EN_ESTUDIO" : "ACTIVO",
-        tipoContrato: formData.modalidadContrato as Proyecto["tipoContrato"],
-        tipoProyecto: formData.tipoProyecto as Proyecto["tipoProyecto"],
-        mandante: formData.cliente.trim(),
-        ubicacion: {
-          region: formData.region.trim(),
-          comuna: formData.comuna.trim(),
-          direccion,
-          ...(coordenadas ? { coordenadas } : {}),
-        },
-        plazoDias,
-        fechaEntregaTerreno: fechaInicio,
-        fechaInicio,
-        fechaEntregaEstimada: fechaInicio ? sumarDiasISO(fechaInicio, plazoDias) : undefined,
-        moneda: formData.moneda,
-        presupuestoVenta: presupuesto,
-        presupuestoMeta,
-        // Sin estimación propia no se inventa un "70 %": queda en 0 hasta que el
-        // estudio (cubicación + APU) entregue el costo directo real.
-        costoDirectoEstimado: presupuestoMeta ?? 0,
-        rutObra: rutObra ? formatearRut(rutObra) : undefined,
-        codigoActividadSII: formData.codigoActividadSII.trim() || undefined,
-      };
+      const data = armarDatosNuevaObra(formData, {
+        esLicitacion: isLicitacion,
+        coordenadas,
+        codigoPorDefecto: `P-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`,
+        formatearRut,
+      });
 
       // La creación pasa por POST /api/projects (Admin SDK): ahí se aplica el
       // límite de proyectos del plan, que el cliente no puede saltarse. Los
@@ -251,18 +228,18 @@ export default function NuevoProyectoPage() {
                 
                 <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
                   <div className="@xl:col-span-2">
-                    <label className={labelClasses}>Nombre de Obra</label>
-                    <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: Reposición Liceo Bicentenario" />
+                    <label htmlFor="nuevo-nombre-de-obra" className={labelClasses}>Nombre de Obra</label>
+                    <input id="nuevo-nombre-de-obra" type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: Reposición Liceo Bicentenario" />
                   </div>
                   
                   <div>
-                    <label className={labelClasses}>ID Mercado Público / Cód. Interno</label>
-                    <input type="text" name="codigo" value={formData.codigo} onChange={handleChange} className={inputClasses} placeholder="Ej: 1234-56-LR24" />
+                    <label htmlFor="nuevo-id-mercado-publico-cod-interno" className={labelClasses}>ID Mercado Público / Cód. Interno</label>
+                    <input id="nuevo-id-mercado-publico-cod-interno" type="text" name="codigo" value={formData.codigo} onChange={handleChange} className={inputClasses} placeholder="Ej: 1234-56-LR24" />
                   </div>
 
                   <div>
-                    <label className={labelClasses}>Mandante (Cliente)</label>
-                    <input type="text" name="cliente" value={formData.cliente} onChange={handleChange} className={inputClasses} required placeholder="Ej: Dirección de Arquitectura MOP" />
+                    <label htmlFor="nuevo-mandante-cliente" className={labelClasses}>Mandante (Cliente)</label>
+                    <input id="nuevo-mandante-cliente" type="text" name="cliente" value={formData.cliente} onChange={handleChange} className={inputClasses} required placeholder="Ej: Dirección de Arquitectura MOP" />
                   </div>
 
                   <div>
@@ -307,37 +284,37 @@ export default function NuevoProyectoPage() {
                       </select>
                     </div>
                     <div className="w-full @md:w-2/3 min-w-0">
-                      <label className={labelClasses}>Presupuesto Oficial (Venta)</label>
+                      <label htmlFor="nuevo-presupuesto-oficial-venta" className={labelClasses}>Presupuesto Oficial (Venta) (opcional)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
-                        <input type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoTotal" value={formData.presupuestoTotal} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} required placeholder="0" />
+                        <input id="nuevo-presupuesto-oficial-venta" type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoTotal" value={formData.presupuestoTotal} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} placeholder="0" />
                       </div>
                     </div>
                   </div>
 
                   {!isLicitacion && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="@xl:col-span-2 bg-[color-mix(in_srgb,var(--status-error)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 mb-2">
-                      <label className={cn(labelClasses, "text-[var(--status-error)]")}>Presupuesto Meta (Costo Directo Máximo)</label>
+                      <label htmlFor="nuevo-presupuesto-meta-costo-directo-maximo" className={cn(labelClasses, "text-[var(--status-error)]")}>Presupuesto Meta (Costo Directo Máximo) (opcional)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--status-error)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
-                        <input type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" required={!isLicitacion} />
+                        <input id="nuevo-presupuesto-meta-costo-directo-maximo" type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" />
                       </div>
                       <p className="text-[11px] text-[var(--status-error)] mt-2 font-medium">Este valor configurará las alarmas de sobrecosto en el control financiero.</p>
                     </motion.div>
                   )}
 
                   <div>
-                    <label className={labelClasses}>Plazo de Ejecución (Días)</label>
+                    <label htmlFor="nuevo-plazo-de-ejecucion-dias" className={labelClasses}>Plazo de Ejecución (Días) (opcional)</label>
                     <div className="relative">
-                      <input type="number" min="1" step="1" name="plazoDias" value={formData.plazoDias} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} required placeholder="Ej: 360" />
+                      <input id="nuevo-plazo-de-ejecucion-dias" type="number" min="1" step="1" name="plazoDias" value={formData.plazoDias} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} placeholder="Ej: 360" />
                       <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
                     </div>
                   </div>
 
                   {!isLicitacion && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                      <label className={labelClasses}>Fecha Inicio (Entrega de Terreno)</label>
-                      <input type="date" name="fechaEntregaTerreno" value={formData.fechaEntregaTerreno} onChange={handleChange} className={inputClasses} required={!isLicitacion} />
+                      <label htmlFor="nuevo-fecha-inicio-entrega-de-terreno" className={labelClasses}>Fecha Inicio (Entrega de Terreno) (opcional)</label>
+                      <input id="nuevo-fecha-inicio-entrega-de-terreno" type="date" name="fechaEntregaTerreno" value={formData.fechaEntregaTerreno} onChange={handleChange} className={inputClasses} />
                     </motion.div>
                   )}
                 </div>
@@ -352,24 +329,24 @@ export default function NuevoProyectoPage() {
                 
                 <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
                   <div className="@xl:col-span-2">
-                    <label className={labelClasses}>Dirección de Obra (Exacta)</label>
-                    <input type="text" name="direccion" value={formData.direccion} onChange={handleChange} className={inputClasses} required placeholder="Calle, Número, Referencia" />
+                    <label htmlFor="nuevo-direccion-de-obra-exacta" className={labelClasses}>Dirección de Obra (opcional)</label>
+                    <input id="nuevo-direccion-de-obra-exacta" type="text" name="direccion" value={formData.direccion} onChange={handleChange} className={inputClasses} placeholder="Calle, Número, Referencia" />
                   </div>
                   <div>
-                    <label className={labelClasses}>Región</label>
-                    <input type="text" name="region" value={formData.region} onChange={handleChange} className={inputClasses} required placeholder="Ej: Metropolitana" />
+                    <label htmlFor="nuevo-region" className={labelClasses}>Región (opcional)</label>
+                    <input id="nuevo-region" type="text" name="region" value={formData.region} onChange={handleChange} className={inputClasses} placeholder="Ej: Metropolitana" />
                   </div>
                   <div>
-                    <label className={labelClasses}>Comuna</label>
-                    <input type="text" name="comuna" value={formData.comuna} onChange={handleChange} className={inputClasses} required placeholder="Ej: Santiago" />
+                    <label htmlFor="nuevo-comuna" className={labelClasses}>Comuna (opcional)</label>
+                    <input id="nuevo-comuna" type="text" name="comuna" value={formData.comuna} onChange={handleChange} className={inputClasses} placeholder="Ej: Santiago" />
                   </div>
                   <div>
-                    <label className={labelClasses}>RUT de Obra (opcional)</label>
-                    <input type="text" name="rutObra" value={formData.rutObra} onChange={handleChange} onBlur={() => setFormData((p) => ({ ...p, rutObra: p.rutObra.trim() ? formatearRut(p.rutObra) : "" }))} className={inputClasses} placeholder="Solo si la obra tiene RUT propio ante la DT (76.123.456-7)" />
+                    <label htmlFor="nuevo-rut-de-obra-opcional" className={labelClasses}>RUT de Obra (opcional)</label>
+                    <input id="nuevo-rut-de-obra-opcional" type="text" name="rutObra" value={formData.rutObra} onChange={handleChange} onBlur={() => setFormData((p) => ({ ...p, rutObra: p.rutObra.trim() ? formatearRut(p.rutObra) : "" }))} className={inputClasses} placeholder="Solo si la obra tiene RUT propio ante la DT (76.123.456-7)" />
                   </div>
                   <div>
-                    <label className={labelClasses}>Cód. Actividad Económica SII (opcional)</label>
-                    <input type="text" name="codigoActividadSII" value={formData.codigoActividadSII} onChange={handleChange} className={inputClasses} placeholder="Para Previred — si no se informa, usa el de la empresa" />
+                    <label htmlFor="nuevo-cod-actividad-economica-sii-opcional" className={labelClasses}>Cód. Actividad Económica SII (opcional)</label>
+                    <input id="nuevo-cod-actividad-economica-sii-opcional" type="text" name="codigoActividadSII" value={formData.codigoActividadSII} onChange={handleChange} className={inputClasses} placeholder="Para Previred — si no se informa, usa el de la empresa" />
                   </div>
                 </div>
               </div>
@@ -415,10 +392,10 @@ export default function NuevoProyectoPage() {
                 <div className="mt-8 pt-6 border-t border-[var(--border-subtle)]">
                   <button
                     type="submit"
-                    disabled={saving || !formData.nombre}
+                    disabled={saving || !formData.nombre.trim() || !formData.cliente.trim()}
                     className={cn(
                       "flex min-h-12 w-full items-center justify-center gap-2 border font-mono text-[11px] font-bold uppercase tracking-widest transition-opacity",
-                      (saving || !formData.nombre)
+                      (saving || !formData.nombre.trim() || !formData.cliente.trim())
                         ? "cursor-not-allowed border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
                         : "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90"
                     )}

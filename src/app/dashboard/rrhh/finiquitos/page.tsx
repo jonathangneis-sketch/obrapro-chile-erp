@@ -214,7 +214,7 @@ function FiniquitosModule() {
       <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
         <div className="relative w-full @5xl:w-96">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
+          <input aria-label="Buscar por nombre, RUT o causal…"
             type="text"
             placeholder="Buscar por nombre, RUT o causal…"
             value={search}

@@ -10,8 +10,9 @@
  *
  * ⚠ CORRECCIÓN AUTOMÁTICA BLOQUEADA (19-nov-2026). Revisado antes de
  * programarla como cron nocturno: el `cost_ledger` hoy solo recibe materiales
- * (bodega) y compromisos de OC. La mano de obra (`HRRepository`,
- * `CostControlSubscriber`) y los equipos (`activosService`) suben
+ * (bodega), compromisos de OC y, desde dic-2026, el costo de las liquidaciones
+ * (`costoLaboralLiquidacionService`). La mano de obra ESTIMADA por asistencia
+ * (`HRRepository`) y los equipos (`activosService`) suben
  * `costoIncurridoTotal` de la partida SIN escribir en el ledger. Si
  * `reconcileAndFixDrift` igualara el rollup a la suma del ledger, borraría de
  * cada partida todo el costo de mano de obra y equipos. Por eso lanza un error

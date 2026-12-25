@@ -6,6 +6,9 @@ import { createHmac } from "crypto";
  * el contrato con un tercero que cobra dinero real. El módulo lee las variables
  * de entorno al importarse, por eso cada prueba lo carga de nuevo con su entorno.
  */
+const avisar = vi.hoisted(() => vi.fn(async () => ({ alertaNueva: true, correoEnviado: false })));
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: avisar }));
+
 const KEY = "KEY_TEST";
 const SECRET = "SECRET_TEST";
 const BASE = "https://flow.test/api";
@@ -49,6 +52,7 @@ const orden = {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  avisar.mockClear();
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
@@ -185,7 +189,7 @@ describe("getFlowPaymentStatus", () => {
     const { getFlowPaymentStatus } = await cargar();
     await getFlowPaymentStatus("TOK123");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(init).toEqual({ method: "GET" });
+    expect(init).toMatchObject({ method: "GET" });
     const u = new URL(url as string);
     expect(`${u.origin}${u.pathname}`).toBe(`${BASE}/payment/getStatus`);
     expect(Object.fromEntries(u.searchParams.entries())).toEqual({
@@ -217,5 +221,92 @@ describe("getFlowPaymentStatus", () => {
     await expect(getFlowPaymentStatus("T")).rejects.toThrow("Flow /payment/getStatus falló: token inexistente");
     fetchMock.mockResolvedValueOnce(respuesta({ ok: false, status: 503, texto: new Error("x") }));
     await expect(getFlowPaymentStatus("T")).rejects.toThrow("Flow /payment/getStatus falló: 503");
+  });
+});
+
+describe("SEC-05 / COB-19: ambiente de Flow", () => {
+  const ok = () => fetchMock.mockResolvedValue(respuesta({ json: { token: "T", url: "https://flow.cl/pay" } }));
+
+  it("en producción real sin FLOW_BASE_URL falla de forma visible: error claro, aviso crítico y NO llama a Flow", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    const { createFlowPayment, FlowConfigError } = await cargar({ base: null });
+    await expect(createFlowPayment(orden)).rejects.toBeInstanceOf(FlowConfigError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledTimes(1);
+    const falla = (avisar.mock.calls[0] as unknown as [{ gravedad: string; detalle: string[] }])[0];
+    expect(falla.gravedad).toBe("critica");
+    expect(falla.detalle.join(" ")).toContain("FLOW_BASE_URL");
+  });
+
+  it("en producción real con una URL de sandbox tampoco cobra", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    const { getFlowPaymentStatus, FlowConfigError } = await cargar({ base: "https://sandbox.flow.cl/api" });
+    await expect(getFlowPaymentStatus("T")).rejects.toBeInstanceOf(FlowConfigError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it("en producción real con la URL de producción funciona", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    ok();
+    const { createFlowPayment } = await cargar({ base: "https://www.flow.cl/api" });
+    await createFlowPayment(orden);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://www.flow.cl/api/payment/create");
+    expect(avisar).not.toHaveBeenCalled();
+  });
+
+  it("en Preview (NODE_ENV=production pero VERCEL_ENV=preview) sin FLOW_BASE_URL sigue usando el sandbox", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    ok();
+    const { createFlowPayment } = await cargar({ base: null });
+    await createFlowPayment(orden);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://sandbox.flow.cl/api/payment/create");
+    expect(avisar).not.toHaveBeenCalled();
+  });
+
+  it("en desarrollo sin FLOW_BASE_URL usa el sandbox", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    ok();
+    const { createFlowPayment } = await cargar({ base: null });
+    await createFlowPayment(orden);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://sandbox.flow.cl/api/payment/create");
+  });
+});
+
+describe("EST-09: tiempos de espera y errores de Flow", () => {
+  it("toda llamada a Flow lleva un tope de tiempo (AbortSignal)", async () => {
+    fetchMock.mockResolvedValue(respuesta({ json: { token: "T", url: "u" } }));
+    const { createFlowPayment, getFlowPaymentStatus, FLOW_TIMEOUT_MS } = await cargar();
+    await createFlowPayment(orden);
+    fetchMock.mockResolvedValue(respuesta({ json: { status: 2 } }));
+    await getFlowPaymentStatus("T");
+    for (const [, init] of fetchMock.mock.calls) {
+      expect((init as { signal?: unknown }).signal).toBeInstanceOf(AbortSignal);
+    }
+    expect(FLOW_TIMEOUT_MS).toBe(10_000);
+  });
+
+  it("si Flow no responde a tiempo, el error es controlado (FlowApiError sin código HTTP)", async () => {
+    const t = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+    fetchMock.mockRejectedValue(t);
+    const { getFlowPaymentStatus, FlowApiError } = await cargar();
+    const e = await getFlowPaymentStatus("T").catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(FlowApiError);
+    expect((e as { status: number | null }).status).toBeNull();
+    expect((e as Error).message).toContain("no respondió");
+  });
+
+  it("un 4xx de Flow se distingue de un 5xx (token desconocido vs. Flow caído)", async () => {
+    const { getFlowPaymentStatus } = await cargar();
+    fetchMock.mockResolvedValue(respuesta({ ok: false, status: 400, texto: '{"code":108}' }));
+    const e4 = await getFlowPaymentStatus("T").catch((x: unknown) => x as { esClienteError: boolean; status: number });
+    expect(e4).toMatchObject({ status: 400, esClienteError: true });
+    fetchMock.mockResolvedValue(respuesta({ ok: false, status: 503, texto: "caído" }));
+    const e5 = await getFlowPaymentStatus("T").catch((x: unknown) => x as { esClienteError: boolean; status: number });
+    expect(e5).toMatchObject({ status: 503, esClienteError: false });
   });
 });

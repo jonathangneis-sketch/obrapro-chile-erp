@@ -138,8 +138,8 @@ function DenunciaAnonymaContent() {
           {paso === 'seguimiento' && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Código Secreto</label>
-                <input 
+                <label htmlFor="denuncia-karin-codigo-secreto" className="block text-sm font-bold text-[var(--text-primary)] mb-2">Código Secreto</label>
+                <input id="denuncia-karin-codigo-secreto" 
                   type="text" 
                   placeholder="KARIN-2026-XXXXX" 
                   className="w-full p-4 bg-[var(--bg-elevated)] border border-[var(--border-default)]  focus:outline-none focus:ring-2 focus:ring-[var(--primary)] text-[var(--text-primary)] "
@@ -167,8 +167,8 @@ function DenunciaAnonymaContent() {
           {paso === 'formulario' && (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Tipo de Denuncia</label>
-                <select 
+                <label htmlFor="denuncia-karin-tipo-de-denuncia" className="block text-sm font-bold text-[var(--text-primary)] mb-2">Tipo de Denuncia</label>
+                <select id="denuncia-karin-tipo-de-denuncia" 
                   className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] "
                   value={formData.tipo}
                   onChange={e => setFormData({...formData, tipo: e.target.value as typeof formData.tipo})}
@@ -181,17 +181,17 @@ function DenunciaAnonymaContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Nombre del Denunciado</label>
-                  <input type="text" required className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.denunciadoNombre} onChange={e => setFormData({...formData, denunciadoNombre: e.target.value})} />
+                  <label htmlFor="denuncia-karin-nombre-del-denunciado" className="block text-sm font-bold text-[var(--text-primary)] mb-2">Nombre del Denunciado</label>
+                  <input id="denuncia-karin-nombre-del-denunciado" type="text" required className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.denunciadoNombre} onChange={e => setFormData({...formData, denunciadoNombre: e.target.value})} />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Cargo/Área</label>
-                  <input type="text" required className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.denunciadoCargo} onChange={e => setFormData({...formData, denunciadoCargo: e.target.value})} />
+                  <label htmlFor="denuncia-karin-cargo-area" className="block text-sm font-bold text-[var(--text-primary)] mb-2">Cargo/Área</label>
+                  <input id="denuncia-karin-cargo-area" type="text" required className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.denunciadoCargo} onChange={e => setFormData({...formData, denunciadoCargo: e.target.value})} />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-bold text-[var(--text-primary)] mb-2">Relato de los hechos</label>
-                <textarea required rows={4} className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})}></textarea>
+                <label htmlFor="denuncia-karin-relato-de-los-hechos" className="block text-sm font-bold text-[var(--text-primary)] mb-2">Relato de los hechos</label>
+                <textarea id="denuncia-karin-relato-de-los-hechos" required rows={4} className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border-default)]  text-[var(--text-primary)] " value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})}></textarea>
               </div>
               <div className="bg-[var(--bg-elevated)] p-4 flex items-start gap-3">
                 <Lock size={16} className="text-[var(--text-muted)] mt-0.5 shrink-0" />

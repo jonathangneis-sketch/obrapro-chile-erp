@@ -89,6 +89,15 @@ const FLAT_COLLECTIONS_CON_TENANCY = [
 
 const BATCH_SIZE = 400;
 
+/**
+ * SEC-13 (auditoría 11-dic-2026): la eliminación de la cuenta (y de la empresa,
+ * si es el único miembro) exige un inicio de sesión RECIENTE. Con solo un
+ * `idToken` vigente (dura 1 h) bastaba robar una pestaña o un token para
+ * destruir una empresa. `auth_time` es el momento del último inicio de sesión
+ * real (no cambia al renovar el token).
+ */
+const VENTANA_REAUTENTICACION_S = 5 * 60;
+
 async function purgarColeccionPlana(
   db: FirebaseFirestore.Firestore,
   coleccion: string,
@@ -159,6 +168,18 @@ export async function POST(request: NextRequest) {
     const decoded = await adminAuth().verifyIdToken(body.idToken, true);
     uid = decoded.uid;
     organizationIdClaim = decoded.organizationId as string | undefined;
+    const authTime = typeof decoded.auth_time === "number" ? decoded.auth_time : 0;
+    const antiguedadS = Math.floor(Date.now() / 1000) - authTime;
+    if (!authTime || antiguedadS > VENTANA_REAUTENTICACION_S) {
+      return NextResponse.json(
+        {
+          error:
+            "Por seguridad, vuelve a iniciar sesión y repite la eliminación dentro de los 5 minutos siguientes.",
+          code: "REAUTENTICACION_REQUERIDA",
+        },
+        { status: 403 },
+      );
+    }
   } catch {
     return NextResponse.json({ error: "Token inválido o expirado" }, { status: 401 });
   }

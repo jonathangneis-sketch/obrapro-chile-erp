@@ -26,6 +26,7 @@ import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
 import { AccesosObra, AlertasObra, CostoObra, FichaTecnica, ProximosHitosObra } from "@/components/proyectos/ficha/FichaObraPartes";
 import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "@/lib/proyectos/accesosObra";
 import { B2BBadge, B2BPanel } from "@/components/b2b";
+import { ControlArchivarProyecto } from "@/components/proyectos/ControlArchivarProyecto";
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { formatMoneda } from "@/lib/utils/formatoMoneda";
@@ -93,7 +94,7 @@ export default function FichaObraPage() {
       icono: Wallet,
       valor: f.costo?.usadoPct != null ? `${Math.round(f.costo.usadoPct)}%` : "—",
       etiqueta: "Costo",
-      detalle: f.costo ? `${formatMoneda(f.costo.usado, p.moneda)} usado` : "Sin acceso",
+      detalle: f.costo ? `${formatMoneda(f.costo.usado, "CLP")} usado` : "Sin acceso",
       alerta: sobrecosto,
     },
     {
@@ -129,9 +130,9 @@ export default function FichaObraPage() {
     {
       href: `${base}/ejecucion`,
       icono: Activity,
-      valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), p.moneda) : "—",
+      valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), "CLP") : "—",
       etiqueta: "Valor ganado",
-      detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), p.moneda)}` : "Sin presupuesto",
+      detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), "CLP")}` : "Sin presupuesto",
     },
     {
       href: `${base}/finanzas`,
@@ -144,7 +145,7 @@ export default function FichaObraPage() {
       etiqueta: "Margen proyectado",
       detalle:
         evm.kpis?.eac != null
-          ? `Costo est. ${formatMoneda(evm.kpis.eac, p.moneda)}`
+          ? `Costo est. ${formatMoneda(evm.kpis.eac, "CLP")}`
           : "Sin datos EVM",
       alerta: evm.kpis?.margenProyectadoPct != null && evm.kpis.margenProyectadoPct < -5,
     },
@@ -179,6 +180,12 @@ export default function FichaObraPage() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <B2BBadge tono={tonoFase(p.fase)}>{p.etiquetaFase || "Sin estado"}</B2BBadge>
             {p.tipo && <B2BBadge>{p.tipo}</B2BBadge>}
+            <ControlArchivarProyecto
+              proyectoId={id}
+              archivado={p.fase === "finalizado" || p.fase === "historico"}
+              onCambio={() => window.location.reload()}
+              tamano="sm"
+            />
           </div>
         </EncabezadoPagina>
 
@@ -201,6 +208,7 @@ export default function FichaObraPage() {
               <FichaTecnica
                 filas={[
                   ["Mandante", p.mandante],
+                  ["Ubicación", lugar || undefined],
                   ["Director de obra", p.encargado],
                   ["I.T.O.", p.ito],
                   ["Contacto", p.telefono],

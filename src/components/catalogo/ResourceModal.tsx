@@ -161,10 +161,10 @@ export default function ResourceModal({
         className="space-y-4"
       >
         <div>
-          <label className="block mb-1" style={labelStyle}>
+          <label htmlFor="resource-modal-descripcion" className="block mb-1" style={labelStyle}>
             Descripción
           </label>
-          <input
+          <input id="resource-modal-descripcion"
             required
             type="text"
             placeholder="Ej: Hormigón G25"
@@ -177,10 +177,10 @@ export default function ResourceModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-categoria" className="block mb-1" style={labelStyle}>
               Categoría
             </label>
-            <select
+            <select id="resource-modal-categoria"
               value={categoria}
               onChange={(e) => setCategoria(e.target.value as ResourceCategory)}
               className={inputCls}
@@ -193,10 +193,10 @@ export default function ResourceModal({
             </select>
           </div>
           <div>
-            <label className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-unidad" className="block mb-1" style={labelStyle}>
               Unidad
             </label>
-            <input
+            <input id="resource-modal-unidad"
               required
               type="text"
               placeholder="Ej: m3, hh, día"
@@ -210,10 +210,10 @@ export default function ResourceModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-precio-base-clp" className="block mb-1" style={labelStyle}>
               Precio Base (CLP)
             </label>
-            <input
+            <input id="resource-modal-precio-base-clp"
               required
               type="number"
               min="0"
@@ -226,10 +226,10 @@ export default function ResourceModal({
             />
           </div>
           <div>
-            <label className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-proveedor-opcional" className="block mb-1" style={labelStyle}>
               Proveedor (Opcional)
             </label>
-            <input
+            <input id="resource-modal-proveedor-opcional"
               type="text"
               placeholder="Ej: Melon, Sodimac"
               value={proveedor}
@@ -241,10 +241,10 @@ export default function ResourceModal({
         </div>
 
         <div>
-          <label className="block mb-1" style={labelStyle}>
+          <label htmlFor="resource-modal-observaciones" className="block mb-1" style={labelStyle}>
             Observaciones
           </label>
-          <textarea
+          <textarea id="resource-modal-observaciones"
             rows={2}
             placeholder="Notas internas..."
             value={observaciones}

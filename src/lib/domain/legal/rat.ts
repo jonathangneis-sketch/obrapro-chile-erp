@@ -5,7 +5,8 @@
  *
  * `CATALOGO_DATOS` describía qué datos trata el sistema y con qué base legal,
  * pero el RAT como **documento entregable** no existía. La ley 21.719 entra en
- * plena vigencia el 1 de diciembre de 2026 y exige poder acreditar, actividad
+ * plena vigencia el 15 de octubre de 2027 (Ley 21.855, D.O. 23-11-2026; antes
+ * 1 de diciembre de 2026) y exige poder acreditar, actividad
  * por actividad, qué se trata, para qué, con qué base, quién lo recibe y por
  * cuánto tiempo se conserva.
  *

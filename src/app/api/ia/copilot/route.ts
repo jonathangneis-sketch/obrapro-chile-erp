@@ -10,6 +10,14 @@ import { planLimits } from "@/types/billing";
 import { consumirCuotaIA, devolverCuotaIA } from "@/lib/ai/asistentes/cuota";
 import { ErrorAsistente } from "@/lib/ai/asistentes/tipos";
 import { avisarFalla } from "@/lib/services/avisoFallos";
+import {
+  ErrorCircuitoAbierto,
+  ErrorTimeoutExterno,
+  fetchConTimeout,
+} from "@/lib/infrastructure/fetchConTimeout";
+
+/** Tope para que Anthropic empiece a responder (el streaming puede seguir después). */
+const TIMEOUT_ANTHROPIC_MS = 30_000;
 
 /** Slug con que se cuenta esta ruta en `uso_ia/{mes}.porAsistente`. */
 const ASISTENTE_CUOTA = "copilot-herramientas";
@@ -210,23 +218,41 @@ export async function POST(req: NextRequest) {
     // Llamada a la API de Anthropic con streaming
     let anthropicRes: Response;
     try {
-      anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-          "x-api-key": apiKey,
+      anthropicRes = await fetchConTimeout(
+        "https://api.anthropic.com/v1/messages",
+        {
+          method: "POST",
+          headers: {
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+            "x-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            model: MODELO_ANTHROPIC,
+            max_tokens: 2048,
+            stream: true,
+            system: systemPrompt,
+            messages: [{ role: "user", content: input }],
+          }),
         },
-        body: JSON.stringify({
-          model: MODELO_ANTHROPIC,
-          max_tokens: 2048,
-          stream: true,
-          system: systemPrompt,
-          messages: [{ role: "user", content: input }],
-        }),
-      });
+        {
+          timeoutMs: TIMEOUT_ANTHROPIC_MS,
+          nombreServicio: "anthropic",
+          soloCabeceras: true,
+          conInterruptor: true,
+        },
+      );
     } catch (err) {
       await devolverCuotaIA(parametrosCuota);
+      // Proveedor lento o en pausa por fallas seguidas: respuesta controlada
+      // (el usuario puede reintentar) en vez de un 500 genérico.
+      if (err instanceof ErrorTimeoutExterno || err instanceof ErrorCircuitoAbierto) {
+        console.error(`[ia/copilot] ${err.message}`);
+        return NextResponse.json(
+          { error: "El asistente no está disponible en este momento. Intenta de nuevo en unos minutos." },
+          { status: 503, headers: { "Retry-After": "60" } },
+        );
+      }
       throw err;
     }
 

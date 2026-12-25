@@ -222,8 +222,8 @@ export default function SucursalesPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Nombre de la Sucursal</label>
-              <input
+              <label htmlFor="sucursales-nombre-de-la-sucursal" style={labelStyle}>Nombre de la Sucursal</label>
+              <input id="sucursales-nombre-de-la-sucursal"
                 type="text"
                 name="nombre"
                 value={formData.nombre}
@@ -233,8 +233,8 @@ export default function SucursalesPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Encargado / Responsable</label>
-              <input
+              <label htmlFor="sucursales-encargado-responsable" style={labelStyle}>Encargado / Responsable</label>
+              <input id="sucursales-encargado-responsable"
                 type="text"
                 name="encargado"
                 value={formData.encargado}
@@ -243,8 +243,8 @@ export default function SucursalesPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Teléfono</label>
-              <input
+              <label htmlFor="sucursales-telefono" style={labelStyle}>Teléfono</label>
+              <input id="sucursales-telefono"
                 type="text"
                 name="telefono"
                 value={formData.telefono}
@@ -263,8 +263,8 @@ export default function SucursalesPage() {
             }}
           >
             <div style={{ gridColumn: "1 / -1" }}>
-              <label style={labelStyle}>Dirección</label>
-              <input
+              <label htmlFor="sucursales-direccion" style={labelStyle}>Dirección</label>
+              <input id="sucursales-direccion"
                 type="text"
                 name="direccion"
                 value={formData.direccion}
@@ -274,8 +274,8 @@ export default function SucursalesPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Comuna</label>
-              <input
+              <label htmlFor="sucursales-comuna" style={labelStyle}>Comuna</label>
+              <input id="sucursales-comuna"
                 type="text"
                 name="comuna"
                 value={formData.comuna}
@@ -285,8 +285,8 @@ export default function SucursalesPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>Región</label>
-              <input
+              <label htmlFor="sucursales-region" style={labelStyle}>Región</label>
+              <input id="sucursales-region"
                 type="text"
                 name="region"
                 value={formData.region}

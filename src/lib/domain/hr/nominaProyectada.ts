@@ -12,10 +12,18 @@
  * empleador con el tramo conservador de contrato indefinido.
  */
 import { calcularCostoEmpleador } from "./costoEmpleador";
+import { evaluarCesantiaOnceAnios } from "./antiguedadServicio";
+import { periodoActualYYYYMM } from "./previredIndicadores";
 
 export interface TrabajadorParaNomina {
   id: string;
   sueldoBase?: number;
+  /**
+   * Fecha de ingreso "YYYY-MM-DD" (hora de Chile). Con ella se aplica la regla
+   * de cesantía de los 11 años; sin ella se estima con 2,4 % (puede sobrestimar
+   * hasta 1,6 puntos del imponible por trabajador con 11 o más años).
+   */
+  fechaIngresoISO?: string;
 }
 
 export interface LiquidacionParaNomina {
@@ -34,6 +42,7 @@ export interface NominaProyectada {
 export function proyectarNominaMensual(
   trabajadores: readonly TrabajadorParaNomina[],
   liquidaciones: readonly LiquidacionParaNomina[],
+  periodo: string = periodoActualYYYYMM(),
 ): NominaProyectada {
   const ultimaPorTrabajador = new Map<string, LiquidacionParaNomina>();
   for (const liq of liquidaciones) {
@@ -63,6 +72,9 @@ export function proyectarNominaMensual(
         totalImponible: imponible,
         totalNoImponible: noImponible,
         tipoContrato: "indefinido",
+        periodo,
+        cumpleOnceAniosCesantia:
+          evaluarCesantiaOnceAnios(t.fechaIngresoISO, periodo).estado === "aplica",
       }).costoTotalEmpleador;
     }
   }

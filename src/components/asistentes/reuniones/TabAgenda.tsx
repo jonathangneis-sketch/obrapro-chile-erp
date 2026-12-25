@@ -240,7 +240,7 @@ export function TabAgenda({
           </ul>
         )}
         <div className="flex flex-col gap-2 @xl:flex-row">
-          <input
+          <input aria-label="Nuevo tema para la reunión"
             className={INPUT}
             placeholder="Nuevo tema para la reunión"
             value={tema}

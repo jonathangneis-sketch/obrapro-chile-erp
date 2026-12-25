@@ -120,5 +120,31 @@ describe("POST /api/resources", () => {
     expect(pasado.organizationId).toBe("org-1");
     expect(pasado).not.toHaveProperty("tenantId");
   });
+
+  it.each([
+    ["texto", "4800"],
+    ["negativo", -1],
+    ["null", null],
+  ])("400 y no crea con precioBase %s", async (_n, precioBase) => {
+    const res = await POST(
+      new Request("http://localhost/api/resources", {
+        method: "POST",
+        body: JSON.stringify({ descripcion: "Cemento", categoria: "MATERIAL", precioBase }),
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("precioBase inválido");
+    expect(m.createResource).not.toHaveBeenCalled();
+  });
+
+  it("201 con precioBase válido", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/resources", {
+        method: "POST",
+        body: JSON.stringify({ descripcion: "Cemento", categoria: "MATERIAL", precioBase: 4800 }),
+      }),
+    );
+    expect(res.status).toBe(201);
+  });
 });
 

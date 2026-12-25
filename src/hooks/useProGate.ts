@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useSubscription } from "./useSubscription";
 
 type ProFeature = "pdfExport" | "ia" | "pro";
@@ -23,7 +24,10 @@ export function useProGate() {
   const sub = useSubscription();
 
   const allows = (feature: ProFeature): boolean => {
-    if (sub.loading) return true; // optimista mientras carga el estado (no bloquear a Pro)
+    // Optimista mientras carga o si no se pudo conocer el plan (COB-12): no se
+    // bloquea a un cliente que paga por una falla de carga, ni se le propone
+    // pagar. El servidor aplica el plan real.
+    if (sub.loading || !sub.planConocido) return true;
     if (feature === "pdfExport") return sub.canExportPdf;
     if (feature === "ia") return sub.canUseIA;
     return sub.isPro;
@@ -37,10 +41,12 @@ export function useProGate() {
       action();
       return;
     }
-    const irAPlanes = window.confirm(
-      "Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?",
-    );
-    if (irAPlanes) router.push("/dashboard/billing");
+    toast("Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?", {
+      action: {
+        label: "Ver planes",
+        onClick: () => router.push("/dashboard/billing"),
+      },
+    });
   };
 
   return { ...sub, allows, requirePro };

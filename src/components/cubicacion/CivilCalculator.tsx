@@ -192,7 +192,7 @@ export function CivilCalculator({
                           <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-2 col-span-1 @md:col-span-2">
                             {((inputs[f.k] as VanoDraft[] | undefined) || []).map((vano, i: number) => (
                               <div key={i} className="flex gap-2 items-center">
-                                <input
+                                <input aria-label="Ancho"
                                   type="number"
                                   placeholder="Ancho"
                                   value={vano.ancho}
@@ -204,7 +204,7 @@ export function CivilCalculator({
                                   className="w-16 px-2 py-1 text-xs border rounded"
                                 />
                                 <span className="text-xs">x</span>
-                                <input
+                                <input aria-label="Alto"
                                   type="number"
                                   placeholder="Alto"
                                   value={vano.alto}
@@ -216,7 +216,7 @@ export function CivilCalculator({
                                   className="w-16 px-2 py-1 text-xs border rounded"
                                 />
                                 <span className="text-xs">x</span>
-                                <input
+                                <input aria-label="Cant"
                                   type="number"
                                   placeholder="Cant"
                                   value={vano.cant}
@@ -275,9 +275,9 @@ export function CivilCalculator({
 
         {/* RIGHT COLUMN: Results Output */}
         <div className="flex flex-col gap-4">
-          <div className="bg-[var(--text-primary)] text-[var(--bg-surface)] rounded-2xl p-5 shadow-lg relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-bl-full pointer-events-none" />
-            <h3 className="text-[11px] font-black uppercase tracking-widest text-white/60 mb-1">
+          <div className="bg-[var(--text-primary)] text-[var(--text-inverse)] rounded-2xl p-5 shadow-lg relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-[color-mix(in_srgb,var(--text-inverse)_5%,transparent)] rounded-bl-full pointer-events-none" />
+            <h3 className="text-[11px] font-black uppercase tracking-widest text-[color-mix(in_srgb,var(--text-inverse)_60%,transparent)] mb-1">
               Cubicación Neta (NCh 353)
             </h3>
 
@@ -285,14 +285,14 @@ export function CivilCalculator({
               <>
                 <div className="text-4xl font-black font-sora tracking-tighter flex items-baseline gap-2">
                   {fmtNum(resultado.neto, 2)}{" "}
-                  <span className="text-lg font-bold text-white/60">
+                  <span className="text-lg font-bold text-[color-mix(in_srgb,var(--text-inverse)_60%,transparent)]">
                     {resultado.unidad}
                   </span>
                 </div>
 
                 {resultado.mermaPct > 0 && (
-                  <div className="mt-4 pt-4 border-t border-white/10">
-                    <div className="text-[10px] uppercase tracking-wider text-white/50 font-bold mb-1">
+                  <div className="mt-4 pt-4 border-t border-[color-mix(in_srgb,var(--text-inverse)_10%,transparent)]">
+                    <div className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,var(--text-inverse)_50%,transparent)] font-bold mb-1">
                       Req. Bruto (con {resultado.mermaPct}% merma)
                     </div>
                     <div className="text-xl font-bold font-mono text-[var(--status-warning)]">
@@ -304,7 +304,7 @@ export function CivilCalculator({
                 {onInsert && (
                   <button
                     onClick={() => onInsert(resultado, inputs)}
-                    className="w-full mt-4 bg-[var(--text-primary)] hover:opacity-90 text-white font-bold py-2 text-xs flex items-center justify-center gap-2 transition-opacity"
+                    className="w-full mt-4 bg-[var(--text-inverse)] hover:opacity-90 text-[var(--text-primary)] font-bold py-2 text-xs flex items-center justify-center gap-2 transition-opacity"
                   >
                     <Plus size={14} /> Insertar en Planilla
                   </button>

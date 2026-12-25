@@ -5,10 +5,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verifyRequestAuth, analizarBasesConIA, set, getActivePlan, consumirCuotaIA, devolverCuotaIA } = vi.hoisted(() => ({
+import { crearDbMemoria } from "@/lib/testing/dbMemoria";
+
+const { verifyRequestAuth, analizarBasesConIA, getActivePlan, consumirCuotaIA, devolverCuotaIA, bd } = vi.hoisted(() => ({
   verifyRequestAuth: vi.fn(),
   analizarBasesConIA: vi.fn(),
-  set: vi.fn(),
+  bd: { db: null as ReturnType<typeof crearDbMemoria> | null },
   getActivePlan: vi.fn(),
   consumirCuotaIA: vi.fn(),
   devolverCuotaIA: vi.fn(),
@@ -24,11 +26,7 @@ vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   getClientIp: () => "1.2.3.4",
   RATE_LIMIT_CONFIGS: { BASES_IA: { maxRequests: 10, windowMs: 60_000 } },
 }));
-vi.mock("@/lib/firebaseAdmin", () => ({
-  adminDb: () => ({
-    collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => ({}) }), set }) }),
-  }),
-}));
+vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => bd.db!.db }));
 vi.mock("@/lib/services/licitacionBasesAiService", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/services/licitacionBasesAiService")>()),
   analizarBasesConIA,
@@ -39,15 +37,18 @@ import { POST } from "../route";
 
 const LINEA = "ARTICULO 12. El plazo de ejecucion de las obras sera de 180 dias corridos desde la entrega de terreno.";
 
-function pedido(pdf: Buffer, tipo = "application/pdf"): Request {
+function pedido(pdf: Buffer, tipo = "application/pdf", forzar?: string): Request {
   const fd = new FormData();
   fd.set("licitacionId", "lic-1");
+  if (forzar) fd.set("forzar", forzar);
   fd.set("file", new File([new Uint8Array(pdf)], "bases.pdf", { type: tipo }));
   return new Request("http://localhost/api/licitaciones/analizar-bases", { method: "POST", body: fd });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Catálogo global compartido con una licitación; ninguna organización tiene análisis aún.
+  bd.db = crearDbMemoria({ "licitaciones/lic-1": { nombre: "Licitación del catálogo", redFlags: ["de-la-sincronizacion"] } });
   verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", error: null });
   getActivePlan.mockResolvedValue("pro");
   consumirCuotaIA.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });
@@ -69,7 +70,7 @@ describe("POST /api/licitaciones/analizar-bases", () => {
     const texto = analizarBasesConIA.mock.calls[0][0] as string;
     expect(texto).toContain("plazo de ejecucion de las obras");
     expect(texto).toContain("garantia de fiel cumplimiento");
-    expect(set).toHaveBeenCalledTimes(1);
+    expect(bd.db!.escrituras).toHaveLength(1);
   });
 
   it("PDF ilegible → 422 con el mensaje de siempre", async () => {
@@ -89,6 +90,75 @@ describe("POST /api/licitaciones/analizar-bases", () => {
   it("rechaza lo que no es PDF con 415", async () => {
     const res = await POST(pedido(Buffer.from("hola"), "text/plain"));
     expect(res.status).toBe(415);
+  });
+});
+
+describe("POST /api/licitaciones/analizar-bases — análisis por organización (SEC-04)", () => {
+  const pdfValido = () =>
+    crearPdfReal([
+      [LINEA, "Las multas por atraso seran del cinco por mil diario del monto del contrato adjudicado."],
+      ["ARTICULO 13. La garantia de fiel cumplimiento sera de diez por ciento del monto total del contrato."],
+    ]);
+
+  it("guarda el análisis en la subcolección de la organización y NUNCA en el documento global", async () => {
+    analizarBasesConIA.mockResolvedValue({ resumenIA: "resumen org1", redFlags: ["multa"], habilitantes: [], criteriosEvaluacion: [] });
+    const res = await POST(pedido(pdfValido()));
+    expect(res.status).toBe(200);
+    const rutas = bd.db!.escrituras.map((e) => e.ruta);
+    expect(rutas).toEqual(["organizaciones/org1/analisis_licitaciones/lic-1"]);
+    expect(rutas.some((r) => r.startsWith("licitaciones/"))).toBe(false);
+    const global = (await bd.db!.db.doc("licitaciones/lic-1").get()).data();
+    expect(global).toEqual({ nombre: "Licitación del catálogo", redFlags: ["de-la-sincronizacion"] });
+    const propio = (await bd.db!.db.doc("organizaciones/org1/analisis_licitaciones/lic-1").get()).data();
+    expect(propio).toMatchObject({ organizationId: "org1", resumenIA: "resumen org1", basesExtraidas: true });
+    expect((propio?.analisisIA as { generadoPorUid?: string }).generadoPorUid).toBe("u1");
+  });
+
+  it("dos organizaciones analizan la misma licitación sin pisarse", async () => {
+    analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org1", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
+    await POST(pedido(pdfValido()));
+    verifyRequestAuth.mockResolvedValue({ uid: "u9", organizationId: "org2", role: "editor", error: null });
+    analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org2 (manipulado)", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
+    await POST(pedido(pdfValido(), "application/pdf", "true"));
+    const org1 = (await bd.db!.db.doc("organizaciones/org1/analisis_licitaciones/lic-1").get()).data();
+    expect(org1?.resumenIA).toBe("de org1");
+  });
+
+  it("la caché sale de la propia organización: el análisis de otra no se entrega", async () => {
+    // Org2 ya analizó el mismo texto; org1 no: debe llamar al modelo, no usar el de org2.
+    analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org2", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
+    verifyRequestAuth.mockResolvedValue({ uid: "u9", organizationId: "org2", role: "editor", error: null });
+    await POST(pedido(pdfValido()));
+    verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", error: null });
+    analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org1", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
+    const res = await POST(pedido(pdfValido()));
+    const json = await res.json();
+    expect(json.cached).toBe(false);
+    expect(json.analisis.resumenIA).toBe("de org1");
+  });
+
+  it("repetir con el mismo PDF devuelve la caché de la propia organización sin gastar cuota", async () => {
+    await POST(pedido(pdfValido()));
+    consumirCuotaIA.mockClear();
+    analizarBasesConIA.mockClear();
+    const res = await POST(pedido(pdfValido()));
+    const json = await res.json();
+    expect(json.cached).toBe(true);
+    expect(consumirCuotaIA).not.toHaveBeenCalled();
+    expect(analizarBasesConIA).not.toHaveBeenCalled();
+  });
+
+  it("SEC-07: pide comprobar la revocación de la sesión (gasta cuota de IA)", async () => {
+    await POST(pedido(pdfValido()));
+    expect(verifyRequestAuth).toHaveBeenCalledWith(expect.anything(), { comprobarRevocacion: true });
+  });
+
+  it("rechaza un licitacionId con separadores de ruta", async () => {
+    const fd = new FormData();
+    fd.set("licitacionId", "lic-1/otra");
+    fd.set("file", new File([new Uint8Array(pdfValido())], "b.pdf", { type: "application/pdf" }));
+    const res = await POST(new Request("http://localhost/x", { method: "POST", body: fd }));
+    expect(res.status).toBe(400);
   });
 });
 

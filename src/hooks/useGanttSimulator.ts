@@ -1,10 +1,14 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
-  calcularRutaCritica,
   simularEfectoDomino,
   NodoGantt,
   AlertaGantt,
 } from "@/lib/domain/programacion/timelineEngine";
+import {
+  aISODia,
+  isoAFecha,
+  planificarCronograma,
+} from "@/lib/domain/programacion/planificador";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
 import { MotorGantt } from "@/lib/engines/motor-gantt";
 import type { Tarea, PuntoCurvaS } from "@/lib/engines/motor-gantt";
@@ -13,12 +17,34 @@ type EstadoProgramacion = { tareas: NodoGantt[]; curvaS?: PuntoCurvaS[] };
 
 type ImpactoEstimado = {
   tareasImpactadas: { tareaId: string; nuevaFecha: Date; diasAtraso: number }[];
-  impactoCostoTotal: number;
+  /** null = no hay gasto general diario real para valorizar el atraso. */
+  impactoCostoTotal: number | null;
   nuevaFechaTermino: Date;
+  diasAtrasoTermino: number;
+  tareasResultantes: NodoGantt[];
   alertas: AlertaGantt[];
 };
 
-export const useGanttSimulator = (proyectoId: string) => {
+/** Las fechas llegan de Firestore como Timestamp: se dejan siempre como Date (mediodía UTC). */
+function normalizarFechas(tareas: NodoGantt[]): NodoGantt[] {
+  return tareas.map((t) => {
+    const inicio = aISODia(t.inicioEstimado);
+    const termino = aISODia(t.terminoEstimado);
+    return {
+      ...t,
+      inicioEstimado: inicio ? isoAFecha(inicio) : undefined,
+      terminoEstimado: termino ? isoAFecha(termino) : undefined,
+    };
+  });
+}
+
+/** Fechas, holguras y ruta crítica recalculadas en días hábiles de Chile antes de guardar. */
+const planificar = (tareas: NodoGantt[]): NodoGantt[] => planificarCronograma(tareas).tareas;
+
+export const useGanttSimulator = (
+  proyectoId: string,
+  opciones: { costoDiarioGG?: number } = {},
+) => {
   const [tareas, setTareas] = useState<NodoGantt[]>([]);
   const [curvaS, setCurvaS] = useState<PuntoCurvaS[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,16 +64,21 @@ export const useGanttSimulator = (proyectoId: string) => {
     void estadoHerramientaService
       .cargar<EstadoProgramacion>(proyectoId, "programacion")
       .then(({ estado }) => {
-        if (estado?.data?.tareas?.length) setTareas(estado.data.tareas);
+        if (estado?.data?.tareas?.length) setTareas(normalizarFechas(estado.data.tareas));
         if (estado?.data?.curvaS?.length) setCurvaS(estado.data.curvaS);
       })
       .finally(() => setLoading(false));
   }, [proyectoId]);
 
+  // Programación calculada (fechas, holguras, ruta crítica) sobre lo guardado.
+  const plan = useMemo(() => planificarCronograma(tareas), [tareas]);
+  const tareasPlanificadas = plan.ciclo.length > 0 ? tareas : plan.tareas;
+
   const guardarTareas = async (
-    nuevasTareas: NodoGantt[],
+    tareasEntrada: NodoGantt[],
     razon = "Actualización de programación",
   ) => {
+    const nuevasTareas = planificar(tareasEntrada);
     // Calcular curva S con el motor CPM para persistirla junto a las tareas.
     let nuevaCurvaS: PuntoCurvaS[] = [];
     try {
@@ -85,7 +116,8 @@ export const useGanttSimulator = (proyectoId: string) => {
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const AUTOSAVE_MS = 800;
 
-  const scheduleGuardarTareas = (nuevasTareas: NodoGantt[], razon?: string) => {
+  const scheduleGuardarTareas = (tareasEntrada: NodoGantt[], razon?: string) => {
+    const nuevasTareas = planificar(tareasEntrada);
     // Update UI immediately
     setTareas(nuevasTareas);
     // Recompute curve S optimistically on schedule (best-effort)
@@ -124,7 +156,7 @@ export const useGanttSimulator = (proyectoId: string) => {
       clearTimeout(autosaveTimer.current);
       autosaveTimer.current = null;
     }
-    const toSave = nuevasTareas ?? tareas;
+    const toSave = planificar(nuevasTareas ?? tareas);
     // Recompute curva S synchronously
     let nuevaCurvaS: PuntoCurvaS[] = [];
     try {
@@ -155,26 +187,18 @@ export const useGanttSimulator = (proyectoId: string) => {
   };
 
   const simularAtraso = (tareaId: string, dias: number) => {
-    const resultado = simularEfectoDomino(tareas, tareaId, dias);
+    const resultado = simularEfectoDomino(tareasPlanificadas, tareaId, dias, {
+      costoDiarioGG: opciones.costoDiarioGG,
+    });
     setTareasSimuladas(resultado.tareasImpactadas);
     setImpactoEstimado(resultado);
     return resultado;
   };
 
   const confirmarReplanificacion = async () => {
-    const tareasActualizadas = tareas.map((t) => {
-      const sim = tareasSimuladas.find((s) => s.tareaId === t.tareaId);
-      if (!sim) return t;
-      return {
-        ...t,
-        inicioEstimado: sim.nuevaFecha,
-        terminoEstimado: new Date(
-          sim.nuevaFecha.getTime() + t.duracionDias * 86_400_000,
-        ),
-      };
-    });
+    if (!impactoEstimado) return;
     await guardarTareas(
-      tareasActualizadas,
+      impactoEstimado.tareasResultantes,
       "Replanificación confirmada (efecto dominó)",
     );
     setModoSimulacion(false);
@@ -182,13 +206,9 @@ export const useGanttSimulator = (proyectoId: string) => {
     setImpactoEstimado(null);
   };
 
-  const rutaCritica = useMemo(
-    () => calcularRutaCritica(tareas).rutaCritica,
-    [tareas],
-  );
-
   return {
-    tareas,
+    tareas: tareasPlanificadas,
+    plan,
     curvaS,
     loading,
     guardarTareas,
@@ -196,7 +216,7 @@ export const useGanttSimulator = (proyectoId: string) => {
     flushGuardarTareas,
     tareasSimuladas,
     modoSimulacion,
-    rutaCritica,
+    rutaCritica: plan.rutaCritica,
     impactoEstimado,
     simularAtraso,
     confirmarReplanificacion,

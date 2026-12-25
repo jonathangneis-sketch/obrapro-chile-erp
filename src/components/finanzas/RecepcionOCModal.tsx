@@ -298,7 +298,7 @@ export default function RecepcionOCModal({
                 </B2BButton>
               </div>
               <div className="text-right font-mono text-[12px] text-[var(--text-secondary)]">{pendiente}</div>
-              <input
+              <input aria-label="Cantidad recibida"
                 type="number"
                 min={0}
                 max={pendiente}

@@ -33,6 +33,9 @@ import {
   IMM_VIGENTE,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   TASA_MUTUAL_ADICIONAL_TOPE,
+  SIS_VERIFICADO_HASTA,
+  getTasaSIS,
+  periodoSisPosteriorAVerificado,
   resolverJornadaSemanalMaxima,
 } from "./previredIndicadores";
 import { periodoARangoMs } from "./contratoVigente";
@@ -161,6 +164,141 @@ export function resolverIMMPeriodo(periodo: string | undefined): number {
     }
   }
   return encontrado ? monto : IMM_VIGENTE;
+}
+
+/**
+ * Reajustes del ingreso mínimo ya previstos por ley cuyo MONTO aún no se
+ * conoce. Mientras el período liquidado sea igual o posterior a `desde` y no
+ * haya una fila de `HISTORIAL_IMM` con `desde >= ` esta fecha (ni un parámetro
+ * vivo exacto de Previred), `estadoIMMPeriodo` devuelve `pendiente_decreto`:
+ * el sistema NO inventa el monto — usa el último conocido y avisa.
+ *
+ * Enero 2027: Ley 21.830 (D.O. 22-06-2026), arts. 1 y 6 — desde el 1-ene-2027
+ * el ingreso mínimo se reajusta por la variación acumulada del IPC entre el
+ * 1-may y el 31-dic-2026, fijada por decreto "a más tardar el 15-ene-2027".
+ * Fuentes: https://www.diariooficial.interior.gob.cl/publicaciones/2026/06/22/44481-B/01/2829298.pdf
+ * y https://www.dt.gob.cl/portal/1628/w3-article-60141.html (consulta 2026-12-11:
+ * el decreto no existía). Al publicarse: agregar `{ desde: "2027-01", monto }`
+ * a `HISTORIAL_IMM` (esto apaga el aviso solo) y subir `IMM_VIGENTE` cuando
+ * corresponda.
+ */
+export const REAJUSTES_IMM_PENDIENTES: readonly {
+  desde: string;
+  /** Fecha límite legal para cargarlo ("YYYY-MM-DD"). */
+  cargarAntes: string;
+  descripcion: string;
+}[] = [
+  {
+    desde: "2027-01",
+    cargarAntes: "2027-01-15",
+    descripcion:
+      "Reajuste del ingreso mínimo de enero de 2027 por IPC (Ley 21.830 arts. 1 y 6): el decreto con el monto se publica a más tardar el 15-ene-2027.",
+  },
+];
+
+export interface EstadoIMMPeriodo {
+  /** Monto que se usa: el vigente en el período, o el último conocido si está pendiente. */
+  monto: number;
+  estado: "cargado" | "pendiente_decreto";
+  /** Texto para mostrar al usuario cuando está pendiente. */
+  aviso?: string;
+}
+
+/**
+ * IMM del período con su estado. `parametroVivoExacto` indica que Previred
+ * (cron de parámetros vivos) ya tiene una versión EXACTA de ese mes: se toma
+ * como cargado aunque `HISTORIAL_IMM` no tenga la fila.
+ */
+export function estadoIMMPeriodo(
+  periodo: string | undefined,
+  parametroVivoExacto = false,
+): EstadoIMMPeriodo {
+  const monto = resolverIMMPeriodo(periodo);
+  if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) return { monto, estado: "cargado" };
+  for (const r of REAJUSTES_IMM_PENDIENTES) {
+    if (periodo < r.desde) continue;
+    const cargado =
+      parametroVivoExacto || HISTORIAL_IMM.some((t) => t.desde >= r.desde && periodo >= t.desde);
+    if (!cargado) {
+      return {
+        monto,
+        estado: "pendiente_decreto",
+        aviso:
+          `Ingreso mínimo de ${periodo} pendiente de decreto (cargar antes del ${r.cargarAntes}). ` +
+          `Se usa $${monto.toLocaleString("es-CL")} (valor anterior): el tope de la gratificación legal ` +
+          "(4,75 IMM) puede quedar bajo. " +
+          r.descripcion,
+      };
+    }
+  }
+  return { monto, estado: "cargado" };
+}
+
+export type SeveridadAvisoLegal = "bloqueante" | "advertencia" | "info";
+
+export interface AvisoLegal {
+  codigo:
+    | "imm_pendiente_decreto"
+    | "parametros_arrastrados"
+    | "parametros_sin_dato"
+    | "utm_arrastrada"
+    | "cesantia_sin_fecha_ingreso"
+    | "reforma_sin_verificar"
+    | "sis_sin_verificar"
+    | "previred_layout_incompleto";
+  severidad: SeveridadAvisoLegal;
+  texto: string;
+}
+
+/**
+ * Avisos de parámetros legales que deben VERSE al liquidar. Nada de arrastrar
+ * en silencio un valor de otro mes: si falta el del período, se dice.
+ * `vivos` es lo que devolvió `parametrosParaLiquidacion` para el período
+ * (`null` = no hay versión utilizable y se usan las constantes del código).
+ */
+export function avisosParametrosLegales(params: {
+  periodo: string | undefined;
+  vivos?: {
+    estado: "exacto" | "arrastrado";
+    periodoFuente: string;
+  } | null;
+}): AvisoLegal[] {
+  const { periodo, vivos } = params;
+  const avisos: AvisoLegal[] = [];
+  if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) return avisos;
+
+  const imm = estadoIMMPeriodo(periodo, vivos?.estado === "exacto");
+  if (imm.estado === "pendiente_decreto" && imm.aviso) {
+    avisos.push({ codigo: "imm_pendiente_decreto", severidad: "bloqueante", texto: imm.aviso });
+  }
+  if (vivos && vivos.estado === "arrastrado") {
+    avisos.push({
+      codigo: "parametros_arrastrados",
+      severidad: "advertencia",
+      texto:
+        `Los parámetros legales (renta mínima, topes imponibles y tasas AFP) de ${periodo} no están cargados: ` +
+        `se está usando la versión de ${vivos.periodoFuente}. Revisa Previred antes de emitir.`,
+    });
+  } else if (!vivos) {
+    avisos.push({
+      codigo: "parametros_sin_dato",
+      severidad: "info",
+      texto:
+        `No hay parámetros legales vivos para ${periodo}: se usan los valores fijos del código ` +
+        "(pueden estar desactualizados).",
+    });
+  }
+  if (periodoSisPosteriorAVerificado(periodo)) {
+    avisos.push({
+      codigo: "sis_sin_verificar",
+      severidad: "advertencia",
+      texto:
+        `La tasa SIS de ${periodo} (${(getTasaSIS(periodo) * 100).toFixed(2).replace(".", ",")} %) es la de noviembre 2026: ` +
+        `Previred la confirmó solo hasta ${SIS_VERIFICADO_HASTA}. Revisa los indicadores de Previred antes de emitir ` +
+        "o declarar; el monto del SIS que va en el archivo Previred puede cambiar.",
+    });
+  }
+  return avisos;
 }
 
 // ---------------------------------------------------------------------------
@@ -303,6 +441,8 @@ export interface DatosContratoParaLiquidacion {
 
 export interface ParametrosLiquidacionTrabajador {
   periodo: string;
+  /** Fecha de ingreso (relación laboral) "YYYY-MM-DD"; con ella el motor decide la regla de cesantía de 11 años. */
+  fechaIngresoISO?: string;
   /** Días de contrato vigente en el mes, antes de descontar ausencias. */
   diasVigentes: number;
   /** Licencias y permisos del mes que se usaron (ceros si no se informaron). */
@@ -350,6 +490,7 @@ export function parametrosLiquidacionTrabajador(params: {
   const diasTrabajados = diasRemunerablesConAusencias(diasVigentes, ausencias);
   return {
     periodo,
+    fechaIngresoISO: trabajador.fechaIngresoISO,
     diasVigentes,
     ausencias: {
       diasLicencia: ausencias.diasLicencia,

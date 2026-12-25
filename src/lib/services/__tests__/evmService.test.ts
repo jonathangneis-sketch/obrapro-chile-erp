@@ -120,4 +120,16 @@ describe("evmService.calcularKpis", () => {
     expect(k.proximosHitos[0]).toMatchObject({ diasRestantes: -5, esCritico: true });
     expect(k.proximosHitos[1]).toMatchObject({ diasRestantes: 2, esCritico: false });
   });
+  it("programación guardada con holgura 0 en todas: la criticidad se recalcula con las dependencias", async () => {
+    listPartidas.mockResolvedValue([partida("a", 100, 10)]);
+    const t = (tareaId: string, duracionDias: number, predecesoras: string[], termino: string) => ({
+      tareaId, partidaId: tareaId, duracionDias, predecesoras, holgura: 0, avanceReal: 0, terminoEstimado: termino,
+    });
+    cargar.mockResolvedValue(programacion({
+      tareas: [t("A", 5, [], "2026-06-22"), t("B", 3, ["A"], "2026-06-25"), t("C", 1, ["A"], "2026-06-23")],
+    }));
+    const k = await evmService.calcularKpis("p1");
+    const critico = Object.fromEntries(k.proximosHitos.map((h) => [h.id, h.esCritico]));
+    expect(critico).toEqual({ A: true, B: true, C: false });
+  });
 });

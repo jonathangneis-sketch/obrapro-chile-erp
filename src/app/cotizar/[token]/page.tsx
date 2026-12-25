@@ -114,7 +114,7 @@ export default function CotizacionPublicaPage() {
 
     const itemsValidos = itemsForm.filter((it) => it.precioUnitario > 0);
     if (itemsValidos.length === 0) {
-      alert("Por favor ingrese precio unitario para al menos un insumo.");
+      setErrorMsg("Ingrese el precio unitario de al menos un insumo para enviar su cotización.");
       return;
     }
 
@@ -155,7 +155,7 @@ export default function CotizacionPublicaPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[var(--bg-base)] flex items-center justify-center p-4">
+      <main className="min-h-dvh bg-[var(--bg-base)] flex items-center justify-center p-4">
         <B2BPanel relleno="amplio" marcas className="max-w-md w-full text-center">
           <Clock className="w-8 h-8 mx-auto mb-3 animate-spin text-[var(--primary)]" />
           <h1 className="text-sm font-semibold font-display text-[var(--text-primary)]">
@@ -171,7 +171,7 @@ export default function CotizacionPublicaPage() {
 
   if (errorMsg && !cotizacionData) {
     return (
-      <main className="min-h-screen bg-[var(--bg-base)] flex items-center justify-center p-4">
+      <main className="min-h-dvh bg-[var(--bg-base)] flex items-center justify-center p-4">
         <B2BPanel relleno="amplio" marcas className="max-w-md w-full text-center">
           <AlertCircle className="w-10 h-10 mx-auto mb-3 text-[var(--status-error)]" />
           <h1 className="text-base font-bold font-display text-[var(--text-primary)]">
@@ -185,7 +185,7 @@ export default function CotizacionPublicaPage() {
 
   if (enviadoExito) {
     return (
-      <main className="min-h-screen bg-[var(--bg-base)] flex items-center justify-center p-4">
+      <main className="min-h-dvh bg-[var(--bg-base)] flex items-center justify-center p-4">
         <B2BPanel relleno="amplio" marcas className="max-w-lg w-full">
           <div className="text-center">
             <CheckCircle2 className="w-12 h-12 mx-auto mb-3 text-[var(--status-success)]" />
@@ -220,7 +220,7 @@ export default function CotizacionPublicaPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--bg-base)] py-8 px-4 sm:px-6 lg:px-8">
+    <main className="min-h-dvh bg-[var(--bg-base)] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <header className="border-b border-[var(--border-default)] pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">

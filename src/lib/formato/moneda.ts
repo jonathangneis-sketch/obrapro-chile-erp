@@ -102,6 +102,20 @@ export function formatMoneda(
   return formatCLP(valor);
 }
 
+/**
+ * Precio de un recurso del catálogo: pesos con puntos de miles (con decimales
+ * solo si el precio los tiene) o UF con dos decimales.
+ */
+export function formatPrecioRecurso(
+  valor: number | null | undefined,
+  moneda: "CLP" | "UF",
+): string {
+  if (moneda === "UF") return formatUF(valor);
+  return numeroFinito(valor) && !Number.isInteger(valor)
+    ? formatCLPConDecimales(valor)
+    : formatCLP(valor);
+}
+
 export function formatPorcentaje(
   valor: number | null | undefined,
   decimales = 1,

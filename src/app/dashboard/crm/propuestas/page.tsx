@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
@@ -10,10 +10,14 @@ import { motion } from "framer-motion";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { ClienteRepository } from "@/lib/repositories/ClienteRepository";
 import type { Cliente } from "@/types/crm";
+import { esRutValido, formatearRut, normalizarRut } from "@/lib/rut";
 import { FileSpreadsheet, Search, Plus, X, Loader2, CheckCircle2, Clock3, Link2 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BInput } from "@/components/b2b/B2BInput";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
+import { crearProyectoDesdePropuestaAction } from "@/app/actions/proyectoDesdeOrigenActions";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -57,6 +61,8 @@ interface Propuesta {
   id: string;
   organizationId: string;
   oportunidadId?: string;
+  /** Proyecto creado desde esta propuesta aceptada (lo anota el servidor). */
+  proyectoId?: string;
   clienteId: string;
   clienteNombre: string;
   proyecto: string;
@@ -72,7 +78,8 @@ const fmt = (n: number) => formatCLP(n);
 const hoy = () => fechaISOLocal();
 
 function PropuestasModule() {
-  const { sesion, loading: authLoading , isAnonymous } = useAuth();
+  const { user, sesion, loading: authLoading , isAnonymous } = useAuth();
+  const router = useRouter();
   const organizationId = sesion?.organizationId;
   const searchParams = useSearchParams();
   const oportunidadId = searchParams.get("oportunidadId");
@@ -83,6 +90,11 @@ function PropuestasModule() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nuevoCliente, setNuevoCliente] = useState(false);
+  const [clienteForm, setClienteForm] = useState({ razonSocial: "", rut: "", email: "", telefono: "" });
+  const [creandoCliente, setCreandoCliente] = useState(false);
+  const [propuestaParaProyecto, setPropuestaParaProyecto] = useState<Propuesta | null>(null);
+  const [creandoProyecto, setCreandoProyecto] = useState(false);
 
   const [form, setForm] = useState<Partial<Propuesta>>({
     oportunidadId: undefined,
@@ -143,6 +155,67 @@ function PropuestasModule() {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId]);
+
+  const handleCrearCliente = async () => {
+    if (!organizationId) return;
+    const razonSocial = clienteForm.razonSocial.trim();
+    if (!razonSocial) {
+      toast.error("Escribe el nombre o razón social del cliente.");
+      return;
+    }
+    if (!esRutValido(clienteForm.rut)) {
+      toast.error("El RUT no es válido. Revisa el número y el dígito verificador.");
+      return;
+    }
+    setCreandoCliente(true);
+    try {
+      const creado = await ClienteRepository.crearCliente(organizationId, {
+        razonSocial,
+        rut: normalizarRut(clienteForm.rut) ?? clienteForm.rut,
+        tipo: "Empresa",
+        email: clienteForm.email.trim(),
+        telefono: clienteForm.telefono.trim(),
+        contactoPrincipal: "",
+        comuna: "",
+      });
+      setClientes((prev) => [creado, ...prev]);
+      setForm((f) => ({ ...f, clienteId: creado.id }));
+      setClienteForm({ razonSocial: "", rut: "", email: "", telefono: "" });
+      setNuevoCliente(false);
+      toast.success(`Cliente "${creado.razonSocial}" creado y seleccionado.`);
+    } catch (error) {
+      toast.error(mensajeErrorUsuario(error, "No se pudo crear el cliente. Inténtalo de nuevo."));
+    } finally {
+      setCreandoCliente(false);
+    }
+  };
+
+  const handleCrearProyecto = async () => {
+    const p = propuestaParaProyecto;
+    if (!p || !user) return;
+    setCreandoProyecto(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await crearProyectoDesdePropuestaAction({ idToken, propuestaId: p.id });
+      if (!res.success) {
+        toast.error(
+          res.error,
+          res.upgrade ? { action: { label: "Ver planes", onClick: () => router.push("/dashboard/billing") } } : undefined,
+        );
+        return;
+      }
+      setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, proyectoId: res.proyectoId } : x)));
+      setPropuestaParaProyecto(null);
+      toast.success(res.yaExistia ? "Esta propuesta ya tenía su proyecto." : "Proyecto creado desde la propuesta.", {
+        description: res.avisos.length > 0 ? res.avisos.join(" ") : undefined,
+        action: { label: "Ver proyecto", onClick: () => router.push(`/dashboard/proyectos/${res.proyectoId}/resumen`) },
+      });
+    } catch (error) {
+      toast.error(mensajeErrorUsuario(error, "No se pudo crear el proyecto. Inténtalo de nuevo."));
+    } finally {
+      setCreandoProyecto(false);
+    }
+  };
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,8 +332,8 @@ function PropuestasModule() {
             </div>
           )}
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
-            <select
+            <label htmlFor="propuestas-cliente" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
+            <select id="propuestas-cliente"
               value={form.clienteId}
               onChange={(e) => setForm((f) => ({ ...f, clienteId: e.target.value }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
@@ -271,10 +344,58 @@ function PropuestasModule() {
                 <option key={c.id} value={c.id}>{c.razonSocial}</option>
               ))}
             </select>
+            <B2BButton
+              type="button"
+              variant="ghost"
+              onClick={() => setNuevoCliente((v) => !v)}
+              aria-expanded={nuevoCliente}
+              className="mt-2"
+            >
+              {nuevoCliente ? "Cancelar nuevo cliente" : "+ Nuevo cliente"}
+            </B2BButton>
+            {nuevoCliente && (
+              <div
+                className="mt-2 space-y-2 p-3"
+                style={{ border: "1px solid var(--border-default)", borderRadius: "var(--radius-md)", background: "var(--bg-base)" }}
+              >
+                <B2BInput
+                  type="text"
+                  aria-label="Razón social del cliente"
+                  placeholder="Nombre o razón social"
+                  value={clienteForm.razonSocial}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, razonSocial: e.target.value }))}
+                />
+                <B2BInput
+                  type="text"
+                  aria-label="RUT del cliente"
+                  placeholder="RUT (ej: 76.123.456-7)"
+                  value={clienteForm.rut}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, rut: e.target.value }))}
+                  onBlur={() => setClienteForm((c) => ({ ...c, rut: esRutValido(c.rut) ? formatearRut(c.rut) : c.rut }))}
+                />
+                <B2BInput
+                  type="email"
+                  aria-label="Correo del cliente (opcional)"
+                  placeholder="Correo (opcional)"
+                  value={clienteForm.email}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, email: e.target.value }))}
+                />
+                <B2BInput
+                  type="tel"
+                  aria-label="Teléfono del cliente (opcional)"
+                  placeholder="Teléfono (opcional)"
+                  value={clienteForm.telefono}
+                  onChange={(e) => setClienteForm((c) => ({ ...c, telefono: e.target.value }))}
+                />
+                <B2BButton type="button" onClick={handleCrearCliente} disabled={creandoCliente}>
+                  {creandoCliente ? "Creando…" : "Crear cliente"}
+                </B2BButton>
+              </div>
+            )}
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
-            <input
+            <label htmlFor="propuestas-proyecto-referencia" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
+            <input id="propuestas-proyecto-referencia"
               type="text"
               value={form.proyecto}
               onChange={(e) => setForm((f) => ({ ...f, proyecto: e.target.value }))}
@@ -282,8 +403,8 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto (CLP)</label>
-            <input
+            <label htmlFor="propuestas-monto-clp" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto (CLP)</label>
+            <input id="propuestas-monto-clp"
               type="number"
               value={form.montoTotal ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, montoTotal: Number(e.target.value) }))}
@@ -292,8 +413,8 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
-            <input
+            <label htmlFor="propuestas-fecha-de-envio" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
+            <input id="propuestas-fecha-de-envio"
               type="date"
               value={form.fechaEnvio}
               onChange={(e) => setForm((f) => ({ ...f, fechaEnvio: e.target.value }))}
@@ -301,8 +422,8 @@ function PropuestasModule() {
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
-            <input
+            <label htmlFor="propuestas-valida-hasta" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
+            <input id="propuestas-valida-hasta"
               type="date"
               value={form.fechaValidez}
               onChange={(e) => setForm((f) => ({ ...f, fechaValidez: e.target.value }))}
@@ -310,8 +431,8 @@ function PropuestasModule() {
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
-            <textarea
+            <label htmlFor="propuestas-descripcion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
+            <textarea id="propuestas-descripcion"
               value={form.descripcion}
               onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
               rows={2}
@@ -337,10 +458,10 @@ function PropuestasModule() {
         className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
+          <table className="w-full min-w-[900px] text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
-                {["Cliente", "Proyecto", "Envío", "Válida Hasta", "Monto", "Estado"].map((h) => (
+                {["Cliente", "Proyecto", "Envío", "Válida Hasta", "Monto", "Estado", "Obra"].map((h) => (
                   <th key={h} className="whitespace-nowrap px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
@@ -350,7 +471,7 @@ function PropuestasModule() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                  <td colSpan={7} className="px-6 py-10 text-center text-[var(--text-muted)]">
                     <Loader2 size={18} className="animate-spin inline-block mr-2" aria-hidden />
                     Cargando propuestas...
                   </td>
@@ -386,6 +507,24 @@ function PropuestasModule() {
                       {p.estado === "Vencida" && <option value="Vencida" disabled>Vencida</option>}
                     </select>
                   </td>
+                  <td className="whitespace-nowrap px-6 py-4">
+                    {p.estado !== "Aceptada" ? (
+                      <span className="text-[12px] text-[var(--text-muted)]">—</span>
+                    ) : p.proyectoId ? (
+                      <B2BButton
+                        type="button"
+                        variant="outline"
+                        tamano="sm"
+                        onClick={() => router.push(`/dashboard/proyectos/${p.proyectoId}/resumen`)}
+                      >
+                        Ver proyecto
+                      </B2BButton>
+                    ) : (
+                      <B2BButton type="button" tamano="sm" onClick={() => setPropuestaParaProyecto(p)}>
+                        Crear proyecto
+                      </B2BButton>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -399,6 +538,20 @@ function PropuestasModule() {
           )}
         </div>
       </motion.div>
+      <B2BConfirmModal
+        abierto={propuestaParaProyecto !== null}
+        onCerrar={() => setPropuestaParaProyecto(null)}
+        onConfirmar={handleCrearProyecto}
+        cargando={creandoProyecto}
+        variante="primary"
+        titulo="Crear proyecto desde la propuesta"
+        mensaje={
+          propuestaParaProyecto
+            ? `Se creará el proyecto "${propuestaParaProyecto.proyecto || propuestaParaProyecto.clienteNombre}" por ${fmt(propuestaParaProyecto.montoTotal)}, enlazado al cliente ${propuestaParaProyecto.clienteNombre || "de la propuesta"} del CRM. Si esta propuesta ya tiene proyecto, se abrirá el mismo y no se creará otro.`
+            : ""
+        }
+        textoConfirmar="Crear proyecto"
+      />
     </div>
   );
 }

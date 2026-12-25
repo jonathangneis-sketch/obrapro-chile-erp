@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
 import { B2BModal, B2BButton } from "@/components/b2b";
@@ -27,7 +28,7 @@ export function ModalNuevoAdicional({
   const { user } = useAuth();
   const [descripcion, setDescripcion] = useState("");
   const [montoNeto, setMontoNeto] = useState("");
-  const [fechaPactada, setFechaPactada] = useState(new Date().toISOString().split("T")[0]);
+  const [fechaPactada, setFechaPactada] = useState(fechaISOChile());
   const [actaPdfUrl, setActaPdfUrl] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string | null>(null);
@@ -132,10 +133,10 @@ export function ModalNuevoAdicional({
         )}
 
         <div>
-          <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+          <label htmlFor="modal-nuevo-adicional-descripcion-de-la-partida-trabajo-adicio" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
             Descripción de la Partida / Trabajo Adicional *
           </label>
-          <textarea
+          <textarea id="modal-nuevo-adicional-descripcion-de-la-partida-trabajo-adicio"
             required
             rows={3}
             placeholder="Detalla las obras extraordinarias pactadas..."
@@ -147,10 +148,10 @@ export function ModalNuevoAdicional({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="modal-nuevo-adicional-monto-neto-pactado-clp" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
               Monto Neto Pactado ($ CLP) *
             </label>
-            <input
+            <input id="modal-nuevo-adicional-monto-neto-pactado-clp"
               type="number"
               min="1"
               step="1"
@@ -163,10 +164,10 @@ export function ModalNuevoAdicional({
           </div>
 
           <div>
-            <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="modal-nuevo-adicional-fecha-pactada" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
               Fecha Pactada *
             </label>
-            <input
+            <input id="modal-nuevo-adicional-fecha-pactada"
               type="date"
               required
               value={fechaPactada}
@@ -177,10 +178,10 @@ export function ModalNuevoAdicional({
         </div>
 
         <div>
-          <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+          <label htmlFor="modal-nuevo-adicional-url-del-acta-firmada-o-decreto-de-aument" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
             URL del Acta Firmada o Decreto de Aumento (Opcional)
           </label>
-          <input
+          <input id="modal-nuevo-adicional-url-del-acta-firmada-o-decreto-de-aument"
             type="url"
             placeholder="https://storage.obrapro.cl/actas/adicional_1.pdf"
             value={actaPdfUrl}

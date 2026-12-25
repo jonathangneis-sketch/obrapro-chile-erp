@@ -225,7 +225,7 @@ export default function VencimientosPage() {
         <div className="flex flex-wrap gap-3 mb-4">
           <div className="relative flex-1 min-w-[min(220px,100%)] max-w-sm">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
+            <input aria-label="Buscar trabajador, RUT o documento..."
               type="text"
               placeholder="Buscar trabajador, RUT o documento..."
               value={search}

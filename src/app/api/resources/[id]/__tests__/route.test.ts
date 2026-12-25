@@ -70,4 +70,14 @@ describe("PUT /api/resources/[id] — lista blanca de campos", () => {
     expect(res.status).toBe(200);
     expect(m.deactivate).toHaveBeenCalledWith("org1", "r1");
   });
+
+  it("precioBase inválido: 400 y no actualiza", async () => {
+    for (const precioBase of ["5000", -1, null]) {
+      const res = await llamar({ descripcion: "Cemento", precioBase });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("precioBase inválido");
+    }
+    expect(m.updateResource).not.toHaveBeenCalled();
+  });
 });
+

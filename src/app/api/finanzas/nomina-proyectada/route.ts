@@ -14,6 +14,7 @@ import {
   type LiquidacionParaNomina,
   type TrabajadorParaNomina,
 } from "@/lib/domain/hr/nominaProyectada";
+import { fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 
 export const runtime = "nodejs";
@@ -50,6 +51,7 @@ export async function GET(request: NextRequest) {
     const trabajadores: TrabajadorParaNomina[] = trabSnap.docs.map((d) => ({
       id: d.id,
       sueldoBase: typeof d.data().sueldoBase === "number" ? (d.data().sueldoBase as number) : undefined,
+      fechaIngresoISO: fechaIngresoISODeTimestamp(d.data().fechaIngreso),
     }));
     const liquidaciones: LiquidacionParaNomina[] = liqSnap.docs.map((d) => {
       const x = d.data() as Record<string, unknown>;

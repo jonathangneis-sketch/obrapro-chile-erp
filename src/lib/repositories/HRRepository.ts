@@ -26,6 +26,7 @@ import {
   calcularCostoDia,
   calcularDeltaImputacion,
 } from "@/lib/domain/hr/costoManoObra";
+import { debeEstimarCostoDeAsistencia } from "@/lib/domain/hr/costoLaboralLiquidacion";
 
 const ASISTENCIA_COLLECTION = "asistencia_diaria";
 const LIQUIDACIONES_COLLECTION = "liquidaciones_sueldo";
@@ -134,26 +135,67 @@ export class HRRepository {
     // no este repositorio: acá solo se persiste.
     const acumuladoPorPartida = new Map<string, number>();
 
+    // ── LA LIQUIDACIÓN MANDA (dic-2026) ───────────────────────────────────────
+    // La asistencia solo ESTIMA el costo de un trabajador y mes mientras no
+    // exista su liquidación. Cuando la liquidación existe, su costo real ya está
+    // en la obra (lo registra el servidor y retira la estimación): sumar además
+    // el costo del día contaría la mano de obra dos veces. Un día ya marcado
+    // como reemplazado no vuelve a estimar; un día nuevo de un mes ya liquidado
+    // tampoco (se consulta la liquidación; si el rol no puede leerla, se estima).
+    const liquidacionExiste = new Map<string, boolean>();
+    const claveLiq = (r: RegistroAsistenciaInput) => `${r.trabajadorId}_${r.fecha.slice(0, 7)}`;
+    const porConsultar = new Set<string>();
+    registros.forEach((r, idx) => {
+      const previa = docs[idx].exists()
+        ? (docs[idx].data() as { costoReemplazadoPorLiquidacion?: string })
+        : undefined;
+      if (!previa?.costoReemplazadoPorLiquidacion) porConsultar.add(claveLiq(r));
+    });
+    await Promise.all(
+      [...porConsultar].map(async (clave) => {
+        try {
+          const snap = await getDoc(doc(db, LIQUIDACIONES_COLLECTION, clave));
+          liquidacionExiste.set(clave, snap.exists());
+        } catch {
+          // Sin permiso para leer nómina (p. ej. jefe de terreno): se asume sin liquidación.
+          liquidacionExiste.set(clave, false);
+        }
+      }),
+    );
+
     const payloads: AsistenciaDiaria[] = registros.map((registro, idx) => {
       const id = registro.id || `${registro.trabajadorId}_${registro.fecha}`;
       const payload: AsistenciaDiaria = {
         ...registro,
         id,
         organizationId,
+        // Proyecto al que se imputó el día: permite retirar la estimación de la
+        // partida correcta cuando se liquida el mes.
+        proyectoId,
         actualizadoEn: ahora,
       };
 
-      const costoNuevo = calcularCostoDia({
-        sueldoBase: registro.sueldoBase ?? 0,
-        estado: registro.estado,
-        horasExtras: registro.horasExtras,
-        fecha: registro.fecha,
-      }).total;
-
       const previo = docs[idx];
       const dataPrevia = previo.exists()
-        ? (previo.data() as AsistenciaDiaria & { costoImputado?: number })
+        ? (previo.data() as AsistenciaDiaria & {
+            costoImputado?: number;
+            costoReemplazadoPorLiquidacion?: string;
+          })
         : undefined;
+      const reemplazadoPor = dataPrevia?.costoReemplazadoPorLiquidacion;
+      const estimar = debeEstimarCostoDeAsistencia({
+        previoReemplazado: !!reemplazadoPor,
+        liquidacionExiste: liquidacionExiste.get(claveLiq(registro)) === true,
+      });
+
+      const costoNuevo = estimar
+        ? calcularCostoDia({
+            sueldoBase: registro.sueldoBase ?? 0,
+            estado: registro.estado,
+            horasExtras: registro.horasExtras,
+            fecha: registro.fecha,
+          }).total
+        : 0;
 
       for (const mov of calcularDeltaImputacion({
         // Se usa el costo REALMENTE imputado la vez anterior, no uno
@@ -178,6 +220,12 @@ export class HRRepository {
         sinUndefined({
           ...payload,
           costoImputado: costoNuevo,
+          // El marcador se conserva: el mes ya fue liquidado.
+          ...(reemplazadoPor
+            ? { costoReemplazadoPorLiquidacion: reemplazadoPor }
+            : !estimar
+              ? { costoReemplazadoPorLiquidacion: `${registro.trabajadorId}_${registro.fecha.slice(0, 7)}` }
+              : {}),
           _syncedAt: serverTimestamp(),
         }),
       );
@@ -482,24 +530,22 @@ export class HRRepository {
       PERIODOS_CERRADOS_COLLECTION,
       `${organizationId}_${periodo}`,
     );
-    try {
-      await updateDoc(docRef, {
+    // `setDoc` con merge: si el período aún no tiene documento lo crea (con
+    // organizationId y periodo); si ya existe, solo actualiza los campos de
+    // abajo. Antes se hacía `updateDoc` y, si fallaba, `setDoc`: pero Firestore
+    // responde "permiso denegado" (no "no encontrado") al actualizar un
+    // documento que no existe, así que el respaldo nunca corría y el primer
+    // cierre de cada período fallaba.
+    await setDoc(
+      docRef,
+      {
+        organizationId,
+        periodo,
         cerrado,
         actualizadoPor: user.uid,
         actualizadoEn: new Date().toISOString(),
-      });
-    } catch (err: unknown) {
-      if ((err as { code?: string })?.code === "not-found") {
-        await setDoc(docRef, {
-          organizationId,
-          periodo,
-          cerrado,
-          actualizadoPor: user.uid,
-          actualizadoEn: new Date().toISOString(),
-        });
-      } else {
-        throw err;
-      }
-    }
+      },
+      { merge: true },
+    );
   }
 }

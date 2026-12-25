@@ -21,6 +21,7 @@ import {
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useRouter } from "next/navigation";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { ControlArchivarProyecto } from "@/components/proyectos/ControlArchivarProyecto";
 
 export default function HistoricoPage() {
   const { user, sesion } = useAuth();
@@ -294,7 +295,7 @@ export default function HistoricoPage() {
             color="var(--text-muted)"
             style={{ position: "absolute", left: "12px", top: "11px" }}
           />
-          <input
+          <input aria-label="Buscar en el archivo..."
             type="text"
             placeholder="Buscar en el archivo..."
             value={search}
@@ -497,9 +498,21 @@ export default function HistoricoPage() {
                   background: "var(--bg-elevated)",
                   borderTop: "1px solid var(--border-subtle)",
                   display: "flex",
-                  justifyContent: "flex-end",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "8px",
                 }}
               >
+                {/* El modal se monta en un portal pero sus eventos suben por React hasta la tarjeta: se cortan aquí para no abrir la ficha. */}
+                <div role="presentation" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                  <ControlArchivarProyecto
+                    proyectoId={item.id}
+                    archivado
+                    tamano="sm"
+                    onCambio={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                  />
+                </div>
                 <div
                   style={{
                     display: "flex",

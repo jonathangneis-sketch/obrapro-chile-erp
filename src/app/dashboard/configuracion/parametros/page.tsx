@@ -36,14 +36,31 @@ import {
   TASA_CESANTIA_EMPLEADOR_INDEFINIDO,
   TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO,
   TASA_MUTUAL_BASICA,
-  TASA_SIS_EMPLEADOR,
+  TASA_CESANTIA_EMPLEADOR_ONCE_ANIOS,
+  TASA_MUTUAL_ADICIONAL_TOPE_DS110,
+  TASA_MUTUAL_ADICIONAL_TOPE_DS67,
   GRATIFICACION_TOPE_IMM_MULTIPLICADOR,
+  getTasaSIS,
   getTramoReformaPrevisional,
+  resolverUTMRespaldo,
+  sisIncluidoEnReforma,
   periodoActualYYYYMM,
   periodoPosteriorAUltimaTasaVerificada,
   REFORMA_VERIFICADA_HASTA_PERIODO,
 } from "@/lib/domain/hr/previredIndicadores";
+import {
+  avisosParametrosLegales,
+  estadoIMMPeriodo,
+  type AvisoLegal,
+} from "@/lib/domain/hr/parametrosLiquidacion";
+import {
+  parametrosLegalesService,
+} from "@/lib/services/parametrosLegalesService";
+import type { ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevired";
+import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
+import { esDatoDesactualizado, formatFechaISO } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 
 const pct = (n: number, dec = 2) => formatPorcentaje(n * 100, dec);
 const clp = (n: number) => `${formatCLPCanonical(Math.round(n))}`;
@@ -112,6 +129,25 @@ export default function ParametrosPage() {
   }, []);
 
   const periodo = periodoActualYYYYMM();
+  const [vivos, setVivos] = useState<ParametrosLiquidacionVivos | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelado = false;
+    parametrosLegalesService
+      .getParaLiquidacion(periodo)
+      .then((p) => {
+        if (!cancelado) setVivos(p);
+      })
+      .catch(() => {
+        if (!cancelado) setVivos(null);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [periodo]);
+  const imm = estadoIMMPeriodo(periodo, vivos?.estado === "exacto");
+  const utmRespaldo = resolverUTMRespaldo(periodo);
+  const avisos: AvisoLegal[] =
+    vivos === undefined ? [] : avisosParametrosLegales({ periodo, vivos });
   const tramo = getTramoReformaPrevisional(periodo);
   const reformaVencida = periodoPosteriorAUltimaTasaVerificada(periodo);
 
@@ -128,8 +164,18 @@ export default function ParametrosPage() {
     },
     {
       etiqueta: "Ingreso Mínimo Mensual (CLP)",
-      valor: clp(IMM_VIGENTE),
-      nota: `Ley 21.830 · base del tope de gratificación legal (${GRATIFICACION_TOPE_IMM_MULTIPLICADOR.toLocaleString("es-CL")} IMM al año)`,
+      valor: imm.estado === "pendiente_decreto" ? `${clp(imm.monto)} (valor anterior)` : clp(vivos?.immMensual ?? IMM_VIGENTE),
+      nota:
+        imm.estado === "pendiente_decreto"
+          ? "PENDIENTE DE DECRETO: el reajuste de enero 2027 se fija por decreto a más tardar el 15-ene-2027. Cargarlo antes de cerrar la nómina."
+          : `Ley 21.830 · base del tope de gratificación legal (${GRATIFICACION_TOPE_IMM_MULTIPLICADOR.toLocaleString("es-CL")} IMM al año)`,
+    },
+    {
+      etiqueta: "UTM de respaldo del período (CLP)",
+      valor: utmRespaldo.valor.toLocaleString("es-CL"),
+      nota: utmRespaldo.exacto
+        ? `Tabla del SII para ${utmRespaldo.periodoFuente} · solo se usa si falla la UTM automática`
+        : `SIN valor del SII para ${periodo}: se arrastra el de ${utmRespaldo.periodoFuente}. Cargar la UTM publicada.`,
     },
     {
       etiqueta: "IVA",
@@ -142,14 +188,25 @@ export default function ParametrosPage() {
     {
       etiqueta: "Mutual básica (Ley 16.744)",
       valor: pct(TASA_MUTUAL_BASICA),
-      nota: "La cotización adicional según siniestralidad es propia de cada empresa.",
+      nota: `La cotización adicional es propia de cada empresa: hasta ${pct(TASA_MUTUAL_ADICIONAL_TOPE_DS110, 1)} por actividad (DS 110) y hasta ${pct(TASA_MUTUAL_ADICIONAL_TOPE_DS67, 1)} diferenciada (DS 67).`,
     },
-    { etiqueta: "SIS (cargo empleador)", valor: pct(TASA_SIS_EMPLEADOR) },
+    {
+      etiqueta: "SIS (cargo empleador)",
+      valor: pct(getTasaSIS(periodo)),
+      nota: sisIncluidoEnReforma(periodo)
+        ? "Incluido en el 3,5 % de la reforma previsional (no se suma aparte desde ago-2026)."
+        : "Se paga aparte de la reforma previsional.",
+    },
     { etiqueta: "Salud legal (trabajador)", valor: pct(TASA_SALUD_LEGAL) },
     {
       etiqueta: "Cesantía contrato indefinido",
       valor: `Trabajador ${pct(TASA_CESANTIA_TRABAJADOR_INDEFINIDO, 1)} · Empleador ${pct(TASA_CESANTIA_EMPLEADOR_INDEFINIDO, 1)}`,
       nota: `Tope imponible de cesantía ${TOPE_IMPONIBLE_CESANTIA_UF.toLocaleString("es-CL")} UF`,
+    },
+    {
+      etiqueta: "Cesantía indefinido con 11 años o más",
+      valor: `Trabajador 0 % · Empleador ${pct(TASA_CESANTIA_EMPLEADOR_ONCE_ANIOS, 1)}`,
+      nota: "Ley 19.728 art. 9. Se cuenta desde la fecha de ingreso, al primer día del período. Criterio del mes del aniversario por confirmar con la AFC.",
     },
     {
       etiqueta: "Cesantía plazo fijo / por obra",
@@ -206,6 +263,13 @@ export default function ParametrosPage() {
               ? `UF y UTM se actualizan solas todos los días (fuente: ${indicadorHoy.fuente}).`
               : "No se pudo cargar el valor del día — los cálculos usan el último valor histórico guardado."}
         </div>
+
+        {indicadorHoy &&
+          esDatoDesactualizado(formatFechaISO(new Date()), indicadorHoy.fecha) && (
+            <AvisoIndicadoresRespaldo desactualizadoDesde={indicadorHoy.fecha} />
+          )}
+
+        <AvisosLegales avisos={avisos} />
 
         <Tarjeta
           titulo="Indicadores Económicos"

@@ -65,6 +65,34 @@ import {
 export const ASISTENTE_REPORTE_SEMANAL = "reporte-semanal";
 export const RUTA_UI_REPORTE = (proyectoId: string) => `/dashboard/proyectos/${proyectoId}/asistentes/reporte-semanal`;
 
+// ── Tiempos de la IA ────────────────────────────────────────────────────────
+// Presupuesto (6-dic-2026: `ia_timeout: timeout 25000 ms`). Rutas que generan:
+//   - manual `/api/asistentes/reporte-semanal`: maxDuration = 60 s
+//   - cron `/api/cron/reporte-semanal`:          maxDuration = 300 s
+// Por llamada al modelo se esperan 25 s (un resumen corto responde en pocos
+// segundos; subirlo no rescata nada y le quita tiempo al resto). Pero esa
+// espera se multiplica: reintento transitorio (x2) y reintento por salida
+// inválida (x2) podían sumar >100 s y reventar el maxDuration. Por eso TODO el
+// bloque de IA (todos los intentos y modelos) tiene un tope total de 40 s:
+// 60 s - 40 s deja 20 s para leer fuentes, armar cifras y guardar. Si se agota,
+// el reporte sale igual con la plantilla y las cifras reales.
+export const TIMEOUT_IA_LLAMADA_MS = 25_000;
+export const TOPE_IA_TOTAL_MS = 40_000;
+/** Tiempo para armar cifras, guardar y enviar los correos de UNA obra, sin IA. */
+const RESERVA_ARMAR_Y_ENVIAR_MS = 30_000;
+/** Lo que puede tardar una obra en el peor caso: IA al tope + armar y enviar. */
+export const DURACION_MAX_OBRA_MS = TOPE_IA_TOTAL_MS + RESERVA_ARMAR_Y_ENVIAR_MS;
+
+/**
+ * Hasta cuándo el cron puede EMPEZAR obras nuevas: se deja la duración máxima de
+ * una obra (hasta 4 corren a la vez) antes del presupuesto total, para que la
+ * última en curso termine antes del corte y no se pierda la respuesta ni el aviso.
+ * Ej.: maxDuration 300 s -> presupuesto 270 s -> no empieza obras después de 200 s.
+ */
+export function presupuestoInicioObrasMs(presupuestoCronMs: number): number {
+  return Math.max(0, presupuestoCronMs - DURACION_MAX_OBRA_MS);
+}
+
 export interface DependenciasReporte {
   fuentes: PuertoFuentes;
   reportes: PuertoReportes;
@@ -113,8 +141,28 @@ function resumenBase(cifras: CifrasSemanales, motivo: MotivoIaNoUsada, extra?: {
   return { ...p, origen: "plantilla", editado: false, iaNoUsada: { motivo, ...extra } };
 }
 
-/** Redacta el resumen con IA si hay puerta; valida; si algo falla, plantilla. Nunca lanza por la IA. */
-export async function redactarResumen(cifras: CifrasSemanales, ia: PuertoIA | null, retryIA?: RetryOptions): Promise<ResultadoResumen> {
+/** Corta la espera de `trabajo` al llegar a `topeMs` (la promesa abandonada se silencia). */
+async function conTopeTotal<T>(trabajo: Promise<T>, topeMs: number): Promise<T> {
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  const vencido = new Promise<never>((_, reject) => {
+    temporizador = setTimeout(
+      () => reject(new ErrorAsistente("ia_timeout", "El asistente tardó demasiado en responder.", { detalleInterno: `tope total de IA ${topeMs} ms` })),
+      topeMs,
+    );
+  });
+  trabajo.catch(() => {});
+  try {
+    return await Promise.race([trabajo, vencido]);
+  } finally {
+    if (temporizador) clearTimeout(temporizador);
+  }
+}
+
+/**
+ * Redacta el resumen con IA si hay puerta; valida; si algo falla (incluido agotar
+ * el tiempo), plantilla con las cifras reales. Nunca lanza por la IA.
+ */
+export async function redactarResumen(cifras: CifrasSemanales, ia: PuertoIA | null, retryIA?: RetryOptions, topeIaMs: number = TOPE_IA_TOTAL_MS): Promise<ResultadoResumen> {
   if (!ia) return { resumen: resumenBase(cifras, "no_solicitada"), modelo: null };
 
   let mes: string;
@@ -129,18 +177,21 @@ export async function redactarResumen(cifras: CifrasSemanales, ia: PuertoIA | nu
 
   const paraModelo = cifrasParaPrompt(cifras);
   try {
-    const { datos, modelo } = await generarJSON({
-      sistema: construirSistema(INSTRUCCIONES_RESUMEN),
-      usuario: armarMensajeUsuario({
-        consulta: "Redacta el resumen de la semana y los puntos de atención.",
-        datosCalculados: paraModelo,
+    const { datos, modelo } = await conTopeTotal(
+      generarJSON({
+        sistema: construirSistema(INSTRUCCIONES_RESUMEN),
+        usuario: armarMensajeUsuario({
+          consulta: "Redacta el resumen de la semana y los puntos de atención.",
+          datosCalculados: paraModelo,
+        }),
+        esquemaGemini: esquemaGeminiDesdeZod(SalidaResumen),
+        zodSchema: SalidaResumen,
+        temperatura: 0.1,
+        timeoutMs: TIMEOUT_IA_LLAMADA_MS,
+        retry: retryIA ?? { retries: 1, baseDelayMs: 500, maxDelayMs: 2_000 },
       }),
-      esquemaGemini: esquemaGeminiDesdeZod(SalidaResumen),
-      zodSchema: SalidaResumen,
-      temperatura: 0.1,
-      timeoutMs: 25_000,
-      retry: retryIA ?? { retries: 1, baseDelayMs: 500, maxDelayMs: 2_000 },
-    });
+      topeIaMs,
+    );
     const generado = {
       texto: datos.resumen.trim(),
       puntosAtencion: datos.puntosAtencion.map((p) => p.trim()).filter(Boolean).slice(0, MAX_PUNTOS_ATENCION),
@@ -321,6 +372,14 @@ export async function leerReporte(deps: DependenciasReporte, proyectoId: string,
 
 // ── Correo ──────────────────────────────────────────────────────────────────
 
+/** Motivos por los que se esperaba texto del asistente y no llegó (no cuenta "no_solicitada" ni "plan_sin_ia": ahí nunca se esperó). */
+const MOTIVOS_SIN_RESUMEN_AUTOMATICO: ReadonlySet<MotivoIaNoUsada> = new Set(["ia_no_disponible", "cuota_agotada", "numeros_no_verificados"]);
+
+/** ¿Se intentó el resumen del asistente y se cayó a la plantilla? (un texto editado por una persona ya no es la plantilla). */
+export function resumenAutomaticoNoDisponible(r: ResumenReporte): boolean {
+  return r.origen === "plantilla" && !r.editado && r.iaNoUsada !== null && MOTIVOS_SIN_RESUMEN_AUTOMATICO.has(r.iaNoUsada.motivo);
+}
+
 export async function enviarCorreoReporte(
   deps: DependenciasReporte,
   p: { doc: ReporteSemanalDoc; config: ConfigReporte; uid: string; automatico: boolean; ahora?: Date },
@@ -341,6 +400,7 @@ export async function enviarCorreoReporte(
     enlace: `${deps.appOrigin}${RUTA_UI_REPORTE(doc.proyectoId)}?semana=${doc.clave}`,
     borradorSinRevisar: doc.estado === "borrador",
     conIA: doc.resumen.origen === "ia",
+    resumenAutomaticoNoDisponible: resumenAutomaticoNoDisponible(doc.resumen),
   });
   const envio: EnvioReporte = {
     enviadoEn: ahora,
@@ -396,6 +456,8 @@ export interface ResultadoCron {
   generados: number;
   yaExistian: number;
   conIA: number;
+  /** Reportes generados con la plantilla porque el resumen del asistente no estuvo disponible (tiempo agotado, caída, cuota…). */
+  sinIA: number;
   correosEnviados: number;
   pendientes: number;
   errores: string[];
@@ -425,6 +487,7 @@ export async function ejecutarCronReporteSemanal(
     generados: 0,
     yaExistian: 0,
     conIA: 0,
+    sinIA: 0,
     correosEnviados: 0,
     pendientes: 0,
     errores: [],
@@ -463,6 +526,7 @@ export async function ejecutarCronReporteSemanal(
         else {
           res.generados++;
           if (r.doc.resumen.origen === "ia") res.conIA++;
+          else if (resumenAutomaticoNoDisponible(r.doc.resumen)) res.sinIA++;
           if (r.envio?.ok) res.correosEnviados++;
           if (r.envio && !r.envio.ok) res.errores.push(`obra ${o.proyectoId}: el correo no salió (${r.envio.error ?? "error"})`);
         }

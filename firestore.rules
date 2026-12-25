@@ -239,8 +239,21 @@ service cloud.firestore {
       // cliente — la membresía (invitar/unirse/revocar) es exclusivamente
       // server-side vía Admin SDK (/api/org/invite, /api/org/join,
       // /api/org/invitations/revoke), que salta estas reglas a propósito.
+      //
+      // dic-2026 (N-03): `emailRrhh`, `emailContacto` y `emailAdmin` reciben las
+      // denuncias Ley Karin y las solicitudes ARCOP. Un rol de aplicación
+      // ADMIN/RRHH también es tenencia 'editor', así que la regla no puede
+      // distinguirlo de un JEFE_TERRENO (que podría ser el denunciado): el
+      // cliente no los modifica y se cambian solo por `PUT /api/org/contactos`
+      // (Admin SDK, solo SUPER_ADMIN/ADMIN/RRHH, con registro de auditoría).
+      // `affectedKeys()` solo cuenta claves cuyo valor cambia, así que reenviar
+      // el mismo valor no se bloquea.
       allow update: if esOwnerOEditor(orgId)
-        && request.resource.data.members == resource.data.members;
+        && request.resource.data.members == resource.data.members
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'plan', 'suscripcion', 'billing',
+          'emailRrhh', 'emailContacto', 'emailAdmin'
+        ]);
 
       allow delete: if false;
 
@@ -440,16 +453,27 @@ service cloud.firestore {
         // arriba. Las reglas se suman (OR): si el comodín también la cubría, el
         // candado por rol de ese match no servía de nada.
         allow read: if isMiembro(orgId)
+          && !esColeccionSensibleConRol(coleccion)
           && !(coleccion in [
             'integraciones', 'uso_ia', 'config', 'trabajadores',
-            'marcajes_asistencia', 'asistencia_tails', 'resumen_jornada'
+            'marcajes_asistencia', 'asistencia_tails', 'resumen_jornada',
+            'cost_ledger', 'audit_log', 'audit_log_asistencia',
+            // dic-2026 (N-01): vínculos sesión QR -> trabajador; solo el servidor.
+            'qr_vinculos'
           ]);
         allow write: if esOwnerOEditor(orgId)
+          && !esColeccionSensibleConRol(coleccion)
           && !(coleccion in [
             'marcajes_asistencia', 'asistencia_tails',
             'audit_log_asistencia', 'resumen_jornada', 'audit_log',
             'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia', 'config',
-            'trabajadores'
+            'trabajadores', 'partes_diarios', 'suscripcion', 'billing', 'subscriptions', 'miembros',
+            // SEC-04 (dic-2026): análisis IA de bases por organización; lo escribe solo el servidor.
+            'analisis_licitaciones',
+            // N-01 (dic-2026): `qr_vinculos/{uid}` lo escribe solo el servidor (vinculoQr.ts,
+            // Admin SDK) tras verificar el PIN. Si un editor pudiera escribirlo, vincularía
+            // una sesión a nombre de otro trabajador y marcaría asistencia sin PIN.
+            'qr_vinculos'
           ]);
       }
 
@@ -712,6 +736,75 @@ service cloud.firestore {
         || !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposDTE());
     }
 
+    // SEC-E03. Un documento cerrado (firmado, emitido, pagado) no se reescribe:
+    // solo admite pasar a pagado/anulado/cobrado y estampar la fecha de pago o
+    // cobro. Los montos, las marcas de cierre (firmadaEn, emitidaEn,
+    // contenidoHash) y la fecha de pago ya estampada no se tocan, y el estado no
+    // puede volver atrás (de cerrado a borrador). Lista blanca de campos: la
+    // usa el flujo real de FinanzasRepository.actualizarFactura (estado +
+    // fechaPago + updatedAt) y anularNotaDTE. Corregir un monto = anular y
+    // emitir otro documento.
+    //
+    // dic-2026: excepción única — emitir el finiquito cierra la relación laboral,
+    // así que un contrato_trabajo firmado puede pasar a `estadoContrato:
+    // 'terminado'` y, si se informa, estampar `fechaTermino` (timestamp). Solo
+    // esas dos claves: contenido, remuneración, firma y fechas de firma siguen
+    // sellados, y un contrato terminado no vuelve a vigente (ni se le cambia
+    // después la fecha). Ver RRHHDocumentosRepository.crearFiniquito.
+    function cierreDeContratoPermitido(collectionId) {
+      let cambios = request.resource.data.diff(resource.data).affectedKeys();
+      return collectionId == 'contratos_trabajo'
+        && cambios.hasOnly(['estadoContrato', 'fechaTermino'])
+        && 'estadoContrato' in cambios
+        && request.resource.data.estadoContrato == 'terminado'
+        && (!('fechaTermino' in cambios) || request.resource.data.fechaTermino is timestamp);
+    }
+
+    function selloDeCierreIntacto(collectionId) {
+      let cambios = request.resource.data.diff(resource.data).affectedKeys();
+      return !esDocumentoCerrado()
+        || cierreDeContratoPermitido(collectionId)
+        || (cambios.hasOnly(['estado', 'estadoCobranza', 'fechaPago', 'fechaCobro',
+                             'anuladaEn', 'anuladaPor', 'anuladoEn', 'anuladoPor',
+                             'motivoAnulacion', 'actualizadoEn', 'updatedAt', '_ts'])
+            && (!('estado' in cambios)
+                || (request.resource.data.estado in ['emitida', 'pagada', 'Pagada', 'Anulada', 'anulada']
+                    && resource.data.get('estado', null) != 'Anulada'))
+            && (resource.data.get('estadoCobranza', null) != 'cobrado'
+                || request.resource.data.get('estadoCobranza', null) == 'cobrado')
+            && (!('fechaPago' in resource.data)
+                || request.resource.data.get('fechaPago', null) == resource.data.fechaPago));
+    }
+
+    // SEC-01 (informe de código). Campos de la ficha del trabajador que solo
+    // escribe el servidor (Admin SDK salta las reglas): la cuenta del Portal
+    // del Trabajador (portalUid/portalEmail/portalInvitadoEn, creada por
+    // POST /api/rrhh/trabajadores/[id]/portal), el PIN de firma (hash+sal) y,
+    // en update, la identidad (rut) y el correo personal, que se corrigen por
+    // PATCH /api/rrhh/trabajadores/[id] (lista CAMPOS_EDITABLES_TRABAJADOR).
+    // Sin esto un editor de otra org fabricaba una ficha con el RUT de la
+    // víctima y su propia cuenta de portal para secuestrar /api/portal/recuperar.
+    function camposPortalTrabajador() {
+      return ['portalUid', 'portalEmail', 'portalInvitadoEn',
+              'pinFirmaHash', 'pinFirmaSalt', 'pinFirmaConfiguradoEn'];
+    }
+
+    function trabajadorCreateSeguro(collectionId, docId) {
+      // El cliente solo crea fichas con addDoc (id automático de 20
+      // caracteres). Un id elegido a mano ("0", un RUT) permite ocupar el id
+      // de otra persona o ganar el orden de una búsqueda por RUT. Las fichas
+      // con id = RUT las crea el servidor (importación masiva).
+      return collectionId != 'trabajadores'
+        || (!request.resource.data.keys().hasAny(camposPortalTrabajador())
+            && docId.matches('[A-Za-z0-9]{20}'));
+    }
+
+    function trabajadorUpdateSeguro(collectionId) {
+      return collectionId != 'trabajadores'
+        || !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(camposPortalTrabajador().concat(['rut', 'emailPersonal']));
+    }
+
     function rolesPermitidos(collectionId) {
       // Nómina: mismo arreglo que ROLES_NOMINA en src/lib/auth/apiSession.ts.
       return collectionId in [
@@ -786,6 +879,9 @@ service cloud.firestore {
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && sinTocarCamposDTECreate(collectionId)
         && sinOrgsCruzadas(request.resource.data)
+        && trabajadorCreateSeguro(collectionId, docId)
+        && (collectionId != 'rrhh_periodos_cerrados'
+            || ('organizationId' in request.resource.data && docId.matches(request.resource.data.organizationId + '_.*')))
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
@@ -794,6 +890,8 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && sinTocarCamposDTEUpdate(collectionId)
+        && selloDeCierreIntacto(collectionId)
+        && trabajadorUpdateSeguro(collectionId)
         // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
         && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
         && orgsInmutables()
@@ -826,7 +924,20 @@ service cloud.firestore {
      */
 
     match /{collectionId}/{docId} {
-      allow read: if esColeccionPlanaConTenancy(collectionId)
+      // `get` (lectura de un documento puntual): si el documento NO existe
+      // (`resource == null`) se responde "no existe" en vez de "permiso
+      // denegado". Sin esto, cualquier getDoc previo a un "crear si no existe"
+      // (p. ej. addSubcontrato) fallaba. No filtra datos: no hay nada que leer.
+      // Un documento EXISTENTE de otra organización sigue denegado, y las
+      // consultas (`list`) NO se aflojan: exigen la pertenencia de siempre.
+      allow get: if esColeccionPlanaConTenancy(collectionId)
+        && isAuth()
+        && (
+          resource == null ||
+          ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
+        );
+      allow list: if esColeccionPlanaConTenancy(collectionId)
         && (
           ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
@@ -872,6 +983,30 @@ service cloud.firestore {
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
         );
+    }
+
+    // ── apus/{apuId}/detalles/{detId} ────────────────────────────────────────────
+    // Líneas (recursos) de cada APU. Antes no tenían regla y caían en el
+    // "denegar todo" final: el detalle del APU y el editor de partida no
+    // cargaban. Misma pertenencia que el documento padre `apus/{apuId}`
+    // (lectura: miembro; escritura: owner/editor con el plan que habilita
+    // `apus`). La organización se toma del padre; si el padre no existe o no
+    // la declara, la regla falla y deniega. En escrituras se usa getAfter()
+    // para que un lote que crea el APU y sus detalles a la vez también valide.
+    function orgDeApu(apuId) {
+      return get(/databases/$(database)/documents/apus/$(apuId)).data.get('organizationId',
+        get(/databases/$(database)/documents/apus/$(apuId)).data.get('empresaId', ''));
+    }
+    function orgDeApuTrasLote(apuId) {
+      return getAfter(/databases/$(database)/documents/apus/$(apuId)).data.get('organizationId',
+        getAfter(/databases/$(database)/documents/apus/$(apuId)).data.get('empresaId', ''));
+    }
+    match /apus/{apuId}/detalles/{detId} {
+      allow read: if isMiembro(orgDeApu(apuId));
+      allow create, update: if planHabilitaEscritura('apus')
+        && esOwnerOEditor(orgDeApuTrasLote(apuId));
+      allow delete: if planHabilitaEscritura('apus')
+        && esOwnerOEditor(orgDeApu(apuId));
     }
 
     // ── Subcolecciones de proyectos/{proyectoId}/** ────────────────────────────
@@ -965,7 +1100,15 @@ service cloud.firestore {
       // (Admin SDK, en una transacción): con `create` abierto, un editor podía
       // escribir desde la consola un EDP con cualquier número y montos. Su update
       // y delete quedan gobernados por su regla específica más arriba (H6).
+      // `bodega` y `movimientosBodega`: ya NO se escriben desde el navegador.
+      // Stock y movimientos los fija bodegaActions (Admin SDK, transaccional y
+      // con asiento en el libro de costos). Con el comodín abierto, un editor
+      // (bodeguero, jefe de terreno) podía ajustar el stock desde la consola y
+      // saltarse el libro y las validaciones. La lectura sigue abierta a los
+      // miembros de la organización.
       allow create: if coleccion != 'partes_diarios'
+        && coleccion != 'bodega'
+        && coleccion != 'movimientosBodega'
         && coleccion != 'recepciones_oc'
         && coleccion != 'adicionales'
         && coleccion != 'no_conformidades'
@@ -977,6 +1120,10 @@ service cloud.firestore {
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
       allow update, delete: if coleccion != 'partes_diarios'
+        && coleccion != 'bodega'
+        && coleccion != 'movimientosBodega'
+        && coleccion != 'audit_logs'
+        && coleccion != 'snapshots'
         && coleccion != 'recepciones_oc'
         && coleccion != 'adicionales'
         && coleccion != 'no_conformidades'
@@ -1118,8 +1265,13 @@ service cloud.firestore {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.organizationId
       );
-      allow update, delete: if esOwnerOEditor(
+      allow delete: if esOwnerOEditor(
         get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.organizationId
+      );
+      allow update: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.organizationId
+      ) && esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(request.resource.data.proyectoId)).data.organizationId
       );
       allow create: if esOwnerOEditor(
         get(/databases/$(database)/documents/proyectos/$(request.resource.data.proyectoId)).data.organizationId
@@ -1133,7 +1285,7 @@ service cloud.firestore {
      */
     match /empresas/{orgId}/{path=**} {
       allow read: if isMiembro(orgId);
-      allow write: if esOwnerOEditor(orgId);
+      allow write: if esOwnerOEditor(orgId) && !(string(path).matches('(.*/)?partes_diarios(/.*)?'));
     }
 
     /**
@@ -1146,7 +1298,7 @@ service cloud.firestore {
      */
     match /alertas/{orgId}/{path=**} {
       allow read: if isMiembro(orgId);
-      allow write: if esOwnerOEditor(orgId);
+      allow write: if esOwnerOEditor(orgId) && !(string(path).matches('(.*/)?partes_diarios(/.*)?'));
     }
 
     // ── configuracion_economica/global — valores por defecto de referencia ────
@@ -1238,21 +1390,24 @@ service cloud.firestore {
     // ── Domain Events (Event Sourcing) ──────────────────────────────────────
     match /domain_events/{eventId} {
       allow read: if isAuth() && isMiembro(resource.data.context.tenantId);
-      allow create: if isAuth() && isMiembro(request.resource.data.context.tenantId);
+      allow create: if esOwnerOEditor(request.resource.data.context.tenantId);
       allow update, delete: if false; // Inmutables
     }
 
     // ── Alertas Operativas ──────────────────────────────────────────────────
     match /alertas_operativas/{alertaId} {
       allow read: if isMiembro(resource.data.tenantId);
-      allow create: if isAuth() && isMiembro(request.resource.data.tenantId);
-      allow update: if esOwnerOEditor(resource.data.tenantId);
+      allow create: if esOwnerOEditor(request.resource.data.tenantId);
+      allow update: if esOwnerOEditor(resource.data.tenantId)
+        && request.resource.data.tenantId == resource.data.tenantId;
       allow delete: if esOwnerOEditor(resource.data.tenantId);
     }
 
     // ── Logs ─────────────────────────────────────────────────────────────────
     match /logs/{logId} {
-      allow read: if isAuth();
+      allow read: if isAuth()
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous'
+        && tieneRolAplicacion(['SUPER_ADMIN']);
       allow write: if false; // Solo Admin SDK escribe logs (usualmente)
     }
 
@@ -1354,6 +1509,35 @@ service cloud.firestore {
     match /portal_accesos/{id} {
       allow read, write: if false;
     }
+
+    /**
+     * Colecciones SOLO de servidor (Admin SDK salta estas reglas). Denegadas
+     * de forma explícita —no por el comodín final— para que una regla amplia
+     * futura (p. ej. un `match /{col}/{id}` de tenencia simple) no las abra
+     * por accidente: mismo criterio que `invitaciones`.
+     *   subscriptions, billing_orders, cancellations  /api/billing/*, planService
+     *   integration_logs                              /api/integraciones/erp-webhook
+     *   portal_trabajadores, contratos_anexos         /api/rrhh/*, /api/portal/*
+     *   centros_costo                                 app/actions/licitaciones.ts (Admin SDK)
+     *   previred_exports, lre_exports                 CÓDIGO MUERTO en el cliente: ver nota abajo
+     *
+     * previred_exports / lre_exports: RRHHDocumentosRepository.savePreviredFile
+     * y saveLREFile (los únicos que las tocan) no tienen ningún llamador fuera
+     * de rrhhDocumentosApplicationService, que a su vez nadie invoca. Además
+     * escriben `orgId` (no `organizationId`), así que ni con una regla de
+     * nómina funcionarían. Los archivos reales se guardan en
+     * `rrhh_lre_exports` (regla de nómina más arriba) y en Storage. Se dejan
+     * cerradas; si un flujo las necesitara, hay que crearlas por API.
+     */
+    match /subscriptions/{id} { allow read, write: if false; }
+    match /billing_orders/{id} { allow read, write: if false; }
+    match /cancellations/{id} { allow read, write: if false; }
+    match /integration_logs/{id} { allow read, write: if false; }
+    match /portal_trabajadores/{id} { allow read, write: if false; }
+    match /contratos_anexos/{id} { allow read, write: if false; }
+    match /centros_costo/{id} { allow read, write: if false; }
+    match /previred_exports/{id} { allow read, write: if false; }
+    match /lre_exports/{id} { allow read, write: if false; }
 
     match /{document=**} {
       allow read, write: if false;

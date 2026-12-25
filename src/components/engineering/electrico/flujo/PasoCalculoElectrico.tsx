@@ -371,7 +371,7 @@ export default function PasoCalculoElectrico({
               : undefined
           }
         >
-          <B2BInput
+          <B2BInput aria-label="Por declarar"
             inputMode="decimal"
             placeholder="Por declarar"
             value={iccEmpalmeKA}

@@ -1,4 +1,5 @@
-import { db } from "../firebase";
+import { db, auth } from "../firebase";
+import { registrarCobroEdpAction } from "@/app/actions/cobroEdpActions";
 import {
   collection,
   doc,
@@ -100,6 +101,12 @@ export interface FacturaCxC extends FacturaFinanzas {
   _fuente: "finanzas_facturacion" | "cuentas_por_cobrar";
 }
 
+/** Resultado de registrar un cobro: un abono menor al esperado no cierra la factura ni el EDP. */
+export interface ResultadoCobroEdp {
+  cobroCompleto: boolean;
+  saldoPendiente: number;
+}
+
 export type FacturaInput = Omit<FacturaFinanzas, "id" | "_fuente">;
 
 /**
@@ -121,6 +128,11 @@ export interface CuentaPorCobrar {
   montoTotal: number;
   fechaEmisionCxC: string;
   estadoCobranza: "pendiente" | "cobrado";
+  /** Retención de garantía y líquido del EDP (solo en cuentas creadas desde dic-2026). */
+  montoRetencionGarantia?: number;
+  montoLiquidoAPagar?: number;
+  /** Fecha estimada de pago YYYY-MM-DD; hoy ninguna pantalla la escribe. */
+  fechaPagoEstimada?: string;
 }
 
 // ─── Tesorería — cuentas bancarias y conciliación ──────────────────────────────
@@ -388,13 +400,22 @@ export class FinanzasRepository {
     id: string,
     data: Partial<Omit<FacturaFinanzas, "id" | "_fuente">>,
   ): Promise<void> {
+    // Cobrar la factura de un EDP: el servidor deja factura y EDP pagados en
+    // una sola transacción (el EDP no se puede tocar desde el navegador).
+    if (data.estado === "Pagada" && (await FinanzasRepository.esCobroDeEdp(COL_FACT, id))) {
+      await FinanzasRepository.cobrarEdpEnServidor("factura", id, data.fechaPago);
+      const resto = Object.fromEntries(
+        Object.entries(data).filter(([k]) => k !== "estado" && k !== "fechaPago"),
+      );
+      if (Object.keys(resto).length > 0) {
+        await updateDoc(doc(db, COL_FACT, id), { ...resto, updatedAt: new Date().toISOString() });
+      }
+      return;
+    }
     await updateDoc(doc(db, COL_FACT, id), {
       ...data,
       updatedAt: new Date().toISOString(),
     });
-    if (data.estado === "Pagada") {
-      await FinanzasRepository.marcarEdpPagadoDesde(COL_FACT, id, data.fechaPago);
-    }
   }
 
   /** Actualiza una cuenta por cobrar (EDP) */
@@ -402,50 +423,49 @@ export class FinanzasRepository {
     id: string,
     data: Record<string, unknown>,
   ): Promise<void> {
-    await updateDoc(doc(db, COL_CXC, id), data);
-    if (data.estadoCobranza === "cobrado") {
-      await FinanzasRepository.marcarEdpPagadoDesde(COL_CXC, id);
+    if (data.estadoCobranza === "cobrado" && (await FinanzasRepository.esCobroDeEdp(COL_CXC, id))) {
+      await FinanzasRepository.cobrarEdpEnServidor("cxc", id);
+      const resto = Object.fromEntries(Object.entries(data).filter(([k]) => k !== "estadoCobranza"));
+      if (Object.keys(resto).length > 0) await updateDoc(doc(db, COL_CXC, id), resto);
+      return;
     }
+    await updateDoc(doc(db, COL_CXC, id), data);
+  }
+
+  /** ¿El documento nació de un estado de pago? (la CxC siempre; la factura si `origen: "edp"`). */
+  private static async esCobroDeEdp(coleccion: string, id: string): Promise<boolean> {
+    const snap = await getDoc(doc(db, coleccion, id));
+    if (!snap.exists()) return false;
+    const d = snap.data() as Record<string, unknown>;
+    const proyectoId = typeof d.projectId === "string" ? d.projectId : d.proyectoId;
+    return (
+      (coleccion === COL_CXC || d.origen === "edp") &&
+      typeof d.edpId === "string" && d.edpId !== "" &&
+      typeof proyectoId === "string" && proyectoId !== ""
+    );
   }
 
   /**
-   * Cuando se cobra la factura (o la CxC) que nació de un estado de pago, el
-   * EDP también queda pagado. Antes la factura pasaba a «Pagada» y el EDP
-   * seguía «pendiente», así que la obra mostraba cobros por recibir que ya
-   * estaban en el banco.
-   *
-   * Es un efecto secundario: si falla (sin red, o sin permiso sobre el
-   * proyecto) NO deshace ni bloquea el registro del pago, que es lo que
-   * importa; se avisa en consola y el EDP se puede marcar a mano.
+   * Registra el cobro en el servidor: factura/CxC y EDP quedan pagados juntos
+   * o ninguno (ver `registrarCobroEdpAction`). Si falla lanza un error con
+   * mensaje para el usuario, y nada queda a medias.
    */
-  private static async marcarEdpPagadoDesde(
-    coleccion: string,
+  private static async cobrarEdpEnServidor(
+    origen: "factura" | "cxc",
     id: string,
     fechaPago?: string,
-  ): Promise<void> {
-    try {
-      const snap = await getDoc(doc(db, coleccion, id));
-      if (!snap.exists()) return;
-      const d = snap.data() as Record<string, unknown>;
-      const edpId = typeof d.edpId === "string" ? d.edpId : "";
-      const proyectoId =
-        typeof d.projectId === "string"
-          ? d.projectId
-          : typeof d.proyectoId === "string"
-            ? d.proyectoId
-            : "";
-      const esDeEdp = coleccion === COL_CXC || d.origen === "edp";
-      if (!esDeEdp || !edpId || !proyectoId) return;
-      await updateDoc(doc(db, "proyectos", proyectoId, "estados_de_pago", edpId), {
-        estadoPago: "pagado",
-        fechaPago:
-          fechaPago ??
-          (typeof d.fechaPago === "string" ? d.fechaPago : new Date().toISOString().slice(0, 10)),
-        actualizadoEn: new Date().toISOString(),
-      });
-    } catch (err) {
-      console.warn("[FinanzasRepository] No se pudo marcar el EDP como pagado:", err);
-    }
+    montoCobrado?: number,
+  ): Promise<ResultadoCobroEdp> {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Tu sesión expiró. Vuelve a entrar.");
+    const r = await registrarCobroEdpAction(idToken, {
+      origen,
+      id,
+      ...(fechaPago ? { fechaPago } : {}),
+      ...(montoCobrado !== undefined ? { montoCobrado } : {}),
+    });
+    if (!r.ok) throw new Error(r.error || "No se pudo registrar el cobro. Inténtalo de nuevo.");
+    return { cobroCompleto: !r.parcial, saldoPendiente: r.saldoPendiente ?? 0 };
   }
 
   /** Crea una cuenta por cobrar nueva */
@@ -536,19 +556,32 @@ export class FinanzasRepository {
     movimientoId: string,
     refId: string,
     refTipo: "factura" | "cxc",
-  ): Promise<void> {
+  ): Promise<ResultadoCobroEdp> {
+    // Primero el cobro (si el servidor lo rechaza, el movimiento no queda
+    // conciliado contra un documento que sigue pendiente por error).
+    const coleccion = refTipo === "factura" ? COL_FACT : COL_CXC;
+    let resultado: ResultadoCobroEdp = { cobroCompleto: true, saldoPendiente: 0 };
+    if (await FinanzasRepository.esCobroDeEdp(coleccion, refId)) {
+      // El abono real del banco decide si el cobro es completo o parcial.
+      const mov = await getDoc(doc(db, COL_MOVIMIENTOS, movimientoId));
+      const abono = mov.exists() ? (mov.data() as { monto?: unknown }).monto : undefined;
+      resultado = await FinanzasRepository.cobrarEdpEnServidor(
+        refTipo,
+        refId,
+        undefined,
+        typeof abono === "number" ? abono : undefined,
+      );
+    } else if (refTipo === "factura") {
+      await FinanzasRepository.actualizarFactura(refId, { estado: "Pagada" });
+    } else {
+      await FinanzasRepository.actualizarCuentaPorCobrar(refId, { estadoCobranza: "cobrado" });
+    }
     await updateDoc(doc(db, COL_MOVIMIENTOS, movimientoId), {
       conciliado: true,
       conciliadoRefId: refId,
       conciliadoRefTipo: refTipo,
     });
-    if (refTipo === "factura") {
-      await FinanzasRepository.actualizarFactura(refId, { estado: "Pagada" });
-    } else {
-      await FinanzasRepository.actualizarCuentaPorCobrar(refId, {
-        estadoCobranza: "cobrado",
-      });
-    }
+    return resultado;
   }
 
   // ── Trabajadores activos (lectura para proyección de nómina en Flujo de Caja) ─

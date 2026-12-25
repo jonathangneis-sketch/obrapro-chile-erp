@@ -354,7 +354,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
       <div style={sty.search}>
         <div style={sty.searchInner}>
           <Search size={16} style={sty.searchIcon} />
-          <input
+          <input aria-label="Buscar por Razón Social, RUT o Especialidad..."
             type="text"
             placeholder="Buscar por Razón Social, RUT o Especialidad..."
             value={filtro}
@@ -599,8 +599,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
 
               <div style={sty.formGrid}>
                 <div style={{ gridColumn: "1 / -1" }}>
-                  <label style={sty.label}>Razón Social</label>
-                  <input
+                  <label htmlFor="subcontratos-view-razon-social" style={sty.label}>Razón Social</label>
+                  <input id="subcontratos-view-razon-social"
                     value={form.razonSocial}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, razonSocial: e.target.value }))
@@ -610,8 +610,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>RUT (sin puntos, con guión)</label>
-                  <input
+                  <label htmlFor="subcontratos-view-rut-sin-puntos-con-guion" style={sty.label}>RUT (sin puntos, con guión)</label>
+                  <input id="subcontratos-view-rut-sin-puntos-con-guion"
                     value={form.rut}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, rut: e.target.value }))
@@ -621,8 +621,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Especialidad</label>
-                  <select
+                  <label htmlFor="subcontratos-view-especialidad" style={sty.label}>Especialidad</label>
+                  <select id="subcontratos-view-especialidad"
                     value={form.especialidad}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -640,8 +640,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                   </select>
                 </div>
                 <div>
-                  <label style={sty.label}>Monto Contrato Neto (CLP)</label>
-                  <input
+                  <label htmlFor="subcontratos-view-monto-contrato-neto-clp" style={sty.label}>Monto Contrato Neto (CLP)</label>
+                  <input id="subcontratos-view-monto-contrato-neto-clp"
                     type="number"
                     value={form.montoContratoNeto}
                     onChange={(e) =>
@@ -655,8 +655,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>% Retención Garantía</label>
-                  <input
+                  <label htmlFor="subcontratos-view-retencion-garantia" style={sty.label}>% Retención Garantía</label>
+                  <input id="subcontratos-view-retencion-garantia"
                     type="number"
                     value={form.porcentajeRetencionGarantia}
                     onChange={(e) =>
@@ -672,8 +672,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                   />
                 </div>
                 <div>
-                  <label style={sty.label}>Vencimiento F30 (Fecha)</label>
-                  <input
+                  <label htmlFor="subcontratos-view-vencimiento-f30-fecha" style={sty.label}>Vencimiento F30 (Fecha)</label>
+                  <input id="subcontratos-view-vencimiento-f30-fecha"
                     type="date"
                     value={form.vencimientoF30}
                     onChange={(e) =>

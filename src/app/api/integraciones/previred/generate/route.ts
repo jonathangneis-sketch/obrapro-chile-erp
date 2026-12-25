@@ -9,6 +9,7 @@ import { fechaVencimientoPrevired } from "@/lib/domain/hr/obligacionPrevisional"
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { esDatoDelDiaExacto, fechaCorteDelPeriodo } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { indicadoresEconomicosAdminService } from "@/lib/services/indicadoresEconomicosAdminService";
 import { respuestaErrorInterno } from "@/lib/api/respuestaError";
 
@@ -44,10 +45,52 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // El período se valida ANTES de mirar la UF y de cualquier aviso: así nadie
+    // puede disparar alertas críticas enviando un período inventado («2099-12»).
+    // Un período posterior al mes actual todavía no se puede declarar.
+    if (periodo > fechaISOChile().slice(0, 7)) {
+      return NextResponse.json(
+        { error: "El período no puede ser posterior al mes actual." },
+        { status: 400 },
+      );
+    }
+
     // UF del PERÍODO que se está declarando (no la de hoy) — Admin SDK,
     // mismo motivo que el comentario de abajo: acá no hay sesión de
     // navegador para que el SDK cliente pase `isAuth()`.
-    const { uf: valorUF } = await indicadoresEconomicosAdminService.getDelPeriodo(periodo);
+    const { uf: valorUF, fechaDato: fechaUf } =
+      await indicadoresEconomicosAdminService.getDelPeriodo(periodo);
+    // La fecha que el lector buscó: el último día del período (ver getDelPeriodo).
+    const fechaCorte = fechaCorteDelPeriodo(periodo);
+
+    // FALLA CERRADO y EXACTO: el archivo de Previred es un trámite legal y los
+    // topes en UF → pesos dependen de esta UF. Solo se genera si hay un
+    // documento de UF de la fecha EXACTA del cierre del período (oficial o
+    // anticipado: el cron guarda la UF por adelantado). Sin tolerancia de días
+    // (a diferencia de `esDatoDesactualizado`, que usan las pantallas de nómina):
+    // con una UF más vieja no se genera, se pide reintentar y se avisa.
+    if (!esDatoDelDiaExacto(fechaCorte, fechaUf) || !(valorUF > 0)) {
+      await avisarFalla({
+        origen: "previred",
+        titulo: "Previred no se generó: la UF del período no está al día",
+        detalle: [
+          `Organización ${orgId}, período ${periodo}.`,
+          `Se necesitaba la UF del ${fechaCorte} y el dato más reciente es del ${fechaUf ?? "una fecha desconocida"}. Revisa el cron de indicadores (/api/cron/indicadores-chile) y la fuente mindicador.cl.`,
+        ],
+        gravedad: "critica",
+        fuente: "https://mindicador.cl",
+        claveExtra: `${orgId}:uf:${periodo}`,
+      });
+      return NextResponse.json(
+        {
+          error:
+            "La UF de esta fecha todavía no está cargada; reintenta en unos minutos o avisa a soporte.",
+          codigo: "UF_NO_ACTUALIZADA",
+          fechaDato: fechaUf,
+        },
+        { status: 409 },
+      );
+    }
 
     // La fuente de datos se inyecta con Admin SDK: acá no hay sesión de
     // navegador, y los repositorios del SDK cliente salían sin autenticar

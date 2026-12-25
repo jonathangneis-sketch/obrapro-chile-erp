@@ -11,6 +11,7 @@ import { PanelCuota } from "./PanelCuota";
 import { TarjetaAsistente } from "./TarjetaAsistente";
 import { useCuotaAsistentes } from "./useCuotaAsistentes";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { AvisoPlanNoVerificado } from "@/components/billing/AvisoPlanNoVerificado";
 
 /**
  * Índice de asistentes de una obra. Mientras el plan no se resuelve no se
@@ -31,6 +32,7 @@ export function HubAsistentes({ proyectoId }: { proyectoId: string }) {
         descripcion="Cinco asistentes que trabajan sobre los datos de esta obra. El código calcula las cifras; la IA redacta y clasifica, y cada cita de un documento se verifica contra su texto."
       />
 
+      <AvisoPlanNoVerificado />
       <div className="mb-6 grid grid-cols-1 gap-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {bloqueado ? (
           <div

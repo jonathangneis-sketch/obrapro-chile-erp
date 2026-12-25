@@ -17,8 +17,8 @@
  * el backfill y se decida limpiarlo — paso 3, no incluido aquí).
  *
  * Ejecución:
- *   DRY_RUN=true npx ts-node scripts/backfill-users-a-usuarios.ts   (simular)
- *   npx ts-node scripts/backfill-users-a-usuarios.ts                (ejecuta)
+ *   npx ts-node scripts/backfill-users-a-usuarios.ts   (simula; es el modo por defecto)
+ *   CONFIRMAR_PROYECTO=<id> npx ts-node scripts/backfill-users-a-usuarios.ts --apply   (ejecuta de verdad)
  *
  * Requisitos (igual que los demás scripts de backfill de este repo):
  *   - FIREBASE_ADMIN_SDK_KEY → JSON del service account (recomendado), o
@@ -27,13 +27,14 @@
  * Seguridad:
  *   - IDEMPOTENTE: solo toca documentos donde falta usuarios/{uid}.
  *   - NO borra users/{uid} — solo copia hacia el destino canónico.
- *   - DRY_RUN=true simula e imprime el plan sin tocar la BD.
+ *   - Sin --apply simula e imprime el plan sin tocar la BD (modo por defecto).
  *   - Batch de 400 (margen bajo el límite de 500 de Firestore).
  */
 
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
+import { modoEscritura } from "./_guardia";
 function initAdmin() {
   if (getApps().length) return;
 
@@ -63,7 +64,8 @@ function initAdmin() {
 initAdmin();
 
 const db = getFirestore();
-const DRY_RUN = process.env.DRY_RUN === "true";
+// Por defecto SIMULA (EST-16). Para escribir: --apply (o APLICAR=true) + CONFIRMAR_PROYECTO=<id>.
+const DRY_RUN = modoEscritura("backfill-users-a-usuarios").dryRun;
 
 async function main() {
   console.log(

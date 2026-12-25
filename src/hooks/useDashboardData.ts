@@ -79,6 +79,12 @@ export interface DashboardData {
   partesDiariosPendientes: number;
   partesDiariosDisponibles: boolean;
   primerPartePendiente: { proyectoId: string; fecha: string } | null;
+  /** Cantidad total de obras de la empresa (cualquier fase). */
+  totalProyectos: number;
+  /** Ids de hasta 25 obras, las vigentes primero (para contar sus presupuestos). */
+  idsProyectos: string[];
+  /** true solo si la lista de obras se leyó bien: sin eso, "0 obras" no es un hecho. */
+  proyectosDisponibles: boolean;
   loading: boolean;
   error: string | null;
 }
@@ -99,6 +105,9 @@ const INITIAL_STATE: DashboardData = {
   partesDiariosPendientes: 0,
   partesDiariosDisponibles: false,
   primerPartePendiente: null,
+  totalProyectos: 0,
+  idsProyectos: [],
+  proyectosDisponibles: false,
   loading: true,
   error: null,
 };
@@ -281,6 +290,11 @@ export function useDashboardData(): DashboardData {
         partesDiariosPendientes,
         partesDiariosDisponibles,
         primerPartePendiente,
+        totalProyectos: vistas.length,
+        idsProyectos: [...vigentes, ...vistas.filter((v) => !vigentes.includes(v))]
+          .slice(0, MAX_PROYECTOS_DETALLE)
+          .map((v) => v.id),
+        proyectosDisponibles: true,
         loading: false,
         error: null,
       });

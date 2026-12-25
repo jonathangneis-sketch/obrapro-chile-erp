@@ -14,10 +14,22 @@ on:
       - 'src/lib/repositories/**'
       - '.github/workflows/firebase-rules.yml'
 
+# Solo corre cuando cambian reglas o repositorios. NO marcarla como obligatoria
+# en la protección de rama: en los demás PR quedaría "pendiente" para siempre
+# y bloquearía todo (ver docs/PROTECCION_DE_RAMA.md). Las mismas pruebas de
+# reglas ya se ejecutan en ci.yml, que sí es la comprobación obligatoria.
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-rules-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test-rules:
     name: Test Firestore Rules
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     
     steps:
       - name: Checkout Repository
@@ -41,6 +53,5 @@ jobs:
         run: npx vitest run src/__tests__/firestoreRulesCoverage.test.ts
 
       - name: Run Emulator & Test Rules
+        # El emulador no necesita FIREBASE_TOKEN (obsoleto): se quitó.
         run: npm run test:rules
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}

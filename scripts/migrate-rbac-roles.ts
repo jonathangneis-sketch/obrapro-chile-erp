@@ -7,7 +7,7 @@
  *
  * Ejecución:
  *   npx ts-node -e "require('dotenv').config({ path: '.env.local' })" scripts/migrate-rbac-roles.ts
- *   DRY_RUN=true npx ts-node scripts/migrate-rbac-roles.ts   (simular sin escribir)
+ *   npx ts-node scripts/migrate-rbac-roles.ts   (simula; es el modo por defecto)
  *
  * Requisitos:
  *   - FIREBASE_ADMIN_SDK_KEY  → JSON del service account (recomendado)
@@ -16,13 +16,14 @@
  * Seguridad:
  *   - Idempotente: solo escribe si `rolAplicacion` NO existe en el documento
  *   - Batch writes de 450 (margen bajo el límite de 500 de Firestore)
- *   - DRY_RUN=true para simular sin escribir
+ *   - Sin --apply simula sin escribir (modo por defecto)
  */
 
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
+import { modoEscritura } from "./_guardia";
 // ── Init Admin SDK ─────────────────────────────────────────────────────────────
 function initAdmin() {
   if (getApps().length) return;
@@ -55,7 +56,8 @@ initAdmin();
 
 const db = getFirestore();
 const auth = getAuth();
-const DRY_RUN = process.env.DRY_RUN === "true";
+// Por defecto SIMULA (EST-16). Para escribir: --apply (o APLICAR=true) + CONFIRMAR_PROYECTO=<id>.
+const DRY_RUN = modoEscritura("migrate-rbac-roles").dryRun;
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 type RolTenancy = "owner" | "editor" | "lector";

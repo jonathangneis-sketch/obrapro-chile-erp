@@ -5,7 +5,7 @@ import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
@@ -297,7 +297,6 @@ function TributarioModule() {
 export default function Page() {
   return (
     <ModuleErrorBoundary>
-      <Toaster position="top-right" />
       <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto">
         <EncabezadoPagina
           seccion="Finanzas"

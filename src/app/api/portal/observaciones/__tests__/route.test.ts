@@ -29,8 +29,14 @@ const post = (body: unknown) =>
     }),
   );
 
-function montar(observaciones: DocFalso[] = [], trabajadores: DocFalso[] = [TRAB]) {
-  const fake = crearDbFalsa({ trabajadores, [RUTA]: observaciones });
+const PROYECTO_P1: DocFalso = { id: "p1", data: { organizationId: "orgA", nombre: "Obra propia" } };
+
+function montar(
+  observaciones: DocFalso[] = [],
+  trabajadores: DocFalso[] = [TRAB],
+  proyectos: DocFalso[] = [PROYECTO_P1],
+) {
+  const fake = crearDbFalsa({ trabajadores, proyectos, [RUTA]: observaciones });
   estado.db = fake.db;
   return fake;
 }
@@ -91,6 +97,24 @@ describe("GET /api/portal/observaciones", () => {
     montar([], [{ id: "trab1", data: { organizationId: "orgB", proyectoId: "p1" } }]);
     expect((await get()).status).toBe(403);
   });
+
+  it("SEC-03: si el proyecto de la ficha es de OTRA organización, 403 y no lee sus observaciones", async () => {
+    const fake = montar(
+      [{ id: "o1", data: { descripcion: "Dato confidencial de otra empresa" } }],
+      [TRAB],
+      [{ id: "p1", data: { organizationId: "orgB" } }],
+    );
+    const r = await get();
+    expect(r.status).toBe(403);
+    expect(JSON.stringify(await r.json())).not.toContain("confidencial");
+    expect(fake.consultas.map((c) => c.coleccion)).not.toContain(RUTA);
+  });
+
+  it("SEC-03: un proyecto inexistente tampoco se lee", async () => {
+    const fake = montar([], [TRAB], []);
+    expect((await get()).status).toBe(403);
+    expect(fake.consultas.map((c) => c.coleccion)).not.toContain(RUTA);
+  });
 });
 
 describe("POST /api/portal/observaciones", () => {
@@ -107,6 +131,13 @@ describe("POST /api/portal/observaciones", () => {
     const [guardada] = fake.agregados;
     expect(guardada.coleccion).toBe(RUTA);
     expect(guardada.data).toMatchObject({ organizationId: "orgA", proyectoId: "p1", creadoPor: "trab1" });
+  });
+
+  it("SEC-03: no escribe en un proyecto de otra organización", async () => {
+    const fake = montar([], [TRAB], [{ id: "p1", data: { organizationId: "orgB" } }]);
+    const r = await post({ descripcion: "Observación falsa", ubicacion: "Piso 3" });
+    expect(r.status).toBe(403);
+    expect(fake.agregados).toHaveLength(0);
   });
 
   it("valida descripción y ubicación", async () => {

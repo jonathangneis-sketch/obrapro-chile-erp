@@ -13,8 +13,14 @@
  * exactamente igual.
  */
 import { adminDb } from "@/lib/firebaseAdmin";
-import { UTM_VIGENTE } from "@/lib/domain/hr/previredIndicadores";
-import { formatFechaISO, ultimoDiaDelPeriodo } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import { resolverUTMRespaldo } from "@/lib/domain/hr/previredIndicadores";
+import {
+  conCamposInformativos,
+  DIAS_RETROCESO_MAXIMO,
+  esDatoDesactualizado,
+  formatFechaISO,
+  ultimoDiaDelPeriodo,
+} from "@/lib/domain/hr/fechaIndicadorPeriodo";
 
 const COL_INDICADORES = "indicadores_economicos_chile";
 
@@ -32,11 +38,11 @@ export interface IndicadorDiarioChile {
 async function getDelDiaAdmin(fecha: string): Promise<IndicadorDiarioChile | null> {
   let cursor = new Date(fecha + "T00:00:00Z");
   const db = adminDb();
-  for (let intento = 0; intento < 6; intento++) {
+  for (let intento = 0; intento <= DIAS_RETROCESO_MAXIMO; intento++) {
     const key = formatFechaISO(cursor);
     try {
       const snap = await db.collection(COL_INDICADORES).doc(key).get();
-      if (snap.exists) return snap.data() as IndicadorDiarioChile;
+      if (snap.exists) return conCamposInformativos(snap.data() as IndicadorDiarioChile);
     } catch (e) {
       console.error(`[indicadoresEconomicosAdminService] Error leyendo ${key}:`, e);
     }
@@ -53,16 +59,34 @@ export const indicadoresEconomicosAdminService = {
    * mismo criterio "fail-closed" que ya usaba `PreviredService` con
    * mindicador.cl en vivo, solo que ahora la fuente es el historial.
    */
-  async getDelPeriodo(periodo: string): Promise<{ uf: number; utm: number; fuente: string }> {
+  async getDelPeriodo(periodo: string): Promise<{
+    uf: number;
+    utm: number;
+    fuente: string;
+    fechaDato: string | null;
+    desactualizado: boolean;
+  }> {
     const fechaCorte = formatFechaISO(ultimoDiaDelPeriodo(periodo));
     const indicador = await getDelDiaAdmin(fechaCorte);
     if (indicador) {
-      return { uf: indicador.uf, utm: indicador.utm, fuente: indicador.fuente };
+      return {
+        uf: indicador.uf,
+        utm: indicador.utm,
+        fuente: indicador.fuente,
+        fechaDato: indicador.fecha ?? null,
+        desactualizado: esDatoDesactualizado(fechaCorte, indicador.fecha),
+      };
     }
     console.warn(
       `[indicadoresEconomicosAdminService] Sin dato histórico para el período ${periodo} ` +
         `(fecha de corte ${fechaCorte}) — revisar que /api/cron/indicadores-chile esté corriendo.`,
     );
-    return { uf: 0, utm: UTM_VIGENTE, fuente: "sin-dato-historico" };
+    return {
+      uf: 0,
+      utm: resolverUTMRespaldo(periodo).valor,
+      fuente: "sin-dato-historico",
+      fechaDato: null,
+      desactualizado: true,
+    };
   },
 };

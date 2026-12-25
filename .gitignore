@@ -143,3 +143,7 @@ vitest.config.ts.timestamp-*.mjs
 # proyecto: cada parche es exactamente el commit que ya está en el historial.
 # Versionarlos duplicaría el mismo cambio en dos lugares.
 docs/archivo/parches-antiguos/
+
+# Volcados y tickets de auditoría (no son código; ver docs/). No versionar.
+/auditoria_obrapro/
+/obrapro_audit/

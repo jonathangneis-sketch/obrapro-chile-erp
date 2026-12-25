@@ -401,6 +401,21 @@ describe("POST /api/portal/asistencia", () => {
     expect((await post({ tipo: "entrada" })).status).toBe(403);
   });
 
+  it("SEC-03: si la obra de la ficha es de otra organización, no marca contra ella", async () => {
+    const fake = montar({
+      trabajadores: [
+        { id: "trab1", data: { organizationId: "orgA", proyectoId: "p1", nombres: "Ana" } },
+      ],
+      proyectos: [
+        { id: "p1", data: { organizationId: "orgB", nombre: "Obra ajena" } },
+      ],
+    });
+    const r = await post({ tipo: "entrada" });
+    expect(r.status).toBe(422);
+    expect(JSON.stringify(await r.json())).not.toContain("Obra ajena");
+    expect(fake.agregados.find((a) => a.data.tipo === "entrada")).toBeUndefined();
+  });
+
   it("registra la marca con foto de comprobación de cámara cuando se adjunta", async () => {
     const fake = montar({
       trabajadores: [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolverDestinatarioRrhh } from "../destinatarioRrhh";
+import { resolverDestinatarioRrhh, resolverDestinatarioRrhhConOrigen } from "../destinatarioRrhh";
 
 describe("resolverDestinatarioRrhh", () => {
   it("prefiere emailRrhh, luego emailContacto, luego emailAdmin", () => {
@@ -14,5 +14,11 @@ describe("resolverDestinatarioRrhh", () => {
   it("sin organización o sin correos devuelve null", () => {
     expect(resolverDestinatarioRrhh(undefined)).toBeNull();
     expect(resolverDestinatarioRrhh({})).toBeNull();
+  });
+  it("con origen: dice de qué campo salió el correo", () => {
+    expect(resolverDestinatarioRrhhConOrigen({ emailRrhh: "r@x.cl", emailAdmin: "a@x.cl" })).toEqual({ email: "r@x.cl", origen: "emailRrhh" });
+    expect(resolverDestinatarioRrhhConOrigen({ emailRrhh: "", emailContacto: " c@x.cl " })).toEqual({ email: "c@x.cl", origen: "emailContacto" });
+    expect(resolverDestinatarioRrhhConOrigen({ emailAdmin: "a@x.cl" })).toEqual({ email: "a@x.cl", origen: "emailAdmin" });
+    expect(resolverDestinatarioRrhhConOrigen({})).toBeNull();
   });
 });

@@ -67,6 +67,8 @@ export interface CorreoReporte {
   borradorSinRevisar: boolean;
   /** El resumen lo redactó el asistente. */
   conIA: boolean;
+  /** Se intentó el resumen del asistente y no estuvo disponible: el texto es la plantilla con las cifras reales. */
+  resumenAutomaticoNoDisponible?: boolean;
 }
 
 export interface PuertoCorreo {

@@ -128,7 +128,7 @@ export function AsistenciaTab() {
             size={14}
             style={{ color: "var(--text-muted)", flexShrink: 0 }}
           />
-          <input
+          <input aria-label="Buscar trabajador..."
             type="search"
             placeholder="Buscar trabajador..."
             value={busqueda}

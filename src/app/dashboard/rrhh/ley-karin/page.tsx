@@ -252,20 +252,20 @@ export default function LeyKarinPage() {
                   <p className="text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">Tus datos</p>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)]">RUT</label>
-                  <input required={!anonima} type="text" value={form.denuncianteRut}
+                  <label htmlFor="ley-karin-rut" className="text-sm font-semibold text-[var(--text-secondary)]">RUT</label>
+                  <input id="ley-karin-rut" required={!anonima} type="text" value={form.denuncianteRut}
                     onChange={(e) => set("denuncianteRut", e.target.value)}
                     className={CAMPO} placeholder="12.345.678-9" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)]">Nombre Completo</label>
-                  <input required={!anonima} type="text" value={form.denuncianteNombre}
+                  <label htmlFor="ley-karin-nombre-completo" className="text-sm font-semibold text-[var(--text-secondary)]">Nombre Completo</label>
+                  <input id="ley-karin-nombre-completo" required={!anonima} type="text" value={form.denuncianteNombre}
                     onChange={(e) => set("denuncianteNombre", e.target.value)}
                     className={CAMPO} placeholder="Ej. Juan Pérez" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-[var(--text-secondary)]">Cargo</label>
-                  <input type="text" value={form.denuncianteCargo}
+                  <label htmlFor="ley-karin-cargo" className="text-sm font-semibold text-[var(--text-secondary)]">Cargo</label>
+                  <input id="ley-karin-cargo" type="text" value={form.denuncianteCargo}
                     onChange={(e) => set("denuncianteCargo", e.target.value)}
                     className={CAMPO} placeholder="Ej. Jornal" />
                 </div>
@@ -287,14 +287,14 @@ export default function LeyKarinPage() {
                 <p className="text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">A quién denuncias</p>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-[var(--text-secondary)]">Nombre de la persona denunciada</label>
-                <input required type="text" value={form.denunciadoNombre}
+                <label htmlFor="ley-karin-nombre-de-la-persona-denunciada" className="text-sm font-semibold text-[var(--text-secondary)]">Nombre de la persona denunciada</label>
+                <input id="ley-karin-nombre-de-la-persona-denunciada" required type="text" value={form.denunciadoNombre}
                   onChange={(e) => set("denunciadoNombre", e.target.value)}
                   className={CAMPO} placeholder="Nombre y apellido" />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-[var(--text-secondary)]">Su cargo</label>
-                <input type="text" value={form.denunciadoCargo}
+                <label htmlFor="ley-karin-su-cargo" className="text-sm font-semibold text-[var(--text-secondary)]">Su cargo</label>
+                <input id="ley-karin-su-cargo" type="text" value={form.denunciadoCargo}
                   onChange={(e) => set("denunciadoCargo", e.target.value)}
                   className={CAMPO} placeholder="Ej. Supervisor de obra" />
               </div>
@@ -310,16 +310,16 @@ export default function LeyKarinPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-[var(--text-secondary)]">Relato de los Hechos</label>
-              <textarea required rows={6} value={form.descripcion}
+              <label htmlFor="ley-karin-relato-de-los-hechos" className="text-sm font-semibold text-[var(--text-secondary)]">Relato de los Hechos</label>
+              <textarea id="ley-karin-relato-de-los-hechos" required rows={6} value={form.descripcion}
                 onChange={(e) => set("descripcion", e.target.value)}
                 className="w-full px-4 py-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors resize-none"
                 placeholder="Describe qué ocurrió, fechas aproximadas y personas involucradas..." />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-[var(--text-secondary)]">Testigos (opcional)</label>
-              <input type="text" value={form.testigos}
+              <label htmlFor="ley-karin-testigos-opcional" className="text-sm font-semibold text-[var(--text-secondary)]">Testigos (opcional)</label>
+              <input id="ley-karin-testigos-opcional" type="text" value={form.testigos}
                 onChange={(e) => set("testigos", e.target.value)}
                 className={CAMPO} placeholder="Nombres separados por coma" />
             </div>

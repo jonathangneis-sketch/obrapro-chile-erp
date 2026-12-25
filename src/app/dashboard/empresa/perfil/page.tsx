@@ -6,7 +6,7 @@ import {
   organizacionRepository,
   CAMPOS_PERFIL_EMPRESA,
 } from "@/lib/repositories/OrganizacionRepository";
-import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock, ShieldCheck, ImageUp, Trash2, FileText } from "lucide-react";
+import { Save, Building2, User, MapPin, Phone, Globe, Loader2, Lock, ShieldCheck, ImageUp, Trash2, FileText, TriangleAlert } from "lucide-react";
 import { prepararLogoParaDocumentos, ErrorLogo } from "@/lib/utils/logoEmpresa";
 import { registrarEmpresaDocumentos } from "@/lib/pdf/marca/empresaActual";
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
@@ -25,6 +25,8 @@ import { TASA_MUTUAL_ADICIONAL_TOPE } from "@/lib/domain/hr/previredIndicadores"
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -47,6 +49,7 @@ function validarPerfil(d: EmpresaPerfil): string | null {
     return "El código de actividad económica del SII debe tener 6 dígitos.";
   }
   if (d.email.trim() && !EMAIL_REGEX.test(d.email.trim())) return "El correo comercial no es válido.";
+  if (d.emailRrhh.trim() && !EMAIL_REGEX.test(d.emailRrhh.trim())) return "El correo de RR.HH. no es válido.";
   if (d.website.trim() && !esUrlHttp(d.website.trim())) return "El sitio web debe comenzar con http:// o https://.";
   if (d.logo.trim() && !esUrlHttp(d.logo.trim())) return "La URL del logo debe comenzar con http:// o https://.";
   if (d.rutRepresentanteLegal.trim() && !validarRUT(d.rutRepresentanteLegal)) {
@@ -71,6 +74,8 @@ interface EmpresaPerfil {
   region: string;
   telefono: string;
   email: string;
+  /** Destino de los avisos de vencimientos y plazos legales de RR.HH. */
+  emailRrhh: string;
   website: string;
   logo: string;
   /** Logo procesado (PNG base64) que aparece en todos los documentos exportables. */
@@ -93,6 +98,7 @@ const defaultPerfil: EmpresaPerfil = {
   region: "",
   telefono: "",
   email: "",
+  emailRrhh: "",
   website: "",
   logo: "",
   logoDocumento: "",
@@ -109,6 +115,12 @@ export default function EmpresaPerfilPage() {
   const [data, setData] = useState<EmpresaPerfil>(defaultPerfil);
   const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Otro correo de la organización que sirve de destino si falta el de RR.HH.
+  // (contacto o administrador); no se edita en esta pantalla.
+  const [hayOtroCorreo, setHayOtroCorreo] = useState(false);
+  // Último correo de RR.HH. que está guardado en la organización: solo se llama a
+  // la API de contactos cuando el usuario lo cambió.
+  const [emailRrhhGuardado, setEmailRrhhGuardado] = useState("");
 
   const orgId = sesion?.organizationId;
   const isGuest = esSesionInvitada(user);
@@ -141,6 +153,10 @@ export default function EmpresaPerfilPage() {
             if (typeof v === "string") next[campo] = v;
           }
           setData(next);
+          setEmailRrhhGuardado(next.emailRrhh.trim());
+          setHayOtroCorreo(
+            resolverDestinatarioRrhh({ emailContacto: perfil.emailContacto, emailAdmin: perfil.emailAdmin }) !== null,
+          );
         }
       } catch (error) {
         console.error("Error cargando perfil", error);
@@ -182,6 +198,26 @@ export default function EmpresaPerfilPage() {
         rutRepresentanteLegal: data.rutRepresentanteLegal.trim() ? formatearRut(data.rutRepresentanteLegal) : "",
       };
       await organizacionRepository.updatePerfil(sesion.organizationId, limpio);
+
+      // El correo de RR.HH. recibe denuncias Ley Karin y solicitudes ARCOP: se
+      // guarda por el servidor (solo administración/RR.HH. y con registro), no
+      // directo en Firestore.
+      const emailRrhhNuevo = limpio.emailRrhh.trim();
+      if (emailRrhhNuevo !== emailRrhhGuardado) {
+        const res = await authFetch("/api/org/contactos", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ emailRrhh: emailRrhhNuevo }),
+        });
+        if (!res.ok) {
+          const motivo = await mensajeDeError(res, "Intenta de nuevo en unos minutos.");
+          setData(limpio);
+          toast.error(`El perfil se guardó, pero no se pudo cambiar el correo de RR.HH.: ${motivo}`);
+          return;
+        }
+        setEmailRrhhGuardado(emailRrhhNuevo);
+      }
+
       setData(limpio);
       toast.success("Perfil actualizado exitosamente");
     } catch (error) {
@@ -374,6 +410,32 @@ export default function EmpresaPerfilPage() {
                   onChange={handleChange}
                   className="h-10 text-[13px] font-medium"
                 />
+              </div>
+              <div className="@xl:col-span-2">
+                <label htmlFor="empresa-emailRrhh" className={labelClass}>Correo de RR.HH.</label>
+                <Input
+                  id="empresa-emailRrhh"
+                  name="emailRrhh"
+                  type="email"
+                  value={data.emailRrhh}
+                  onChange={handleChange}
+                  aria-describedby="empresa-emailRrhh-ayuda"
+                  className="h-10 text-[13px] font-medium"
+                />
+                <p id="empresa-emailRrhh-ayuda" className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+                  Aquí llegan los avisos de contratos y documentos por vencer y de plazos legales.
+                </p>
+                {!data.emailRrhh.trim() && (
+                  <div
+                    role="note"
+                    className="mt-3 flex items-start gap-2 p-3 border border-[var(--status-warning)] bg-[var(--bg-elevated)] text-[13px] text-[var(--text-primary)]"
+                  >
+                    <TriangleAlert size={14} className="mt-0.5 shrink-0 text-[var(--status-warning)]" aria-hidden />
+                    {hayOtroCorreo
+                      ? "No hay correo de RR.HH. cargado: los avisos de vencimientos se enviarán a otro correo de la organización. Cárgalo aquí."
+                      : "No hay correo de RR.HH. cargado: los avisos de vencimientos se enviarán al administrador. Cárgalo aquí."}
+                  </div>
+                )}
               </div>
               <div>
                 <label htmlFor="empresa-website" className={labelClass}>Sitio Web</label>

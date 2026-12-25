@@ -95,7 +95,7 @@ export default function ResourcePickerModal({
             className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
             style={{ color: "var(--text-muted)" }}
           />
-          <input
+          <input aria-label="Buscar insumo..."
             type="text"
             placeholder="Buscar insumo..."
             value={search}

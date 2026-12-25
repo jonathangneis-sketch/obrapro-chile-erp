@@ -1,30 +1,21 @@
 import { createHmac } from "crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+/**
+ * Webhook de Flow. La lógica de activación vive en `billingProcesador` (con sus
+ * propias pruebas); aquí se prueba lo que decide la RUTA: qué llamadas se
+ * procesan, qué se descarta y qué código HTTP recibe Flow.
+ */
 const m = vi.hoisted(() => ({
-  estado: vi.fn(async () => ({ status: 2, amount: 100, commerceOrder: "c1" })),
-  get: vi.fn(async () => ({ empty: true, docs: [] })),
-  avisar: vi.fn<(falla: { origen: string; gravedad?: string; detalle: string[] }) => Promise<{ alertaNueva: boolean; correoEnviado: boolean }>>(),
-  batchSet: vi.fn(),
-  batchUpdate: vi.fn(),
-  commit: vi.fn(),
+  procesar: vi.fn<(token: string) => Promise<{ resultado: string }>>(),
+  avisar: vi.fn<(falla: { origen: string; gravedad?: string; detalle: string[]; titulo: string; claveExtra?: string }) => Promise<{ alertaNueva: boolean; correoEnviado: boolean }>>(),
+  rl: vi.fn(async () => ({ allowed: true })),
 }));
 
-vi.mock("@/lib/services/flowService", () => ({
-  flowConfigured: () => true,
-  getFlowPaymentStatus: m.estado,
-}));
-vi.mock("@/lib/firebaseAdmin", () => ({
-  adminDb: () => ({
-    collection: () => ({
-      where: () => ({ limit: () => ({ get: m.get }) }),
-      doc: (id: string) => ({ id }),
-    }),
-    batch: () => ({ set: m.batchSet, update: m.batchUpdate, commit: m.commit }),
-  }),
-}));
+vi.mock("@/lib/services/flowService", () => ({ flowConfigured: () => true }));
+vi.mock("@/lib/services/billingProcesador", () => ({ procesarPagoFlow: m.procesar }));
 vi.mock("@/lib/security/rateLimit", () => ({
-  checkRateLimitAsync: async () => ({ allowed: true }),
+  checkRateLimitAsync: m.rl,
   rateLimitHeaders: () => ({}),
 }));
 vi.mock("@/lib/security/apiAuth", () => ({ getClientIP: () => "1.1.1.1" }));
@@ -53,11 +44,39 @@ const form = (body: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.avisar.mockResolvedValue({ alertaNueva: true, correoEnviado: false });
+  m.procesar.mockResolvedValue({ resultado: "activada" });
+  m.rl.mockResolvedValue({ allowed: true });
   process.env.FLOW_SECRET_KEY = SECRETO;
 });
 
-describe("POST /api/billing/webhook — firma de Flow", () => {
-  it("un body JSON sin firma ya no salta la verificación", async () => {
+describe("POST /api/billing/webhook — COB-01: el token es suficiente", () => {
+  it("solo `token` (sin `s`), como documenta Flow: se procesa y responde 200 sin avisar", async () => {
+    const res = await POST(form("token=tok"));
+    expect(res.status).toBe(200);
+    expect(m.procesar).toHaveBeenCalledWith("tok");
+    expect(m.avisar).not.toHaveBeenCalled();
+  });
+
+  it("`token` + `s` válida: se procesa", async () => {
+    const res = await POST(form(firmado({ token: "tok" })));
+    expect(res.status).toBe(200);
+    expect(m.procesar).toHaveBeenCalledWith("tok");
+  });
+
+  it("`s` inválida: se rechaza (200 sin detalle), NO se consulta a Flow y se avisa sin filtrar el token entero", async () => {
+    const res = await POST(form("token=tok12345678&commerceOrder=c1&s=deadbeef"));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("ok");
+    expect(m.procesar).not.toHaveBeenCalled();
+    expect(m.avisar).toHaveBeenCalledTimes(1);
+    const falla = m.avisar.mock.calls[0][0];
+    expect(falla.origen).toBe("billing-webhook");
+    expect(falla.gravedad).toBe("aviso");
+    expect(falla.claveExtra).toContain("c1");
+    expect(falla.detalle.join(" ")).not.toContain("tok12345678");
+  });
+
+  it("body JSON con token (sin firma posible): se procesa igual, la autoridad es Flow", async () => {
     const res = await POST(
       new Request("http://x/api/billing/webhook", {
         method: "POST",
@@ -66,171 +85,71 @@ describe("POST /api/billing/webhook — firma de Flow", () => {
       }) as never,
     );
     expect(res.status).toBe(200);
-    expect(m.estado).not.toHaveBeenCalled();
+    expect(m.procesar).toHaveBeenCalledWith("tok");
   });
 
-  it("form con firma inválida no consulta a Flow", async () => {
-    await POST(form("token=tok&s=deadbeef"));
-    expect(m.estado).not.toHaveBeenCalled();
+  it("sin token: 200 y no se consulta nada", async () => {
+    const res = await POST(form("commerceOrder=c1"));
+    expect(res.status).toBe(200);
+    expect(m.procesar).not.toHaveBeenCalled();
   });
 
-  it("form con firma válida consulta el estado en Flow", async () => {
-    await POST(form(firmado({ token: "tok" })));
-    expect(m.estado).toHaveBeenCalledWith("tok");
+  it("body ilegible: 200 sin consultar", async () => {
+    const res = await POST(
+      new Request("http://x/api/billing/webhook", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{no es json",
+      }) as never,
+    );
+    expect(res.status).toBe(200);
+    expect(m.procesar).not.toHaveBeenCalled();
+  });
+
+  it("límite por token excedido: 200 sin consultar a Flow", async () => {
+    m.rl.mockResolvedValueOnce({ allowed: true }); // por IP
+    m.rl.mockResolvedValueOnce({ allowed: false }); // por token
+    const res = await POST(form("token=tok"));
+    expect(res.status).toBe(200);
+    expect(m.procesar).not.toHaveBeenCalled();
   });
 });
 
-describe("POST /api/billing/webhook — fallos al procesar un pago legítimo", () => {
-  it("si Flow no responde, devuelve 500 (Flow reintenta) y avisa", async () => {
-    m.estado.mockRejectedValueOnce(new Error("timeout de Flow"));
-    const res = await POST(form(firmado({ token: "tok12345678" })));
+describe("POST /api/billing/webhook — resultados del procesador", () => {
+  it("token que Flow no reconoce: 200 (sin filtrar detalles), aviso de gravedad 'aviso'", async () => {
+    m.procesar.mockResolvedValue({ resultado: "token_desconocido" });
+    const res = await POST(form("token=inventado123"));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("ok");
+    expect(m.avisar).toHaveBeenCalledTimes(1);
+    expect(m.avisar.mock.calls[0][0].gravedad).toBe("aviso");
+    expect(m.avisar.mock.calls[0][0].detalle.join(" ")).not.toContain("inventado123");
+  });
+
+  it("pago sin orden asociada: 500 para que Flow reintente, y avisa", async () => {
+    m.procesar.mockResolvedValue({ resultado: "sin_orden" });
+    const res = await POST(form("token=tok"));
+    expect(res.status).toBe(500);
+    expect(m.avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["activada", "ya_pagada", "pendiente", "rechazada", "anulada", "revision_manual"])(
+    "%s: 200 y sin aviso extra de la ruta",
+    async (resultado) => {
+      m.procesar.mockResolvedValue({ resultado });
+      const res = await POST(form("token=tok"));
+      expect(res.status).toBe(200);
+      expect(m.avisar).not.toHaveBeenCalled();
+    },
+  );
+
+  it("si Flow o la base fallan: 500 (Flow reintenta) y aviso crítico sin el token completo", async () => {
+    m.procesar.mockRejectedValue(new Error("timeout de Flow"));
+    const res = await POST(form("token=tok12345678"));
     expect(res.status).toBe(500);
     expect(m.avisar).toHaveBeenCalledTimes(1);
     const falla = m.avisar.mock.calls[0][0];
-    expect(falla.origen).toBe("billing-webhook");
     expect(falla.gravedad).toBe("critica");
-    // El aviso no lleva el token completo.
     expect(falla.detalle.join(" ")).not.toContain("tok12345678");
-  });
-
-  it("si falla la base al buscar la orden, devuelve 500 y avisa", async () => {
-    m.get.mockRejectedValueOnce(new Error("firestore caído"));
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(500);
-    expect(m.avisar).toHaveBeenCalledTimes(1);
-  });
-
-  it("firma válida sin orden asociada: 500 para que Flow reintente, y avisa", async () => {
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(500);
-    expect(m.avisar).toHaveBeenCalledTimes(1);
-  });
-
-  // Ajustada (P-02, dic-2026): antes fijaba "no avisa"; ahora la firma inválida
-  // sigue siendo 200 y se descarta, pero deja un aviso (gravedad "aviso").
-  it("firma inválida sigue respondiendo 200, no consulta a Flow y deja un aviso", async () => {
-    const res = await POST(form("token=tok12345678&commerceOrder=c1&s=deadbeef"));
-    expect(res.status).toBe(200);
-    expect(m.estado).not.toHaveBeenCalled();
-    expect(m.avisar).toHaveBeenCalledTimes(1);
-    const falla = m.avisar.mock.calls[0][0] as { origen: string; gravedad?: string; claveExtra?: string; detalle: string[] };
-    expect(falla.origen).toBe("billing-webhook");
-    expect(falla.gravedad).toBe("aviso");
-    expect(falla.claveExtra).toContain("c1");
-    expect(falla.detalle.join(" ")).not.toContain("tok12345678");
-  });
-
-  it("firma ausente (sin parámetro s) también avisa y responde 200", async () => {
-    const res = await POST(form("token=tok"));
-    expect(res.status).toBe(200);
-    expect(m.avisar).toHaveBeenCalledTimes(1);
-  });
-
-  it("pago confirmado y orden encontrada: 200, activa la suscripción y no avisa", async () => {
-    m.get.mockResolvedValueOnce({
-      empty: false,
-      docs: [{ ref: { id: "o" }, data: () => ({ estado: "pending", amount: 100, commerceOrder: "c1", orgId: "org1", plan: "pro" }) }],
-    } as never);
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(200);
-    expect(m.avisar).not.toHaveBeenCalled();
-    expect(m.commit).toHaveBeenCalledTimes(1);
-    const datos = m.batchSet.mock.calls[0][1] as { estado: string; venceEn: string; activadoEn: string };
-    expect(datos.estado).toBe("active");
-    // Vence en un mes calendario: nunca antes de 28 días ni después de 31.
-    const dias = (Date.parse(datos.venceEn) - Date.parse(datos.activadoEn)) / 86_400_000;
-    expect(dias).toBeGreaterThanOrEqual(28);
-    expect(dias).toBeLessThanOrEqual(31);
-  });
-
-  it("orden ya pagada: 200 sin volver a activar (idempotente ante reintentos de Flow)", async () => {
-    m.get.mockResolvedValueOnce({
-      empty: false,
-      docs: [{ ref: { id: "o" }, data: () => ({ estado: "paid", amount: 100, commerceOrder: "c1", orgId: "org1", plan: "pro" }) }],
-    } as never);
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(200);
-    expect(m.commit).not.toHaveBeenCalled();
-  });
-
-  it("si falla el commit del lote: 500 y avisa (el cliente pagó, el plan no quedó activo)", async () => {
-    m.get.mockResolvedValueOnce({
-      empty: false,
-      docs: [{ ref: { id: "o" }, data: () => ({ estado: "pending", amount: 100, commerceOrder: "c1", orgId: "org1", plan: "pro" }) }],
-    } as never);
-    m.commit.mockRejectedValueOnce(new Error("sin cuota"));
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(500);
-    expect(m.avisar).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("POST /api/billing/webhook — códigos de estado de Flow (P-01)", () => {
-  const update = vi.fn();
-  const ordenPendiente = () =>
-    ({
-      empty: false,
-      docs: [
-        {
-          ref: { id: "o", update },
-          data: () => ({ estado: "pending", amount: 100, commerceOrder: "c1", orgId: "org1", plan: "pro" }),
-        },
-      ],
-    }) as never;
-
-  beforeEach(() => update.mockReset());
-
-  it("status 1 (pendiente): 200, la orden NO se marca cancelled ni se activa nada", async () => {
-    m.estado.mockResolvedValueOnce({ status: 1, amount: 100, commerceOrder: "c1" });
-    m.get.mockResolvedValueOnce(ordenPendiente());
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(200);
-    expect(update).not.toHaveBeenCalled();
-    expect(m.commit).not.toHaveBeenCalled();
-    expect(m.avisar).not.toHaveBeenCalled();
-  });
-
-  it("status 2 (pagado): activa la suscripción y marca la orden paid", async () => {
-    m.estado.mockResolvedValueOnce({ status: 2, amount: 100, commerceOrder: "c1" });
-    m.get.mockResolvedValueOnce(ordenPendiente());
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(200);
-    expect(m.commit).toHaveBeenCalledTimes(1);
-    expect(m.batchUpdate.mock.calls[0][1]).toMatchObject({ estado: "paid", flowStatus: 2 });
-  });
-
-  it("status 3 (rechazado): la orden queda rejected", async () => {
-    m.estado.mockResolvedValueOnce({ status: 3, amount: 100, commerceOrder: "c1" });
-    m.get.mockResolvedValueOnce(ordenPendiente());
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(200);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ estado: "rejected", flowStatus: 3 }));
-    expect(m.commit).not.toHaveBeenCalled();
-  });
-
-  it("status 4 (anulado): la orden queda cancelled", async () => {
-    m.estado.mockResolvedValueOnce({ status: 4, amount: 100, commerceOrder: "c1" });
-    m.get.mockResolvedValueOnce(ordenPendiente());
-    const res = await POST(form(firmado({ token: "tok" })));
-    expect(res.status).toBe(200);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ estado: "cancelled", flowStatus: 4 }));
-    expect(m.commit).not.toHaveBeenCalled();
-  });
-
-  it("pendiente y luego pagado: el segundo aviso sí activa el plan", async () => {
-    // Primer aviso: Flow dice pendiente. La orden sigue `pending` en la base.
-    m.estado.mockResolvedValueOnce({ status: 1, amount: 100, commerceOrder: "c1" });
-    m.get.mockResolvedValueOnce(ordenPendiente());
-    const r1 = await POST(form(firmado({ token: "tok" })));
-    expect(r1.status).toBe(200);
-    expect(m.commit).not.toHaveBeenCalled();
-
-    // Segundo aviso: Flow dice pagado y la orden aún está `pending`.
-    m.estado.mockResolvedValueOnce({ status: 2, amount: 100, commerceOrder: "c1" });
-    m.get.mockResolvedValueOnce(ordenPendiente());
-    const r2 = await POST(form(firmado({ token: "tok" })));
-    expect(r2.status).toBe(200);
-    expect(m.commit).toHaveBeenCalledTimes(1);
-    expect(m.batchSet.mock.calls[0][1]).toMatchObject({ estado: "active", plan: "pro", orgId: "org1" });
   });
 });

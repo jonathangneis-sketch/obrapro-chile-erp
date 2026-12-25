@@ -2,7 +2,7 @@
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { BookOpen, Download, Loader2, Info } from "lucide-react";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
@@ -15,6 +15,7 @@ import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { BotonPaqueteContador } from "@/components/finanzas/BotonPaqueteContador";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 const mesActual = () => fechaISOLocal().slice(0, 7);
@@ -123,7 +124,6 @@ function LibrosModule() {
 
   return (
     <div className="space-y-6 text-[var(--text-primary)]">
-      <Toaster richColors position="top-right" />
 
       <EncabezadoPagina
         seccion="Finanzas"
@@ -152,6 +152,12 @@ function LibrosModule() {
             >
               <Download size={14} /> CSV
             </B2BButton>
+            <BotonPaqueteContador
+              periodo={periodo}
+              libroCompras={libroCompras}
+              libroVentas={libroVentas}
+              cargando={loading}
+            />
           </div>
         }
       />

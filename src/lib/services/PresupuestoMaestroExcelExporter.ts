@@ -7,7 +7,7 @@
  *
  * Estructura del libro:
  *   Hoja 1 — Presupuesto   : Itemizado NCh 1156 + pie de costos
- *   Hoja 2 — Estados Pago  : Historial EDP con avance anterior / periodo / acumulado
+ *   Hoja 2 — Estados Pago  : (solo si se entregan EDP) Historial EDP con avance anterior / periodo / acumulado
  *   Hoja 3 — Control Costos: Presupuestado vs incurrido vs comprometido por partida
  *
  * Principios:
@@ -643,7 +643,8 @@ export async function exportarPresupuestoMaestroExcel(
   wb.title = `Presupuesto — ${nombre}`;
 
   buildPresupuesto(wb, opts.partidas, opts.configEconomica, nombre);
-  buildEdp(wb, opts.edps, opts.partidas, nombre);
+  // La hoja de estados de pago solo va si hay estados de pago que mostrar.
+  if (opts.edps.length > 0) buildEdp(wb, opts.edps, opts.partidas, nombre);
   buildControlCostos(wb, opts.partidas, nombre);
 
   const buffer = await wb.xlsx.writeBuffer();

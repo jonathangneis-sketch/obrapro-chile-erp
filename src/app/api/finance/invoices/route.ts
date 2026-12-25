@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { leerCuerpoJson, MENSAJE_CUERPO_NO_JSON } from "@/lib/infrastructure/leerCuerpoJson";
 import { z } from "zod";
 import { FinanceRepository } from "@/lib/finance/financeRepository";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
@@ -36,8 +37,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const parseResult = CreateInvoiceSchema.safeParse(body);
+    const lectura = await leerCuerpoJson(req);
+    if (!lectura.ok) {
+      return NextResponse.json({ error: MENSAJE_CUERPO_NO_JSON }, { status: 400 });
+    }
+    const parseResult = CreateInvoiceSchema.safeParse(lectura.cuerpo);
 
     if (!parseResult.success) {
       return NextResponse.json(

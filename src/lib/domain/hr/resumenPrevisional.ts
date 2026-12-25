@@ -13,6 +13,7 @@
  */
 import type { LiquidacionSueldo } from "./remuneracionesTypes";
 import { esLiquidacionDeclarable } from "./obligacionPrevisional";
+import { sisPagadoAparte } from "./costoEmpleador";
 import {
   aplicarTopeImponible,
   calcularAporteReformaEmpleador,
@@ -20,7 +21,8 @@ import {
   getTasaAFP,
   getTasaCesantiaEmpleador,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
-  TASA_SIS_EMPLEADOR,
+  getTasaSIS,
+  sisIncluidoEnReforma,
   resolverTopesPrevisionales,
   type TopesPrevisionales,
 } from "./previredIndicadores";
@@ -36,7 +38,14 @@ export interface FilaPrevisional {
   cesantiaTrab: number;
   cesantiaEmp: number;
   mutual: number;
+  /**
+   * SIS que se paga APARTE (períodos anteriores a ago-2026). Desde ago-2026 es
+   * 0 porque el SIS ya está dentro de `reforma` (seguro social del 3,5 %);
+   * el monto informativo va en `sisEnReforma`.
+   */
   sis: number;
+  /** SIS contenido en `reforma` (informativo, no se suma de nuevo). */
+  sisEnReforma: number;
   /**
    * Cotización del empleador de la reforma previsional (Ley 21.735): se
    * declara en el mismo archivo (columnas 103-104) y se paga en Previred.
@@ -84,7 +93,13 @@ export function filasPrevisionalesDesdeLiquidaciones(
         mutual:
           liq.costoEmpleador?.mutual ??
           Math.round(baseAFP * calcularTasaMutualTotal(tasaAdicional)),
-        sis: liq.costoEmpleador?.sis ?? Math.round(baseAFP * TASA_SIS_EMPLEADOR),
+        sis: sisPagadoAparte(
+          liq.periodo,
+          liq.costoEmpleador?.sis ?? Math.round(baseAFP * getTasaSIS(liq.periodo)),
+        ),
+        sisEnReforma: sisIncluidoEnReforma(liq.periodo)
+          ? (liq.costoEmpleador?.sis ?? Math.round(baseAFP * getTasaSIS(liq.periodo)))
+          : 0,
         reforma:
           liq.costoEmpleador?.reformaPrevisional?.total ??
           calcularAporteReformaEmpleador(baseAFP, liq.periodo).total,
@@ -102,7 +117,10 @@ export interface TotalesPrevisionales {
   totalSalud: number;
   totalCesantia: number;
   totalMutual: number;
+  /** SIS pagado aparte (solo períodos anteriores a ago-2026; después está en `totalReforma`). */
   totalSIS: number;
+  /** SIS contenido en `totalReforma` (informativo). */
+  totalSISEnReforma: number;
   /** Cotización del empleador Ley 21.735 (0 antes de su vigencia). */
   totalReforma: number;
   totalAPagar: number;
@@ -118,6 +136,7 @@ export function totalizarFilasPrevisionales(filas: readonly FilaPrevisional[]): 
     totalCesantia: 0,
     totalMutual: 0,
     totalSIS: 0,
+    totalSISEnReforma: 0,
     totalReforma: 0,
     totalAPagar: 0,
     trabajadoresAfpNoReconocida: 0,
@@ -129,6 +148,7 @@ export function totalizarFilasPrevisionales(filas: readonly FilaPrevisional[]): 
     t.totalCesantia += f.cesantiaTrab + f.cesantiaEmp;
     t.totalMutual += f.mutual;
     t.totalSIS += f.sis;
+    t.totalSISEnReforma += f.sisEnReforma;
     t.totalReforma += f.reforma;
     if (!f.afpReconocida) t.trabajadoresAfpNoReconocida += 1;
   }

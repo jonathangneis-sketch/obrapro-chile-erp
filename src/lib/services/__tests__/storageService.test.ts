@@ -61,7 +61,7 @@ describe("uploadParteDiarioFoto", () => {
     stubImagen();
     const r = await uploadParteDiarioFoto("org1", "p1", "2026-11-02", "f1", archivo("obra.png", "image/png"));
     expect(r).toMatchObject({
-      ruta: "obras/org1/p1/parte-diario/2026-11-02/f1.jpg",
+      ruta: expect.stringMatching(/^obras\/org1\/p1\/parte-diario\/2026-11-02\/f1-[a-z0-9]+\.jpg$/),
       bytes: 500,
       ancho: 1280,
       alto: 720,
@@ -69,10 +69,21 @@ describe("uploadParteDiarioFoto", () => {
       tomadaEn: "2026-11-02T15:00:00.000Z",
     });
     expect(m.uploadBytes).toHaveBeenCalledWith(
-      { _path: "obras/org1/p1/parte-diario/2026-11-02/f1.jpg" },
+      { _path: r.ruta },
       expect.anything(),
       expect.objectContaining({ contentType: "image/jpeg", customMetadata: expect.objectContaining({ width: "1280", height: "720" }) }),
     );
+  });
+
+  it("dos subidas de la misma foto usan rutas DISTINTAS (storage.rules no permite sobrescribir)", async () => {
+    stubImagen();
+    const a = await uploadParteDiarioFoto("org1", "p1", "2026-11-02", "f1", archivo("obra.png", "image/png"));
+    const b = await uploadParteDiarioFoto("org1", "p1", "2026-11-02", "f1", archivo("obra.png", "image/png"));
+    expect(a.ruta).not.toBe(b.ruta);
+    expect(m.uploadBytes.mock.calls[0][0]._path).toBe(a.ruta);
+    expect(m.uploadBytes.mock.calls[1][0]._path).toBe(b.ruta);
+    // sigue bajo la carpeta que valida el servidor al guardar el parte
+    for (const r of [a.ruta, b.ruta]) expect(r.startsWith("obras/org1/p1/parte-diario/2026-11-02/")).toBe(true);
   });
 
   it("si la compresión no entrega JPEG, no sube nada", async () => {

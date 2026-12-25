@@ -2,6 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import type { Suscripcion } from "@/types/billing";
 import { getActivePlan } from "@/lib/services/planService";
+import { DIAS_GRACIA_SUSCRIPCION, resolverVigencia } from "@/lib/billing/vigencia";
+import { leerOrdenesPendientes } from "@/lib/billing/ordenesPendientes";
+import { marcarVencidaSiCorresponde } from "@/lib/billing/marcarVencida";
+
+/** Debe coincidir con la ventana de `checkout` (órdenes pendientes = pago en curso). */
+const VENTANA_PAGO_EN_CURSO_MIN = 30;
+
+/** ¿Hay una orden de pago pendiente reciente? La pantalla no ofrece pagar de nuevo mientras tanto. */
+async function hayPagoEnCurso(organizationId: string): Promise<boolean> {
+  try {
+    const ordenes = await leerOrdenesPendientes(adminDb(), organizationId);
+    const limite = Date.now() - VENTANA_PAGO_EN_CURSO_MIN * 60_000;
+    return ordenes.some((o) => Date.parse(o.creadoEn ?? "") >= limite);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Si el claim `plan` del token no coincide con el plan vigente, se vuelve a
@@ -37,8 +54,10 @@ async function sincronizarClaimPlan(
 /**
  * GET /api/billing/status
  *
- * Retorna la suscripción activa de la organización del usuario autenticado.
- * Si no hay suscripción, retorna plan="free".
+ * Retorna la suscripción de la organización del usuario autenticado.
+ * Si no hay suscripción, retorna plan="free". `planEfectivo` es el plan que rige
+ * hoy en servidor (vigencia + gracia + cancelación al vencer); la interfaz debe
+ * usar ese campo para los candados.
  *
  * Header: Authorization: Bearer <idToken>
  */
@@ -70,29 +89,45 @@ export async function GET(request: NextRequest) {
     .doc(organizationId)
     .get();
 
+  const pagoEnCurso = await hayPagoEnCurso(organizationId);
+
   if (!snap.exists) {
     return NextResponse.json({
       plan: "free",
+      planEfectivo: "free",
       estado: "active",
+      fase: "gratuito",
+      pagoEnCurso,
       orgId: organizationId,
       claimsActualizados,
     });
   }
 
-  const sub = snap.data() as Suscripcion;
+  let sub = snap.data() as Suscripcion;
 
-  // Verificar si la suscripción está vencida.
-  if (
-    sub.estado === "active" &&
-    sub.venceEn &&
-    new Date(sub.venceEn) < new Date()
-  ) {
-    await snap.ref.update({
-      estado: "past_due",
-      actualizadoEn: new Date().toISOString(),
-    });
-    return NextResponse.json({ ...sub, estado: "past_due", claimsActualizados });
+  // COB-11: una sola verdad. `planEfectivo` es lo que el servidor aplica hoy
+  // (incluye gracia y cancelación al vencer); `plan` es el contratado. Si la
+  // fecha de vencimiento ya pasó, el estado se deja en `past_due` (o
+  // `cancelled` si había cancelado al vencer) dentro de una transacción que
+  // relee el documento: si el pago se confirmó entretanto, no se pisa (C-1).
+  if (sub.estado === "active" && sub.venceEn && new Date(sub.venceEn) < new Date()) {
+    const r = await marcarVencidaSiCorresponde(snap.ref);
+    if (r.sub) sub = r.sub as unknown as Suscripcion;
   }
+  const estado = sub.estado;
+  const vigencia = resolverVigencia(sub);
 
-  return NextResponse.json({ ...sub, claimsActualizados });
+  return NextResponse.json({
+    ...sub,
+    estado,
+    planEfectivo: vigencia.planEfectivo,
+    fase: vigencia.fase,
+    enGracia: vigencia.fase === "en_gracia",
+    graciaHasta: vigencia.graciaHasta,
+    diasGracia: DIAS_GRACIA_SUSCRIPCION,
+    diasParaVencer: vigencia.diasParaVencer,
+    cancelaAlVencer: Boolean(sub.cancelaAlVencer),
+    pagoEnCurso,
+    claimsActualizados,
+  });
 }

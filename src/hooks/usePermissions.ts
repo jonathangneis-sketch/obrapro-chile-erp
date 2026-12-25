@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+import { PERMISSIONS, rutaPermitida } from "@/lib/domain/rbac/permissions";
 import type { RolObrasPro } from "@/types/core";
 
 export function usePermissions() {
@@ -46,6 +46,13 @@ export function usePermissions() {
     return true;
   };
 
+  /**
+   * ¿Puede el usuario abrir esta ruta? Mientras la sesión no está lista se
+   * responde que sí: ocultar enlaces "por si acaso" haría parpadear los menús,
+   * y el RouteGuard igual decide al navegar.
+   */
+  const puedeIrA = (href: string): boolean => !ready || rutaPermitida(href, canAccess);
+
   /** Retorna el rol granular actual para uso en labels y condicionales de UI. */
   const getRole = (): RolObrasPro => currentRole;
 
@@ -57,6 +64,7 @@ export function usePermissions() {
 
   return {
     canAccess,
+    puedeIrA,
     canWrite,
     getRole,
     isReadOnly,

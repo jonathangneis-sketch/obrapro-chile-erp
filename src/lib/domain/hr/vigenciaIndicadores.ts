@@ -71,7 +71,10 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "topes_imponibles",
     descripcion:
       "Tope imponible AFP/salud (90 UF) y seguro de cesantía (135,2 UF)",
-    verificadoEl: "2026-10-22",
+    // 2026-12-11: Previred, rem. noviembre 2026: tope AFP 90 UF = $3.729.590,
+    // tope cesantía 135,2 UF = $5.602.673. El valor 2027 aún no existe (se
+    // reajusta por el Índice de Remuneraciones Reales de nov-2025 a nov-2026).
+    verificadoEl: "2026-12-11",
     fuente:
       "https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html",
     revisarCadaDias: REVISION.ANUAL,
@@ -81,23 +84,77 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   {
     clave: "imm",
     normaLegalId: "ley-21830",
-    descripcion: "Ingreso mínimo mensual (base de la gratificación legal)",
-    verificadoEl: "2026-10-22",
+    descripcion:
+      "Ingreso mínimo mensual (base de la gratificación legal). Enero 2027: reajuste por IPC pendiente de decreto",
+    // 2026-12-11: $553.553 sigue vigente (Previred rem. noviembre 2026). Desde el
+    // 1-ene-2027 se reajusta por IPC (Ley 21.830 arts. 1 y 6); el decreto sale
+    // "a más tardar el 15-ene-2027" y a la fecha NO existe: no se inventa monto.
+    verificadoEl: "2026-12-11",
     fuente: "https://www.dt.gob.cl/portal/1628/w3-article-60141.html",
+    revisarCadaDias: REVISION.SEMESTRAL,
+    // Llegada esta fecha el indicador queda por revisar hasta que alguien
+    // cargue el monto del decreto (HISTORIAL_IMM) y mueva `verificadoEl`.
+    cambiaPorCalendarioEl: "2027-01-15",
+  },
+  {
+    clave: "asignacion_familiar",
+    normaLegalId: "ley-21830",
+    descripcion:
+      "Tramos y montos de la asignación familiar (A $22.601, B $13.870, C $4.382; sin derecho sobre $1.478.539)",
+    // 2026-12-11: Previred, rem. noviembre 2026. Desde el 1-ene-2027 los
+    // tramos suben con el ingreso mínimo (Ley 21.830 art. 6).
+    verificadoEl: "2026-12-11",
+    fuente: "https://www.previred.com/indicadores-previsionales/",
+    revisarCadaDias: REVISION.SEMESTRAL,
+    cambiaPorCalendarioEl: "2027-01-15",
+  },
+  {
+    clave: "cesantia_once_anios",
+    descripcion:
+      "Cesantía indefinido con 11 años o más: trabajador 0 %, empleador 0,8 % (Ley 19.728 arts. 5 y 9). Criterio del mes del aniversario por confirmar con la AFC",
+    verificadoEl: "2026-12-11",
+    fuente: "https://www.spensiones.cl/portal/institucional/594/articles-3847_recurso_1.pdf",
+    revisarCadaDias: REVISION.ANUAL,
+  },
+  {
+    clave: "mutual_adicional_tope",
+    descripcion:
+      "Topes de la tasa adicional Ley 16.744: 0–3,4 % por actividad (DS 110) y 0–6,8 % diferenciada (DS 67). El tope conjunto de 10,2 % es una suma por confirmar",
+    verificadoEl: "2026-12-11",
+    fuente: "https://www.isl.gob.cl/cotizaciones/",
+    revisarCadaDias: REVISION.ANUAL,
+  },
+  {
+    clave: "previred_layout",
+    descripcion:
+      "Layout Previred 'Formato Largo Variable por Separador' v101 (nov-2026). Campo 93 implementado; 92, 94 y 95 pendientes de especificación verificable",
+    verificadoEl: "2026-12-11",
+    fuente:
+      "https://www.previred.com/documents/FormatosArchivos/FormatoLargoVariablePorSeparador.pdf",
     revisarCadaDias: REVISION.SEMESTRAL,
   },
   {
     clave: "utm_fallback",
     descripcion:
-      "UTM de respaldo para el impuesto único si falla el cron de indicadores",
-    verificadoEl: "2026-12-02",
-    fuente: "https://www.sii.cl/valores_y_fechas/utm/utm2026.htm",
+      "UTM de respaldo POR PERÍODO (UTM_POR_PERIODO: dic-2026 $72.802, ene-2027 $73.239) para el impuesto único si falla el cron de indicadores",
+    // 2026-12-11: el SII ya publica la UTM de enero 2027 ($73.239); febrero y
+    // siguientes están en blanco. Agregar cada mes a UTM_POR_PERIODO.
+    verificadoEl: "2026-12-11",
+    fuente: "https://www.sii.cl/valores_y_fechas/utm/utm2027.htm",
     revisarCadaDias: REVISION.MENSUAL,
+    // El valor de febrero 2027 se carga en febrero: sin fila nueva el motor avisa.
+    cambiaPorCalendarioEl: "2027-02-01",
   },
   {
     clave: "sis",
-    descripcion: "Seguro de Invalidez y Sobrevivencia, de cargo del empleador",
-    verificadoEl: "2026-10-22",
+    descripcion:
+      "Seguro de Invalidez y Sobrevivencia, de cargo del empleador (1,79 % desde rem. noviembre 2026; incluido en el 3,5 % de la reforma desde agosto 2026)",
+    // 2026-12-11: Previred rem. noviembre 2026 = 1,79 %. La ficha de la SP
+    // (w3-propertyvalue-9917) no cargó en esta pasada.
+    // Previred confirma 1,79 % solo para rem. nov-2026 a ene-2027
+    // (`SIS_VERIFICADO_HASTA`): desde febrero 2027 hay que reconfirmar.
+    cambiaPorCalendarioEl: "2027-02-01",
+    verificadoEl: "2026-12-11",
     fuente:
       "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-9917.html",
     revisarCadaDias: REVISION.SEMESTRAL,
@@ -106,13 +163,14 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "reforma_ley_21735",
     normaLegalId: "ley-21735",
     descripcion:
-      "Cotización del empleador de la reforma previsional (3,5% desde agosto 2026)",
-    verificadoEl: "2026-10-22",
+      "Cotización del empleador de la reforma previsional (1% desde ago-2025, 3,5% desde ago-2026 con el SIS incluido, 4,25% desde ago-2027, hasta 8,5% en 2033)",
+    verificadoEl: "2026-12-11",
     fuente:
       "https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html",
     revisarCadaDias: REVISION.SEMESTRAL,
-    // La tasa sube por tramos anuales; el siguiente escalón se espera en la
-    // misma fecha aniversario de la entrada en vigencia.
+    // Siguiente escalón: remuneraciones de agosto de 2027 (4,25 %). Ya está
+    // cargado en REFORMA_TASAS_POR_PERIODO: el aviso es para volver a mirar la
+    // fuente antes de pagar esas remuneraciones.
     cambiaPorCalendarioEl: "2027-08-01",
   },
   {
@@ -151,8 +209,8 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
   {
     clave: "mutual_basica",
     descripcion:
-      "Cotización básica Ley 16.744 (0,93%), sin la adicional del DS 67",
-    verificadoEl: "2026-10-22",
+      "Cotización básica Ley 16.744 (0,93%), sin las adicionales (DS 110 y DS 67)",
+    verificadoEl: "2026-12-11",
     fuente: "https://www.isl.gob.cl/cotizaciones/",
     revisarCadaDias: REVISION.ANUAL,
   },

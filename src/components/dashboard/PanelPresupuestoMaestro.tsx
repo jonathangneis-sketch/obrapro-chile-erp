@@ -23,7 +23,7 @@ import {
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { EstructuraPrecio } from "@/components/presupuesto/EstructuraPrecio";
 import { cn } from "@/lib/utils";
-import { B2BButton, B2BModal, B2BPanel } from "@/components/b2b";
+import { B2BButton, B2BConfirmModal, B2BModal, B2BPanel } from "@/components/b2b";
 import {
   presupuestoMaestroService,
   Partida,
@@ -34,6 +34,8 @@ import {
   agruparCubicacionParaPresupuesto,
   aLineaConciliable,
   indicePartidasPorClave,
+  contarPartidasSinPrecio,
+  textoPartidasSinPrecio,
 } from "@/lib/domain/presupuesto";
 import { APURepository } from "@/lib/repositories/APURepository";
 import EditarPartidaAPUModal from "./EditarPartidaAPUModal";
@@ -45,7 +47,6 @@ import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleOb
 import type { Gasto } from "@/types/finanzas";
 import type { OrdenCompra } from "@/types/abastecimiento";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
-import { PDFService } from "@/lib/services/pdfService";
 import type { Presupuesto } from "@/types/presupuestos";
 import NuevaPartidaAPUModal from "./NuevaPartidaAPUModal";
 import {
@@ -263,50 +264,72 @@ function PartidasTab({
     configEconomica ?? CONFIGURACION_ECONOMICA_DEFAULT,
   );
 
+  // Propuesta exportable — broche del wedge (21-jul-2026).
+  // Mapea partidas + cierre al contrato Presupuesto
+  // que consume PDFService.generateBudgetPDF.
+  // jsPDF y ExcelJS pesan cientos de KB: se cargan al pulsar el botón, no al abrir la pantalla.
+  const exportarPdf = async () => {
+    const { PDFService } = await import("@/lib/services/pdfService");
+    void PDFService.generateBudgetPDF(
+      {
+        id: proyectoId,
+        proyectoId,
+        version: 1,
+        items: partidas.map((p) => ({
+          item: p.codigo,
+          descripcion: p.descripcion,
+          unidad: p.unidad,
+          cantidad: p.cantidad,
+          precioUnitario: p.precioUnitario,
+          total: p.cantidad * p.precioUnitario,
+        })),
+        porcentajes: {
+          ...(cierre.desglose ? { costosIndirectos: cierre.costosIndirectos.pct } : {}),
+          gastosGenerales: cierre.gastosGenerales.pct,
+          utilidad: cierre.utilidad.pct,
+          imprevistos: cierre.imprevistos.pct,
+          iva: cierre.ivaPct,
+        },
+        totales: {
+          costoDirecto: cierre.costoDirecto,
+          ...(cierre.desglose ? { montoCostosIndirectos: cierre.costosIndirectos.monto } : {}),
+          montoGastosGenerales: cierre.gastosGenerales.monto,
+          montoUtilidad: cierre.utilidad.monto,
+          montoImprevistos: cierre.imprevistos.monto,
+          totalNeto: cierre.subtotalNeto,
+          montoIva: cierre.montoIva,
+          totalBruto: cierre.totalPresupuesto,
+        },
+      } as Presupuesto,
+      proyectoNombre || "Proyecto",
+    );
+  };
+
+  // Partidas con precio 0 suman $0: se avisa y se pide confirmar antes de exportar.
+  const sinPrecio = contarPartidasSinPrecio(partidas);
+  const [exportPendiente, setExportPendiente] = useState<(() => void) | null>(null);
+  const pedirExportar = (accion: () => void) => {
+    if (sinPrecio > 0) setExportPendiente(() => accion);
+    else accion();
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        {sinPrecio > 0 ? (
+          <p
+            role="status"
+            className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--status-warning)]"
+          >
+            {textoPartidasSinPrecio(sinPrecio)}
+          </p>
+        ) : (
+          <span />
+        )}
         <div className="flex flex-wrap gap-2">
           {partidas.length > 0 && (
             <B2BButton variant="outline" tamano="sm"
-              onClick={() => {
-                // Propuesta exportable — broche del wedge (21-jul-2026).
-                // Mapea partidas + cierre al contrato Presupuesto
-                // que consume PDFService.generateBudgetPDF.
-                void PDFService.generateBudgetPDF(
-                  {
-                    id: proyectoId,
-                    proyectoId,
-                    version: 1,
-                    items: partidas.map((p) => ({
-                      item: p.codigo,
-                      descripcion: p.descripcion,
-                      unidad: p.unidad,
-                      cantidad: p.cantidad,
-                      precioUnitario: p.precioUnitario,
-                      total: p.cantidad * p.precioUnitario,
-                    })),
-                    porcentajes: {
-                      ...(cierre.desglose ? { costosIndirectos: cierre.costosIndirectos.pct } : {}),
-                      gastosGenerales: cierre.gastosGenerales.pct,
-                      utilidad: cierre.utilidad.pct,
-                      imprevistos: cierre.imprevistos.pct,
-                      iva: cierre.ivaPct,
-                    },
-                    totales: {
-                      costoDirecto: cierre.costoDirecto,
-                      ...(cierre.desglose ? { montoCostosIndirectos: cierre.costosIndirectos.monto } : {}),
-                      montoGastosGenerales: cierre.gastosGenerales.monto,
-                      montoUtilidad: cierre.utilidad.monto,
-                      montoImprevistos: cierre.imprevistos.monto,
-                      totalNeto: cierre.subtotalNeto,
-                      montoIva: cierre.montoIva,
-                      totalBruto: cierre.totalPresupuesto,
-                    },
-                  } as Presupuesto,
-                  proyectoNombre || "Proyecto",
-                );
-              }}
+              onClick={() => pedirExportar(exportarPdf)}
               className="flex"
             >
               <FileText size={14} /> EXPORTAR PDF
@@ -396,7 +419,7 @@ function PartidasTab({
                     {editId === p.id ? (
                       <div className="grid grid-cols-2 @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 items-center bg-[var(--bg-base)]">
                         <input
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none foco-visible"
                           value={editData.codigo ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -406,7 +429,7 @@ function PartidasTab({
                           }
                         />
                         <input
-                          className="col-span-2 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none"
+                          className="col-span-2 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible"
                           value={editData.descripcion ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -416,7 +439,7 @@ function PartidasTab({
                           }
                         />
                         <input
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-center"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-center"
                           value={editData.unidad ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -427,7 +450,7 @@ function PartidasTab({
                         />
                         <input
                           type="number"
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-right"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-right"
                           value={editData.cantidad ?? 0}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -438,7 +461,7 @@ function PartidasTab({
                         />
                         <input
                           type="number"
-                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none text-right"
+                          className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-right"
                           value={editData.precioUnitario ?? 0}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -684,6 +707,21 @@ function PartidasTab({
         </div>{" "}
         {/* cierre overflow-x-auto */}
       </div>
+
+      <B2BConfirmModal
+        abierto={exportPendiente !== null}
+        onCerrar={() => setExportPendiente(null)}
+        onConfirmar={() => {
+          const accion = exportPendiente;
+          setExportPendiente(null);
+          accion?.();
+        }}
+        variante="primary"
+        titulo="Hay partidas sin precio"
+        mensaje={`${textoPartidasSinPrecio(sinPrecio)}. Se exportarán con valor $0 y el total quedará más bajo que el real. ¿Exportar de todos modos?`}
+        textoConfirmar="Exportar igual"
+        textoCancelar="Volver a revisar"
+      />
 
       {/* MODAL IMPORTAR APU */}
       <B2BModal
@@ -1099,7 +1137,6 @@ function PieInlineTab({
 interface Props {
   proyectoId: string | null;
   proyectoNombre?: string;
-  presupuestoBase?: number;
 }
 
 export function PanelPresupuestoMaestro({
@@ -1116,6 +1153,7 @@ export function PanelPresupuestoMaestro({
   // ⚠️ DEBE estar aquí arriba — nunca debajo de cálculos que usen `const`.
   // Turbopack crea TDZ si un hook se declara después de una const derivada.
   const [exportingXlsx, setExportingXlsx] = useState(false);
+  const [confirmarExcel, setConfirmarExcel] = useState(false);
 
   useEffect(() => {
     if (!proyectoId) return;
@@ -1208,7 +1246,10 @@ export function PanelPresupuestoMaestro({
       ? Math.min(100, Math.round((incurridoTotal / cierre.subtotalNeto) * 100))
       : 0;
 
+  const sinPrecioExcel = contarPartidasSinPrecio(partidas);
+
   const handleExcelExport = async () => {
+    setConfirmarExcel(false);
     setExportingXlsx(true);
     try {
       const { exportarPresupuestoMaestroExcel } =
@@ -1217,7 +1258,7 @@ export function PanelPresupuestoMaestro({
         proyectoId: proyectoId ?? "",
         proyectoNombre,
         partidas,
-        edps: [], // Tab removido, exportar vacío (auditoría C5)
+        edps: [], // Los estados de pago viven en Finanzas; el Excel no los incluye (auditoría C5)
         configEconomica,
       });
     } catch (err) {
@@ -1255,9 +1296,12 @@ export function PanelPresupuestoMaestro({
               variant="outline"
               icon={Sheet}
               cargando={exportingXlsx}
-              onClick={handleExcelExport}
+              onClick={() => {
+                if (sinPrecioExcel > 0) setConfirmarExcel(true);
+                else void handleExcelExport();
+              }}
               disabled={partidas.length === 0}
-              title="Exportar Presupuesto + EDP + Control de Costos a Excel"
+              title="Exporta el presupuesto y el control de costos por partida. Los estados de pago se ven y exportan desde Finanzas."
             >
               {exportingXlsx ? "Generando…" : "Exportar Excel"}
             </B2BButton>
@@ -1287,6 +1331,17 @@ export function PanelPresupuestoMaestro({
           </div>
         </div>
       </EncabezadoPagina>
+
+      <B2BConfirmModal
+        abierto={confirmarExcel}
+        onCerrar={() => setConfirmarExcel(false)}
+        onConfirmar={handleExcelExport}
+        variante="primary"
+        titulo="Hay partidas sin precio"
+        mensaje={`${textoPartidasSinPrecio(sinPrecioExcel)}. Se exportarán con valor $0 y el total quedará más bajo que el real. ¿Exportar de todos modos?`}
+        textoConfirmar="Exportar igual"
+        textoCancelar="Volver a revisar"
+      />
 
       {/* Costo real ejecutado — Presupuestado vs. Incurrido (Bodega + RRHH + Facturas) */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-4">

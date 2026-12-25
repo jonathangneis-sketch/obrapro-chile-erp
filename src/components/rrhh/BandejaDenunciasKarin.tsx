@@ -236,7 +236,7 @@ export function BandejaDenunciasKarin() {
 
                 {siguientes.length > 0 && (
                   <div className="space-y-2">
-                    <textarea
+                    <textarea aria-label="Medidas de resguardo adoptadas (obligatorio al pasar a «Medidas de resguardo»)"
                       value={medidas}
                       onChange={(e) => setMedidas(e.target.value)}
                       rows={2}
@@ -244,7 +244,7 @@ export function BandejaDenunciasKarin() {
                       className="w-full px-3 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg outline-none focus:border-[var(--primary)] resize-none"
                     />
                     {siguientes.includes("resuelta") && (
-                      <textarea
+                      <textarea aria-label="Resolución / conclusiones (opcional)"
                         value={resolucion}
                         onChange={(e) => setResolucion(e.target.value)}
                         rows={2}

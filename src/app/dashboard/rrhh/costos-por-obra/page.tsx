@@ -52,6 +52,7 @@ export default function CostosPorObraPage() {
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   /** true si la UF del período vino del respaldo local y no del cron. */
   const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
+  const [indicadorDesactualizadoDesde, setIndicadorDesactualizadoDesde] = useState<string | null>(null);
   const [filtroPeriodo, setFiltroPeriodo] = useState(() => fechaISOLocal().slice(0, 7));
   const [search, setSearch] = useState("");
 
@@ -71,6 +72,7 @@ export default function CostosPorObraPage() {
         if (cancelado) return;
         setValorUF(ind.uf || null);
         setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
+        setIndicadorDesactualizadoDesde(ind.desactualizado ? ind.fechaDato : null);
       })
       .catch(() => {
         if (!cancelado) setValorUF(null);
@@ -203,7 +205,12 @@ export default function CostosPorObraPage() {
 
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 font-sans pb-24">
-      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
+      {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+        <AvisoIndicadoresRespaldo
+          periodo={filtroPeriodo}
+          desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+        />
+      )}
       <EncabezadoPagina
         seccion="Recursos humanos"
         icono={Building2}
@@ -230,13 +237,13 @@ export default function CostosPorObraPage() {
               aria-label="Período"
               value={filtroPeriodo} 
               onChange={e => setFiltroPeriodo(e.target.value)} 
-              className="min-h-8 bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none" 
+              className="min-h-8 bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible" 
             />
           </div>
         </div>
         <div className="relative w-full @md:w-80">
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input 
+          <input aria-label="Buscar obra..." 
             type="text" 
             placeholder="Buscar obra..." 
             value={search} 

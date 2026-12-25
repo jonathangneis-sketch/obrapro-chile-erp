@@ -136,4 +136,35 @@ describe("POST /api/apus", () => {
     const doc = m.db!.docs.get(`apus/${data.id}`);
     expect(doc?.organizationId).toBe("org-1");
   });
+
+  const linea = (extra: Record<string, unknown> = {}, recurso: Record<string, unknown> = {}) => ({
+    id: "d1",
+    rendimiento: 2,
+    factorAjuste: 1.05,
+    recurso: { recursoId: "r1", categoria: "MATERIAL", precioSnapshot: 1000, ...recurso },
+    ...extra,
+  });
+  const postear = (body: unknown) =>
+    POST(new Request("http://localhost/api/apus", { method: "POST", body: JSON.stringify(body) }));
+
+  it.each([
+    ["leyesSocialesPct texto", { leyesSocialesPct: "abc" }, "leyesSocialesPct"],
+    ["leyesSocialesPct negativo", { leyesSocialesPct: -1 }, "leyesSocialesPct"],
+    ["rendimiento inválido", { detalles: [linea({ rendimiento: "x" })] }, "rendimiento inválido"],
+    ["factorAjuste en 0", { detalles: [linea({ factorAjuste: 0 })] }, "factorAjuste inválido"],
+    ["precioSnapshot negativo", { detalles: [linea({}, { precioSnapshot: -5 })] }, "precioSnapshot inválido"],
+  ])("400 y no guarda con %s", async (_n, body, texto) => {
+    const res = await postear(body);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain(texto);
+    expect(m.db!.escrituras).toHaveLength(0);
+  });
+
+  it("201 con detalles válidos calcula un costo finito", async () => {
+    const res = await postear({ detalles: [linea()] });
+    expect(res.status).toBe(201);
+    const data = (await res.json()) as { costoDirecto: number };
+    expect(Number.isFinite(data.costoDirecto)).toBe(true);
+    expect(data.costoDirecto).toBe(2100);
+  });
 });

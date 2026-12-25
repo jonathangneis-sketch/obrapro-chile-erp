@@ -37,6 +37,9 @@ export default function ParteDiarioPage() {
 
   const [activeTab, setActiveTab] = useState<ParteDiarioTab>("clima");
   const [loading, setLoading] = useState(true);
+  // Si la carga falla no se abre el formulario (podría pisar lo guardado).
+  const [errorCarga, setErrorCarga] = useState(false);
+  const [reintento, setReintento] = useState(0);
   const [saving, setSaving] = useState(false);
   const [cerrado, setCerrado] = useState(false);
   const [fechaStr, setFechaStr] = useState(() => {
@@ -69,15 +72,19 @@ export default function ParteDiarioPage() {
   const fechaHoy = new Date(`${fechaStr}T12:00:00`);
 
   useEffect(() => {
+    // Descarta cargas de un día anterior si el usuario cambió de fecha.
+    let vigente = true;
     async function loadData() {
       if (!sesion?.organizationId || !id) return;
       try {
         setLoading(true);
+        setErrorCarga(false);
         setCerrado(false);
         // 1. Cargar Trabajadores (Dotación)
         // Por el servidor: el jefe de terreno no lee la ficha completa
         // (sueldo, banco) desde Firestore; recibe solo nombre, cargo y RUT.
         const trabajadoresData = await listarDotacion(id);
+        if (!vigente) return;
 
         hidratarTrabajadores(
           trabajadoresData.map((t) => ({
@@ -91,6 +98,7 @@ export default function ParteDiarioPage() {
 
         // 2. Cargar Partidas
         const partidasData = await presupuestoMaestroService.listPartidas(id);
+        if (!vigente) return;
         hidratarPartidas(
           partidasData.map((p) => ({
             id: p.id,
@@ -121,6 +129,7 @@ export default function ParteDiarioPage() {
         const idToken = await user?.getIdToken();
         if (idToken) {
           const existente = await obtenerParteDiario(id, fechaStr, idToken);
+          if (!vigente) return;
           setCerrado(
             (existente as (ParteDiarioData & { estado?: string }) | null)
               ?.estado === "cerrado",
@@ -154,6 +163,7 @@ export default function ParteDiarioPage() {
                 leyenda: foto.leyenda,
               })),
             );
+            if (!vigente) return;
             const asistenciaGuardada = new Map(
               (existente.asistencia ?? []).map((a) => [a.trabajadorId, a]),
             );
@@ -193,14 +203,19 @@ export default function ParteDiarioPage() {
           }
         }
       } catch (error) {
+        if (!vigente) return;
         console.error("Error loading data for Parte Diario", error);
         toast.error("Error al cargar la dotación y presupuesto.");
+        setErrorCarga(true);
       } finally {
-        setLoading(false);
+        if (vigente) setLoading(false);
       }
     }
     loadData();
-    return () => reset();
+    return () => {
+      vigente = false;
+      reset();
+    };
   }, [
     sesion?.organizationId,
     id,
@@ -210,6 +225,7 @@ export default function ParteDiarioPage() {
     hidratarPartidas,
     hidratarParte,
     reset,
+    reintento,
   ]);
 
   const handleCerrar = async () => {
@@ -267,6 +283,17 @@ export default function ParteDiarioPage() {
       setSaving(false);
     }
   };
+
+  if (errorCarga) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-[var(--text-secondary)]">
+          No se pudo cargar el parte de este día; el formulario no se abre para no pisar lo guardado.
+        </p>
+        <B2BButton type="button" variant="primary" onClick={() => setReintento((n) => n + 1)}>Reintentar</B2BButton>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

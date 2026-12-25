@@ -23,6 +23,7 @@
  * enviar con éxito) evita reenviar el correo si el cron corre dos veces el mismo
  * día; la campana usa `claveUnica` por organización y día.
  */
+import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
@@ -115,6 +116,7 @@ async function revisarPlazos() {
   for (const orgDoc of orgsSnap.docs) {
     const orgId = orgDoc.id;
     const org = orgDoc.data();
+    let reservado: DocumentoMarcador | null = null;
     try {
       const items: ItemPlazoLegal[] = [];
 
@@ -168,11 +170,6 @@ async function revisarPlazos() {
       items.sort((a, b) => (a.severidad === b.severidad ? 0 : a.severidad === "vencido" ? -1 : 1));
 
       const marcador = db.collection(COLECCION_MARCADOR).doc(`${orgId}_${dia}`);
-      if ((await marcador.get()).exists) {
-        yaAvisadas++;
-        continue;
-      }
-
       const vencidos = items.filter((i) => i.severidad === "vencido").length;
       await notificar({
         organizationId: orgId,
@@ -203,6 +200,13 @@ async function revisarPlazos() {
         continue;
       }
 
+      // Se reserva ANTES de enviar: dos corridas simultáneas no duplican el correo.
+      if (!(await reservarMarcadorCron(marcador, { organizationId: orgId, dia }))) {
+        yaAvisadas++;
+        continue;
+      }
+      reservado = marcador;
+
       const resultado = await notificarPlazosLegales({
         destinatario,
         empresaNombre: org.razonSocial ?? org.nombre ?? orgId,
@@ -212,11 +216,13 @@ async function revisarPlazos() {
       });
       if (resultado.ok) {
         correosEnviados++;
-        await marcador.set({ organizationId: orgId, dia, enviadoEn: hoy.toISOString(), casos: items.length });
+        await confirmarMarcadorCron(marcador, { organizationId: orgId, dia, enviadoEn: hoy.toISOString(), casos: items.length });
       } else {
+        await liberarMarcadorCron(marcador);
         errores.push(`org ${orgId}: ${resultado.error ?? "error desconocido"}`);
       }
     } catch (err) {
+      if (reservado) await liberarMarcadorCron(reservado);
       errores.push(`org ${orgId}: ${String(err)}`);
     }
   }

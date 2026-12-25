@@ -22,6 +22,7 @@ import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 import { enviarPorResend, remitente } from "./transporteResend";
 
 const AVISO_IA_CORREO = "Resumen redactado con ayuda de IA sobre cifras calculadas por el sistema; revísalo antes de tomar decisiones.";
+const AVISO_SIN_RESUMEN = "Resumen automático no disponible esta semana: el texto se armó solo con las cifras calculadas por el sistema, sin redacción del asistente.";
 const AVISO_BORRADOR = "Borrador generado automáticamente: aún no fue revisado por una persona.";
 
 export function construirHtmlReporte(c: CorreoReporte): string {
@@ -35,7 +36,7 @@ export function construirHtmlReporte(c: CorreoReporte): string {
   const puntos = c.puntosAtencion.length
     ? `<p style="margin:18px 0 6px;font-family:Consolas,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#55554F;">Puntos de atención</p><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.55;color:#0A0A0A;">${c.puntosAtencion.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`
     : "";
-  const avisos = [c.borradorSinRevisar ? AVISO_BORRADOR : null, c.conIA ? AVISO_IA_CORREO : null]
+  const avisos = [c.borradorSinRevisar ? AVISO_BORRADOR : null, c.conIA ? AVISO_IA_CORREO : null, c.resumenAutomaticoNoDisponible ? AVISO_SIN_RESUMEN : null]
     .filter((x): x is string => x !== null)
     .map((a) => `<p style="margin:14px 0 0;padding:8px 10px;border-left:3px solid #F97316;background:#FFF4EC;font-size:12px;line-height:1.5;color:#0A0A0A;">${esc(a)}</p>`)
     .join("");
@@ -71,6 +72,7 @@ export function construirTextoReporte(c: CorreoReporte): string {
     "",
     ...(c.borradorSinRevisar ? [AVISO_BORRADOR] : []),
     ...(c.conIA ? [AVISO_IA_CORREO] : []),
+    ...(c.resumenAutomaticoNoDisponible ? [AVISO_SIN_RESUMEN] : []),
     `Abrir el reporte: ${c.enlace}`,
   ].join("\n");
 }

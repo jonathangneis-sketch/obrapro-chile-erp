@@ -5,7 +5,7 @@ import {
   formatCLP as formatCLPCanonical,
 } from "@/lib/formato";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -30,7 +30,27 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+
+/** Respuesta de /api/billing/status: la suscripción más lo que decide el servidor hoy. */
+type EstadoFacturacion = Partial<Suscripcion> & {
+  /** Plan que el servidor aplica hoy (gracia y cancelación al vencer incluidas). */
+  planEfectivo?: Plan;
+  enGracia?: boolean;
+  graciaHasta?: string | null;
+  diasGracia?: number;
+  cancelaAlVencer?: boolean;
+  /** Hay una orden de pago pendiente reciente: no ofrecer pagar de nuevo. */
+  pagoEnCurso?: boolean;
+  /** Días enteros hasta `venceEn` (negativo si ya venció). */
+  diasParaVencer?: number | null;
+};
+
+/** Desde cuántos días antes del vencimiento se ofrece "Renovar" (COB-05: pagar por adelantado no pierde días). */
+const DIAS_PARA_OFRECER_RENOVAR = 7;
+
+const formatearFecha = (iso: string) =>
+  formatFechaConOpciones(new Date(iso), { day: "numeric", month: "long", year: "numeric" });
 
 // ── Paleta por plan ────────────────────────────────────────────────────────────
 const PLAN_ICON: Record<Plan, React.ReactNode> = {
@@ -62,10 +82,13 @@ const CANCEL_REASONS = [
 // ── Modal de Cancelación ───────────────────────────────────────────────────────
 function CancelModal({
   plan,
+  venceEn,
   onClose,
   onConfirm,
 }: {
   plan: Plan;
+  /** Fin de lo ya pagado (ISO): hasta ahí se mantiene el plan. */
+  venceEn?: string;
   onClose: () => void;
   onConfirm: (reason: string, comment: string) => Promise<void>;
 }) {
@@ -100,7 +123,7 @@ function CancelModal({
       abierto={true}
       onCerrar={onClose}
       titulo={`Cancelar plan ${planNombre}`}
-      descripcion="Esto no puede deshacerse fácilmente"
+      descripcion="Podrás volver a contratar cuando quieras"
       icono={XCircle}
       tamano="md"
       pie={
@@ -134,7 +157,7 @@ function CancelModal({
               disabled={!canConfirmCancel}
               cargando={processing}
             >
-              {processing ? "Cancelando…" : "Cancelar suscripción definitivamente"}
+              {processing ? "Cancelando…" : "Cancelar suscripción"}
             </B2BButton>
           </>
         ) : undefined
@@ -177,8 +200,18 @@ function CancelModal({
               className="text-[11px] mt-2"
               style={{ color: "var(--text-muted)" }}
             >
-              Al cancelar, tu plan baja a <strong>Gratuito</strong> (1
-              proyecto, sin IA, sin PDF).
+              {venceEn ? (
+                <>
+                  Tu plan sigue activo hasta el{" "}
+                  <strong>{formatearFecha(venceEn)}</strong>; después baja a{" "}
+                  <strong>Gratuito</strong> (1 proyecto, sin IA, sin PDF).
+                </>
+              ) : (
+                <>
+                  Al cancelar, tu plan baja a <strong>Gratuito</strong> (1
+                  proyecto, sin IA, sin PDF).
+                </>
+              )}
             </p>
           </div>
 
@@ -226,8 +259,9 @@ function CancelModal({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Comentario adicional (opcional)…"
+              aria-label="Comentario adicional sobre la cancelación (opcional)"
               rows={2}
-              className="w-full text-[12px] px-3 py-2.5 outline-none resize-none mt-2 transition-colors"
+              className="w-full text-[12px] px-3 py-2.5 outline-none foco-visible resize-none mt-2 transition-colors"
               style={{
                 background: "var(--bg-base)",
                 border: "1px solid var(--border-subtle)",
@@ -281,15 +315,19 @@ function CancelModal({
                   className="font-semibold"
                   style={{ color: "var(--status-error)" }}
                 >
-                  Esta acción bajará tu cuenta a plan Gratuito.
+                  {venceEn
+                    ? "Tu cuenta bajará a plan Gratuito al terminar el período pagado."
+                    : "Esta acción bajará tu cuenta a plan Gratuito."}
                 </p>
                 <p>
-                  Perderás acceso inmediato a todas las funciones premium. No
-                  hay reembolso proporcional.
+                  {venceEn
+                    ? `Mantienes todas las funciones de tu plan hasta el ${formatearFecha(venceEn)}. No hay reembolso proporcional y no se hará ningún cobro automático.`
+                    : "Perderás acceso a las funciones premium. No hay reembolso proporcional."}
                 </p>
                 <p>
-                  Tus proyectos y datos se conservarán, pero solo podrás
-                  editar 1 proyecto activo.
+                  Tus proyectos y datos se conservan siempre. En el plan
+                  Gratuito podrás verlos y exportarlos, pero no crear
+                  proyectos por encima del límite del plan.
                 </p>
               </div>
             </div>
@@ -317,7 +355,8 @@ function CancelModal({
               value={confirmInput}
               onChange={(e) => setConfirmInput(e.target.value)}
               placeholder={`Escribe "${planNombre}" aquí…`}
-              className="w-full px-4 py-3 text-[13px] outline-none transition-colors font-mono"
+              aria-label={`Escribe el nombre del plan ${planNombre} para confirmar la cancelación`}
+              className="w-full px-4 py-3 text-[13px] outline-none foco-visible transition-colors font-mono"
               style={{
                 background: "var(--bg-base)",
                 border: `1px solid ${canConfirmCancel ? "var(--status-error)" : "var(--border-subtle)"}`,
@@ -353,7 +392,7 @@ function CancelModal({
             Procesando cancelación…
           </p>
           <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Bajando a plan Gratuito. Esto tomará unos segundos.
+            Registrando tu cancelación. Esto tomará unos segundos.
           </p>
         </div>
       )}
@@ -457,26 +496,92 @@ function BillingContent() {
   const { user } = useAuth();
   const params = useSearchParams();
   const router = useRouter();
-  const [sub, setSub] = useState<Partial<Suscripcion> | null>(null);
+  const [sub, setSub] = useState<EstadoFacturacion | null>(null);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
   const [reintento, setReintento] = useState(0);
   const [pagando, setPagando] = useState<Plan | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  /**
+   * Volvimos de Flow (`/api/billing/retorno` redirige con ?status=ok|pendiente)
+   * y todavía hay que confirmar el pago (COB-07). `retorno` recuerda qué dijo
+   * el servidor al volver; `confirmando` es true hasta confirmar o agotar el tiempo.
+   */
+  const [retorno] = useState<string | null>(() => {
+    const st = params.get("status");
+    return st === "ok" || st === "pendiente" ? st : null;
+  });
+  const [confirmando, setConfirmando] = useState(retorno !== null);
 
-  // Manejar retorno desde Flow
+  const pedirEstado = useCallback(async (): Promise<EstadoFacturacion> => {
+    const idToken = await user!.getIdToken();
+    const res = await fetch("/api/billing/status", {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    return (await res.json()) as EstadoFacturacion;
+  }, [user]);
+
+  // Limpia la URL tras volver de Flow (el estado ya quedó en `retorno`).
   useEffect(() => {
     const status = params.get("status");
-    if (status === "pendiente") {
-      toast.info("Pago en proceso. Te avisaremos cuando se confirme.", {
-        duration: 6000,
-      });
-      router.replace("/dashboard/billing");
-    } else if (status === "error") {
+    if (!status) return;
+    if (status === "error") {
       toast.error("El pago no fue completado. Puedes intentarlo nuevamente.");
-      router.replace("/dashboard/billing");
     }
+    router.replace("/dashboard/billing");
   }, [params, router]);
+
+  // Confirmación del pago: consulta /api/billing/status cada 3 s hasta 60 s.
+  //  · retorno "ok": el servidor ya confirmó con Flow; basta ver el plan activo.
+  //  · retorno "pendiente": Flow aún no lo da por pagado; se espera a que el plan
+  //    pase de gratuito a pagado (o que `venceEn` cambie, si es una renovación) o
+  //    a que desaparezca la orden pendiente (pago no completado).
+  useEffect(() => {
+    if (!confirmando || !user) return;
+    let vigente = true;
+    const INTERVALO_MS = 3_000;
+    const MAX_INTENTOS = 20;
+    (async () => {
+      let base: EstadoFacturacion | null = null;
+      for (let n = 0; n < MAX_INTENTOS && vigente; n++) {
+        try {
+          const data = await pedirEstado();
+          if (!vigente) return;
+          base ??= data;
+          setSub(data);
+          setErrorCarga(false);
+          const activo = data.planEfectivo !== undefined && data.planEfectivo !== "free";
+          const cambio = base.planEfectivo === "free" || data.venceEn !== base.venceEn;
+          if (activo && (retorno === "ok" || cambio)) {
+            toast.success("Pago confirmado. Tu plan está activo.");
+            await user.getIdToken(true).catch(() => undefined);
+            setConfirmando(false);
+            return;
+          }
+          if (retorno === "pendiente" && n >= 1 && !data.pagoEnCurso) {
+            // Ya no hay un pago pendiente y no se activó nada: no se completó.
+            toast.error("No encontramos un pago confirmado. Puedes intentarlo nuevamente.");
+            setConfirmando(false);
+            return;
+          }
+        } catch {
+          /* se reintenta en el siguiente ciclo */
+        }
+        await new Promise((r) => setTimeout(r, INTERVALO_MS));
+      }
+      if (vigente) {
+        toast.info(
+          "Aún no recibimos la confirmación del pago. No pagues de nuevo: si en unos minutos no se activa tu plan, escríbenos a soporte@obrapro.cl.",
+          { duration: 10000 },
+        );
+        setConfirmando(false);
+      }
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, [confirmando, user, pedirEstado, retorno]);
 
   // Cargar estado de suscripción. Si falla NO se supone plan «Gratuito»: un
   // cliente que paga vería botones de contratar y podría pagar dos veces.
@@ -487,12 +592,7 @@ function BillingContent() {
       setCargando(true);
       setErrorCarga(false);
       try {
-        const idToken = await user!.getIdToken();
-        const res = await fetch("/api/billing/status", {
-          headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (!res.ok) throw new Error(`status ${res.status}`);
-        const data = (await res.json()) as Partial<Suscripcion>;
+        const data = await pedirEstado();
         if (vigente) setSub(data);
       } catch {
         if (vigente) {
@@ -507,7 +607,7 @@ function BillingContent() {
     return () => {
       vigente = false;
     };
-  }, [user, reintento]);
+  }, [user, reintento, pedirEstado]);
 
   async function handleUpgrade(planId: Plan) {
     if (!user) return;
@@ -545,11 +645,18 @@ function BillingContent() {
         const data = (await res.json()) as { error?: string };
         throw new Error(data.error ?? "Error al cancelar la suscripción");
       }
+      const data = (await res.json()) as { cancelaAlVencer?: boolean; venceEn?: string };
       // Actualizar estado local inmediatamente (optimistic)
-      setSub((prev) => ({ ...prev, plan: "free", estado: "cancelled" }));
+      if (data.cancelaAlVencer) {
+        setSub((prev) => ({ ...prev, cancelaAlVencer: true }));
+      } else {
+        setSub((prev) => ({ ...prev, plan: "free", planEfectivo: "free", estado: "cancelled" }));
+      }
       setShowCancelModal(false);
       toast.success(
-        "Suscripción cancelada. Tu cuenta ha bajado al plan Gratuito.",
+        data.cancelaAlVencer && data.venceEn
+          ? `Suscripción cancelada. Tu plan sigue activo hasta el ${formatearFecha(data.venceEn)}.`
+          : "Suscripción cancelada. Tu cuenta ha bajado al plan Gratuito.",
         {
           duration: 8000,
           description: "Tus datos y proyectos están seguros.",
@@ -563,20 +670,32 @@ function BillingContent() {
     }
   }
 
-  // Solo se ofrece contratar cuando se sabe cuál es el plan vigente.
+  // Solo se ofrece contratar cuando se sabe cuál es el plan vigente y no hay un
+  // pago en curso (evita pagar dos veces).
   const planConocido = sub !== null && !errorCarga;
   const planActual = (sub?.plan ?? "free") as Plan;
-  const estadoActivo = sub?.estado === "active" || sub?.estado === "trialing";
-  const puedeCancel = planActual !== "free" && estadoActivo;
+  const planEfectivo = (sub?.planEfectivo ?? sub?.plan ?? "free") as Plan;
+  const cancelaAlVencer = Boolean(sub?.cancelaAlVencer);
+  const enGracia = Boolean(sub?.enGracia);
+  // Pagada y al día: estado activo, o en gracia (el plan aún rige).
+  const estadoActivo = planEfectivo !== "free";
+  const vencida = planActual !== "free" && planEfectivo === "free";
+  const puedeCancel = estadoActivo && !cancelaAlVencer && !enGracia;
+  const puedeRenovar =
+    estadoActivo &&
+    (enGracia ||
+      cancelaAlVencer ||
+      (typeof sub?.diasParaVencer === "number" && sub.diasParaVencer <= DIAS_PARA_OFRECER_RENOVAR));
+  const bloqueaPago = pagando !== null || confirmando || Boolean(sub?.pagoEnCurso);
 
   return (
     <div className="w-full p-4 @md:p-6 @3xl:p-8">
-      <Toaster richColors position="top-right" />
 
       {/* Cancel Modal */}
       {showCancelModal && (
         <CancelModal
           plan={planActual}
+          venceEn={sub?.venceEn}
           onClose={() => setShowCancelModal(false)}
           onConfirm={handleCancelConfirmed}
         />
@@ -590,6 +709,25 @@ function BillingContent() {
           titulo="Suscripción y pagos"
           descripcion="Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a través de Flow (Webpay Plus / débito / prepago)."
         />
+
+        {confirmando && (
+          <B2BPanel role="status" relleno="normal" className="mb-6 flex items-center gap-3">
+            <Loader2 size={18} className="animate-spin" aria-hidden style={{ color: "var(--primary)" }} />
+            <p className="text-[13px]" style={{ color: "var(--text-primary)" }}>
+              Estamos confirmando tu pago con Flow. <strong>No pagues de nuevo:</strong> puede tardar
+              hasta un minuto.
+            </p>
+          </B2BPanel>
+        )}
+        {!confirmando && sub?.pagoEnCurso && (
+          <B2BPanel role="status" relleno="normal" className="mb-6">
+            <p className="text-[13px]" style={{ color: "var(--text-primary)" }}>
+              Tienes un pago en curso. Mientras no se confirme no mostramos opciones de pago, para
+              que no pagues dos veces. Si lo abandonaste, espera unos 30 minutos o escribe a
+              soporte@obrapro.cl.
+            </p>
+          </B2BPanel>
+        )}
 
         {/* ── Estado actual ── */}
         {cargando ? (
@@ -666,12 +804,13 @@ function BillingContent() {
                   className="text-[11px] mt-0.5"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  Próximo cobro:{" "}
-                  {formatFechaConOpciones(new Date(sub.venceEn), {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
+                  {enGracia
+                    ? `Venció el ${formatearFecha(sub.venceEn)}. Renueva${sub.graciaHasta ? ` antes del ${formatearFecha(sub.graciaHasta)}` : " pronto"} para no perder el plan.`
+                    : vencida
+                      ? `Venció el ${formatearFecha(sub.venceEn)}. Tu cuenta está en plan Gratuito; renueva para recuperar las funciones.`
+                      : cancelaAlVencer
+                        ? `Cancelado: tu plan sigue activo hasta el ${formatearFecha(sub.venceEn)}.`
+                        : `Vigente hasta el ${formatearFecha(sub.venceEn)}. El pago es mensual y se renueva manualmente.`}
                 </p>
               )}
             </div>
@@ -693,11 +832,17 @@ function BillingContent() {
                 ) : (
                   <AlertTriangle size={12} aria-hidden />
                 )}
-                {estadoActivo
-                  ? "Activo"
-                  : sub?.estado === "past_due"
-                    ? "Vencido"
-                    : "Cancelado"}
+                {enGracia
+                  ? "En gracia"
+                  : cancelaAlVencer && estadoActivo
+                    ? "Cancelado al vencer"
+                    : estadoActivo
+                      ? "Activo"
+                      : vencida && sub?.estado === "past_due"
+                        ? "Vencido"
+                        : planActual === "free"
+                          ? "Gratuito"
+                          : "Cancelado"}
               </div>
 
               {/* Botón cancelar — solo si plan activo y no free */}
@@ -729,7 +874,7 @@ function BillingContent() {
         >
           {PLANES.map((plan) => {
             const esActual =
-              planConocido && plan.id === planActual && estadoActivo;
+              planConocido && plan.id === planEfectivo && estadoActivo;
             const esEnterprise = plan.id === "enterprise";
 
             return (
@@ -827,16 +972,29 @@ function BillingContent() {
 
                 {/* CTA */}
                 {esActual ? (
-                  <div
-                    className="text-center text-[12px] font-semibold py-2.5 rounded-xl"
-                    style={{
-                      color: PLAN_COLOR[plan.id],
-                      background: tinte(PLAN_COLOR[plan.id], 7),
-                      border: `1px solid ${tinte(PLAN_COLOR[plan.id], 19)}`,
-                    }}
-                  >
-                    ✓ Plan actual
-                  </div>
+                  <>
+                    <div
+                      className="text-center text-[12px] font-semibold py-2.5 rounded-xl"
+                      style={{
+                        color: PLAN_COLOR[plan.id],
+                        background: tinte(PLAN_COLOR[plan.id], 7),
+                        border: `1px solid ${tinte(PLAN_COLOR[plan.id], 19)}`,
+                      }}
+                    >
+                      ✓ Plan actual
+                    </div>
+                    {puedeRenovar && (
+                      <B2BButton
+                        className="mt-2 w-full"
+                        onClick={() => void handleUpgrade(plan.id)}
+                        disabled={bloqueaPago}
+                        cargando={pagando === plan.id}
+                        icon={ArrowRight}
+                      >
+                        {pagando === plan.id ? "Redirigiendo…" : "Renovar un mes más"}
+                      </B2BButton>
+                    )}
+                  </>
                 ) : esEnterprise ? (
                   <a
                     href="mailto:contacto@obrapro.cl?subject=ObraPro Enterprise"
@@ -852,7 +1010,7 @@ function BillingContent() {
                 ) : plan.precioCLP > 0 && planConocido ? (
                   <button
                     onClick={() => void handleUpgrade(plan.id)}
-                    disabled={pagando !== null}
+                    disabled={bloqueaPago}
                     className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-opacity flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{
                       background: PLAN_COLOR[plan.id],
@@ -899,6 +1057,9 @@ function BillingContent() {
           </Link>
           . Los pagos se procesan a través de Flow S.A. (Ley N° 20.950). ObraPro
           no almacena datos de tarjetas. Precios en CLP incluyen IVA 19%.{" "}
+          {/* TODO(dueño, COB-17): decidir si el precio es NETO o BRUTO. Este texto dice
+              "incluyen IVA 19%", pero src/app/onboarding/page.tsx muestra "$X/mes + IVA" y
+              el checkout cobra el precio del catálogo tal cual. No se cambió ninguno. */}
           <a
             href="mailto:facturacion@obrapro.cl"
             style={{ color: "var(--primary)" }}

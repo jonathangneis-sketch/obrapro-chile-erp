@@ -1136,7 +1136,7 @@ export default function MemoriaGas({
             >
               Comuna:
             </span>
-            <input
+            <input aria-label="Santiago"
               value={comuna}
               onChange={(e) => patchEstado({ comuna: e.target.value })}
               placeholder="Santiago"

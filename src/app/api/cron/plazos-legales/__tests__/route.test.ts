@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   notificar: vi.fn(async () => ({ creada: true })),
   avisarFalla: vi.fn(async () => ({})),
   marcadorSet: vi.fn(async () => undefined),
+  marcadorBorrar: vi.fn(async () => undefined),
 }));
 
 const ts = (d: Date) => ({ toDate: () => d });
@@ -29,8 +30,11 @@ vi.mock("@/lib/firebaseAdmin", () => ({
         }),
       }),
       doc: () => ({
-        get: async () => ({ exists: h.marcadorExiste }),
+        create: async () => {
+          if (h.marcadorExiste) throw Object.assign(new Error("6 ALREADY_EXISTS"), { code: 6 });
+        },
         set: h.marcadorSet,
+        delete: h.marcadorBorrar,
       }),
     }),
   }),
@@ -79,6 +83,22 @@ describe("GET /api/cron/plazos-legales", () => {
     expect(p.items[0]).toMatchObject({ origen: "karin", codigo: "KARIN-2026-ABC", severidad: "vencido" });
     expect(JSON.stringify(p)).not.toMatch(/Ana|sensible/);
     expect(h.marcadorSet).toHaveBeenCalledTimes(1);
+  });
+
+  it("si el correo falla, libera la reserva del marcador para reintentar", async () => {
+    h.arcop = [{ derecho: "rectificacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    h.correo.mockResolvedValueOnce({ ok: false, error: "rechazado" } as never);
+    await GET({} as never);
+    expect(h.marcadorBorrar).toHaveBeenCalledTimes(1);
+    expect(h.marcadorSet).not.toHaveBeenCalled();
+  });
+
+  it("si otra corrida ya reservó el marcador, no envía el correo", async () => {
+    h.arcop = [{ derecho: "rectificacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    h.marcadorExiste = true;
+    const res = await GET({} as never);
+    expect(h.correo).not.toHaveBeenCalled();
+    expect((await res.json()).yaAvisadas).toBe(1);
   });
 
   it("solicitud ARCOP vencida entra al resumen", async () => {

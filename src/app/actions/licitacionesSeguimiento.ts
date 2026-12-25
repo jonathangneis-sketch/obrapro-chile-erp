@@ -11,6 +11,7 @@ import type {
   EstudioOferta,
 } from "@/lib/stores/useLicitacionesStore";
 import type { Requisito, RequisitoExperiencia } from "@/lib/domain/licitaciones/estudio";
+import { SUBCOL_ANALISIS } from "@/lib/domain/licitaciones/analisisBasesOrg";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 export interface SeguimientoLicitacion {
@@ -61,6 +62,59 @@ export async function getSeguimientos(idToken: string) {
   } catch (error) {
     console.error("Error getSeguimientos:", error);
     return { success: false, data: {} };
+  }
+}
+
+/**
+ * Análisis de bases con IA de la organización (SEC-04): lo escribe
+ * `/api/licitaciones/analizar-bases` en
+ * `organizaciones/{org}/analisis_licitaciones/{licitacionId}`. Se devuelve sin
+ * `textoBases` (solo sirve para el análisis y pesa mucho).
+ * Retorna un diccionario: { [licitacionId]: AnalisisBasesOrg }
+ */
+export interface AnalisisBasesOrg {
+  basesExtraidas?: boolean;
+  resumenIA?: string;
+  redFlags?: string[];
+  habilitantes?: unknown[];
+  criteriosEvaluacion?: unknown[];
+  analisisIA?: unknown;
+}
+
+export async function getAnalisisBases(idToken: string) {
+  try {
+    if (!idToken) return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
+    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    if (decodedToken.portal === true) {
+      return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
+    }
+    const orgId = decodedToken.organizationId as string | undefined;
+    if (!orgId) {
+      return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
+    }
+
+    const snapshot = await adminDb()
+      .collection("organizaciones")
+      .doc(orgId)
+      .collection(SUBCOL_ANALISIS)
+      .get();
+
+    const data: Record<string, AnalisisBasesOrg> = {};
+    snapshot.docs.forEach((doc) => {
+      const d = doc.data();
+      data[doc.id] = {
+        basesExtraidas: d.basesExtraidas === true,
+        resumenIA: d.resumenIA,
+        redFlags: d.redFlags,
+        habilitantes: d.habilitantes,
+        criteriosEvaluacion: d.criteriosEvaluacion,
+        analisisIA: d.analisisIA,
+      };
+    });
+    return { success: true, data };
+  } catch (error) {
+    console.error("Error getAnalisisBases:", error);
+    return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
   }
 }
 

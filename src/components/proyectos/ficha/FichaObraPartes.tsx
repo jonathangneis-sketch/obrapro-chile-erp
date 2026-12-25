@@ -192,7 +192,9 @@ export function CostoObra({
   avance: number | null;
   cargando: boolean;
 }) {
-  const fmt = (n: number) => formatMoneda(n, moneda);
+  // El registro de costos y el presupuesto convertido siempre están en pesos,
+  // aunque la obra esté pactada en UF: rotularlos "UF" sería un error de 40.000×.
+  const fmt = (n: number) => formatMoneda(n, "CLP");
   return (
     <section className="border border-[var(--text-primary)] bg-[var(--bg-surface)]" aria-label="Costo contra presupuesto">
       <Link
@@ -220,9 +222,18 @@ export function CostoObra({
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="font-mono text-[22px] font-black text-[var(--text-primary)]">{fmt(costo.usado)}</span>
                 <span className="font-mono text-[12px] text-[var(--text-muted)]">
-                  {costo.presupuesto > 0 ? `de ${fmt(costo.presupuesto)} presupuestado` : "Obra sin presupuesto cargado"}
+                  {costo.presupuesto > 0
+                    ? `de ${fmt(costo.presupuesto)} presupuestado${moneda === "UF" ? " (UF convertida a pesos)" : ""}`
+                    : costo.notaPresupuesto
+                      ? "Presupuesto en UF"
+                      : "Obra sin presupuesto cargado"}
                 </span>
               </div>
+              {costo.notaPresupuesto && (
+                <p className="font-mono text-[11.5px] text-[var(--text-secondary)]">
+                  Usado — · {costo.notaPresupuesto}
+                </p>
+              )}
               {costo.usadoPct !== null && (
                 <>
                   <Barra pct={costo.usadoPct} marca={avance} alerta={costo.usadoPct > 100} />
@@ -288,7 +299,7 @@ export function FichaTecnica({ filas }: { filas: [string, string | undefined][] 
         {filas.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--text-muted)]">{k}</dt>
-            <dd className="mt-0.5 break-words text-[13px] font-bold text-[var(--text-primary)]">{v || "—"}</dd>
+            <dd className="mt-0.5 break-words text-[13px] font-bold text-[var(--text-primary)]">{v || "Sin definir"}</dd>
           </div>
         ))}
       </dl>

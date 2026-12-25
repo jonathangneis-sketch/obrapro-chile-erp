@@ -1,209 +1,199 @@
 /**
- * Tests unitarios para la verificación de email en POST /api/org/join.
+ * POST /api/org/join — la invitación queda atada al correo (SEC-02).
  *
- * Cubre el defecto corregido 2026-10-21: antes cualquier usuario autenticado
- * podía canjear el token de invitación de otra persona. Ahora se compara
- * `inv.emailInvitado` con el email del idToken.
+ * Historia: el 21-oct-2026 se agregó la comparación con `emailInvitado`, pero
+ * `/api/org/invite` guardaba el correo en `email`, así que el control nunca se
+ * ejecutaba. Ahora se lee `emailInvitado ?? email`, se exige correo verificado,
+ * se rechazan las sesiones anónimas y las invitaciones sin correo, y el canje
+ * es una transacción (un token no se puede usar dos veces).
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import { crearDbMemoria } from "@/lib/testing/dbMemoria";
 
-// ── Mocks ────────────────────────────────────────────────────────────────────
-
-const mockVerifyIdToken = vi.fn();
-const mockCollection = vi.fn();
-const mockCheckRateLimit = vi.fn();
-const mockSetCustomUserClaims = vi.fn();
+const m = vi.hoisted(() => ({
+  verifyIdToken: vi.fn(),
+  setCustomUserClaims: vi.fn(),
+  checkRateLimit: vi.fn(),
+  db: null as ReturnType<typeof crearDbMemoria> | null,
+}));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({
-    verifyIdToken: mockVerifyIdToken,
-    setCustomUserClaims: mockSetCustomUserClaims,
+    verifyIdToken: m.verifyIdToken,
+    setCustomUserClaims: m.setCustomUserClaims,
   }),
-  adminDb: () => ({
-    collection: mockCollection,
-    batch: () => ({
-      update: vi.fn(),
-      set: vi.fn(),
-      commit: vi.fn().mockResolvedValue(undefined),
-    }),
-  }),
+  adminDb: () => m.db!.db,
 }));
-
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
-  checkRateLimit: mockCheckRateLimit,
+  checkRateLimit: m.checkRateLimit,
   getClientIp: () => "127.0.0.1",
   RATE_LIMIT_CONFIGS: { AUTH: {} },
 }));
-
 vi.mock("@/lib/services/auditLogService", () => ({
   registrarAuditoria: vi.fn().mockResolvedValue(undefined),
 }));
-
 vi.mock("@/lib/infrastructure/apiError", () => ({
   handleApiError: () =>
     new Response(JSON.stringify({ error: "internal" }), { status: 500 }),
-  tooManyRequests: (s: number) =>
-    new Response(JSON.stringify({ error: "too many" }), {
-      status: 429,
-      headers: { "Retry-After": String(s) },
-    }),
+  tooManyRequests: () => new Response("{}", { status: 429 }),
 }));
-
 vi.mock("@/lib/services/planService", () => ({
   getActivePlan: vi.fn().mockResolvedValue("starter"),
 }));
-
 vi.mock("@/lib/auth/rolesOrg", () => ({
   normalizarRolesInvitacion: vi
     .fn()
     .mockReturnValue({ rolTenancy: "editor", rolAplicacion: "ITO" }),
 }));
-
 vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
   setRolAplicacionMiembro: vi.fn().mockResolvedValue(undefined),
 }));
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+import { POST } from "../route";
 
-function makeInvQuery(overrides: Record<string, unknown> = {}) {
-  const data = {
-    estado: "pendiente",
-    organizationId: "org-1",
-    emailInvitado: "invitado@empresa.com",
-    ...overrides,
-  };
-  return {
-    docs: [
-      {
-        id: "inv-1",
-        data: () => data,
-        ref: { update: vi.fn().mockResolvedValue(undefined) },
-      },
-    ],
-    empty: false,
-  };
-}
+const FUTURO = new Date(Date.now() + 86_400_000).toISOString();
+const PASADO = new Date(Date.now() - 86_400_000).toISOString();
 
-function setupMocks(invData?: Record<string, unknown>) {
-  const invQuery = makeInvQuery(invData);
-  const orgSnap = {
-    exists: true,
-    data: () => ({ members: {} }),
-    ref: {
-      update: vi.fn().mockResolvedValue(undefined),
-      get: vi.fn(),
+function montar(inv: Record<string, unknown> = {}) {
+  m.db = crearDbMemoria({
+    "organizaciones/org-1": { nombre: "Constructora", members: { "owner-1": "owner" } },
+    "invitaciones/inv-1": {
+      estado: "pendiente",
+      organizationId: "org-1",
+      token: "inv-tok",
+      email: "invitado@empresa.com",
+      emailInvitado: "invitado@empresa.com",
+      expiresAt: FUTURO,
+      ...inv,
     },
-  };
-
-  mockCollection.mockImplementation((col: string) => {
-    if (col === "invitaciones") {
-      return {
-        where: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockReturnThis(),
-        get: vi.fn().mockResolvedValue(invQuery),
-      };
-    }
-    if (col === "organizaciones") {
-      return {
-        doc: vi.fn().mockReturnValue({
-          get: vi.fn().mockResolvedValue(orgSnap),
-          update: vi.fn().mockResolvedValue(undefined),
-        }),
-      };
-    }
-    return {
-      doc: vi.fn().mockReturnValue({
-        set: vi.fn().mockResolvedValue(undefined),
-        update: vi.fn().mockResolvedValue(undefined),
-      }),
-    };
   });
 }
 
-function makeRequest(body: Record<string, unknown>) {
-  return new NextRequest("http://localhost/api/org/join", {
-    method: "POST",
-    body: JSON.stringify(body),
-    headers: { "Content-Type": "application/json" },
+const token = (over: Record<string, unknown> = {}) => ({
+  uid: "uid-2",
+  email: "invitado@empresa.com",
+  email_verified: true,
+  firebase: { sign_in_provider: "password" },
+  ...over,
+});
+
+const post = () =>
+  POST(
+    new NextRequest("http://localhost/api/org/join", {
+      method: "POST",
+      body: JSON.stringify({ idToken: "tok", token: "inv-tok" }),
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+
+const estadoInv = async () =>
+  (await m.db!.db.doc("invitaciones/inv-1").get()).data()?.estado;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.checkRateLimit.mockResolvedValue({ allowed: true, resetInMs: 0 });
+  m.setCustomUserClaims.mockResolvedValue(undefined);
+  m.verifyIdToken.mockResolvedValue(token());
+  montar();
+});
+
+describe("POST /api/org/join — invitación atada al correo (SEC-02)", () => {
+  it("el correo coincide: se une, la invitación queda aceptada y se asignan los claims", async () => {
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(await estadoInv()).toBe("aceptada");
+    const org = (await m.db!.db.doc("organizaciones/org-1").get()).data();
+    expect((org?.members as Record<string, string>)["uid-2"]).toBe("editor");
+    expect(m.setCustomUserClaims).toHaveBeenCalledTimes(1);
   });
-}
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
-describe("POST /api/org/join — verificación de email (fix 2026-10-21)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockCheckRateLimit.mockResolvedValue({ allowed: true, resetInMs: 0 });
-    mockSetCustomUserClaims.mockResolvedValue(undefined);
-    /**
-     * Parte C (2026-10-21): /api/org/join ahora exige correo verificado en el
-     * servidor. Estas pruebas son de la comparación de correo con la
-     * invitación, no del correo verificado, así que el token se considera
-     * verificado salvo que el caso lo diga explícitamente.
-     */
-    mockVerifyIdToken.mockImplementation(async () => ({
-      email_verified: true,
-    }));
+  it("compara sin importar mayúsculas ni espacios", async () => {
+    m.verifyIdToken.mockResolvedValue(token({ email: "INVITADO@Empresa.com " }));
+    montar({ emailInvitado: " Invitado@empresa.com", email: " Invitado@empresa.com" });
+    expect((await post()).status).toBe(200);
   });
 
-  it("rechaza 403 cuando el email del token NO coincide con emailInvitado", async () => {
-    mockVerifyIdToken.mockResolvedValue({
-      uid: "uid-2",
-      email: "otro@empresa.com",
-      portal: false,
-      email_verified: true,
-    });
-    setupMocks();
-
-    const { POST } = await import("../route");
-    const res = await POST(makeRequest({ idToken: "tok", token: "inv-tok" }));
+  it("el correo NO coincide: 403 y la invitación sigue pendiente", async () => {
+    m.verifyIdToken.mockResolvedValue(token({ email: "otro@empresa.com" }));
+    const res = await post();
     expect(res.status).toBe(403);
-    const json = await res.json();
-    expect(json.error).toMatch(/invitación fue enviada a otra dirección/i);
+    expect((await res.json()).error).toMatch(/enviada a otra dirección/i);
+    expect(await estadoInv()).toBe("pendiente");
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
-  it("rechaza 403 cuando el usuario no tiene email en el token", async () => {
-    mockVerifyIdToken.mockResolvedValue({
-      uid: "uid-3",
-      email: undefined,
-      portal: false,
-      email_verified: true,
-    });
-    setupMocks();
+  it("el correo coincide pero NO está verificado: 403", async () => {
+    m.verifyIdToken.mockResolvedValue(
+      token({ email_verified: false, firebase: { sign_in_provider: "google.com" } }),
+    );
+    expect((await post()).status).toBe(403);
+    expect(await estadoInv()).toBe("pendiente");
+  });
 
-    const { POST } = await import("../route");
-    const res = await POST(makeRequest({ idToken: "tok", token: "inv-tok" }));
+  it("el token no trae correo: 403", async () => {
+    m.verifyIdToken.mockResolvedValue(token({ email: undefined }));
+    expect((await post()).status).toBe(403);
+  });
+
+  it("invitación vieja que solo tiene `email` (sin `emailInvitado`) también se valida", async () => {
+    montar({ emailInvitado: undefined });
+    m.verifyIdToken.mockResolvedValue(token({ email: "otro@empresa.com" }));
+    expect((await post()).status).toBe(403);
+    m.verifyIdToken.mockResolvedValue(token());
+    expect((await post()).status).toBe(200);
+  });
+
+  it("invitación SIN correo (antigua o de enlace genérico): se rechaza con mensaje claro", async () => {
+    montar({ email: "", emailInvitado: undefined });
+    const res = await post();
     expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/no está asociada a un correo/i);
+    expect(await estadoInv()).toBe("pendiente");
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
-  it("acepta invitaciones legadas sin emailInvitado (compatibilidad hacia atrás)", async () => {
-    mockVerifyIdToken.mockResolvedValue({
-      uid: "uid-4",
-      email: "cualquier@empresa.com",
-      portal: false,
-      email_verified: true,
+  it("sesión ANÓNIMA: 403 aunque tenga el enlace", async () => {
+    m.verifyIdToken.mockResolvedValue({
+      uid: "anon-1",
+      firebase: { sign_in_provider: "anonymous" },
     });
-    // Sin emailInvitado — legado
-    setupMocks({ emailInvitado: undefined });
-
-    const { POST } = await import("../route");
-    const res = await POST(makeRequest({ idToken: "tok", token: "inv-tok" }));
-    // No debe rechazar por email (puede fallar por otro motivo del mock, pero no 403)
-    expect(res.status).not.toBe(403);
+    const res = await post();
+    expect(res.status).toBe(403);
+    expect(await estadoInv()).toBe("pendiente");
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
-  it("compara email case-insensitive", async () => {
-    mockVerifyIdToken.mockResolvedValue({
-      uid: "uid-5",
-      email: "INVITADO@EMPRESA.COM",
-      portal: false,
-      email_verified: true,
-    });
-    setupMocks({ emailInvitado: "invitado@empresa.com" });
+  it("invitación expirada: 410 y queda marcada como expirada", async () => {
+    montar({ expiresAt: PASADO });
+    expect((await post()).status).toBe(410);
+    expect(await estadoInv()).toBe("expirada");
+  });
 
-    const { POST } = await import("../route");
-    const res = await POST(makeRequest({ idToken: "tok", token: "inv-tok" }));
-    expect(res.status).not.toBe(403);
+  it("invitación ya usada: 409", async () => {
+    montar({ estado: "aceptada" });
+    expect((await post()).status).toBe(409);
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it("carrera: si otro canje la consume entre la lectura y la escritura, la transacción rechaza con 409", async () => {
+    // Simula la segunda solicitud: la invitación pasa a "aceptada" justo antes
+    // de la transacción (después de la lectura inicial de la ruta).
+    const db = m.db!.db;
+    const original = db.runTransaction.bind(db);
+    db.runTransaction = (async (fn: (tx: unknown) => Promise<unknown>) => {
+      await db.doc("invitaciones/inv-1").update({ estado: "aceptada" });
+      return original(fn);
+    }) as typeof db.runTransaction;
+    const res = await post();
+    expect(res.status).toBe(409);
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
+    const org = (await db.doc("organizaciones/org-1").get()).data();
+    expect((org?.members as Record<string, string>)["uid-2"]).toBeUndefined();
+  });
+
+  it("cuenta del portal: 403", async () => {
+    m.verifyIdToken.mockResolvedValue(token({ portal: true }));
+    expect((await post()).status).toBe(403);
   });
 });

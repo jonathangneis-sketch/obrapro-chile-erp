@@ -101,7 +101,7 @@ export default function CubicacionesBIMHubPage() {
               className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               size={18}
             />
-            <input
+            <input aria-label="Buscar por nombre de obra o mandante..."
               type="text"
               placeholder="Buscar por nombre de obra o mandante..."
               value={search}

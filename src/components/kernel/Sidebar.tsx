@@ -36,9 +36,9 @@ import { cn } from "@/lib/utils";
 import {
   FolderOpen,
   FolderKanban,
-  LayoutGrid,
   LayoutDashboard,
   Gavel,
+  Calculator,
   Briefcase,
   Box,
   ShoppingCart,
@@ -72,6 +72,7 @@ import {
 import {
   EVENTO_ABRIR_MENU,
 } from "@/components/kernel/eventosShell";
+import BarraInferiorMovil from "@/components/kernel/BarraInferiorMovil";
 import { CARPETAS_FIJAS_PROYECTOS } from "@/lib/navegacion/volver";
 
 // ── Tipos y Configuración ──────────────────────────────────────────────────
@@ -124,7 +125,16 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
         href: "/dashboard/proyectos",
         icon: FolderKanban,
         permission: "proyectos",
-        matchPrefix: ["/dashboard/proyectos", "/dashboard/presupuestos"],
+        matchPrefix: ["/dashboard/proyectos"],
+      },
+      {
+        // El RouteGuard protege /apu con el módulo "proyectos" (ALIAS_MODULO_RUTA).
+        id: "apu",
+        name: "Precios Unitarios (APU)",
+        href: "/dashboard/apu",
+        icon: Calculator,
+        permission: "proyectos",
+        matchPrefix: ["/dashboard/apu", "/dashboard/apus", "/dashboard/catalogo"],
       },
       {
         id: "licitacion",
@@ -219,6 +229,9 @@ const SECCIONES_GLOBALES: SeccionNavCard[] = [
         name: "Asistente IA Normativo",
         href: "/dashboard/ia",
         icon: Bot,
+        // Sin esto el menú lo mostraba a todos los roles y el RouteGuard
+        // expulsaba a quien no tiene el módulo "ia".
+        permission: "ia",
         badge: "pro",
         matchPrefix: ["/dashboard/ia"],
       },
@@ -659,7 +672,7 @@ export default function Sidebar() {
           >
             <PopoverTrigger
               className={cn(
-                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors duration-200 outline-none cursor-pointer border border-transparent",
+                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors duration-200 outline-none foco-visible cursor-pointer border border-transparent",
                 "hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)] focus-visible:bg-[var(--bg-subtle)]",
               )}
               aria-label={`Menú de ${nombreUsuario}`}
@@ -778,38 +791,7 @@ export default function Sidebar() {
       </aside>
 
       {/* ── Barra inferior móvil ── */}
-      <nav
-        aria-label="Accesos móviles principales"
-        data-recorrido="menu-movil"
-        className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden"
-        style={{
-          height: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom))",
-          paddingBottom: "env(safe-area-inset-bottom)",
-        }}
-      >
-        <Link
-          href="/dashboard"
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <FolderOpen size={19} />
-          <span>Inicio</span>
-        </Link>
-        <Link
-          href="/dashboard/proyectos"
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <LayoutGrid size={19} />
-          <span>Proyectos</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <Users size={19} />
-          <span>Menú</span>
-        </button>
-      </nav>
+      <BarraInferiorMovil onAbrirMenu={() => setMobileOpen(true)} />
     </>
   );
 }
