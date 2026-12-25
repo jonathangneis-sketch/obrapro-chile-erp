@@ -106,4 +106,27 @@ describe("NotificationProvider con servidor", () => {
     expect(h.pedir).not.toHaveBeenCalled();
     expect(api.notifications).toEqual([]);
   });
+
+  it("si el servidor falla marca errorCarga (no es «sin avisos») y Reintentar lo limpia", async () => {
+    h.pedir.mockResolvedValue(null);
+    await montar();
+    expect(api.errorCarga).toBe(true);
+    expect(api.notifications).toEqual([]);
+    h.pedir.mockResolvedValue(DEL_SERVIDOR);
+    await act(async () => {
+      await api.recargar();
+    });
+    expect(api.errorCarga).toBe(false);
+    expect(api.notifications.map((n) => n.title)).toEqual(["Vencimientos"]);
+  });
+
+  it("si falla después de haber cargado conserva lo último y avisa del error", async () => {
+    await montar();
+    h.pedir.mockResolvedValue(null);
+    await act(async () => {
+      await api.recargar();
+    });
+    expect(api.errorCarga).toBe(true);
+    expect(api.notifications).toHaveLength(1);
+  });
 });

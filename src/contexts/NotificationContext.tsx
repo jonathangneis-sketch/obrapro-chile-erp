@@ -76,6 +76,10 @@ interface NotificationContextType {
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   clearAll: () => void;
+  /** `true` si la última consulta al servidor falló (no es lo mismo que «sin avisos»). */
+  errorCarga: boolean;
+  /** Vuelve a consultar al servidor ahora mismo. */
+  recargar: () => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(
@@ -104,7 +108,9 @@ export function NotificationProvider({
   const [locales, setLocales] = useState<AppNotification[]>([]);
   /** Las del servidor, ya con el estado «leída» de ESTE usuario. */
   const [delServidor, setDelServidor] = useState<AppNotification[]>([]);
+  const [errorCarga, setErrorCarga] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const traerRef = useRef<() => Promise<void>>(async () => {});
   const userRef = useRef(user);
   const servidorRef = useRef<AppNotification[]>([]);
   useEffect(() => {
@@ -158,11 +164,19 @@ export function NotificationProvider({
       try {
         const token = await actual.getIdToken();
         const lista = await pedirNotificaciones(token);
-        if (activo && lista) setDelServidor(lista.map(desdeServidor));
+        if (!activo) return;
+        if (lista) {
+          setDelServidor(lista.map(desdeServidor));
+          setErrorCarga(false);
+        } else {
+          // Se queda con lo último que tenía, pero avisa que no pudo actualizar.
+          setErrorCarga(true);
+        }
       } catch {
-        // Sin red o sin sesión: se queda con lo último que tenía.
+        if (activo) setErrorCarga(true);
       }
     };
+    traerRef.current = traer;
     void traer();
     const intervalo = setInterval(() => void traer(), CADA_MS);
     const alVolver = () => {
@@ -175,6 +189,8 @@ export function NotificationProvider({
       document.removeEventListener("visibilitychange", alVolver);
     };
   }, [uid]);
+
+  const recargar = useCallback(() => traerRef.current(), []);
 
   const guardarLeidasEnServidor = useCallback(
     async (que: { ids: string[] } | { todas: true }) => {
@@ -249,6 +265,8 @@ export function NotificationProvider({
         markAsRead,
         markAllAsRead,
         clearAll,
+        errorCarga: uid ? errorCarga : false,
+        recargar,
       }}
     >
       {children}

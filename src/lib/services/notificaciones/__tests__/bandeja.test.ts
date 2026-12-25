@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   update: vi.fn(),
   commit: vi.fn(async () => undefined),
   where: vi.fn(),
+  consultas: [] as { despuesDe?: string; limite: number }[],
 }));
 
 vi.mock("firebase-admin/firestore", () => ({
@@ -18,15 +19,24 @@ vi.mock("@/lib/firebaseAdmin", () => ({
       where: (campo: string, _op: string, valor: string) => {
         h.where(campo, valor);
         return {
-          orderBy: () => ({
-            limit: () => ({
-              get: async () => ({
-                docs: [...h.docs.entries()]
-                  .filter(([, d]) => d[campo] === valor)
-                  .map(([id, d]) => ({ id, data: () => d })),
+          orderBy: () => {
+            const ordenados = () =>
+              [...h.docs.entries()]
+                .filter(([, d]) => d[campo] === valor)
+                .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+                .map(([id, d]) => ({ id, data: () => d }));
+            const pagina = (despuesDe?: string) => ({
+              limit: (n: number) => ({
+                get: async () => {
+                  h.consultas.push({ despuesDe, limite: n });
+                  const todos = ordenados();
+                  const desde = despuesDe ? todos.findIndex((x) => x.id === despuesDe) + 1 : 0;
+                  return { docs: todos.slice(desde, desde + n) };
+                },
               }),
-            }),
-          }),
+            });
+            return { ...pagina(), startAfter: (ult: { id: string }) => pagina(ult.id) };
+          },
         };
       },
       doc: (id: string) => ({ id }),
@@ -61,6 +71,7 @@ const nueva = (over: Doc = {}): Doc => ({
 beforeEach(() => {
   vi.clearAllMocks();
   h.docs = new Map();
+  h.consultas = [];
 });
 
 describe("bandeja de notificaciones", () => {
@@ -102,6 +113,36 @@ describe("bandeja de notificaciones", () => {
     expect(await marcarLeidas(yo, { todas: true })).toBe(1);
     h.docs.clear();
     expect(await marcarLeidas(yo, { todas: true })).toBe(0);
+  });
+
+  it("los avisos de otros roles, aunque sean más de 100 y más nuevos, no tapan los propios", async () => {
+    // Ids más bajos = más nuevos (ver prefijoDia). 150 de otro rol van primero.
+    for (let i = 0; i < 150; i++) {
+      h.docs.set(`0000${String(i).padStart(4, "0")}_otro`, nueva({ audienciaRoles: ["BODEGA"] }));
+    }
+    h.docs.set("00009000_mio", nueva({ titulo: "Mío" }));
+    const lista = await listarNotificaciones(yo);
+    expect(lista.map((n) => n.id)).toEqual(["00009000_mio"]);
+    expect(h.consultas.length).toBeGreaterThan(1);
+  });
+
+  it("la revisión está acotada: no recorre toda la organización", async () => {
+    for (let i = 0; i < 700; i++) {
+      h.docs.set(`${String(i).padStart(8, "0")}_otro`, nueva({ audienciaRoles: ["BODEGA"] }));
+    }
+    h.docs.set("99999999_mio", nueva());
+    const lista = await listarNotificaciones(yo);
+    expect(lista).toEqual([]);
+    expect(h.consultas.length).toBeLessThanOrEqual(5);
+  });
+
+  it("deja de paginar al juntar las 30 que le corresponden", async () => {
+    for (let i = 0; i < 400; i++) {
+      h.docs.set(`${String(i).padStart(8, "0")}_a`, nueva());
+    }
+    const lista = await listarNotificaciones(yo);
+    expect(lista).toHaveLength(30);
+    expect(h.consultas).toHaveLength(1);
   });
 
   it("leCorresponde exige rol o uid", () => {
