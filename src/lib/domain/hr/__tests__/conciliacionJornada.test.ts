@@ -300,13 +300,32 @@ describe("resumirPeriodoParaLiquidacion", () => {
     expect(r.diasTrabajadosSugeridos).toBe(3);
   });
 
-  it("suma horas ordinarias y extraordinarias del periodo", () => {
+  it("suma horas ordinarias del periodo y solo las horas extra APROBADAS", () => {
     const r = resumirPeriodoParaLiquidacion([
-      dia("2026-06-01", { horasOrdinarias: 8, horasExtra: 2 }),
-      dia("2026-06-02", { horasOrdinarias: 7.5, horasExtra: 1.5 }),
+      { ...dia("2026-06-01", { horasOrdinarias: 8, horasExtra: 2 }), estadoHorasExtra: "aprobado", horasExtraAprobadas: 2 },
+      { ...dia("2026-06-02", { horasOrdinarias: 7.5, horasExtra: 1.5 }), estadoHorasExtra: "aprobado", horasExtraAprobadas: 1 },
     ]);
     expect(r.horasOrdinariasTotales).toBe(15.5);
-    expect(r.horasExtrasTotales).toBe(3.5);
+    expect(r.horasExtrasTotales).toBe(3);
+    expect(r.horasExtrasPendientes).toBe(0);
+  });
+
+  it("las horas extra pendientes o rechazadas NO se sugieren para pagar", () => {
+    // Antes se sumaban las 12 h marcadas aunque RR.HH. hubiera rechazado 8.
+    const r = resumirPeriodoParaLiquidacion([
+      { ...dia("2026-06-01", { horasExtra: 4 }), estadoHorasExtra: "aprobado", horasExtraAprobadas: 4 },
+      { ...dia("2026-06-02", { horasExtra: 8 }), estadoHorasExtra: "rechazado", horasExtraAprobadas: 0 },
+      dia("2026-06-03", { horasExtra: 3 }), // sin decisión = pendiente
+    ]);
+    expect(r.horasExtrasTotales).toBe(4);
+    expect(r.horasExtrasPendientes).toBe(3);
+  });
+
+  it("nunca aprueba más horas que las marcadas", () => {
+    const r = resumirPeriodoParaLiquidacion([
+      { ...dia("2026-06-01", { horasExtra: 2 }), estadoHorasExtra: "aprobado", horasExtraAprobadas: 9 },
+    ]);
+    expect(r.horasExtrasTotales).toBe(2);
   });
 
   it("redondea a dos decimales para no arrastrar error de coma flotante", () => {

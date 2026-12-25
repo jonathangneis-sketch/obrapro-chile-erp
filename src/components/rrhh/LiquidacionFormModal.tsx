@@ -445,11 +445,16 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     }
   };
 
-  /** Aplica la sugerencia ya cargada al formulario — el usuario puede seguir editando después. */
+  /**
+   * Aplica al formulario SOLO las horas extra aprobadas por RR.HH. Los días trabajados NO se tocan:
+   * en un sueldo mensual se pagan también sábados, domingos, festivos y vacaciones, y los días
+   * vigentes menos ausencias ya vienen calculados desde el contrato y las licencias. Si el marcaje
+   * muestra ausencias, se avisa para que se descuenten a mano (antes la sugerencia pagaba 22/30).
+   */
   const aplicarAsistenciaReal = () => {
     const r = asistenciaPeriodo.resultado;
     if (!r) return;
-    setForm((p) => ({ ...p, horasExtra: r.horasExtrasTotales, diasTrabajados: r.diasTrabajadosSugeridos }));
+    setForm((p) => ({ ...p, horasExtra: r.horasExtrasTotales }));
   };
 
   const agregarItem = (grupo: "itemsHaberesImponibles" | "itemsHaberesNoImponibles" | "itemsDescuentosAdicionales", tipo: TipoItemLiquidacion) => {
@@ -732,11 +737,11 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           <span className="font-mono font-bold">{asistenciaPeriodo.resultado.diasConMarcaje}</span>
                         </div>
                         <div>
-                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días trabajados sugeridos</span>
-                          <span className="font-mono font-bold text-[var(--primary)]">{asistenciaPeriodo.resultado.diasTrabajadosSugeridos}</span>
+                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Días con jornada marcada (referencia)</span>
+                          <span className="font-mono font-bold">{asistenciaPeriodo.resultado.diasTrabajadosSugeridos}</span>
                         </div>
                         <div>
-                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Horas extra sugeridas</span>
+                          <span className="block text-[var(--text-muted)] font-bold uppercase text-[10px]">Horas extra aprobadas</span>
                           <span className="font-mono font-bold text-[var(--primary)]">{asistenciaPeriodo.resultado.horasExtrasTotales} h</span>
                         </div>
                         <div>
@@ -746,6 +751,18 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                           </span>
                         </div>
                       </div>
+                      {asistenciaPeriodo.resultado.horasExtrasPendientes > 0 && (
+                        <p className="text-[10.5px] font-bold text-[var(--status-warning)] flex items-start gap-1.5">
+                          <ShieldAlert size={12} className="shrink-0 mt-0.5" />
+                          Hay {asistenciaPeriodo.resultado.horasExtrasPendientes} h extra marcadas que RR.HH. aún no aprueba: no se incluyen. Apruébalas en Conciliación y vuelve a consultar.
+                        </p>
+                      )}
+                      {asistenciaPeriodo.resultado.diasAusentes > 0 && (
+                        <p className="text-[10.5px] font-bold text-[var(--status-warning)] flex items-start gap-1.5">
+                          <ShieldAlert size={12} className="shrink-0 mt-0.5" />
+                          El marcaje registra {asistenciaPeriodo.resultado.diasAusentes} día(s) ausente(s). Los días trabajados no se modifican solos: descuéntalos a mano si corresponde.
+                        </p>
+                      )}
                       {asistenciaPeriodo.resultado.fechasConAnomaliaBloqueante.length > 0 && (
                         <p className="text-[10.5px] font-bold text-[var(--status-error)] flex items-start gap-1.5">
                           <ShieldAlert size={12} className="shrink-0 mt-0.5" />
@@ -759,7 +776,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         onClick={aplicarAsistenciaReal}
                         className="text-[11px] font-bold text-[var(--status-success)] hover:underline p-0 h-auto min-h-0"
                       >
-                        Usar estos valores en el formulario ({asistenciaPeriodo.resultado.diasTrabajadosSugeridos} días · {asistenciaPeriodo.resultado.horasExtrasTotales}h extra)
+                        Usar las horas extra aprobadas ({asistenciaPeriodo.resultado.horasExtrasTotales} h) en el formulario
                       </B2BButton>
                     </div>
                   )

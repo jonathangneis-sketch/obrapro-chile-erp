@@ -301,6 +301,10 @@ export interface DiaJornadaPeriodo {
   /** "YYYY-MM-DD" */
   fecha: string;
   jornada: JornadaMarcada;
+  /** Decisión de RR.HH. sobre las horas extra del día; sin dato se trata como "pendiente". */
+  estadoHorasExtra?: "pendiente" | "aprobado" | "rechazado";
+  /** Horas extra que RR.HH. aprobó (puede ser menos que las marcadas). */
+  horasExtraAprobadas?: number;
 }
 
 export interface ResumenPeriodoAsistencia {
@@ -311,7 +315,14 @@ export interface ResumenPeriodoAsistencia {
   diasAusentes: number;
   diasJustificados: number;
   horasOrdinariasTotales: number;
+  /**
+   * Horas extra APROBADAS por RR.HH. en el periodo: las únicas que se sugieren
+   * para pagar. Las pendientes y las rechazadas no entran (pagar horas
+   * rechazadas, o dejar sin pagar las aprobadas, es un pasivo laboral).
+   */
   horasExtrasTotales: number;
+  /** Horas extra marcadas que aún esperan decisión de RR.HH. (no se suman a `horasExtrasTotales`). */
+  horasExtrasPendientes: number;
   /** Días con al menos una anomalía reportada por el marcaje. */
   diasConAnomalias: number;
   /** Fechas con una anomalía que la conciliación trata como bloqueante (fuera de geocerca). */
@@ -340,10 +351,11 @@ export function resumirPeriodoParaLiquidacion(
   let diasJustificados = 0;
   let horasOrdinariasTotales = 0;
   let horasExtrasTotales = 0;
+  let horasExtrasPendientes = 0;
   let diasConAnomalias = 0;
   const fechasConAnomaliaBloqueante: string[] = [];
 
-  for (const { fecha, jornada } of dias) {
+  for (const { fecha, jornada, estadoHorasExtra, horasExtraAprobadas } of dias) {
     switch (jornada.estadoJornada) {
       case "completa":
         diasCompletos++;
@@ -360,7 +372,12 @@ export function resumirPeriodoParaLiquidacion(
     }
 
     horasOrdinariasTotales += jornada.horasOrdinarias;
-    horasExtrasTotales += jornada.horasExtra;
+    const estadoHE = estadoHorasExtra ?? "pendiente";
+    if (estadoHE === "aprobado") {
+      horasExtrasTotales += Math.max(0, Math.min(horasExtraAprobadas ?? 0, jornada.horasExtra));
+    } else if (estadoHE === "pendiente") {
+      horasExtrasPendientes += jornada.horasExtra;
+    }
 
     const anomalias = jornada.anomalias ?? [];
     if (anomalias.length > 0) {
@@ -379,6 +396,7 @@ export function resumirPeriodoParaLiquidacion(
     diasJustificados,
     horasOrdinariasTotales: Math.round(horasOrdinariasTotales * 100) / 100,
     horasExtrasTotales: Math.round(horasExtrasTotales * 100) / 100,
+    horasExtrasPendientes: Math.round(horasExtrasPendientes * 100) / 100,
     diasConAnomalias,
     fechasConAnomaliaBloqueante,
     diasTrabajadosSugeridos: diasCompletos + diasParciales + diasJustificados,
