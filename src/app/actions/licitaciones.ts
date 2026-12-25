@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
 import { quitarAnalisisIAGlobal } from "@/lib/domain/licitaciones/analisisBasesOrg";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
@@ -122,7 +123,8 @@ export async function pasarAEjecucionE2E({
   let uid = "";
   let esPortal = false;
   try {
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    // Con revocación: una cuenta dada de baja no puede adjudicar con un token que aún no vence.
+    const decodedToken = await verificarTokenConRevocacion(idToken);
     esPortal = decodedToken.portal === true;
     orgId = decodedToken.organizationId as string | undefined;
     rol = decodedToken.role;
@@ -141,6 +143,13 @@ export async function pasarAEjecucionE2E({
 
   if (rol === "lector") {
     return { success: false, error: "No autorizado: tu rol es de solo lectura." };
+  }
+
+  // Adjudicar crea el proyecto, un centro de costo y consume cupo del plan: es decisión de quien
+  // maneja licitaciones (mismo permiso que la pantalla). Un bodeguero o un ITO no debe poder
+  // invocarla a mano con montos libres.
+  if (!PERMISSIONS.licitaciones.includes(rolAplicacion as RolObrasPro)) {
+    return { success: false, error: "No autorizado: tu rol no puede adjudicar licitaciones." };
   }
 
   // Validación de entrada: la acción es invocable con cualquier payload.

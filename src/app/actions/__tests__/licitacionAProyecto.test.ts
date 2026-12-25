@@ -28,7 +28,10 @@ vi.mock("@/lib/services/catalogoLicitaciones", () => ({
 import { pasarAEjecucionE2E } from "../licitaciones";
 
 const ADMIN = { uid: "u-admin", organizationId: "org-1", role: "owner", rolAplicacion: "ADMIN" };
+// Maneja licitaciones pero no el CRM.
+const PRESUPUESTADOR = { uid: "u-pres", organizationId: "org-1", role: "editor", rolAplicacion: "PRESUPUESTADOR" };
 const JEFE = { uid: "u-jefe", organizationId: "org-1", role: "editor", rolAplicacion: "JEFE_TERRENO" };
+const BODEGUERO = { uid: "u-bod", organizationId: "org-1", role: "editor", rolAplicacion: "BODEGUERO" };
 
 const entrada = {
   idToken: "tok",
@@ -126,7 +129,7 @@ describe("licitación adjudicada -> proyecto", () => {
   });
 
   it("un rol sin acceso al CRM crea el proyecto pero no lee ni escribe clientes", async () => {
-    m.verifyIdToken.mockResolvedValue(JEFE);
+    m.verifyIdToken.mockResolvedValue(PRESUPUESTADOR);
     const r = await pasarAEjecucionE2E(entrada);
     expect(r.success).toBe(true);
     const [, proyecto] = proyectosDe(m.db!, "org-1")[0];
@@ -134,6 +137,17 @@ describe("licitación adjudicada -> proyecto", () => {
     expect(proyecto.mandante).toBe("Municipalidad de Demo");
     expect(m.db!.consultas.some((c) => c.coleccion === "crm_clientes")).toBe(false);
     expect(m.db!.escriturasEn("crm_clientes")).toHaveLength(0);
+  });
+
+  it.each([
+    ["JEFE_TERRENO", JEFE],
+    ["BODEGUERO", BODEGUERO],
+  ])("un %s no puede adjudicar licitaciones: no se crea proyecto ni centro de costo", async (_n, claims) => {
+    m.verifyIdToken.mockResolvedValue(claims);
+    const r = await pasarAEjecucionE2E(entrada);
+    expect(r.success).toBe(false);
+    expect(proyectosDe(m.db!, "org-1")).toHaveLength(0);
+    expect(m.db!.escriturasEn("centros_costo")).toHaveLength(0);
   });
 
   it("sigue leyendo seguimientos antiguos: si ya tenían proyectoRefId devuelve ese proyecto", async () => {
