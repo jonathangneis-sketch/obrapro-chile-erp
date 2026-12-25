@@ -69,6 +69,8 @@ export default function AsistenteCrearEDP() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  // Aviso del servidor: hay partes diarios del período sin cerrar con avance.
+  const [avisoBorradores, setAvisoBorradores] = useState("");
   const [fechaCorte, setFechaCorte] = useState(fechaISOChile());
   // La retención es contractual: se toma del último EDP de la obra. En el
   // primero se pide (vacía y obligatoria), sin suponer un 10 % que nadie pactó.
@@ -133,17 +135,20 @@ export default function AsistenteCrearEDP() {
   // de forma atómica, valida el EDP anterior y vuelve a calcular líneas y
   // montos desde las partidas de la obra: acá solo se envía lo que decide la
   // persona (fecha de corte y retención).
-  const handleGuardar = async () => {
+  const handleGuardar = async (confirmarConBorradores = false) => {
     if (!borrador || !retencionValida) return;
     setSaving(true);
+    setAvisoBorradores("");
     try {
       const res = await crearEdpAction(await getAuthToken(), proyectoId, {
         origen: "avance",
         fechaCorte,
         porcentajeRetencionGarantia: porcentajeRetencion,
+        ...(confirmarConBorradores ? { confirmarConBorradores: true } : {}),
       });
       if (!res.ok) {
-        toast.error(res.error);
+        if (res.partesEnBorrador) setAvisoBorradores(res.error);
+        else toast.error(res.error);
         setSaving(false);
         return;
       }
@@ -175,11 +180,24 @@ export default function AsistenteCrearEDP() {
         titulo={`Estado de pago${borrador ? ` N° ${borrador.numeroEdp}` : ""}`}
         descripcion="Cobro del avance físico no facturado, a precio de contrato."
         acciones={
-          <B2BButton cargando={saving} disabled={lineas.length === 0 || !retencionValida} onClick={handleGuardar}>
+          <B2BButton cargando={saving} disabled={lineas.length === 0 || !retencionValida} onClick={() => handleGuardar()}>
             Generar estado de pago
           </B2BButton>
         }
       />
+
+      {avisoBorradores && (
+        <B2BPanel relleno="normal" className="mb-6 grid gap-3 border-[var(--status-warning)]">
+          <p role="alert" className="text-sm text-[var(--text-primary)]">
+            {avisoBorradores}
+          </p>
+          <div>
+            <B2BButton cargando={saving} onClick={() => handleGuardar(true)}>
+              Emitir igual, con partes sin cerrar
+            </B2BButton>
+          </div>
+        </B2BPanel>
+      )}
 
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
         <B2BPanel relleno="normal" className="min-w-0">
@@ -240,7 +258,10 @@ export default function AsistenteCrearEDP() {
           <B2BPanel relleno="normal" className="grid gap-4">
             <label className="block">
               <span className={ETIQUETA}>Fecha de corte</span>
-              <B2BInput type="date" value={fechaCorte} onChange={(e) => setFechaCorte(e.target.value)} className="min-h-10" />
+              <B2BInput type="date" value={fechaCorte} onChange={(e) => {
+                  setFechaCorte(e.target.value);
+                  setAvisoBorradores("");
+                }} className="min-h-10" />
             </label>
             <label className="block">
               <span className={ETIQUETA}>Retención de garantía (% del contrato)</span>

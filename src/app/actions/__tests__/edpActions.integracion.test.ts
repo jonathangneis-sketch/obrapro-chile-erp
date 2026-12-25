@@ -677,6 +677,48 @@ describe("EDP desde avance: líneas y montos salen de las partidas de la obra", 
   });
 });
 
+describe("EDP desde avance: partes diarios del período sin cerrar", () => {
+  const parte = (fecha: string, d: Record<string, unknown>) => void store.set(`${P}/partes_diarios/${fecha}`, { fecha, ...d });
+  const conAvance = [{ partidaId: "pa1", cantidadHoy: 5 }];
+
+  it("se detiene con aviso (cantidad y fechas) si hay partes en borrador con avance, y no escribe nada", async () => {
+    sembrarPartida("pa1");
+    parte("2026-11-04", { numero: 1, estado: "cerrado", avance: conAvance });
+    parte("2026-11-06", { numero: 2, avance: conAvance }); // se guardó sin estado: borrador
+    parte("2026-11-09", { numero: 3, estado: "borrador", avance: conAvance });
+    const r = await crear(avance());
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error).toMatch(/2 partes diarios del período sin cerrar \(06-11-2026, 09-11-2026\)/);
+    expect(r.partesEnBorrador).toEqual({ cantidad: 2, fechas: ["2026-11-06", "2026-11-09"] });
+    expect(edps()).toHaveLength(0);
+    expect(stats.escrituras).toBe(0);
+  });
+
+  it("con confirmarConBorradores crea el EDP igual", async () => {
+    sembrarPartida("pa1");
+    parte("2026-11-06", { numero: 2, estado: "borrador", avance: conAvance });
+    const r = exitoso(await crear(avance({ confirmarConBorradores: true })));
+    expect(r.edp.numeroEdp).toBe(1);
+    expect(edps()).toHaveLength(1);
+  });
+
+  it("no avisa por borradores sin avance, fuera del período ni posteriores al corte", async () => {
+    sembrarPartida("pa1");
+    sembrarEdp("e1", { numeroEdp: 1, flujoEstado: "aprobado_mandante", fechaCorte: "2026-10-31", lineas: [] });
+    parte("2026-11-03", { numero: 1, estado: "borrador", avance: [] }); // sin avance: no cambia el cobro
+    parte("2026-10-20", { numero: 2, estado: "borrador", avance: conAvance }); // antes del corte previo
+    parte("2026-11-20", { numero: 3, estado: "borrador", avance: conAvance }); // después del corte
+    exitoso(await crear(avance()));
+    expect(edps()).toHaveLength(2);
+  });
+
+  it("el EDP manual no se detiene (no cobra avance de partidas)", async () => {
+    parte("2026-11-06", { numero: 2, estado: "borrador", avance: conAvance });
+    exitoso(await crear(manual()));
+  });
+});
+
 describe("validación de la solicitud y mensajes", () => {
   const sinEscrituras = () => {
     expect(edps()).toHaveLength(0);

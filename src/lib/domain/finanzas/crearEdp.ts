@@ -169,6 +169,59 @@ export interface ParteDiarioLectura {
   fecha?: unknown;
   numero?: unknown;
   estado?: unknown;
+  /** Avance cargado en el parte (`{ partidaId, cantidadHoy }[]`). */
+  avance?: unknown;
+}
+
+/**
+ * Fechas (YYYY-MM-DD, ascendentes) de los partes diarios del período que siguen
+ * en BORRADOR (cualquier estado distinto de «cerrado») y ya traen avance.
+ *
+ * Por qué importa: el avance de un parte se suma a `cantidadEjecutada` de la
+ * partida al GUARDARLO, no al cerrarlo; el EDP cobra `cantidadEjecutada`. Un
+ * parte en borrador con avance ya está en el cobro aunque nadie lo haya revisado.
+ * Un borrador sin avance (solo asistencia, clima) no cambia el cobro y se ignora.
+ * Período: posterior al corte anterior (si hay) y hasta la fecha de corte.
+ */
+export function fechasPartesEnBorradorDelPeriodo(
+  partes: readonly ParteDiarioLectura[],
+  fechaCorte: string,
+  ultimoCorte?: string,
+): string[] {
+  const fechas = new Set<string>();
+  for (const p of partes) {
+    if (p.estado === "cerrado") continue;
+    const fecha = typeof p.fecha === "string" ? p.fecha : p.id;
+    if (fecha > fechaCorte || (ultimoCorte && fecha <= ultimoCorte)) continue;
+    const conAvance =
+      Array.isArray(p.avance) &&
+      p.avance.some((a) => Number((a as { cantidadHoy?: unknown } | null)?.cantidadHoy) > 0);
+    if (conAvance) fechas.add(fecha);
+  }
+  return [...fechas].sort();
+}
+
+const fechaLegible = (iso: string) => iso.split("-").reverse().join("-");
+
+/** Aviso en español simple con la cantidad y las fechas (máx. 5 a la vista). */
+export function avisoPartesEnBorrador(fechas: readonly string[]): string {
+  const visibles = fechas.slice(0, 5).map(fechaLegible);
+  const resto = fechas.length - visibles.length;
+  const lista = visibles.join(", ") + (resto > 0 ? ` y ${resto} más` : "");
+  const n = fechas.length;
+  return (
+    `Hay ${n} ${n === 1 ? "parte diario" : "partes diarios"} del período sin cerrar (${lista}) ` +
+    "con avance cargado. Ese avance ya se cobraría en este estado de pago aunque nadie lo haya revisado. " +
+    "Ciérralos antes de emitirlo o confirma que quieres cobrarlo igual."
+  );
+}
+
+/** El EDP se detuvo porque hay partes en borrador y falta la confirmación del usuario. */
+export class PartesEnBorradorError extends Error {
+  constructor(readonly fechas: readonly string[]) {
+    super(avisoPartesEnBorrador(fechas));
+    this.name = "PartesEnBorradorError";
+  }
 }
 
 /**
@@ -326,6 +379,11 @@ export type EntradaCrearEdp =
       origen: "avance";
       fechaCorte: string;
       porcentajeRetencionGarantia: number;
+      /**
+       * El usuario ya vio el aviso de partes diarios sin cerrar y quiere emitir
+       * igual. Sin esto, el servidor se detiene si hay partes en borrador.
+       */
+      confirmarConBorradores?: boolean;
     }
   | {
       /** Monto neto digitado a mano, sin partidas. */
@@ -341,7 +399,7 @@ export type EntradaCrearEdp =
 
 /** Solicitud ya validada y normalizada. */
 export type SolicitudEdp =
-  | { origen: "avance"; fechaCorte: string; porcentajeRetencionGarantia: number }
+  | { origen: "avance"; fechaCorte: string; porcentajeRetencionGarantia: number; confirmarConBorradores?: true }
   | {
       origen: "manual";
       nombreCorto: string;
@@ -388,7 +446,14 @@ export function validarSolicitudEdp(entrada: unknown): SolicitudEdp {
     e.porcentajeRetencionGarantia,
     "La retención de garantía debe estar entre 0 y 100 %.",
   );
-  if (e.origen === "avance") return { origen: "avance", fechaCorte, porcentajeRetencionGarantia };
+  if (e.origen === "avance") {
+    return {
+      origen: "avance",
+      fechaCorte,
+      porcentajeRetencionGarantia,
+      ...(e.confirmarConBorradores === true ? { confirmarConBorradores: true as const } : {}),
+    };
+  }
 
   const fechaEmision = fechaValida(e.fechaEmision, "Indica una fecha de emisión válida.");
   const porcentajeAvanceAcumulado = porcentajeValido(
