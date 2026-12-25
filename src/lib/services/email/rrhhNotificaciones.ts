@@ -12,9 +12,8 @@
  * Si RESEND_API_KEY no está configurada, loguea el aviso y retorna ok: false
  * sin lanzar excepción — el flujo de RRHH continúa aunque el correo falle.
  */
-import { formatFechaConOpciones } from "@/lib/formato";
 import { enviarEmail } from "./enviarEmail";
-import { renderCorreo } from "./plantillaCorreo";
+import { renderCorreo, type TonoEtiqueta } from "./plantillaCorreo";
 
 interface NotificacionLiquidacionParams {
   destinatario: string;
@@ -197,16 +196,18 @@ export interface NotificacionVencimientosEmpleadorParams {
   panelUrl: string;
 }
 
+const diasTexto = (n: number) => (n === 1 ? "1 día" : `${n} días`);
+
 function htmlVencimientosEmpleador({
   empresaNombre,
   alertas,
   panelUrl,
 }: NotificacionVencimientosEmpleadorParams): string {
-  const nivelColor: Record<string, string> = {
-    vencido: "#B91C1C",
-    critico: "#C2410C",
-    urgente: "#B45309",
-    proximo: "#15448C",
+  const nivelTono: Record<string, TonoEtiqueta> = {
+    vencido: "critico",
+    critico: "aviso",
+    urgente: "aviso",
+    proximo: "neutro",
   };
   const nivelLabel: Record<string, string> = {
     vencido: "VENCIDO",
@@ -214,7 +215,10 @@ function htmlVencimientosEmpleador({
     urgente: "URGENTE",
     proximo: "PRÓXIMO",
   };
-  const hayCritico = alertas.some((a) => a.nivel === "vencido" || a.nivel === "critico");
+  const cuenta = (...niveles: string[]) => alertas.filter((a) => niveles.includes(a.nivel)).length;
+  const vencidas = cuenta("vencido");
+  const criticas = cuenta("critico", "urgente");
+  const proximas = alertas.length - vencidas - criticas;
   const plural = alertas.length === 1 ? "" : "s";
 
   const filas = alertas.map((a) => {
@@ -222,30 +226,33 @@ function htmlVencimientosEmpleador({
       a.diasRestantes === null
         ? "—"
         : a.diasRestantes < 0
-          ? `Venció hace ${Math.abs(a.diasRestantes)} días`
-          : `${a.diasRestantes} días`;
+          ? `Venció hace ${diasTexto(Math.abs(a.diasRestantes))}`
+          : diasTexto(a.diasRestantes);
     return [
-      { texto: a.trabajadorNombre, negrita: true },
-      a.rut,
-      a.detalle,
+      { texto: a.trabajadorNombre, negrita: true, subtexto: `${a.detalle} · ${a.rut}\n${a.accionSugerida}` },
+      dias,
       {
         texto: nivelLabel[a.nivel] ?? a.nivel.toUpperCase(),
-        color: nivelColor[a.nivel] ?? "#6B7280",
-        negrita: true,
+        pildora: nivelTono[a.nivel] ?? "neutro",
       },
-      dias,
-      a.accionSugerida,
     ];
   });
 
   return renderCorreo({
-    categoria: `Resumen diario · ${formatFechaConOpciones(new Date())}`,
-    tono: hayCritico ? "critico" : "aviso",
-    titulo: `Alertas pendientes en ${empresaNombre}`,
+    categoria: "Gestión de RR.HH.",
+    etiquetaEncabezado: "Resumen diario",
+    tono: vencidas > 0 ? "critico" : "aviso",
+    saludo: `Hola, equipo de ${empresaNombre}:`,
+    titulo: "tienes alertas pendientes por revisar.",
     parrafos: [
       `Se detectaron **${alertas.length} alerta${plural}** de vencimientos de RR.HH. que requieren atención hoy. Actúa antes de que venzan para evitar infracciones laborales y sanciones de la Dirección del Trabajo.`,
     ],
-    tabla: { columnas: ["Trabajador", "RUT", "Alerta", "Nivel", "Plazo", "Acción"], filas },
+    resumen: [
+      { valor: String(vencidas), etiqueta: "Vencidas", detalle: "Requieren acción inmediata", tono: vencidas > 0 ? "critico" : "neutro" },
+      { valor: String(criticas), etiqueta: "Críticas", detalle: "Críticas o urgentes", tono: criticas > 0 ? "aviso" : "neutro" },
+      { valor: String(proximas), etiqueta: "Próximas", detalle: "Con más plazo", tono: "neutro" },
+    ],
+    tabla: { columnas: ["Trabajador y alerta", "Plazo", "Estado"], filas },
     boton: { texto: "Ver panel completo", url: panelUrl },
     nota: "Este aviso se envía diariamente de forma automática. Para desactivarlo, contacta al administrador de tu organización.",
     preheader: `${alertas.length} alerta${plural} de RR.HH. pendiente${plural} en ${empresaNombre}`,

@@ -142,8 +142,8 @@ describe("vencimientos para el empleador", () => {
   it("la cabecera usa la fecha de Chile (17-11, no el 18 de UTC)", async () => {
     await notificarVencimientosEmpleador(params([alerta()]));
     const { html } = llamada();
-    expect(html).toContain("Resumen diario · 17-11-2026");
-    expect(html).not.toContain("18-11-2026");
+    expect(html).toContain("17 de noviembre de 2026");
+    expect(html).not.toContain("18 de noviembre de 2026");
   });
 
   it("cada alerta sale en su fila con nivel en palabras y plazo legible", async () => {
@@ -164,9 +164,19 @@ describe("vencimientos para el empleador", () => {
     expect(filaSinPlazo).toContain(">—<");
   });
 
+  it("el plural de días: 1 día, 2 días", async () => {
+    await notificarVencimientosEmpleador(
+      params([alerta({ trabajadorNombre: "Uno", diasRestantes: 1 }), alerta({ trabajadorNombre: "Ayer", nivel: "vencido", diasRestantes: -1 })]),
+    );
+    const { html } = llamada();
+    expect(html).toContain(">1 día<");
+    expect(html).toContain("Venció hace 1 día<");
+    expect(html).not.toContain("1 días");
+  });
+
   it("el nivel desconocido usa un color neutro, no uno de alerta", async () => {
     await notificarVencimientosEmpleador(params([alerta({ nivel: "otro" })]));
-    expect(llamada().html).toMatch(/color:#6B7280;[^"]*">OTRO</);
+    expect(llamada().html).toMatch(/color:#55554F;[^"]*">&#9679;&nbsp;OTRO</); // etiqueta gris neutra
   });
 
   it("incluye la cantidad de alertas en el cuerpo y el enlace al panel", async () => {

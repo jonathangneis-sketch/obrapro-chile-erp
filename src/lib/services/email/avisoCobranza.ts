@@ -28,6 +28,7 @@ export function htmlAvisoCobranza(p: AvisoCobranzaParams): string {
   const { cantidad, monto, diasMayorAtraso } = p.resumen;
   return renderCorreo({
     categoria: "Cobranza",
+    etiquetaEncabezado: "Recordatorio",
     tono: "aviso",
     titulo: asuntoAvisoCobranza(cantidad),
     parrafos: [

@@ -32,9 +32,14 @@ export interface ResumenPlazosLegalesParams {
 export function htmlPlazosLegales(p: ResumenPlazosLegalesParams): string {
   const vencidos = p.items.filter((i) => i.severidad === "vencido").length;
   return renderCorreo({
-    categoria: "Plazos legales de RR.HH.",
+    categoria: "Gestión de RR.HH.",
+    etiquetaEncabezado: "Plazos legales",
     tono: vencidos > 0 ? "critico" : "aviso",
     titulo: "Plazos legales que requieren atención",
+    resumen: [
+      { valor: String(vencidos), etiqueta: "Vencidos", detalle: "Requieren acción inmediata", tono: vencidos > 0 ? "critico" : "neutro" },
+      { valor: String(p.items.length - vencidos), etiqueta: "Por vencer", detalle: "Aún dentro del plazo", tono: "aviso" },
+    ],
     parrafos: [
       `${p.empresaNombre}: hay ${p.items.length} caso(s) con plazo por vencer o vencido. Por privacidad este correo no incluye datos de las personas; revisa el detalle en el panel, con tu sesión.`,
     ],
@@ -46,8 +51,7 @@ export function htmlPlazosLegales(p: ResumenPlazosLegalesParams): string {
         i.tipo,
         {
           texto: i.severidad === "vencido" ? "VENCIDO" : "POR VENCER",
-          color: i.severidad === "vencido" ? "#B91C1C" : "#B45309",
-          negrita: true,
+          pildora: i.severidad === "vencido" ? ("critico" as const) : ("aviso" as const),
         },
         i.plazoTexto,
       ]),

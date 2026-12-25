@@ -110,7 +110,7 @@ describe("renderCorreo — tabla, negrita y enlaces", () => {
 
   it("la negrita no deja pasar HTML escrito por una persona", () => {
     const { html } = renderCorreo({ titulo: "T", parrafos: ["**<img src=x onerror=1>**"] });
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
   });
 
   it("los enlaces secundarios solo aceptan http(s)", () => {
@@ -127,5 +127,85 @@ describe("renderCorreo — tabla, negrita y enlaces", () => {
 
   it("respeta los saltos de línea de los párrafos", () => {
     expect(renderCorreo({ titulo: "T", parrafos: ["a\nb"] }).html).toContain("white-space:pre-line");
+  });
+});
+
+describe("renderCorreo — estilo formal (logo, resumen, etiquetas, pie)", () => {
+  const origen = "https://app.ejemplo.cl";
+
+  it("lleva el logo con texto alternativo, la franja negra y los enlaces reales del pie", () => {
+    const { html } = renderCorreo({ titulo: "T", origen });
+    expect(html).toContain('src="https://app.ejemplo.cl/marca/obrapro-email.png"');
+    expect(html).toContain('alt="OBRA PRO"');
+    expect(html).toContain('href="https://app.ejemplo.cl/legal/terminos"');
+    expect(html).toContain('href="https://app.ejemplo.cl/legal/privacidad"');
+    expect(html).toContain("CONSTRUCCIÓN &amp; GESTIÓN");
+  });
+
+  it("sin origen configurado el logo igual lleva una dirección absoluta", () => {
+    const { html } = renderCorreo({ titulo: "T", origen: "" });
+    expect(html).toMatch(/src="https:\/\/[^"]+\/marca\/obrapro-email\.png"/);
+  });
+
+  it("la fecha del encabezado va en hora de Chile y en español", () => {
+    // 18-nov 02:00 UTC sigue siendo 17-nov en Chile (UTC-3).
+    const { html } = renderCorreo({ titulo: "T", origen, fecha: new Date("2026-11-18T02:00:00Z") });
+    expect(html).toMatch(/Martes,? 17 de noviembre de 2026/);
+  });
+
+  it("muestra el rótulo del encabezado y, por defecto, 'Aviso automático'", () => {
+    expect(renderCorreo({ titulo: "T", origen }).html).toContain("Aviso automático");
+    expect(renderCorreo({ titulo: "T", origen, etiquetaEncabezado: "Resumen diario" }).html).toContain("Resumen diario");
+  });
+
+  it("con saludo, el saludo es el titular y el título va debajo", () => {
+    const { html, texto } = renderCorreo({ titulo: "tienes alertas", saludo: "Hola, Ana:", origen });
+    expect(html.indexOf("Hola, Ana:")).toBeLessThan(html.lastIndexOf("tienes alertas")); // (el <title> también lleva el título)
+    expect(texto).toContain("Hola, Ana:\ntienes alertas");
+  });
+
+  it("dibuja las tarjetas de resumen (máximo 4) y escapa su contenido", () => {
+    const { html, texto } = renderCorreo({
+      titulo: "T",
+      origen,
+      resumen: [
+        { valor: "3", etiqueta: "Vencidas", detalle: "Acción inmediata", tono: "critico" },
+        { valor: "<b>5</b>", etiqueta: "Críticas", tono: "aviso" },
+        { valor: "7", etiqueta: "Próximas" },
+        { valor: "8", etiqueta: "Cuarta" },
+        { valor: "9", etiqueta: "Quinta" },
+      ],
+    });
+    expect(html).toContain("Vencidas");
+    expect(html).toContain("&lt;b&gt;5&lt;/b&gt;");
+    expect(html).not.toContain("Quinta");
+    expect(texto).toContain("Vencidas: 3 (Acción inmediata)");
+  });
+
+  it("las etiquetas de estado salen redondas y de color según el tono", () => {
+    const { html } = renderCorreo({
+      titulo: "T",
+      origen,
+      tabla: {
+        columnas: ["A", "Estado"],
+        filas: [
+          ["x", { texto: "VENCIDO", pildora: "critico" }],
+          ["y", { texto: "PRÓXIMO", pildora: "neutro" }],
+        ],
+      },
+    });
+    expect(html).toMatch(/border-radius:999px;background:#FDECEC;color:#B91C1C[^>]*>&#9679;&nbsp;VENCIDO</);
+    expect(html).toMatch(/background:#EFEFEC;color:#55554F[^>]*>&#9679;&nbsp;PRÓXIMO</);
+  });
+
+  it("una celda con subtexto lo muestra en una segunda línea escapada", () => {
+    const { html, texto } = renderCorreo({
+      titulo: "T",
+      origen,
+      tabla: { columnas: ["Obra"], filas: [[{ texto: "Edificio", subtexto: "<i>Fierro</i>\nLínea 2" }]] },
+    });
+    expect(html).toContain("&lt;i&gt;Fierro&lt;/i&gt;");
+    expect(html).not.toContain("<i>Fierro");
+    expect(texto).toContain("Edificio (&lt;i&gt;".replace("&lt;", "<").replace("&gt;", ">") + "Fierro</i> - Línea 2)");
   });
 });

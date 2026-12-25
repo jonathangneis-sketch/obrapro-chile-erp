@@ -34,7 +34,8 @@ export function construirHtmlReporte(c: CorreoReporte): string {
   const pie =
     "Recibes este correo porque figuras como destinatario del reporte semanal de esta obra en ObraPro. Para dejar de recibirlo, pide a quien administra la obra que te quite de la lista.";
   return renderCorreo({
-    categoria: `Reporte semanal · ${c.organizacionNombre} · ${c.semanaEtiqueta}`,
+    categoria: `${c.organizacionNombre} · ${c.semanaEtiqueta}`,
+    etiquetaEncabezado: "Reporte semanal",
     tono: avisos.length > 0 ? "aviso" : "info",
     titulo: c.obraNombre,
     parrafos: [

@@ -74,7 +74,7 @@ describe("invitación a la organización", () => {
   it("escapa el correo del invitado, también dentro del href del mailto", async () => {
     await sendEmailInvitacion(params({ destinatario: 'a"><img src=x onerror=alert(1)>@correo.cl' }));
     const { html } = porResend();
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
     expect(html).toContain('href="mailto:a&quot;&gt;&lt;img src=x onerror=alert(1)&gt;@correo.cl"');
   });
 
@@ -209,10 +209,10 @@ describe("activación del portal del trabajador", () => {
     });
     const { html, text, subject } = porResend();
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
     expect(html).toContain(escapado("trabajadorNombre"));
     expect(html).toContain(escapado("organizacionNombre"));
-    expect(html).toContain("enviado a ana&quot;&gt;&lt;img src=x&gt;@correo.cl");
+    expect(html).toContain("por OBRA PRO a ana&quot;&gt;&lt;img src=x&gt;@correo.cl");
     expect(html).toContain('href="https://fb.example/x?a=1&amp;b=&quot;&gt;&lt;script&gt;1&lt;/script&gt;"');
     expect(text).toContain(`Hola ${hostil("trabajadorNombre")},`);
     expect(subject).toBe(`Activa tu Portal del Trabajador — ${hostil("organizacionNombre")}`);
