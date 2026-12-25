@@ -74,13 +74,13 @@ describe("registrarAccesoPanel — dispositivo nuevo", () => {
     expect(html).not.toContain("18-11-2026");
   });
 
-  it("el cuerpo de texto se convierte en párrafos y saltos de línea HTML", async () => {
+  it("el aviso usa la plantilla de ObraPro, en español, con el dispositivo en su propio párrafo", async () => {
     await registrarAccesoPanel(datos());
     const html = h.enviarEmail.mock.calls[0][2] as string;
-    expect(html.startsWith("<p>")).toBe(true);
-    expect(html.endsWith("</p>")).toBe(true);
-    expect(html).toContain("</p><p>Dispositivo: ");
-    expect(html).not.toContain("\n");
+    expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(html).toContain('<html lang="es">');
+    expect(html).toMatch(/>Dispositivo: [^<]*<\/p>/);
+    expect(html).toContain("Nuevo inicio de sesión en tu cuenta de ObraPro");
   });
 
   it("sin IP el aviso no inventa una", async () => {
@@ -133,16 +133,15 @@ describe("registrarAccesoPanel — dispositivo nuevo", () => {
     expect(html).toContain("desde la IP 1.2.3.4&quot;&gt;&lt;img src=x onerror=alert(1)&gt;");
   });
 
-  it("con datos hostiles las únicas etiquetas del aviso siguen siendo <p>, </p> y <br>", async () => {
+  it("con datos hostiles no queda ninguna etiqueta viva venida de la IP ni del user-agent", async () => {
     await registrarAccesoPanel(
       datos({ ip: "<b>1.2.3.4</b>", userAgent: `<iframe src="https://falso.example"></iframe>\nsegunda línea` }),
     );
     const html = h.enviarEmail.mock.calls[0][2] as string;
-    expect(html.startsWith("<p>")).toBe(true);
-    expect(html.endsWith("</p>")).toBe(true);
-    expect(html).toContain("</p><p>Dispositivo: ");
-    expect(html).toContain("<br>segunda línea");
-    expect(html.replace(/<\/?p>|<br>/g, "")).not.toMatch(/[<>]/);
+    expect(html).not.toContain("<iframe");
+    expect(html).not.toContain("<b>1.2.3.4");
+    expect(html).toContain("&lt;iframe src=&quot;https://falso.example&quot;&gt;&lt;/iframe&gt;");
+    expect(html).toContain("segunda línea");
   });
 
   it("con datos normales el texto del aviso sale igual: acentos y puntuación intactos, sin entidades de más", async () => {

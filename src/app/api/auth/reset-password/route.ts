@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebaseAdmin";
 import { enviarPorResend, remitente } from "@/lib/services/email/transporteResend";
+import { renderCorreo } from "@/lib/services/email/plantillaCorreo";
 import { validateEmail } from "@/lib/security";
 import {
   checkRateLimit,
@@ -100,46 +101,18 @@ export async function POST(request: Request) {
   try {
     const link = await adminAuth().generatePasswordResetLink(cleanEmail);
 
-    const htmlContent = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f9f9f9; padding: 40px 0; color: #333;">
-        <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.05); border: 1px solid #eaeaea;">
-          <div style="background-color: #000000; padding: 24px; text-align: center;">
-            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">
-              OBRA<span style="color: #FF6B00;">PRO</span>
-            </h1>
-          </div>
-
-          <div style="padding: 32px 32px 40px;">
-            <h2 style="font-size: 20px; font-weight: 600; margin-top: 0; margin-bottom: 16px; color: #111;">
-              Restablece tu contraseña
-            </h2>
-            <p style="font-size: 15px; line-height: 24px; color: #555; margin-bottom: 24px;">
-              Hola,<br><br>
-              Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en ObraPro.
-              Si no fuiste tú, puedes ignorar este correo de forma segura.
-            </p>
-
-            <div style="text-align: center; margin: 32px 0;">
-              <a href="${link}" style="display: inline-block; background-color: #FF6B00; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 14px 28px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
-                Restablecer Contraseña
-              </a>
-            </div>
-
-            <p style="font-size: 13px; line-height: 20px; color: #888;">
-              Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
-              <a href="${link}" style="color: #FF6B00; word-break: break-all;">${link}</a>
-            </p>
-          </div>
-
-          <div style="background-color: #fafafa; padding: 24px; text-align: center; border-top: 1px solid #eaeaea;">
-            <p style="font-size: 12px; color: #999; margin: 0;">
-              Este es un correo generado automáticamente. Protegido bajo Ley N° 21.719.<br>
-              &copy; ${new Date().getFullYear()} ObraPro SpA. Todos los derechos reservados.
-            </p>
-          </div>
-        </div>
-      </div>
-    `;
+    const htmlContent = renderCorreo({
+      categoria: "Seguridad de tu cuenta",
+      tono: "info",
+      saludo: "Hola,",
+      titulo: "Restablece tu contraseña",
+      parrafos: [
+        "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en ObraPro. Si no fuiste tú, puedes ignorar este correo de forma segura.",
+      ],
+      boton: { texto: "Restablecer contraseña", url: link },
+      nota: "El enlace sirve una sola vez y caduca. Si el botón no funciona, copia y pega este enlace en tu navegador: " + link,
+      preheader: "Enlace para elegir una nueva contraseña",
+    }).html;
 
     // El resultado NO cambia la respuesta: contestar 500 solo cuando el envío
     // falla delataría qué correos tienen cuenta (es justo lo que esta ruta
