@@ -89,7 +89,8 @@ describe("propuesta aceptada -> proyecto", () => {
       nombre: "Edificio Demo etapa 1",
       clienteId: "c-1",
       mandante: "Inmobiliaria Demo SpA",
-      presupuestoVenta: 480_000_000,
+      // La propuesta guarda el total con IVA ($480.000.000); el contrato del proyecto es el neto.
+      presupuestoVenta: 403_361_345,
       estado: "ADJUDICADO",
       propuestaOrigenId: "pr-1",
       oportunidadOrigenId: "op-1",

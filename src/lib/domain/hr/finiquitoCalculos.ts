@@ -15,7 +15,14 @@
  * https://www.dt.gob.cl/portal/1628/w3-article-60604.html
  */
 
-import { aplicarTopeImponible, TOPE_IMPONIBLE_UF } from "./previredIndicadores";
+import { aplicarTopeImponible } from "./previredIndicadores";
+
+/**
+ * Tope de la "última remuneración mensual" para indemnizaciones: 90 UF, fijado por el Art. 172
+ * del Código del Trabajo. NO es el tope imponible previsional (que se reajusta cada año): si el
+ * imponible cambia el 1-ene, este tope legal no se mueve con él.
+ */
+export const TOPE_INDEMNIZACION_UF = 90;
 
 /**
  * Causales de término soportadas por el finiquito (ver `Finiquito.causal` en `@/types/rrhh`).
@@ -42,6 +49,21 @@ export const CAUSALES_CON_INDEMNIZACION: readonly CausalFiniquito[] = ["161", "1
 export const CAUSALES_CON_AVISO_PREVIO: readonly CausalFiniquito[] = ["161", "161_2", "163_bis"];
 
 /** Etiquetas legales de cada causal — fuente única para todos los selectores de finiquito (individual y masivo). */
+/**
+ * Causal que se puede sugerir SIN equivocarse según el tipo de contrato:
+ * por faena → fin de la obra (Art. 159 N°5); plazo fijo → vencimiento del plazo
+ * (Art. 159 N°4). Para un contrato indefinido (o subcontrato) NO hay causal por
+ * defecto: elegir mal deja sin indemnización ni aviso a quien sí los tenía
+ * (exposición a demanda por despido injustificado), así que se obliga a elegir.
+ */
+export function causalSugeridaPorContrato(
+  tipoContrato: "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato" | undefined,
+): CausalFiniquito | undefined {
+  if (tipoContrato === "por_faena") return "159_5";
+  if (tipoContrato === "plazo_fijo") return "159_4";
+  return undefined;
+}
+
 export const CAUSAL_FINIQUITO_LABELS: Record<CausalFiniquito, string> = {
   "159_1": "Art. 159 N°1 — Mutuo acuerdo de las partes",
   "159_2": "Art. 159 N°2 — Renuncia voluntaria del trabajador",
@@ -217,9 +239,8 @@ export function calcularIndemnizacionObraFaena(
 
 /**
  * "Última remuneración mensual" para efectos indemnizatorios (Art. 172 CT),
- * topada a 90 UF — el MISMO tope numérico que el imponible previsional
- * (TOPE_IMPONIBLE_UF), pero es una coincidencia de valor, no la misma norma:
- * acá aplica por Art. 172, no por DL 3.500. El tope aplica tanto a la
+ * topada a 90 UF por el Art. 172 (`TOPE_INDEMNIZACION_UF`). Hoy coincide en valor con el tope
+ * imponible previsional, pero es otra norma (DL 3.500) y se reajusta aparte. El tope aplica tanto a la
  * indemnización por años de servicio como a la sustitutiva de aviso previo.
  */
 export function calcularBaseIndemnizatoria(
@@ -228,7 +249,7 @@ export function calcularBaseIndemnizatoria(
 ): number {
   if (ultimaRemuneracionMensual <= 0) return 0;
   if (!valorUF) return ultimaRemuneracionMensual; // sin UF del día: no se puede aplicar tope, se avisa en el llamador
-  return aplicarTopeImponible(ultimaRemuneracionMensual, TOPE_IMPONIBLE_UF, valorUF);
+  return aplicarTopeImponible(ultimaRemuneracionMensual, TOPE_INDEMNIZACION_UF, valorUF);
 }
 
 /**

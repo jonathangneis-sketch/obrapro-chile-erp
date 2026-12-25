@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
+  correoAdmin: vi.fn(async (): Promise<string | null> => null),
   get: vi.fn(),
   enviar: vi.fn(),
   falla: vi.fn(),
@@ -12,6 +13,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   }),
 }));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: m.falla }));
+vi.mock("@/lib/services/email/adminOrganizacion", () => ({ correoAdministradorOrganizacion: m.correoAdmin }));
 vi.mock("@/lib/services/email/leyKarin", () => ({
   etiquetaTipoDenuncia: (t: string) => t,
   notificarDenunciaKarinRecibida: m.enviar,
@@ -50,6 +52,15 @@ describe("avisarDenunciaKarinARrhh", () => {
     expect(m.falla.mock.calls[0][0].gravedad).toBe("critica");
     // A1: la clave incluye organización y código para que dos denuncias el mismo día no se tapen.
     expect(m.falla.mock.calls[0][0].claveExtra).toBe("org1-KARIN-2026-AAAAAAAAAA");
+  });
+
+  it("sin correo de RRHH avisa a un administrador de la empresa en vez de dejar la denuncia sin aviso", async () => {
+    m.get.mockResolvedValue({ exists: true, data: () => ({ members: { uid1: "owner" } }) });
+    m.correoAdmin.mockResolvedValueOnce("admin@x.cl");
+    m.enviar.mockResolvedValue({ ok: true });
+    expect(await avisarDenunciaKarinARrhh(p)).toBe(true);
+    expect(m.enviar.mock.calls[0][0].destinatario).toBe("admin@x.cl");
+    expect(m.falla).not.toHaveBeenCalled();
   });
 
   it("un emailRrhh vacío no gana sobre emailContacto (A5)", async () => {

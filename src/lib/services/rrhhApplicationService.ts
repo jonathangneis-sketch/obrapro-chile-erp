@@ -291,6 +291,8 @@ export class RRHHApplicationService {
     const dias: DiaJornadaPeriodo[] = resumenes.map((r) => ({
       fecha: r.fecha,
       jornada: aJornadaMarcada(r),
+      estadoHorasExtra: r.estadoHorasExtra,
+      horasExtraAprobadas: r.horasExtraAprobadas,
     }));
 
     return { periodo: periodoYYYYMM, ...resumirPeriodoParaLiquidacion(dias) };

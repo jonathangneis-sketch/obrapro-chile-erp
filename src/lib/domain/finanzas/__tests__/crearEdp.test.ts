@@ -7,6 +7,8 @@ import {
   armarEdpManual,
   advertenciasDeExceso,
   armarRespaldoPartes,
+  avisoPartesEnBorrador,
+  fechasPartesEnBorradorDelPeriodo,
   calcularAvanceDelPeriodo,
   corteDelEdpAnterior,
   motivoBloqueoPorEdpAnterior,
@@ -401,5 +403,32 @@ describe("D07-03 — el EDP no cobra sobre la cantidad contratada", () => {
     const a = calcularAvanceDelPeriodo([partida({ cantidadEjecutada: 120, cantidadFacturada: 100 })]);
     expect(a.lineas).toEqual([]);
     expect(a.excesos[0].cantidadExcedida).toBe(20);
+  });
+});
+
+describe("partes diarios en borrador del período", () => {
+  const av = [{ partidaId: "p1", cantidadHoy: 3 }];
+  it("lista solo borradores con avance dentro del período, ordenados y sin repetir", () => {
+    const partes = [
+      { id: "2026-11-10", estado: "borrador", avance: av },
+      { id: "2026-11-05", estado: undefined, avance: av },
+      { id: "2026-11-06", estado: "cerrado", avance: av },
+      { id: "2026-11-07", estado: "borrador", avance: [{ partidaId: "p1", cantidadHoy: 0 }] },
+      { id: "2026-11-08", estado: "borrador" },
+      { id: "2026-10-31", estado: "borrador", avance: av },
+      { id: "2026-11-20", estado: "borrador", avance: av },
+    ];
+    expect(fechasPartesEnBorradorDelPeriodo(partes, "2026-11-15", "2026-10-31")).toEqual(["2026-11-05", "2026-11-10"]);
+  });
+  it("el aviso dice la cantidad y las fechas en español simple", () => {
+    expect(avisoPartesEnBorrador(["2026-11-05"])).toMatch(/Hay 1 parte diario del período sin cerrar \(05-11-2026\)/);
+    expect(avisoPartesEnBorrador(["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"])).toMatch(
+      /Hay 7 partes diarios .*\(01-11-2026, .*05-11-2026 y 2 más\)/,
+    );
+  });
+  it("validarSolicitudEdp conserva confirmarConBorradores solo si es exactamente true", () => {
+    const base = { origen: "avance", fechaCorte: "2026-11-15", porcentajeRetencionGarantia: 5 };
+    expect(validarSolicitudEdp({ ...base, confirmarConBorradores: true })).toMatchObject({ confirmarConBorradores: true });
+    expect(validarSolicitudEdp({ ...base, confirmarConBorradores: "true" })).not.toHaveProperty("confirmarConBorradores");
   });
 });

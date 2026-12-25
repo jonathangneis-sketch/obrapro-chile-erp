@@ -4,7 +4,7 @@ import {
   etiquetaTipoDenuncia,
   notificarDenunciaKarinRecibida,
 } from "@/lib/services/email/leyKarin";
-import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
 import { fechaCorta } from "@/lib/portal/fechas";
 
 export interface AvisoDenunciaKarin {
@@ -33,7 +33,8 @@ export async function avisarDenunciaKarinARrhh(p: AvisoDenunciaKarin): Promise<b
   try {
     const snap = await adminDb().collection("organizaciones").doc(p.organizationId).get();
     const org = snap.exists ? snap.data() : undefined;
-    const destinatario = resolverDestinatarioRrhh(org);
+    // Sin correo de RR.HH. se avisa a un administrador de la empresa: el plazo legal corre igual.
+    const destinatario = (await resolverDestinatarioRrhhConRespaldo(p.organizationId, org))?.email;
 
     if (!destinatario) {
       await avisarFalla({

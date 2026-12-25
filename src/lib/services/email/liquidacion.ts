@@ -17,7 +17,7 @@
  * "notificada". Prometerle a RRHH que se avisó a un trabajador que nunca
  * recibió nada es justo el defecto que se corrigió en `/api/rrhh/notificar`.
  */
-import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
+import { renderCorreo } from "./plantillaCorreo";
 import { enviarPorResend, remitente } from "./transporteResend";
 
 export interface LiquidacionEmailParams {
@@ -77,87 +77,21 @@ function buildHtml(p: LiquidacionEmailParams, conAdjunto: boolean): string {
   const notaEntrega = conAdjunto
     ? "Encontrarás el detalle completo en el PDF adjunto a este correo."
     : "Por seguridad, el documento no viaja adjunto: ábrelo desde el portal con tu cuenta.";
-
-  return `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Liquidación de ${esc(periodoTexto)} — ${esc(p.organizacionNombre)}</title>
-</head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-    <tr>
-      <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
-
-          <tr>
-            <td style="background:#0F2A4A;padding:28px 36px;">
-              <span style="font-size:20px;font-weight:700;color:#FFFFFF;letter-spacing:-0.3px;">ObraPro</span>
-              <span style="font-size:12px;color:#8FA3BE;margin-left:8px;">Portal del Trabajador</span>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="padding:36px 36px 28px;">
-              <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Liquidación de sueldo</p>
-              <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;line-height:1.3;">
-                Hola ${esc(p.trabajadorNombre)},<br/>ya está disponible tu liquidación de <span style="color:#0F2A4A;">${esc(periodoTexto)}</span>
-              </h1>
-
-              <table width="100%" cellpadding="0" cellspacing="0" style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;margin-bottom:24px;">
-                <tr>
-                  <td style="padding:18px 20px;">
-                    <p style="margin:0 0 4px;font-size:11px;color:#166534;text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Líquido a pagar</p>
-                    <p style="margin:0;font-size:26px;font-weight:700;color:#15803D;">${esc(p.liquidoFormateado)}</p>
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin:0 0 24px;font-size:14px;color:#4B5563;line-height:1.6;">
-                ${esc(notaEntrega)} En el portal puedes revisarla, descargarla y dejar registrado que la recibiste conforme.
-              </p>
-
-              <table cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="border-radius:8px;background:#2563EB;">
-                    <a href="${esc(p.portalUrl)}"
-                       style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;">
-                      Ver mi liquidación →
-                    </a>
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin:24px 0 0;font-size:12px;color:#6B7280;line-height:1.6;">
-                <strong>Código de verificación:</strong>
-                <span style="font-family:monospace;color:#111827;">${esc(p.codigoVerificacion)}</span><br/>
-                Sirve para comprobar que el documento no fue alterado: debe coincidir con el que aparece
-                en el portal y al pie del PDF.
-              </p>
-
-              <p style="margin:20px 0 0;font-size:12px;color:#9CA3AF;line-height:1.6;">
-                Si detectas un error en tu liquidación, responde este correo o habla con el área de
-                Recursos Humanos de ${esc(p.organizacionNombre)} antes de firmar.
-              </p>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-              <p style="margin:0;font-size:11px;color:#9CA3AF;line-height:1.5;">
-                ${esc(p.organizacionNombre)} · Documento generado por ObraPro ERP<br/>
-                Este correo fue enviado a ${esc(p.destinatario)} porque figura como tu dirección de contacto en el sistema.
-              </p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  return renderCorreo({
+    categoria: `Liquidación de sueldo · ${p.organizacionNombre}`,
+    tono: "ok",
+    saludo: `Hola, ${p.trabajadorNombre}`,
+    titulo: `Ya está disponible tu liquidación de ${periodoTexto}`,
+    parrafos: [`${notaEntrega} En el portal puedes revisarla, descargarla y dejar registrado que la recibiste conforme.`],
+    filas: [
+      { etiqueta: "Líquido a pagar", valor: p.liquidoFormateado },
+      { etiqueta: "Código de verificación", valor: p.codigoVerificacion },
+    ],
+    boton: { texto: "Ver mi liquidación", url: p.portalUrl },
+    nota: "El código de verificación sirve para comprobar que el documento no fue alterado: debe coincidir con el que aparece en el portal y al pie del PDF. Si detectas un error en tu liquidación, responde este correo o habla con el área de Recursos Humanos antes de firmar.",
+    destinatario: p.destinatario,
+    preheader: `Tu liquidación de ${periodoTexto} ya está disponible`,
+  }).html;
 }
 
 function buildText(p: LiquidacionEmailParams, conAdjunto: boolean): string {

@@ -199,7 +199,7 @@ describe("resumenAsistenciaParaLiquidacion", () => {
 
   it("suma horas y cuenta días por estado; una anomalía de geocerca queda marcada como bloqueante", async () => {
     m.getResumenesPeriodo.mockResolvedValue([
-      resumen("t1", { fecha: "2026-11-02", horasOrdinarias: 8, horasExtra: 2, estadoJornada: "completa" }),
+      resumen("t1", { fecha: "2026-11-02", horasOrdinarias: 8, horasExtra: 2, estadoJornada: "completa", estadoHorasExtra: "aprobado", horasExtraAprobadas: 2 }),
       resumen("t1", { fecha: "2026-11-03", horasOrdinarias: 4, horasExtra: 0, estadoJornada: "parcial", anomalias: ["fuera_geocerca"] }),
       resumen("t1", { fecha: "2026-11-04", horasOrdinarias: 0, horasExtra: 0, estadoJornada: "ausente" }),
     ]);
@@ -214,6 +214,17 @@ describe("resumenAsistenciaParaLiquidacion", () => {
       diasConAnomalias: 1,
       fechasConAnomaliaBloqueante: ["2026-11-03"],
     });
+  });
+
+  it("solo las horas extra aprobadas por RR.HH. se sugieren; las pendientes se informan aparte", async () => {
+    m.getResumenesPeriodo.mockResolvedValue([
+      resumen("t1", { fecha: "2026-11-02", horasExtra: 3, estadoHorasExtra: "aprobado", horasExtraAprobadas: 3 }),
+      resumen("t1", { fecha: "2026-11-03", horasExtra: 5, estadoHorasExtra: "rechazado", horasExtraAprobadas: 0 }),
+      resumen("t1", { fecha: "2026-11-04", horasExtra: 2 }),
+    ]);
+    const r = await svc().resumenAsistenciaParaLiquidacion("org1", "t1", "2026-11");
+    expect(r.horasExtrasTotales).toBe(3);
+    expect(r.horasExtrasPendientes).toBe(2);
   });
 
   it("sin marcajes en el mes devuelve ceros", async () => {

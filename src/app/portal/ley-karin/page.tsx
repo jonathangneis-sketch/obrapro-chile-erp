@@ -97,7 +97,7 @@ const INFO_ESTADO: Record<
     descripcion:
       "La denuncia fue ingresada. El empleador se encuentra dentro del plazo legal obligatorio para disponer medidas de resguardo y remitir a la DT o iniciar la investigación interna.",
     plazo:
-      "3 días hábiles desde la recepción (Art. 211-B y 211-C Código del Trabajo).",
+      "Dentro de 3 días desde la recepción debe ordenar la investigación o remitir los antecedentes a la Inspección del Trabajo (Dirección del Trabajo, guía de la Ley Karin).",
   },
   en_investigacion: {
     etiqueta: "En investigación",
@@ -105,7 +105,7 @@ const INFO_ESTADO: Record<
     descripcion:
       "El procedimiento está en curso bajo estricta reserva. Las medidas de protección están vigentes y se recopilan antecedentes respetando el derecho a ser escuchado de ambas partes.",
     plazo:
-      "Máximo 30 días hábiles para concluir la investigación interna (Art. 211-C Código del Trabajo).",
+      "La investigación debe concluir en 30 días (Dirección del Trabajo, guía de la Ley Karin).",
   },
   resuelta: {
     etiqueta: "Concluida",
@@ -113,7 +113,7 @@ const INFO_ESTADO: Record<
     descripcion:
       "La investigación finalizó y se emitieron las conclusiones y medidas pertinentes, las que fueron notificadas a las partes y remitidas a la Dirección del Trabajo.",
     plazo:
-      "Remisión a la Inspección del Trabajo dentro de 2 días hábiles tras el cierre.",
+      "Con las conclusiones, el empleador dispone y aplica las medidas o sanciones dentro de los 15 días siguientes.",
   },
 };
 
@@ -200,9 +200,9 @@ export default function LeyKarinPortal() {
       <Seccion titulo="Plazos legales que obligan a tu empleador">
         <Tarjeta className="flex flex-col gap-4">
           <p className="text-[14px] leading-relaxed text-[var(--pt-text-soft)]">
-            La Ley N° 21.643 establece plazos estrictos en días hábiles. El
-            incumplimiento de estos plazos por parte de la empresa es sancionado
-            severamente por la Dirección del Trabajo:
+            La Ley N° 21.643 establece plazos estrictos para tu empresa. Estos son los
+            que publica la Dirección del Trabajo (la propia guía no precisa si los
+            días son hábiles o corridos; ante la duda, consulta en la DT):
           </p>
 
           <div className="flex flex-col gap-3">
@@ -214,7 +214,7 @@ export default function LeyKarinPortal() {
               />
               <div>
                 <p className="text-[14px] font-bold text-[var(--pt-text)]">
-                  3 días hábiles — Medidas de resguardo inmediatas
+                  Inmediato — Medidas de resguardo
                 </p>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--pt-text-soft)]">
                   El empleador debe disponer de inmediato medidas cautelares de
@@ -234,7 +234,7 @@ export default function LeyKarinPortal() {
               />
               <div>
                 <p className="text-[14px] font-bold text-[var(--pt-text)]">
-                  3 días hábiles — Derivación o inicio de investigación
+                  3 días — Derivación o inicio de investigación
                 </p>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--pt-text-soft)]">
                   La empresa debe decidir dentro de este plazo si remite la
@@ -253,13 +253,12 @@ export default function LeyKarinPortal() {
               />
               <div>
                 <p className="text-[14px] font-bold text-[var(--pt-text)]">
-                  30 días hábiles — Conclusión de la investigación interna
+                  30 días — Conclusión de la investigación interna
                 </p>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--pt-text-soft)]">
                   Plazo máximo legal para concluir la investigación interna y
-                  emitir el informe con conclusiones. El informe debe ser
-                  remitido a la Dirección del Trabajo dentro de los 2 días
-                  hábiles siguientes.
+                  emitir el informe con conclusiones. Luego la empresa tiene 15 días
+                  para aplicar las medidas o sanciones.
                 </p>
               </div>
             </div>

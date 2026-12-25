@@ -12,9 +12,8 @@
  * Si RESEND_API_KEY no está configurada, loguea el aviso y retorna ok: false
  * sin lanzar excepción — el flujo de RRHH continúa aunque el correo falle.
  */
-import { formatFechaConOpciones } from "@/lib/formato";
-import { escapeHtml as esc } from "@/lib/utils/escapeHtml";
 import { enviarEmail } from "./enviarEmail";
+import { renderCorreo, type TonoEtiqueta } from "./plantillaCorreo";
 
 interface NotificacionLiquidacionParams {
   destinatario: string;
@@ -64,44 +63,20 @@ function htmlLiquidacion({
   portalUrl,
 }: NotificacionLiquidacionParams): string {
   const fmt = (n: number) =>
-    esc(
-      n.toLocaleString("es-CL", {
-        style: "currency",
-        currency: "CLP",
-        maximumFractionDigits: 0,
-      }),
-    );
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Tu liquidación está lista — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Liquidación disponible</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${esc(nombreTrabajador)}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Tu liquidación de sueldo del periodo <strong>${esc(periodo)}</strong> ya está disponible en el portal.</p>
-        <div style="background:#F0FDF4;border:1px solid #22C55E;border-radius:8px;padding:16px;margin-bottom:24px;text-align:center;">
-          <p style="margin:0;font-size:13px;color:#16A34A;font-weight:600;">Alcance Líquido</p>
-          <p style="margin:4px 0 0;font-size:28px;font-weight:700;color:#15803D;">${fmt(alcanceLiquido)}</p>
-        </div>
-        <p style="margin:0 0 24px;font-size:14px;color:#4B5563;">Ingresa al portal para revisar el detalle y firmar electrónicamente tu liquidación.</p>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver mi liquidación →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+    n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+  return renderCorreo({
+    categoria: "Liquidación disponible",
+    tono: "ok",
+    saludo: `Hola, ${nombreTrabajador}`,
+    titulo: "Tu liquidación de sueldo está lista",
+    parrafos: [
+      `Tu liquidación de sueldo del periodo **${periodo}** ya está disponible en el portal.`,
+      "Ingresa al portal para revisar el detalle y firmar electrónicamente tu liquidación.",
+    ],
+    filas: [{ etiqueta: "Alcance líquido", valor: fmt(alcanceLiquido) }],
+    boton: { texto: "Ver mi liquidación", url: portalUrl },
+    preheader: `Liquidación del periodo ${periodo}`,
+  }).html;
 }
 
 function htmlVacacionesAprobadas({
@@ -112,39 +87,20 @@ function htmlVacacionesAprobadas({
   saldoRestante,
   comprobanteUrl,
 }: NotificacionVacacionesParams): string {
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Vacaciones aprobadas — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Vacaciones aprobadas ✓</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${esc(nombreTrabajador)}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Tu solicitud de feriado legal ha sido <strong style="color:#16A34A">aprobada</strong>.</p>
-        <div style="background:#F0FDF4;border:1px solid #22C55E;border-radius:8px;padding:16px;margin-bottom:24px;">
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="font-size:13px;color:#16A34A;font-weight:600;">Período:</td><td style="font-size:13px;color:#15803D;text-align:right;font-weight:700;">${esc(fechaInicio)} → ${esc(fechaFin)}</td></tr>
-            <tr><td style="font-size:13px;color:#16A34A;font-weight:600;padding-top:8px;">Días hábiles:</td><td style="font-size:13px;color:#15803D;text-align:right;font-weight:700;padding-top:8px;">${esc(diasHabiles)} días</td></tr>
-            <tr><td style="font-size:13px;color:#16A34A;font-weight:600;padding-top:8px;">Saldo restante:</td><td style="font-size:13px;color:#15803D;text-align:right;font-weight:700;padding-top:8px;">${esc(saldoRestante)} días disponibles</td></tr>
-          </table>
-        </div>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${comprobanteUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Descargar comprobante →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+  return renderCorreo({
+    categoria: "Vacaciones aprobadas",
+    tono: "ok",
+    saludo: `Hola, ${nombreTrabajador}`,
+    titulo: "Tu solicitud de feriado legal fue aprobada",
+    parrafos: ["Tu solicitud de feriado legal ha sido **aprobada**. Aquí tienes el resumen:"],
+    filas: [
+      { etiqueta: "Período", valor: `${fechaInicio} → ${fechaFin}` },
+      { etiqueta: "Días hábiles", valor: `${diasHabiles} días` },
+      { etiqueta: "Saldo restante", valor: `${saldoRestante} días disponibles` },
+    ],
+    boton: { texto: "Descargar comprobante", url: comprobanteUrl },
+    preheader: `Vacaciones aprobadas del ${fechaInicio} al ${fechaFin}`,
+  }).html;
 }
 
 function htmlVacacionesRechazadas({
@@ -155,39 +111,21 @@ function htmlVacacionesRechazadas({
   motivo,
   portalUrl,
 }: NotificacionVacacionesRechazadasParams): string {
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Solicitud de vacaciones rechazada — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Solicitud de feriado legal</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${esc(nombreTrabajador)}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Tu solicitud de feriado legal fue <strong style="color:#B91C1C">rechazada</strong>. Tu saldo de días disponibles no se vio afectado.</p>
-        <div style="background:#FEF2F2;border:1px solid #EF4444;border-radius:8px;padding:16px;margin-bottom:24px;">
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;">Período solicitado:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;">${esc(fechaInicio)} → ${esc(fechaFin)}</td></tr>
-            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;padding-top:8px;">Días hábiles:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;padding-top:8px;">${esc(diasHabiles)} días</td></tr>
-          </table>
-          ${motivo ? `<p style="margin:12px 0 0;font-size:13px;color:#991B1B;white-space:pre-wrap;"><strong>Motivo:</strong> ${esc(motivo)}</p>` : ""}
-        </div>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver en el portal →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+  const filas = [
+    { etiqueta: "Período solicitado", valor: `${fechaInicio} → ${fechaFin}` },
+    { etiqueta: "Días hábiles", valor: `${diasHabiles} días` },
+  ];
+  if (motivo) filas.push({ etiqueta: "Motivo", valor: motivo });
+  return renderCorreo({
+    categoria: "Solicitud de feriado legal",
+    tono: "aviso",
+    saludo: `Hola, ${nombreTrabajador}`,
+    titulo: "Tu solicitud de feriado legal fue rechazada",
+    parrafos: ["Tu solicitud de feriado legal fue **rechazada**. Tu saldo de días disponibles no se vio afectado."],
+    filas,
+    boton: { texto: "Ver en el portal", url: portalUrl },
+    preheader: "Tu solicitud de feriado legal fue rechazada",
+  }).html;
 }
 
 /* ── Función de envío base ────────────────────────────────────────────────── */
@@ -258,16 +196,18 @@ export interface NotificacionVencimientosEmpleadorParams {
   panelUrl: string;
 }
 
+const diasTexto = (n: number) => (n === 1 ? "1 día" : `${n} días`);
+
 function htmlVencimientosEmpleador({
   empresaNombre,
   alertas,
   panelUrl,
 }: NotificacionVencimientosEmpleadorParams): string {
-  const nivelColor: Record<string, string> = {
-    vencido: "#EF4444",
-    critico: "#F97316",
-    urgente: "#EAB308",
-    proximo: "#3B82F6",
+  const nivelTono: Record<string, TonoEtiqueta> = {
+    vencido: "critico",
+    critico: "aviso",
+    urgente: "aviso",
+    proximo: "neutro",
   };
   const nivelLabel: Record<string, string> = {
     vencido: "VENCIDO",
@@ -275,74 +215,48 @@ function htmlVencimientosEmpleador({
     urgente: "URGENTE",
     proximo: "PRÓXIMO",
   };
+  const cuenta = (...niveles: string[]) => alertas.filter((a) => niveles.includes(a.nivel)).length;
+  const vencidas = cuenta("vencido");
+  const criticas = cuenta("critico", "urgente");
+  const proximas = alertas.length - vencidas - criticas;
+  const plural = alertas.length === 1 ? "" : "s";
 
-  const filas = alertas
-    .map((a) => {
-      const color = nivelColor[a.nivel] ?? "#6B7280";
-      const label = nivelLabel[a.nivel] ?? a.nivel.toUpperCase();
-      const dias =
-        a.diasRestantes === null
-          ? "—"
-          : a.diasRestantes < 0
-            ? `Venció hace ${Math.abs(a.diasRestantes)} días`
-            : `${a.diasRestantes} días`;
-      return `<tr style="border-bottom:1px solid #E5E7EB;">
-      <td style="padding:10px 8px;font-size:13px;color:#111827;font-weight:600;">${esc(a.trabajadorNombre)}</td>
-      <td style="padding:10px 8px;font-size:12px;color:#6B7280;">${esc(a.rut)}</td>
-      <td style="padding:10px 8px;font-size:12px;color:#374151;">${esc(a.detalle)}</td>
-      <td style="padding:10px 8px;font-size:12px;font-weight:700;color:${color};">${esc(label)}</td>
-      <td style="padding:10px 8px;font-size:12px;color:#374151;">${esc(dias)}</td>
-      <td style="padding:10px 8px;font-size:12px;color:#6B7280;">${esc(a.accionSugerida)}</td>
-    </tr>`;
-    })
-    .join("");
+  const filas = alertas.map((a) => {
+    const dias =
+      a.diasRestantes === null
+        ? "—"
+        : a.diasRestantes < 0
+          ? `Venció hace ${diasTexto(Math.abs(a.diasRestantes))}`
+          : diasTexto(a.diasRestantes);
+    return [
+      { texto: a.trabajadorNombre, negrita: true, subtexto: `${a.detalle} · ${a.rut}\n${a.accionSugerida}` },
+      dias,
+      {
+        texto: nivelLabel[a.nivel] ?? a.nivel.toUpperCase(),
+        pildora: nivelTono[a.nivel] ?? "neutro",
+      },
+    ];
+  });
 
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Alertas RRHH — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="680" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Alertas de Vencimientos RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Resumen diario · ${formatFechaConOpciones(new Date())}</p>
-        <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;">Alertas pendientes en ${esc(empresaNombre)}</h1>
-        <p style="margin:0 0 24px;font-size:14px;color:#4B5563;line-height:1.6;">
-          Se detectaron <strong>${alertas.length} alerta${alertas.length === 1 ? "" : "s"}</strong> que requieren atención hoy.
-          Actúa antes de que venzan para evitar infracciones laborales y sanciones de la Dirección del Trabajo.
-        </p>
-        <div style="overflow-x:auto;">
-          <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
-            <thead>
-              <tr style="background:#F9FAFB;">
-                <th style="padding:10px 8px;font-size:11px;font-weight:700;color:#6B7280;text-align:left;text-transform:uppercase;letter-spacing:.6px;">Trabajador</th>
-                <th style="padding:10px 8px;font-size:11px;font-weight:700;color:#6B7280;text-align:left;text-transform:uppercase;letter-spacing:.6px;">RUT</th>
-                <th style="padding:10px 8px;font-size:11px;font-weight:700;color:#6B7280;text-align:left;text-transform:uppercase;letter-spacing:.6px;">Alerta</th>
-                <th style="padding:10px 8px;font-size:11px;font-weight:700;color:#6B7280;text-align:left;text-transform:uppercase;letter-spacing:.6px;">Nivel</th>
-                <th style="padding:10px 8px;font-size:11px;font-weight:700;color:#6B7280;text-align:left;text-transform:uppercase;letter-spacing:.6px;">Plazo</th>
-                <th style="padding:10px 8px;font-size:11px;font-weight:700;color:#6B7280;text-align:left;text-transform:uppercase;letter-spacing:.6px;">Acción</th>
-              </tr>
-            </thead>
-            <tbody>${filas}</tbody>
-          </table>
-        </div>
-        <div style="margin-top:28px;">
-          <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-            <a href="${panelUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver panel completo →</a>
-          </td></tr></table>
-        </div>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Este aviso se envía diariamente de forma automática. Para desactivarlo, contacta al administrador de tu organización.</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+  return renderCorreo({
+    categoria: "Gestión de RR.HH.",
+    etiquetaEncabezado: "Resumen diario",
+    tono: vencidas > 0 ? "critico" : "aviso",
+    saludo: `Hola, equipo de ${empresaNombre}:`,
+    titulo: "tienes alertas pendientes por revisar.",
+    parrafos: [
+      `Se detectaron **${alertas.length} alerta${plural}** de vencimientos de RR.HH. que requieren atención hoy. Actúa antes de que venzan para evitar infracciones laborales y sanciones de la Dirección del Trabajo.`,
+    ],
+    resumen: [
+      { valor: String(vencidas), etiqueta: "Vencidas", detalle: "Requieren acción inmediata", tono: vencidas > 0 ? "critico" : "neutro" },
+      { valor: String(criticas), etiqueta: "Críticas", detalle: "Críticas o urgentes", tono: criticas > 0 ? "aviso" : "neutro" },
+      { valor: String(proximas), etiqueta: "Próximas", detalle: "Con más plazo", tono: "neutro" },
+    ],
+    tabla: { columnas: ["Trabajador y alerta", "Plazo", "Estado"], filas },
+    boton: { texto: "Ver panel completo", url: panelUrl },
+    nota: "Este aviso se envía diariamente de forma automática. Para desactivarlo, contacta al administrador de tu organización.",
+    preheader: `${alertas.length} alerta${plural} de RR.HH. pendiente${plural} en ${empresaNombre}`,
+  }).html;
 }
 
 /**
@@ -399,37 +313,18 @@ function htmlSolicitudArcopRecibida({
   fechaLimiteTexto,
   panelUrl,
 }: NotificacionSolicitudArcopRecibidaParams): string {
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Nueva solicitud de derechos ARCOP — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Ley 21.719 · Datos Personales</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Nueva solicitud de ${esc(derechoLabel)}</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Un trabajador de ${esc(empresaNombre)} ejerció un derecho ARCOP</h1>
-        <p style="margin:0 0 4px;font-size:14px;color:#111827;font-weight:600;">${esc(trabajadorNombre)} <span style="color:#6B7280;font-weight:400;">(${esc(trabajadorRut)})</span></p>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;white-space:pre-wrap;">${esc(detalle)}</p>
-        <div style="background:#FFF7ED;border:1px solid #F59E0B;border-radius:8px;padding:16px;margin-bottom:24px;">
-          <p style="margin:0;font-size:13px;color:#B45309;font-weight:600;">⚠ Plazo legal</p>
-          <p style="margin:4px 0 0;font-size:13px;color:#92400E;">Debes responder antes del <strong>${esc(fechaLimiteTexto)}</strong> (30 días corridos, Ley 21.719). ${esc(empresaNombre)} es el Responsable del Tratamiento — la decisión es tuya, ObraPro solo la registra.</p>
-        </div>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${panelUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Revisar solicitud →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+  return renderCorreo({
+    categoria: `Nueva solicitud de ${derechoLabel}`,
+    tono: "aviso",
+    titulo: `Un trabajador de ${empresaNombre} ejerció un derecho ARCOP`,
+    parrafos: [`**${trabajadorNombre}** (${trabajadorRut})`, detalle],
+    puntos: [
+      `Plazo legal: debes responder antes del **${fechaLimiteTexto}** (30 días corridos, Ley 21.719).`,
+      `${empresaNombre} es el Responsable del Tratamiento: la decisión es tuya, ObraPro solo la registra.`,
+    ],
+    boton: { texto: "Revisar solicitud", url: panelUrl },
+    preheader: `Responde antes del ${fechaLimiteTexto}`,
+  }).html;
 }
 
 function htmlSolicitudArcopResuelta({
@@ -439,40 +334,19 @@ function htmlSolicitudArcopResuelta({
   respuesta,
   portalUrl,
 }: NotificacionSolicitudArcopResueltaParams): string {
-  const colorFondo = acogida ? "#F0FDF4" : "#FEF2F2";
-  const colorBorde = acogida ? "#22C55E" : "#EF4444";
-  const colorTexto = acogida ? "#15803D" : "#B91C1C";
-  const estadoLabel = acogida ? "Acogida" : "Rechazada";
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Respuesta a tu solicitud — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Tu solicitud de ${esc(derechoLabel)} fue respondida</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${esc(nombreTrabajador)}</h1>
-        <div style="background:${colorFondo};border:1px solid ${colorBorde};border-radius:8px;padding:16px;margin-bottom:20px;">
-          <p style="margin:0;font-size:13px;color:${colorTexto};font-weight:700;">${estadoLabel}</p>
-          <p style="margin:8px 0 0;font-size:14px;color:#374151;line-height:1.6;white-space:pre-wrap;">${esc(respuesta)}</p>
-        </div>
-        <p style="margin:0 0 24px;font-size:13px;color:#6B7280;line-height:1.6;">Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver en el portal →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+  return renderCorreo({
+    categoria: `Tu solicitud de ${derechoLabel} fue respondida`,
+    tono: acogida ? "ok" : "aviso",
+    saludo: `Hola, ${nombreTrabajador}`,
+    titulo: acogida ? "Tu solicitud fue acogida" : "Tu solicitud fue rechazada",
+    parrafos: [
+      respuesta,
+      "Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.",
+    ],
+    filas: [{ etiqueta: "Estado", valor: acogida ? "Acogida" : "Rechazada" }],
+    boton: { texto: "Ver en el portal", url: portalUrl },
+    preheader: `Tu solicitud de ${derechoLabel} fue ${acogida ? "acogida" : "rechazada"}`,
+  }).html;
 }
 
 /**
@@ -529,47 +403,24 @@ function htmlFiniquito({
   portalUrl,
 }: NotificacionFiniquitoParams): string {
   const fmt = (n: number) =>
-    esc(
-      n.toLocaleString("es-CL", {
-        style: "currency",
-        currency: "CLP",
-        maximumFractionDigits: 0,
-      }),
-    );
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Finiquito disponible — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Finiquito disponible</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${esc(nombreTrabajador)}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;"><strong>${esc(empresaNombre)}</strong> ha generado tu finiquito laboral. Revisa los detalles y firma electrónicamente en el portal.</p>
-        <div style="background:#FEF2F2;border:1px solid #EF4444;border-radius:8px;padding:16px;margin-bottom:24px;">
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;">Fecha de término:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;">${esc(fechaTermino)}</td></tr>
-            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;padding-top:8px;">Causal:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;padding-top:8px;">${esc(causalLabel)}</td></tr>
-            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;padding-top:8px;">Monto total:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;padding-top:8px;">${fmt(montoTotal)}</td></tr>
-          </table>
-        </div>
-        <p style="margin:0 0 16px;font-size:13px;color:#6B7280;line-height:1.5;">Tienes derecho a ser asesorado por un ministro de fe (notario, inspector del trabajo, o delegado sindical) antes de firmar. El finiquito debe ser ratificado dentro de los 10 días hábiles siguientes a la fecha de término (Art. 177 CT).</p>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver mi finiquito →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+    n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+  return renderCorreo({
+    categoria: "Finiquito disponible",
+    tono: "aviso",
+    saludo: `Hola, ${nombreTrabajador}`,
+    titulo: "Tu finiquito está disponible",
+    parrafos: [
+      `**${empresaNombre}** ha generado tu finiquito laboral. Revisa los detalles y firma electrónicamente en el portal.`,
+    ],
+    filas: [
+      { etiqueta: "Fecha de término", valor: fechaTermino },
+      { etiqueta: "Causal", valor: causalLabel },
+      { etiqueta: "Monto total", valor: fmt(montoTotal) },
+    ],
+    boton: { texto: "Ver mi finiquito", url: portalUrl },
+    nota: "Tienes derecho a ser asesorado por un ministro de fe (notario, inspector del trabajo, o delegado sindical) antes de firmar. El finiquito debe ser ratificado dentro de los 10 días hábiles siguientes a la fecha de término (Art. 177 CT).",
+    preheader: "Revisa y firma tu finiquito en el portal",
+  }).html;
 }
 
 /**
@@ -609,40 +460,23 @@ function htmlContratoCreado({
   fechaInicio,
   portalUrl,
 }: NotificacionContratoParams): string {
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"/><title>Contrato de trabajo — ObraPro</title></head>
-<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
-  <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0F2A4A;padding:28px 36px;">
-        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
-        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
-      </td></tr>
-      <tr><td style="padding:36px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Contrato de trabajo</p>
-        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Bienvenido/a, ${esc(nombreTrabajador)}</h1>
-        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;"><strong>${esc(empresaNombre)}</strong> ha generado tu contrato de trabajo. Revísalo y fírmalo electrónicamente en el portal.</p>
-        <div style="background:#EFF6FF;border:1px solid #3B82F6;border-radius:8px;padding:16px;margin-bottom:24px;">
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="font-size:13px;color:#1D4ED8;font-weight:600;">Tipo de contrato:</td><td style="font-size:13px;color:#1E40AF;text-align:right;font-weight:700;">${esc(tipoContrato)}</td></tr>
-            <tr><td style="font-size:13px;color:#1D4ED8;font-weight:600;padding-top:8px;">Cargo:</td><td style="font-size:13px;color:#1E40AF;text-align:right;font-weight:700;padding-top:8px;">${esc(cargo)}</td></tr>
-            <tr><td style="font-size:13px;color:#1D4ED8;font-weight:600;padding-top:8px;">Inicio:</td><td style="font-size:13px;color:#1E40AF;text-align:right;font-weight:700;padding-top:8px;">${esc(fechaInicio)}</td></tr>
-          </table>
-        </div>
-        <p style="margin:0 0 16px;font-size:13px;color:#6B7280;line-height:1.5;">De acuerdo al Art. 9 del Código del Trabajo, el contrato debe ser firmado dentro de los primeros 15 días de incorporación (5 días para contratos por obra o faena).</p>
-        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
-          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Revisar y firmar contrato →</a>
-        </td></tr></table>
-      </td></tr>
-      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
-        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
+  return renderCorreo({
+    categoria: "Contrato de trabajo",
+    tono: "info",
+    saludo: `Bienvenido/a, ${nombreTrabajador}`,
+    titulo: "Tu contrato de trabajo está listo para firmar",
+    parrafos: [
+      `**${empresaNombre}** ha generado tu contrato de trabajo. Revísalo y fírmalo electrónicamente en el portal.`,
+    ],
+    filas: [
+      { etiqueta: "Tipo de contrato", valor: tipoContrato },
+      { etiqueta: "Cargo", valor: cargo },
+      { etiqueta: "Inicio", valor: fechaInicio },
+    ],
+    boton: { texto: "Revisar y firmar contrato", url: portalUrl },
+    nota: "De acuerdo al Art. 9 del Código del Trabajo, el contrato debe ser firmado dentro de los primeros 15 días de incorporación (5 días para contratos por obra o faena).",
+    preheader: "Revisa y firma tu contrato en el portal",
+  }).html;
 }
 
 /**

@@ -24,6 +24,7 @@ import type { Trabajador } from "@/types/rrhh";
 import { validarRUT } from "@/lib/security/rut";
 import { sanitizeRUT, sanitizeString } from "@/lib/security/sanitize";
 import { InputRut } from "@/components/ui/InputRut";
+import { PLAN_ISAPRE_UF_MAXIMO_CORDURA } from "@/lib/domain/hr/parametrosLiquidacion";
 
 const AFPS = [
   "Capital",
@@ -894,6 +895,8 @@ export default function TrabajadorFormDrawer({
                 <input id="trabajador-form-drawer-valor-plan-uf"
                   type="number"
                   step="0.01"
+                  min={0}
+                  max={PLAN_ISAPRE_UF_MAXIMO_CORDURA}
                   placeholder="Ej. 2.5"
                   value={form.valorPlanSalud}
                   onChange={(e) => set("valorPlanSalud", e.target.value)}

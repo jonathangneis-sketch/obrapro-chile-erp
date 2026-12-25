@@ -74,7 +74,7 @@ describe("invitación a la organización", () => {
   it("escapa el correo del invitado, también dentro del href del mailto", async () => {
     await sendEmailInvitacion(params({ destinatario: 'a"><img src=x onerror=alert(1)>@correo.cl' }));
     const { html } = porResend();
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
     expect(html).toContain('href="mailto:a&quot;&gt;&lt;img src=x onerror=alert(1)&gt;@correo.cl"');
   });
 
@@ -146,11 +146,11 @@ describe("aviso de denuncia Ley Karin", () => {
       }),
     );
     const { html } = porEnviarEmail();
-    expect(html).toContain("<strong>Muñoz &amp; Hijos Ltda.</strong>");
+    expect(html).toMatch(/<strong[^>]*>Muñoz &amp; Hijos Ltda\.<\/strong>/);
     expect(html).toContain("dijo que &#39;no sirvo para nada&#39; &amp; más.\nSegunda línea.");
     expect(html).toContain("Pidió que su identidad no se comunique (anónimo)");
     expect(html).toContain("KARIN-2026-ABCDE");
-    expect(html).toContain('href="https://app.obrapro.cl/dashboard/rrhh/ley-karin?x=1&y=2"');
+    expect(html).toContain('href="https://app.obrapro.cl/dashboard/rrhh/ley-karin?x=1&amp;y=2"');
     expect(html).not.toContain("&amp;amp;");
   });
 });
@@ -160,7 +160,8 @@ describe("correos de seguridad del portal", () => {
     await enviarAvisoBloqueoPortal("ana@correo.cl", hostil("nombre"));
     const { html, destinatario, asunto, etiqueta } = porEnviarEmail();
     expect(html).not.toContain("<script>");
-    expect(html).toContain(`Hola ${escapado("nombre")}, hubo varios intentos fallidos`);
+    expect(html).toContain(`Hola, ${escapado("nombre")}`);
+    expect(html).toContain("Hubo varios intentos fallidos");
     expect(destinatario).toBe("ana@correo.cl");
     expect(asunto).toBe("Bloqueamos temporalmente tu acceso al portal");
     expect(etiqueta).toBe("portal-bloqueo");
@@ -182,7 +183,8 @@ describe("correos de seguridad del portal", () => {
   it("con datos normales el texto visible no cambia y el enlace conserva su ?a=b&c=d", async () => {
     await enviarEnlaceRecuperacionPortal("ana@correo.cl", "María Núñez", "https://app.obrapro.cl/r?oob=abc&lang=es");
     const { html, asunto } = porEnviarEmail();
-    expect(html).toContain("Hola María Núñez, pediste restablecer tu contraseña");
+    expect(html).toContain("Hola, María Núñez");
+    expect(html).toContain("Pediste restablecer tu contraseña");
     expect(html).toContain('href="https://app.obrapro.cl/r?oob=abc&amp;lang=es"');
     expect(asunto).toBe("Restablece tu contraseña del portal");
   });
@@ -207,10 +209,10 @@ describe("activación del portal del trabajador", () => {
     });
     const { html, text, subject } = porResend();
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
     expect(html).toContain(escapado("trabajadorNombre"));
     expect(html).toContain(escapado("organizacionNombre"));
-    expect(html).toContain("Enviado a ana&quot;&gt;&lt;img src=x&gt;@correo.cl");
+    expect(html).toContain("por OBRA PRO a ana&quot;&gt;&lt;img src=x&gt;@correo.cl");
     expect(html).toContain('href="https://fb.example/x?a=1&amp;b=&quot;&gt;&lt;script&gt;1&lt;/script&gt;"');
     expect(text).toContain(`Hola ${hostil("trabajadorNombre")},`);
     expect(subject).toBe(`Activa tu Portal del Trabajador — ${hostil("organizacionNombre")}`);
@@ -223,7 +225,7 @@ describe("activación del portal del trabajador", () => {
       organizacionNombre: "Muñoz & Hijos Ltda.",
     });
     const { html } = porResend();
-    expect(html).toContain("Hola María Núñez,");
+    expect(html).toContain("Hola, María Núñez");
     expect(html).toContain("Muñoz &amp; Hijos Ltda. te habilitó tu portal");
     expect(html).toContain('href="https://fb.example/x?mode=resetPassword&amp;oobCode=abc"');
     expect(html).not.toContain("&amp;amp;");

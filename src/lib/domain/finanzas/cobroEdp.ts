@@ -34,7 +34,10 @@ export interface MontosCobro {
 export function montoEsperadoCobro(m: MontosCobro): number {
   const liquido = numero(m.montoLiquidoCobro);
   if (liquido !== null && liquido > 0) return liquido;
-  const total = numero(m.monto) ?? numero(m.montoTotal) ?? 0;
+  // `montoTotal` es el total CON IVA; en la cuenta por cobrar de un EDP `monto` es el neto cobrado.
+  // Esperar el neto dejaba un abono sin IVA marcado como "completo" (faltaban 19 %). Si hay
+  // `montoTotal`, manda; `monto` es el respaldo de documentos antiguos que solo traen ese campo.
+  const total = numero(m.montoTotal) ?? numero(m.monto) ?? 0;
   const retencion = numero(m.montoRetencionGarantia);
   if (total > 0 && retencion !== null && retencion > 0 && retencion < total) return total - retencion;
   const liquidoEdp = numero(m.edpMontoLiquidoAPagar);

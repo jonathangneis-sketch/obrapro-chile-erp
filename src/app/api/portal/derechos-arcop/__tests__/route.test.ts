@@ -8,8 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { dbFalsa } from "@/lib/portal/perfil/__tests__/dbFalsa";
 
-const { verificarSesionPortal, notificar, avisarFalla, estado } = vi.hoisted(() => ({
+const { verificarSesionPortal, notificar, avisarFalla, estado, correoAdmin } = vi.hoisted(() => ({
   verificarSesionPortal: vi.fn(),
+  correoAdmin: vi.fn(async (): Promise<string | null> => null),
   notificar: vi.fn(),
   avisarFalla: vi.fn(),
   estado: { db: null as unknown },
@@ -24,6 +25,7 @@ vi.mock("@/lib/services/email/rrhhNotificaciones", () => ({
   notificarSolicitudArcopRecibida: notificar,
 }));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla }));
+vi.mock("@/lib/services/email/adminOrganizacion", () => ({ correoAdministradorOrganizacion: correoAdmin }));
 vi.mock("@/lib/utils/appOrigin", () => ({
   resolverAppOrigin: () => "https://app.test",
 }));
@@ -286,6 +288,17 @@ describe("POST /api/portal/derechos-arcop", () => {
     const r = await post({ derecho: "oposicion", detalle: DETALLE });
     expect(r.status).toBe(200);
     expect(notificar.mock.calls[0][0].destinatario).toBe("contacto@alfa.cl");
+    expect(avisarFalla).not.toHaveBeenCalled();
+  });
+
+  it("sin ningún correo de RRHH avisa a un administrador de la empresa (el plazo de 30 días corre igual)", async () => {
+    const t = conTrabajador("trab-respaldo-admin");
+    montar({ trabajadores: { [t]: FICHA }, organizaciones: { orgA: { nombre: "Alfa", members: { uid1: "owner" } } } });
+    correoAdmin.mockResolvedValueOnce("admin@alfa.cl");
+    const r = await post({ derecho: "oposicion", detalle: DETALLE });
+    expect(r.status).toBe(200);
+    expect(notificar).toHaveBeenCalledTimes(1);
+    expect(notificar.mock.calls[0][0].destinatario).toBe("admin@alfa.cl");
     expect(avisarFalla).not.toHaveBeenCalled();
   });
 

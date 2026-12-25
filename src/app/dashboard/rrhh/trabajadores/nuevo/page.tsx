@@ -13,6 +13,7 @@ import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { validarRut, formatearRut } from "@/lib/utils";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import type { Proyecto } from "@/lib/domain/proyectos/models";
+import { PLAN_ISAPRE_UF_MAXIMO_CORDURA } from "@/lib/domain/hr/parametrosLiquidacion";
 import type { Trabajador, EstadoTrabajador } from "@/types/rrhh";
 import {
   B2BHeader,
@@ -439,8 +440,8 @@ export default function NuevoTrabajadorPage() {
 
                 {formData.prevision === "isapre" && (
                   <div>
-                    <Label htmlFor="trabajador-valor-plan-salud">Valor Pactado ($)</Label>
-                    <B2BInput id="trabajador-valor-plan-salud" type="number" name="valorPlanSalud" placeholder="0" value={formData.valorPlanSalud} onChange={handleChange} />
+                    <Label htmlFor="trabajador-valor-plan-salud">Valor del plan (UF)</Label>
+                    <B2BInput id="trabajador-valor-plan-salud" type="number" step="0.01" min="0" max={PLAN_ISAPRE_UF_MAXIMO_CORDURA} name="valorPlanSalud" placeholder="Ej: 3,5" value={formData.valorPlanSalud} onChange={handleChange} />
                   </div>
                 )}
 

@@ -30,7 +30,7 @@ import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 import { notificar } from "@/lib/services/notificaciones/notificar";
-import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
 import { etiquetaTipoDenuncia } from "@/lib/services/email/leyKarin";
 import {
   notificarPlazosLegales,
@@ -182,7 +182,7 @@ async function revisarPlazos() {
         claveUnica: `plazos_legales:${orgId}:${dia}`,
       });
 
-      const destinatario = resolverDestinatarioRrhh(org);
+      const destinatario = (await resolverDestinatarioRrhhConRespaldo(orgId, org))?.email;
       if (!destinatario) {
         sinDestinatario++;
         await avisarFalla({

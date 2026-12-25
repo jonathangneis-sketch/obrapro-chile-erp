@@ -305,7 +305,20 @@ export function avisosParametrosLegales(params: {
 // Trabajador y contrato
 // ---------------------------------------------------------------------------
 
-/** Plan Isapre en UF si corresponde; `undefined` para Fonasa o sin plan informado (se descuenta el 7%). */
+/**
+ * Tope de cordura del plan Isapre en UF. Un plan real ronda 2–10 UF y los más
+ * caros (familias grandes) no pasan de ~25 UF. Un valor mayor casi seguro es un
+ * monto en PESOS guardado en un campo que se lee como UF (la pantalla "Nuevo
+ * trabajador" pedía pesos hasta dic-2026): $85.000 × UF ≈ $3.485 millones de
+ * cotización de salud en la liquidación y en el archivo Previred.
+ */
+export const PLAN_ISAPRE_UF_MAXIMO_CORDURA = 40;
+
+/**
+ * Plan Isapre en UF si corresponde; `undefined` para Fonasa, sin plan informado
+ * o con un valor fuera de lo creíble (se descuenta el 7 % legal, que es lo
+ * seguro: nunca se cotiza una cifra absurda en silencio).
+ */
 export function planIsapreUFDe(
   prevision: string | undefined,
   valorPlanSaludUF: number | undefined,
@@ -314,7 +327,8 @@ export function planIsapreUFDe(
   if (
     typeof valorPlanSaludUF !== "number" ||
     !Number.isFinite(valorPlanSaludUF) ||
-    valorPlanSaludUF <= 0
+    valorPlanSaludUF <= 0 ||
+    valorPlanSaludUF > PLAN_ISAPRE_UF_MAXIMO_CORDURA
   )
     return undefined;
   return valorPlanSaludUF;

@@ -557,8 +557,8 @@ export default function TrabajadorDetailPage() {
                       </p>
                       <p className="font-semibold text-sm">
                         {trabajador.valorPlanSalud
-                          ? trabajador.valorPlanSalud.toFixed(8)
-                          : "0.00000000"}
+                          ? `${trabajador.valorPlanSalud.toLocaleString("es-CL", { maximumFractionDigits: 4 })} UF`
+                          : "—"}
                       </p>
                     </div>
                     <div>

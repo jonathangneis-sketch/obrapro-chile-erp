@@ -21,7 +21,7 @@
  */
 import { hayCredencialesAdmin } from "@/lib/infrastructure/credencialesAdmin";
 import { crearAlertaSistema } from "@/lib/services/parametrosLegalesAdminService";
-import { escapeHtml } from "@/lib/utils/escapeHtml";
+import { renderCorreo } from "@/lib/services/email/plantillaCorreo";
 import {
   EVENTO_AVISO_SISTEMA,
   enviarPorResend,
@@ -81,17 +81,27 @@ export async function avisarFalla(
     return { alertaNueva, correoEnviado: false };
   }
 
-  const items = falla.detalle.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
-  const pie = falla.fuente
-    ? `<p>Fuente: ${escapeHtml(falla.fuente)}</p>`
-    : "";
+  const critica = (falla.gravedad ?? "critica") === "critica";
+  const correo = renderCorreo({
+    categoria: critica ? "Alerta crítica del sistema" : "Aviso del sistema",
+    tono: critica ? "critico" : "aviso",
+    titulo: falla.titulo,
+    parrafos: [
+      critica
+        ? "Un proceso automático de ObraPro necesita tu atención. Este es el detalle:"
+        : "Un proceso automático de ObraPro dejó un aviso. Este es el detalle:",
+    ],
+    puntos: falla.detalle,
+    nota: falla.fuente ? `Fuente: ${falla.fuente}` : undefined,
+    preheader: falla.titulo,
+  });
   const resultado = await enviarPorResend(
     {
       from: remitente(),
       to: destino,
       subject: `ObraPro: ${falla.titulo}`,
-      html: `<p>${escapeHtml(falla.titulo)}</p><ul>${items}</ul>${pie}`,
-      text: [falla.titulo, "", ...falla.detalle.map((d) => `- ${d}`)].join("\n"),
+      html: correo.html,
+      text: correo.texto,
     },
     {
       etiqueta: `aviso:${falla.origen}`,

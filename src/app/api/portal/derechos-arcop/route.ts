@@ -31,7 +31,7 @@ import {
   type EstadoSolicitudArcop,
 } from "@/lib/domain/legal/derechosArcop";
 import { notificarSolicitudArcopRecibida } from "@/lib/services/email/rrhhNotificaciones";
-import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
+import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { aFecha, fechaCorta } from "@/lib/portal/fechas";
@@ -157,9 +157,9 @@ export async function POST(request: NextRequest) {
 
     const docRef = await db.collection(COLECCION).add(nuevaSolicitud);
 
-    // Correo a RRHH: la misma regla que Ley Karin y los vencimientos
-    // (emailRrhh → emailContacto → emailAdmin, ignorando campos vacíos).
-    const emailRRHH = resolverDestinatarioRrhh(orgData);
+    // Correo a RRHH: la misma regla que Ley Karin y los vencimientos (emailRrhh → emailContacto →
+    // emailAdmin → un administrador de la empresa, ignorando campos vacíos).
+    const emailRRHH = (await resolverDestinatarioRrhhConRespaldo(sesion.organizationId, orgData))?.email;
 
     if (emailRRHH) {
       try {

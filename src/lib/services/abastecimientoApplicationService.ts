@@ -92,7 +92,11 @@ export class AbastecimientoApplicationService {
         if (!segregacion.permitido) throw new Error(segregacion.motivo);
         patch.autoaprobada = segregacion.autoaprobada;
       }
-      if (!oc.compromisoAplicado) {
+      // Una OC en UF o USD no se compromete: el presupuesto está en CLP y aquí no hay tipo de
+      // cambio. Sumar `item.total` en UF como si fueran pesos dejaba "$500" comprometidos para
+      // una OC de UF 500 (y, al recibir, la recepción ya omitía la imputación no CLP).
+      // El wizard de OC ya avisa de esto al usuario.
+      if (!oc.compromisoAplicado && (oc.moneda ?? "CLP") === "CLP") {
         await procesarAprobacionCascade(
           oc.id,
           oc.numero,

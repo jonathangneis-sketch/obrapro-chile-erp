@@ -9,6 +9,8 @@ import {
   armarEdpDesdeAvance,
   armarEdpManual,
   corteDelEdpAnterior,
+  fechasPartesEnBorradorDelPeriodo,
+  PartesEnBorradorError,
   motivoBloqueoPorEdpAnterior,
   validarSolicitudEdp,
   type EdpNuevo,
@@ -40,7 +42,15 @@ const ERROR_GENERICO = "No se pudo crear el estado de pago. No se guardó nada �
 
 export type CrearEdpResultado =
   | { ok: true; id: string; edp: EdpNuevo }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      /**
+       * Solo cuando el EDP se detuvo por partes diarios sin cerrar con avance:
+       * la pantalla puede mostrar el aviso y reenviar con `confirmarConBorradores`.
+       */
+      partesEnBorrador?: { cantidad: number; fechas: string[] };
+    };
 
 type Db = ReturnType<typeof adminDb>;
 
@@ -93,7 +103,9 @@ async function armadorAvance(
   acceso: AccesoProyecto,
 ): Promise<Armador> {
   const [partesSnap, propia] = await Promise.all([
-    proyectoRef.collection("partes_diarios").where("estado", "==", "cerrado").get(),
+    // Todos los partes: los cerrados respaldan el cobro; los demás (borrador,
+    // sin campo `estado` al guardarse) solo sirven para avisar.
+    proyectoRef.collection("partes_diarios").get(),
     proyectoRef.collection("configuracion").doc("economica").get(),
   ]);
   let config: ConfiguracionEconomica | null = propia.exists ? (propia.data() as ConfiguracionEconomica) : null;
@@ -101,9 +113,21 @@ async function armadorAvance(
     const global = await db.collection("configuracion_economica").doc("global").get();
     config = global.exists ? (global.data() as ConfiguracionEconomica) : CONFIGURACION_ECONOMICA_DEFAULT;
   }
-  const partesDiarios: ParteDiarioLectura[] = partesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const todosLosPartes: ParteDiarioLectura[] = partesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const partesDiarios = todosLosPartes.filter((p) => p.estado === "cerrado");
 
   return async (tx, numeroEdp, ultimo) => {
+    // El avance de un parte se suma a la partida al guardarlo (no al cerrarlo):
+    // si el período tiene partes sin cerrar con avance, ese avance ya se
+    // cobraría. Se detiene salvo confirmación explícita de la persona.
+    if (!solicitud.confirmarConBorradores) {
+      const fechas = fechasPartesEnBorradorDelPeriodo(
+        todosLosPartes,
+        solicitud.fechaCorte,
+        corteDelEdpAnterior(ultimo),
+      );
+      if (fechas.length > 0) throw new PartesEnBorradorError(fechas);
+    }
     // Las partidas se leen en la misma transacción que el EDP anterior: al
     // aprobar un EDP se sellan sus cantidades facturadas, y leer ambos juntos
     // impide cobrar de nuevo un avance recién aprobado.
@@ -134,10 +158,13 @@ async function armadorAvance(
  *     atrás): dos creaciones simultáneas no reciben el mismo número;
  *  2. rechaza si el EDP anterior sigue sin aprobar (misma regla que el borrador
  *     del navegador: si no, el mismo avance se cobraría dos veces);
- *  3. recalcula todo en el servidor: en «avance» líneas y neto salen de las
+ *  3. en «avance», se detiene si hay partes diarios del período sin cerrar con
+ *     avance cargado (ese avance ya cuenta en la partida) salvo que llegue
+ *     `confirmarConBorradores`;
+ *  4. recalcula todo en el servidor: en «avance» líneas y neto salen de las
  *     partidas de la obra; en «manual» solo el neto es dato del usuario. IVA,
  *     total, retención y líquido siempre salen de `calcularMontosEdp`;
- *  4. escribe el EDP con los mismos campos y estados que ya leen `edpService`,
+ *  5. escribe el EDP con los mismos campos y estados que ya leen `edpService`,
  *     `EstadosPagoView`, la facturación DTE y `FinanzasRepository`.
  *
  * Del cliente solo se aceptan los campos de `EntradaCrearEdp`: organización,
@@ -194,6 +221,13 @@ export async function crearEdpAction(
 
     return { ok: true, id: edpRef.id, edp };
   } catch (err) {
+    if (err instanceof PartesEnBorradorError) {
+      return {
+        ok: false,
+        error: err.message,
+        partesEnBorrador: { cantidad: err.fechas.length, fechas: [...err.fechas] },
+      };
+    }
     console.error("[crearEdpAction]", err);
     return { ok: false, error: mensajeErrorUsuario(err, ERROR_GENERICO) };
   }

@@ -4,6 +4,7 @@ import type { DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+import { desglosarBruto } from "@/lib/domain/financial/money";
 import { propuestaAceptada } from "@/lib/domain/proyectos/origenProyecto";
 import { crearProyectoDesdeOrigen } from "@/lib/services/proyectoDesdeOrigen";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
@@ -92,7 +93,11 @@ export async function crearProyectoDesdePropuestaAction({
     const nombre =
       (texto(p.proyecto) || texto(oportunidad?.nombreProyecto) || texto(p.descripcion) || `Proyecto ${nombreCliente}`.trim())
         .slice(0, 500);
-    const monto = Number(p.precioVenta ?? p.montoTotal ?? 0);
+    // La propuesta guarda el TOTAL con IVA (`precioVenta`), pero `presupuestoVenta` del proyecto es
+    // el NETO del contrato: los estados de pago le suman el IVA al facturar. Guardar el bruto
+    // inflaba 19 % el contrato y la facturación se pasaba del presupuesto.
+    const totalConIva = Number(p.precioVenta ?? p.montoTotal ?? 0);
+    const monto = Number.isFinite(totalConIva) && totalConIva > 0 ? desglosarBruto(totalConIva).neto : 0;
 
     const r = await crearProyectoDesdeOrigen({
       organizationId: orgId,

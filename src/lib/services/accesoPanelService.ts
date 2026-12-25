@@ -12,12 +12,12 @@
  */
 import { accesoPanelRepository } from "@/lib/repositories/AccesoPanelRepository";
 import { enviarEmail } from "@/lib/services/email/enviarEmail";
+import { renderCorreo } from "@/lib/services/email/plantillaCorreo";
 import {
   construirAcceso,
   mensajeDispositivoNuevo,
   type AccesoPanel,
 } from "@/lib/auth/registroAccesos";
-import { escapeHtml } from "@/lib/utils/escapeHtml";
 
 export interface DatosAcceso {
   uid: string;
@@ -62,7 +62,13 @@ export async function registrarAccesoPanel(
     // línea: así las únicas etiquetas del correo son las que pone esta línea, y
     // un user-agent con `<a href>` no puede colar un enlace en un aviso de
     // seguridad que llega con el sello de ObraPro.
-    const html = `<p>${escapeHtml(cuerpo).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
+    const html = renderCorreo({
+      categoria: "Seguridad de tu cuenta",
+      tono: "aviso",
+      titulo: asunto,
+      parrafos: cuerpo.split("\n\n"),
+      preheader: "Si no reconoces este acceso, cambia tu contraseña",
+    }).html;
     await enviarEmail(acceso.email, asunto, html, "email:acceso-nuevo");
   }
 
