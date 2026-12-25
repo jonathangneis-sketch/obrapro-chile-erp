@@ -37,7 +37,11 @@ export function construirHtmlReporte(c: CorreoReporte): string {
     categoria: `Reporte semanal · ${c.organizacionNombre} · ${c.semanaEtiqueta}`,
     tono: avisos.length > 0 ? "aviso" : "info",
     titulo: c.obraNombre,
-    parrafos: [c.texto, ...avisos.map((a) => `**Importante:** ${a}`)],
+    parrafos: [
+      c.texto,
+      ...avisos.map((a) => `**Importante:** ${a}`),
+      ...(c.puntosAtencion.length ? ["**Puntos de atención**"] : []),
+    ],
     puntos: c.puntosAtencion.length ? c.puntosAtencion : undefined,
     filas: c.cifras.map((f) => ({ etiqueta: f.etiqueta, valor: f.valor })),
     boton: { texto: "Abrir el reporte", url: c.enlace },
