@@ -2,8 +2,11 @@
  * OBRAPRO CHILE — Liquidación de Sueldo (PDF)
  *
  * Rediseñado 2026-10-08 (0.20.0) sobre los componentes de documento ObraPro
- * (`@/lib/pdf/marca`): membrete con el logo de la empresa, tipografías y
- * colores de ObraPro, y contenido de liquidación chilena completo:
+ * (`@/lib/pdf/marca`) y ajustado el 2026-12-25 al diseño operativo aprobado por
+ * el dueño: logo arriba, ficha del trabajador con la empresa, haberes y
+ * descuentos en dos columnas con su total, y el líquido a ancho completo.
+ * El QR y el código de verificación son internos y no se imprimen (el servicio
+ * los sigue generando y guardando). Contenido de liquidación chilena completo:
  *
  *   - Haberes imponibles y no imponibles separados, cada uno con su total
  *     (antes había un solo "Total haberes" que mezclaba ambos).
@@ -13,11 +16,11 @@
  *   - SIN el costo empleador: es información interna de la empresa y este es
  *     el ejemplar que recibe el trabajador.
  *
- * ── Sobre el sello de verificación ──────────────────────────────────────────
- * No dice "verificado SII" ni "verificado DT": el QR apunta a la página de
- * verificación de ObraPro (/portal/verificar/[id]) y el texto lo aclara.
- * El código se deriva del contenido de la liquidación, no del archivo (ver
- * domain/hr/liquidacionVerificacion.ts).
+ * ── Sobre la verificación ───────────────────────────────────────────────────
+ * El código y el QR (página /portal/verificar/[id]) son de uso interno: el
+ * servicio de liquidaciones los genera y guarda con el documento, pero el
+ * ejemplar del trabajador no los imprime. El código se deriva del contenido de
+ * la liquidación, no del archivo (ver domain/hr/liquidacionVerificacion.ts).
  */
 import React from "react";
 import { View, Text } from "@react-pdf/renderer";
@@ -28,15 +31,13 @@ import {
   Seccion,
   Datos,
   TablaMontos,
-  Destacado,
   DosColumnas,
-  SelloVerificacion,
   Firmas,
   estilosDoc,
   type FilaMonto,
 } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
-import { COLOR_DOC, FUENTE, fmtCLP, fmtFechaDoc, montoEnPalabras, periodoEnPalabras } from "@/lib/pdf/marca/tokens";
+import { COLOR_DOC, fmtCLP, fmtFechaDoc, montoEnPalabras, periodoEnPalabras } from "@/lib/pdf/marca/tokens";
 
 export interface LiquidacionPdfProps {
   liquidacion: LiquidacionSueldo;
@@ -49,11 +50,14 @@ export interface LiquidacionPdfProps {
     fechaIngreso?: unknown;
   };
   empresa: EmpresaDocumento;
-  /** Matriz de módulos del QR (`@/lib/utils/qrMatrix`), dibujada como vectores. */
+  /**
+   * El código y el QR de verificación son internos: el servicio los sigue
+   * generando y guardando, pero el ejemplar que recibe el trabajador ya no los
+   * muestra (decisión del dueño, 2026-12-25). Se aceptan por compatibilidad.
+   */
   qrMatriz?: readonly (readonly boolean[])[];
-  verificationUrl: string;
-  /** Código derivado del contenido de la liquidación (no del archivo). */
-  codigoVerificacion: string;
+  verificationUrl?: string;
+  codigoVerificacion?: string;
   /** Se mantiene por compatibilidad; el diseño 0.20.0 ya no dibuja el gráfico histórico. */
   historico?: { periodo: string; monto: number }[];
   numeroDocumento: string;
@@ -68,18 +72,22 @@ const TIPO_CONTRATO: Record<string, string> = {
 
 const pct = (n: number) => `${n.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%`;
 
+/** Una sola línea con la empresa: razón social, RUT y domicilio. */
+export function lineaEmpresa(empresa: EmpresaDocumento): string {
+  const domicilio = [empresa.direccion, empresa.comuna].filter(Boolean).join(", ");
+  return [empresa.nombre, empresa.rut ? `RUT ${empresa.rut}` : "", domicilio].filter(Boolean).join(" · ");
+}
+
 export function LiquidacionPdfDocument({
   liquidacion: liq,
   trabajador,
   empresa,
-  qrMatriz,
-  verificationUrl,
-  codigoVerificacion,
   numeroDocumento,
 }: LiquidacionPdfProps) {
   const itemsImponibles = liq.itemsHaberesImponibles ?? [];
   const itemsNoImponibles = resolverItemsNoImponibles(liq).filter((i) => i.monto > 0);
   const itemsDescuentos = resolverItemsDescuentos(liq).filter((i) => i.monto > 0);
+  const hayNoImponibles = itemsNoImponibles.length > 0;
   const dias = liq.diasTrabajados ?? 30;
   // Licencia y permiso sin goce: días que el empleador no remunera (Art. 54 y DFL 44).
   const ausencias = [
@@ -96,6 +104,7 @@ export function LiquidacionPdfDocument({
     liq.totalImponible - (liq.horasExtrasMonto || 0) - (liq.gratificacionLegal || 0) - sumaImponiblesAdicionales,
   );
 
+  // Orden del diseño: sueldo, gratificación, horas extras y demás haberes.
   const imponibles: FilaMonto[] = [
     {
       concepto: "Sueldo base",
@@ -106,9 +115,12 @@ export function LiquidacionPdfDocument({
       monto: sueldoEfectivo,
     },
   ];
+  if ((liq.gratificacionLegal || 0) > 0) {
+    imponibles.push({ concepto: "Gratificación legal", detalle: "Art. 50 CT · 25% con tope de 4,75 IMM anual", monto: liq.gratificacionLegal });
+  }
   if ((liq.horasExtrasMonto || 0) > 0) {
     imponibles.push({
-      concepto: "Horas extraordinarias",
+      concepto: "Horas extras",
       detalle:
         liq.horasExtrasHoras && liq.valorHoraExtra
           ? `${liq.horasExtrasHoras.toLocaleString("es-CL")} h × ${fmtCLP(liq.valorHoraExtra)} (recargo 50%, Art. 32)`
@@ -116,13 +128,11 @@ export function LiquidacionPdfDocument({
       monto: liq.horasExtrasMonto,
     });
   }
-  if ((liq.gratificacionLegal || 0) > 0) {
-    imponibles.push({ concepto: "Gratificación legal", detalle: "Art. 50 CT · 25% con tope de 4,75 IMM anual", monto: liq.gratificacionLegal });
-  }
-  for (const i of itemsImponibles) imponibles.push({ concepto: i.concepto, monto: i.monto });
+  for (const i of itemsImponibles) imponibles.push({ concepto: i.concepto, detalle: "Imponible", monto: i.monto });
 
   const salud = liq.descuentoSalud;
   const institucionSalud = (salud.institucion || "Fonasa").replace(/^fonasa$/i, "Fonasa").replace(/^isapre$/i, "Isapre");
+  const esIsapre = /isapre/i.test(institucionSalud);
   const legales: FilaMonto[] = [
     {
       concepto: `AFP ${liq.descuentoAFP.institucion ?? ""}`.trim(),
@@ -132,7 +142,7 @@ export function LiquidacionPdfDocument({
     },
     {
       concepto: `Salud ${institucionSalud}`,
-      detalle: /isapre/i.test(institucionSalud) ? "Plan pactado (mínimo 7% legal)" : "7% de la renta imponible",
+      detalle: esIsapre ? "Plan pactado (mínimo 7% legal)" : "7% de la renta imponible",
       monto: salud.monto,
       resta: true,
     },
@@ -141,13 +151,17 @@ export function LiquidacionPdfDocument({
     legales.push({ concepto: "Seguro de cesantía", detalle: "Aporte del trabajador (Ley 19.728)", monto: liq.descuentoSeguroCesantia, resta: true });
   }
   if ((liq.impuestoUnico ?? 0) > 0) {
-    legales.push({ concepto: "Impuesto único de segunda categoría", detalle: "Art. 42 N°1 LIR · tabla del período", monto: liq.impuestoUnico ?? 0, resta: true });
+    legales.push({
+      concepto: "Impuesto único de segunda categoría",
+      detalle: detalleImpuestoUnico(liq, esIsapre),
+      monto: liq.impuestoUnico ?? 0,
+      resta: true,
+    });
   }
-  const totalLegales = legales.reduce((s, f) => s + f.monto, 0);
-  const otros: FilaMonto[] = itemsDescuentos.map((i) => ({ concepto: i.concepto, monto: i.monto, resta: true }));
-  const totalOtros = otros.reduce((s, f) => s + f.monto, 0);
+  const otros: FilaMonto[] = itemsDescuentos.map((i) => ({ concepto: i.concepto, detalle: "Art. 58 CT", monto: i.monto, resta: true }));
 
   const firmada = Boolean(liq.firmadaEn);
+  const nombreCompleto = `${trabajador.nombres} ${trabajador.apellidos}`.trim();
 
   return (
     <DocumentoObraPro
@@ -156,19 +170,20 @@ export function LiquidacionPdfDocument({
       subtitulo={periodoEnPalabras(liq.periodo)}
       numero={numeroDocumento}
       empresa={empresa}
-      codigo={codigoVerificacion}
+      membrete="marca"
     >
       <Seccion numero="01" titulo="Trabajador">
         <Datos
           columnas={4}
           items={[
-            { etiqueta: "Nombre", valor: `${trabajador.nombres} ${trabajador.apellidos}`.trim(), span: 2 },
+            { etiqueta: "Nombre", valor: nombreCompleto, span: 2 },
             { etiqueta: "RUT", valor: trabajador.rut },
             { etiqueta: "Contrato", valor: TIPO_CONTRATO[liq.tipoContrato] ?? liq.tipoContrato },
             { etiqueta: "Cargo", valor: trabajador.cargo },
-            { etiqueta: "Obra", valor: trabajador.proyectoNombre },
-            { etiqueta: "Fecha de ingreso", valor: trabajador.fechaIngreso ? fmtFechaDoc(trabajador.fechaIngreso) : undefined },
             { etiqueta: "Días trabajados", valor: String(dias) },
+            { etiqueta: "Unidad de negocio", valor: trabajador.proyectoNombre },
+            { etiqueta: "Fecha de ingreso", valor: trabajador.fechaIngreso ? fmtFechaDoc(trabajador.fechaIngreso) : undefined },
+            { etiqueta: "Empresa", valor: lineaEmpresa(empresa), span: 4 },
           ]}
         />
       </Seccion>
@@ -177,65 +192,46 @@ export function LiquidacionPdfDocument({
         izquierda={
           <>
             <Seccion numero="02" titulo="Haberes imponibles">
-              <TablaMontos filas={imponibles} total={{ etiqueta: "Total imponible", monto: liq.totalImponible }} />
+              <TablaMontos
+                filas={imponibles}
+                total={{ etiqueta: hayNoImponibles ? "Total imponible" : "Total haberes", monto: liq.totalImponible }}
+              />
             </Seccion>
-            {itemsNoImponibles.length > 0 ? (
+            {hayNoImponibles ? (
               <Seccion numero="03" titulo="Haberes no imponibles" nota="Art. 41 inc. 2° CT">
                 <TablaMontos
                   filas={itemsNoImponibles.map((i) => ({ concepto: i.concepto, monto: i.monto }))}
                   total={{ etiqueta: "Total no imponible", monto: liq.totalNoImponible }}
                 />
+                <TablaMontos filas={[]} total={{ etiqueta: "Total haberes", monto: liq.totalHaberes }} />
               </Seccion>
             ) : null}
           </>
         }
         derecha={
-          <>
-            <Seccion numero={itemsNoImponibles.length > 0 ? "04" : "03"} titulo="Descuentos legales">
-              <TablaMontos filas={legales} total={{ etiqueta: "Total descuentos legales", monto: totalLegales, resta: true }} />
-            </Seccion>
-            {otros.length > 0 ? (
-              <Seccion numero={itemsNoImponibles.length > 0 ? "05" : "04"} titulo="Otros descuentos" nota="Art. 58 CT">
-                <TablaMontos filas={otros} total={{ etiqueta: "Total otros descuentos", monto: totalOtros, resta: true }} />
-              </Seccion>
-            ) : null}
-          </>
+          <Seccion numero={hayNoImponibles ? "04" : "03"} titulo="Descuentos">
+            <TablaMontos
+              filas={[...legales, ...otros]}
+              total={{ etiqueta: "Total descuentos", monto: liq.totalDescuentos, resta: true }}
+            />
+          </Seccion>
         }
       />
 
-      <View style={{ flexDirection: "row", gap: 16, marginTop: 2, marginBottom: 14 }} wrap={false}>
-        <View style={{ flex: 1 }}>
-          <Resumen etiqueta="Total imponible" monto={liq.totalImponible} />
-          <Resumen etiqueta="Total no imponible" monto={liq.totalNoImponible} />
-          <Resumen etiqueta="Total haberes" monto={liq.totalHaberes} fuerte />
-          <Resumen etiqueta="Total descuentos" monto={liq.totalDescuentos} resta fuerte />
-        </View>
-        <Destacado
-          style={{ flex: 1 }}
-          etiqueta="Líquido a pagar"
-          valor={fmtCLP(liq.alcanceLiquido)}
-          nota={`Son ${montoEnPalabras(liq.alcanceLiquido)}.`}
-        />
-      </View>
+      <LiquidoAPagar monto={liq.alcanceLiquido} />
 
-      <View style={{ flexDirection: "row", gap: 16 }} wrap={false}>
-        <View style={{ flex: 1.25 }}>
-          <SelloVerificacion
-            titulo="Verificación del documento"
-            estado={firmada ? `Firmada electrónicamente por el trabajador el ${fmtFechaDoc(liq.firmadaEn)}` : undefined}
-            texto="Escanee el código o abra el enlace para comprobar que este ejemplar no fue alterado. Acredita la integridad del documento emitido con ObraPro; no es una validación del SII ni de la Dirección del Trabajo."
-            codigo={codigoVerificacion}
-            url={verificationUrl}
-            qrMatriz={qrMatriz}
-          />
-        </View>
-        <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 26 }} wrap={false}>
+        <View style={{ width: "50%" }}>
           <Firmas
             style={{ marginTop: 0 }}
             firmas={[
               {
-                nombre: `${trabajador.nombres} ${trabajador.apellidos}`.trim(),
-                detalle: [`RUT ${trabajador.rut}`, "Recibí conforme el líquido indicado, sin cargos ni reparos que formular."],
+                nombre: nombreCompleto,
+                detalle: [
+                  `RUT ${trabajador.rut}`,
+                  "Recibí conforme el líquido indicado, sin cargos ni reparos que formular.",
+                  firmada ? `Firmada electrónicamente por el trabajador el ${fmtFechaDoc(liq.firmadaEn)}` : "",
+                ],
               },
             ]}
           />
@@ -245,20 +241,36 @@ export function LiquidacionPdfDocument({
   );
 }
 
-function Resumen({ etiqueta, monto, resta, fuerte }: { etiqueta: string; monto: number; resta?: boolean; fuerte?: boolean }) {
+/**
+ * Detalle del impuesto único. Con Fonasa la base tributable se puede
+ * reconstruir exacta desde lo guardado (imponible − AFP − salud − cesantía),
+ * igual que el motor. Con Isapre depende del tope en UF del período, que la
+ * liquidación no guarda: no se inventa una base y se deja solo la referencia.
+ */
+export function detalleImpuestoUnico(liq: LiquidacionSueldo, esIsapre: boolean): string {
+  const referencia = "Art. 42 N°1 LIR";
+  if (esIsapre) return `${referencia} · tabla del período`;
+  const base = Math.max(0, liq.totalImponible - liq.descuentoAFP.monto - liq.descuentoSalud.monto - liq.descuentoSeguroCesantia);
+  return `${referencia} · sobre total tributable ${fmtCLP(base)}`;
+}
+
+/** Bloque negro con el líquido, a ancho completo, con la cifra en letras. */
+function LiquidoAPagar({ monto }: { monto: number }) {
   return (
-    <View style={[estilosDoc.fila, fuerte ? { borderBottomColor: COLOR_DOC.tinta } : {}]}>
-      <Text style={[estilosDoc.filaConcepto, fuerte ? { fontWeight: 700 } : {}]}>{etiqueta}</Text>
-      <Text
-        style={[
-          estilosDoc.filaMonto,
-          { fontFamily: FUENTE.mono },
-          fuerte ? { fontWeight: 700 } : {},
-          resta ? { color: COLOR_DOC.negativo } : {},
-        ]}
-      >
-        {resta ? `-${fmtCLP(monto)}` : fmtCLP(monto)}
-      </Text>
+    <View
+      style={{
+        backgroundColor: COLOR_DOC.tinta,
+        borderRadius: 4,
+        paddingVertical: 13,
+        paddingHorizontal: 16,
+        marginTop: 2,
+        marginBottom: 14,
+      }}
+      wrap={false}
+    >
+      <Text style={[estilosDoc.destacadoEtiqueta, { letterSpacing: 2 }]}>Líquido a pagar</Text>
+      <Text style={[estilosDoc.destacadoValor, { fontSize: 30 }]}>{fmtCLP(monto)}</Text>
+      <Text style={estilosDoc.destacadoNota}>{`Son ${montoEnPalabras(monto)}.`}</Text>
     </View>
   );
 }

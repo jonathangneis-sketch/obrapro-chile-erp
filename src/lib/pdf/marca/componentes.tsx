@@ -493,6 +493,14 @@ export interface DocumentoObraProProps {
   orientacion?: "portrait" | "landscape";
   borrador?: boolean;
   portada?: PortadaDocumentoProps;
+  /**
+   * Qué va arriba a la izquierda. "empresa" (por defecto) muestra el membrete
+   * completo de la empresa: logo o nombre, RUT, giro, domicilio y contacto.
+   * "marca" muestra solo un logo (el de la empresa si lo subió; si no, el de
+   * ObraPro) y deja la identificación de la empresa a cargo del documento,
+   * como ficha dentro del cuerpo (liquidación de sueldo).
+   */
+  membrete?: "empresa" | "marca";
   children: React.ReactNode;
 }
 
@@ -513,6 +521,7 @@ export function DocumentoObraPro({
   orientacion = "portrait",
   borrador = false,
   portada,
+  membrete = "empresa",
   children,
 }: DocumentoObraProProps) {
   return (
@@ -567,6 +576,7 @@ export function DocumentoObraPro({
         />
         <Membrete
           empresa={empresa}
+          modo={membrete}
           tipo={tipo}
           titulo={titulo}
           subtitulo={subtitulo}
@@ -655,12 +665,14 @@ function PieDocumento({
 
 function Membrete({
   empresa,
+  modo = "empresa",
   tipo,
   titulo,
   subtitulo,
   numero,
 }: {
   empresa: EmpresaDocumento;
+  modo?: "empresa" | "marca";
   tipo?: string;
   titulo: string;
   subtitulo?: string;
@@ -672,25 +684,31 @@ function Membrete({
   const contacto = [empresa.telefono, empresa.email]
     .filter(Boolean)
     .join(" · ");
+  // "marca": siempre hay un logo arriba (el de la empresa o, si no subió uno, el de ObraPro).
+  const logoArriba = modo === "marca" ? (empresa.logo ?? LOGO_OBRAPRO_PNG) : empresa.logo;
   return (
     <View>
       <View style={S.membrete}>
         <View style={S.empresaCol}>
-          {empresa.logo ? (
+          {logoArriba ? (
             // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image no tiene alt
-            <Image src={empresa.logo} style={S.logo} />
+            <Image src={logoArriba} style={S.logo} />
           ) : (
             <Text style={S.empresaMarca}>{empresa.nombre}</Text>
           )}
-          {empresa.logo ? (
-            <Text style={S.empresaNombre}>{empresa.nombre}</Text>
+          {modo === "empresa" ? (
+            <>
+              {empresa.logo ? (
+                <Text style={S.empresaNombre}>{empresa.nombre}</Text>
+              ) : null}
+              <Text style={S.empresaDato}>
+                {empresa.rut ? `RUT ${empresa.rut}` : ""}
+                {empresa.giro ? `${empresa.rut ? " · " : ""}${empresa.giro}` : ""}
+              </Text>
+              {domicilio ? <Text style={S.empresaDato}>{domicilio}</Text> : null}
+              {contacto ? <Text style={S.empresaDato}>{contacto}</Text> : null}
+            </>
           ) : null}
-          <Text style={S.empresaDato}>
-            {empresa.rut ? `RUT ${empresa.rut}` : ""}
-            {empresa.giro ? `${empresa.rut ? " · " : ""}${empresa.giro}` : ""}
-          </Text>
-          {domicilio ? <Text style={S.empresaDato}>{domicilio}</Text> : null}
-          {contacto ? <Text style={S.empresaDato}>{contacto}</Text> : null}
         </View>
         <View style={S.tituloCol}>
           {tipo ? <Text style={S.tipoDoc}>{tipo}</Text> : null}
