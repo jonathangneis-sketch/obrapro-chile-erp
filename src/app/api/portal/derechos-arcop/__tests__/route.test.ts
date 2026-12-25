@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { dbFalsa } from "@/lib/portal/perfil/__tests__/dbFalsa";
 
-const { verificarSesionPortal, notificar, avisarFalla, estado, correoAdmin } = vi.hoisted(() => ({
+const { verificarSesionPortal, notificar, avisarFalla, estado, correoAdmin, notificarCampana } = vi.hoisted(() => ({
+  notificarCampana: vi.fn(),
   verificarSesionPortal: vi.fn(),
   correoAdmin: vi.fn(async (): Promise<string | null> => null),
   notificar: vi.fn(),
@@ -29,6 +30,8 @@ vi.mock("@/lib/services/email/adminOrganizacion", () => ({ correoAdministradorOr
 vi.mock("@/lib/utils/appOrigin", () => ({
   resolverAppOrigin: () => "https://app.test",
 }));
+
+vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: notificarCampana }));
 
 import { GET, POST } from "../route";
 
@@ -90,6 +93,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   verificarSesionPortal.mockResolvedValue(SESION);
   notificar.mockResolvedValue(undefined);
+  notificarCampana.mockResolvedValue({ creada: true });
   avisarFalla.mockResolvedValue({ alertaNueva: true, correoEnviado: true });
   montar();
 });
@@ -333,5 +337,50 @@ describe("POST /api/portal/derechos-arcop", () => {
       (await post({ derecho: "oposicion", detalle: DETALLE })).status,
     ).toBe(404);
     expect(fake.escrituras).toHaveLength(0);
+  });
+});
+
+describe("POST /api/portal/derechos-arcop: aviso en la campana", () => {
+  const DATOS = ["Ana", "Soto", "12.345.678-5", "rrhh@alfa.cl", "dirección registrada", "marzo"];
+
+  it("crea la notificación para SUPER_ADMIN / ADMIN / RRHH con el enlace de ARCOP, sin datos personales", async () => {
+    conTrabajador("trab-arcop-roles");
+    montar({ trabajadores: { "trab-arcop-roles": { ...FICHA } } });
+    const r = await post({ derecho: "rectificacion", detalle: DETALLE, campoObjetado: "dirección", organizationId: "orgB" });
+    expect(r.status).toBe(200);
+    expect(notificarCampana).toHaveBeenCalledTimes(1);
+    const n = notificarCampana.mock.calls[0][0];
+    expect(n.organizationId).toBe("orgA");
+    expect(n.audiencia).toEqual({ roles: ["SUPER_ADMIN", "ADMIN", "RRHH"] });
+    expect(n.enlace).toBe("/dashboard/rrhh/derechos-arcop");
+    expect(n.titulo).toBe("Nueva solicitud de derechos ARCOP recibida");
+    const serializado = JSON.stringify(n);
+    for (const dato of DATOS) expect(serializado).not.toContain(dato);
+  });
+
+  it("la clave de idempotencia sale del id de la solicitud y es estable", async () => {
+    conTrabajador("trab-arcop-clave");
+    montar({ trabajadores: { "trab-arcop-clave": { ...FICHA } } });
+    await post({ derecho: "oposicion", detalle: DETALLE });
+    await post({ derecho: "oposicion", detalle: DETALLE });
+    const claves = notificarCampana.mock.calls.map((c) => c[0].claveUnica);
+    expect(claves).toEqual(["solicitud_arcop_recibida:orgA:nuevo1", "solicitud_arcop_recibida:orgA:nuevo1"]);
+  });
+
+  it("si la campana falla la solicitud queda guardada, responde 200 y el log no trae datos personales", async () => {
+    conTrabajador("trab-arcop-falla");
+    montar({ trabajadores: { "trab-arcop-falla": { ...FICHA } } });
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    notificarCampana.mockRejectedValue(
+      Object.assign(new Error("fallo con Ana Soto 12.345.678-5 rrhh@alfa.cl"), { code: "unavailable" }),
+    );
+    const r = await post({ derecho: "oposicion", detalle: DETALLE });
+    expect(r.status).toBe(200);
+    expect((await r.json()).ok).toBe(true);
+    expect(fake.escrituras.some((e) => e.col === "solicitudes_arcop")).toBe(true);
+    const log = JSON.stringify(errores.mock.calls);
+    expect(log).toContain("unavailable");
+    for (const dato of [...DATOS, "fallo con"]) expect(log).not.toContain(dato);
+    errores.mockRestore();
   });
 });

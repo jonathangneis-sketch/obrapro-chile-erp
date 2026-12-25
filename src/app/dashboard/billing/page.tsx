@@ -29,6 +29,8 @@ import {
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
+import { CODIGO_BAJA_DE_PLAN, esBajaDePlan, mensajeBajaDePlan } from "@/lib/billing/bajaDePlan";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { toast } from "sonner";
 
@@ -36,6 +38,8 @@ import { toast } from "sonner";
 type EstadoFacturacion = Partial<Suscripcion> & {
   /** Plan que el servidor aplica hoy (gracia y cancelación al vencer incluidas). */
   planEfectivo?: Plan;
+  /** Fase de vigencia que decide el servidor (vigente, en_gracia, vencida...). */
+  fase?: string;
   enGracia?: boolean;
   graciaHasta?: string | null;
   diasGracia?: number;
@@ -501,6 +505,8 @@ function BillingContent() {
   const [errorCarga, setErrorCarga] = useState(false);
   const [reintento, setReintento] = useState(0);
   const [pagando, setPagando] = useState<Plan | null>(null);
+  /** Plan más barato que el usuario tocó y espera confirmación (baja de plan). */
+  const [bajaPendiente, setBajaPendiente] = useState<Plan | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   /**
    * Volvimos de Flow (`/api/billing/retorno` redirige con ?status=ok|pendiente)
@@ -609,7 +615,7 @@ function BillingContent() {
     };
   }, [user, reintento, pedirEstado]);
 
-  async function handleUpgrade(planId: Plan) {
+  async function handleUpgrade(planId: Plan, confirmarBajaDePlan = false) {
     if (!user) return;
     setPagando(planId);
     try {
@@ -617,12 +623,24 @@ function BillingContent() {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken, plan: planId }),
+        body: JSON.stringify({
+          idToken,
+          plan: planId,
+          ...(confirmarBajaDePlan ? { confirmarBajaDePlan: true } : {}),
+        }),
       });
       const data = (await res.json()) as {
         redirectUrl?: string;
         error?: string;
+        codigo?: string;
       };
+      // El servidor detectó una baja de plan que la pantalla no mostró (datos
+      // viejos): se pide la confirmación en vez de mostrar un error.
+      if (res.status === 409 && data.codigo === CODIGO_BAJA_DE_PLAN) {
+        setPagando(null);
+        setBajaPendiente(planId);
+        return;
+      }
       if (!res.ok || !data.redirectUrl)
         throw new Error(data.error ?? "Error al iniciar el pago");
       window.location.assign(data.redirectUrl);
@@ -690,6 +708,21 @@ function BillingContent() {
 
   return (
     <div className="w-full p-4 @md:p-6 @3xl:p-8">
+
+      {/* Confirmación de baja de plan: pierde módulos ya pagados, sin reembolso */}
+      <B2BConfirmModal
+        abierto={bajaPendiente !== null}
+        onCerrar={() => setBajaPendiente(null)}
+        onConfirmar={() => {
+          const destino = bajaPendiente;
+          setBajaPendiente(null);
+          if (destino) void handleUpgrade(destino, true);
+        }}
+        titulo={`Cambiar a plan ${PLANES.find((p) => p.id === bajaPendiente)?.nombre ?? ""}`.trim()}
+        mensaje={mensajeBajaDePlan(sub?.venceEn ? formatearFecha(sub.venceEn) : null)}
+        textoConfirmar="Cambiar de plan"
+        textoCancelar="Mantener mi plan"
+      />
 
       {/* Cancel Modal */}
       {showCancelModal && (
@@ -876,6 +909,8 @@ function BillingContent() {
             const esActual =
               planConocido && plan.id === planEfectivo && estadoActivo;
             const esEnterprise = plan.id === "enterprise";
+            // Plan más barato con el actual vigente: se pide confirmación.
+            const esBaja = planConocido && esBajaDePlan(planEfectivo, sub?.fase, plan.id);
 
             return (
               <div
@@ -1009,7 +1044,9 @@ function BillingContent() {
                   </a>
                 ) : plan.precioCLP > 0 && planConocido ? (
                   <button
-                    onClick={() => void handleUpgrade(plan.id)}
+                    onClick={() =>
+                      esBaja ? setBajaPendiente(plan.id) : void handleUpgrade(plan.id)
+                    }
                     disabled={bloqueaPago}
                     className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-opacity flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{
@@ -1028,7 +1065,7 @@ function BillingContent() {
                       </>
                     ) : (
                       <>
-                        Suscribirse ahora
+                        {esBaja ? "Cambiar a este plan" : "Suscribirse ahora"}
                         <ArrowRight size={13} aria-hidden />
                       </>
                     )}

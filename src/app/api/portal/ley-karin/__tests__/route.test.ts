@@ -6,12 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { dbFalsa } from "@/lib/portal/perfil/__tests__/dbFalsa";
 
-const { verificarSesionPortal, checkRateLimit, estado, notificar } = vi.hoisted(
+const { verificarSesionPortal, checkRateLimit, estado, notificar, notificarCampana } = vi.hoisted(
   () => ({
     verificarSesionPortal: vi.fn(),
     checkRateLimit: vi.fn(),
     estado: { db: null as unknown },
     notificar: vi.fn(),
+    notificarCampana: vi.fn(),
   }),
 );
 
@@ -25,6 +26,8 @@ vi.mock("@/lib/services/email/leyKarin", () => ({
   notificarDenunciaKarinRecibida: notificar,
   etiquetaTipoDenuncia: (tipo: string) => tipo,
 }));
+
+vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: notificarCampana }));
 
 import { GET, POST } from "../route";
 
@@ -57,6 +60,7 @@ beforeEach(() => {
   verificarSesionPortal.mockResolvedValue(SESION);
   checkRateLimit.mockResolvedValue({ allowed: true });
   notificar.mockResolvedValue({ ok: true });
+  notificarCampana.mockResolvedValue({ creada: true });
   fake = dbFalsa({
     trabajadores: {
       trab1: {
@@ -252,5 +256,70 @@ describe("POST /api/portal/ley-karin", () => {
     const r = await post(base);
     expect(r.status).toBe(200);
     expect(fake.escrituras.some((e) => e.col === "denuncias_karin")).toBe(true);
+  });
+
+  describe("aviso en la campana", () => {
+    const sembrar = () => {
+      fake = dbFalsa({
+        trabajadores: {
+          trab1: {
+            organizationId: "orgA",
+            nombres: "Ana",
+            apellidos: "Soto",
+            rut: "12.345.678-5",
+            emailEmpresa: "ana@alfa.cl",
+          },
+        },
+        organizaciones: { orgA: { razonSocial: "Constructora Alfa", emailRrhh: "rrhh@alfa.cl" } },
+      });
+      estado.db = fake.db;
+    };
+    const DATOS = ["Ana", "Soto", "12.345.678-5", "ana@alfa.cl", "Zulema Perez", "me gritan en la bodega"];
+    const cuerpo = {
+      tipo: "acoso_laboral",
+      anonima: false,
+      denunciadoNombre: "Zulema Perez",
+      descripcion: "me gritan en la bodega",
+    };
+
+    it("crea la notificación para SUPER_ADMIN / ADMIN / RRHH con el enlace de Ley Karin, sin datos personales", async () => {
+      sembrar();
+      const r = await post({ ...cuerpo, organizationId: "orgB" });
+      expect(r.status).toBe(200);
+      expect(notificarCampana).toHaveBeenCalledTimes(1);
+      const n = notificarCampana.mock.calls[0][0];
+      expect(n.organizationId).toBe("orgA");
+      expect(n.audiencia).toEqual({ roles: ["SUPER_ADMIN", "ADMIN", "RRHH"] });
+      expect(n.enlace).toBe("/dashboard/rrhh/ley-karin");
+      expect(n.titulo).toBe("Nueva denuncia Ley Karin recibida");
+      const serializado = JSON.stringify(n);
+      for (const dato of DATOS) expect(serializado).not.toContain(dato);
+      const { tokenSeguimiento } = await r.json();
+      expect(serializado).not.toContain(tokenSeguimiento);
+    });
+
+    it("la clave de idempotencia sale del id de la denuncia y es estable", async () => {
+      sembrar();
+      await post(cuerpo);
+      await post(cuerpo);
+      const claves = notificarCampana.mock.calls.map((c) => c[0].claveUnica);
+      expect(claves).toEqual(["denuncia_karin_recibida:orgA:nuevo1", "denuncia_karin_recibida:orgA:nuevo1"]);
+    });
+
+    it("si la campana falla la denuncia queda guardada, responde 200 y el log no trae datos personales", async () => {
+      sembrar();
+      const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+      notificarCampana.mockRejectedValue(
+        Object.assign(new Error("fallo con Ana Soto 12.345.678-5 ana@alfa.cl"), { code: "unavailable" }),
+      );
+      const r = await post(cuerpo);
+      expect(r.status).toBe(200);
+      expect((await r.json()).ok).toBe(true);
+      expect(fake.escrituras.some((e) => e.col === "denuncias_karin")).toBe(true);
+      const log = JSON.stringify(errores.mock.calls);
+      expect(log).toContain("unavailable");
+      for (const dato of [...DATOS, "fallo con"]) expect(log).not.toContain(dato);
+      errores.mockRestore();
+    });
   });
 });

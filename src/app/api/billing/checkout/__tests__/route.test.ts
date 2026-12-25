@@ -5,6 +5,8 @@ const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   crearPago: vi.fn(),
   orgGet: vi.fn(),
+  subGet: vi.fn(),
+  subDocId: vi.fn(),
   orderSet: vi.fn(),
   pendientes: vi.fn(),
   ordenesFalsa: null as null | { collection: () => { where: () => unknown } },
@@ -21,7 +23,14 @@ vi.mock("@/lib/services/flowService", () => ({
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: (nombre: string) => ({
-      doc: () => (nombre === "billing_orders" ? { set: m.orderSet } : { get: m.orgGet }),
+      doc: (id?: string) => {
+        if (nombre === "billing_orders") return { set: m.orderSet };
+        if (nombre === "subscriptions") {
+          m.subDocId(id);
+          return { get: m.subGet };
+        }
+        return { get: m.orgGet };
+      },
       where: () =>
         m.ordenesFalsa
           ? m.ordenesFalsa.collection().where()
@@ -61,6 +70,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_APP_URL = "https://app.ejemplo.cl";
   m.sesion.mockResolvedValue(staff("owner", "SUPER_ADMIN"));
   m.orgGet.mockResolvedValue({ exists: true });
+  m.subGet.mockResolvedValue({ exists: false });
   m.crearPago.mockResolvedValue({ token: "ftok", redirectUrl: "https://flow.cl/pay" });
   m.pendientes.mockResolvedValue({ docs: [] });
 });
@@ -195,3 +205,98 @@ describe("POST /api/billing/checkout", () => {
   });
 });
 
+
+describe("POST /api/billing/checkout: baja de plan con el actual vigente", () => {
+  const enDias = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+  const subscripcion = (over: Record<string, unknown> = {}) => ({
+    exists: true,
+    data: () => ({ plan: "pro", estado: "active", venceEn: enDias(20), ...over }),
+  });
+
+  it("Pro vigente -> Estudio sin confirmar: se rechaza con 409 y no se crea el pago", async () => {
+    m.subGet.mockResolvedValue(subscripcion());
+    const res = await llamar({ idToken: "t", plan: "estudio" });
+    expect(res.status).toBe(409);
+    const cuerpo = await res.json();
+    expect(cuerpo.codigo).toBe("baja_de_plan_requiere_confirmacion");
+    expect(cuerpo.error).toContain("no se devuelve lo ya pagado");
+    expect(cuerpo.planActual).toBe("pro");
+    expect(m.crearPago).not.toHaveBeenCalled();
+    expect(m.orderSet).not.toHaveBeenCalled();
+  });
+
+  it("una confirmación que no es el booleano true (texto, 1) tampoco sirve", async () => {
+    m.subGet.mockResolvedValue(subscripcion());
+    for (const valor of ["true", 1, "si"]) {
+      const res = await llamar({ idToken: "t", plan: "estudio", confirmarBajaDePlan: valor });
+      expect(res.status).toBe(409);
+    }
+    expect(m.crearPago).not.toHaveBeenCalled();
+  });
+
+  it("Pro vigente -> Estudio con confirmarBajaDePlan true: sigue y crea el pago", async () => {
+    m.subGet.mockResolvedValue(subscripcion());
+    const res = await llamar({ idToken: "t", plan: "estudio", confirmarBajaDePlan: true });
+    expect(res.status).toBe(200);
+    expect(m.crearPago).toHaveBeenCalledTimes(1);
+    expect(m.orderSet.mock.calls[0][0]).toMatchObject({ plan: "estudio" });
+  });
+
+  it("Pro cancelada al vencer pero aún vigente también exige confirmación", async () => {
+    m.subGet.mockResolvedValue(subscripcion({ cancelaAlVencer: true }));
+    const res = await llamar({ idToken: "t", plan: "estudio" });
+    expect(res.status).toBe(409);
+  });
+
+  it("Estudio vigente -> Pro (mejora) no pide confirmación", async () => {
+    m.subGet.mockResolvedValue(subscripcion({ plan: "estudio" }));
+    const res = await llamar({ idToken: "t", plan: "pro" });
+    expect(res.status).toBe(200);
+    expect(m.crearPago).toHaveBeenCalledTimes(1);
+  });
+
+  it("renovar el mismo plan vigente no pide confirmación", async () => {
+    m.subGet.mockResolvedValue(subscripcion());
+    const res = await llamar({ idToken: "t", plan: "pro" });
+    expect(res.status).toBe(200);
+  });
+
+  it("Pro vencido y fuera de gracia -> Estudio: no hay nada pagado que perder, sigue", async () => {
+    m.subGet.mockResolvedValue(subscripcion({ venceEn: enDias(-30), estado: "past_due" }));
+    const res = await llamar({ idToken: "t", plan: "estudio" });
+    expect(res.status).toBe(200);
+  });
+
+  it("Pro en gracia -> Estudio: no se trata como vigente, sigue", async () => {
+    m.subGet.mockResolvedValue(subscripcion({ venceEn: enDias(-1), estado: "past_due" }));
+    const res = await llamar({ idToken: "t", plan: "estudio" });
+    expect(res.status).toBe(200);
+  });
+
+  it("sin suscripción (plan gratuito) -> Estudio no pide confirmación", async () => {
+    m.subGet.mockResolvedValue({ exists: false });
+    const res = await llamar({ idToken: "t", plan: "estudio" });
+    expect(res.status).toBe(200);
+  });
+
+  it("la organización sale del token verificado: un orgId en el body no cambia la suscripción leída", async () => {
+    m.subGet.mockResolvedValue(subscripcion());
+    const res = await llamar({
+      idToken: "t",
+      plan: "estudio",
+      organizationId: "org_ajena999",
+      orgId: "org_ajena999",
+      planActual: "free",
+    });
+    expect(res.status).toBe(409);
+    expect(m.subDocId).toHaveBeenCalledWith("org_abc12345");
+    expect(m.subDocId).not.toHaveBeenCalledWith("org_ajena999");
+  });
+
+  it("si no se puede leer la suscripción, no se cobra (503)", async () => {
+    m.subGet.mockRejectedValue(new Error("firestore caido"));
+    const res = await llamar({ idToken: "t", plan: "estudio" });
+    expect(res.status).toBe(503);
+    expect(m.crearPago).not.toHaveBeenCalled();
+  });
+});
