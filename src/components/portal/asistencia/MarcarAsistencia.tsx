@@ -360,7 +360,7 @@ export function MarcarAsistencia({
                 <button
                   type="button"
                   onClick={() => setFotoDataUrl(null)}
-                  className="rounded p-2 text-[13px] font-medium text-[var(--pt-peligro)] hover:bg-[var(--pt-elevated)]"
+                  className="rounded p-2 text-[13px] font-medium text-[var(--pt-danger)] hover:bg-[var(--pt-elevated)]"
                   title="Eliminar foto"
                 >
                   <X size={16} />

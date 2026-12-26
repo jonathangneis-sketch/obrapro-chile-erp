@@ -242,10 +242,10 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
   const enRiesgo = !sobregirado && r.consumidoPct >= 85;
 
   const colorDisponible = sobregirado
-    ? "var(--danger, #D64545)"
+    ? "var(--status-error)"
     : enRiesgo
-      ? "var(--warning, #C77700)"
-      : "var(--success, #2E9E6B)";
+      ? "var(--status-warning)"
+      : "var(--status-success)";
 
   const celda = (
     etiqueta: string,

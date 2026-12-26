@@ -49,7 +49,7 @@ function renderCalculado(campo: "neto" | "unidad" | "calculo") {
     if (r?.error) texto = campo === "calculo" ? r.error : "";
     else if (r) texto = campo === "neto" ? FORMATO.format(r.neto) : campo === "unidad" ? r.unidad : r.formula;
     textRenderer(instance, td, row, col, prop, texto, props);
-    td.style.color = r?.error ? "var(--status-danger)" : "";
+    td.style.color = r?.error ? "var(--status-error)" : "";
     td.style.fontWeight = campo === "neto" ? "600" : "";
     if (campo === "neto") td.classList.add("htRight");
   };

@@ -451,7 +451,7 @@ export default function APUPage() {
               className={cn(
                 "text-[10.5px] font-semibold",
                 leyesPct < LEYES_SOCIALES.minProfesional
-                  ? "text-[var(--status-warning-text)]"
+                  ? "text-[var(--status-warning)]"
                   : "text-[var(--text-muted)]"
               )}
             >

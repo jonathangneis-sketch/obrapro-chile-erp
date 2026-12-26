@@ -99,7 +99,7 @@ export default function NormativaVigenciasPage() {
 
       {/* Normas por entrar en vigencia */}
       {reporte.porEntrarEnVigencia.length > 0 && (
-        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--status-alerta)] space-y-3">
+        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--status-warning)] space-y-3">
           <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Por entrar en vigencia
           </h2>
