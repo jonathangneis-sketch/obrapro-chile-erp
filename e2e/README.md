@@ -136,6 +136,29 @@ Recomendado: que la cuenta tenga rol con permiso sobre todos los módulos (por
 ejemplo Admin) y un plan sin límite bajo de proyectos; si el límite se agota,
 el flujo "crear proyecto" falla mostrando el aviso de la aplicación.
 
+## Pruebas contra los emuladores de Firebase (`e2e/emulador`)
+
+Proyecto Playwright `emulador`. Se omiten solas sin `E2E_EMULADOR=1`. Usan cuentas y datos
+inventados que escriben **solo** en los emuladores (Auth + Firestore); los ayudantes de
+`e2e/support/emulador.ts` se niegan a correr sin `FIRESTORE_EMULATOR_HOST` y
+`FIREBASE_AUTH_EMULATOR_HOST`.
+
+Variables que necesita la app (`npm run dev`, que es el único modo que acepta el emulador de
+Auth: en producción lo ignora a propósito): `NEXT_PUBLIC_USE_EMULATORS=1`, `SKIP_ENV_VALIDATION=1`,
+`NEXT_PUBLIC_FIREBASE_API_KEY` y `NEXT_PUBLIC_FIREBASE_PROJECT_ID` con valores falsos,
+`GCLOUD_PROJECT=estudios-mvp`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` y
+`FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`.
+
+```bash
+firebase emulators:exec --only auth,firestore \
+  "node e2e/auditoria/scripts/sembrar-flujos-e2e.mjs && E2E_EMULADOR=1 npx playwright test --project=emulador --workers=1"
+```
+
+Notas: con poca memoria conviene levantar `npm run dev` aparte y apuntar `E2E_BASE_URL` a él (la
+primera visita a cada pantalla compila y es lenta). Sin el emulador de Storage, el borrado de
+documentos de la prueba «confirmación DOM…» falla (el archivo no existe); las liquidaciones sí se
+descargan porque el servidor regenera el PDF si no encuentra el archivo.
+
 ## Cómo leer el reporte
 
 ```powershell
