@@ -376,6 +376,7 @@ export default function OnboardingPage() {
               </div>
               <div className="flex gap-3">
                 <button
+                  aria-label="Volver al paso anterior"
                   onClick={handleBack}
                   className="w-12 h-12 border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"
                 >
@@ -447,6 +448,7 @@ export default function OnboardingPage() {
               </div>
               <div className="flex gap-3">
                 <button
+                  aria-label="Volver al paso anterior"
                   onClick={handleBack}
                   className="w-12 h-12 border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"
                 >
@@ -526,6 +528,7 @@ export default function OnboardingPage() {
                 </div>
                 <div className="flex gap-3 pt-2">
                   <button
+                    aria-label="Volver al paso anterior"
                     type="button"
                     onClick={handleBack}
                     className="w-12 h-12 border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"

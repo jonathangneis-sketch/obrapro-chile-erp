@@ -122,6 +122,7 @@ export function QuickObservation() {
                 className="w-full h-full object-contain"
               />
               <button
+                aria-label="Quitar foto"
                 onClick={clearPhoto}
                 className="absolute top-2 right-2 w-9 h-9 bg-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] transition-colors "
               >
