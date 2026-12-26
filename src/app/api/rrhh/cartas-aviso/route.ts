@@ -64,6 +64,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // `hechos` debe ser texto: un número u objeto hacía fallar `.trim()` con un 500 genérico.
+  if (typeof body.hechos !== "string" || body.hechos.trim() === "") {
+    return NextResponse.json({ error: "Los hechos deben ser un texto." }, { status: 400 });
+  }
+
   // La causal debe existir en el dominio (la misma lista de los finiquitos).
   if (typeof body.causal !== "string" || !Object.hasOwn(CAUSAL_FINIQUITO_LABELS, body.causal)) {
     return NextResponse.json({ error: "Causal de término no válida." }, { status: 400 });

@@ -175,6 +175,17 @@ describe("POST /api/rrhh/cartas-aviso", () => {
     expect(doc).not.toHaveProperty("folioInspeccion");
   });
 
+  it.each([
+    ["un número", 123],
+    ["un objeto", { texto: "x" }],
+    ["una lista", ["a"]],
+    ["solo espacios", "   "],
+  ])("hechos que no es texto válido (%s): 400 y no escribe", async (_n, hechos) => {
+    const res = await llamar({ ...valido, hechos });
+    expect(res.status).toBe(400);
+    expect(m.set).not.toHaveBeenCalled();
+  });
+
   it("falla interna al guardar: 500 genérico, sin filtrar el error", async () => {
     m.set.mockRejectedValue(new Error("secreto-interno"));
     const res = await llamar(valido);

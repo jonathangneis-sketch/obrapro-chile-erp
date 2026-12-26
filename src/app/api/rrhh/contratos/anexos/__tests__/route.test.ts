@@ -102,6 +102,27 @@ describe("POST /api/rrhh/contratos/anexos", () => {
     expect(m.set).not.toHaveBeenCalled();
   });
 
+  it("trabajador distinto al del contrato: 400 y no crea el anexo", async () => {
+    m.leerDoc.mockResolvedValue({
+      exists: true,
+      data: () => ({ organizationId: "org1", trabajadorId: "otro-trabajador" }),
+    });
+    const res = await llamar(valido);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("El anexo no corresponde al trabajador de este contrato.");
+    expect(m.set).not.toHaveBeenCalled();
+  });
+
+  it("trabajador igual al del contrato: crea el anexo", async () => {
+    m.leerDoc.mockResolvedValue({
+      exists: true,
+      data: () => ({ organizationId: "org1", trabajadorId: "t1" }),
+    });
+    const res = await llamar(valido);
+    expect(res.status).toBe(201);
+    expect(m.set).toHaveBeenCalledTimes(1);
+  });
+
   it("crea el anexo con la organización y el autor de la sesión, ignorando el cuerpo", async () => {
     const res = await llamar({ ...valido, organizationId: "orgAjena", creadoPor: "otro", firmado: true });
     expect(res.status).toBe(201);
