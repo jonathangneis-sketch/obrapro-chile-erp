@@ -61,6 +61,7 @@ import * as moduloCron from "@/app/api/cron/reporte-semanal/route";
 import { GET as GET_CRON } from "@/app/api/cron/reporte-semanal/route";
 import { GET as GET_CONFIG, PUT as PUT_CONFIG } from "../configuracion/route";
 import { POST as POST_ENVIAR } from "../enviar/route";
+import { GET as GET_PDF } from "../pdf/route";
 import { PATCH, POST } from "../route";
 
 const URL_BASE = "http://localhost/api/asistentes/reporte-semanal";
@@ -466,5 +467,42 @@ describe("cron /api/cron/reporte-semanal — el secreto solo vale por cabecera B
     const texto = await r.text();
     expect(texto).not.toContain("zzz");
     expect(texto).not.toContain(SECRETO);
+  });
+});
+
+describe("GET /pdf — cabeceras seguras aunque el nombre de la obra sea hostil", () => {
+  it("el nombre de la obra con comillas y saltos de línea no inyecta cabeceras", async () => {
+    await prepararReporteRevisado();
+    const doc = mem.docs.get("p1/2026-W42")!;
+    doc.cifras.proyecto.nombre = 'Obra "Norte"\r\nSet-Cookie: sesion=robada; <b>x</b> ../../etc';
+    const r = await GET_PDF(new Request(`${URL_BASE}/pdf?proyectoId=p1&clave=2026-W42`, { headers: H }));
+    expect(r.status).toBe(200);
+    const cd = r.headers.get("Content-Disposition")!;
+    expect(cd).not.toMatch(/[\r\n]/);
+    const nombre = /filename="([^"]*)"/.exec(cd)![1];
+    expect(nombre).toMatch(/^[A-Za-z0-9._-]+$/);
+    expect(nombre).not.toContain("..");
+    expect(r.headers.get("Set-Cookie")).toBeNull();
+    expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(r.headers.get("Cache-Control")).toContain("no-store");
+  }, 60_000);
+
+  it.each(["", "x", "2026-W4", "2026-W42/../x", "2026-W42%0d%0a", "../2026-W42"])("clave %j → 400 sin leer el reporte", async (clave) => {
+    await prepararReporteRevisado();
+    const leer = vi.spyOn((holder.deps as DependenciasReporte).reportes, "leer");
+    leer.mockClear();
+    const r = await GET_PDF(new Request(`${URL_BASE}/pdf?proyectoId=p1&clave=${encodeURIComponent(clave)}`, { headers: H }));
+    expect(r.status).toBe(400);
+    expect(leer).not.toHaveBeenCalled();
+  });
+
+  it("falla interna al leer → 500 genérico sin el mensaje de la excepción", async () => {
+    await prepararReporteRevisado();
+    vi.spyOn((holder.deps as DependenciasReporte).reportes, "leer").mockRejectedValue(new Error("FIRESTORE_SECRETO credencial=zzz"));
+    const r = await GET_PDF(new Request(`${URL_BASE}/pdf?proyectoId=p1&clave=2026-W42`, { headers: H }));
+    expect(r.status).toBe(500);
+    const texto = await r.text();
+    expect(texto).not.toContain("zzz");
+    expect(texto).not.toContain("FIRESTORE_SECRETO");
   });
 });

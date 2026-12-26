@@ -22,7 +22,7 @@ const h = vi.hoisted(() => {
     agregados: [] as Doc[],
     lecturas: 0,
   };
-  const collection = (_nombre: string) => ({
+  const collection = () => ({
     where: (campo: string, op: string, valor: unknown) => {
       state.wheres.push([campo, op, valor]);
       return {

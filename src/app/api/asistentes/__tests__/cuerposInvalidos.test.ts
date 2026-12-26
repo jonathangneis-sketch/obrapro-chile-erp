@@ -328,7 +328,7 @@ function solicitud(r: Ruta, raw: string): Request {
   return new Request(r.url, { method: r.metodo, headers: { ...H, "content-type": "application/json" }, body: raw });
 }
 function llamar(r: Ruta, raw: string): Promise<Response> {
-  const id = /\/compromisos\/c1$/.test(r.url) ? { compromisoId: "c1" } : /\/reuniones\/r1/.test(r.url) ? { reunionId: "r1" } : {};
+  const id: Record<string, string> = /\/compromisos\/c1$/.test(r.url) ? { compromisoId: "c1" } : /\/reuniones\/r1/.test(r.url) ? { reunionId: "r1" } : {};
   return (r.manejador as Manejador)(solicitud(r, raw), { params: Promise.resolve(id) });
 }
 
