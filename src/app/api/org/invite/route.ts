@@ -28,6 +28,7 @@ import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 
 // ── Zod Schema para Validación ────────────────────────────────────────────────
 import { z } from "zod";
+import { origenPublicoApp, resolverAppOrigin } from "@/lib/utils/appOrigin";
 
 const InviteBodySchema = z
   .object({
@@ -230,13 +231,7 @@ export async function POST(request: NextRequest) {
     // ── 4. Generar link de invitación ────────────────────────────────────
     // Usar NEXT_PUBLIC_APP_URL si está configurado; de lo contrario, derivar
     // desde los headers del request (evita links a localhost en producción).
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ??
-      (() => {
-        const host = request.headers.get("host") ?? "localhost:3000";
-        const proto = request.headers.get("x-forwarded-proto") ?? "https";
-        return `${proto}://${host}`;
-      })();
+    const appUrl = resolverAppOrigin(request) || origenPublicoApp();
     const link = `${appUrl}/unirse?token=${token}`;
 
     // ── 5. Enviar email de invitación (no-fatal) ─────────────────────────

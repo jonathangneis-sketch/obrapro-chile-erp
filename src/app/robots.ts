@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 /**
  * robots.ts — condicional por entorno.
@@ -18,7 +19,7 @@ import type { MetadataRoute } from "next";
  */
 export default function robots(): MetadataRoute.Robots {
   const isProduction = process.env.VERCEL_ENV === "production";
-  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+  const siteUrl = origenPublicoApp();
 
   if (!isProduction) {
     // Staging / Preview: bloquear completamente a todos los crawlers

@@ -9,6 +9,7 @@ import { FranjaMarca } from "@/components/landing/FranjaMarca";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 import Script from "next/script";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 /**
  * ── Tipografías autoalojadas, sin llamar a Google en el build ────────────
@@ -88,8 +89,7 @@ export const viewport: Viewport = {
  * variable de entorno en Vercel, sin tocar código.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+  const siteUrl = origenPublicoApp();
   const isProduction = process.env.VERCEL_ENV === "production";
 
   return {
@@ -156,8 +156,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const jsonLdSiteUrl =
-  process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+const jsonLdSiteUrl = origenPublicoApp();
 
 const jsonLd = {
   "@context": "https://schema.org",

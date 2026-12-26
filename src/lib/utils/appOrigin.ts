@@ -12,6 +12,16 @@ function esOrigenLocal(valor: string): boolean {
 }
 
 /**
+ * Origen público para enlaces en correos, metadatos SEO y robots.txt cuando no
+ * hay un request a mano. En producción NUNCA devuelve localhost ni http://
+ * (si la variable de entorno está mal puesta, usa el dominio real), y si no hay
+ * ninguna configuración devuelve el dominio real en vez de una cadena vacía.
+ */
+export function origenPublicoApp(): string {
+  return resolverAppOrigin() || CANONICAL_APP_ORIGIN;
+}
+
+/**
  * Resuelve el origen público de la aplicación para construir enlaces absolutos
  * (correos, códigos QR, páginas de verificación).
  */
@@ -35,7 +45,8 @@ export function resolverAppOrigin(req?: { headers: { get(name: string): string |
     return limpio;
   }
 
-  if (req?.headers) {
+  // En producción las cabeceras (Origin/Host) las controla quien llama: no se usan.
+  if (req?.headers && !esProduccion) {
     const origin = req.headers.get("origin");
     if (origin) {
       const limpio = origin.replace(/\/+$/, "");

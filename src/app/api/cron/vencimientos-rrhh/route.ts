@@ -52,6 +52,7 @@ import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 import type { Trabajador } from "@/types/rrhh";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // 5 min — suficiente para N organizaciones
@@ -118,7 +119,7 @@ async function revisarVencimientos(): Promise<{
   errores: string[];
 }> {
   const db = adminDb();
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? "https://obrapro.cl";
+  const appOrigin = origenPublicoApp();
 
   // ── 2. Cargar todas las organizaciones activas ─────────────────────────────
   const orgsSnap = await db.collection("organizaciones").get();

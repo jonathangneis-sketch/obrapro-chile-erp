@@ -88,6 +88,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // El anexo debe corresponder al trabajador del contrato: sin esto se podía
+    // asociar un anexo a otro trabajador de la misma empresa.
+    const trabajadorDelContrato = contratoSnap.data()?.trabajadorId;
+    if (
+      typeof trabajadorDelContrato === "string" &&
+      trabajadorDelContrato !== body.trabajadorId
+    ) {
+      return NextResponse.json(
+        { error: "El anexo no corresponde al trabajador de este contrato." },
+        { status: 400 },
+      );
+    }
+
     const docRef = adminDb().collection("contratos_anexos").doc();
     const doc = {
       organizationId: sesion.organizationId,

@@ -88,6 +88,12 @@ export function validarCambiosTrabajador(cambios: CambiosTrabajador): string | n
     }
   }
 
+  // El sueldo base es la base de toda liquidación: puede cambiar, pero no
+  // quedar vacío. (Los otros montos sí aceptan null para quitar el valor.)
+  if (cambios.sueldoBase === null) {
+    return 'El campo "sueldoBase" no puede quedar vacío.';
+  }
+
   for (const campo of CAMPOS_MONTO) {
     const valor = cambios[campo];
     if (valor === undefined || valor === null) continue;
