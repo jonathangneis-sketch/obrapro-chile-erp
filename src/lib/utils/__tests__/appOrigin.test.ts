@@ -44,4 +44,23 @@ describe("resolverAppOrigin con un request en producción", () => {
     const req = { headers: { get: (n: string) => (n === "host" ? "localhost:3000" : null) } };
     expect(resolverAppOrigin(req)).toBe(REAL);
   });
+
+  it("sin variable, en producción ignora Origin y Host que manda quien llama (no arma enlaces a otro dominio)", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    const req = {
+      headers: {
+        get: (n: string) => (n === "origin" ? "https://sitio-ajeno.example" : n === "host" ? "otro.example" : null),
+      },
+    };
+    expect(resolverAppOrigin(req)).toBe(REAL);
+  });
+
+  it("fuera de producción sí usa el Host del request (desarrollo local)", () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    const req = { headers: { get: (n: string) => (n === "host" ? "localhost:3000" : null) } };
+    expect(resolverAppOrigin(req)).toBe("http://localhost:3000");
+  });
 });

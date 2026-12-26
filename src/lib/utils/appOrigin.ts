@@ -45,7 +45,8 @@ export function resolverAppOrigin(req?: { headers: { get(name: string): string |
     return limpio;
   }
 
-  if (req?.headers) {
+  // En producción las cabeceras (Origin/Host) las controla quien llama: no se usan.
+  if (req?.headers && !esProduccion) {
     const origin = req.headers.get("origin");
     if (origin) {
       const limpio = origin.replace(/\/+$/, "");

@@ -150,6 +150,14 @@ describe("LiquidacionPdfDocument — diseño operativo", () => {
     expect(texto).toContain("$1.279.468");
   }, 60_000);
 
+  it("una isapre escrita con su nombre propio (sin la palabra Isapre) tampoco imprime una base exacta", async () => {
+    const colmena = await textoDe(
+      liquidacionBase({ descuentoSalud: { institucion: "Colmena", porcentaje: 7, monto: 150000 } as LiquidacionSueldo["descuentoSalud"] }),
+    );
+    expect(colmena.texto).not.toContain("sobre total tributable");
+    expect(colmena.texto).toContain("Art. 42 N°1 LIR");
+  }, 60_000);
+
   it("con Fonasa informa la base tributable exacta; con Isapre no inventa una", async () => {
     const fonasa = await textoDe(liquidacionBase());
     expect(fonasa.texto).toContain("sobre total tributable $1.292.032");
@@ -160,7 +168,7 @@ describe("LiquidacionPdfDocument — diseño operativo", () => {
     expect(isapre.texto).toContain("Art. 42 N°1 LIR");
   }, 60_000);
 
-  it("usa el logo de la empresa si lo tiene y el de ObraPro si no, sin duplicar sus datos arriba", async () => {
+  it("arriba solo va el logo: no repite el giro ni el teléfono del membrete", async () => {
     const sinLogo = await textoDe(liquidacionBase(), {
       empresa: { nombre: "Constructora Demo SpA", rut: "76.123.456-7", giro: "Giro Demo Obras", telefono: "+56 2 0000 0000" },
     });

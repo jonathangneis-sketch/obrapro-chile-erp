@@ -135,3 +135,17 @@ describe("validarCambiosTrabajador — texto obligatorio", () => {
     expect(validarCambiosTrabajador({ nombres: "María José" })).toBeNull();
   });
 });
+
+describe("validarCambiosTrabajador — sueldo base", () => {
+  it("rechaza dejar el sueldo base en null", () => {
+    expect(validarCambiosTrabajador({ sueldoBase: null })).toMatch(/sueldoBase.*no puede quedar vacío/i);
+  });
+
+  it("los demás montos opcionales sí aceptan null para quitar el valor", () => {
+    expect(validarCambiosTrabajador({ colacion: null, movilizacion: null, valorPlanSalud: null })).toBeNull();
+  });
+
+  it("acepta un sueldo base válido", () => {
+    expect(validarCambiosTrabajador({ sueldoBase: 850000 })).toBeNull();
+  });
+});

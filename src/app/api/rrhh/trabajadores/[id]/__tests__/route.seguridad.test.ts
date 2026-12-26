@@ -173,7 +173,7 @@ describe("PATCH /api/rrhh/trabajadores/[id]", () => {
   // `null` para sueldoBase, así que el PATCH borra el sueldo base del trabajador y la
   // liquidación posterior parte de un valor vacío. Lo correcto es responder 400 (solo
   // los montos opcionales como valorPlanSalud podrían aceptar null).
-  it.skip("sueldoBase en null: 400 y no escribe", async () => {
+  it("sueldoBase en null: 400 y no escribe", async () => {
     const res = await llamar({ sueldoBase: null });
     expect(res.status).toBe(400);
     expect(m.actualizar).not.toHaveBeenCalled();

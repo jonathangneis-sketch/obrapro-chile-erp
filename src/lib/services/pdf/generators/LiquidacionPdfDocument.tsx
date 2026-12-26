@@ -132,7 +132,9 @@ export function LiquidacionPdfDocument({
 
   const salud = liq.descuentoSalud;
   const institucionSalud = (salud.institucion || "Fonasa").replace(/^fonasa$/i, "Fonasa").replace(/^isapre$/i, "Isapre");
-  const esIsapre = /isapre/i.test(institucionSalud);
+  // El campo de institución es texto libre ("Colmena", "Cruz Blanca"...): solo Fonasa
+  // explícito imprime la base exacta; ante la duda no se inventa una cifra.
+  const esIsapre = !/fonasa/i.test(institucionSalud);
   const legales: FilaMonto[] = [
     {
       concepto: `AFP ${liq.descuentoAFP.institucion ?? ""}`.trim(),
