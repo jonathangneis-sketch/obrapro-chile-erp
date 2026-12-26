@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # Next.js 16 exige Node >= 20.9 (ver next/package.json "engines").
           node-version: '20'
