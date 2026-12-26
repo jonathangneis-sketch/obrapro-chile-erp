@@ -39,6 +39,10 @@ vi.mock("@/lib/firebaseAdmin", () => ({
     throw new Error("sin Firestore en tests");
   },
 }));
+vi.mock("@/lib/repositories/asistentes/ReporteSemanalAdminRepository", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/repositories/asistentes/ReporteSemanalAdminRepository")>()),
+  leerOrganizacion: async () => ({ razonSocial: "Constructora Demo SpA", rut: "76.123.456-7" }),
+}));
 vi.mock("@/lib/services/email/transporteResend", () => ({
   enviarPorResend,
   remitente: () => "ObraPro <reportes@obrapro.test>",
