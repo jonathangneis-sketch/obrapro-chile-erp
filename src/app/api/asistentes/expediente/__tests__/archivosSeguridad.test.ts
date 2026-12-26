@@ -182,12 +182,10 @@ describe("aislamiento por obra/organización a través del docId", () => {
     expect([...repo.docs.keys()].filter((k) => k.startsWith("p2/"))).toHaveLength(1); // la subida a p2 no creó nada
   });
 
-  // BUG confirmado: ninguna de las rutas `documentos/[docId]/**` valida el formato de `docId`
-  // antes de pasarlo al repositorio (a diferencia de reuniones y contratos, que lo restringen a
-  // `^[A-Za-z0-9_-]{1,160}$`). Con Firestore real, un `docId` como "a/b" lanza un error de ruta
-  // inválida (→ 500) y uno como "<id>/paginas/1" apunta a un subdocumento de la propia obra.
-  // Esta prueba documenta el comportamiento esperado; se reactiva al agregar la validación.
-  it.skip("docId con separadores de ruta o puntos → 400/404 y nunca llega al repositorio", async () => {
+  // Las rutas `documentos/[docId]/**` validan el formato de `docId` (`validarDocId`, mismo patrón que
+  // reuniones) antes de tocar el repositorio: con Firestore real, "a/b" daría un error de ruta (500)
+  // y "<id>/paginas/1" apuntaría a un subdocumento de la propia obra.
+  it("docId con separadores de ruta o puntos → 400/404 y nunca llega al repositorio", async () => {
     const espia = vi.spyOn(repo, "obtenerDocumento");
     for (const id of ["a/b", "..", ".", "x/paginas/1", "a%2Fb", "x y"]) {
       for (const r of [

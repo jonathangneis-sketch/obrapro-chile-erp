@@ -7,6 +7,7 @@
 
 import { crearRutaAsistente } from "@/lib/ai/asistentes";
 import { servicioExpediente } from "@/lib/services/asistentes/expedienteService";
+import { validarDocId } from "@/lib/services/asistentes/expedienteId";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,7 @@ export function DELETE(req: Request, contexto: Contexto) {
     rateLimit: { maxRequests: 30, windowMs: 60_000 },
     async handler({ proyectoId }) {
       const { docId } = await contexto.params;
-      await (await servicioExpediente()).eliminarDocumento(proyectoId, docId);
+      await (await servicioExpediente()).eliminarDocumento(proyectoId, validarDocId(docId));
       return { ok: true };
     },
   })(req, contexto);
