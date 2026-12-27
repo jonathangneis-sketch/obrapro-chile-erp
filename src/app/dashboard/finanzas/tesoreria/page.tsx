@@ -282,6 +282,7 @@ function ModalConciliacion({
             Conciliación Bancaria Automática
           </h2>
           <button
+            aria-label="Cerrar"
             onClick={onCancel}
             className="h-9 w-9 shrink-0 flex items-center justify-center"
             style={{

@@ -485,6 +485,7 @@ function PartidasTab({
                         <div className="hidden @5xl:block @5xl:col-span-1" />
                         <div className="col-span-2 @5xl:col-span-1 flex gap-1 justify-end">
                           <button
+                            aria-label="Guardar cambios"
                             onClick={saveEdit}
                             className="p-1.5 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] transition-colors"
                           >
