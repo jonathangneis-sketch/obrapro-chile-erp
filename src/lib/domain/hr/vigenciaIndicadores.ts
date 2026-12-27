@@ -63,7 +63,15 @@ export const REGISTRO_VIGENCIA_INDICADORES: readonly IndicadorVigencia[] = [
     clave: "tasas_afp",
     descripcion:
       "Tasa total del trabajador por AFP (10% obligatorio + comisión)",
-    verificadoEl: "2026-11-25",
+    // 2026-12-27: Previred, remuneraciones de diciembre 2026 (cotizaciones a pagar
+    // en enero 2027), columna "Cargo del Trabajador": Capital 11,44 %, Cuprum
+    // 11,44 %, Habitat 11,27 %, PlanVital 11,16 %, ProVida 11,45 %, Modelo
+    // 10,58 %, Uno 10,46 %. Las siete coinciden con TASAS_AFP_VIGENTES. Lectura
+    // de la copia de la página fechada 2026-12-26 11:59 UTC. Además la Ficha
+    // Estadística N° 169 de la Superintendencia de Pensiones (dic-2026) trae las
+    // mismas comisiones (oct-2026). Las tasas de ENERO 2027 se reconfirman cuando
+    // Previred publique las remuneraciones de enero.
+    verificadoEl: "2026-12-27",
     fuente: "https://www.previred.com/indicadores-previsionales/",
     revisarCadaDias: REVISION.MENSUAL,
   },

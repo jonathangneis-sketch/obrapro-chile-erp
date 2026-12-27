@@ -49,6 +49,9 @@ export interface TasaAFP {
  * 2026-11-25 para cotizaciones a pagar en diciembre 2026 (remuneraciones
  * noviembre 2026): las siete coinciden con las de esta tabla. Reconfirmar
  * mensualmente — la comisión de cada AFP puede cambiar.
+ *
+ * Reconfirmadas de nuevo el 2026-12-27 para cotizaciones a pagar en enero
+ * 2027 (remuneraciones diciembre 2026): las siete siguen iguales.
  */
 // ── Códigos Previred CORREGIDOS (auditoría 2026-08-21) ─────────────────────
 // Se verificaron contra el layout oficial de Previred, "Formato Largo
