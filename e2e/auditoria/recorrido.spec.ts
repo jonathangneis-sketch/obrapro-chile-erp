@@ -36,7 +36,9 @@ test.describe('Auditoria funcional', () => {
 
       try {
         await page.goto(ruta, { waitUntil: 'domcontentloaded', timeout: 30000 });
-        await page.waitForTimeout(2000);
+        // Espera de condición: contenido visible y carga completa (sin tope fijo de 2 s).
+        await page.locator('h1, h2, main').first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => undefined);
+        await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => undefined);
         const contenido = await page.content();
         const html = contenido.toLowerCase();
         const tieneDemo = /demo|mock|proximamente|lorem|no disponible/.test(html);

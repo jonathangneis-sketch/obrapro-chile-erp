@@ -60,9 +60,23 @@ async function iniciarSesionEmulador(page: Page): Promise<void> {
 
   await page.goto('/login', { waitUntil: 'load' });
   await expect(page.locator('form input[type="email"]')).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(800);
-  await page.locator('form input[type="email"]').fill(E2E_EMAIL);
-  await page.locator('form input[type="password"]').fill(E2E_PASS);
+  // Señal de hidratación (React adjunta sus props al nodo del formulario): reemplaza la espera fija de 800 ms.
+  await expect
+    .poll(() =>
+      page
+        .locator('form')
+        .first()
+        .evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps$'))),
+    )
+    .toBe(true);
+  // Sin espera fija: se reintenta el llenado hasta que el valor persiste (los inputs controlados
+  // pierden lo escrito si se rellenan antes de hidratar).
+  await expect(async () => {
+    await page.locator('form input[type="email"]').fill(E2E_EMAIL);
+    await page.locator('form input[type="password"]').fill(E2E_PASS);
+    await expect(page.locator('form input[type="email"]')).toHaveValue(E2E_EMAIL, { timeout: 1_000 });
+    await expect(page.locator('form input[type="password"]')).toHaveValue(E2E_PASS, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await page.locator('form button[type="submit"]').click();
 
   await page.waitForURL(/\/dashboard/, { timeout: 60_000 }).catch(async () => {

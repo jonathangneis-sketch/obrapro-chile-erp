@@ -61,7 +61,7 @@ test.describe('Rutas públicas', () => {
       await expect(page.locator('body')).not.toContainText(/Error 404|Esta página no existe|Error Fatal Inesperado/i);
       await expect(page.locator('h1, h2').first()).toBeVisible();
       // Deja pasar la hidratación y las primeras lecturas.
-      await page.waitForTimeout(1500);
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
 
       // Ruido (recursos externos bloqueados, etc.) se adjunta al reporte pero no falla.
       if (vig.errores.length > 0) {
