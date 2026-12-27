@@ -188,7 +188,7 @@ test.describe('Flujos críticos en emulador (sin datos reales)', () => {
         timeout: 20_000,
       });
 
-      const inputPin = page.getByLabel('PIN de firma del trabajador');
+      const inputPin = page.getByLabel('Tu PIN de firma');
       await inputPin.fill(E2E_TRAB_PIN);
 
       const botonMarcar = page.getByRole('button', {

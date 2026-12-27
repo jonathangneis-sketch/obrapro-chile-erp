@@ -26,6 +26,7 @@ import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MapPin,
+  Check,
   CheckCircle2,
   AlertTriangle,
   Loader2,
@@ -297,6 +298,9 @@ export default function MarcaAsistenciaPage() {
     if (!trabajadorSel || !qrData) return;
     setGuardando(true);
     setErrorMsg(null);
+    // Mensaje que el propio servidor eligió para el usuario (PIN incorrecto,
+    // PIN bloqueado, demasiados intentos…). Si la falla fue de red, queda null.
+    let mensajeDelServidor: string | null = null;
     try {
       // Escritura server-side (fix de seguridad + bug de producción, jul-2026):
       // ver comentario de cabecera en /api/asistencia/marcar/route.ts. El
@@ -340,7 +344,9 @@ export default function MarcaAsistenciaPage() {
         ) {
           setPin("");
         }
-        throw new Error(marcaje.error ?? "Error al registrar el marcaje.");
+        mensajeDelServidor =
+          typeof marcaje?.error === "string" ? marcaje.error : null;
+        throw new Error(marcaje?.error ?? "Error al registrar el marcaje.");
       }
       // El marcaje quedó escrito: el PIN ya no se necesita en pantalla.
       setPin("");
@@ -356,7 +362,8 @@ export default function MarcaAsistenciaPage() {
     } catch (e) {
       console.error("[MarcaAsistencia] Error guardando:", e);
       setErrorMsg(
-        "Error al registrar. Toca 'Marcar' nuevamente o avisa al capataz.",
+        mensajeDelServidor ??
+          "Error al registrar. Toca 'Marcar' nuevamente o avisa al capataz.",
       );
     } finally {
       setGuardando(false);
@@ -601,7 +608,8 @@ export default function MarcaAsistenciaPage() {
 
               {/* Tipo de marcaje */}
               <div style={{ marginBottom: 20 }}>
-                <label
+                <span
+                  id="tipo-marcaje-etiqueta"
                   style={{
                     fontSize: 10,
                     fontWeight: 800,
@@ -613,8 +621,10 @@ export default function MarcaAsistenciaPage() {
                   }}
                 >
                   Tipo de marcaje
-                </label>
+                </span>
                 <div
+                  role="group"
+                  aria-labelledby="tipo-marcaje-etiqueta"
                   style={{
                     display: "grid",
                     gridTemplateColumns: "1fr 1fr",
@@ -625,26 +635,36 @@ export default function MarcaAsistenciaPage() {
                     <button
                       key={op.tipo}
                       onClick={() => setTipoSel(op.tipo)}
+                      aria-pressed={tipoSel === op.tipo}
                       style={{
                         display: "flex",
                         alignItems: "center",
                         gap: 8,
-                        padding: "12px 14px",
+                        padding: tipoSel === op.tipo ? "11px 13px" : "12px 14px",
                         borderRadius: 12,
                         cursor: "pointer",
                         background:
                           tipoSel === op.tipo
                             ? `color-mix(in srgb, ${op.color} 12%, transparent)`
                             : "var(--bg-surface)",
-                        border: `1px solid ${tipoSel === op.tipo ? `color-mix(in srgb, ${op.color} 45%, transparent)` : "var(--border-default)"}`,
-                        color: tipoSel === op.tipo ? op.color : "var(--text-secondary)",
+                        border: `${tipoSel === op.tipo ? 2 : 1}px solid ${tipoSel === op.tipo ? "var(--text-primary)" : "var(--border-default)"}`,
+                        color: tipoSel === op.tipo ? "var(--text-primary)" : "var(--text-secondary)",
                         fontWeight: 700,
                         fontSize: 12,
                         transition: "background-color 0.15s, border-color 0.15s, color 0.15s",
                       }}
                     >
-                      <op.icon size={15} />
+                      <op.icon size={15} aria-hidden="true" color={op.color} style={{ flexShrink: 0 }} />
                       {op.label}
+                      <Check
+                        size={15}
+                        aria-hidden="true"
+                        style={{
+                          marginLeft: "auto",
+                          flexShrink: 0,
+                          visibility: tipoSel === op.tipo ? "visible" : "hidden",
+                        }}
+                      />
                     </button>
                   ))}
                 </div>
@@ -653,6 +673,7 @@ export default function MarcaAsistenciaPage() {
               {/* Búsqueda de trabajador */}
               <div style={{ marginBottom: 12 }}>
                 <label
+                  htmlFor="marca-rut"
                   style={{
                     fontSize: 10,
                     fontWeight: 800,
@@ -679,9 +700,12 @@ export default function MarcaAsistenciaPage() {
                       pointerEvents: "none",
                     }}
                   />
-                  <input aria-label="Escribe tu RUT"
+                  <input
+                    id="marca-rut"
+                    aria-invalid={!!errorRut}
+                    aria-describedby="marca-rut-estado marca-rut-error"
                     type="text"
-                    inputMode="numeric"
+                    inputMode="text"
                     autoComplete="off"
                     placeholder="Escribe tu RUT"
                     value={rutIngresado}
@@ -711,12 +735,12 @@ export default function MarcaAsistenciaPage() {
                       borderRadius: 10,
                       color: "var(--text-primary)",
                       fontSize: 16,
-                      outline: "none",
                     }}
                     autoFocus
                   />
                 </div>
 
+                <div id="marca-rut-estado" role="status">
                 {trabajadorSel ? (
                   <div
                     style={{
@@ -736,17 +760,25 @@ export default function MarcaAsistenciaPage() {
                     {trabajadorSel.nombres} {trabajadorSel.apellidos}
                   </div>
                 ) : (
-                  <p style={{ marginTop: 10, fontSize: 13, color: errorRut ? "var(--status-error)" : "var(--text-muted)" }}>
+                  <p style={{ marginTop: 10, fontSize: 13, color: "var(--text-muted)" }}>
                     {buscandoRut
                       ? "Buscando…"
-                      : errorRut ??
-                        "Escribe tu RUT con dígito verificador. Si no lo recuerdas, pídele ayuda a tu jefe de obra."}
+                      : errorRut
+                        ? ""
+                        : "Escribe tu RUT con dígito verificador. Si no lo recuerdas, pídele ayuda a tu jefe de obra."}
                   </p>
                 )}
+                </div>
+                <div id="marca-rut-error" role="alert">
+                  {errorRut && !trabajadorSel && (
+                    <p style={{ marginTop: 10, fontSize: 13, color: "var(--status-error)" }}>{errorRut}</p>
+                  )}
+                </div>
               </div>
 
 
               {/* Error */}
+              <div id="marca-error" role="alert">
               {errorMsg && (
                 <div
                   style={{
@@ -762,18 +794,20 @@ export default function MarcaAsistenciaPage() {
                     marginBottom: 16,
                   }}
                 >
-                  <AlertTriangle size={14} /> {errorMsg}
+                  <AlertTriangle size={14} aria-hidden="true" /> {errorMsg}
                 </div>
               )}
+              </div>
 
               {/* PIN de firma — prueba de identidad del marcaje.
                   La sesión de esta página es anónima: sin este PIN el servidor
                   no acepta el marcaje (SEC-01). Altura 48px y teclado numérico
                   porque se teclea con guantes y en pantalla sucia. */}
+              <div style={{ marginBottom: 14 }}>
               <label
+                htmlFor="marca-pin"
                 style={{
                   display: "block",
-                  marginBottom: 14,
                   color: "var(--text-secondary)",
                   fontSize: 12,
                   fontWeight: 600,
@@ -782,7 +816,10 @@ export default function MarcaAsistenciaPage() {
                 }}
               >
                 Tu PIN de firma
+              </label>
                 <input
+                  id="marca-pin"
+                  aria-describedby={errorMsg ? "marca-pin-ayuda marca-error" : "marca-pin-ayuda"}
                   type="password"
                   inputMode="numeric"
                   autoComplete="off"
@@ -791,7 +828,6 @@ export default function MarcaAsistenciaPage() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
                   placeholder="••••"
-                  aria-label="PIN de firma del trabajador"
                   style={{
                     display: "block",
                     width: "100%",
@@ -805,10 +841,10 @@ export default function MarcaAsistenciaPage() {
                     fontSize: 22,
                     letterSpacing: "0.4em",
                     textAlign: "center",
-                    outline: "none",
                   }}
                 />
-                <span
+                <p
+                  id="marca-pin-ayuda"
                   style={{
                     display: "block",
                     marginTop: 6,
@@ -821,8 +857,8 @@ export default function MarcaAsistenciaPage() {
                 >
                   Es el mismo con el que firmas tus liquidaciones. Se pide una
                   sola vez por teléfono.
-                </span>
-              </label>
+                </p>
+              </div>
 
               {/* Botón marcar */}
               <button
