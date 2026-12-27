@@ -122,6 +122,36 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
     }
   };
 
+  const desbloquearPin = async () => {
+    setEnviando(true);
+    try {
+      const token = await conToken();
+      const res = await fetch(
+        `/api/rrhh/trabajadores/${trabajador.id}/desbloquear-pin`,
+        { method: "POST", headers: { Authorization: `Bearer ${token}` } },
+      );
+      const cuerpo = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        yaLibre?: boolean;
+      };
+      if (!res.ok)
+        throw new Error(cuerpo.error ?? "No se pudo desbloquear el PIN.");
+      toast.success(
+        cuerpo.yaLibre
+          ? "El PIN de firma ya estaba libre."
+          : "PIN de firma desbloqueado. Queda registrado en la bitácora. Si el trabajador sigue sin poder, que espere unos minutos.",
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo desbloquear el PIN.",
+      );
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const revocar = async () => {
     setEnviando(true);
     setClaveGenerada(null);
@@ -272,6 +302,17 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
               <Send size={15} />
             )}
             {habilitado ? "Restablecer clave" : "Habilitar acceso por RUT"}
+          </B2BButton>
+
+          {/* Sin condición de portal: el PIN también sirve para marcar por QR y
+              sobrevive a la revocación del portal. */}
+          <B2BButton
+            variant="outline"
+            onClick={() => void desbloquearPin()}
+            disabled={enviando}
+            className="flex"
+          >
+            <KeyRound size={15} aria-hidden /> Desbloquear PIN de firma
           </B2BButton>
 
           {habilitado && (
