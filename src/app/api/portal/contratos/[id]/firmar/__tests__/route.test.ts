@@ -100,7 +100,7 @@ describe("POST /api/portal/contratos/[id]/firmar", () => {
     m.limite.mockResolvedValueOnce({ allowed: true }).mockResolvedValueOnce({ allowed: false });
     const res = await llamar();
     expect(res.status).toBe(429);
-    expect(m.limite.mock.calls[1][0]).toBe("pin-intento:p1");
+    expect(m.limite.mock.calls[1][0]).toBe("pin-intento:p1:ct1");
     expect(m.pin).not.toHaveBeenCalled();
     sinFirma();
   });
@@ -193,5 +193,14 @@ describe("POST /api/portal/contratos/[id]/firmar", () => {
     const res = await llamar();
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("secreto-interno");
+  });
+  it("el límite de PIN es por documento: firmar varios documentos seguidos no se bloquea entre sí", async () => {
+    await llamar({ pin: "1234" }, "ctA");
+    await llamar({ pin: "1234" }, "ctB");
+    const llaves = m.limite.mock.calls.map((c) => c[0]);
+    expect(llaves).toContain("pin-intento:p1:ctA");
+    expect(llaves).toContain("pin-intento:p1:ctB");
+    // Nunca una llave por usuario sola: compartiría el cupo entre todos sus documentos.
+    expect(llaves).not.toContain("pin-intento:p1");
   });
 });

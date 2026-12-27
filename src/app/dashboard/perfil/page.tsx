@@ -12,6 +12,7 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ActiveSessionsPanel } from "@/components/perfil/ActiveSessionsPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";
+import { rutParaPerfil } from "@/lib/perfil/rutPerfil";
 import { perfilUsuarioService } from "@/lib/services/perfilUsuarioService";
 import { toast } from "sonner";
 import { useTheme } from "@/lib/theme/ThemeProvider";
@@ -50,6 +51,7 @@ export default function PerfilPage() {
     displayName: user?.displayName || "",
     cargo: "",
     biography: "",
+    rut: "",
   });
 
   const [actividades, setActividades] = useState<ActividadItem[]>([]);
@@ -81,6 +83,9 @@ export default function PerfilPage() {
       }
       if (perfil.biography !== undefined) {
         setPersonal(prev => ({ ...prev, biography: perfil.biography ?? "" }));
+      }
+      if (perfil.rut !== undefined) {
+        setPersonal(prev => ({ ...prev, rut: perfil.rut ?? "" }));
       }
     }).catch((err) => {
       console.error("Error cargando perfil:", err);
@@ -179,6 +184,12 @@ export default function PerfilPage() {
 
   const handleSave = async () => {
     if (!user) return;
+    // El RUT se valida ANTES de tocar nada: si está mal, no se guarda a medias.
+    const rutPerfil = rutParaPerfil(personal.rut);
+    if (!rutPerfil.ok) {
+      toast.error(rutPerfil.error);
+      return;
+    }
     setIsSaving(true);
     try {
       // 1. Update Profile in Firebase Auth using the server action
@@ -198,6 +209,7 @@ export default function PerfilPage() {
         cargo: personal.cargo,
         jobTitle: personal.cargo,
         biography: personal.biography,
+        ...(rutPerfil.rut ? { rut: rutPerfil.rut } : {}),
       });
       toast.success("Perfil guardado con éxito");
     } catch (error) {
@@ -370,6 +382,23 @@ export default function PerfilPage() {
                         className="text-sm font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none transition-colors py-2 w-full" 
                         placeholder="Ej. Jefe de Operaciones"
                       />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="perfil-rut" className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">RUT</label>
+                      <input id="perfil-rut"
+                        type="text"
+                        inputMode="text"
+                        autoComplete="off"
+                        value={personal.rut}
+                        onChange={(e) => setPersonal({...personal, rut: e.target.value})}
+                        className="text-sm font-bold text-[var(--text-primary)] bg-transparent border-b border-[var(--text-primary)] hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] outline-none py-1 transition-colors"
+                        placeholder="Ej. 12.345.678-5"
+                        aria-describedby="perfil-rut-ayuda"
+                      />
+                      <p id="perfil-rut-ayuda" className="text-[11px] text-[var(--text-muted)]">
+                        Se usa para firmar el cierre del parte diario y las anotaciones del libro de obra.
+                      </p>
                     </div>
 
                     <div className="flex flex-col gap-1">

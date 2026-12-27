@@ -43,7 +43,11 @@ export async function POST(
   try {
     const body = await request.json().catch(() => ({}));
 
-    const limitePin = await checkRateLimit(`pin-intento:${sesion.uid}`, LIMITE_INTENTO_PIN);
+    // El límite es POR DOCUMENTO: cuenta cada llamada (también las que firman bien),
+    // así que con una llave por usuario, quien tenía más de 5 documentos por firmar
+    // quedaba bloqueado 5 minutos sin haberse equivocado. El freno contra adivinar
+    // el PIN es el bloqueo por intentos fallidos de `verificarPinFirma`.
+    const limitePin = await checkRateLimit(`pin-intento:${sesion.uid}:${id}`, LIMITE_INTENTO_PIN);
     if (!limitePin.allowed) {
       return NextResponse.json({ error: "Demasiados intentos de PIN. Espera unos minutos." }, { status: 429 });
     }
