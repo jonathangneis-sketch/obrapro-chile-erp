@@ -194,7 +194,7 @@ export default function ImportadorPresupuestoPage() {
               )}
 
               {plan.errores.length > 0 && (
-                <div className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-danger)_10%,transparent)]">
+                <div className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]">
                   <AlertCircle size={18} className="mt-0.5 shrink-0" />
                   <div className="text-xs w-full">
                     <strong>
@@ -224,7 +224,7 @@ export default function ImportadorPresupuestoPage() {
               {plan.aCrear.length === 0 &&
                 plan.aActualizar.length === 0 &&
                 plan.errores.length === 0 && (
-                  <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--border)]">
+                  <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--border-default)]">
                     <AlertTriangle size={18} className="mt-0.5 shrink-0" />
                     <div className="text-xs">
                       El archivo no aporta ningún cambio: el presupuesto ya está
