@@ -22,6 +22,14 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - PIN de firma que bloquea de verdad, topes en el marcaje por QR y accesibilidad de esa pantalla (2026-12-27)
+
+- **Bloqueo del PIN (`src/lib/auth/pinFirma.ts`):** tras vencer un bloqueo, cada fallo reiniciaba el contador en 1 y nunca se limpiaba `pinBloqueadoHasta`, así que el PIN no volvía a bloquearse; además la lectura y la escritura del contador eran separadas y los intentos simultáneos no bloqueaban. Ahora leer, comparar y contar van en una transacción, el bloqueo vencido se limpia y, si no se puede leer o escribir, responde 503 (falla cerrada). El mensaje de bloqueo ya no promete un desbloqueo por RR.HH. que no existe. Pruebas nuevas en `src/lib/auth/__tests__/pinFirma.test.ts` (14; contra el código anterior fallaban 5).
+- **Marcaje por QR (`/api/asistencia/marcar`):** tope de intentos de PIN por IP (60/min) y por trabajador (10/min), antes de calcular scrypt; el QR rechaza con 404 las fichas `inactivo`, `finiquitado` y `suspendido`.
+- **Cambio de PIN (`/api/portal/perfil/pin`):** un 503 al verificar el PIN actual ya no se informa como «Tu PIN actual no coincide».
+- **Pantalla pública de marcaje (`src/app/marca-asistencia/[token]`):** el tipo de marcaje expone su selección (`aria-pressed` y un ícono, no solo color), los errores y estados se anuncian (`role="alert"`/`status`, `aria-invalid`, `aria-describedby`), vuelve el foco visible, las etiquetas quedan asociadas a sus campos y el RUT admite la K en el teclado. Los errores del servidor (PIN incorrecto, bloqueado, demasiados intentos) se muestran en vez de «Toca Marcar nuevamente».
+- **Pendiente conocido (no incluido):** RR.HH. no tiene cómo desbloquear un PIN (el contador compartido permite sostener un bloqueo a quien tenga el QR y el RUT de un compañero); el hash del PIN sigue en la ficha `trabajadores` que lee nómina; los topes del login del portal se pueden rodear llamando directo a Firebase (evaluar App Check); el vínculo de sesión del QR no vence; el GPS lo declara el cliente.
+
 ## [Sin publicar] - Corrección de hooks React 19 y limpieza de ESLint (2026-12-08)
 
 - **React 19 (`react-hooks/static-components` 41 → 0):** se extrajeron `SectionTitle` y `Label` a nivel de módulo en `src/app/dashboard/rrhh/trabajadores/nuevo/page.tsx` para evitar el desmontaje y remontaje de encabezados y etiquetas en cada tecla.

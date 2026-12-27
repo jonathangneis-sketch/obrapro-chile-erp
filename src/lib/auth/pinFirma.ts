@@ -112,117 +112,108 @@ export async function verificarPinFirma(
   trabajadorId: string,
   pinIngresado: unknown,
 ): Promise<ResultadoVerificacionPin> {
-  const ahora = Date.now();
+  // Leer, comparar y contar van dentro de UNA transacción: Firestore bloquea el
+  // documento mientras dura, así que los intentos simultáneos se ejecutan uno
+  // tras otro y cada uno ve el contador que dejó el anterior. Con lectura y
+  // escritura separadas, 40 intentos en paralelo leían el mismo contador y
+  // ninguno llegaba a bloquear (modelo de amenazas del 27-dic-2026).
+  try {
+    const ref = adminDb().collection("trabajadores").doc(trabajadorId);
+    return await adminDb().runTransaction(
+      async (tx): Promise<ResultadoVerificacionPin> => {
+        // La hora se toma dentro de la transacción: si esperó turno o se
+        // reintentó, el bloqueo se calcula con la hora real del intento.
+        const ahora = Date.now();
+        const snap = await tx.get(ref);
+        const data = snap.data();
 
-  const snap = await adminDb()
-    .collection("trabajadores")
-    .doc(trabajadorId)
-    .get();
-  const data = snap.data();
+        // ── Bloqueo vigente ──────────────────────────────────────────────────
+        // Se usa una VENTANA TEMPORAL (`pinBloqueadoHasta`) en vez de una
+        // bandera permanente: un bloqueo sin vencimiento sería un vector de
+        // denegación de servicio — cualquiera podría dejar a un trabajador sin
+        // poder firmar sus liquidaciones hasta que RR.HH. lo notara.
+        const bloqueadoHasta = (data?.pinBloqueadoHasta as number | undefined) ?? 0;
+        if (bloqueadoHasta > ahora) {
+          return {
+            ok: false,
+            status: 423,
+            error:
+              "Tu PIN está bloqueado temporalmente por intentos fallidos. Espera unos minutos e intenta de nuevo.",
+            pinBloqueado: true,
+            minutosParaDesbloquear: minutosRestantes(bloqueadoHasta, ahora),
+          };
+        }
 
-  // ── Bloqueo vigente ────────────────────────────────────────────────────────
-  // Se usa una VENTANA TEMPORAL (`pinBloqueadoHasta`) en vez de una bandera
-  // permanente: un bloqueo sin vencimiento sería un vector de denegación de
-  // servicio — cualquiera podría dejar a un trabajador sin poder firmar sus
-  // liquidaciones hasta que RR.HH. lo notara.
-  const bloqueadoHasta = (data?.pinBloqueadoHasta as number | undefined) ?? 0;
-  if (bloqueadoHasta > ahora) {
+        const hash = data?.pinFirmaHash as string | undefined;
+        const salt = data?.pinFirmaSalt as string | undefined;
+
+        if (!hash || !salt) {
+          return {
+            ok: false,
+            status: 409,
+            error:
+              "Todavía no configuras tu PIN de Firma. Ve a tu Perfil para configurarlo.",
+            pinNoConfigurado: true,
+          };
+        }
+
+        if (!pinTieneFormatoValido(pinIngresado)) {
+          return { ok: false, status: 400, error: "PIN inválido." };
+        }
+
+        if (!coincide(pinIngresado, hash, salt)) {
+          // ── Contar el intento fallido de verdad ─────────────────────────────
+          const previos = (data?.pinIntentosFallidos as number | undefined) ?? 0;
+          // Si hubo un bloqueo y ya venció, el conteo parte de cero. Además se
+          // limpia `pinBloqueadoHasta`: sin eso, cada fallo posterior volvía a
+          // ver «bloqueo vencido» y reiniciaba el contador en 1 para siempre.
+          const base = bloqueadoHasta > 0 ? 0 : previos;
+          const intentos = base + 1;
+          const debeBloquear = intentos >= MAX_INTENTOS_PIN;
+
+          tx.update(ref, {
+            pinIntentosFallidos: debeBloquear ? 0 : intentos,
+            pinBloqueadoHasta: debeBloquear ? ahora + BLOQUEO_PIN_MS : 0,
+            pinUltimoIntentoFallido: ahora,
+          });
+
+          if (debeBloquear) {
+            return {
+              ok: false,
+              status: 423,
+              error:
+                "Demasiados intentos incorrectos. Tu PIN quedó bloqueado por 15 minutos.",
+              pinBloqueado: true,
+              minutosParaDesbloquear: Math.ceil(BLOQUEO_PIN_MS / 60_000),
+            };
+          }
+
+          return {
+            ok: false,
+            status: 401,
+            error: "PIN incorrecto.",
+            intentosRestantes: MAX_INTENTOS_PIN - intentos,
+          };
+        }
+
+        // ── Acierto: limpiar el contador y cualquier bloqueo vencido ─────────
+        if ((data?.pinIntentosFallidos as number | undefined) || bloqueadoHasta > 0) {
+          tx.update(ref, { pinIntentosFallidos: 0, pinBloqueadoHasta: 0 });
+        }
+
+        return { ok: true };
+      },
+    );
+  } catch (e) {
+    // Fail-closed: si no se puede leer la ficha o registrar el intento, NO se
+    // entrega el marcaje ni la firma. Un límite que se salta por un error de
+    // lectura o escritura no es un límite.
+    console.error("[pinFirma] No se pudo verificar el PIN:", e);
     return {
       ok: false,
-      status: 423,
+      status: 503,
       error:
-        "Tu PIN está bloqueado temporalmente por intentos fallidos. Espera unos minutos o contacta a RR.HH. o a tu jefatura de obra.",
-      pinBloqueado: true,
-      minutosParaDesbloquear: minutosRestantes(bloqueadoHasta, ahora),
+        "No pudimos verificar tu PIN en este momento. Intenta de nuevo en unos segundos.",
     };
   }
-
-  const hash = data?.pinFirmaHash as string | undefined;
-  const salt = data?.pinFirmaSalt as string | undefined;
-
-  if (!hash || !salt) {
-    return {
-      ok: false,
-      status: 409,
-      error:
-        "Todavía no configuras tu PIN de Firma. Ve a tu Perfil para configurarlo.",
-      pinNoConfigurado: true,
-    };
-  }
-
-  if (!pinTieneFormatoValido(pinIngresado)) {
-    return { ok: false, status: 400, error: "PIN inválido." };
-  }
-
-  if (!coincide(pinIngresado, hash, salt)) {
-    // ── Contar el intento fallido de verdad ───────────────────────────────────
-    const previos = (data?.pinIntentosFallidos as number | undefined) ?? 0;
-    // Si el bloqueo anterior ya expiró, se reinicia el contador en vez de
-    // arrastrar el intento vencido.
-    const base = bloqueadoHasta > 0 ? 0 : previos;
-    const intentos = base + 1;
-    const debeBloquear = intentos >= MAX_INTENTOS_PIN;
-
-    const nuevosIntentos = debeBloquear ? 0 : intentos;
-
-    try {
-      await adminDb()
-        .collection("trabajadores")
-        .doc(trabajadorId)
-        .update({
-          pinIntentosFallidos: nuevosIntentos,
-          ...(debeBloquear
-            ? { pinBloqueadoHasta: ahora + BLOQUEO_PIN_MS }
-            : {}),
-          pinUltimoIntentoFallido: ahora,
-        });
-    } catch (e) {
-      // Si no se puede escribir el contador, NO se entrega el marcaje ni la
-      // firma: fail-closed. Un límite que se puede saltarse por un error de
-      // escritura no es un límite.
-      console.error("[pinFirma] No se pudo registrar el intento fallido:", e);
-      return {
-        ok: false,
-        status: 503,
-        error:
-          "No pudimos verificar tu PIN en este momento. Intenta de nuevo en unos segundos.",
-      };
-    }
-
-    if (debeBloquear) {
-      return {
-        ok: false,
-        status: 423,
-        error:
-          "Demasiados intentos incorrectos. Tu PIN quedó bloqueado por 15 minutos.",
-        pinBloqueado: true,
-        minutosParaDesbloquear: Math.ceil(BLOQUEO_PIN_MS / 60_000),
-      };
-    }
-
-    return {
-      ok: false,
-      status: 401,
-      error: "PIN incorrecto.",
-      intentosRestantes: MAX_INTENTOS_PIN - intentos,
-    };
-  }
-
-  // ── Acierto: limpiar el contador y cualquier bloqueo vencido ───────────────
-  if ((data?.pinIntentosFallidos as number | undefined) || bloqueadoHasta > 0) {
-    try {
-      await adminDb()
-        .collection("trabajadores")
-        .doc(trabajadorId)
-        .update({ pinIntentosFallidos: 0, pinBloqueadoHasta: 0 });
-    } catch (e) {
-      // No es crítico: el PIN ya calzó. Solo se pierde la limpieza del contador.
-      console.error(
-        "[pinFirma] No se pudo reiniciar el contador de intentos:",
-        e,
-      );
-    }
-  }
-
-  return { ok: true };
 }

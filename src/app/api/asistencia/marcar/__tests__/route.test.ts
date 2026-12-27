@@ -22,6 +22,7 @@ const m = vi.hoisted(() => ({
   vincular: vi.fn(),
   resumen: vi.fn(),
   jornada: vi.fn(),
+  rl: vi.fn(),
   estado: { db: null as unknown },
 }));
 
@@ -32,6 +33,10 @@ vi.mock("jose", async (importOriginal) => ({
 }));
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => m.estado.db }));
 vi.mock("@/lib/auth/pinFirma", () => ({ verificarPinFirma: m.pin }));
+vi.mock("@/lib/security/rateLimit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rateLimit")>()),
+  checkRateLimitAsync: m.rl,
+}));
 vi.mock("@/lib/auth/vinculoQr", () => ({
   leerVinculo: m.leerVinculo,
   tocarVinculo: m.tocarVinculo,
@@ -103,6 +108,7 @@ beforeEach(() => {
   m.tocarVinculo.mockResolvedValue(undefined);
   m.vincular.mockResolvedValue(undefined);
   m.pin.mockResolvedValue({ ok: true });
+  m.rl.mockResolvedValue({ allowed: true, remaining: 5, resetIn: 1000, limit: 10 });
   m.resumen.mockResolvedValue(undefined);
   m.jornada.mockResolvedValue({});
 });
@@ -221,6 +227,56 @@ describe("POST /api/asistencia/marcar: método qr_scan", () => {
     const res = await llamar(qr({ trabajadorId: "tOtroProyecto" }));
     expect(res.status).toBe(422);
     expect(m.pin).not.toHaveBeenCalled();
+  });
+
+  it("topes de PIN: se consultan por IP y por trabajador ANTES de probar el PIN", async () => {
+    await llamar(qr());
+    const claves = m.rl.mock.calls.map((c) => c[0] as string);
+    expect(claves.some((k) => k.startsWith("asistencia-pin-ip:"))).toBe(true);
+    expect(claves).toContain("asistencia-pin-trab:tA");
+    expect(m.rl.mock.invocationCallOrder[0]).toBeLessThan(m.pin.mock.invocationCallOrder[0]);
+  });
+
+  it.each([
+    ["la IP", "asistencia-pin-ip:"],
+    ["el trabajador", "asistencia-pin-trab:"],
+  ])("tope de PIN superado por %s: 429 con Retry-After, sin probar el PIN ni marcar", async (_n, prefijo) => {
+    m.rl.mockImplementation(async (clave: string) => ({
+      allowed: !clave.startsWith(prefijo),
+      remaining: 0,
+      resetIn: 30_000,
+      limit: 10,
+    }));
+    const res = await llamar(qr());
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("30");
+    expect(m.pin).not.toHaveBeenCalled();
+    expect(m.vincular).not.toHaveBeenCalled();
+    expect(marcajes()).toHaveLength(0);
+  });
+
+  it("con la sesión ya vinculada no se gasta tope de PIN (no hay intento de PIN)", async () => {
+    m.leerVinculo.mockResolvedValue({ trabajadorId: "tA" });
+    const res = await llamar(qr({ pin: undefined }));
+    expect(res.status).toBe(200);
+    expect(m.rl).not.toHaveBeenCalled();
+    expect(m.pin).not.toHaveBeenCalled();
+  });
+
+  it.each(["inactivo", "finiquitado", "suspendido"])(
+    "ficha en estado «%s»: el QR responde 404 y no prueba el PIN",
+    async (estado) => {
+      montar({ "trabajadores/tA": { organizationId: "orgA", proyectoId: "pA", nombres: "Ana", apellidos: "Rojas", estado } });
+      const res = await llamar(qr());
+      expect(res.status).toBe(404);
+      expect(m.pin).not.toHaveBeenCalled();
+      expect(marcajes()).toHaveLength(0);
+    },
+  );
+
+  it.each(["activo", "licencia"])("ficha en estado «%s»: el QR sigue permitido", async (estado) => {
+    montar({ "trabajadores/tA": { organizationId: "orgA", proyectoId: "pA", nombres: "Ana", apellidos: "Rojas", estado } });
+    expect((await llamar(qr())).status).toBe(200);
   });
 
   it("camino feliz: org y proyecto salen del QR (no del body), nombre de la nómina, reloj del servidor y sesión vinculada", async () => {

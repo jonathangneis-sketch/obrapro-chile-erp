@@ -173,6 +173,16 @@ describe("POST /api/portal/perfil/pin", () => {
       expect(m.actualizar).not.toHaveBeenCalled();
     });
 
+    it("no se pudo verificar el PIN (503): se informa la falla, NO «no coincide», y no cambia", async () => {
+      m.verificarPin.mockResolvedValue({ ok: false, status: 503, error: "No pudimos verificar tu PIN en este momento." });
+      const res = await llamar({ pin: "482915", pinActual: "111111" });
+      expect(res.status).toBe(503);
+      const cuerpo = await res.json();
+      expect(cuerpo.error).toBe("No pudimos verificar tu PIN en este momento.");
+      expect(cuerpo.requierePinActual).toBeUndefined();
+      expect(m.actualizar).not.toHaveBeenCalled();
+    });
+
     it("PIN actual correcto: guarda el nuevo hash", async () => {
       const res = await llamar({ pin: "482915", pinActual: "135790" });
       expect(res.status).toBe(200);
