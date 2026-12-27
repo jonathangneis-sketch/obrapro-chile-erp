@@ -140,10 +140,10 @@ describe("registro de vigencia: las fechas reflects la verificacion real", () =>
     }
     // El impuesto único no cambió: sigue la verificación del 2026-10-22.
     expect(porClave["impuesto_unico_tramos"], "impuesto_unico_tramos").toBe(VERIFICADO);
-    // Tasas AFP reconfirmadas el 2026-11-25 contra Previred (remuneraciones
-    // noviembre 2026); la UTM de respaldo, el 2026-12-02 contra la tabla
-    // UTM-UTA 2026 del SII (UTM de diciembre).
-    expect(porClave["tasas_afp"], "tasas_afp").toBe("2026-11-25");
+    // Tasas AFP reconfirmadas el 2026-12-27 contra Previred (remuneraciones
+    // diciembre 2026, a pagar en enero 2027); la UTM de respaldo, el 2026-12-02
+    // contra la tabla UTM-UTA 2026 del SII (UTM de diciembre).
+    expect(porClave["tasas_afp"], "tasas_afp").toBe("2026-12-27");
     expect(porClave["utm_fallback"], "utm_fallback").toBe("2026-12-11");
   });
 
