@@ -1,4 +1,3 @@
-import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useState, useEffect } from "react";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
@@ -37,6 +36,12 @@ export interface FinanzasDashboard {
   /** Cuántas facturas recibidas están pendientes de pago. */
   facturasPorPagarCount: number;
   loading: boolean;
+  /**
+   * La carga falló. Con `error` las cifras NO son "cero": no se pudieron leer, y
+   * la pantalla debe decirlo en vez de mostrar $0 y "0 facturas vencidas", que se
+   * leen como "no hay deuda".
+   */
+  error: boolean;
 }
 
 const EMPTY: FinanzasDashboard = {
@@ -49,6 +54,7 @@ const EMPTY: FinanzasDashboard = {
   facturasVencidasCount: 0,
   facturasPorPagarCount: 0,
   loading: false,
+  error: false,
 };
 
 export function useFinanzasDashboard(): FinanzasDashboard {
@@ -175,18 +181,11 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           facturasVencidasCount,
           facturasPorPagarCount,
           loading: false,
+          error: false,
         });
       } catch (error) {
-        const msg = mensajeErrorUsuario(error, "");
-        const isPermission =
-          msg.toLowerCase().includes("permission") ||
-          msg.toLowerCase().includes("insufficient");
-        if (isPermission) {
-          setData({ ...EMPTY, loading: false });
-        } else {
-          console.error("useFinanzasDashboard error:", error);
-          setData({ ...EMPTY, loading: false });
-        }
+        console.error("useFinanzasDashboard error:", error);
+        setData({ ...EMPTY, loading: false, error: true });
       }
     };
 

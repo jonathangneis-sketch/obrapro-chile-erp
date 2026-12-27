@@ -56,6 +56,7 @@ import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { formatCLPCompacto } from "@/lib/utils/formatoMoneda";
 import { diasHastaFecha } from "@/lib/utils/fechaChile";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { tasaAdjudicacion } from "@/lib/domain/licitaciones/tasaAdjudicacion";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const ETAPAS: EtapaLicitacion[] = [
@@ -641,15 +642,12 @@ export default function LicitacionesEstudiosPage() {
   const adjudicadas = oportunidades.filter(
     (o) => o.etapaLocal === "Adjudicadas",
   ).length;
-  const enviadas = oportunidades.filter(
-    (o) => o.etapaLocal === "Cargadas / Enviadas",
+  const perdidas = oportunidades.filter(
+    (o) => o.etapaLocal === "Perdidas",
   ).length;
-  // Denominador = adjudicadas + enviadas: con `enviadas` solo, una org que ya ganó
-  // todas sus postulaciones (enviadas = 0) veía 0 % de éxito.
-  const tasaAdj =
-    adjudicadas + enviadas > 0
-      ? Math.round((adjudicadas / (adjudicadas + enviadas)) * 100)
-      : null;
+  // Solo cuentan las postulaciones con resultado (ganadas y perdidas): ver
+  // `tasaAdjudicacion`. Las "Enviadas" siguen pendientes y no entran.
+  const tasaAdj = tasaAdjudicacion(adjudicadas, perdidas);
   const garantiasComprometidas = oportunidades
     .flatMap((o) => o.garantias || [])
     .filter((g) => ["emitida", "presentada"].includes(g.estado))
@@ -761,7 +759,7 @@ export default function LicitacionesEstudiosPage() {
         <KpiCard
           title="Tasa de Éxito"
           value={tasaAdj === null ? "—" : `${tasaAdj}%`}
-          sub={`${adjudicadas} ganadas / ${adjudicadas + enviadas} enviadas`}
+          sub={`${adjudicadas} ganadas / ${adjudicadas + perdidas} con resultado`}
           icon={BarChart2}
           colorClass="bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
         />
