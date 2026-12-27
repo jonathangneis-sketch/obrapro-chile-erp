@@ -7,6 +7,7 @@
 
 import { crearRutaAsistente, ErrorAsistente } from "@/lib/ai/asistentes";
 import { servicioExpediente } from "@/lib/services/asistentes/expedienteService";
+import { validarDocId } from "@/lib/services/asistentes/expedienteId";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,7 @@ export function GET(req: Request, contexto: Contexto) {
       if (!Number.isInteger(pagina) || pagina < 1 || pagina > 100_000) {
         throw new ErrorAsistente("solicitud_invalida", "Número de página inválido.");
       }
-      return (await servicioExpediente()).verPagina(proyectoId, docId, pagina);
+      return (await servicioExpediente()).verPagina(proyectoId, validarDocId(docId), pagina);
     },
   })(req, contexto);
 }

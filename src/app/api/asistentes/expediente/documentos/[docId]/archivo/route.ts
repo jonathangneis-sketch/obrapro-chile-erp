@@ -7,6 +7,7 @@
 
 import { crearRutaAsistente } from "@/lib/ai/asistentes";
 import { servicioExpediente } from "@/lib/services/asistentes/expedienteService";
+import { validarDocId } from "@/lib/services/asistentes/expedienteId";
 import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export function GET(req: Request, contexto: Contexto) {
     rateLimit: { maxRequests: 30, windowMs: 60_000 },
     async handler({ proyectoId }) {
       const { docId } = await contexto.params;
-      const { bytes, nombre } = await (await servicioExpediente()).archivo(proyectoId, docId);
+      const { bytes, nombre } = await (await servicioExpediente()).archivo(proyectoId, validarDocId(docId));
       const seguro = nombreArchivoSeguro(nombre, "documento.pdf");
       return new Response(new Uint8Array(bytes), {
         headers: {
