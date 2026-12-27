@@ -69,7 +69,7 @@ describe("lista blanca de campos", () => {
     expect(doc).not.toHaveProperty("extra");
   });
   it("upsertSeguimiento descarta campos fuera de la lista", async () => {
-    m.verifyIdToken.mockResolvedValue(editor);
+    m.verifyIdToken.mockResolvedValue({ ...editor, rolAplicacion: "PRESUPUESTADOR" });
     await upsertSeguimiento({ idToken: "t", licitacionId: "l", datos: { notasInternas: "n", proyectoRefId: "hack" } as never });
     const doc = (m.set.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
     expect(doc.notasInternas).toBe("n");
@@ -81,4 +81,27 @@ describe("lista blanca de campos", () => {
     expect(r.success).toBe(false);
     expect(m.runTransaction).not.toHaveBeenCalled();
   });
+});
+
+describe("seguimiento de licitaciones: solo el equipo de licitaciones", () => {
+  it.each(["BODEGUERO", "JEFE_TERRENO", "CONTADOR", "RRHH", "ITO"])(
+    "un editor con rol %s no puede guardar seguimiento",
+    async (rolAplicacion) => {
+      m.verifyIdToken.mockResolvedValue({ ...editor, rolAplicacion });
+      const r = await upsertSeguimiento({ idToken: "t", licitacionId: "l", datos: { etapaLocal: "Adjudicadas" } });
+      expect(r.success).toBe(false);
+      expect(r.error).toMatch(/no gestiona licitaciones/i);
+      expect(m.set).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "PRESUPUESTADOR"])(
+    "un editor con rol %s sí puede guardar seguimiento",
+    async (rolAplicacion) => {
+      m.verifyIdToken.mockResolvedValue({ ...editor, rolAplicacion });
+      const r = await upsertSeguimiento({ idToken: "t", licitacionId: "l", datos: { notasInternas: "ok" } });
+      expect(r.success).toBe(true);
+      expect(m.set).toHaveBeenCalledTimes(1);
+    },
+  );
 });

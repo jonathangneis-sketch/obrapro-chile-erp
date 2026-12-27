@@ -16,6 +16,7 @@ import {
   emitirEventoShell,
 } from "@/components/kernel/eventosShell";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const CLASE_ITEM =
   "flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]";
@@ -26,6 +27,9 @@ export default function BarraInferiorMovil({
   onAbrirMenu: () => void;
 }) {
   const { unreadCount } = useNotifications();
+  // Mismo criterio que el menú lateral: un rol sin acceso a Proyectos (RR.HH.,
+  // Contador, Bodeguero) no debe ver un botón que el guardián de rutas rechaza.
+  const { canAccess } = usePermissions();
 
   return (
     <nav
@@ -41,10 +45,12 @@ export default function BarraInferiorMovil({
         <FolderOpen size={19} />
         <span>Inicio</span>
       </Link>
-      <Link href="/dashboard/proyectos" className={CLASE_ITEM}>
-        <LayoutGrid size={19} />
-        <span>Proyectos</span>
-      </Link>
+      {canAccess("proyectos") && (
+        <Link href="/dashboard/proyectos" className={CLASE_ITEM}>
+          <LayoutGrid size={19} />
+          <span>Proyectos</span>
+        </Link>
+      )}
       <button
         type="button"
         onClick={() => emitirEventoShell(EVENTO_ABRIR_BUSQUEDA)}

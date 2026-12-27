@@ -255,6 +255,19 @@ describe("auditoría Server Actions — bloqueo de rol lector en escrituras", ()
     expect(mocks.ingestarTanda).not.toHaveBeenCalled();
   });
 
+  it("sincronizarMercadoPublico: un editor sin rol de licitaciones no gasta el ticket de la organización", async () => {
+    mocks.verifyIdToken.mockResolvedValue({
+      uid: "u-bod",
+      organizationId: "org_1",
+      role: "editor",
+      rolAplicacion: "BODEGUERO",
+    });
+    const r = await sincronizarMercadoPublico("tok");
+    expect(r.success).toBe(false);
+    expect(r.error).toMatch(/no gestiona licitaciones/i);
+    expect(mocks.syncMercadoPublico).not.toHaveBeenCalled();
+  });
+
   it("bloquea a lector en facturación/retención EDP aunque tenga rolAplicacion CONTADOR", async () => {
     mocks.assertAccesoProyecto.mockResolvedValue({
       uid: "u-lec",

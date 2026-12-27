@@ -13,6 +13,8 @@ import type {
 import type { Requisito, RequisitoExperiencia } from "@/lib/domain/licitaciones/estudio";
 import { SUBCOL_ANALISIS } from "@/lib/domain/licitaciones/analisisBasesOrg";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
+import type { RolObrasPro } from "@/types/core";
 
 export interface SeguimientoLicitacion {
   etapaLocal?: EtapaLicitacion;
@@ -162,6 +164,12 @@ export async function upsertSeguimiento({
     }
     if (decodedToken.role === "lector") {
       return { success: false, error: "No autorizado: tu rol es de solo lectura." };
+    }
+    // El seguimiento mueve etapas, garantías y pagos de una licitación: es del mismo
+    // equipo que ve la pantalla (`PERMISSIONS.licitaciones`). Antes bastaba con no ser
+    // lector, así que un bodeguero o un jefe de terreno podía invocar la acción a mano.
+    if (!PERMISSIONS.licitaciones.includes(decodedToken.rolAplicacion as RolObrasPro)) {
+      return { success: false, error: "No autorizado: tu rol no gestiona licitaciones." };
     }
     if (typeof licitacionId !== "string" || !licitacionId.trim() || licitacionId.length > 200 || licitacionId.includes("/")) {
       return { success: false, error: "Licitación inválida." };
