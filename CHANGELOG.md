@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Varias empresas por cuenta: el cambio de empresa se guarda (2026-12-28)
+
+- **El selector de empresas funciona:** al elegir otra, la página recargaba y volvía a la anterior. Ahora la elección queda guardada, tras comprobar en el servidor que la persona pertenece a esa empresa.
+- **El rol es el de cada empresa:** el rol de una ya no se aplica en otra (sesión, lista de equipo, cambio de rol y correos de administración).
+- **Salir de una empresa no afecta a las otras:** quitar a alguien, o cambiarle el rol, ya no lo saca de la empresa donde está trabajando. Sí debe volver a iniciar sesión.
+- **Sin pérdida de datos de terreno:** no se puede cambiar de empresa con registros sin sincronizar.
+
 ## [Sin publicar] - El vínculo del teléfono con el trabajador vence a las 16 horas (2026-12-27)
 
 - **Marcaje por QR (`src/lib/auth/vinculoQr.ts`):** hasta ahora, una vez que un trabajador escribía su PIN, ese teléfono quedaba atado a él sin plazo: un teléfono prestado o perdido seguía marcando a su nombre y uno compartido quedaba para el primero que lo usó. Ahora el vínculo vence a las 16 horas (una jornada larga con colación); al día siguiente el teléfono pide el PIN de nuevo. Los vínculos antiguos sin fecha se tratan como vencidos (piden el PIN una sola vez). La pantalla ya muestra siempre el campo del PIN y el mensaje real del servidor, así que no cambia el flujo. Las 16 horas son un criterio de producto, no un plazo legal; se cambian en `VIGENCIA_VINCULO_MS`.
