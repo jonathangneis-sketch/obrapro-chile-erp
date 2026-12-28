@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   leer: vi.fn(),
   escribir: vi.fn(),
   rolMiembro: vi.fn(),
+  registrarSiFalta: vi.fn(),
   plan: vi.fn(),
 }));
 
@@ -24,6 +25,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.plan }));
 vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
   getRolAplicacionMiembro: m.rolMiembro,
+  registrarRolAplicacionSiFalta: m.registrarSiFalta,
 }));
 
 import { POST } from "../route";
@@ -205,6 +207,44 @@ describe("POST /api/auth/claims", () => {
     expect(res.status).toBe(403);
     expect(m.escribir).not.toHaveBeenCalled();
     expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  it("al irse de una empresa registra el rol que tenía en ella (del token, no del perfil)", async () => {
+    docs.set("organizaciones/org-a", { members: { u1: "editor" } });
+    docs.set("usuarios/u1", { organizationId: "org-a", rolAplicacion: "CONTADOR" });
+    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org-a", rolAplicacion: "BODEGUERO" });
+    await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
+    expect(m.registrarSiFalta).toHaveBeenCalledWith("org-a", "u1", "BODEGUERO");
+    expect(m.registrarSiFalta.mock.invocationCallOrder[0]).toBeLessThan(m.escribir.mock.invocationCallOrder[0]);
+  });
+
+  it("no registra rol en una empresa de la que ya no es miembro", async () => {
+    docs.set("organizaciones/org-a", { members: { otro: "owner" } });
+    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org-a", rolAplicacion: "ADMIN" });
+    await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
+    expect(m.registrarSiFalta).not.toHaveBeenCalled();
+  });
+
+  it("cruce: lo expulsan mientras cambia a esa empresa → 403 y queda sin claims", async () => {
+    docs.set("usuarios/u1", { organizationId: "org-b" });
+    m.escribir.mockImplementation(async (ruta: string, datos: Datos) => {
+      docs.set(ruta, { ...docs.get(ruta), ...datos });
+    });
+    m.setClaims.mockImplementation(async (_uid: string, c: unknown) => {
+      if (c) docs.set("organizaciones/org1", { members: { u9: "owner" } });
+    });
+    const res = await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
+    expect(res.status).toBe(403);
+    expect(m.setClaims).toHaveBeenLastCalledWith("u1", null);
+    expect(docs.get("usuarios/u1")?.organizationId).not.toBe("org1");
+  });
+
+  it("cruce: le bajan el rol mientras cambia → 409, sin claims viejos y con el rol nuevo", async () => {
+    m.rolMiembro.mockResolvedValueOnce("ADMIN").mockResolvedValue("BODEGUERO");
+    const res = await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
+    expect(res.status).toBe(409);
+    expect(m.setClaims).toHaveBeenLastCalledWith("u1", null);
+    expect(m.escribir).toHaveBeenLastCalledWith("usuarios/u1", expect.objectContaining({ rolAplicacion: "BODEGUERO" }));
   });
 
   it("sin pedir el cambio no crea perfil (el usuario nuevo sigue pasando por el onboarding)", async () => {

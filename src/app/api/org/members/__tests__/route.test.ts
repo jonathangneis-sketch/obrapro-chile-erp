@@ -225,6 +225,12 @@ describe("GET /api/org/members", () => {
     expect(body.miembros.find((x: { uid: string }) => x.uid === "u2").rolAplicacion).toBe("RRHH");
   });
 
+  it("el rol del perfil no se usa si el perfil es de otra empresa", async () => {
+    docs.set("usuarios/u2", { organizationId: "org-otra", rolAplicacion: "RRHH" });
+    const body = await (await llamar()).json();
+    expect(body.miembros.find((x: { uid: string }) => x.uid === "u2").rolAplicacion).toBe("JEFE_TERRENO");
+  });
+
   it("rol de tenancy desconocido en members: se trata como lector", async () => {
     docs.set("organizaciones/org1", { nombre: "C", members: { u1: "owner", u5: "superhéroe" } });
     const body = await (await llamar()).json();

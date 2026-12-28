@@ -63,6 +63,32 @@ export async function setRolAplicacionMiembro(
     });
 }
 
+/**
+ * Registra el rol solo si el miembro aún no tiene uno. `create` es atómico: si
+ * un administrador lo fija al mismo tiempo, gana el del administrador.
+ */
+export async function registrarRolAplicacionSiFalta(
+  organizationId: string,
+  uid: string,
+  rolAplicacion: string,
+): Promise<void> {
+  try {
+    await adminDb()
+      .collection(COLECCION_ROLES_MIEMBROS)
+      .doc(idRol(organizationId, uid))
+      .create({
+        organizationId,
+        uid,
+        rolAplicacion,
+        actualizadoPor: "sistema",
+        actualizadoEn: new Date().toISOString(),
+      });
+  } catch (err) {
+    const ALREADY_EXISTS = 6;
+    if ((err as { code?: unknown }).code !== ALREADY_EXISTS) throw err;
+  }
+}
+
 /** Borra el registro (al remover al miembro). Best-effort: nunca relanza. */
 export async function deleteRolAplicacionMiembro(
   organizationId: string,

@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   verifyIdToken: vi.fn(),
   setCustomUserClaims: vi.fn(),
   checkRateLimit: vi.fn(),
+  registrarSiFalta: vi.fn(),
   db: null as ReturnType<typeof crearDbMemoria> | null,
 }));
 
@@ -41,13 +42,15 @@ vi.mock("@/lib/infrastructure/apiError", () => ({
 vi.mock("@/lib/services/planService", () => ({
   getActivePlan: vi.fn().mockResolvedValue("starter"),
 }));
-vi.mock("@/lib/auth/rolesOrg", () => ({
+vi.mock("@/lib/auth/rolesOrg", async (original) => ({
+  ...(await original<typeof import("@/lib/auth/rolesOrg")>()),
   normalizarRolesInvitacion: vi
     .fn()
     .mockReturnValue({ rolTenancy: "editor", rolAplicacion: "ITO" }),
 }));
 vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
   setRolAplicacionMiembro: vi.fn().mockResolvedValue(undefined),
+  registrarRolAplicacionSiFalta: m.registrarSiFalta,
 }));
 
 import { POST } from "../route";
@@ -195,5 +198,15 @@ describe("POST /api/org/join — invitación atada al correo (SEC-02)", () => {
   it("cuenta del portal: 403", async () => {
     m.verifyIdToken.mockResolvedValue(token({ portal: true }));
     expect((await post()).status).toBe(403);
+  });
+});
+
+describe("POST /api/org/join con otra empresa previa", () => {
+  it("registra el rol que tenía en la empresa actual antes de pasar a la nueva", async () => {
+    m.db!.docs.set("organizaciones/org-previa", { members: { "uid-2": "editor" } });
+    m.verifyIdToken.mockResolvedValue(token({ organizationId: "org-previa", rolAplicacion: "CONTADOR" }));
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(m.registrarSiFalta).toHaveBeenCalledWith("org-previa", "uid-2", "CONTADOR");
   });
 });

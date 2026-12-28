@@ -49,7 +49,9 @@ export async function cambiarEmpresaActiva(
     };
   }
 
-  await user.getIdToken(true);
+  // El servidor ya hizo el cambio: si falla el refresco, AuthContext lo repite al
+  // cargar. Avisar un error aquí sería falso.
+  await user.getIdToken(true).catch(() => {});
   clearActiveProject();
   await import("@/lib/pwa/registrarServiceWorker")
     .then((m) => m.limpiarPaginasGuardadas())

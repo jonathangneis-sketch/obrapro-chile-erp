@@ -3,7 +3,11 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
 import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
-import { guardarEmpresaActiva } from "@/lib/org/empresaActivaAdmin";
+import {
+  anularEmpresaActiva,
+  conservarRolDeEmpresaActual,
+  guardarEmpresaActiva,
+} from "@/lib/org/empresaActivaAdmin";
 
 /**
  * POST /api/auth/claims
@@ -47,8 +51,10 @@ export async function POST(request: NextRequest) {
 
     // 1. Verificar el token y obtener el uid real (no se confía en el cliente).
     let uid: string;
+    let token: Awaited<ReturnType<ReturnType<typeof adminAuth>["verifyIdToken"]>>;
     try {
       const decoded = await adminAuth().verifyIdToken(idToken);
+      token = decoded;
 
       /**
        * ⚠ CORREGIDO 28-ago-2026 — el agujero más grave de la frontera entre
@@ -155,8 +161,11 @@ export async function POST(request: NextRequest) {
     // deshacer un cambio de rol editando su propio documento). Solo si no existe
     // (miembros anteriores a ese registro) se cae a `usuarios/{uid}`.
     let solicitado: string | undefined;
+    /** Rol del registro al empezar; `null` si no se pudo leer. */
+    let registrado: string | undefined | null = null;
     try {
-      solicitado = await getRolAplicacionMiembro(organizationId, uid);
+      registrado = await getRolAplicacionMiembro(organizationId, uid);
+      solicitado = registrado;
       if (!solicitado) {
         const userSnap = await adminDb().collection("usuarios").doc(uid).get();
         const perfil = userSnap.data();
@@ -188,6 +197,7 @@ export async function POST(request: NextRequest) {
     // El perfil va antes que los claims: si falla, nada cambió; si fallan los
     // claims, AuthContext los vuelve a pedir en la próxima carga.
     if (body.cambiarEmpresa === true) {
+      await conservarRolDeEmpresaActual(token, organizationId);
       await guardarEmpresaActiva(uid, organizationId, rolAplicacion);
     }
 
@@ -199,6 +209,36 @@ export async function POST(request: NextRequest) {
       rolAplicacion,
       plan,
     });
+
+    // 6. Volver a mirar la membresía. Si justo entonces quitaron a la persona o
+    // le cambiaron el rol, /api/org/remove y /members/role pudieron verla todavía
+    // "en otra empresa" y no tocar sus claims: los recién puestos serían de más.
+    // Como ellos escriben la membresía ANTES de mirar los claims, uno de los dos
+    // lados siempre detecta el cruce.
+    if (orgSnap.exists) {
+      const miembroFinal = (
+        (await orgRef.get()).data()?.members as Record<string, string> | undefined
+      )?.[uid];
+      if (!miembroFinal) {
+        await anularEmpresaActiva(uid, organizationId);
+        return NextResponse.json(
+          { error: "No autorizado: el usuario no pertenece a esta organización" },
+          { status: 403 },
+        );
+      }
+      // Una lectura fallida aquí cuenta como cambio: se niega, no se supone.
+      const rolFinal = await getRolAplicacionMiembro(organizationId, uid).catch(() => null);
+      if (miembroFinal !== rolMiembro || (registrado !== null && rolFinal !== registrado)) {
+        await adminAuth().setCustomUserClaims(uid, null);
+        if (body.cambiarEmpresa === true) {
+          await guardarEmpresaActiva(uid, organizationId, resolverRolAplicacion(miembroFinal, rolFinal));
+        }
+        return NextResponse.json(
+          { error: "Tus permisos en esta empresa acaban de cambiar. Vuelve a intentarlo." },
+          { status: 409 },
+        );
+      }
+    }
 
     return NextResponse.json({
       ok: true,

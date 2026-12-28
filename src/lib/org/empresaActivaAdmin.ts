@@ -6,7 +6,10 @@
  * solo la empresa en la que la persona está trabajando AHORA: es lo que
  * AuthContext lee en cada carga.
  */
+import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { esRolTenancy, resolverRolAplicacion } from "@/lib/auth/rolesOrg";
+import { registrarRolAplicacionSiFalta } from "@/lib/repositories/RolesMiembrosAdminRepository";
 
 /**
  * Deja `organizationId` como empresa activa, con el rol que la persona tiene en
@@ -28,6 +31,49 @@ export async function guardarEmpresaActiva(
     { organizationId, rolAplicacion, updatedAt: new Date().toISOString() },
     { merge: true },
   );
+}
+
+/**
+ * Antes de dejar la empresa actual, registra el rol que la persona tiene en ella.
+ *
+ * Los miembros anteriores a `roles_miembros` solo lo tienen en el perfil, que el
+ * cambio va a pisar: sin esto, al volver quedaban con el rol por defecto. Se toma
+ * de los claims del token verificado (los fija el servidor), no del perfil.
+ */
+export async function conservarRolDeEmpresaActual(
+  token: { uid: string; [claim: string]: unknown },
+  nuevaOrganizacionId: string,
+): Promise<void> {
+  const { uid, organizationId: actual, rolAplicacion } = token;
+  if (typeof actual !== "string" || !actual || actual === nuevaOrganizacionId) return;
+  if (typeof rolAplicacion !== "string") return;
+  const org = await adminDb().collection("organizaciones").doc(actual).get();
+  const tenancy = (org.data()?.members as Record<string, string> | undefined)?.[uid];
+  if (!esRolTenancy(tenancy)) return; // ya no pertenece
+  await registrarRolAplicacionSiFalta(
+    actual,
+    uid,
+    resolverRolAplicacion(tenancy, rolAplicacion),
+  );
+}
+
+/** Quita `organizationId` como empresa activa: claims y, si apuntaba a ella, perfil. */
+export async function anularEmpresaActiva(
+  uid: string,
+  organizationId: string,
+): Promise<void> {
+  await adminAuth().setCustomUserClaims(uid, null);
+  const vacio = {
+    organizationId: FieldValue.delete(),
+    rolAplicacion: FieldValue.delete(),
+    updatedAt: new Date().toISOString(),
+  };
+  for (const col of ["usuarios", "users"]) {
+    const ref = adminDb().collection(col).doc(uid);
+    if ((await ref.get()).data()?.organizationId === organizationId) {
+      await ref.set(vacio, { merge: true });
+    }
+  }
 }
 
 /**
