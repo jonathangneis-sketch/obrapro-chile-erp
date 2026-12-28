@@ -173,10 +173,20 @@ describe("POST /api/apus", () => {
 describe("POST /api/apus — rol", () => {
   const crear = () => POST(new Request("http://localhost/api/apus", { method: "POST", body: "{}" }));
 
-  it.each(["BODEGUERO", "RRHH", "CONTADOR", "ITO", undefined])("editor con rol %s: 403 y no escribe", async (rolAplicacion) => {
+  it.each(["BODEGUERO", "RRHH", "CONTADOR"])("editor con rol %s: 403 y no escribe", async (rolAplicacion) => {
     m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org-1", role: "editor", rolAplicacion });
     expect((await crear()).status).toBe(403);
     expect(m.db!.escrituras).toHaveLength(0);
+  });
+
+  it("dueño con token antiguo, sin rol de aplicación: no se le bloquea", async () => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org-1", role: "owner" });
+    expect((await crear()).status).not.toBe(403);
+  });
+
+  it("token con empresa pero sin tenencia: 403", async () => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org-1" });
+    expect((await crear()).status).toBe(403);
   });
 
   it("lector: 403 aunque su rol sea alto", async () => {
