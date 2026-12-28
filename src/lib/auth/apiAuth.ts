@@ -245,7 +245,9 @@ export function denyIfSinEscritura(
   const soloLectura = denyIfReadOnly(auth.role);
   if (soloLectura) return soloLectura;
   if (!auth.organizationId) return null;
-  const rol = auth.rolAplicacion;
+  // Un token antiguo de DUEÑO puede no traer el rol: en su empresa es SUPER_ADMIN.
+  // Para los demás no se supone nada: el rol llega al renovarse el token.
+  const rol = auth.rolAplicacion || (auth.role === "owner" ? "SUPER_ADMIN" : undefined);
   const permitido =
     esRolValido(rol) && rol !== "ITO" && rol !== "CLIENTE" && PERMISSIONS[modulo].includes(rol);
   return permitido
