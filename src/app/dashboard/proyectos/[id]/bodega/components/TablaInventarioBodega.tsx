@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Package, Search } from "lucide-react";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { B2BBadge } from "@/components/b2b/B2BBadge";
 import { B2BInput } from "@/components/b2b/B2BInput";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
@@ -41,7 +42,7 @@ export function TablaInventarioBodega({
   const termino = search.trim().toLowerCase();
   const filtrados = items.filter(
     (item) =>
-      item.nombre.toLowerCase().includes(termino) ||
+      contieneTexto(item.nombre, termino) ||
       (item.recursoCodigo ?? item.id).toLowerCase().includes(termino),
   );
 

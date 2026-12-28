@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 /**
  * Inventario Valorizado — cuánto vale, en pesos, el material que hay hoy en bodega.
@@ -110,8 +111,8 @@ export default function InventarioValorizadoPage() {
     if (!q) return base;
     return base.filter(
       (l) =>
-        l.nombre.toLowerCase().includes(q) ||
-        l.categoria.toLowerCase().includes(q),
+        contieneTexto(l.nombre, q) ||
+        contieneTexto(l.categoria, q),
     );
   }, [inventario.lineas, searchTerm]);
 

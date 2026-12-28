@@ -1,5 +1,6 @@
 "use client";
 import { toast } from "sonner";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -83,7 +84,7 @@ export default function EstudioLicitacionesPage() {
 
   const q = search.trim().toLowerCase();
   const filteredItems = items.filter(
-    (it) => !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q),
+    (it) => !q || contieneTexto(it.nombre, q) || contieneTexto(it.cliente, q),
   );
 
   // KPIs — no se suman UF con CLP: solo se totaliza en una moneda única.

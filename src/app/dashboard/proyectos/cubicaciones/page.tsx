@@ -1,6 +1,7 @@
 "use client";
 
 import { BackLink } from "@/components/kernel/BackLink";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
@@ -58,8 +59,8 @@ export default function CubicacionesBIMHubPage() {
 
   const filteredItems = proyectos.filter((it) => {
     return (
-      it.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      (it.cliente && it.cliente.toLowerCase().includes(search.toLowerCase()))
+      contieneTexto(it.nombre, search.toLowerCase()) ||
+      (it.cliente && contieneTexto(it.cliente, search.toLowerCase()))
     );
   });
 

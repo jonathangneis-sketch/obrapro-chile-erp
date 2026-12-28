@@ -18,6 +18,7 @@
  */
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -144,9 +145,9 @@ export default function DerechosArcopRRHHPage() {
     return solicitudes.filter((s) => {
       const matchTexto =
         !q ||
-        s.trabajadorNombre.toLowerCase().includes(q) ||
-        s.trabajadorRut.toLowerCase().includes(q) ||
-        s.detalle.toLowerCase().includes(q);
+        contieneTexto(s.trabajadorNombre, q) ||
+        contieneTexto(s.trabajadorRut, q) ||
+        contieneTexto(s.detalle, q);
       const cerrado = s.estado === "respondida" || s.estado === "rechazada";
       const matchEstado =
         filtroEstado === "todas" ||

@@ -1,5 +1,6 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { PantallaError } from "@/components/ui/PantallaError";
 import { toast } from "sonner";
 
@@ -51,7 +52,7 @@ export default function InventarioPage() {
       try {
         const docs = await activosRepository.listInventario(orgId);
         docs.sort((a, b) =>
-          a.descripcion.localeCompare(b.descripcion),
+          (a.descripcion ?? "").localeCompare(b.descripcion ?? ""),
         );
         if (!cancelado) {
           setErrorCarga(null);
@@ -98,7 +99,7 @@ export default function InventarioPage() {
       );
       setItems(
         [{ ...newDoc } as ArticuloInventario, ...items].sort((a, b) =>
-          a.descripcion.localeCompare(b.descripcion),
+          (a.descripcion ?? "").localeCompare(b.descripcion ?? ""),
         ),
       );
       setShowForm(false);
@@ -145,8 +146,8 @@ export default function InventarioPage() {
 
   const filteredItems = items.filter(
     (it) =>
-      it.descripcion.toLowerCase().includes(search.toLowerCase()) ||
-      it.codigo.toLowerCase().includes(search.toLowerCase()),
+      contieneTexto(it.descripcion, search.toLowerCase()) ||
+      contieneTexto(it.codigo, search.toLowerCase()),
   );
 
   const inputStyle = {

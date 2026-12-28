@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -119,7 +120,7 @@ export function FinanzasAlertsPanel() {
         setError(null);
         const pendientes = docs.filter((f) => f.estado === "Pendiente");
         const esEmitida = (f: FacturaFinanzas) =>
-          f.tipo.toLowerCase().includes("emitida");
+          contieneTexto(f.tipo, "emitida");
 
         const porCobrar = pendientes
           .filter(esEmitida)

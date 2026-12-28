@@ -1,6 +1,7 @@
 "use client";
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -174,9 +175,9 @@ export default function VencimientosPage() {
     return alertas.filter((a) => {
       const matchTexto =
         !q ||
-        a.trabajadorNombre.toLowerCase().includes(q) ||
-        a.rut.toLowerCase().includes(q) ||
-        a.detalle.toLowerCase().includes(q);
+        contieneTexto(a.trabajadorNombre, q) ||
+        contieneTexto(a.rut, q) ||
+        contieneTexto(a.detalle, q);
       const matchNivel = filtroNivel === "todos" || a.nivel === filtroNivel;
       const matchTipo = filtroTipo === "todos" || a.tipo === filtroTipo;
       return matchTexto && matchNivel && matchTipo;

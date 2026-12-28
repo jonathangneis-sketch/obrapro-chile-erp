@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { listarDotacion } from "@/lib/services/dotacionClient";
+import { ROLES_DOTACION } from "@/lib/domain/hr/dotacionPublica";
 import {
   fechaHoyChile,
   resumirAsistenciaDelDia,
@@ -73,6 +74,13 @@ export function useAsistenciaHoy(): AsistenciaHoy {
     // estado legítimo: `disponible` se mantiene en true.
     if (esInvitado || !organizationId) {
       setData(VACIO);
+      return;
+    }
+
+    // Bodega, presupuesto y otros roles no ven la dotación: el servidor responde
+    // 403, así que no se pregunta cada minuto y el panel queda oculto.
+    if (!ROLES_DOTACION.includes(sesion.rolAplicacion)) {
+      setData(NO_DISPONIBLE);
       return;
     }
 

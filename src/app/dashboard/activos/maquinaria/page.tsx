@@ -1,5 +1,6 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { PantallaError } from "@/components/ui/PantallaError";
 import { diasHastaFecha, fechaISOLocal, fechaISOLocalMasDias, formatFechaCL } from "@/lib/utils/fechaChile";
 import { toast } from "sonner";
@@ -154,8 +155,8 @@ export default function MaquinariaPage() {
 
   const filteredItems = items.filter(
     (it) =>
-      it.patente.toLowerCase().includes(search.toLowerCase()) ||
-      it.marcaModelo.toLowerCase().includes(search.toLowerCase()),
+      contieneTexto(it.patente, search.toLowerCase()) ||
+      contieneTexto(it.marcaModelo, search.toLowerCase()),
   );
 
   const inputStyle = {
@@ -527,7 +528,7 @@ export default function MaquinariaPage() {
                               borderRadius: "4px",
                             }}
                           >
-                            {item.patente.toUpperCase()}
+                            {(item.patente ?? "Sin patente").toUpperCase()}
                           </span>
                         </td>
                         <td

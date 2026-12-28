@@ -1,6 +1,7 @@
 "use client";
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2, Download, Search, FileText, CheckCircle2, Clock } from "lucide-react";
@@ -62,8 +63,8 @@ export default function TabDocumentos({ trabajadorId }: { trabajadorId: string }
   }
 
   const filteredDocs = documentos.filter(d => 
-    d.titulo.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    d.tipo.toLowerCase().includes(searchTerm.toLowerCase())
+    contieneTexto(d.titulo, searchTerm.toLowerCase()) || 
+    contieneTexto(d.tipo, searchTerm.toLowerCase())
   );
 
   const totalPages = Math.ceil(filteredDocs.length / itemsPerPage) || 1;

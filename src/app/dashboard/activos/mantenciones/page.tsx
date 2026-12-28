@@ -1,5 +1,6 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
@@ -279,9 +280,9 @@ export default function MantencionesPage() {
       const t = busqueda.toLowerCase();
       r = r.filter(
         (i) =>
-          i.maquinariaNombre.toLowerCase().includes(t) ||
-          i.tipo.toLowerCase().includes(t) ||
-          i.tecnico.toLowerCase().includes(t),
+          contieneTexto(i.maquinariaNombre, t) ||
+          contieneTexto(i.tipo, t) ||
+          contieneTexto(i.tecnico, t),
       );
     }
     return r;

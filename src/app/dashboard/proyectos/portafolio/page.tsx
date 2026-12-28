@@ -1,5 +1,6 @@
 "use client";
 import { toast } from "sonner";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
@@ -128,7 +129,7 @@ export default function MisProyectosPage() {
   const q = search.trim().toLowerCase();
   const filteredItems = items.filter((it) => {
     const matchSearch =
-      !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q);
+      !q || contieneTexto(it.nombre, q) || contieneTexto(it.cliente, q);
     const archivado = FASES_ARCHIVADAS.includes(it.fase);
     const matchEstado =
       filtroEstado === "todos"

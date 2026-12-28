@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 /**
  * CatalogoPicker — ObraPro Chile
@@ -108,8 +109,8 @@ export default function CatalogoPicker({
     if (!q) return misAPUs;
     return misAPUs.filter(
       (a) =>
-        a.descripcion.toLowerCase().includes(q) ||
-        a.codigo.toLowerCase().includes(q),
+        contieneTexto(a.descripcion, q) ||
+        contieneTexto(a.codigo, q),
     );
   }, [misAPUs, query, mode]);
 

@@ -180,7 +180,7 @@ export default function MapaProyectosPage() {
                   <Link href={`/dashboard/proyectos/${p.id}/resumen`} className="font-semibold text-[var(--primary)]">
                     {p.nombre}
                   </Link>{" "}
-                  — no se pudo ubicar: falta dirección o comuna en la ficha de la obra.
+                  — no se pudo ubicar. Revisa la dirección y la comuna en la ficha de la obra.
                 </li>
               ))}
             </ul>

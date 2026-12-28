@@ -1,5 +1,6 @@
 "use client";
 import { BackLink } from "@/components/kernel/BackLink";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -88,7 +89,7 @@ export default function CierrePage() {
 
   const q = search.trim().toLowerCase();
   const filteredItems = items.filter(
-    (it) => !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q),
+    (it) => !q || contieneTexto(it.nombre, q) || contieneTexto(it.cliente, q),
   );
 
   // KPIs: todo sale de datos reales (no se inventan retenciones ni observaciones).

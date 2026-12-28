@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -331,9 +332,9 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
   const filtrados = subcontratos.filter(
     (s) =>
       filtro === "" ||
-      s.razonSocial.toLowerCase().includes(filtro.toLowerCase()) ||
-      s.id.toLowerCase().includes(filtro.toLowerCase()) ||
-      s.especialidad.includes(filtro.toLowerCase()),
+      contieneTexto(s.razonSocial, filtro.toLowerCase()) ||
+      contieneTexto(s.id, filtro.toLowerCase()) ||
+      contieneTexto(s.especialidad, filtro),
   );
 
   return (
@@ -445,7 +446,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       </span>
                     </div>
                     <span style={sty.tag}>
-                      {s.especialidad.replace("_", " ")}
+                      {(s.especialidad ?? "Sin especialidad").replace("_", " ")}
                     </span>
                   </div>
 

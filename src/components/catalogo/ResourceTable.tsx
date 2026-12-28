@@ -182,7 +182,7 @@ export default function ResourceTable({
                         "var(--text-secondary)",
                     }}
                   >
-                    {res.categoria.replace("_", " ")}
+                    {(res.categoria ?? "Sin categoría").replace("_", " ")}
                   </span>
                 </td>
                 <td

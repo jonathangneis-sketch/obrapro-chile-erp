@@ -667,7 +667,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                             textTransform: "capitalize",
                           }}
                         >
-                          {g.categoria.replace(/_/g, " ")}
+                          {(g.categoria ?? "Sin categoría").replace(/_/g, " ")}
                         </div>
                       </td>
                       <td

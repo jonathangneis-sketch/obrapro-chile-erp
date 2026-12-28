@@ -53,8 +53,8 @@ const formatMillones = (val: number): string => {
   return formatCLP(val);
 };
 
-const isEmitida = (tipo: string) => tipo.toLowerCase().startsWith("emitida");
-const isRecibida = (tipo: string) => tipo.toLowerCase().startsWith("recibida");
+const isEmitida = (tipo?: string) => (tipo ?? "").toLowerCase().startsWith("emitida");
+const isRecibida = (tipo?: string) => (tipo ?? "").toLowerCase().startsWith("recibida");
 
 /**
  * Días entre hoy y una fecha ISO (positivo = falta, negativo = vencida).

@@ -1,3 +1,4 @@
+import { leyesSocialesDeApu } from "@/lib/apu/leyesSocialesDeApu";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { apuAdminRepository } from "@/lib/repositories/APUAdminRepository";
@@ -76,7 +77,9 @@ export async function POST(req: Request) {
       codigo:
         body.codigo ||
         `APU-${crypto.randomUUID().substring(0, 8).toUpperCase()}`,
-      leyesSocialesPct: body.leyesSocialesPct || 0,
+      // Sin el dato se usa el valor por defecto del motor: con 0 la mano de obra
+      // salía sin leyes sociales. Un 0 escrito a propósito se respeta.
+      leyesSocialesPct: leyesSocialesDeApu(body.leyesSocialesPct).pct,
       detalles: body.detalles || [],
       rendimientoDiario: body.rendimientoDiario || 1,
       estado: body.estado || "BORRADOR",

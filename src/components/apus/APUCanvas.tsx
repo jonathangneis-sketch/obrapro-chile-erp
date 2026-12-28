@@ -1,6 +1,11 @@
 "use client";
 import { claveContenidoApu } from "@/lib/apu/claveContenidoApu";
 import {
+  aplicarLeyesSociales,
+  leyesSocialesDeApu,
+  manoDeObraSinLeyes,
+} from "@/lib/apu/leyesSocialesDeApu";
+import {
   formatCLP as formatCLPCanonical,
   formatCLPConDecimales as formatCLPExacto,
 } from "@/lib/formato";
@@ -33,7 +38,14 @@ interface APUCanvasProps {
 }
 
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
-  const [apu, setApu] = useState<APU>(initialApu);
+  const [apu, setApu] = useState<APU>(() => {
+    const { pct, supuesto } = leyesSocialesDeApu(initialApu.leyesSocialesPct);
+    return supuesto ? aplicarLeyesSociales(initialApu, pct) : initialApu;
+  });
+  // Se apaga cuando la persona escribe el porcentaje.
+  const [leyesSupuestas, setLeyesSupuestas] = useState(
+    () => leyesSocialesDeApu(initialApu.leyesSocialesPct).supuesto,
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
   const [isSendingToBudget, setIsSendingToBudget] = useState(false);
@@ -45,7 +57,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   // Huella del último contenido guardado (o cargado): el autoguardado solo corre si la
   // persona cambió algo. Sin esto, la respuesta del servidor (costo, fecha) modificaba
   // el estado y disparaba otro guardado cada ~1,5 s para siempre.
-  const ultimaClaveGuardada = useRef(claveContenidoApu(initialApu));
+  const ultimaClaveGuardada = useRef(claveContenidoApu(apu));
 
   // Auto-Save Effect
   useEffect(() => {
@@ -436,14 +448,26 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
-              onChange={(e) =>
-                handleUpdateHeader(
-                  "leyesSocialesPct",
-                  Number(e.target.value) / 100,
-                )
+              aria-describedby={
+                leyesSupuestas || manoDeObraSinLeyes(apu) ? "apucanvas-leyes-aviso" : undefined
               }
+              onChange={(e) => {
+                setLeyesSupuestas(false);
+                const pct = Number(e.target.value) / 100;
+                setApu((prev) => aplicarLeyesSociales(prev, pct));
+              }}
               className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
+            {(leyesSupuestas || manoDeObraSinLeyes(apu)) && (
+              <p
+                id="apucanvas-leyes-aviso"
+                className="mt-2 text-[11px] font-semibold text-[var(--status-warning)]"
+              >
+                {leyesSupuestas
+                  ? "Este APU no traía el porcentaje. Se usó el valor por defecto: revísalo."
+                  : "En 0 %, la mano de obra queda sin leyes sociales y el costo sale más bajo."}
+              </p>
+            )}
           </div>
         </div>
 

@@ -1,5 +1,6 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -418,8 +419,8 @@ export default function FacturacionPage() {
 
   const filteredItems = items.filter(
     (it) =>
-      it.numeroFactura.toLowerCase().includes(search.toLowerCase()) ||
-      it.entidad.toLowerCase().includes(search.toLowerCase()),
+      contieneTexto(it.numeroFactura, search.toLowerCase()) ||
+      contieneTexto(it.entidad, search.toLowerCase()),
   );
 
   const formatCLP = (val: number) => formatCLPCanonical(val);
@@ -901,7 +902,11 @@ export default function FacturacionPage() {
                           {item.entidad}
                         </td>
                         <td className="px-6 py-4">
-                          {item.tipo.includes("Emitida") ? (
+                          {!item.tipo ? (
+                            <span className="text-[11px] font-bold text-[var(--status-warning)]">
+                              Sin tipo
+                            </span>
+                          ) : item.tipo.includes("Emitida") ? (
                             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-success)]">
                               <ArrowUpRight size={14} aria-hidden /> Emitida
                               (Por Cobrar)
@@ -1020,7 +1025,7 @@ export default function FacturacionPage() {
                           {item.estado === "Pendiente" ? (
                             <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
                               {dteDisponible &&
-                                item.tipo.includes("Emitida") &&
+                                contieneTexto(item.tipo, "emitida") &&
                                 item.origen === "edp" &&
                                 !item.estadoDTE && (
                                   <B2BButton
@@ -1038,7 +1043,7 @@ export default function FacturacionPage() {
                                 onClick={() => updateEstado(item, "Pagada")}
                                 className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
                               >
-                                {item.tipo.toLowerCase().startsWith("emitida")
+                                {contieneTexto(item.tipo, "emitida")
                                   ? "Cobrada"
                                   : "Pagada"}
                               </button>

@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
@@ -85,7 +86,7 @@ function CxcModule() {
         const emitidas = docs
           // Una factura anulada ya salió del circuito tributario: no es
           // dinero por cobrar. Antes figuraba "Pendiente" e inflaba el total.
-          .filter((f) => f.tipo.toLowerCase().includes("emitida"))
+          .filter((f) => contieneTexto(f.tipo, "emitida"))
           .map((f): FilaCxC => ({
             id: f.id,
             origen: "Factura",
@@ -179,8 +180,8 @@ function CxcModule() {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
-      f.entidad.toLowerCase().includes(q) ||
-      f.referencia.toLowerCase().includes(q)
+      contieneTexto(f.entidad, q) ||
+      contieneTexto(f.referencia, q)
     );
   });
 

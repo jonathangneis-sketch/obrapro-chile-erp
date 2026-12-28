@@ -64,8 +64,8 @@ const MESES_ES = [
   "Dic",
 ];
 
-const isEmitida = (tipo: string) => tipo.toLowerCase().startsWith("emitida");
-const isRecibida = (tipo: string) => tipo.toLowerCase().startsWith("recibida");
+const isEmitida = (tipo?: string) => (tipo ?? "").toLowerCase().startsWith("emitida");
+const isRecibida = (tipo?: string) => (tipo ?? "").toLowerCase().startsWith("recibida");
 
 // Últimos N meses: devuelve array [{label, yearMonth}, ...]
 function getUltimosNMeses(n: number): { label: string; yearMonth: string }[] {

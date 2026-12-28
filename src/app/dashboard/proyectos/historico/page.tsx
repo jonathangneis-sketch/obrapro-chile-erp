@@ -1,5 +1,6 @@
 "use client";
 import { BackLink } from "@/components/kernel/BackLink";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
@@ -68,7 +69,7 @@ export default function HistoricoPage() {
 
   const q = search.trim().toLowerCase();
   const filteredItems = items.filter(
-    (it) => !q || it.nombre.toLowerCase().includes(q) || it.cliente.toLowerCase().includes(q),
+    (it) => !q || contieneTexto(it.nombre, q) || contieneTexto(it.cliente, q),
   );
 
   // KPIs reales (se eliminó "Documentos de Cierre = obras × 12", que era inventado).
