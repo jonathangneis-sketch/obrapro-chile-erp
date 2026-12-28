@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import React, { useState, useEffect } from "react";
 import { Search, Package, Database, ChevronRight } from "lucide-react";
@@ -61,8 +62,8 @@ export default function RecursoPicker({
   const resultados = resources
     .filter(
       (r) =>
-        r.descripcion.toLowerCase().includes(query.toLowerCase()) ||
-        r.codigo.toLowerCase().includes(query.toLowerCase()),
+        contieneTexto(r.descripcion, query.toLowerCase()) ||
+        contieneTexto(r.codigo, query.toLowerCase()),
     )
     .slice(0, 30); // Limitar a 30 resultados para rendimiento visual
 

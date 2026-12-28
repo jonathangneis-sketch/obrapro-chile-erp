@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { Search, Briefcase, Loader2 } from "lucide-react";
@@ -57,7 +58,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
 
   if (!isOpen) return null;
 
-  const filtrados = proyectos.filter((p: ProjectRecord) => p.nombre.toLowerCase().includes(search.toLowerCase()));
+  const filtrados = proyectos.filter((p: ProjectRecord) => contieneTexto(p.nombre, search.toLowerCase()));
 
   return (
     <B2BModal

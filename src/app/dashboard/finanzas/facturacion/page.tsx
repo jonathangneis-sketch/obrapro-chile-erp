@@ -1,5 +1,6 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -418,8 +419,8 @@ export default function FacturacionPage() {
 
   const filteredItems = items.filter(
     (it) =>
-      it.numeroFactura.toLowerCase().includes(search.toLowerCase()) ||
-      it.entidad.toLowerCase().includes(search.toLowerCase()),
+      contieneTexto(it.numeroFactura, search.toLowerCase()) ||
+      contieneTexto(it.entidad, search.toLowerCase()),
   );
 
   const formatCLP = (val: number) => formatCLPCanonical(val);

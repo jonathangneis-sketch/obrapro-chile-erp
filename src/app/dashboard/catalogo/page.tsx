@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Boxes, Plus, Search, RotateCcw, Archive } from "lucide-react";
@@ -115,8 +116,8 @@ export default function CatalogoRecursosPage() {
     return resources.filter((r) => {
       const matchTerm =
         term === "" ||
-        r.descripcion.toLowerCase().includes(term) ||
-        r.codigo.toLowerCase().includes(term) ||
+        contieneTexto(r.descripcion, term) ||
+        contieneTexto(r.codigo, term) ||
         (r.proveedor ?? "").toLowerCase().includes(term);
       const matchCat = categoria === "ALL" || r.categoria === categoria;
       return matchTerm && matchCat;

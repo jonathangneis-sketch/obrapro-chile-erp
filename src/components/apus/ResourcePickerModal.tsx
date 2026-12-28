@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import { useState, useEffect } from "react";
 import { Resource, ResourceCategory, ResourceSnapshot } from "@/types/apu";
@@ -51,8 +52,8 @@ export default function ResourcePickerModal({
 
   const filtered = resources.filter((r) => {
     const matchSearch =
-      r.descripcion.toLowerCase().includes(search.toLowerCase()) ||
-      r.codigo.toLowerCase().includes(search.toLowerCase());
+      contieneTexto(r.descripcion, search.toLowerCase()) ||
+      contieneTexto(r.codigo, search.toLowerCase());
     const matchCat = filter === "ALL" || r.categoria === filter;
     return matchSearch && matchCat;
   });

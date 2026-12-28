@@ -256,12 +256,14 @@ export default function DashboardPage() {
           </>
         }
         acciones={
-          <Link
-            href="/dashboard/proyectos/nuevo"
-            className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
-          >
-            <Plus size={16} strokeWidth={2.5} aria-hidden /> Nuevo Proyecto
-          </Link>
+          puedeIrA("/dashboard/proyectos/nuevo") ? (
+            <Link
+              href="/dashboard/proyectos/nuevo"
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+            >
+              <Plus size={16} strokeWidth={2.5} aria-hidden /> Nuevo Proyecto
+            </Link>
+          ) : null
         }
       />
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEmpresaDocumento } from "@/hooks/useEmpresaDocumento";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
@@ -150,7 +151,7 @@ export default function CostosPorObraPage() {
     });
   }, [liquidaciones, trabajadores, proyectos, valorUF]);
 
-  const filtered = costos.filter(c => c.proyectoNombre.toLowerCase().includes(search.toLowerCase()));
+  const filtered = costos.filter(c => contieneTexto(c.proyectoNombre, search.toLowerCase()));
 
   const handleExportarPDF = async () => {
     try {

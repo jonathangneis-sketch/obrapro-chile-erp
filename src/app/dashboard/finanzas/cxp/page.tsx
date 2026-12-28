@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
@@ -144,8 +145,8 @@ function CxpModule() {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
-      f.entidad.toLowerCase().includes(q) ||
-      f.numeroFactura.toLowerCase().includes(q)
+      contieneTexto(f.entidad, q) ||
+      contieneTexto(f.numeroFactura, q)
     );
   });
 

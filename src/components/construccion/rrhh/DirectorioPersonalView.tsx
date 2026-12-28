@@ -1,5 +1,6 @@
 "use client";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import {
   formatFechaConOpciones,
 } from "@/lib/formato";
@@ -547,8 +548,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       `${t.nombres} ${t.apellidos}`
         .toLowerCase()
         .includes(filtro.toLowerCase()) ||
-      t.id.toLowerCase().includes(filtro.toLowerCase()) ||
-      t.cargoId.toLowerCase().includes(filtro.toLowerCase()),
+      contieneTexto(t.id, filtro.toLowerCase()) ||
+      contieneTexto(t.cargoId, filtro.toLowerCase()),
   );
 
   return (

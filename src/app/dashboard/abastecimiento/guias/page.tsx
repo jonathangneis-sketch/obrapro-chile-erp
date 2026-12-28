@@ -18,6 +18,7 @@
  */
 
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -139,7 +140,7 @@ export default function GuiasDespachoPage() {
 
       if (!q) return true;
       return (
-        m.itemNombre.toLowerCase().includes(q) ||
+        contieneTexto(m.itemNombre, q) ||
         (m.ocNumero ?? "").toLowerCase().includes(q) ||
         (m.observacion ?? "").toLowerCase().includes(q) ||
         (m.responsableNombre ?? "").toLowerCase().includes(q)

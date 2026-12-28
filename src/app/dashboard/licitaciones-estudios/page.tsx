@@ -1,5 +1,6 @@
 "use client";
 import { formatFechaConOpciones } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import React, { useState, useEffect, useMemo } from "react";
@@ -606,9 +607,9 @@ export default function LicitacionesEstudiosPage() {
     return oportunidades.filter((op) => {
       const matchQ =
         !q ||
-        op.objeto.toLowerCase().includes(q) ||
-        op.organismo.toLowerCase().includes(q) ||
-        op.id.toLowerCase().includes(q);
+        contieneTexto(op.objeto, q) ||
+        contieneTexto(op.organismo, q) ||
+        contieneTexto(op.id, q);
       const matchTipo =
         !filtros.tipo || filtros.tipo === "todos" || op.tipo === filtros.tipo;
       const matchRegion =

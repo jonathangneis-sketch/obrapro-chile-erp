@@ -33,7 +33,11 @@ interface APUCanvasProps {
 }
 
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
-  const [apu, setApu] = useState<APU>(initialApu);
+  const [apu, setApu] = useState<APU>(() => ({
+    ...initialApu,
+    // Los APU antiguos no lo traen: sin esto el costo salía NaN.
+    leyesSocialesPct: initialApu.leyesSocialesPct || 0,
+  }));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
   const [isSendingToBudget, setIsSendingToBudget] = useState(false);
@@ -45,7 +49,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   // Huella del último contenido guardado (o cargado): el autoguardado solo corre si la
   // persona cambió algo. Sin esto, la respuesta del servidor (costo, fecha) modificaba
   // el estado y disparaba otro guardado cada ~1,5 s para siempre.
-  const ultimaClaveGuardada = useRef(claveContenidoApu(initialApu));
+  const ultimaClaveGuardada = useRef(claveContenidoApu(apu));
 
   // Auto-Save Effect
   useEffect(() => {

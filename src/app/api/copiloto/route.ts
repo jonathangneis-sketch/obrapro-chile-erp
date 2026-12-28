@@ -732,7 +732,7 @@ export async function POST(req: NextRequest) {
     return Response.json(
       {
         error:
-          "GEMINI_API_KEY no configurada. Agrega tu key gratuita de https://aistudio.google.com/apikey en .env.local",
+          "El copiloto no está disponible por ahora. El resto de ObraPro funciona con normalidad.",
       },
       { status: 503 },
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, {
   useEffect,
   useRef,
@@ -1625,7 +1626,7 @@ function LiquidacionesInner() {
 
   const filtered = items.filter((it) => {
     const matchSearch =
-      it.trabajadorNombre.toLowerCase().includes(search.toLowerCase()) ||
+      contieneTexto(it.trabajadorNombre, search.toLowerCase()) ||
       it.trabajadorRut.includes(search);
     const matchPeriod = filtroPeriodo ? it.periodo === filtroPeriodo : true;
     const matchState =

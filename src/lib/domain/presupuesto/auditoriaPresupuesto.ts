@@ -34,8 +34,9 @@ export interface ResultadoAuditoria {
 
 const TOLERANCIA_CLP = 1;
 
-const normalizar = (s: string): string =>
-  s
+// Las partidas importadas o antiguas pueden no traer descripción, unidad o código.
+const normalizar = (s: string | undefined): string =>
+  (s ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -57,7 +58,7 @@ export function auditarPresupuesto(partidas: PartidaPresupuesto[]): ResultadoAud
   const porDescripcion = new Map<string, PartidaPresupuesto[]>();
 
   for (const p of partidas) {
-    const cod = p.codigo.trim();
+    const cod = (p.codigo ?? "").trim();
     if (cod) porCodigo.set(cod, [...(porCodigo.get(cod) ?? []), p]);
     const clave = `${normalizar(p.descripcion)}|${normalizar(p.unidad)}`;
     if (normalizar(p.descripcion)) porDescripcion.set(clave, [...(porDescripcion.get(clave) ?? []), p]);
@@ -128,7 +129,7 @@ export function auditarPresupuesto(partidas: PartidaPresupuesto[]): ResultadoAud
   hallazgos.sort(
     (a, b) =>
       (a.severidad === b.severidad ? 0 : a.severidad === "ERROR" ? -1 : 1) ||
-      a.codigo.localeCompare(b.codigo),
+      (a.codigo ?? "").localeCompare(b.codigo ?? ""),
   );
   return {
     hallazgos,

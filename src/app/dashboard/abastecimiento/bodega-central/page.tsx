@@ -1,6 +1,7 @@
 "use client";
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
@@ -265,8 +266,8 @@ export default function BodegaCentralPage() {
   const filtered = inventario.filter(
     (i) =>
       (!familiaFiltro || i.familia === familiaFiltro) &&
-      (i.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        i.codigo.toLowerCase().includes(searchTerm.toLowerCase())),
+      (contieneTexto(i.nombre, searchTerm.toLowerCase()) ||
+        contieneTexto(i.codigo, searchTerm.toLowerCase())),
   );
 
   const handleCrearMaterial = async (e: React.FormEvent) => {

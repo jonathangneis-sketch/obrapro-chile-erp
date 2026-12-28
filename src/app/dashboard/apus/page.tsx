@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import { toast } from "sonner";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
@@ -47,8 +48,8 @@ export default function APUsListPage() {
 
   const filteredApus = apus.filter(
     (a) =>
-      a.descripcion.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.codigo.toLowerCase().includes(searchQuery.toLowerCase()),
+      contieneTexto(a.descripcion, searchQuery.toLowerCase()) ||
+      contieneTexto(a.codigo, searchQuery.toLowerCase()),
   );
 
   const [creando, setCreando] = useState(false);

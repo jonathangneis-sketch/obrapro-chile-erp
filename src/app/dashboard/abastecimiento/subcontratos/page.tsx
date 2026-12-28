@@ -1,6 +1,7 @@
 "use client";
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   FileText,
@@ -221,9 +222,9 @@ export default function SubcontratosPage() {
   const filtered = rows.filter(
     (s) =>
       (!estadoFiltro || s.estado === estadoFiltro) &&
-      (s.proveedor.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.rut.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.especialidad.toLowerCase().includes(searchTerm.toLowerCase())),
+      (contieneTexto(s.proveedor, searchTerm.toLowerCase()) ||
+        contieneTexto(s.rut, searchTerm.toLowerCase()) ||
+        contieneTexto(s.especialidad, searchTerm.toLowerCase())),
   );
 
   // KPIs reales computadas desde los subcontratos cargados.

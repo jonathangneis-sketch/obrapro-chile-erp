@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileText, Search, ChevronDown } from "lucide-react";
 import { useParteDiarioStore, EstadoAsistencia } from "../store";
@@ -68,8 +69,8 @@ export function AsistenciaTab() {
   const filtrados = busqueda
     ? trabajadores.filter(
         (t) =>
-          t.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-          t.cargo.toLowerCase().includes(busqueda.toLowerCase()),
+          contieneTexto(t.nombre, busqueda.toLowerCase()) ||
+          contieneTexto(t.cargo, busqueda.toLowerCase()),
       )
     : trabajadores;
 

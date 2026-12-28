@@ -129,7 +129,7 @@ export default function ExpedienteDOMPage({
           </p>
           <button
             onClick={inicializar}
-            className="bg-[var(--status-info)] text-[var(--text-primary)] px-6 py-2.5 text-sm font-semibold rounded-md hover:brightness-110 transition-colors"
+            className="bg-[var(--status-info)] text-[var(--bg-surface)] px-6 py-2.5 text-sm font-semibold rounded-md hover:brightness-110 transition-colors"
           >
             Inicializar Expediente (Permiso Edificación)
           </button>
@@ -255,7 +255,7 @@ export default function ExpedienteDOMPage({
           </div>
           <button
             onClick={ingresar}
-            className="bg-[var(--status-info)] text-[var(--text-primary)] px-4 py-3 text-sm font-semibold rounded-md hover:brightness-110 transition-colors w-full"
+            className="bg-[var(--status-info)] text-[var(--bg-surface)] px-4 py-3 text-sm font-semibold rounded-md hover:brightness-110 transition-colors w-full"
           >
             Registrar Ingreso y Calcular Plazo Ley 21.718
           </button>
