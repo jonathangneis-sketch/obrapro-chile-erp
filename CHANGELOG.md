@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - APU y órdenes de compra: escribir exige el rol (2026-12-28)
+
+- **Antes bastaba ser editor de la empresa:** un bodeguero podía cambiar los APU, o alguien de RR.HH. crear órdenes de compra, sin pasar por la pantalla. Ahora las reglas de Firestore y `/api/apus` piden los mismos roles que ya ven esas pantallas. Leer no cambia.
+- **Falta un paso manual:** las reglas rigen recién cuando se despliega `firestore.rules`.
+
 ## [Sin publicar] - Varias empresas por cuenta: el cambio de empresa se guarda (2026-12-28)
 
 - **El selector de empresas funciona:** al elegir otra, la página recargaba y volvía a la anterior. Ahora la elección queda guardada, tras comprobar en el servidor que la persona pertenece a esa empresa.
