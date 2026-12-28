@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { conservarRolDeEmpresaActual } from "@/lib/org/empresaActivaAdmin";
 import {
   checkRateLimit,
   getClientIp,
@@ -192,6 +193,9 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+
+    // El perfil pasará a describir la empresa nueva: se guarda antes el rol de la actual.
+    await conservarRolDeEmpresaActual(uid, organizationId);
 
     // 3-5. Escritura atómica: membresía + marcar invitación + datos del usuario.
     // Es una TRANSACCIÓN que vuelve a leer la invitación: antes se leía

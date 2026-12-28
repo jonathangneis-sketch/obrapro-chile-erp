@@ -160,6 +160,7 @@ const h = vi.hoisted(() => {
         email_verified: true,
       };
     },
+    getUser: async () => ({ customClaims: undefined }),
     setCustomUserClaims: async (uid: string, claims: unknown) => {
       claimsSet[uid] = claims;
     },

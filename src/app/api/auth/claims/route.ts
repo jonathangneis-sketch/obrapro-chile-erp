@@ -3,6 +3,11 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
 import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
+import {
+  anularEmpresaActiva,
+  conservarRolDeEmpresaActual,
+  guardarEmpresaActiva,
+} from "@/lib/org/empresaActivaAdmin";
 
 /**
  * POST /api/auth/claims
@@ -20,7 +25,12 @@ import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRe
  * uid en `members` (lo escribe el onboarding al crear la org, o la route de
  * invitaciones al aceptar — ambos server-side / vía reglas de bootstrap).
  *
- * Body: { idToken: string, organizationId: string }
+ * Body: { idToken: string, organizationId: string, cambiarEmpresa?: boolean }
+ *
+ * `cambiarEmpresa: true` (selector de empresas) además deja la elección guardada
+ * en el perfil. Sin eso, la recarga siguiente leía la empresa anterior y volvía
+ * a ella. Los demás llamadores no lo envían: un usuario sin perfil debe seguir
+ * pasando por el onboarding.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -28,6 +38,7 @@ export async function POST(request: NextRequest) {
     const body = ((await request.json().catch(() => null)) ?? {}) as {
       idToken?: string;
       organizationId?: string;
+      cambiarEmpresa?: boolean;
     };
     const { idToken, organizationId } = body;
 
@@ -148,11 +159,19 @@ export async function POST(request: NextRequest) {
     // deshacer un cambio de rol editando su propio documento). Solo si no existe
     // (miembros anteriores a ese registro) se cae a `usuarios/{uid}`.
     let solicitado: string | undefined;
+    /** Rol del registro al empezar; `null` si no se pudo leer. */
+    let registrado: string | undefined | null = null;
     try {
-      solicitado = await getRolAplicacionMiembro(organizationId, uid);
+      registrado = await getRolAplicacionMiembro(organizationId, uid);
+      solicitado = registrado;
       if (!solicitado) {
         const userSnap = await adminDb().collection("usuarios").doc(uid).get();
-        solicitado = userSnap.data()?.rolAplicacion as string | undefined;
+        const perfil = userSnap.data();
+        // El rol del perfil es el de la empresa activa: no vale para otra.
+        // Sin esto, el bodeguero de una empresa quedaba como bodeguero en la suya.
+        if (!perfil?.organizationId || perfil.organizationId === organizationId) {
+          solicitado = perfil?.rolAplicacion as string | undefined;
+        }
       }
     } catch {
       // No-fatal: si Firestore falla se usa el default del tenancy, que es el
@@ -173,6 +192,13 @@ export async function POST(request: NextRequest) {
     // para uno de seguridad no lo sería.
     const plan = await getActivePlan(organizationId);
 
+    // El perfil va antes que los claims: si falla, nada cambió; si fallan los
+    // claims, AuthContext los vuelve a pedir en la próxima carga.
+    if (body.cambiarEmpresa === true) {
+      await conservarRolDeEmpresaActual(uid, organizationId);
+      await guardarEmpresaActiva(uid, organizationId, rolAplicacion);
+    }
+
     // 5. Setear claims: `role` para Firestore Rules, `rolAplicacion` para la UI,
     //    `plan` para el candado de módulos por suscripción.
     await adminAuth().setCustomUserClaims(uid, {
@@ -181,6 +207,49 @@ export async function POST(request: NextRequest) {
       rolAplicacion,
       plan,
     });
+
+    // 6. Volver a mirar la membresía. Si justo entonces quitaron a la persona o
+    // le cambiaron el rol, /api/org/remove y /members/role pudieron verla todavía
+    // "en otra empresa" y no tocar sus claims: los recién puestos serían de más.
+    // Como ellos escriben la membresía ANTES de mirar los claims, uno de los dos
+    // lados siempre detecta el cruce.
+    if (orgSnap.exists) {
+      let miembroFinal: string | undefined;
+      let rolFinal = rolAplicacion;
+      try {
+        miembroFinal = (
+          (await orgRef.get()).data()?.members as Record<string, string> | undefined
+        )?.[uid];
+        // Si el registro no se pudo leer al empezar, ya se dio el rol mínimo.
+        if (registrado !== null) {
+          rolFinal = resolverRolAplicacion(
+            miembroFinal,
+            (await getRolAplicacionMiembro(organizationId, uid)) ?? solicitado,
+          );
+        }
+      } catch (err) {
+        // Sin poder comprobarlo no se dejan los claims puestos.
+        await adminAuth().setCustomUserClaims(uid, null);
+        throw err;
+      }
+      if (!miembroFinal) {
+        await anularEmpresaActiva(uid, organizationId);
+        return NextResponse.json(
+          { error: "No autorizado: el usuario no pertenece a esta organización" },
+          { status: 403 },
+        );
+      }
+      if (miembroFinal !== rolMiembro || rolFinal !== rolAplicacion) {
+        await adminAuth().setCustomUserClaims(uid, null);
+        if (body.cambiarEmpresa === true) {
+          await guardarEmpresaActiva(uid, organizationId, rolFinal);
+        }
+        return NextResponse.json(
+          { error: "Tus permisos en esta empresa acaban de cambiar. Vuelve a intentarlo." },
+          { status: 409 },
+        );
+      }
+    }
 
     return NextResponse.json({
       ok: true,

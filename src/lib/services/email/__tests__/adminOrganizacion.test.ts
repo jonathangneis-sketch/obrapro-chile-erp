@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   roles: {} as Record<string, string | undefined>,
   /** uid → rol de aplicación en `usuarios/{uid}` (miembros anteriores al registro). */
   usuarios: {} as Record<string, string | undefined>,
+  /** uid → empresa activa del perfil. */
+  empresaPerfil: {} as Record<string, string | undefined>,
   /** uid → ficha de Firebase Auth. */
   auth: {} as Record<string, { email?: string; disabled?: boolean }>,
   getUsers: vi.fn(),
@@ -20,7 +22,7 @@ vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: () => ({
-      doc: (uid: string) => ({ get: async () => ({ data: () => ({ rolAplicacion: h.usuarios[uid] }) }) }),
+      doc: (uid: string) => ({ get: async () => ({ data: () => ({ rolAplicacion: h.usuarios[uid], organizationId: h.empresaPerfil[uid] }) }) }),
     }),
   }),
   adminAuth: () => ({ getUsers: h.getUsers }),
@@ -32,6 +34,7 @@ import { resolverDestinatarioRrhhConRespaldo } from "../destinatarioRrhhConRespa
 beforeEach(() => {
   h.roles = {};
   h.usuarios = {};
+  h.empresaPerfil = {};
   h.auth = {};
   h.getUsers.mockReset();
   h.getUsers.mockImplementation(async (ids: { uid: string }[]) => ({
@@ -64,6 +67,13 @@ describe("correoAdministradorOrganizacion", () => {
     h.usuarios = { u1: "ADMIN" };
     h.auth = { u1: { email: "viejo@x.cl" } };
     expect(await correoAdministradorOrganizacion("org-a", { u1: "editor" })).toBe("viejo@x.cl");
+  });
+
+  it("quien es ADMIN en otra empresa no recibe los correos de esta", async () => {
+    h.usuarios = { u1: "ADMIN" };
+    h.empresaPerfil = { u1: "org-otra" };
+    h.auth = { u1: { email: "ajeno@x.cl" } };
+    expect(await correoAdministradorOrganizacion("org-a", { u1: "editor" })).toBeFalsy();
   });
 
   it("salta cuentas deshabilitadas y correos sin forma de correo", async () => {

@@ -36,7 +36,11 @@ async function rolEfectivo(orgId: string, uid: string, tenancy: RolTenancy): Pro
     solicitado = await getRolAplicacionMiembro(orgId, uid);
     if (!solicitado) {
       const u = await adminDb().collection("usuarios").doc(uid).get();
-      solicitado = u.data()?.rolAplicacion as string | undefined;
+      const perfil = u.data();
+      // El rol del perfil es el de la empresa activa: no vale para otra.
+      if (!perfil?.organizationId || perfil.organizationId === orgId) {
+        solicitado = perfil?.rolAplicacion as string | undefined;
+      }
     }
   } catch {
     solicitado = undefined;
