@@ -151,7 +151,12 @@ export default function CubicacionExcelPage() {
         setCubicacionId(g.id);
         if (g.nombre) setNombrePresupuesto(g.nombre);
       })
-      .catch((err) => console.error("No se pudo cargar la cubicación guardada", err))
+      .catch((err) => {
+        // Sin aviso, la planilla vacía parecía "no hay nada guardado" y al
+        // guardar se creaba otra cubicación.
+        console.error("No se pudo cargar la cubicación guardada", err);
+        if (vigente) toast.error("No se pudo cargar la cubicación guardada. Recarga la página antes de guardar.");
+      })
       .finally(() => {
         if (vigente) setCargandoGuardada(false);
       });

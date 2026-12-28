@@ -166,7 +166,7 @@ describe("Foco visible", () => {
     const PERMITIDOS = [
       "src/components/ui/dialog.tsx", // popup que recibe foco programático
       "src/components/b2b/B2BModal.tsx", // idem
-      "src/components/kernel/CommandCenter.tsx:368", // panel contenedor
+      "src/components/kernel/CommandCenter.tsx:379", // panel contenedor
       "src/app/dashboard/billing/page.tsx", // pendiente en el paquete de cobros
     ];
     const sinFoco = salida

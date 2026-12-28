@@ -273,12 +273,15 @@ export default function APUMaestroPage() {
                   {apus.map((a) => (
                     <tr
                       key={a.id}
-                      className="hover:bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] cursor-pointer"
+                      className="hover:bg-[var(--bg-elevated)]"
                     >
                       <td className="px-5 py-3 min-w-0 break-words">
-                        <p className="font-bold text-[var(--text-primary)]">
-                          {a.descripcion}
-                        </p>
+                        <Link
+                          href={`/dashboard/apus/${a.id}`}
+                          className="font-bold text-[var(--text-primary)] underline-offset-2 hover:underline"
+                        >
+                          {a.descripcion || "APU sin nombre"}
+                        </Link>
                         <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
                           {a.codigo}
                         </p>

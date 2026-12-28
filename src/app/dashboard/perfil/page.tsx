@@ -330,7 +330,7 @@ export default function PerfilPage() {
                     "Todavía no está disponible. El asistente anterior no activaba nada, así que se retiró.",
                 },
                 // Antes: cualquier rol que no fuese SUPER_ADMIN/ADMIN se mostraba como "Cliente".
-                { label: `Nivel: ${nivelAcceso}`, href: "#", badge: "Activo", icon: <ShieldCheck size={16} /> },
+                { label: `Nivel: ${nivelAcceso}`, icon: <ShieldCheck size={16} />, disabled: true, disabledReason: "Es informativo: lo define quien administra tu empresa." },
               ]}
             />
           </div>

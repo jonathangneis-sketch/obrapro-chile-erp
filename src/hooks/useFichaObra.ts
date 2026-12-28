@@ -74,6 +74,8 @@ export interface FichaObra {
   /** null = sin acceso o no se pudo leer. */
   costo: ResumenCostoObra | null;
   dotacion: number;
+  /** false: este rol no puede ver al personal (distinto de "no hay personal"). */
+  dotacionDisponible: boolean;
   /** null = no se pudo leer la asistencia de hoy. */
   presentesHoy: number | null;
   ultimoParte: string | null;
@@ -114,6 +116,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
     plazo: null,
     costo: null,
     dotacion: 0,
+    dotacionDisponible: true,
     presentesHoy: null,
     ultimoParte: null,
     trabajadorIds: [],
@@ -221,6 +224,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
         plazo: calcularPlazo(proyecto.fechaInicio, proyecto.fechaTermino),
         costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto } : null,
         dotacion: deLaObra.length,
+        dotacionDisponible: trabajadores.status === "fulfilled",
         presentesHoy: listaMarcajes ? new Set(listaMarcajes.map((m) => m.trabajadorId)).size : null,
         ultimoParte: val(ultimoParte),
         trabajadorIds: deLaObra.map((t) => t.id),
@@ -276,6 +280,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
     plazo: base.plazo,
     costo: base.costo,
     dotacion: base.dotacion,
+    dotacionDisponible: base.dotacionDisponible,
     presentesHoy: base.presentesHoy,
     ultimoParte: base.ultimoParte,
     alertas,

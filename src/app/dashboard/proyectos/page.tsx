@@ -164,8 +164,8 @@ export default function ProyectosHubPage() {
               icon={<ClipboardList size={20} strokeWidth={1.5} />}
               links={[
                 {
-                  label: "Control de Avance Global",
-                  href: "/dashboard/reportes",
+                  label: "Cubicaciones por obra",
+                  href: "/dashboard/proyectos/cubicaciones",
                   icon: <KanbanSquare size={16} strokeWidth={1.5} />,
                 },
                 {
@@ -174,7 +174,7 @@ export default function ProyectosHubPage() {
                   icon: <HardHat size={16} strokeWidth={1.5} />,
                 },
                 {
-                  label: "Rentabilidad Consolidada",
+                  label: "Avance y rentabilidad",
                   href: "/dashboard/reportes/dashboard",
                   icon: <ClipboardList size={16} strokeWidth={1.5} />,
                 },

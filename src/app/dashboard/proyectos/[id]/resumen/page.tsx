@@ -100,9 +100,9 @@ export default function FichaObraPage() {
     {
       href: `${base}/ejecucion/rrhh/asistencia`,
       icono: Users,
-      valor: f.presentesHoy !== null ? `${f.presentesHoy}/${f.dotacion}` : `—/${f.dotacion}`,
+      valor: !f.dotacionDisponible ? "—" : f.presentesHoy !== null ? `${f.presentesHoy}/${f.dotacion}` : `—/${f.dotacion}`,
       etiqueta: "En obra hoy",
-      detalle: f.dotacion === 0 ? "Sin personal asignado" : faltan ? `${f.dotacion - (f.presentesHoy ?? 0)} sin marca` : "Todos marcaron",
+      detalle: !f.dotacionDisponible ? "Sin datos" : f.dotacion === 0 ? "Sin personal asignado" : faltan ? `${f.dotacion - (f.presentesHoy ?? 0)} sin marca` : "Todos marcaron",
       alerta: faltan,
     },
   ];

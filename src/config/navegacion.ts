@@ -22,6 +22,7 @@
 
 import type { ElementType } from "react";
 import {
+  Bot,
   Briefcase,
   Building2,
   Calculator,
@@ -110,7 +111,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "licitaciones",
-    nombre: "Licitaciones",
+    nombre: "Licitaciones y Estudios",
     descripcion: "Licitaciones y estudios",
     href: "/dashboard/licitaciones-estudios",
     icon: Gavel,
@@ -120,7 +121,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "proyectos",
-    nombre: "Proyectos",
+    nombre: "Portafolio de Proyectos",
     descripcion: "Portafolio de obras y estudios",
     href: "/dashboard/proyectos",
     icon: HardHat,
@@ -141,7 +142,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "activos",
-    nombre: "Maquinaria y activos",
+    nombre: "Activos y Maquinaria",
     descripcion: "Maquinaria, inventario y mantenciones",
     href: "/dashboard/activos",
     icon: Tractor,
@@ -152,8 +153,8 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "compras",
-    nombre: "Compras y bodega",
-    descripcion: "Órdenes de compra, proveedores y bodega",
+    nombre: "Centro de Abastecimiento",
+    descripcion: "Compras: órdenes, proveedores y bodega",
     href: "/dashboard/abastecimiento",
     icon: ShoppingCart,
     seccion: "administracion",
@@ -163,8 +164,8 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "personas",
-    nombre: "Personas y remuneraciones",
-    descripcion: "Trabajadores, contratos, liquidaciones y Previred",
+    nombre: "Capital Humano",
+    descripcion: "Personas, contratos, remuneraciones y Previred",
     href: "/dashboard/rrhh",
     icon: Users,
     seccion: "administracion",
@@ -174,7 +175,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "finanzas",
-    nombre: "Finanzas",
+    nombre: "Finanzas y Tesorería",
     descripcion: "Cuentas por pagar y cobrar, flujo de caja y tesorería",
     href: "/dashboard/finanzas",
     icon: Landmark,
@@ -185,7 +186,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "reportes",
-    nombre: "Reportes",
+    nombre: "Reportes y BI",
     descripcion: "Indicadores de proyectos, personas y finanzas",
     // /dashboard/reportes solo redirige a esta pantalla: se apunta directo.
     href: "/dashboard/reportes/dashboard",
@@ -237,11 +238,10 @@ export const ENLACES_USUARIO: readonly EnlaceUsuario[] = [
     nombre: "Organización",
     href: "/dashboard/empresa",
     icon: Building2,
-    permiso: "empresa",
   },
   {
     id: "plan",
-    nombre: "Plan y facturación",
+    nombre: "Suscripción y Pagos",
     href: HREF_PLANES,
     icon: CreditCard,
   },
@@ -263,6 +263,15 @@ export interface AtajoBusqueda {
 }
 
 export const ATAJOS_BUSQUEDA: readonly AtajoBusqueda[] = [
+  {
+    id: "asistente-ia",
+    nombre: "Asistente IA Normativo",
+    descripcion: "Consultas de normativa chilena",
+    href: "/dashboard/ia",
+    icon: Bot,
+    grupo: "Módulos",
+    permiso: "ia",
+  },
   {
     id: "nueva-oc",
     nombre: "Crear orden de compra",
