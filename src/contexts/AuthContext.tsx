@@ -63,6 +63,8 @@ interface AuthContextType {
    * `sesion.organizationId`, NUNCA en `user.uid` (PLAN_EJECUCION_FASE1 §1).
    */
   sesion: SesionActiva | null;
+  /** La ficha de la cuenta no se pudo leer. `sesion` es null, pero NO significa "sin empresa". */
+  fallaLecturaCuenta: boolean;
   loading: boolean;
   isAnonymous: boolean;
   error: string | null;
@@ -171,6 +173,7 @@ async function ensureOrgClaim(
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [sesion, setSesion] = useState<SesionActiva | null>(null);
+  const [fallaLecturaCuenta, setFallaLecturaCuenta] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isFirebaseConfigured =
     !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY && !!auth.app;
@@ -249,6 +252,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Sincronizar cookie HttpOnly via servidor con token real
       void setSessionCookie(currentUser);
+
+      setFallaLecturaCuenta(false);
 
       // Resolver organización (multi-tenant)
       if (currentUser) {
@@ -430,6 +435,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 console.warn(
                   "[AuthContext] No se pudo leer la ficha de usuario. No se crea sesión.",
                 );
+                setFallaLecturaCuenta(true);
                 setSesion(null);
                 setLoading(false);
               });
@@ -793,6 +799,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         sesion,
+        fallaLecturaCuenta,
         loading,
         error,
         isAnonymous: user?.isAnonymous ?? false,

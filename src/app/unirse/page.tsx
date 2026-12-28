@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { sendEmailVerification } from "firebase/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccesoInvitacion } from "@/components/auth/AccesoInvitacion";
+import { limpiarEmpresaAnterior, motivoParaNoCambiar } from "@/lib/org/cambiarEmpresaActiva";
 import { toast } from "sonner";
 import {
   Building2,
@@ -221,6 +222,12 @@ function UnirseContenido() {
 
   const handleUnirse = async () => {
     if (!user || !token) return;
+    // Unirse también cambia la empresa activa: mismo cuidado que el selector.
+    const motivo = await motivoParaNoCambiar();
+    if (motivo) {
+      toast.error(motivo);
+      return;
+    }
     try {
       setEstado("uniendo");
       // El servidor exige el correo VERIFICADO en el token (SEC-02). Quien acaba
@@ -241,12 +248,20 @@ function UnirseContenido() {
       await user.getIdToken(true);
       // La cookie del servidor aún es la de antes de unirse (o de confirmar el correo).
       await sincronizarSesionServidor();
+      await limpiarEmpresaAnterior();
       toast.success("¡Te uniste a la organización!");
       window.location.href = "/dashboard";
     } catch (e) {
       toast.error(mensajeErrorUsuario(e, "No se pudo aceptar la invitación."));
       setEstado("lista");
     }
+  };
+
+  // Cerrar sesión descarta lo que no se alcanzó a enviar: aquí no se permite.
+  const usarOtraCuenta = async () => {
+    const motivo = await motivoParaNoCambiar();
+    if (motivo) toast.error(motivo);
+    else await signOut();
   };
 
   const reenviarConfirmacion = async () => {
@@ -422,7 +437,7 @@ function UnirseContenido() {
                 </button>
                 <p className="text-[13px] text-[var(--text-muted)]">
                   Entraste como {user.email}.{" "}
-                  <button type="button" onClick={() => void signOut()} className="min-h-11 underline">
+                  <button type="button" onClick={() => void usarOtraCuenta()} className="min-h-11 underline">
                     Usar otra cuenta
                   </button>
                 </p>
