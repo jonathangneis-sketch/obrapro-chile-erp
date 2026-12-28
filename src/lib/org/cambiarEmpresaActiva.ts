@@ -16,22 +16,36 @@ interface UsuarioConToken {
   getIdToken: (forzar?: boolean) => Promise<string>;
 }
 
+const MOTIVO_PENDIENTES =
+  "Tienes registros de terreno sin sincronizar. Conéctate a internet y espera a que se envíen antes de cambiar de empresa.";
+
+/**
+ * Motivo para no dejar todavía la empresa actual, o `null` si se puede.
+ *
+ * La cola offline se sincroniza con la empresa activa: si se cambia con
+ * registros pendientes, fallarían y se descartarían tras varios intentos.
+ * Las ya abandonadas no se reintentan: no deben impedir el cambio para siempre.
+ */
+export async function motivoParaNoCambiar(): Promise<string | null> {
+  const pendientes =
+    (await getQueueLength()) - (await getAbandonedActions()).length;
+  return pendientes > 0 ? MOTIVO_PENDIENTES : null;
+}
+
+/** Borra del dispositivo lo que era de la empresa anterior. */
+export async function limpiarEmpresaAnterior(): Promise<void> {
+  clearActiveProject();
+  await import("@/lib/pwa/registrarServiceWorker")
+    .then((m) => m.limpiarPaginasGuardadas())
+    .catch(() => {});
+}
+
 export async function cambiarEmpresaActiva(
   user: UsuarioConToken,
   organizationId: string,
 ): Promise<ResultadoCambioEmpresa> {
-  // La cola offline se sincroniza con la empresa activa: si se cambia con
-  // registros pendientes, fallarían y se descartarían tras varios intentos.
-  // Las ya abandonadas no se reintentan: no deben impedir el cambio para siempre.
-  const pendientes =
-    (await getQueueLength()) - (await getAbandonedActions()).length;
-  if (pendientes > 0) {
-    return {
-      ok: false,
-      motivo:
-        "Tienes registros de terreno sin sincronizar. Conéctate a internet y espera a que se envíen antes de cambiar de empresa.",
-    };
-  }
+  const motivo = await motivoParaNoCambiar();
+  if (motivo) return { ok: false, motivo };
 
   const idToken = await user.getIdToken();
   const res = await fetch("/api/auth/claims", {
@@ -52,9 +66,6 @@ export async function cambiarEmpresaActiva(
   // El servidor ya hizo el cambio: si falla el refresco, AuthContext lo repite al
   // cargar. Avisar un error aquí sería falso.
   await user.getIdToken(true).catch(() => {});
-  clearActiveProject();
-  await import("@/lib/pwa/registrarServiceWorker")
-    .then((m) => m.limpiarPaginasGuardadas())
-    .catch(() => {});
+  await limpiarEmpresaAnterior();
   return { ok: true };
 }

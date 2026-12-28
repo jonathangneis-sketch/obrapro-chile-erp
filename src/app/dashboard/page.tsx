@@ -58,6 +58,7 @@ import {
 } from "lucide-react";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 import { SinEmpresa } from "@/components/dashboard/inicio/SinEmpresa";
+import { CuentaNoLeida } from "@/components/auth/CuentaNoLeida";
 
 /* ══════════════════════ Formato ══════════════════════ */
 
@@ -158,7 +159,7 @@ function KPI({
 /* ══════════════════════ Página ══════════════════════ */
 
 export default function DashboardPage() {
-  const { user, sesion, loading: authLoading } = useAuth();
+  const { user, sesion, fallaLecturaCuenta, loading: authLoading } = useAuth();
   const {
     proyectosActivos,
     proyectosEnEstudio,
@@ -209,6 +210,7 @@ export default function DashboardPage() {
   }
 
   if (!sesion?.organizationId) {
+    if (fallaLecturaCuenta) return <CuentaNoLeida />;
     return <SinEmpresa esInvitado={esSesionInvitada(user)} />;
   }
 

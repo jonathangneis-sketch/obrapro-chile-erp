@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { CuentaNoLeida } from "@/components/auth/CuentaNoLeida";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import { planConfig, type Plan } from "@/types/billing";
 import {
@@ -101,7 +102,7 @@ function OptionCard({
 }
 
 export default function OnboardingPage() {
-  const { user } = useAuth();
+  const { user, fallaLecturaCuenta } = useAuth();
   const [step, setStep] = useState(1); // 1, 2, 3, 4 (confirmar)
   const [actor, setActor] = useState<ActorType>(null);
   const [rol, setRol] = useState<RolType>(null);
@@ -197,6 +198,8 @@ export default function OnboardingPage() {
       setLoading(false);
     }
   };
+
+  if (fallaLecturaCuenta) return <CuentaNoLeida />;
 
   return (
     <div className="min-h-dvh bg-[var(--bg-base)] flex flex-col items-center justify-center px-4 py-16">

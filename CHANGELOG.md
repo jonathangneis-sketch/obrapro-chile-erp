@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Registro: cuidar los datos de quien ya tiene cuenta (2026-12-28)
+
+- **Registros de terreno:** unirse a otra empresa, o usar otra cuenta desde la invitación, espera a que se envíe lo pendiente. Antes se podía perder.
+- **Corte de conexión:** si no se pudo leer la cuenta, el inicio ofrece reintentar en vez de invitar a crear otra empresa.
+
 ## [Sin publicar] - Registro sin callejones: invitaciones con correo y clave (2026-12-28)
 
 - **Invitaciones:** aceptar una invitación ya no exige cuenta de Google. Se puede entrar o crear la cuenta con correo y contraseña, pedir otro correo de confirmación y cambiar de cuenta.
