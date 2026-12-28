@@ -19,8 +19,7 @@ import { verificarTokenEdge } from "@/lib/auth/verifySession";
 import { NextResponse } from "next/server";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import type { JWTPayload } from "jose";
-import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
-import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
+import { PERMISSIONS, esRolValido } from "@/lib/domain/rbac/permissions";
 
 // ── Singleton JWKS — se reutiliza entre invocaciones (cache HTTP interno de jose) ──
 const FIREBASE_JWKS_URL =
@@ -246,10 +245,11 @@ export function denyIfSinEscritura(
   const soloLectura = denyIfReadOnly(auth.role);
   if (soloLectura) return soloLectura;
   if (!auth.organizationId) return null;
-  // Un token antiguo puede no traer el rol de aplicación: se usa el que le
-  // corresponde a su tenencia, igual que /api/auth/claims.
-  const rol = resolverRolAplicacion(auth.role, auth.rolAplicacion);
-  const permitido = rol !== "ITO" && rol !== "CLIENTE" && PERMISSIONS[modulo].includes(rol);
+  // Un token antiguo de DUEÑO puede no traer el rol: en su empresa es SUPER_ADMIN.
+  // Para los demás no se supone nada: el rol llega al renovarse el token.
+  const rol = auth.rolAplicacion || (auth.role === "owner" ? "SUPER_ADMIN" : undefined);
+  const permitido =
+    esRolValido(rol) && rol !== "ITO" && rol !== "CLIENTE" && PERMISSIONS[modulo].includes(rol);
   return permitido
     ? null
     : NextResponse.json(

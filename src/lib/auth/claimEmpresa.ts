@@ -1,4 +1,5 @@
 import type { User } from "firebase/auth";
+import { esRolValido } from "@/lib/domain/rbac/permissions";
 
 /**
  * Garantiza que el ID token del usuario lleve el custom claim `organizationId`
@@ -23,7 +24,7 @@ export async function ensureOrgClaim(
   try {
     const tokenResult = await user.getIdTokenResult();
     const { claims } = tokenResult;
-    if (claims.organizationId === organizationId && claims.role && claims.rolAplicacion) return false;
+    if (claims.organizationId === organizationId && claims.role && esRolValido(claims.rolAplicacion)) return false;
 
     const idToken = await user.getIdToken();
     if (!idToken) return false; // Stub demo sin token real

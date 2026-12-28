@@ -23,6 +23,7 @@ describe("ensureOrgClaim", () => {
 
   it.each([
     ["sin rol de aplicación (cuenta antigua)", { organizationId: "o1", role: "owner" }],
+    ["con un rol que no existe", { organizationId: "o1", role: "editor", rolAplicacion: "editor" }],
     ["sin tenencia", { organizationId: "o1", rolAplicacion: "ADMIN" }],
     ["de otra empresa", { organizationId: "o2", role: "owner", rolAplicacion: "SUPER_ADMIN" }],
     ["sin nada", {}],
