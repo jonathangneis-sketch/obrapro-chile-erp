@@ -8,11 +8,12 @@ const m = vi.hoisted(() => ({
   escribir: vi.fn(),
   rolMiembro: vi.fn(),
   registrarSiFalta: vi.fn(),
+  usuarioAuth: vi.fn(),
   plan: vi.fn(),
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
-  adminAuth: () => ({ verifyIdToken: m.verificar, setCustomUserClaims: m.setClaims }),
+  adminAuth: () => ({ verifyIdToken: m.verificar, setCustomUserClaims: m.setClaims, getUser: m.usuarioAuth }),
   adminDb: () => ({
     collection: (col: string) => ({
       doc: (id: string) => ({
@@ -55,6 +56,7 @@ beforeEach(() => {
   m.escribir.mockResolvedValue(undefined);
   m.verificar.mockResolvedValue({ uid: "u1" });
   m.setClaims.mockResolvedValue(undefined);
+  m.usuarioAuth.mockResolvedValue({});
   m.rolMiembro.mockResolvedValue(undefined);
   m.plan.mockResolvedValue("pro");
 });
@@ -209,10 +211,11 @@ describe("POST /api/auth/claims", () => {
     expect(m.setClaims).not.toHaveBeenCalled();
   });
 
-  it("al irse de una empresa registra el rol que tenía en ella (del token, no del perfil)", async () => {
+  it("al irse de una empresa registra el rol que tenía en ella (de los claims vigentes, no del perfil ni del token)", async () => {
     docs.set("organizaciones/org-a", { members: { u1: "editor" } });
     docs.set("usuarios/u1", { organizationId: "org-a", rolAplicacion: "CONTADOR" });
-    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org-a", rolAplicacion: "BODEGUERO" });
+    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org-a", rolAplicacion: "ADMIN" });
+    m.usuarioAuth.mockResolvedValue({ customClaims: { organizationId: "org-a", rolAplicacion: "BODEGUERO" } });
     await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
     expect(m.registrarSiFalta).toHaveBeenCalledWith("org-a", "u1", "BODEGUERO");
     expect(m.registrarSiFalta.mock.invocationCallOrder[0]).toBeLessThan(m.escribir.mock.invocationCallOrder[0]);
@@ -220,7 +223,7 @@ describe("POST /api/auth/claims", () => {
 
   it("no registra rol en una empresa de la que ya no es miembro", async () => {
     docs.set("organizaciones/org-a", { members: { otro: "owner" } });
-    m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org-a", rolAplicacion: "ADMIN" });
+    m.usuarioAuth.mockResolvedValue({ customClaims: { organizationId: "org-a", rolAplicacion: "ADMIN" } });
     await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
     expect(m.registrarSiFalta).not.toHaveBeenCalled();
   });
@@ -245,6 +248,20 @@ describe("POST /api/auth/claims", () => {
     expect(res.status).toBe(409);
     expect(m.setClaims).toHaveBeenLastCalledWith("u1", null);
     expect(m.escribir).toHaveBeenLastCalledWith("usuarios/u1", expect.objectContaining({ rolAplicacion: "BODEGUERO" }));
+  });
+
+  it("si no se puede volver a comprobar la membresía: 500 y sin claims", async () => {
+    m.setClaims.mockImplementation(async (_uid: string, c: unknown) => {
+      if (c) m.leer.mockRejectedValue(new Error("firestore caído"));
+    });
+    expect((await llamar()).status).toBe(500);
+    expect(m.setClaims).toHaveBeenLastCalledWith("u1", null);
+  });
+
+  it("otra pestaña registra el mismo rol a la vez: no es un cambio", async () => {
+    docs.set("usuarios/u1", { rolAplicacion: "RRHH" });
+    m.rolMiembro.mockResolvedValueOnce(undefined).mockResolvedValue("RRHH");
+    expect((await llamar()).status).toBe(200);
   });
 
   it("sin pedir el cambio no crea perfil (el usuario nuevo sigue pasando por el onboarding)", async () => {

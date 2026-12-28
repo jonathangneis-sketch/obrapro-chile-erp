@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   usuarioAuth: vi.fn(),
   getRol: vi.fn(),
   setRol: vi.fn(),
+  registrarSiFalta: vi.fn(),
   plan: vi.fn(),
   auditoria: vi.fn(),
 }));
@@ -39,6 +40,7 @@ vi.mock("@/lib/infrastructure/rateLimiter", () => ({
 vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
   getRolAplicacionMiembro: m.getRol,
   setRolAplicacionMiembro: m.setRol,
+  registrarRolAplicacionSiFalta: m.registrarSiFalta,
 }));
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.plan }));
 vi.mock("@/lib/services/auditLogService", () => ({ registrarAuditoria: m.auditoria }));
@@ -272,11 +274,12 @@ describe("POST /api/org/members/role", () => {
     expect(m.actualizar).toHaveBeenCalledWith("organizaciones/org1", { "members.dueno2": "editor" });
   });
 
-  it("sin cambios efectivos: responde sinCambios y no escribe nada", async () => {
+  it("sin cambios efectivos: responde sinCambios y solo deja el rol registrado", async () => {
     m.getRol.mockResolvedValue("CONTADOR");
     const res = await llamar({ targetUid: "u2", rolAplicacion: "CONTADOR" });
     expect(res.status).toBe(200);
     expect((await res.json()).sinCambios).toBe(true);
+    expect(m.registrarSiFalta).toHaveBeenCalledWith("org1", "u2", "CONTADOR");
     sinEscrituras();
   });
 

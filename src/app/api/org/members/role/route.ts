@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/rolesOrg";
 import {
   getRolAplicacionMiembro,
+  registrarRolAplicacionSiFalta,
   setRolAplicacionMiembro,
 } from "@/lib/repositories/RolesMiembrosAdminRepository";
 import {
@@ -112,6 +113,9 @@ export async function POST(request: NextRequest) {
     }
     const rolActualEfectivo = resolverRolAplicacion(tenancyActual, rolActual);
     if (rolActualEfectivo === nuevoRol && tenancyActual === nuevoTenancy) {
+      // Deja registrado lo que el administrador acaba de confirmar: sin registro,
+      // valdría lo que dijera un dato más antiguo.
+      await registrarRolAplicacionSiFalta(organizationId, targetUid, nuevoRol);
       return NextResponse.json({ ok: true, sinCambios: true, rolAplicacion: nuevoRol });
     }
 

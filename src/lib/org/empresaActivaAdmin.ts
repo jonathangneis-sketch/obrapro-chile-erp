@@ -38,13 +38,15 @@ export async function guardarEmpresaActiva(
  *
  * Los miembros anteriores a `roles_miembros` solo lo tienen en el perfil, que el
  * cambio va a pisar: sin esto, al volver quedaban con el rol por defecto. Se toma
- * de los claims del token verificado (los fija el servidor), no del perfil.
+ * de los claims vigentes en Auth (los fija el servidor): ni del perfil, ni del
+ * token, que puede tener hasta una hora de antigüedad.
  */
 export async function conservarRolDeEmpresaActual(
-  token: { uid: string; [claim: string]: unknown },
+  uid: string,
   nuevaOrganizacionId: string,
 ): Promise<void> {
-  const { uid, organizationId: actual, rolAplicacion } = token;
+  const { organizationId: actual, rolAplicacion } =
+    (await adminAuth().getUser(uid)).customClaims ?? {};
   if (typeof actual !== "string" || !actual || actual === nuevaOrganizacionId) return;
   if (typeof rolAplicacion !== "string") return;
   const org = await adminDb().collection("organizaciones").doc(actual).get();

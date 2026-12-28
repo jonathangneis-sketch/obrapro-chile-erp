@@ -51,10 +51,8 @@ export async function POST(request: NextRequest) {
 
     // 1. Verificar el token y obtener el uid real (no se confía en el cliente).
     let uid: string;
-    let token: Awaited<ReturnType<ReturnType<typeof adminAuth>["verifyIdToken"]>>;
     try {
       const decoded = await adminAuth().verifyIdToken(idToken);
-      token = decoded;
 
       /**
        * ⚠ CORREGIDO 28-ago-2026 — el agujero más grave de la frontera entre
@@ -197,7 +195,7 @@ export async function POST(request: NextRequest) {
     // El perfil va antes que los claims: si falla, nada cambió; si fallan los
     // claims, AuthContext los vuelve a pedir en la próxima carga.
     if (body.cambiarEmpresa === true) {
-      await conservarRolDeEmpresaActual(token, organizationId);
+      await conservarRolDeEmpresaActual(uid, organizationId);
       await guardarEmpresaActiva(uid, organizationId, rolAplicacion);
     }
 
@@ -216,9 +214,24 @@ export async function POST(request: NextRequest) {
     // Como ellos escriben la membresía ANTES de mirar los claims, uno de los dos
     // lados siempre detecta el cruce.
     if (orgSnap.exists) {
-      const miembroFinal = (
-        (await orgRef.get()).data()?.members as Record<string, string> | undefined
-      )?.[uid];
+      let miembroFinal: string | undefined;
+      let rolFinal = rolAplicacion;
+      try {
+        miembroFinal = (
+          (await orgRef.get()).data()?.members as Record<string, string> | undefined
+        )?.[uid];
+        // Si el registro no se pudo leer al empezar, ya se dio el rol mínimo.
+        if (registrado !== null) {
+          rolFinal = resolverRolAplicacion(
+            miembroFinal,
+            (await getRolAplicacionMiembro(organizationId, uid)) ?? solicitado,
+          );
+        }
+      } catch (err) {
+        // Sin poder comprobarlo no se dejan los claims puestos.
+        await adminAuth().setCustomUserClaims(uid, null);
+        throw err;
+      }
       if (!miembroFinal) {
         await anularEmpresaActiva(uid, organizationId);
         return NextResponse.json(
@@ -226,12 +239,10 @@ export async function POST(request: NextRequest) {
           { status: 403 },
         );
       }
-      // Una lectura fallida aquí cuenta como cambio: se niega, no se supone.
-      const rolFinal = await getRolAplicacionMiembro(organizationId, uid).catch(() => null);
-      if (miembroFinal !== rolMiembro || (registrado !== null && rolFinal !== registrado)) {
+      if (miembroFinal !== rolMiembro || rolFinal !== rolAplicacion) {
         await adminAuth().setCustomUserClaims(uid, null);
         if (body.cambiarEmpresa === true) {
-          await guardarEmpresaActiva(uid, organizationId, resolverRolAplicacion(miembroFinal, rolFinal));
+          await guardarEmpresaActiva(uid, organizationId, rolFinal);
         }
         return NextResponse.json(
           { error: "Tus permisos en esta empresa acaban de cambiar. Vuelve a intentarlo." },

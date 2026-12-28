@@ -72,7 +72,6 @@ export async function POST(request: NextRequest) {
 
     // 1. Verificar token de sesión → uid del invitado.
     let uid: string;
-    let tokenVerificado: Awaited<ReturnType<ReturnType<typeof adminAuth>["verifyIdToken"]>>;
     let emailUsuario: string | undefined;
     let correoVerificado = false;
     try {
@@ -110,7 +109,6 @@ export async function POST(request: NextRequest) {
         );
       }
       uid = decoded.uid;
-      tokenVerificado = decoded;
       emailUsuario = decoded.email;
       correoVerificado = emailVerificado(decoded);
     } catch {
@@ -197,7 +195,7 @@ export async function POST(request: NextRequest) {
     }
 
     // El perfil pasará a describir la empresa nueva: se guarda antes el rol de la actual.
-    await conservarRolDeEmpresaActual(tokenVerificado, organizationId);
+    await conservarRolDeEmpresaActual(uid, organizationId);
 
     // 3-5. Escritura atómica: membresía + marcar invitación + datos del usuario.
     // Es una TRANSACCIÓN que vuelve a leer la invitación: antes se leía
