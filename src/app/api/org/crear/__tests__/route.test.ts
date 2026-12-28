@@ -100,8 +100,9 @@ describe("POST /api/org/crear", () => {
     expect(r.status).toBe(200);
     const org = estado.escrituras.find(
       (e) => (e as { col: string }).col === "organizaciones",
-    ) as { data: { rut: string } };
+    ) as { data: { rut: string; razonSocial: string } };
     expect(org.data.rut).toBe("76543210-3");
+    expect(org.data.razonSocial).toBe("Constructora SpA");
   });
 
   it("rechaza un RUT con dígito verificador incorrecto", async () => {

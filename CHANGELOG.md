@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Registro sin callejones: invitaciones con correo y clave (2026-12-28)
+
+- **Invitaciones:** aceptar una invitación ya no exige cuenta de Google. Se puede entrar o crear la cuenta con correo y contraseña, pedir otro correo de confirmación y cambiar de cuenta.
+- **Razón social:** la que se escribe al registrarse queda guardada en la ficha de la empresa. Las empresas ya creadas deben completarla en Empresa.
+- **Sin empresa:** quien dejó el registro a medias ahora puede retomarlo desde el inicio.
+
 ## [Sin publicar] - APU y órdenes de compra: escribir exige el rol (2026-12-28)
 
 - **Antes bastaba ser editor de la empresa:** un bodeguero podía cambiar los APU, o alguien de RR.HH. crear órdenes de compra, sin pasar por la pantalla. Ahora las reglas de Firestore y `/api/apus` piden los mismos roles que ya ven esas pantallas. Leer no cambia.

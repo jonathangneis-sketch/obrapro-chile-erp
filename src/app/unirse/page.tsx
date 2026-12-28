@@ -3,11 +3,12 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { sendEmailVerification } from "firebase/auth";
 import { useAuth } from "@/contexts/AuthContext";
+import { AccesoInvitacion } from "@/components/auth/AccesoInvitacion";
 import { toast } from "sonner";
 import {
   Building2,
-  LogIn,
   UserPlus,
   Loader2,
   AlertTriangle,
@@ -164,7 +165,7 @@ const DEFAULT_ROL_INFO = {
 function UnirseContenido() {
   const params = useSearchParams();
   const token = params.get("token");
-  const { user, signInWithGoogle } = useAuth();
+  const { user, signOut, sincronizarSesionServidor } = useAuth();
 
   const [estado, setEstado] = useState<Estado>("cargando");
   const [inv, setInv] = useState<InvitacionView | null>(null);
@@ -238,6 +239,8 @@ function UnirseContenido() {
       }
       // Refrescar el ID token para que el claim RolObrasPro esté disponible al instante.
       await user.getIdToken(true);
+      // La cookie del servidor aún es la de antes de unirse (o de confirmar el correo).
+      await sincronizarSesionServidor();
       toast.success("¡Te uniste a la organización!");
       window.location.href = "/dashboard";
     } catch (e) {
@@ -246,12 +249,22 @@ function UnirseContenido() {
     }
   };
 
+  const reenviarConfirmacion = async () => {
+    if (!user) return;
+    try {
+      await sendEmailVerification(user);
+      toast.success("Te reenviamos el correo.");
+    } catch {
+      toast.error("No se pudo reenviar. Espera unos minutos e inténtalo de nuevo.");
+    }
+  };
+
   const rolInfo = inv
     ? (ROL_INFO[inv.rol] ?? DEFAULT_ROL_INFO)
     : DEFAULT_ROL_INFO;
 
   return (
-    <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4">
+    <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4 py-8">
 
       <div className="relative z-10 w-full max-w-[480px] animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* Logo */}
@@ -380,29 +393,40 @@ function UnirseContenido() {
               </div>
 
               {/* CTA */}
-              {!user ? (
-                <button
-                  onClick={() => void signInWithGoogle()}
-                  className="w-full h-[52px] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-transform text-sm border border-[var(--border-default)]"
-                >
-                  <LogIn size={18} />
-                  Inicia sesión para aceptar
-                </button>
+              {!user || user.isAnonymous ? (
+                <AccesoInvitacion correoInvitado={inv.email} />
               ) : (
-                <button
-                  onClick={() => void handleUnirse()}
-                  disabled={estado === "uniendo"}
-                  className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-[var(--bg-surface)] font-bold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-70 disabled:pointer-events-none text-sm"
-                >
-                  {estado === "uniendo" ? (
-                    <Loader2 className="animate-spin" size={20} />
-                  ) : (
-                    <>
-                      <UserPlus size={18} />
-                      Unirme como {rolInfo.label}
+                <>
+                  {!user.emailVerified && (
+                    <p role="status" className="w-full border border-[var(--border-default)] p-3 text-left text-[13px] text-[var(--text-secondary)]">
+                      Te enviamos un correo para confirmar tu dirección. Ábrelo, pulsa el enlace y vuelve aquí para unirte. Si no lo ves, revisa el spam o{" "}
+                      <button type="button" onClick={() => void reenviarConfirmacion()} className="min-h-11 underline">
+                        pide otro
+                      </button>
+                      .
+                    </p>
+                  )}
+                  <button
+                    onClick={() => void handleUnirse()}
+                    disabled={estado === "uniendo"}
+                    className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-[var(--bg-surface)] font-bold uppercase tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-70 disabled:pointer-events-none text-sm"
+                  >
+                    {estado === "uniendo" ? (
+                      <Loader2 className="animate-spin" size={20} />
+                    ) : (
+                      <>
+                        <UserPlus size={18} />
+                        Unirme como {rolInfo.label}
                     </>
                   )}
                 </button>
+                <p className="text-[13px] text-[var(--text-muted)]">
+                  Entraste como {user.email}.{" "}
+                  <button type="button" onClick={() => void signOut()} className="min-h-11 underline">
+                    Usar otra cuenta
+                  </button>
+                </p>
+                </>
               )}
             </div>
           )}
