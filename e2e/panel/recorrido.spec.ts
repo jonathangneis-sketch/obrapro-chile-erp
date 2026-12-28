@@ -25,7 +25,9 @@ test.describe('Recorrido del panel', () => {
       const resp = await page.goto(ruta, { waitUntil: 'domcontentloaded' });
       // Espera a que el cliente hidrate y lleguen las lecturas de Firestore.
       await page.waitForSelector('h1, h2, main', { timeout: 30_000 }).catch(() => undefined);
-      await page.waitForTimeout(ESPERA_ASENTAR_MS);
+      // Condición en vez de reloj: red quieta y sin esqueletos de carga (aria-busy) visibles.
+      await page.waitForLoadState('networkidle', { timeout: ESPERA_ASENTAR_MS }).catch(() => undefined);
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 }).catch(() => undefined);
 
       // La captura se toma antes de las aserciones para que quede en el reporte aunque la prueba falle.
       await testInfo.attach(`captura-${slugRuta(ruta)}.png`, {

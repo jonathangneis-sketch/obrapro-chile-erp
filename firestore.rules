@@ -786,7 +786,12 @@ service cloud.firestore {
     // víctima y su propia cuenta de portal para secuestrar /api/portal/recuperar.
     function camposPortalTrabajador() {
       return ['portalUid', 'portalEmail', 'portalInvitadoEn',
-              'pinFirmaHash', 'pinFirmaSalt', 'pinFirmaConfiguradoEn'];
+              'pinFirmaHash', 'pinFirmaSalt', 'pinFirmaConfiguradoEn',
+              // Contadores del bloqueo del PIN: solo los escribe el servidor
+              // (pinFirma.ts y /api/rrhh/trabajadores/[id]/desbloquear-pin, que
+              // deja bitácora). Desde el navegador permitían desbloquear o
+              // bloquear a un trabajador sin dejar rastro.
+              'pinIntentosFallidos', 'pinBloqueadoHasta', 'pinUltimoIntentoFallido'];
     }
 
     function trabajadorCreateSeguro(collectionId, docId) {

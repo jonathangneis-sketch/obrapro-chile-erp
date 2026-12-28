@@ -47,7 +47,36 @@ setup('iniciar sesión con la cuenta de pruebas y guardar la sesión', async ({ 
   await expect(page).toHaveURL(/\/dashboard/);
   // Deja que AuthContext resuelva sesión y escriba el usuario de Firebase en IndexedDB.
   await page.waitForLoadState('load');
-  await page.waitForTimeout(2000);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              const abrir = indexedDB.open('firebaseLocalStorageDb');
+              abrir.onerror = () => resolve(0);
+              abrir.onsuccess = () => {
+                const db = abrir.result;
+                if (!db.objectStoreNames.contains('firebaseLocalStorage')) {
+                  db.close();
+                  resolve(0);
+                  return;
+                }
+                const cuenta = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').count();
+                cuenta.onsuccess = () => {
+                  db.close();
+                  resolve(cuenta.result);
+                };
+                cuenta.onerror = () => {
+                  db.close();
+                  resolve(0);
+                };
+              };
+            }),
+        ),
+      { message: 'Firebase Auth no escribió al usuario en IndexedDB', timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
 
   fs.mkdirSync(path.dirname(ARCHIVO_SESION), { recursive: true });
   // indexedDB: true es imprescindible: Firebase Auth guarda al usuario ahí, no en cookies.

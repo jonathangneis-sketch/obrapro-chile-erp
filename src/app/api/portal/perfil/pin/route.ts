@@ -77,6 +77,11 @@ export async function POST(request: NextRequest) {
             423,
           );
         }
+        // Si no se pudo verificar (503), no se acusa al trabajador de haber
+        // escrito mal su PIN: se informa la falla para que reintente.
+        if (verificacion.status === 503) {
+          return json({ error: verificacion.error }, 503);
+        }
         const mensaje =
           verificacion.status === 400
             ? "Para cambiar tu PIN, ingresa primero tu PIN actual."

@@ -892,6 +892,7 @@ describe("CORRECCIÓN — ficha de trabajador: campos de portal solo del servido
   });
   it("crear ficha con PIN de firma fabricado", async () => {
     await assertFails(S(ID.rrhhA(), `trabajadores/${ID20}`, { organizationId: A, pinFirmaHash: "x", pinFirmaSalt: "y" }));
+    await assertFails(S(ID.rrhhA(), `trabajadores/${ID20}`, { organizationId: A, pinIntentosFallidos: 0, pinBloqueadoHasta: 0 }));
   });
   it("crear ficha con id elegido a mano (\"0\", un RUT): ocupar ids o ganar el orden de una búsqueda por RUT", async () => {
     await assertFails(S(ID.rrhhA(), `trabajadores/0`, { organizationId: A, rut: "22.222.222-2" }));
@@ -904,6 +905,11 @@ describe("CORRECCIÓN — ficha de trabajador: campos de portal solo del servido
     await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { portalEmail: "x@portal.invalid" }));
     await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { portalInvitadoEn: "2026-12-02" }));
     await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { pinFirmaHash: "x" }));
+    // Contadores del bloqueo del PIN: ni desbloquear ni bloquear desde el navegador.
+    await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { pinIntentosFallidos: 0 }));
+    await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { pinBloqueadoHasta: 0 }));
+    await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { pinBloqueadoHasta: 99999999999999 }));
+    await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { pinUltimoIntentoFallido: 1 }));
     await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { rut: "99.999.999-9" }));
     await assertFails(U(ID.rrhhA(), `trabajadores/${ID20}`, { emailPersonal: "atacante@example.invalid" }));
     await assertFails(updateDoc(doc(ID.rrhhA(), `trabajadores/${ID20}`), { portalUid: deleteField() }));

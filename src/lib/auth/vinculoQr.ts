@@ -56,6 +56,19 @@ export interface VinculoQr {
   ultimoMarcajeEn: number | null;
 }
 
+/**
+ * Cuánto dura el vínculo sesión ↔ trabajador. Pasado este plazo la sesión
+ * vuelve a estar libre y el trabajador debe escribir su PIN otra vez.
+ *
+ * Por qué vence (nov-2026, modelo de amenazas): sin plazo, un teléfono prestado
+ * o perdido seguía marcando asistencia a nombre de ese trabajador por tiempo
+ * indefinido y un teléfono compartido quedaba atado al primero que lo usó.
+ * 16 horas cubren una jornada larga con colación, de modo que durante el día
+ * nadie tiene que reescribir el PIN, pero al día siguiente sí. Es un criterio
+ * de producto, no un plazo legal.
+ */
+export const VIGENCIA_VINCULO_MS = 16 * 60 * 60 * 1000;
+
 function coleccionVinculos(db: Firestore, organizationId: string) {
   return db.collection(`organizaciones/${organizationId}/qr_vinculos`);
 }
@@ -64,11 +77,17 @@ export function vinculoRef(db: Firestore, organizationId: string, uid: string) {
   return coleccionVinculos(db, organizationId).doc(uid);
 }
 
-/** Lee el vínculo de la sesión. Devuelve `null` si la sesión está libre. */
+/**
+ * Lee el vínculo de la sesión. Devuelve `null` si la sesión está libre o si el
+ * vínculo ya venció (también el de documentos antiguos sin fecha de creación:
+ * se piden el PIN una vez más y el nuevo vínculo ya queda con fecha).
+ * `ahora` se recibe para que el cálculo sea determinista en pruebas.
+ */
 export async function leerVinculo(
   db: Firestore,
   organizationId: string,
   uid: string,
+  ahora: number = Date.now(),
 ): Promise<VinculoQr | null> {
   const snap = await vinculoRef(db, organizationId, uid).get();
   if (!snap.exists) return null;
@@ -76,12 +95,16 @@ export async function leerVinculo(
   if (typeof data.trabajadorId !== "string" || data.trabajadorId.length === 0) {
     return null;
   }
+  const vinculadoEn = typeof data.vinculadoEn === "number" ? data.vinculadoEn : 0;
+  if (vinculadoEn <= 0 || ahora - vinculadoEn > VIGENCIA_VINCULO_MS) {
+    return null;
+  }
   return {
     trabajadorId: data.trabajadorId,
     organizationId: data.organizationId ?? organizationId,
     proyectoId: data.proyectoId ?? "",
     metodo: data.metodo ?? "pin",
-    vinculadoEn: data.vinculadoEn ?? 0,
+    vinculadoEn,
     ultimoMarcajeEn: data.ultimoMarcajeEn ?? null,
   };
 }

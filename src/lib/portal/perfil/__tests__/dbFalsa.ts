@@ -2,7 +2,8 @@
  * Firestore mínimo en memoria para probar las rutas del portal (Perfil,
  * Derechos, Ley Karin, Empresa). Solo implementa lo que esas rutas usan:
  * `collection().where()...get()`, `collection().doc().get()/update()` y
- * `collection().add()`. Registra consultas y escrituras para que el test
+ * `collection().add()` y `runTransaction()` (las escrituras de la transacción
+ * se aplican al terminar, como un commit). Registra consultas y escrituras para que el test
  * compruebe que se filtró por la sesión y que no se escribió lo que no debía.
  */
 type Fila = Record<string, unknown>;
@@ -14,11 +15,32 @@ export interface Escritura {
   data: Fila;
 }
 
+interface RefFalsa<T> {
+  get(): Promise<T>;
+  update(data: Fila): Promise<void>;
+}
+
 export function dbFalsa(colecciones: Record<string, Record<string, Fila>>) {
   const escrituras: Escritura[] = [];
   const consultas: { col: string; filtros: [string, unknown][] }[] = [];
 
   const db = {
+    async runTransaction<R>(
+      fn: (tx: {
+        get<T>(ref: RefFalsa<T>): Promise<T>;
+        update<T>(ref: RefFalsa<T>, data: Fila): void;
+      }) => Promise<R>,
+    ): Promise<R> {
+      const pendientes: Array<() => Promise<void>> = [];
+      const resultado = await fn({
+        get: (ref) => ref.get(),
+        update: (ref, data) => {
+          pendientes.push(() => ref.update(data));
+        },
+      });
+      for (const aplicar of pendientes) await aplicar();
+      return resultado;
+    },
     collection(col: string) {
       const filtros: [string, unknown][] = [];
       const q = {

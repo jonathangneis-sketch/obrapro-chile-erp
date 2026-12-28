@@ -30,7 +30,10 @@ async function esperarPantallaEstable(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
   await page.addStyleTag({ content: CSS_ESTABLE }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready).catch(() => undefined);
-  await page.waitForTimeout(400);
+  // Dos cuadros de animación: el layout ya aplicó el CSS congelado antes de medir.
+  await page
+    .evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))))
+    .catch(() => undefined);
 }
 
 const lista = (h: Hallazgo[]) => h.map((x) => `  · ${x.selector} — ${x.detalle}`).join("\n");

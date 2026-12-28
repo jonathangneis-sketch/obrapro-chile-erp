@@ -4,6 +4,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import { verificarPinFirma } from "@/lib/auth/pinFirma";
+import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
+import { getClientIp } from "@/lib/infrastructure/rateLimiter";
 import {
   leerVinculo,
   tocarVinculo,
@@ -98,6 +100,23 @@ function haversineMetros(
     Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+/**
+ * Estados de la ficha que ya no pueden marcar por QR. `identificar` solo deja
+ * pasar «activo» y «licencia»; aquí se rechaza explícitamente lo que no
+ * trabaja (una ficha sin `estado`, anterior a ese campo, se deja pasar).
+ */
+const ESTADOS_SIN_MARCAJE_QR: readonly unknown[] = ["inactivo", "finiquitado", "suspendido"];
+
+/**
+ * Topes de intentos de PIN por minuto. Cada intento cuesta una derivación
+ * scrypt; el bloqueo de `verificarPinFirma` (5 fallos, 15 min) frena el
+ * adivinar, y estos topes frenan el barrido masivo y el gasto de CPU. El de IP
+ * coincide con el de `identificar` (60/min) para no estorbar al turno que
+ * marca junto en una misma red móvil.
+ */
+const TOPE_PIN_POR_TRABAJADOR = { windowMs: 60_000, max: 10 };
+const TOPE_PIN_POR_IP = { windowMs: 60_000, max: 60 };
 
 function buildMarcajeHash(
   hashPrevio: string,
@@ -231,7 +250,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Esta sesión ya está comprometida con otro trabajador. Ingresa tu PIN para tomar el control de esta sesión.",
+            "Este teléfono ya quedó asociado a otro trabajador. Usa tu propio teléfono o pide a tu capataz que registre tu asistencia.",
           requiereLiberarSesion: true,
         },
         { status: 403 },
@@ -292,6 +311,12 @@ export async function POST(req: Request) {
       { status: 422 },
     );
   }
+  if (body.metodo === "qr_scan" && ESTADOS_SIN_MARCAJE_QR.includes(trabajador.estado)) {
+    return NextResponse.json(
+      { error: "Trabajador no encontrado." },
+      { status: 404 },
+    );
+  }
   const trabajadorNombre =
     `${(trabajador.nombres as string) ?? ""} ${(trabajador.apellidos as string) ?? ""}`.trim();
 
@@ -319,6 +344,20 @@ export async function POST(req: Request) {
           },
           { status: 401 },
         );
+      }
+      // Topes parejos (cuentan aciertos y fallos) y ANTES de gastar scrypt.
+      const topes = [
+        [`asistencia-pin-ip:${getClientIp(req)}`, TOPE_PIN_POR_IP],
+        [`asistencia-pin-trab:${body.trabajadorId}`, TOPE_PIN_POR_TRABAJADOR],
+      ] as const;
+      for (const [clave, tope] of topes) {
+        const rl = await checkRateLimitAsync(clave, tope);
+        if (!rl.allowed) {
+          return NextResponse.json(
+            { error: "Demasiados intentos con el PIN. Espera un minuto e intenta de nuevo." },
+            { status: 429, headers: rateLimitHeaders(rl) },
+          );
+        }
       }
       const verif = await verificarPinFirma(body.trabajadorId, body.pin);
       if (!verif.ok) {
