@@ -22,6 +22,11 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - El vínculo del teléfono con el trabajador vence a las 16 horas (2026-12-27)
+
+- **Marcaje por QR (`src/lib/auth/vinculoQr.ts`):** hasta ahora, una vez que un trabajador escribía su PIN, ese teléfono quedaba atado a él sin plazo: un teléfono prestado o perdido seguía marcando a su nombre y uno compartido quedaba para el primero que lo usó. Ahora el vínculo vence a las 16 horas (una jornada larga con colación); al día siguiente el teléfono pide el PIN de nuevo. Los vínculos antiguos sin fecha se tratan como vencidos (piden el PIN una sola vez). La pantalla ya muestra siempre el campo del PIN y el mensaje real del servidor, así que no cambia el flujo. Las 16 horas son un criterio de producto, no un plazo legal; se cambian en `VIGENCIA_VINCULO_MS`.
+- **Pruebas:** `src/lib/auth/__tests__/vinculoQr.test.ts` (7), con el borde exacto de la vigencia, documentos sin fecha y sesión libre.
+
 ## [Sin publicar] - Desbloqueo de PIN de firma por RR.HH., con bitácora (2026-12-27)
 
 - **`POST /api/rrhh/trabajadores/[id]/desbloquear-pin`:** el contador de intentos del PIN es compartido entre el marcaje por QR y la firma de documentos, así que quien conoce el RUT de un compañero podía mantenerlo bloqueado sin que nadie en la empresa pudiera levantarlo. Ahora los roles de nómina (SUPER_ADMIN, ADMIN, RRHH, CONTADOR) con el módulo RRHH contratado pueden desbloquearlo. Solo pone en cero los dos contadores (no toca ni muestra el PIN, el hash ni la sal), responde 404 igual si el trabajador no existe o es de otra organización, y deja constancia en la bitácora (`trabajador` / `pin_desbloqueado`: quién, rol, IP) ANTES de desbloquear: si la bitácora falla, no desbloquea.
@@ -29,7 +34,7 @@ perdió la trazabilidad.
 - **Pruebas:** 11 nuevas en la ruta (roles, módulo, tope, aislamiento entre organizaciones, orden bitácora → escritura, error sin filtrar). Se comprobó rompiendo a propósito el aislamiento y el orden: las pruebas fallan.
 - **Reglas de Firestore (`firestore.rules`) — HAY QUE DESPLEGARLAS:** `pinIntentosFallidos`, `pinBloqueadoHasta` y `pinUltimoIntentoFallido` pasan a `camposPortalTrabajador()`: un rol de nómina ya no puede ponerlos en cero (ni fijarlos) desde el navegador saltándose la bitácora; solo el servidor los escribe. Pruebas de ataque nuevas en `firestore.rules.ataques.test.ts` (fallan con la regla anterior). Reglas: 2.095 pruebas en verde. **Desplegar con `desplegar-reglas-firestore.bat`; no se desplegó.**
 - **Freno por trabajador:** máximo 3 desbloqueos por trabajador al día (además del tope por usuario), para que nadie pueda repetir «4 intentos, desbloquear, 4 más»; el botón se muestra siempre (el PIN sirve también para marcar por QR y sobrevive a revocar el portal).
-- **Sigue pendiente (requiere decisión del dueño o despliegue de reglas):** el hash y la sal del PIN llegan al navegador de nómina con la ficha (sacarlos a una colección solo servidor, lo que cierra también lo anterior); la lectura de `audit_log` es más amplia que nómina y algunas entradas llevan el RUT; no hay plazo de retención de `audit_log` (verificar con la Ley 21.719); vencimiento del vínculo de sesión del QR (cambia la experiencia: PIN de nuevo cada cierto tiempo); App Check o `custom token` para el login del portal; política del GPS.
+- **Sigue pendiente (requiere decisión del dueño o despliegue de reglas):** el hash y la sal del PIN llegan al navegador de nómina con la ficha (sacarlos a una colección solo servidor, lo que cierra también lo anterior); la lectura de `audit_log` es más amplia que nómina y algunas entradas llevan el RUT; no hay plazo de retención de `audit_log` (verificar con la Ley 21.719); App Check o `custom token` para el login del portal; política del GPS.
 
 ## [Sin publicar] - PIN de firma que bloquea de verdad, topes en el marcaje por QR y accesibilidad de esa pantalla (2026-12-27)
 
