@@ -142,6 +142,9 @@ export async function POST(request: NextRequest) {
           tx.set(orgRef, {
             id: orgId,
             nombre,
+            // El formulario pide la razón social: sin guardarla, la guía de primeros
+            // pasos y los documentos la seguían dando por pendiente.
+            razonSocial: nombre,
             rut: rutCanonico,
             tipoCuenta,
             members: { [uid]: "owner" },

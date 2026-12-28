@@ -39,8 +39,6 @@ import {
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   AlertTriangle,
-  ArrowRight,
-  Building2,
   CalendarDays,
   ClipboardX,
   CreditCard,
@@ -59,6 +57,7 @@ import {
   Users,
 } from "lucide-react";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { SinEmpresa } from "@/components/dashboard/inicio/SinEmpresa";
 
 /* ══════════════════════ Formato ══════════════════════ */
 
@@ -210,30 +209,7 @@ export default function DashboardPage() {
   }
 
   if (!sesion?.organizationId) {
-    const esInvitado = esSesionInvitada(user);
-    return (
-      <div className="flex min-h-[50dvh] items-center justify-center p-4 @md:p-6">
-        <div className="flex w-full max-w-[420px] flex-col items-center border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 text-center @md:p-12">
-          <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
-            <Building2 size={28} className="text-[var(--primary)]" />
-          </div>
-          <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
-            {esInvitado ? "Recorrido guiado" : "Configura tu empresa"}
-          </h1>
-          <p className="mb-8 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-            {esInvitado
-              ? "Estás usando ObraPro sin cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo."
-              : "Tu cuenta no tiene empresa asociada. Crea tu primer proyecto para comenzar."}
-          </p>
-          <Link
-            href="/dashboard/proyectos/nuevo"
-            className="inline-flex min-h-10 items-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
-          >
-            Crear primer proyecto <ArrowRight size={16} />
-          </Link>
-        </div>
-      </div>
-    );
+    return <SinEmpresa esInvitado={esSesionInvitada(user)} />;
   }
 
   const nombreUsuario = user?.displayName?.split(" ")[0] || "Operador";
