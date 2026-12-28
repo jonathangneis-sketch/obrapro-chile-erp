@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { trabajaEnOtraEmpresa } from "@/lib/org/empresaActivaAdmin";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { getActivePlan } from "@/lib/services/planService";
@@ -100,7 +101,11 @@ export async function POST(request: NextRequest) {
       rolActual = await getRolAplicacionMiembro(organizationId, targetUid);
       if (!rolActual) {
         const uSnap = await adminDb().collection("usuarios").doc(targetUid).get();
-        rolActual = uSnap.data()?.rolAplicacion as string | undefined;
+        const perfil = uSnap.data();
+        // El rol del perfil es el de la empresa activa: no vale para otra.
+        if (!perfil?.organizationId || perfil.organizationId === organizationId) {
+          rolActual = perfil?.rolAplicacion as string | undefined;
+        }
       }
     } catch {
       rolActual = undefined;
@@ -114,22 +119,25 @@ export async function POST(request: NextRequest) {
     await orgRef.update({ [`members.${targetUid}`]: nuevoTenancy });
     // 2. Registro server-side del rol (lo que lee /api/auth/claims).
     await setRolAplicacionMiembro(organizationId, targetUid, nuevoRol, uid);
-    // 3. Perfil del usuario, para que la UI muestre lo mismo.
-    await adminDb()
-      .collection("usuarios")
-      .doc(targetUid)
-      .set(
-        { organizationId, rolAplicacion: nuevoRol, updatedAt: new Date().toISOString() },
-        { merge: true },
-      );
-    // 4. Claims nuevos + sesiones revocadas: el cambio rige de inmediato.
-    const plan = await getActivePlan(organizationId);
-    await adminAuth().setCustomUserClaims(targetUid, {
-      organizationId,
-      role: nuevoTenancy,
-      rolAplicacion: nuevoRol,
-      plan,
-    });
+    // 3-4. Perfil y claims describen la empresa ACTIVA: si la persona está
+    // trabajando en otra, no se la mueve; tomará el rol nuevo al volver a esta.
+    if (!(await trabajaEnOtraEmpresa(targetUid, organizationId))) {
+      await adminDb()
+        .collection("usuarios")
+        .doc(targetUid)
+        .set(
+          { organizationId, rolAplicacion: nuevoRol, updatedAt: new Date().toISOString() },
+          { merge: true },
+        );
+      const plan = await getActivePlan(organizationId);
+      await adminAuth().setCustomUserClaims(targetUid, {
+        organizationId,
+        role: nuevoTenancy,
+        rolAplicacion: nuevoRol,
+        plan,
+      });
+    }
+    // Sesiones revocadas siempre: puede quedar un token de esta empresa vigente.
     await adminAuth().revokeRefreshTokens(targetUid);
 
     await registrarAuditoria({

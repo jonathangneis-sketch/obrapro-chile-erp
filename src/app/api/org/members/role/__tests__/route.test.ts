@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   escribir: vi.fn(),
   setClaims: vi.fn(),
   revocar: vi.fn(),
+  usuarioAuth: vi.fn(),
   getRol: vi.fn(),
   setRol: vi.fn(),
   plan: vi.fn(),
@@ -16,7 +17,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
-  adminAuth: () => ({ setCustomUserClaims: m.setClaims, revokeRefreshTokens: m.revocar }),
+  adminAuth: () => ({ setCustomUserClaims: m.setClaims, revokeRefreshTokens: m.revocar, getUser: m.usuarioAuth }),
   adminDb: () => ({
     collection: (col: string) => ({
       doc: (id: string) => ({
@@ -95,6 +96,7 @@ beforeEach(() => {
   m.escribir.mockResolvedValue(undefined);
   m.setClaims.mockResolvedValue(undefined);
   m.revocar.mockResolvedValue(undefined);
+  m.usuarioAuth.mockResolvedValue({ customClaims: { organizationId: "org1" } });
   m.getRol.mockResolvedValue("JEFE_TERRENO");
   m.setRol.mockResolvedValue(undefined);
   m.plan.mockResolvedValue("pro");
@@ -231,6 +233,26 @@ describe("POST /api/org/members/role", () => {
         ipCliente: "1.2.3.4",
       }),
     );
+  });
+
+  it("si la persona trabaja en otra empresa: cambia el rol aquí sin moverla de allá", async () => {
+    docs.set("usuarios/u2", { organizationId: "org2", rolAplicacion: "ADMIN" });
+    m.usuarioAuth.mockResolvedValue({ customClaims: { organizationId: "org2" } });
+    const res = await llamar({ targetUid: "u2", rolAplicacion: "CONTADOR" });
+    expect(res.status).toBe(200);
+    expect(m.actualizar).toHaveBeenCalledWith("organizaciones/org1", { "members.u2": "editor" });
+    expect(m.setRol).toHaveBeenCalledWith("org1", "u2", "CONTADOR", "u1");
+    expect(m.escribir).not.toHaveBeenCalled();
+    expect(m.setClaims).not.toHaveBeenCalled();
+    expect(m.revocar).toHaveBeenCalledWith("u2");
+  });
+
+  it("el rol que tiene en otra empresa no cuenta como rol actual en esta", async () => {
+    m.getRol.mockResolvedValue(undefined);
+    docs.set("usuarios/u2", { organizationId: "org2", rolAplicacion: "CONTADOR" });
+    const res = await llamar({ targetUid: "u2", rolAplicacion: "CONTADOR" });
+    expect((await res.json()).sinCambios).toBeUndefined();
+    expect(m.setRol).toHaveBeenCalledWith("org1", "u2", "CONTADOR", "u1");
   });
 
   it("el tenancy se deriva del rol de aplicación (rol de solo lectura → lector)", async () => {

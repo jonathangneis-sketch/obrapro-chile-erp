@@ -8,9 +8,9 @@
  *
  * Flujo de switch:
  *  1. El usuario selecciona un workspace en el dropdown.
- *  2. switchWorkspace(orgId) actualiza sesion.organizationId vía /api/auth/claims.
- *  3. Todos los módulos que consumen useAuth().sesion.organizationId
- *     cargan automáticamente los datos del nuevo contexto.
+ *  2. switchWorkspace(orgId) pide el cambio a /api/auth/claims, que verifica la
+ *     membresía y guarda la empresa elegida en el perfil.
+ *  3. Se recarga en /dashboard y AuthContext parte con la empresa nueva.
  */
 
 import { RegistroEmpresaDocumentos } from "@/components/kernel/RegistroEmpresaDocumentos";
@@ -21,7 +21,9 @@ import React, {
   useState,
   useCallback,
 } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { cambiarEmpresaActiva } from "@/lib/org/cambiarEmpresaActiva";
 import { organizacionService } from "@/lib/services/organizacionService";
 import type { Organizacion, EmpresaDatos } from "@/types/organizacion";
 import { orgPersonalId } from "@/types/organizacion";
@@ -115,34 +117,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       setCargando(true);
       try {
-        // Actualizar el custom claim JWT en el servidor
-        const idToken = await user.getIdToken();
-        if (idToken) {
-          const res = await fetch("/api/auth/claims", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ idToken, organizationId: orgId }),
-          });
-          if (res.ok) {
-            // Refrescar el token local con el nuevo claim
-            await user.getIdToken(true);
-          }
+        const resultado = await cambiarEmpresaActiva(user, orgId);
+        if (!resultado.ok) {
+          toast.error(resultado.motivo);
+          return;
         }
-
-        // Actualizar el workspace activo localmente
-        const nuevo = workspaces.find((w) => w.id === orgId) ?? null;
-        setWorkspaceActivo(nuevo);
-
-        // Recargar la página para que todos los módulos usen el nuevo contexto
-        // (alternativa a propagar globalmente el nuevo organizationId)
-        window.location.reload();
+        // Al inicio, no a la misma página: la URL puede ser de una obra de la
+        // empresa anterior. La carga completa vacía todo lo que había en memoria.
+        window.location.assign("/dashboard");
       } catch (err) {
         console.error("[WorkspaceContext] Error al cambiar workspace:", err);
+        toast.error("No se pudo cambiar de empresa. Inténtalo de nuevo.");
       } finally {
         setCargando(false);
       }
     },
-    [user, sesion, workspaces],
+    [user, sesion],
   );
 
   // ── Crear empresa ──────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
 import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
+import { guardarEmpresaActiva } from "@/lib/org/empresaActivaAdmin";
 
 /**
  * POST /api/auth/claims
@@ -20,7 +21,12 @@ import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRe
  * uid en `members` (lo escribe el onboarding al crear la org, o la route de
  * invitaciones al aceptar — ambos server-side / vía reglas de bootstrap).
  *
- * Body: { idToken: string, organizationId: string }
+ * Body: { idToken: string, organizationId: string, cambiarEmpresa?: boolean }
+ *
+ * `cambiarEmpresa: true` (selector de empresas) además deja la elección guardada
+ * en el perfil. Sin eso, la recarga siguiente leía la empresa anterior y volvía
+ * a ella. Los demás llamadores no lo envían: un usuario sin perfil debe seguir
+ * pasando por el onboarding.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -28,6 +34,7 @@ export async function POST(request: NextRequest) {
     const body = ((await request.json().catch(() => null)) ?? {}) as {
       idToken?: string;
       organizationId?: string;
+      cambiarEmpresa?: boolean;
     };
     const { idToken, organizationId } = body;
 
@@ -152,7 +159,12 @@ export async function POST(request: NextRequest) {
       solicitado = await getRolAplicacionMiembro(organizationId, uid);
       if (!solicitado) {
         const userSnap = await adminDb().collection("usuarios").doc(uid).get();
-        solicitado = userSnap.data()?.rolAplicacion as string | undefined;
+        const perfil = userSnap.data();
+        // El rol del perfil es el de la empresa activa: no vale para otra.
+        // Sin esto, el bodeguero de una empresa quedaba como bodeguero en la suya.
+        if (!perfil?.organizationId || perfil.organizationId === organizationId) {
+          solicitado = perfil?.rolAplicacion as string | undefined;
+        }
       }
     } catch {
       // No-fatal: si Firestore falla se usa el default del tenancy, que es el
@@ -172,6 +184,12 @@ export async function POST(request: NextRequest) {
     // volver del pago). Para un límite comercial ese desfase es aceptable;
     // para uno de seguridad no lo sería.
     const plan = await getActivePlan(organizationId);
+
+    // El perfil va antes que los claims: si falla, nada cambió; si fallan los
+    // claims, AuthContext los vuelve a pedir en la próxima carga.
+    if (body.cambiarEmpresa === true) {
+      await guardarEmpresaActiva(uid, organizationId, rolAplicacion);
+    }
 
     // 5. Setear claims: `role` para Firestore Rules, `rolAplicacion` para la UI,
     //    `plan` para el candado de módulos por suscripción.

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { trabajaEnOtraEmpresa } from "@/lib/org/empresaActivaAdmin";
 import {
   checkRateLimitAsync,
   rateLimitHeaders,
@@ -153,28 +154,34 @@ export async function POST(req: NextRequest) {
     // cada doc se limpia con `set(..., {merge:true})` (crea si no existe, no
     // rechaza) y por separado, envuelto en catch — un perfil ausente ya no
     // bloquea la revocación de acceso, que es la parte que importa.
-    const cleanupData = {
-      organizationId: FieldValue.delete(),
-      rolAplicacion: FieldValue.delete(),
-      updatedAt: new Date().toISOString(),
-    };
-    // `usuarios/` es el hogar canónico; `users/` el puente legado (ver
-    // AuthContext). Antes el segundo bloque repetía "usuarios" y nunca limpiaba
-    // `users/`, así que un perfil legado conservaba organizationId/rolAplicacion.
-    // `users/{uid}` no se crea si no existe: solo se limpia el que ya está.
-    await adminDb()
-      .collection("usuarios")
-      .doc(targetUid)
-      .set(cleanupData, { merge: true })
-      .catch((err) =>
-        console.error("[/api/org/remove] No se pudo limpiar usuarios/", err),
-      );
-    try {
-      const legadoRef = adminDb().collection("users").doc(targetUid);
-      const legado = await legadoRef.get();
-      if (legado.exists) await legadoRef.set(cleanupData, { merge: true });
-    } catch (err) {
-      console.error("[/api/org/remove] No se pudo limpiar users/", err);
+    //
+    // Perfil y claims describen la empresa ACTIVA: si la persona está trabajando
+    // en otra, se dejan como están para no sacarla también de esa.
+    const activaEnOtra = await trabajaEnOtraEmpresa(targetUid, organizationId);
+    if (!activaEnOtra) {
+      const cleanupData = {
+        organizationId: FieldValue.delete(),
+        rolAplicacion: FieldValue.delete(),
+        updatedAt: new Date().toISOString(),
+      };
+      // `usuarios/` es el hogar canónico; `users/` el puente legado (ver
+      // AuthContext). Antes el segundo bloque repetía "usuarios" y nunca limpiaba
+      // `users/`, así que un perfil legado conservaba organizationId/rolAplicacion.
+      // `users/{uid}` no se crea si no existe: solo se limpia el que ya está.
+      await adminDb()
+        .collection("usuarios")
+        .doc(targetUid)
+        .set(cleanupData, { merge: true })
+        .catch((err) =>
+          console.error("[/api/org/remove] No se pudo limpiar usuarios/", err),
+        );
+      try {
+        const legadoRef = adminDb().collection("users").doc(targetUid);
+        const legado = await legadoRef.get();
+        if (legado.exists) await legadoRef.set(cleanupData, { merge: true });
+      } catch (err) {
+        console.error("[/api/org/remove] No se pudo limpiar users/", err);
+      }
     }
 
     // El rol registrado server-side ya no corresponde: sin esto, si la persona
@@ -185,9 +192,11 @@ export async function POST(req: NextRequest) {
     await adminAuth().revokeRefreshTokens(targetUid);
 
     // Además borramos los custom claims para mayor seguridad
-    await adminAuth()
-      .setCustomUserClaims(targetUid, null)
-      .catch(() => {});
+    if (!activaEnOtra) {
+      await adminAuth()
+        .setCustomUserClaims(targetUid, null)
+        .catch(() => {});
+    }
 
     // 5. Log de auditoría
     await registrarAuditoria({

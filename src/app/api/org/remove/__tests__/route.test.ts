@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   checkRateLimitAsync: vi.fn(),
   revokeRefreshTokens: vi.fn(),
   setCustomUserClaims: vi.fn(),
+  getUser: vi.fn(),
   deleteRolMiembro: vi.fn(),
   registrarAuditoria: vi.fn(),
   db: null as ReturnType<typeof crearDbMemoria> | null,
@@ -20,6 +21,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({
     revokeRefreshTokens: m.revokeRefreshTokens,
     setCustomUserClaims: m.setCustomUserClaims,
+    getUser: m.getUser,
   }),
 }));
 vi.mock("@/lib/security/rateLimit", () => ({
@@ -54,6 +56,7 @@ beforeEach(() => {
   m.checkRateLimitAsync.mockResolvedValue({ allowed: true, resetInMs: 60_000 });
   m.revokeRefreshTokens.mockResolvedValue(undefined);
   m.setCustomUserClaims.mockResolvedValue(undefined);
+  m.getUser.mockResolvedValue({ customClaims: { organizationId: "org-1" } });
   m.deleteRolMiembro.mockResolvedValue(undefined);
   m.registrarAuditoria.mockResolvedValue(undefined);
   m.verificarSesion.mockResolvedValue({
@@ -129,6 +132,32 @@ describe("POST /api/org/remove", () => {
     expect(m.db!.docs.get("users/u-miembro")?.organizationId).toBeUndefined();
     expect(m.deleteRolMiembro).toHaveBeenCalledWith("org-1", "u-miembro");
     expect(m.revokeRefreshTokens).toHaveBeenCalledWith("u-miembro");
+    expect(m.setCustomUserClaims).toHaveBeenCalledWith("u-miembro", null);
     expect(m.registrarAuditoria).toHaveBeenCalledTimes(1);
+  });
+
+  it("si está trabajando en otra empresa: sale de esta y conserva la otra", async () => {
+    m.db!.docs.set("usuarios/u-miembro", { organizationId: "org-otra", rolAplicacion: "ITO" });
+    m.getUser.mockResolvedValue({ customClaims: { organizationId: "org-otra" } });
+    const res = await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(res.status).toBe(200);
+    const members = m.db!.docs.get("organizaciones/org-1")?.members as Record<string, string>;
+    expect(members["u-miembro"]).toBeUndefined();
+    expect(m.db!.docs.get("usuarios/u-miembro")).toMatchObject({ organizationId: "org-otra", rolAplicacion: "ITO" });
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
+    expect(m.deleteRolMiembro).toHaveBeenCalledWith("org-1", "u-miembro");
+    expect(m.revokeRefreshTokens).toHaveBeenCalledWith("u-miembro");
+  });
+
+  it("si el token aún es de esta empresa o no se puede comprobar: cierre completo", async () => {
+    m.db!.docs.set("usuarios/u-miembro", { organizationId: "org-otra" });
+    await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(m.setCustomUserClaims).toHaveBeenCalledWith("u-miembro", null);
+
+    m.setCustomUserClaims.mockClear();
+    m.db!.docs.set("organizaciones/org-1", { members: { "u-owner": "owner", "u-miembro": "editor" } });
+    m.getUser.mockRejectedValue(new Error("auth caído"));
+    await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(m.setCustomUserClaims).toHaveBeenCalledWith("u-miembro", null);
   });
 });

@@ -181,6 +181,44 @@ describe("POST /api/auth/claims", () => {
     });
   });
 
+  it("cambio de empresa: guarda la elegida con el rol de ESA empresa", async () => {
+    docs.set("usuarios/u1", { organizationId: "org-anterior", rolAplicacion: "ADMIN" });
+    m.rolMiembro.mockResolvedValue("CONTADOR");
+    const res = await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
+    expect(res.status).toBe(200);
+    expect(m.escribir).toHaveBeenCalledWith(
+      "usuarios/u1",
+      expect.objectContaining({ organizationId: "org1", rolAplicacion: "CONTADOR" }),
+    );
+  });
+
+  it("cambio de empresa con solo perfil legado: actualiza users/ y no crea uno a medias", async () => {
+    docs.set("users/u1", { organizationId: "org-anterior" });
+    await llamar({ idToken: "tok", organizationId: "org1", cambiarEmpresa: true });
+    expect(m.escribir).toHaveBeenCalledTimes(1);
+    expect(m.escribir).toHaveBeenCalledWith("users/u1", expect.objectContaining({ organizationId: "org1" }));
+  });
+
+  it("cambio a una empresa ajena: 403 y no se guarda nada", async () => {
+    docs.set("organizaciones/org2", { members: { otro: "owner" } });
+    const res = await llamar({ idToken: "tok", organizationId: "org2", cambiarEmpresa: true });
+    expect(res.status).toBe(403);
+    expect(m.escribir).not.toHaveBeenCalled();
+    expect(m.setClaims).not.toHaveBeenCalled();
+  });
+
+  it("sin pedir el cambio no crea perfil (el usuario nuevo sigue pasando por el onboarding)", async () => {
+    await llamar();
+    expect(m.escribir).not.toHaveBeenCalled();
+  });
+
+  it("el rol del perfil no se contagia: bodeguero en otra empresa, dueño en la suya", async () => {
+    docs.set("organizaciones/org1", { members: { u1: "owner" } });
+    docs.set("usuarios/u1", { organizationId: "org-ajena", rolAplicacion: "BODEGUERO" });
+    await llamar();
+    expect(m.setClaims).toHaveBeenCalledWith("u1", expect.objectContaining({ role: "owner", rolAplicacion: "SUPER_ADMIN" }));
+  });
+
   it("falla interna: 500 genérico sin filtrar el error", async () => {
     m.leer.mockRejectedValueOnce(new Error("secreto-interno"));
     const res = await llamar();

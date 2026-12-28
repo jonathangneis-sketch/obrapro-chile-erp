@@ -103,7 +103,11 @@ export async function GET(request: NextRequest) {
           solicitado = await getRolAplicacionMiembro(organizationId, mUid);
           if (!solicitado) {
             const uSnap = await adminDb().collection("usuarios").doc(mUid).get();
-            solicitado = uSnap.data()?.rolAplicacion as string | undefined;
+            const perfil = uSnap.data();
+            // El rol del perfil es el de la empresa activa: no vale para otra.
+            if (!perfil?.organizationId || perfil.organizationId === organizationId) {
+              solicitado = perfil?.rolAplicacion as string | undefined;
+            }
           }
         } catch {
           solicitado = undefined;
