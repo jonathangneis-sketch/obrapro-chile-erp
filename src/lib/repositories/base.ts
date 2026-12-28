@@ -12,6 +12,7 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { construirRegistroAuditoria } from "@/lib/repositories/registroAuditoria";
 
 export interface SecurityContext {
   userId: string;
@@ -81,19 +82,19 @@ async function recordAudit(
   collectionName: string,
   docId: string,
   payload: Record<string, unknown> | null,
-  previousData?: Record<string, unknown> | null,
 ) {
   const auditRef = doc(collection(db, "audit_logs"));
-  await setDoc(auditRef, {
-    organizationId: context.organizationId,
-    userId: context.userId,
-    action,
-    collection: collectionName,
-    documentId: docId,
-    payload: action === "DELETE" ? null : payload,
-    previousData: previousData || null,
-    timestamp: new Date().toISOString(),
-  });
+  await setDoc(
+    auditRef,
+    construirRegistroAuditoria(
+      context,
+      action,
+      collectionName,
+      docId,
+      payload,
+      new Date().toISOString(),
+    ),
+  );
 }
 
 /**
@@ -198,14 +199,7 @@ export async function updateDocument<T>(
   };
 
   await updateDoc(docRef, updatePayload);
-  await recordAudit(
-    context,
-    "UPDATE",
-    collectionName,
-    docId,
-    updatePayload,
-    previousData,
-  );
+  await recordAudit(context, "UPDATE", collectionName, docId, updatePayload);
 }
 
 /**
@@ -233,12 +227,5 @@ export async function deleteDocument(
   }
 
   await deleteDoc(docRef);
-  await recordAudit(
-    context,
-    "DELETE",
-    collectionName,
-    docId,
-    null,
-    previousData,
-  );
+  await recordAudit(context, "DELETE", collectionName, docId, null);
 }

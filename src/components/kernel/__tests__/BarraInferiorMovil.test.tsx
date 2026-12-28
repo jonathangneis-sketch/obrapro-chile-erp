@@ -16,7 +16,7 @@ import {
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const h = vi.hoisted(() => ({ sinLeer: 0 }));
+const h = vi.hoisted(() => ({ sinLeer: 0, puedeProyectos: true }));
 
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children?: unknown; href: string }) =>
@@ -24,6 +24,12 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/contexts/NotificationContext", () => ({
   useNotifications: () => ({ unreadCount: h.sinLeer }),
+}));
+
+vi.mock("@/hooks/usePermissions", () => ({
+  usePermissions: () => ({
+    canAccess: (modulo: string) => modulo !== "proyectos" || h.puedeProyectos,
+  }),
 }));
 
 import BarraInferiorMovil from "@/components/kernel/BarraInferiorMovil";
@@ -41,6 +47,7 @@ const q = (id: string) =>
 
 beforeEach(() => {
   h.sinLeer = 0;
+  h.puedeProyectos = true;
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -99,5 +106,14 @@ describe("BarraInferiorMovil", () => {
     )!;
     act(() => menu.click());
     expect(abrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("un rol sin acceso a Proyectos no ve ese botón (el guardián de rutas lo expulsaría)", () => {
+    h.puedeProyectos = false;
+    montar();
+    const hrefs = [...contenedor.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(hrefs).toEqual(["/dashboard"]);
   });
 });

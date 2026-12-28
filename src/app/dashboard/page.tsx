@@ -54,7 +54,6 @@ import {
   Loader2,
   Plus,
   QrCode,
-  ShieldAlert,
   ShoppingCart,
   UserPlus,
   Users,
@@ -187,11 +186,14 @@ export default function DashboardPage() {
     facturasPorPagarCount,
     facturasPendientesCount,
     loading: loadingFinanzas,
+    error: errorFinanzas,
   } = useFinanzasDashboard();
-  const { rdiAbiertas, ncrPendientes, incompleto: riesgosIncompletos } = useRiesgosKPIs();
+  const { ncrPendientes, incompleto: riesgosIncompletos } = useRiesgosKPIs();
   const asistencia = useAsistenciaHoy();
   const { canAccess, puedeIrA } = usePermissions();
   const puedeVerFinanzas = canAccess("finanzas");
+  // Si la carga de facturas falló no hay cifras que mostrar: ni $0 ni "0 vencidas".
+  const finanzasDisponible = !errorFinanzas;
   const primerosPasos = usePrimerosPasos({
     totalProyectos,
     idsProyectos,
@@ -351,17 +353,21 @@ export default function DashboardPage() {
         ) : puedeVerFinanzas ? (
           <KPI
             etiqueta="Pendiente de cobro"
-            valor={fmtM(pendienteCobro || 0)}
-            nota={`${facturasPendientesCount} facturas emitidas`}
+            valor={finanzasDisponible ? fmtM(pendienteCobro || 0) : "—"}
+            nota={
+              finanzasDisponible
+                ? `${facturasPendientesCount} facturas emitidas`
+                : "No se pudo cargar"
+            }
             icono={DollarSign}
           />
         ) : null}
         <KPI
-          etiqueta="Riesgos y calidad"
-          valor={rdiAbiertas + ncrPendientes}
+          etiqueta="No conformidades"
+          valor={ncrPendientes}
           unidad="vigentes"
-          nota={`${rdiAbiertas} RDIs · ${ncrPendientes} NCRs${riesgosIncompletos ? " · conteo parcial" : ""}`}
-          alerta={rdiAbiertas + ncrPendientes > 0}
+          nota={`NCRs abiertas o en revisión${riesgosIncompletos ? " · conteo parcial" : ""}`}
+          alerta={ncrPendientes > 0}
           icono={AlertTriangle}
         />
       </div>
@@ -588,20 +594,28 @@ export default function DashboardPage() {
             {[
               {
                 etiqueta: "Por cobrar",
-                valor: fmtM(pendienteCobro || 0),
-                nota: `${facturasPendientesCount} facturas emitidas`,
+                valor: finanzasDisponible ? fmtM(pendienteCobro || 0) : "—",
+                nota: finanzasDisponible
+                  ? `${facturasPendientesCount} facturas emitidas`
+                  : "No se pudo cargar",
                 clase: "text-[var(--status-success)]",
               },
               {
                 etiqueta: "Por pagar",
-                valor: fmtM(pendientePago || 0),
-                nota: `${facturasPorPagarCount} documentos de proveedor`,
+                valor: finanzasDisponible ? fmtM(pendientePago || 0) : "—",
+                nota: finanzasDisponible
+                  ? `${facturasPorPagarCount} documentos de proveedor`
+                  : "No se pudo cargar",
                 clase: "text-[var(--status-error)]",
               },
               {
                 etiqueta: "Flujo del mes",
-                valor: `${flujoDelMes >= 0 ? "+" : "−"} ${fmtM(Math.abs(flujoDelMes))}`,
-                nota: "Ingresos menos gastos del mes",
+                valor: finanzasDisponible
+                  ? `${flujoDelMes >= 0 ? "+" : "−"} ${fmtM(Math.abs(flujoDelMes))}`
+                  : "—",
+                nota: finanzasDisponible
+                  ? "Ingresos menos gastos del mes"
+                  : "No se pudo cargar",
                 clase:
                   flujoDelMes >= 0
                     ? "text-[var(--text-primary)]"
@@ -675,18 +689,14 @@ export default function DashboardPage() {
                 }
               />
             )}
-            <FilaAccion
-              icono={CreditCard}
-              etiqueta="Facturas vencidas"
-              cantidad={facturasVencidasCount}
-              href="/dashboard/finanzas/cxc"
-            />
-            <FilaAccion
-              icono={ShieldAlert}
-              etiqueta="RDIs abiertas"
-              cantidad={rdiAbiertas}
-              href="/dashboard/proyectos"
-            />
+            {puedeVerFinanzas && finanzasDisponible && (
+              <FilaAccion
+                icono={CreditCard}
+                etiqueta="Facturas vencidas"
+                cantidad={facturasVencidasCount}
+                href="/dashboard/finanzas/cxc"
+              />
+            )}
             <FilaAccion
               icono={ClipboardX}
               etiqueta="No conformidades"

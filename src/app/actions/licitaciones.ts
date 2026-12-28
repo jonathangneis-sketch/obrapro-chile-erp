@@ -67,6 +67,11 @@ export async function sincronizarMercadoPublico(idToken: string) {
     if (decodedToken.role === "lector") {
       return { success: false, error: "No autorizado: tu rol es de solo lectura." };
     }
+    // Sincronizar gasta el ticket de Mercado Público de la organización: solo quien
+    // gestiona licitaciones (mismo permiso que la pantalla).
+    if (!PERMISSIONS.licitaciones.includes(decodedToken.rolAplicacion as RolObrasPro)) {
+      return { success: false, error: "No autorizado: tu rol no gestiona licitaciones." };
+    }
     const organizacionId = decodedToken.organizationId as string | undefined;
 
     const { syncMercadoPublico } = await import("@/lib/services/mercadoPublicoSyncService");

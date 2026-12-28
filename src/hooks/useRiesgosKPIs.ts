@@ -1,9 +1,12 @@
 /**
  * useRiesgosKPIs — ObraPro Chile
  * ─────────────────────────────────────────────────────────────────────────────
- * KPIs de control de riesgos del dashboard:
- *   - rdis: Registros de Información (RDIs) abiertos
+ * KPI de control de calidad del dashboard:
  *   - no_conformidades: NCRs en estado "Abierta" o "En revisión"
+ *
+ * Los RDI (Registros de Información) ya no se cuentan aquí: ninguna pantalla ni
+ * ruta crea la colección `rdis`, así que ese conteo daba siempre 0 y se leía como
+ * "sin riesgos". Vuelve cuando exista el módulo que los escribe.
  *
  * Regla de arquitectura: componentes NO llaman Firestore directamente.
  * Esta es la única fuente de lectura para estos conteos en el dashboard.
@@ -15,7 +18,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export interface RiesgosKPIs {
-  rdiAbiertas: number;
   ncrPendientes: number;
   loading: boolean;
   /** true si alguna fuente falló: el conteo puede estar incompleto. */
@@ -23,7 +25,6 @@ export interface RiesgosKPIs {
 }
 
 const EMPTY: RiesgosKPIs = {
-  rdiAbiertas: 0,
   ncrPendientes: 0,
   loading: false,
   incompleto: false,
@@ -48,30 +49,25 @@ export function useRiesgosKPIs(): RiesgosKPIs {
     }
 
     try {
-      const [rdisData, lectura] = await Promise.all([
-        DashboardRepository.getRdis<{ estado?: string }>(organizationId),
-        DashboardRepository.leerNoConformidades<{ estado?: string }>(
-          organizationId,
-        ),
-      ]);
+      const lectura = await DashboardRepository.leerNoConformidades<{
+        estado?: string;
+      }>(organizationId);
       const ncrsData = lectura.items;
 
-      const rdiAbiertas = rdisData.filter(
-        (d) => d.estado === "Abierta",
-      ).length;
       const ncrPendientes = ncrsData.filter(
         (d) => d.estado === "Abierta" || d.estado === "En revisión",
       ).length;
 
       setData({
-        rdiAbiertas,
         ncrPendientes,
         loading: false,
         incompleto: lectura.fuentesConError.length > 0,
       });
     } catch {
-      // Reglas no desplegadas o colecciones vacías → degradar silenciosamente
-      setData(EMPTY);
+      // Reglas no desplegadas o falla de red: no se pudo contar. Se marca como
+      // incompleto para que la pantalla avise, en vez de mostrar un 0 que
+      // parece "sin no conformidades".
+      setData({ ...EMPTY, incompleto: true });
     }
   }, [user, sesion, authLoading]);
 
