@@ -1,6 +1,10 @@
 "use client";
 import { claveContenidoApu } from "@/lib/apu/claveContenidoApu";
-import { leyesSocialesDeApu } from "@/lib/apu/leyesSocialesDeApu";
+import {
+  aplicarLeyesSociales,
+  leyesSocialesDeApu,
+  manoDeObraSinLeyes,
+} from "@/lib/apu/leyesSocialesDeApu";
 import {
   formatCLP as formatCLPCanonical,
   formatCLPConDecimales as formatCLPExacto,
@@ -34,10 +38,10 @@ interface APUCanvasProps {
 }
 
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
-  const [apu, setApu] = useState<APU>(() => ({
-    ...initialApu,
-    leyesSocialesPct: leyesSocialesDeApu(initialApu.leyesSocialesPct).pct,
-  }));
+  const [apu, setApu] = useState<APU>(() => {
+    const { pct, supuesto } = leyesSocialesDeApu(initialApu.leyesSocialesPct);
+    return supuesto ? aplicarLeyesSociales(initialApu, pct) : initialApu;
+  });
   // Se apaga cuando la persona escribe el porcentaje.
   const [leyesSupuestas, setLeyesSupuestas] = useState(
     () => leyesSocialesDeApu(initialApu.leyesSocialesPct).supuesto,
@@ -444,22 +448,24 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
-              aria-describedby={leyesSupuestas ? "apucanvas-leyes-aviso" : undefined}
+              aria-describedby={
+                leyesSupuestas || manoDeObraSinLeyes(apu) ? "apucanvas-leyes-aviso" : undefined
+              }
               onChange={(e) => {
                 setLeyesSupuestas(false);
-                handleUpdateHeader(
-                  "leyesSocialesPct",
-                  Number(e.target.value) / 100,
-                );
+                const pct = Number(e.target.value) / 100;
+                setApu((prev) => aplicarLeyesSociales(prev, pct));
               }}
               className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
-            {leyesSupuestas && (
+            {(leyesSupuestas || manoDeObraSinLeyes(apu)) && (
               <p
                 id="apucanvas-leyes-aviso"
                 className="mt-2 text-[11px] font-semibold text-[var(--status-warning)]"
               >
-                Este APU no traía el porcentaje. Se usó el valor por defecto: revísalo.
+                {leyesSupuestas
+                  ? "Este APU no traía el porcentaje. Se usó el valor por defecto: revísalo."
+                  : "En 0 %, la mano de obra queda sin leyes sociales y el costo sale más bajo."}
               </p>
             )}
           </div>

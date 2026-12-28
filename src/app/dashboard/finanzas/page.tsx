@@ -45,8 +45,9 @@ function calcularResumen(facturas: FacturaFinanzas[]): ResumenHub {
   hoy.setHours(0, 0, 0, 0);
   const r = { ...RESUMEN_VACIO };
   for (const f of facturas) {
-    if (f.estado !== "Pendiente") continue;
-    if ((f.tipo ?? "").toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
+    // Sin tipo no se sabe si se cobra o se paga: Facturación la muestra como "Sin tipo".
+    if (f.estado !== "Pendiente" || !f.tipo) continue;
+    if (f.tipo.toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
     else r.pendientesPago += 1;
     if (esFechaVencida(f.fechaVencimiento, hoy)) {
       r.vencidas += 1;

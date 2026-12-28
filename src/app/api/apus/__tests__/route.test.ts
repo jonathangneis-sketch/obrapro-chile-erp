@@ -29,6 +29,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 }));
 
 import { GET, POST } from "../route";
+import { CONFIGURACION_ECONOMICA_DEFAULT } from "@/lib/domain/economia/defaults";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -136,6 +137,17 @@ describe("POST /api/apus", () => {
     expect(data.recursosIds).toEqual([]);
     const doc = m.db!.docs.get(`apus/${data.id}`);
     expect(doc?.organizationId).toBe("org-1");
+  });
+
+  it("un APU nuevo sin leyes sociales parte con el valor por defecto, no con 0 %", async () => {
+    const crear = async (cuerpo: object) =>
+      (await (
+        await POST(
+          new Request("http://localhost/api/apus", { method: "POST", body: JSON.stringify(cuerpo) }),
+        )
+      ).json()) as { leyesSocialesPct: number };
+    expect((await crear({})).leyesSocialesPct).toBe(CONFIGURACION_ECONOMICA_DEFAULT.leyesSocialesPct);
+    expect((await crear({ leyesSocialesPct: 0 })).leyesSocialesPct).toBe(0);
   });
 
   const linea = (extra: Record<string, unknown> = {}, recurso: Record<string, unknown> = {}) => ({
