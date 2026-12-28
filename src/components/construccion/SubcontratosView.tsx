@@ -334,7 +334,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
       filtro === "" ||
       contieneTexto(s.razonSocial, filtro.toLowerCase()) ||
       contieneTexto(s.id, filtro.toLowerCase()) ||
-      s.especialidad.includes(filtro.toLowerCase()),
+      contieneTexto(s.especialidad, filtro),
   );
 
   return (
@@ -446,7 +446,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                       </span>
                     </div>
                     <span style={sty.tag}>
-                      {s.especialidad.replace("_", " ")}
+                      {(s.especialidad ?? "Sin especialidad").replace("_", " ")}
                     </span>
                   </div>
 

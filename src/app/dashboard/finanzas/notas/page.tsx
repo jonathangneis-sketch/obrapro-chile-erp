@@ -387,7 +387,7 @@ function NotasModule() {
                   <option value="">Selecciona la factura que corriges…</option>
                   {facturas.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.tipo.startsWith("Emitida") ? "Venta" : "Compra"} · F-
+                      {(f.tipo ?? "").startsWith("Emitida") ? "Venta" : "Compra"} · F-
                       {f.numeroFactura} · {f.entidad} · {fmt(f.monto)}
                     </option>
                   ))}

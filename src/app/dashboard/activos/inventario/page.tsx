@@ -52,7 +52,7 @@ export default function InventarioPage() {
       try {
         const docs = await activosRepository.listInventario(orgId);
         docs.sort((a, b) =>
-          a.descripcion.localeCompare(b.descripcion),
+          (a.descripcion ?? "").localeCompare(b.descripcion ?? ""),
         );
         if (!cancelado) {
           setErrorCarga(null);
@@ -99,7 +99,7 @@ export default function InventarioPage() {
       );
       setItems(
         [{ ...newDoc } as ArticuloInventario, ...items].sort((a, b) =>
-          a.descripcion.localeCompare(b.descripcion),
+          (a.descripcion ?? "").localeCompare(b.descripcion ?? ""),
         ),
       );
       setShowForm(false);

@@ -289,7 +289,7 @@ export class FinanzasRepository {
   /** Lista solo facturas recibidas (tipo Recibida*) — para CxP */
   static async getFacturasRecibidas(orgId: string): Promise<FacturaFinanzas[]> {
     const all = await FinanzasRepository.getFacturas(orgId);
-    return all.filter((f) => f.tipo.toLowerCase().startsWith("recibida"));
+    return all.filter((f) => (f.tipo ?? "").toLowerCase().startsWith("recibida"));
   }
 
   /**

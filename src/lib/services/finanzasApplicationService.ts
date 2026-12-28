@@ -525,7 +525,7 @@ export class FinanzasApplicationService {
     ]);
     // Filtrar solo facturas emitidas (ventas, no compras)
     const facturasEmitidas = facturas.filter((f) =>
-      f.tipo.toLowerCase().startsWith("emitida"),
+      (f.tipo ?? "").toLowerCase().startsWith("emitida"),
     );
     return buildLibroVentas(periodo, edps, facturasEmitidas, notasDTE);
   }

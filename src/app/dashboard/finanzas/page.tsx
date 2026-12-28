@@ -46,7 +46,7 @@ function calcularResumen(facturas: FacturaFinanzas[]): ResumenHub {
   const r = { ...RESUMEN_VACIO };
   for (const f of facturas) {
     if (f.estado !== "Pendiente") continue;
-    if (f.tipo.toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
+    if ((f.tipo ?? "").toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
     else r.pendientesPago += 1;
     if (esFechaVencida(f.fechaVencimiento, hoy)) {
       r.vencidas += 1;

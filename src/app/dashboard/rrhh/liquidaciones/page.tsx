@@ -979,8 +979,8 @@ function LiquidacionesInner() {
       setItems(
         [...liqDocs].sort(
           (a, b) =>
-            b.periodo.localeCompare(a.periodo) ||
-            a.trabajadorNombre.localeCompare(b.trabajadorNombre, "es"),
+            (b.periodo ?? "").localeCompare(a.periodo ?? "") ||
+            (a.trabajadorNombre ?? "").localeCompare(b.trabajadorNombre ?? "", "es"),
         ),
       );
       const trabs = trabDocs.map((t) => ({
@@ -1627,7 +1627,7 @@ function LiquidacionesInner() {
   const filtered = items.filter((it) => {
     const matchSearch =
       contieneTexto(it.trabajadorNombre, search.toLowerCase()) ||
-      it.trabajadorRut.includes(search);
+      contieneTexto(it.trabajadorRut, search);
     const matchPeriod = filtroPeriodo ? it.periodo === filtroPeriodo : true;
     const matchState =
       filtroEstado === "todas" ? true : it.estado === filtroEstado;
@@ -1890,7 +1890,7 @@ function LiquidacionesInner() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <B2BPanel className="w-9 h-9 flex items-center justify-center font-bold text-[13px] text-[var(--text-secondary)]">
-                          {item.trabajadorNombre.charAt(0)}
+                          {(item.trabajadorNombre ?? "?").charAt(0)}
                         </B2BPanel>
                         <div>
                           <p className="text-[13px] font-bold text-[var(--text-primary)]">

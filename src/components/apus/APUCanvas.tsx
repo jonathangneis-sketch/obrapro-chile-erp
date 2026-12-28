@@ -1,5 +1,6 @@
 "use client";
 import { claveContenidoApu } from "@/lib/apu/claveContenidoApu";
+import { leyesSocialesDeApu } from "@/lib/apu/leyesSocialesDeApu";
 import {
   formatCLP as formatCLPCanonical,
   formatCLPConDecimales as formatCLPExacto,
@@ -35,9 +36,12 @@ interface APUCanvasProps {
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
   const [apu, setApu] = useState<APU>(() => ({
     ...initialApu,
-    // Los APU antiguos no lo traen: sin esto el costo salía NaN.
-    leyesSocialesPct: initialApu.leyesSocialesPct || 0,
+    leyesSocialesPct: leyesSocialesDeApu(initialApu.leyesSocialesPct).pct,
   }));
+  // Se apaga cuando la persona escribe el porcentaje.
+  const [leyesSupuestas, setLeyesSupuestas] = useState(
+    () => leyesSocialesDeApu(initialApu.leyesSocialesPct).supuesto,
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
   const [isSendingToBudget, setIsSendingToBudget] = useState(false);
@@ -440,14 +444,24 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
-              onChange={(e) =>
+              aria-describedby={leyesSupuestas ? "apucanvas-leyes-aviso" : undefined}
+              onChange={(e) => {
+                setLeyesSupuestas(false);
                 handleUpdateHeader(
                   "leyesSocialesPct",
                   Number(e.target.value) / 100,
-                )
-              }
+                );
+              }}
               className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
+            {leyesSupuestas && (
+              <p
+                id="apucanvas-leyes-aviso"
+                className="mt-2 text-[11px] font-semibold text-[var(--status-warning)]"
+              >
+                Este APU no traía el porcentaje. Se usó el valor por defecto: revísalo.
+              </p>
+            )}
           </div>
         </div>
 

@@ -166,7 +166,7 @@ export default function ResourcePickerModal({
                     className="text-sm flex flex-wrap gap-x-4 mt-0.5"
                     style={{ color: "var(--text-secondary)" }}
                   >
-                    <span>{r.categoria.replace("_", " ")}</span>
+                    <span>{(r.categoria ?? "Sin categoría").replace("_", " ")}</span>
                     <span>Unidad: {r.unidad}</span>
                     <span>{formatCLPCanonical(r.precioBase)}</span>
                     <InsumoRadarBadge
