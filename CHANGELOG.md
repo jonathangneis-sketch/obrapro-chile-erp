@@ -48,6 +48,7 @@ perdió la trazabilidad.
 ## [Sin publicar] - Un registro incompleto ya no tumba la pantalla (2026-12-28)
 
 - Recorrido de 149 pantallas con datos de prueba, en computador y celular. Los buscadores toleran campos ausentes (`contieneTexto`), igual que el auditor del presupuesto, maquinaria y el constructor de APU.
+- **APU y leyes sociales:** un APU nuevo parte con el valor por defecto (antes 0 %, mano de obra sin leyes sociales), cambiar el porcentaje recalcula filas y total, y se avisa si queda en 0 %. Los APU ya guardados en 0 % no se modifican solos: hay que revisarlos.
 - "Nuevo Proyecto" aparece solo para quien puede crear obras; el copiloto sin clave y el mapa explican el problema en palabras simples.
 
 ## [Sin publicar] - El vínculo del teléfono con el trabajador vence a las 16 horas (2026-12-27)
