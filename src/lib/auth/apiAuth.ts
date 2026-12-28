@@ -19,6 +19,7 @@ import { verificarTokenEdge } from "@/lib/auth/verifySession";
 import { NextResponse } from "next/server";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import type { JWTPayload } from "jose";
+import { PERMISSIONS, esRolValido } from "@/lib/domain/rbac/permissions";
 
 // ── Singleton JWKS — se reutiliza entre invocaciones (cache HTTP interno de jose) ──
 const FIREBASE_JWKS_URL =
@@ -230,6 +231,29 @@ export function denyIfReadOnly(role: string | undefined): NextResponse | null {
     );
   }
   return null;
+}
+
+/**
+ * 403 si el rol de la persona no puede ESCRIBIR en el módulo (mismo criterio que
+ * `usePermissions().canWrite` y que las reglas de Firestore). Sin organización en
+ * el token es la cuenta personal de siempre: escribe solo en su propio espacio.
+ */
+export function denyIfSinEscritura(
+  auth: { role?: string; rolAplicacion?: string; organizationId?: string },
+  modulo: keyof typeof PERMISSIONS,
+): NextResponse | null {
+  const soloLectura = denyIfReadOnly(auth.role);
+  if (soloLectura) return soloLectura;
+  if (!auth.organizationId) return null;
+  const rol = auth.rolAplicacion;
+  const permitido =
+    esRolValido(rol) && rol !== "ITO" && rol !== "CLIENTE" && PERMISSIONS[modulo].includes(rol);
+  return permitido
+    ? null
+    : NextResponse.json(
+        { error: "No autorizado: tu rol no puede modificar esta información." },
+        { status: 403 },
+      );
 }
 
 // ── Normalización de tenancy (tenantId legado → organizationId canónico) ───────────
