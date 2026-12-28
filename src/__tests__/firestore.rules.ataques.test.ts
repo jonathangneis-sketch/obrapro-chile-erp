@@ -1126,3 +1126,36 @@ describe("CORRECCIÓN QA (dic-2026) — apus/{apuId}/detalles hereda la pertenen
     await assertFails(S(ID.portalHibrido(), "apus/a1/detalles/d2", { recurso: "x" }));
   });
 });
+
+describe("ROL PARA ESCRIBIR — APU y órdenes de compra (dic-2026)", () => {
+  reseed();
+  const conRol = (rol?: string) =>
+    testEnv.authenticatedContext(`u-${rol ?? "sinrol"}`, base(A, "editor", rol)).firestore();
+  const casos: [string, string, string[], (string | undefined)[]][] = [
+    ["apus", "a1", ["ADMIN", "GERENTE_PROYECTO", "JEFE_TERRENO", "PRESUPUESTADOR"], ["BODEGUERO", "RRHH", "CONTADOR", "ITO", undefined]],
+    ["ordenes_compra", "a1", ["ADMIN", "GERENTE_PROYECTO", "BODEGUERO"], ["JEFE_TERRENO", "PRESUPUESTADOR", "RRHH", "CONTADOR", undefined]],
+  ];
+  for (const [col, id, pueden, noPueden] of casos) {
+    it.each(pueden)(`${col}: %s crea, edita y borra`, async (rol) => {
+      const db = conRol(rol);
+      await assertSucceeds(S(db, `${col}/nuevo`, { organizationId: A, nombre: "x" }));
+      await assertSucceeds(U(db, `${col}/nuevo`, { nombre: "y" }));
+      await assertSucceeds(D(db, `${col}/nuevo`));
+    });
+    it.each(noPueden)(`${col}: %s lee, pero no crea, edita ni borra`, async (rol) => {
+      const db = conRol(rol);
+      await assertSucceeds(G(db, `${col}/${id}`));
+      await assertFails(S(db, `${col}/atk`, { organizationId: A }));
+      await assertFails(U(db, `${col}/${id}`, { nombre: "robado" }));
+      await assertFails(D(db, `${col}/${id}`));
+    });
+  }
+  it("los detalles del APU exigen el mismo rol que el APU", async () => {
+    await assertSucceeds(S(conRol("PRESUPUESTADOR"), "apus/a1/detalles/r1", { cantidad: 1 }));
+    await assertFails(S(conRol("BODEGUERO"), "apus/a1/detalles/r2", { cantidad: 1 }));
+    await assertFails(D(conRol("BODEGUERO"), "apus/a1/detalles/r1"));
+  });
+  it("las demás colecciones no cambian: el jefe de terreno sigue pidiendo materiales", async () => {
+    await assertSucceeds(S(conRol("JEFE_TERRENO"), "solicitudes_materiales/s-nueva", { organizationId: A }));
+  });
+});

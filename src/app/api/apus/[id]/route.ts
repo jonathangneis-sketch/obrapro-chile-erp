@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { APUService } from "@/lib/services/APUService";
 import { apuAdminRepository } from "@/lib/repositories/APUAdminRepository";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfSinEscritura } from "@/lib/auth/apiAuth";
 import {
   checkRateLimit,
   getClientIp,
@@ -79,7 +79,7 @@ export async function PUT(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
-  const forbidden = denyIfReadOnly(auth.role);
+  const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
   const rl = await checkRateLimit(
@@ -171,7 +171,7 @@ export async function DELETE(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
-  const forbidden = denyIfReadOnly(auth.role);
+  const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
   const rl = await checkRateLimit(

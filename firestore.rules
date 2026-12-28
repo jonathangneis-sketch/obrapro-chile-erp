@@ -674,6 +674,24 @@ service cloud.firestore {
     }
 
     /**
+     * ¿Permite el rol ESCRIBIR esta colección plana? La lectura sigue abierta a
+     * los miembros: finanzas y obra consultan APU y órdenes de compra.
+     *
+     * Espejo de PERMISSIONS (src/lib/domain/rbac/permissions.ts): son los mismos
+     * roles que ya ven esas pantallas (`proyectos` y `abastecimiento`). Antes
+     * bastaba ser editor: un bodeguero podía cambiar los APU, o alguien de RR.HH.
+     * crear órdenes de compra, llamando a Firestore directo. ITO no figura porque
+     * es solo lectura. Lo vigila reglasEspejoPermisos.test.ts.
+     */
+    function rolEscribePlana(collectionId) {
+      return collectionId == 'apus'
+        ? tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR'])
+        : collectionId == 'ordenes_compra'
+        ? tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'BODEGUERO', 'GERENTE_PROYECTO'])
+        : true;
+    }
+
+    /**
      * Colecciones restringidas también por rolAplicacion (no solo tenancy
      * owner/editor) — nómina, finanzas (ago-2026, hallazgo de gobernanza
      * B2B original) y, desde la segunda pasada, CRM/Legal/Empresa/Activos/
@@ -952,6 +970,7 @@ service cloud.firestore {
       allow create: if esColeccionPlanaConTenancy(collectionId)
         && collectionId != 'proyectos'
         && planHabilitaEscritura(collectionId)
+        && rolEscribePlana(collectionId)
         && sinOrgsCruzadas(request.resource.data)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
@@ -964,6 +983,7 @@ service cloud.firestore {
       // colección plana se había quedado fuera.
       allow update: if esColeccionPlanaConTenancy(collectionId)
         && planHabilitaEscritura(collectionId)
+        && rolEscribePlana(collectionId)
         && collectionId != 'audit_logs'
         // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
         && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
@@ -980,6 +1000,7 @@ service cloud.firestore {
       // acá y son documentos laborales que la DT puede exigir.
       allow delete: if esColeccionPlanaConTenancy(collectionId)
         && planHabilitaEscritura(collectionId)
+        && rolEscribePlana(collectionId)
         && collectionId != 'audit_logs'
         // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
         && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
@@ -1009,8 +1030,10 @@ service cloud.firestore {
     match /apus/{apuId}/detalles/{detId} {
       allow read: if isMiembro(orgDeApu(apuId));
       allow create, update: if planHabilitaEscritura('apus')
+        && rolEscribePlana('apus')
         && esOwnerOEditor(orgDeApuTrasLote(apuId));
       allow delete: if planHabilitaEscritura('apus')
+        && rolEscribePlana('apus')
         && esOwnerOEditor(orgDeApu(apuId));
     }
 

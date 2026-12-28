@@ -38,6 +38,7 @@ beforeEach(() => {
     uid: "u1",
     organizationId: "org-1",
     role: "editor",
+    rolAplicacion: "PRESUPUESTADOR",
   });
   m.listByOrganization.mockResolvedValue([]);
   m.db = crearDbMemoria();
@@ -166,5 +167,20 @@ describe("POST /api/apus", () => {
     const data = (await res.json()) as { costoDirecto: number };
     expect(Number.isFinite(data.costoDirecto)).toBe(true);
     expect(data.costoDirecto).toBe(2100);
+  });
+});
+
+describe("POST /api/apus — rol", () => {
+  const crear = () => POST(new Request("http://localhost/api/apus", { method: "POST", body: "{}" }));
+
+  it.each(["BODEGUERO", "RRHH", "CONTADOR", "ITO", undefined])("editor con rol %s: 403 y no escribe", async (rolAplicacion) => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org-1", role: "editor", rolAplicacion });
+    expect((await crear()).status).toBe(403);
+    expect(m.db!.escrituras).toHaveLength(0);
+  });
+
+  it("lector: 403 aunque su rol sea alto", async () => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org-1", role: "lector", rolAplicacion: "ADMIN" });
+    expect((await crear()).status).toBe(403);
   });
 });
