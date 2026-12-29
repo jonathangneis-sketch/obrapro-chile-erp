@@ -423,13 +423,13 @@ export default function TabConciliacion() {
         label: "Con respaldo",
         valor: r?.conRespaldo ?? 0,
         color: "var(--status-success)",
-        detalle: "Horas acreditables con marcaje",
+        detalle: "Horas con marcaje QR",
       },
       {
         label: "Sin respaldo",
         valor: r?.sinRespaldo ?? 0,
         color: "var(--status-error)",
-        detalle: "Se pagarían horas no acreditables",
+        detalle: "Se pagarían horas sin marcaje QR",
       },
       {
         label: "Requieren revisión",
@@ -560,8 +560,9 @@ export default function TabConciliacion() {
             <strong style={{ color: "var(--text-primary)" }}>
               Prevalecen las horas del marcaje QR.
             </strong>{" "}
-            Son las únicas acreditables ante la Dirección del Trabajo: timestamp
-            del servidor, cadena de hashes SHA-256 y geocerca (Res. Ex. N°38). El
+            Es el respaldo más firme que tienes: hora del servidor, cadena de
+            hashes SHA-256 y geocerca. Es un registro interno: ObraPro aún no es
+            un sistema de asistencia autorizado por la Dirección del Trabajo. El
             registro del capataz manda solo en la{" "}
             <strong style={{ color: "var(--text-primary)" }}>partida</strong> —
             el QR no sabe en qué parte del presupuesto trabajó la persona.{" "}
@@ -614,7 +615,7 @@ export default function TabConciliacion() {
               <strong style={{ color: "var(--text-primary)" }}>
                 Ese día no se registró ningún marcaje en esta obra.
               </strong>{" "}
-              Todo lo que aparece abajo se pagaría sin respaldo acreditable. No
+              Todo lo que aparece abajo se pagaría sin respaldo de marcaje QR. No
               es lo mismo que “todo cuadra”: es que no hay contra qué contrastar
               — revisa si el QR estuvo publicado y operativo.
             </span>
