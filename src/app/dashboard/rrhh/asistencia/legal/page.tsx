@@ -40,7 +40,7 @@ export default function AsistenciaLegalPage() {
           <BackLink href="/dashboard/rrhh/asistencia" label="Volver a Asistencia" />
           <div className="flex min-w-0 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
             <ShieldCheck size={14} className="shrink-0" />
-            Res. Ex. N°38 — Dirección del Trabajo
+            Registro interno de asistencia
           </div>
         </div>
       </div>
@@ -49,8 +49,8 @@ export default function AsistenciaLegalPage() {
         <EncabezadoPagina
           seccion="Recursos humanos"
           icono={ShieldCheck}
-          titulo="Marcaje legal (QR) vs. digitado"
-          descripcion="Compara el marcaje con respaldo legal (geocerca, hash, timestamp de servidor) contra lo que se digitó para pagar la liquidación, y nombra cada diferencia. Solo informa: no bloquea la nómina ni corrige nada por su cuenta."
+          titulo="Marcaje QR vs. digitado"
+          descripcion="Compara el marcaje QR (geocerca, cadena de hashes y hora del servidor) contra lo que se digitó para pagar la liquidación, y nombra cada diferencia. Solo informa: no bloquea la nómina ni corrige nada por su cuenta."
         />
 
         <Tabs defaultValue="conciliacion" className="w-full">
