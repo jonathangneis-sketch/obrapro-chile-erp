@@ -348,7 +348,7 @@ body:has(.lp[data-lp-tema="claro"]) {
   font-size: 1rem;
   color: var(--lp-text);
   background: var(--lp-surface);
-  border: 1px solid var(--lp-line);
+  border: 1px solid color-mix(in srgb, var(--lp-text) 30%, var(--lp-surface));
   border-radius: 0.75rem;
 }
 /* Campos con ícono a la izquierda o botón (ojo) a la derecha. Van aquí y no como

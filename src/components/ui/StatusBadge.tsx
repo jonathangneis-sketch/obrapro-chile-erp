@@ -30,18 +30,18 @@ const statusConfig: Record<
     defaultLabel: "En Revisión",
   },
   aprobado: {
-    badge: "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]",
-    text: "text-[var(--status-success)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
+    text: "text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
     defaultLabel: "Aprobado",
   },
   observado: {
-    badge: "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)]",
-    text: "text-[var(--status-error)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[color-mix(in_srgb,var(--status-error)_65%,var(--text-primary))]",
+    text: "text-[color-mix(in_srgb,var(--status-error)_65%,var(--text-primary))]",
     defaultLabel: "Observado",
   },
   activo: {
-    badge: "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]",
-    text: "text-[var(--status-success)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
+    text: "text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
     defaultLabel: "Activo",
   },
   inactivo: {

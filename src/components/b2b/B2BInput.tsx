@@ -15,7 +15,7 @@ export const B2BInput = React.forwardRef<HTMLInputElement, B2BInputProps>(
         <input
           ref={ref}
           className={cn(
-            "w-full py-2.5 text-[14px] bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase rounded-lg",
+            "w-full py-2.5 text-[14px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase rounded-lg",
             Icon ? "pl-9 pr-4" : "px-4",
             className
           )}
@@ -41,7 +41,7 @@ export const B2BSelect = React.forwardRef<HTMLSelectElement, B2BSelectProps>(
         <select
           ref={ref}
           className={cn(
-            "w-full appearance-none py-2.5 text-[14px] bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase rounded-lg",
+            "w-full appearance-none py-2.5 text-[14px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase rounded-lg",
             Icon ? "pl-9 pr-8" : "pl-3 pr-8",
             className
           )}

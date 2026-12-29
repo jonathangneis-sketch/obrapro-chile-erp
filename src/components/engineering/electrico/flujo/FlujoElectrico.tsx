@@ -310,7 +310,7 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
   };
 
   const titulo = plantilla
-    ? `Eléctrico · ${plantilla.nombre} · Clase ${flujo.licencia}`
+    ? `Eléctrico · ${plantilla.nombre}${flujo.licencia ? ` · Clase ${flujo.licencia}` : ""}`
     : "Ingeniería eléctrica";
 
   return (

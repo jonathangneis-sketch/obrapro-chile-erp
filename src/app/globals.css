@@ -246,7 +246,7 @@
   /* Status */
   --status-success: #22C55E;
   --status-warning: #F59E0B;
-  --status-error:   #EF4444;
+  --status-error:   #F24D4D;
   --status-info:    #A1A1AA;
 
   /* ── Tokens Portal del Trabajador (Modo Oscuro) ── */
@@ -675,29 +675,33 @@
    en su forma natural y a 12 px como mínimo. Sin @layer a propósito: debe
    ganarle a uppercase / tracking-* / text-[10px] escritos en cada pantalla.
    Los campos quedan fuera (una patente se escribe en mayúsculas). */
-[class~="uppercase"]:not(input):not(textarea) {
-  text-transform: none;
-  letter-spacing: normal;
-}
-:is(
-  [class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[9.5px]"], [class~="text-[10px]"],
-  [class~="text-[10.5px]"], [class~="text-[11px]"], [class~="text-[11.5px]"]
-) {
-  font-size: 12px;
-}
-/* Lo mismo para las pantallas que lo escriben en `style`. */
-[style*="text-transform: uppercase"]:not(input):not(textarea) {
-  text-transform: none !important;
-  letter-spacing: normal !important;
-}
-/* Sin mayúsculas, el texto espaciado se ve roto. */
-[class*="tracking-wide"]:not(input),
-[class*="tracking-[0."]:not(input) {
-  letter-spacing: normal;
+/* Solo en pantalla: lo impreso conserva su tamaño y sus saltos de página. */
+@media screen {
+  [class~="uppercase"]:not(input):not(textarea) {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  :is(
+    [class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[9.5px]"], [class~="text-[10px]"],
+    [class~="text-[10.5px]"], [class~="text-[11px]"], [class~="text-[11.5px]"]
+  ) {
+    font-size: 12px;
+  }
+  /* Lo mismo para las pantallas que lo escriben en `style`. */
+  [style*="text-transform: uppercase"]:not(input):not(textarea),
+  [style*="text-transform:uppercase"]:not(input):not(textarea) {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
+  /* Sin mayúsculas, el texto espaciado se ve roto. */
+  [class*="tracking-wide"]:not(input),
+  [class*="tracking-[0."]:not(input) {
+    letter-spacing: normal;
+  }
 }
 /* Tarjetas, filas y encabezados enmarcados en tinta: borde fino. Los botones
-   quedan fuera: en ellos el borde de tinta marca la opción elegida. */
-:is(div, section, article, aside, header, footer, ul, ol, li, form, table, thead, tbody, tr, th, td, dl)[class~="border-[var(--text-primary)]"] {
+   y las tarjetas que se eligen (`peer-`) quedan fuera: ahí la tinta marca lo elegido. */
+:is(div, section, article, aside, header, footer, ul, ol, li, form, table, thead, tbody, tr, th, td, dl)[class~="border-[var(--text-primary)]"]:not([class*="peer-"]) {
   border-color: var(--border-default);
 }
 /* Pestañas: la línea que marca la activa va recta. */
@@ -707,7 +711,7 @@ button[style*="border-bottom"] { border-radius: 0; }
 input::placeholder, textarea::placeholder { text-transform: none; }
 /* Los campos usan un borde fino; el de tinta queda para el foco. */
 :is(input, select, textarea)[class*="border-[var(--text-primary)]"]:not(:focus) {
-  border-color: var(--border-default);
+  border-color: var(--border-strong);
 }
 /* Líneas de tabla y separadores dibujados con tinta. */
 [class*="divide-[var(--text-primary)]"] > * { border-color: var(--border-subtle); }

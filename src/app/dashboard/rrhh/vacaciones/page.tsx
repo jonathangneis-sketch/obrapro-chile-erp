@@ -298,7 +298,7 @@ export default function VacacionesPage() {
             </div>
             <h4 className="text-[13px] font-mono font-bold mb-3 text-[var(--text-primary)] uppercase tracking-widest">Ingreso por portal</h4>
             <p className="text-[11px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">
-              Las solicitudes ahora deben ser ingresadas por el propio trabajador desde su <strong>Portal del trabajador</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
+              Las solicitudes ahora deben ser ingresadas por el propio trabajador desde su <strong>Portal del trabajador</strong>. Esto asegura que la firma y el registro queden documentados en la plataforma.
             </p>
           </div>
         </B2BModal>
