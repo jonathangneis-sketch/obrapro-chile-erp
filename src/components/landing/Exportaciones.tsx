@@ -15,7 +15,7 @@ export function Exportaciones() {
     <section id="exportaciones" className="lp-section" aria-labelledby="titulo-exportaciones">
       <div className="lp-container">
         <SectionHeader
-          etiqueta="05 · Exportaciones"
+          etiqueta="Exportaciones"
           id="titulo-exportaciones"
           titulo="Los archivos que tu constructora ya tiene que entregar"
         >

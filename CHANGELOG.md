@@ -22,6 +22,14 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Portada con pantallas reales y Gantt más legible (2026-12-29)
+
+- **Portada:** muestra la Gantt, el control de costos y el portal con capturas reales de una obra de ejemplo, siempre rotuladas. Salen la ficha de texto, la franja de módulos y la sección de acceso anticipado, que repetían lo mismo; el aviso de acceso anticipado queda en el cierre.
+- **Gantt:** se abre en la escala que deja ver la obra completa (días, semanas o meses) y se puede cambiar. En semanas y meses el nombre va al lado de la barra. Las tareas no críticas van en gris, no en azul. Arrastrar sigue avanzando de a un día.
+- **Indicadores:** una cifra grande ya no se parte en dos líneas.
+- **Presupuesto:** la tarjeta "Desviación" mostraba en realidad lo que queda por gastar; ahora se llama "Saldo por gastar". La desviación proyectada sigue en Análisis.
+- **Celular:** las etiquetas de estado ya no se cortan a mitad de palabra en las tablas.
+
 ## [Sin publicar] - Diseño nuevo: esquinas suaves y tipografía limpia (2026-12-29)
 
 - El dueño pidió dejar el estilo cuadrado. Tarjetas, botones, campos, ventanas, portal y portada pasan a esquinas suaves, borde fino y sombra apenas perceptible. El naranja sigue siendo el único acento.

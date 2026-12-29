@@ -66,7 +66,7 @@ export function CookieNotice() {
         zIndex: 200,
         background: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
-        borderRadius: 0,
+        borderRadius: 16,
         padding: "14px 16px",
         boxShadow: "0 8px 32px rgba(0,0,0,0.16)",
         display: "flex",

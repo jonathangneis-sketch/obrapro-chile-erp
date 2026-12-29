@@ -7,6 +7,7 @@ import { leerSemanaLaboral, type SemanaLaboral } from "@/lib/domain/programacion
 import { formatCLP as formatCLPCanonical, formatFechaConOpciones, formatPorcentaje } from "@/lib/formato";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import type { ResultadoPlan } from "@/lib/domain/programacion/planificador";
+import { ESCALAS_GANTT, type EscalaGantt } from "./escalaGantt";
 
 /** Resultado de simular el atraso de una tarea (ver `simularEfectoDomino`). */
 export interface ImpactoAtraso {
@@ -30,6 +31,8 @@ export function ResumenCronograma({
   avancePct = null,
   semanaLaboral = 5,
   onCambiarSemana,
+  escala,
+  onCambiarEscala,
   lineaBase = null,
 }: {
   plan: ResultadoPlan;
@@ -41,6 +44,8 @@ export function ResumenCronograma({
   avancePct?: number | null;
   semanaLaboral?: SemanaLaboral;
   onCambiarSemana?: (semana: SemanaLaboral) => void;
+  escala?: EscalaGantt;
+  onCambiarEscala?: (escala: EscalaGantt) => void;
   lineaBase?: { fijadaEl: string; variacion: number | null } | null;
 }) {
   const semanaId = React.useId();
@@ -82,6 +87,25 @@ export function ResumenCronograma({
             <option value={6}>Lunes a sábado</option>
           </select>
         </span>
+        {escala && onCambiarEscala && (
+          <span className="flex items-center gap-1" role="group" aria-label="Escala del calendario">
+            {ESCALAS_GANTT.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                aria-pressed={escala === e.id}
+                onClick={() => onCambiarEscala(e.id)}
+                className={`min-h-8 rounded-full px-3 text-[13px] font-medium ${
+                  escala === e.id
+                    ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                }`}
+              >
+                {e.etiqueta}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
       {(duracionesEstimadas > 0 || enlacesSupuestos > 0) && (
         <p style={{ color: "var(--text-muted)" }}>

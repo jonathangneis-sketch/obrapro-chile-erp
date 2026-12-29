@@ -1,10 +1,9 @@
 import { LandingNav } from "@/components/landing/LandingNav";
 import { DemoHost } from "@/components/landing/DemoHost";
-import { Cobertura } from "@/components/landing/Cobertura";
+import { ControlCostos } from "@/components/landing/ControlCostos";
 import { FlujoObra } from "@/components/landing/FlujoObra";
 import { Normativa } from "@/components/landing/Normativa";
 import { Exportaciones } from "@/components/landing/Exportaciones";
-import { AccesoAnticipado } from "@/components/landing/AccesoAnticipado";
 import { Hero } from "@/components/ui/Hero";
 import { WorkerPortal } from "@/components/ui/WorkerPortal";
 import { Pricing } from "@/components/ui/Pricing";
@@ -16,9 +15,8 @@ import { Footer } from "@/components/ui/Footer";
 /**
  * Landing pública. Todo cuelga de `.lp` (tokens `--lp-*` de landing.css), así que
  * se ve igual sin importar el tema del ERP guardado en el navegador del usuario.
- * Orden (propuesta del informe de rediseño): barra, hero, cobertura, flujo,
- * normativa, portal, precios, exportaciones, seguridad, acceso anticipado,
- * preguntas, cierre, pie.
+ * Orden: barra, hero con pantalla real, flujo, control de costos, normativa,
+ * portal, precios, exportaciones, seguridad, preguntas, cierre, pie.
  */
 export default function LandingPage() {
   return (
@@ -33,14 +31,13 @@ export default function LandingPage() {
       <LandingNav />
       <main id="contenido">
         <Hero />
-        <Cobertura />
         <FlujoObra />
+        <ControlCostos />
         <Normativa />
         <WorkerPortal />
         <Pricing />
         <Exportaciones />
         <Security />
-        <AccesoAnticipado />
         <FAQ />
         <FinalCTA />
       </main>

@@ -1235,8 +1235,9 @@ export function PanelPresupuestoMaestro({
   );
   const incurridoTotal = resumenCostos.gastado;
   const comprometidoOC = resumenCostos.comprometidoTotal;
-  const desviacion = total - incurridoTotal;
-  // Sin gasto ni compromisos no hay desviación «favorable»: es solo que aún no hay costos.
+  // Misma definición que la tabla: Presupuesto − Incurrido − Comprometido.
+  const saldo = total - incurridoTotal - comprometidoOC;
+  // Sin gasto ni compromisos no hay saldo «favorable»: es solo que aún no hay costos.
   const sinCostosRegistrados = incurridoTotal === 0 && comprometidoOC === 0;
 
   // Avance Financiero: incurrido real / subtotal neto contractual.
@@ -1384,26 +1385,26 @@ export function PanelPresupuestoMaestro({
             "min-w-0 p-5 flex flex-col border bg-[var(--bg-surface)]",
             sinCostosRegistrados
               ? "border-[var(--border-default)]"
-              : desviacion < 0
+              : saldo < 0
                 ? "border-[var(--status-error)]"
                 : "border-[var(--status-success)]",
           )}
         >
           <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">
-            Desviación
+            Saldo por gastar
           </p>
           <p
             className={cn(
               "text-lg @xl:text-xl @7xl:text-2xl tabular-nums whitespace-nowrap font-black font-mono mt-auto",
               sinCostosRegistrados
                 ? "text-[var(--text-primary)]"
-                : desviacion < 0
+                : saldo < 0
                   ? "text-[var(--status-error)]"
                   : "text-[var(--status-success)]",
             )}
           >
-            {sinCostosRegistrados ? "" : desviacion < 0 ? "−" : "+"}
-            {formatCLP(Math.abs(desviacion))}
+            {saldo < 0 ? "−" : ""}
+            {formatCLP(Math.abs(saldo))}
           </p>
           {sinCostosRegistrados && (
             <p className="text-[9.5px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">

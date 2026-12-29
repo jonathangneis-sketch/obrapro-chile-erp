@@ -31,7 +31,7 @@ export function Security() {
     <section id="seguridad" className="lp-section lp-section--surface" aria-labelledby="titulo-seguridad">
       <div className="lp-container">
         <SectionHeader
-          etiqueta="06 · Seguridad"
+          etiqueta="Seguridad"
           id="titulo-seguridad"
           titulo="Tus presupuestos y contratos, separados de los de otras empresas"
         >

@@ -23,6 +23,18 @@ export interface B2BKpiProps {
   className?: string;
 }
 
+/**
+ * Una cifra nunca se parte en dos líneas: el tamaño sale de su largo y del ancho
+ * de la tarjeta (0,62 em por carácter es lo que ocupa un dígito en Inter).
+ */
+function tamanoCifra(valor: React.ReactNode): React.CSSProperties | undefined {
+  const texto = typeof valor === "string" || typeof valor === "number" ? String(valor) : "";
+  const largo = texto.length;
+  // Un nombre (proveedor, obra) sí puede bajar de línea.
+  if (largo < 8 || /[^\d\s$.,%+−-]/.test(texto)) return undefined;
+  return { fontSize: `clamp(14px, ${(100 / (largo * 0.62)).toFixed(1)}cqi, 32px)`, whiteSpace: "nowrap" };
+}
+
 export function B2BKpi({
   etiqueta,
   valor,
@@ -52,8 +64,11 @@ export function B2BKpi({
         )}
       </div>
 
-      <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
-        <span className="min-w-0 max-w-full break-words text-[clamp(22px,9cqi,32px)] font-semibold leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
+      <div className="mt-2 flex min-w-0 [container-type:inline-size] flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
+        <span
+          style={tamanoCifra(valor)}
+          className="min-w-0 max-w-full break-words text-[clamp(22px,18cqi,32px)] font-semibold leading-none tracking-tight tabular-nums text-[var(--text-primary)]"
+        >
           {valor}
         </span>
         {unidad && (

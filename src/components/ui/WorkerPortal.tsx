@@ -28,49 +28,25 @@ const FUNCIONES = [
   },
 ];
 
-/** Maqueta del portal, rotulada: es una pantalla de ejemplo, no un trabajador real. */
+/** Portal real, con un trabajador inventado. */
 function Telefono() {
-  const filas = [
-    { t: "Anexo de contrato", e: "Pendiente de firma" },
-    { t: "Liquidación de sueldo", e: "Lista para descargar" },
-    { t: "Asistencia", e: "Marcar entrada o salida" },
-  ];
   return (
-    <figure className="mx-auto w-full max-w-[17rem] lg:mx-0 lg:ml-auto">
-      <div
-        className="rounded-4xl p-2.5"
-        style={{ background: "var(--lp-ink)", border: "1px solid var(--lp-line)" }}
-      >
-        <div className="overflow-hidden rounded-2xl" style={{ background: "var(--lp-surface)", color: "var(--lp-text)" }}>
-          <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--lp-line)" }}>
-            <p className="lp-mono text-[0.75rem] uppercase tracking-wider" style={{ color: "var(--lp-muted)" }}>
-              Portal del trabajador
-            </p>
-            <p className="lp-h3 mt-1">Hola</p>
-          </div>
-          <ul className="lp-rows">
-            {filas.map((f) => (
-              <li key={f.t} className="px-4 py-3.5">
-                <p className="text-[0.9375rem] font-semibold">{f.t}</p>
-                <p className="mt-0.5 text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>
-                  {f.e}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <div className="px-4 pb-4 pt-2">
-            <div
-              className="flex min-h-11 items-center justify-center rounded-full text-[0.875rem] font-semibold"
-              style={{ border: "1px solid var(--lp-line)" }}
-              aria-hidden="true"
-            >
-              Marcar
-            </div>
-          </div>
-        </div>
+    <figure className="mx-auto w-full max-w-[19rem] lg:mx-0 lg:ml-auto">
+      <div className="overflow-hidden rounded-4xl p-2.5" style={{ background: "#0b0b0d" }}>
+        <picture>
+          <img
+            src="/pantallas/portal.webp"
+            alt="Portal del trabajador: un documento por firmar, el botón para marcar asistencia y la última liquidación."
+            width={608}
+            height={1216}
+            loading="lazy"
+            decoding="async"
+            className="block h-auto w-full rounded-3xl"
+          />
+        </picture>
       </div>
-      <figcaption className="lp-mono mt-3 text-[0.75rem] uppercase tracking-wider" style={{ color: "var(--lp-muted)" }}>
-        Pantalla de ejemplo
+      <figcaption className="mt-3 text-center text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>
+        Pantalla real, con un trabajador de ejemplo.
       </figcaption>
     </figure>
   );
@@ -82,7 +58,7 @@ export function WorkerPortal() {
       <div className="lp-container grid items-start gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
         <div>
           <SectionHeader
-            etiqueta="03 · Portal del trabajador"
+            etiqueta="Portal del trabajador"
             id="titulo-portal"
             titulo="Cada trabajador, con sus documentos y su asistencia en el celular"
           >

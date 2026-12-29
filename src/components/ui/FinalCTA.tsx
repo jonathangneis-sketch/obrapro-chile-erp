@@ -23,7 +23,8 @@ export function FinalCTA() {
             Agenda 30 minutos con el equipo que construye ObraPro.
           </h2>
           <p className="lp-lead mt-4">
-            Te mostramos el sistema con el tipo de obra que tú ejecutas y respondemos tus dudas.
+            Te mostramos el sistema con el tipo de obra que tú ejecutas. ObraPro está en acceso anticipado:
+            hablas directo con quienes lo construyen.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button

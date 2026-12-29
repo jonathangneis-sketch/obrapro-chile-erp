@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import type { GanttData } from "dhtmlx-gantt";
 import "dhtmlx-gantt/codebase/dhtmlxgantt.css";
 import { isoLocal } from "@/lib/domain/programacion/edicion";
+import { CONFIG_ESCALA, type EscalaGantt } from "./escalaGantt";
 // `dhtmlx-gantt` toca `window` al importarse, así que no puede entrar en el
 // bundle de servidor. Antes se cargaba con `require()` dentro del efecto —
 // la regla `@typescript-eslint/no-require-imports` lo prohíbe y con razón:
@@ -16,6 +17,7 @@ type GanttLike = (typeof import("dhtmlx-gantt"))["gantt"];
 type NodoGantt = Record<string, unknown>;
 
 interface GanttProps {
+  escala?: EscalaGantt;
   /**
    * ¿El día "YYYY-MM-DD" se trabaja? Solo pinta el fondo: la edición Community no
    * trae calendario laboral, así que las barras llegan con sus fechas ya
@@ -56,6 +58,11 @@ async function cargarGantt(): Promise<GanttLike | null> {
   return m.gantt ?? m.default?.gantt ?? null;
 }
 
+function aplicarEscala(gantt: GanttLike, escala: EscalaGantt) {
+  gantt.config.scales = CONFIG_ESCALA[escala].scales as typeof gantt.config.scales;
+  gantt.config.min_column_width = CONFIG_ESCALA[escala].anchoColumna;
+}
+
 /** Refresca los datos conservando la posición de la vista. */
 function cargarDatos(gantt: GanttLike, tasks: GanttProps["tasks"], soloLectura: boolean) {
   const vista = gantt.getScrollState();
@@ -77,6 +84,7 @@ function cargarDatos(gantt: GanttLike, tasks: GanttProps["tasks"], soloLectura: 
 }
 
 export default function DhtmlxGantt({
+  escala = "dia",
   tasks,
   esLaborable,
   soloLectura = false,
@@ -90,9 +98,9 @@ export default function DhtmlxGantt({
   // Las propiedades se leen por ref para que el efecto de inicialización no
   // dependa de ellas: si el padre pasa funciones nuevas en cada render (lo
   // habitual), el gantt se reinicializaría entero en cada tecla.
-  const propsRef = useRef({ tasks, soloLectura, esLaborable, validarEnlace, onEditarTarea, onDataUpdated });
+  const propsRef = useRef({ escala, tasks, soloLectura, esLaborable, validarEnlace, onEditarTarea, onDataUpdated });
   useEffect(() => {
-    propsRef.current = { tasks, soloLectura, esLaborable, validarEnlace, onEditarTarea, onDataUpdated };
+    propsRef.current = { escala, tasks, soloLectura, esLaborable, validarEnlace, onEditarTarea, onDataUpdated };
   });
 
   useEffect(() => {
@@ -122,30 +130,35 @@ export default function DhtmlxGantt({
       g.config.details_on_dblclick = false;
       g.config.details_on_create = false;
       g.config.scale_height = 50;
-      g.config.scales = [
-        { unit: "month", step: 1, format: "%F %Y" },
-        { unit: "day", step: 1, format: "%d" },
-      ];
+      aplicarEscala(g, propsRef.current.escala);
+      // Al arrastrar se avanza de a un día en cualquier escala, no de a una semana o un mes.
+      g.config.round_dnd_dates = false;
+      g.config.time_step = 24 * 60;
       // Sombrea sábados, domingos y feriados, como Microsoft Project.
       g.templates.timeline_cell_class = (_tarea, fecha) => {
-        const iso = isoLocal(fecha);
+        const iso = propsRef.current.escala === "dia" ? isoLocal(fecha) : null;
         return iso && !propsRef.current.esLaborable(iso) ? "obrapro-no-laborable" : "";
       };
+
+      // En semanas y meses las barras son cortas: el nombre va al lado, no cortado adentro.
+      const alLado = () => propsRef.current.escala !== "dia";
+      g.templates.task_text = (_i, _f, t) => (alLado() ? "" : String(t.text ?? ""));
+      g.templates.rightside_text = (_i, _f, t) => (alLado() ? String(t.text ?? "") : "");
 
       // En pantallas angostas la lista deja espacio a las barras.
       const angosta = containerRef.current.clientWidth < 640;
       const columna = (name: string, label: string, width: number) => ({ name, label, align: "center" as const, width });
-      g.config.grid_width = angosta ? 200 : 570;
+      g.config.grid_width = angosta ? 200 : 540;
       g.config.columns = [
         { name: "text", label: "Tarea", width: "*", min_width: 90 },
         ...(angosta
           ? [columna("termino", "Término", 105)]
           : [
-              columna("inicio", "Inicio", 105),
-              columna("termino", "Término", 105),
-              columna("dias", "Días", 60),
+              columna("inicio", "Inicio", 108),
+              columna("termino", "Término", 108),
+              columna("dias", "Días", 45),
               columna("holgura", "Holgura", 65),
-              columna("variacion", "Var.", 50),
+              columna("variacion", "Var.", 45),
             ]),
       ];
 
@@ -255,6 +268,13 @@ export default function DhtmlxGantt({
   useEffect(() => {
     if (ganttRef.current) cargarDatos(ganttRef.current, tasks, soloLectura);
   }, [tasks, soloLectura]);
+
+  useEffect(() => {
+    const g = ganttRef.current;
+    if (!g) return;
+    aplicarEscala(g, escala);
+    g.render();
+  }, [escala]);
 
   return (
     <div className="w-full h-full relative" style={{ minHeight: "500px" }}>

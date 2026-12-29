@@ -31,13 +31,12 @@ import { datosGantt } from "./datosGantt";
 import { EditorTarea } from "./EditorTarea";
 import { HudImpactoAtraso, ResumenCronograma, SimuladorAtraso } from "./ResumenCronograma";
 import dynamic from "next/dynamic";
+import { textoConfirmacion, type Confirmacion } from "./textoConfirmacion";
+import { useEscalaGantt } from "./useEscalaGantt";
 
 const GanttChart = dynamic(() => import("./DhtmlxGantt"), { ssr: false });
 
 type PartidaVista = { id: string; codigo?: string; descripcion?: string; avancePct?: number };
-
-/** Lo que se pide confirmar antes de hacerlo. */
-type Confirmacion = "importar" | "lineaBase" | { eliminar: string } | null;
 
 export default function GanttView({ projectId }: { projectId: string }) {
   const [importing, setImporting] = useState(false);
@@ -62,6 +61,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
     activarSimulacion,
     cancelarSimulacion,
   } = useGanttSimulator(projectId);
+  const [escala, setEscala] = useEscalaGantt(loading, plan.inicioISO, plan.terminoISO);
 
   const handleImportarItemizado = async () => {
     setImporting(true);
@@ -267,24 +267,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
     else void handleImportarItemizado();
   };
 
-  const TEXTO_CONFIRMACION =
-    confirmacion === "importar"
-      ? {
-          titulo: "Reemplazar el cronograma",
-          mensaje: `Se reemplazarán las ${tareas.length} tareas actuales, con sus días, dependencias y línea base, por un borrador del presupuesto.`,
-          boton: "Reemplazar",
-        }
-      : confirmacion === "lineaBase"
-        ? {
-            titulo: "Cambiar la línea base",
-            mensaje: "La línea base anterior se reemplaza por las fechas actuales.",
-            boton: "Cambiar",
-          }
-        : {
-            titulo: "Eliminar tarea",
-            mensaje: "Se borra la tarea y sus dependencias.",
-            boton: "Eliminar",
-          };
+  const TEXTO_CONFIRMACION = textoConfirmacion(confirmacion, tareas.length);
 
   const handleGuardarRealidad = async () => {
     try {
@@ -324,6 +307,8 @@ export default function GanttView({ projectId }: { projectId: string }) {
           enlacesSupuestos={enlacesSupuestos}
           avancePct={avancePorDuracion(tareasActivas)}
           semanaLaboral={semanaLaboral}
+          escala={escala}
+          onCambiarEscala={setEscala}
           onCambiarSemana={modoSimulacion ? undefined : cambiarSemanaLaboral}
           lineaBase={lineaBase && variacion ? { fijadaEl: lineaBase.fijadaEl, variacion: variacion.obra } : null}
         />
@@ -357,6 +342,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
           </div>
         ) : (
           <GanttChart
+            escala={escala}
             tasks={ganttData}
             esLaborable={(iso) => esDiaHabil(iso, semanaLaboral)}
             soloLectura={modoSimulacion}

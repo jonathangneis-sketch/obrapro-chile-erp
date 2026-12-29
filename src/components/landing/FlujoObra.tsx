@@ -53,7 +53,7 @@ export function FlujoObra() {
     <section id="producto" className="lp-section" aria-labelledby="titulo-flujo">
       <div className="lp-container">
         <SectionHeader
-          etiqueta="01 · Producto"
+          etiqueta="Producto"
           id="titulo-flujo"
           titulo="Cómo fluye una obra en ObraPro"
         >

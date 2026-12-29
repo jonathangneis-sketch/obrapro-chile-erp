@@ -15,7 +15,7 @@ export function FAQ() {
   return (
     <section id="preguntas" className="lp-section lp-section--surface" aria-labelledby="titulo-preguntas">
       <div className="lp-container">
-        <SectionHeader etiqueta="08 · Preguntas" id="titulo-preguntas" titulo="Respuestas directas">
+        <SectionHeader etiqueta="Preguntas" id="titulo-preguntas" titulo="Respuestas directas">
           Lo que el equipo de ingeniería, finanzas y TI suele preguntar antes de partir.
         </SectionHeader>
 
