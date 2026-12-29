@@ -14,7 +14,8 @@
 /* ══════════════════════════════════════════════════════════════════
    ObraPro Chile — SISTEMA DE DISEÑO
    Identidad sobria: tinta, papel y grises. El naranja (#F97316) es el
-   único acento. Esquinas rectas, sin sombras, sin degradados.
+   único acento. Esquinas suaves, aire, tipografía limpia y sombras apenas
+   perceptibles; sin degradados (rediseño pedido por el dueño, 29-dic-2026).
    Dos temas: claro "obrapro-canvas" (default, bloque :root) y oscuro
    "graphite" (bloque [data-theme="graphite"]). Los temas guardados antes
    de esta simplificación se migran en layout.tsx y src/lib/theme.
@@ -45,38 +46,38 @@
   --font-sora:      var(--font-sora), "Inter", ui-sans-serif, system-ui;
   --font-inter:     var(--font-inter), ui-sans-serif, system-ui;
   --font-sans:      var(--font-inter), ui-sans-serif, system-ui;
-  --font-jetbrains: var(--font-jetbrains), "Fira Code", monospace;
+  /* Las cifras van en Inter con ancho fijo (tnum): se leen mejor y alinean igual. */
+  --font-jetbrains: var(--font-inter), ui-sans-serif, system-ui;
 
   /* Variables nativas legacy (por si acaso) */
   --font-display: var(--font-sora), "Inter", ui-sans-serif, system-ui;
-  --font-mono:    var(--font-jetbrains), "Fira Code", monospace;
+  --font-mono:    var(--font-inter), ui-sans-serif, system-ui;
 
-  /* ── Bordes: todo recto ─────────────────────────────────────── */
-  --radius:     0px;
-  --radius-xs:  0px;
-  --radius-sm:  0px;
-  --radius-md:  0px;
-  --radius-lg:  0px;
-  --radius-xl:  0px;
-  --radius-2xl: 0px;
-  /* 3xl y 4xl: si falta el token Tailwind v4 cae a su valor por defecto
-     (1.5rem / 2rem) y el componente se redondea. Declarados a propósito
-     (auditoría de diseño 22-sep-2026; lo vigila sistemaDiseno.test.ts). */
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
-  /* Solo avatares y puntos de estado deben usar rounded-full. */
+  /* ── Esquinas suaves: chico para campos, grande para tarjetas y modales ── */
+  --radius:     12px;
+  --radius-xs:  6px;
+  --radius-sm:  8px;
+  --radius-md:  10px;
+  --radius-lg:  12px;
+  --radius-xl:  16px;
+  --radius-2xl: 20px;
+  /* 3xl y 4xl declarados a propósito: si falta el token, Tailwind usa su valor
+     por defecto (lo vigila sistemaDiseno.test.ts). */
+  --radius-3xl: 24px;
+  --radius-4xl: 28px;
+  /* Avatares, puntos de estado, insignias y botones. */
   --radius-full: 9999px;
-  --radius-premium: 0px;
+  --radius-premium: 16px;
 
-  /* ── Sombras: ninguna. La separación entre capas la hacen los bordes ── */
-  --shadow-2xs:  none;
-  --shadow-xs:   none;
-  --shadow-sm:   none;
-  --shadow-md:   none;
-  --shadow-lg:   none;
-  --shadow-xl:   none;
-  --shadow-2xl:  none;
-  --shadow:      none;
+  /* ── Sombras: apenas perceptibles; solo un modal se eleva de verdad ── */
+  --shadow-2xs:  0 1px 1px rgb(0 0 0 / 0.03);
+  --shadow-xs:   0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-sm:   0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-md:   0 4px 12px rgb(0 0 0 / 0.06);
+  --shadow-lg:   0 8px 24px rgb(0 0 0 / 0.08);
+  --shadow-xl:   0 12px 32px rgb(0 0 0 / 0.10);
+  --shadow-2xl:  0 20px 48px rgb(0 0 0 / 0.14);
+  --shadow:      0 1px 2px rgb(0 0 0 / 0.05);
   --shadow-inner: none;
   --inset-shadow-2xs: none;
   --inset-shadow-xs:  none;
@@ -88,10 +89,10 @@
   --drop-shadow-xl:  0 0 #0000;
   --drop-shadow-2xl: 0 0 #0000;
   --drop-shadow:     0 0 #0000;
-  --shadow-premium: none;
-  --shadow-card: none;
-  --shadow-lifted: none;
-  --shadow-modal: 0 0 0 1px var(--border-strong);
+  --shadow-premium: 0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px rgb(0 0 0 / 0.035);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px rgb(0 0 0 / 0.035);
+  --shadow-lifted: 0 8px 28px rgb(0 0 0 / 0.08);
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.18);
 
   /* ── Duraciones ─────────────────────────────────────────────── */
   --duration-fast:   100ms;
@@ -109,22 +110,22 @@
   color-scheme: light;
 
   /* Superficies */
-  --bg-base:        #F4F4F0;
+  --bg-base:        #F6F6F8;
   --bg-surface:     #FFFFFF;
-  --bg-elevated:    #FAFAFA;
+  --bg-elevated:    #F6F6F8;
   --bg-overlay:     rgba(255,255,255,0.9);
   --bg-subtle:      rgba(0,0,0,0.03);
 
   /* Bordes */
-  --border-subtle:  #E2E8F0;
-  --border-default: #CBD5E1;
-  --border-strong:  #94A3B8;
+  --border-subtle:  #ECECF0;
+  --border-default: #DFDFE4;
+  --border-strong:  #B4B4BD;
   --border-focus:   #F97316;
 
   /* Texto */
-  --text-primary:   #050505;
-  --text-secondary: #475569; 
-  --text-muted:     #606f86; 
+  --text-primary:   #1B1B1F;
+  --text-secondary: #4B4B53;
+  --text-muted:     #65656E;
   --text-inverse:   #FFFFFF;
   /* Tinta de marca: bloques/botones negros con texto blanco, y base de los
      velos (color-mix) de modales. Se define SOLO aquí a propósito: ningún
@@ -141,34 +142,33 @@
   --primary-glow:   rgba(5,5,5,0.15);
 
   /* Acento secundario (gris pizarra) */
-  --accent:         #475569;
-  --accent-hover:   #334155;
-  --accent-muted:   rgba(71,85,105,0.1);
+  --accent:         #4B4B53;
+  --accent-hover:   #2F2F36;
+  --accent-muted:   rgba(75,75,83,0.08);
 
-  /* Sombras: ninguna. Un modal se separa con borde, no con elevación. */
-  --shadow-card:    none;
-  --shadow-lifted:  none;
-  --shadow-modal:   0 0 0 1px var(--border-strong);
+  --shadow-card:    0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px rgb(0 0 0 / 0.035);
+  --shadow-lifted:  0 8px 28px rgb(0 0 0 / 0.08);
+  --shadow-modal:   0 24px 64px rgb(0 0 0 / 0.18);
 
   /* Status: SOLO para estados reales (éxito / alerta / error). */
   --status-success: #16A34A;
   --status-warning: #D97706;
   --status-error:   #DC2626;
   /* Informativo: gris neutro (igual a --text-secondary), no azul. */
-  --status-info:    #475569;
+  --status-info:    #4B4B53;
 
   /* ── Tokens Portal del Trabajador (Modo Claro) ── */
-  --pt-bg:            #F4F4F0;
+  --pt-bg:            #F6F6F8;
   --pt-surface:       #FFFFFF;
-  --pt-elevated:      #F7F7F4;
-  --pt-ink:           #0A0A0A;
+  --pt-elevated:      #F6F6F8;
+  --pt-ink:           #1B1B1F;
   --pt-ink-hover:     #2A2A28;
   --pt-inverse-bg:    #0A0A0A;
 
-  --pt-border:        #D6D6D0;
-  --pt-border-subtle: #E8E8E3;
+  --pt-border:        #DFDFE4;
+  --pt-border-subtle: #ECECF0;
 
-  --pt-text:          #0A0A0A;
+  --pt-text:          #1B1B1F;
   --pt-text-soft:     #3D3D39;
   --pt-text-muted:    #63635E;
   --pt-text-inverse:  #FFFFFF;
@@ -210,13 +210,13 @@
   color-scheme: dark;
 
   /* Superficies */
-  --bg-base:        #050505;
-  --bg-surface:     #111111;
-  --bg-elevated:    #171717;
+  --bg-base:        #0B0B0D;
+  --bg-surface:     #17171A;
+  --bg-elevated:    #202024;
   --bg-overlay:     #1C1C1F;
   --bg-subtle:      rgba(255,255,255,0.04);
 
-  /* Bordes: con 0 sombras, el borde fuerte es lo que separa un modal */
+  /* Bordes */
   --border-subtle:  rgba(255,255,255,0.08);
   --border-default: rgba(255,255,255,0.14);
   --border-strong:  rgba(255,255,255,0.26);
@@ -239,10 +239,9 @@
   --accent-hover:   #D4D4D8;
   --accent-muted:   rgba(161,161,170,0.12);
 
-  /* Sombras: ninguna */
   --shadow-card:    none;
-  --shadow-lifted:  none;
-  --shadow-modal:   0 0 0 1px var(--border-strong);
+  --shadow-lifted:  0 8px 28px rgb(0 0 0 / 0.5);
+  --shadow-modal:   0 0 0 1px var(--border-default), 0 24px 64px rgb(0 0 0 / 0.6);
 
   /* Status */
   --status-success: #22C55E;
@@ -251,9 +250,9 @@
   --status-info:    #A1A1AA;
 
   /* ── Tokens Portal del Trabajador (Modo Oscuro) ── */
-  --pt-bg:            #050505;
-  --pt-surface:       #111111;
-  --pt-elevated:      #171717;
+  --pt-bg:            #0B0B0D;
+  --pt-surface:       #17171A;
+  --pt-elevated:      #202024;
   --pt-ink:           #F4F4F0;
   --pt-ink-hover:     #E2E2DC;
   --pt-inverse-bg:    #F4F4F0;
@@ -313,12 +312,13 @@
 [data-mode="dark"] [stroke="var(--ink)"] { stroke: var(--text-primary); }
 [data-mode="dark"] [fill="var(--ink)"] { fill: var(--text-primary); }
 
-/* Sin sombras, un modal/popover se separa del fondo con borde firme. */
+/* Un modal o menú flotante se separa del fondo con borde fino y sombra. */
 [data-slot="dialog-content"],
 [data-slot="popover-content"],
 [data-slot="select-content"] {
-  border: 1px solid var(--border-strong);
-  box-shadow: none;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-modal);
 }
 [data-slot="sheet-content"] { border-color: var(--border-strong); }
 
@@ -367,7 +367,7 @@
   /* Scrollbar enterprise */
   ::-webkit-scrollbar        { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track  { background: transparent; }
-  ::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 0; }
+  ::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 9999px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
   /* Seleccion de texto */
@@ -423,10 +423,8 @@
     border: 1px solid var(--text-primary);
     border-radius: var(--radius-lg);
     font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-weight: 600;
+    font-size: 13px;
     padding: 10px 20px;
     cursor: pointer;
     transition: background-color 150ms var(--ease-smooth);
@@ -459,10 +457,8 @@
   .table-enterprise th {
     background: var(--bg-elevated);
     color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
     padding: 10px 12px;
     border-bottom: 1px solid var(--border-subtle);
     white-space: nowrap;
@@ -487,7 +483,7 @@
   /* ── Custom scrollbar para tablas ─────────────────────────── */
   .custom-scrollbar::-webkit-scrollbar        { width: 4px; height: 4px; }
   .custom-scrollbar::-webkit-scrollbar-track  { background: var(--bg-elevated); }
-  .custom-scrollbar::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 0; }
+  .custom-scrollbar::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 9999px; }
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -538,7 +534,7 @@
   }
   ::-webkit-scrollbar-thumb {
     background: var(--border-strong);
-    border-radius: 0;
+    border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--text-muted);
@@ -626,19 +622,95 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   GLOBAL BRUTALIST ENFORCEMENT (BLUEPRINT CAD)
-   Fuerza bordes rectos y sombras rígidas en toda la aplicación,
-   sin importar el tema activo.
+   FORMA — un solo lugar decide las esquinas de todo el producto
+   Las pantallas dibujan tarjetas, botones y campos con las mismas clases
+   (`border` + un fondo del sistema). Aquí reciben su radio sin tocar cada
+   archivo. Con :where() la especificidad es 0: una clase `rounded-*` manda.
    ══════════════════════════════════════════════════════════════════ */
 @layer base {
-  /* Esquinas rectas en todo el producto, sin excepciones (el Portal del
-     Trabajador ya usa la misma identidad que el panel). */
-  *,
-  *::before,
-  *::after {
-    border-radius: 0px !important;
+  /* Tarjetas, paneles y avisos. */
+  :where(div, section, article, aside, li, ul, ol, dl, form, details, fieldset, header, label, p):where([class~="border"]) {
+    border-radius: var(--radius-xl);
   }
+  /* Un hijo con fondo propio pegado al borde sigue la curva de su tarjeta. */
+  :where([class~="border"]) > :where([class*="overflow-"]) { border-radius: inherit; }
+  :where([class~="border"]) > :where(:first-child:not(button):not(span):not(svg)) {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  :where([class~="border"]) > :where(:last-child:not(button):not(span):not(svg)) {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
+  /* Botones, enlaces con forma de botón y campos. */
+  /* Sin :where(): el reinicio de Tailwind pone 0 a estos elementos por su nombre. */
+  button,
+  summary,
+  select,
+  textarea,
+  input:not([type="checkbox"], [type="radio"], [type="range"]) {
+    border-radius: var(--radius-lg);
+  }
+  :where(a):where([class~="border"], [class*="bg-["]) { border-radius: var(--radius-lg); }
+  /* Pantallas que dibujan el borde en `style` en vez de clases. */
+  :where(div, section, article, ul, form, a):where([style*="border: 1px solid"], [style*="border:1px solid"]) {
+    border-radius: var(--radius-xl);
+  }
+  :where([style*="border: 1px solid"]) > :where(:first-child:not(button):not(span):not(svg)) {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  :where([style*="border: 1px solid"]) > :where(:last-child:not(button):not(span):not(svg)) {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
+  :where(span):where([style*="border: 1px solid"]) { border-radius: var(--radius-sm); }
+  /* Insignias y marcos de ícono. */
+  :where(span):where([class~="border"]) { border-radius: var(--radius-sm); }
+  :where(img) { border-radius: inherit; }
 }
+
+/* ── Voz tipográfica ─────────────────────────────────────────────────────────
+   Las etiquetas venían en mayúsculas, muy espaciadas y de 10 a 11 px. Ahora van
+   en su forma natural y a 12 px como mínimo. Sin @layer a propósito: debe
+   ganarle a uppercase / tracking-* / text-[10px] escritos en cada pantalla.
+   Los campos quedan fuera (una patente se escribe en mayúsculas). */
+[class~="uppercase"]:not(input):not(textarea) {
+  text-transform: none;
+  letter-spacing: normal;
+}
+:is(
+  [class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[9.5px]"], [class~="text-[10px]"],
+  [class~="text-[10.5px]"], [class~="text-[11px]"], [class~="text-[11.5px]"]
+) {
+  font-size: 12px;
+}
+/* Lo mismo para las pantallas que lo escriben en `style`. */
+[style*="text-transform: uppercase"]:not(input):not(textarea) {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+/* Sin mayúsculas, el texto espaciado se ve roto. */
+[class*="tracking-wide"]:not(input),
+[class*="tracking-[0."]:not(input) {
+  letter-spacing: normal;
+}
+/* Tarjetas, filas y encabezados enmarcados en tinta: borde fino. Los botones
+   quedan fuera: en ellos el borde de tinta marca la opción elegida. */
+:is(div, section, article, aside, header, footer, ul, ol, li, form, table, thead, tbody, tr, th, td, dl)[class~="border-[var(--text-primary)]"] {
+  border-color: var(--border-default);
+}
+/* Pestañas: la línea que marca la activa va recta. */
+:is(button, a, [role="tab"])[class*="border-b-2"],
+button[style*="border-bottom"] { border-radius: 0; }
+/* El campo escribe en mayúsculas si hace falta; su ayuda se lee normal. */
+input::placeholder, textarea::placeholder { text-transform: none; }
+/* Los campos usan un borde fino; el de tinta queda para el foco. */
+:is(input, select, textarea)[class*="border-[var(--text-primary)]"]:not(:focus) {
+  border-color: var(--border-default);
+}
+/* Líneas de tabla y separadores dibujados con tinta. */
+[class*="divide-[var(--text-primary)]"] > * { border-color: var(--border-subtle); }
 
 /* ── Campos en iOS ───────────────────────────────────────────────────────────
    Safari de iPhone/iPad hace zoom automático al enfocar un campo con letra
@@ -685,6 +757,7 @@
     width: 100%;
     margin: 0 0 10px;
     border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
     background: var(--bg-surface);
   }
   table:not([data-tabla="matriz"]) > tbody > tr > :is(td, th),
@@ -716,10 +789,8 @@
     max-width: 38%;
     text-align: left;
     font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--text-muted);
   }
   /* Celdas sin nombre (acciones, íconos) y filas de "sin resultados". */
@@ -753,24 +824,22 @@
   outline-offset: -2px;
 }
 
-/* Portal del Trabajador: radios de la app móvil, nombrados para no escribir
-   valores sueltos en los componentes (lo exige sistemaDiseno.test.ts).
-   Se usan junto a `.pt-redondo`, que levanta el radio 0 global. */
+/* Radios del Portal del Trabajador, nombrados para no escribir valores sueltos. */
 .pt-radio-grande { border-radius: 16px; }
 .pt-radio-medio { border-radius: 12px; }
 
 /* ── Identidad ObraPro en los títulos de página ──────────────────────────────
    Las ~100 pantallas del panel traían cada una su propio <h1> (Sora, Inter,
-   mono; de 14 px a 72 px). Aquí se unifican: mono, mayúsculas, peso 800 y un
+   mono; de 14 px a 72 px). Aquí se unifican: Sora, peso 650 y un
    tamaño que escala con el ancho del contenido (cqi) — en el celular no
    revienta la línea y en escritorio no se vuelve un cartel. Los <h1> compactos
    de barras superiores (text-sm, text-[14px]) conservan su tamaño y solo toman
    la tipografía. Sin @layer a propósito: debe ganarle a font-sora/text-5xl. */
 #contenido-principal h1 {
-  font-family: var(--font-mono);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sora);
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: -0.03em;
   line-height: 1.12;
   overflow-wrap: break-word;
   color: var(--text-primary);
@@ -781,11 +850,11 @@
 ) {
   font-size: clamp(1.375rem, 1rem + 2.4cqi, 2.25rem);
 }
-/* Encabezados de tabla: mismo lenguaje (mono, mayúsculas, chico). */
+/* Encabezados de tabla: discretos, en su forma natural. */
 #contenido-principal th {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /* ── Espaciado en celular ────────────────────────────────────────────────────

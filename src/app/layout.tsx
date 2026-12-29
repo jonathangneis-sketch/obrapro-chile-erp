@@ -5,7 +5,6 @@ import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import { CookieNotice } from "@/components/ui/CookieNotice";
 import { Toaster } from "sonner";
-import { FranjaMarca } from "@/components/landing/FranjaMarca";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 import Script from "next/script";
@@ -252,7 +251,6 @@ export default function RootLayout({
         {/* Franja superior de marca: solo dentro del ERP (/dashboard). Antes
             aparecía en TODAS las páginas, incluida la landing, y con un
             degradado; ahora es un color sólido y solo en el dashboard. */}
-        <FranjaMarca />
         <AuthProvider>
           <ThemeBootstrap>
             <DebugErrorBoundary>{children}</DebugErrorBoundary>

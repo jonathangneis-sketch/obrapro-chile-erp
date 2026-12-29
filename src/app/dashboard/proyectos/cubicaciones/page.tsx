@@ -119,7 +119,7 @@ export default function CubicacionesBIMHubPage() {
               key={proyecto.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="group relative flex flex-col min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:shadow-md transition-colors cursor-pointer"
+              className="group relative flex flex-col min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)] hover:shadow-md transition-colors cursor-pointer"
               onClick={() => router.push(`/dashboard/proyectos/${proyecto.id}/cubicacion`)}
             >
               <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
@@ -160,7 +160,7 @@ export default function CubicacionesBIMHubPage() {
           ))}
           
           {filteredItems.length === 0 && (
-            <div className="col-span-full min-h-40 p-4 text-center border-2 border-dashed border-[var(--border-subtle)] rounded-none flex flex-col items-center justify-center text-[var(--text-muted)] gap-2">
+            <div className="col-span-full min-h-40 p-4 text-center border-2 border-dashed border-[var(--border-subtle)] rounded-xl flex flex-col items-center justify-center text-[var(--text-muted)] gap-2">
               <Ruler size={24} className="opacity-50" />
               <p className="text-[13px] font-medium">No se encontraron proyectos para cubicación BIM.</p>
             </div>

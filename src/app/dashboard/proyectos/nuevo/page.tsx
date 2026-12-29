@@ -406,7 +406,7 @@ export default function NuevoProyectoPage() {
                     {saving ? (
                       <>
                         <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--bg-surface)] rounded-full animate-spin" />
-                        GUARDANDO...
+                        Guardando...
                       </>
                     ) : (
                       <>

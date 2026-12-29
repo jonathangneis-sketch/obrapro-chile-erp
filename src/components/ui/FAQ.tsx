@@ -19,7 +19,7 @@ export function FAQ() {
           Lo que el equipo de ingeniería, finanzas y TI suele preguntar antes de partir.
         </SectionHeader>
 
-        <div className="max-w-3xl" style={{ borderTop: "2px solid var(--lp-rule)" }}>
+        <div className="max-w-3xl" style={{ borderTop: "1px solid var(--lp-line)" }}>
           {FAQS.map((faq, i) => {
             const estaAbierta = abierta === i;
             const idBoton = `${base}-q-${i}`;
@@ -38,8 +38,8 @@ export function FAQ() {
                   >
                     <span className="text-[1rem] font-semibold leading-snug sm:text-[1.0625rem]">{faq.q}</span>
                     <span
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center"
-                      style={{ border: "2px solid var(--lp-ink)" }}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                      style={{ border: "1px solid var(--lp-line)" }}
                       aria-hidden="true"
                     >
                       {estaAbierta ? <Minus size={16} /> : <Plus size={16} />}

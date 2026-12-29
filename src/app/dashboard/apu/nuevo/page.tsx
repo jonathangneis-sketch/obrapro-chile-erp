@@ -244,7 +244,7 @@ export default function NuevoApuEditorPage() {
                 ) : (
                   <Save size={16} aria-hidden />
                 )}
-                ENSAMBLAR APU
+                Ensamblar APU
               </B2BButton>
             </>
           }

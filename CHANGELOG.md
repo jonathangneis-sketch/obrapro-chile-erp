@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Diseño nuevo: esquinas suaves y tipografía limpia (2026-12-29)
+
+- El dueño pidió dejar el estilo cuadrado. Tarjetas, botones, campos, ventanas, portal y portada pasan a esquinas suaves, borde fino y sombra apenas perceptible. El naranja sigue siendo el único acento.
+- Los rótulos dejan las mayúsculas espaciadas y suben a 12 px como mínimo. Las cifras usan Inter con ancho fijo.
+- La forma se decide en un solo lugar (`globals.css`), sin tocar pantalla por pantalla.
+
 ## [Sin publicar] - Calidad, prevención y "Por resolver hoy" (2026-12-29)
 
 - Calidad: registro de camiones de hormigón con sus probetas y fechas de ensayo, y protocolos de inspección por partida. Prevención: charlas y AST. Todo se puede registrar sin señal.

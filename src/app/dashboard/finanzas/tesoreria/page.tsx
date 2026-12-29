@@ -405,7 +405,7 @@ function ModalConciliacion({
                             borderRadius: "4px",
                           }}
                         >
-                          <CheckCircle2 size={12} /> MATCH
+                          <CheckCircle2 size={12} /> Match
                         </div>
                       </div>
                     </div>

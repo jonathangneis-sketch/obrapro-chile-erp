@@ -1839,7 +1839,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none"
+          className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)]"
         >
           <FileText
             size={48}
@@ -1879,7 +1879,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden shadow-sm"
         >
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left border-collapse">

@@ -37,7 +37,7 @@ export function B2BTable({
     <B2BEmptyState titulo={tituloVacio} detalle={detalleVacio} />
   ) : null;
   return (
-    <div className={cn("bg-[var(--bg-surface)] border border-[var(--text-primary)] overflow-hidden", className)}>
+    <div className={cn("bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card overflow-hidden", className)}>
       {estado ?? children}
     </div>
   );
@@ -52,7 +52,7 @@ export function B2BTableHeader({ children, className }: B2BTableHeaderProps) {
   return (
     <div
       className={cn(
-        "hidden @5xl:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]",
+        "hidden @5xl:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]",
         className
       )}
     >
@@ -68,7 +68,7 @@ interface B2BTableBodyProps {
 
 export function B2BTableBody({ children, className }: B2BTableBodyProps) {
   return (
-    <div className={cn("divide-y divide-[var(--text-primary)]", className)}>
+    <div className={cn("divide-y divide-[var(--border-subtle)]", className)}>
       {children}
     </div>
   );

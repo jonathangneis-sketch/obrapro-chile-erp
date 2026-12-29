@@ -7,7 +7,7 @@ import { ObraProLogo } from "@/components/ui/ObraProLogo";
  */
 export function Footer() {
   return (
-    <footer style={{ borderTop: "2px solid var(--lp-rule)", background: "var(--lp-bg)" }}>
+    <footer style={{ borderTop: "1px solid var(--lp-line)", background: "var(--lp-bg)" }}>
       <div className="lp-container py-12 md:py-16">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>

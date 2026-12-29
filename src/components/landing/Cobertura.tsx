@@ -18,7 +18,7 @@ export function Cobertura() {
     <section
       aria-label="Cobertura del sistema"
       className="lp-section--inverse"
-      style={{ borderTop: "2px solid var(--lp-rule)" }}
+      style={{ borderTop: "1px solid var(--lp-line)" }}
     >
       <ul className="lp-container flex flex-wrap gap-x-8 gap-y-3 py-6 md:py-7">
         {COBERTURA.map((c) => (

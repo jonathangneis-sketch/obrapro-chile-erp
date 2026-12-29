@@ -72,7 +72,7 @@ export function LandingNav() {
         className="sticky top-0 z-40"
         style={{
           background: "var(--lp-bg)",
-          borderBottom: "2px solid var(--lp-rule)",
+          borderBottom: "1px solid var(--lp-line)",
         }}
       >
         <div className="lp-container flex h-16 items-center justify-between gap-4">
@@ -126,7 +126,7 @@ export function LandingNav() {
               type="button"
               className="inline-flex h-11 w-11 items-center justify-center"
               style={{
-                border: "2px solid var(--lp-ink)",
+                border: "1px solid var(--lp-line)",
                 color: "var(--lp-ink)",
               }}
               aria-label="Abrir menú"
@@ -166,7 +166,7 @@ export function LandingNav() {
               className="fixed right-0 top-0 bottom-0 z-[211] flex w-[min(20rem,88vw)] flex-col lg:hidden"
               style={{
                 background: "var(--lp-bg)",
-                borderLeft: "2px solid var(--lp-rule)",
+                borderLeft: "1px solid var(--lp-line)",
                 overflowY: "auto",
               }}
               initial={reducir ? false : { x: "100%" }}
@@ -176,7 +176,7 @@ export function LandingNav() {
             >
               <div
                 className="flex h-16 shrink-0 items-center justify-between px-4"
-                style={{ borderBottom: "2px solid var(--lp-rule)" }}
+                style={{ borderBottom: "1px solid var(--lp-line)" }}
               >
                 <div className="flex items-center gap-3">
                   <span className="lp-label">Menú</span>
@@ -186,7 +186,7 @@ export function LandingNav() {
                   type="button"
                   className="inline-flex h-11 w-11 items-center justify-center"
                   style={{
-                    border: "2px solid var(--lp-ink)",
+                    border: "1px solid var(--lp-line)",
                     color: "var(--lp-ink)",
                   }}
                   aria-label="Cerrar menú"

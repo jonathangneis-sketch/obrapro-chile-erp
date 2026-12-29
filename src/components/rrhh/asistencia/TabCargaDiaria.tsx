@@ -472,7 +472,7 @@ export default function TabCargaDiaria() {
                     padding: "2px 8px",
                   }}
                 >
-                  ACTIVO
+                  Activo
                 </span>
               )}
               <span style={{ fontSize: 11, color: "var(--text-muted)" }}>

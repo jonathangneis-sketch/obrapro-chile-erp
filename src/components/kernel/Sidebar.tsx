@@ -7,11 +7,11 @@
  *  1. Cabecera: Logotipo ObraPro + Toggle + Regla con acento arquitectónico
  *  2. Buscador ⌘K integrado y refinado
  *  3. Las 5 Secciones Corporativas en tarjetas táctiles con doble contenedor:
- *     - GESTIÓN OPERATIVA (Proyectos, obras y comerciales)
- *     - CADENA DE SUMINISTRO (Abastecimiento, contratos y activos)
- *     - PERSONAS Y FINANZAS (Personal, pagos y tesorería)
- *     - REPORTES E IA (Indicadores y asistente)
- *     - CUENTA Y EMPRESA (Perfil, equipo y suscripción)
+ *     - Gestión operativa (Proyectos, obras y comerciales)
+ *     - Cadena de suministro (Abastecimiento, contratos y activos)
+ *     - Personas y finanzas (Personal, pagos y tesorería)
+ *     - Reportes e IA (Indicadores y asistente)
+ *     - Cuenta y empresa (Perfil, equipo y suscripción)
  *     Con el panel angosto (siempre dentro de una obra) cada sección abre sus
  *     destinos en un menú al costado del ícono.
  *  4. Subítems con marca activa de borde y guía vertical. "PRO" aparece solo
@@ -121,7 +121,7 @@ const ACCENT_SOBRIO = {
 export const SECCIONES_GLOBALES: SeccionNavCard[] = [
   {
     id: "sec_operativa",
-    name: "GESTIÓN OPERATIVA",
+    name: "Gestión operativa",
     description: "Proyectos, obras y comerciales",
     icon: FolderOpen,
     accent: ACCENT_SOBRIO,
@@ -166,7 +166,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
   },
   {
     id: "sec_abastecimiento",
-    name: "CADENA DE SUMINISTRO",
+    name: "Cadena de suministro",
     description: "Compras, bodega y activos",
     icon: Box,
     accent: ACCENT_SOBRIO,
@@ -193,7 +193,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
   },
   {
     id: "sec_administracion",
-    name: "PERSONAS Y FINANZAS",
+    name: "Personas y finanzas",
     description: "Personal, pagos y tesorería",
     icon: Building2,
     accent: ACCENT_SOBRIO,
@@ -220,7 +220,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
   },
   {
     id: "sec_inteligencia",
-    name: "REPORTES E IA",
+    name: "Reportes e IA",
     description: "Indicadores y asistente",
     icon: Sparkles,
     accent: ACCENT_SOBRIO,
@@ -249,7 +249,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
   },
   {
     id: "sec_config",
-    name: "CUENTA Y EMPRESA",
+    name: "Cuenta y empresa",
     description: "Perfil, equipo y suscripción",
     icon: SlidersHorizontal,
     accent: ACCENT_SOBRIO,
@@ -601,14 +601,6 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Regla arquitectónica / Blueprint accent (exacto a captura de alta gama) */}
-        <div className="sidebar-label px-5 pt-3 pb-1 flex items-center shrink-0">
-          <div className="h-[2px] w-3.5 bg-[var(--text-primary)] shrink-0" />
-          <div className="h-[1px] flex-1 bg-[var(--border-default)] relative">
-            <div className="absolute right-0 top-0 w-px h-1.5 bg-[var(--border-default)]" />
-          </div>
-        </div>
-
         {/* ── Navegación Principal: Centro de Operaciones + Secciones Corporativas ── */}
         <nav
           aria-label="Secciones corporativas"
@@ -639,7 +631,7 @@ export default function Sidebar() {
                 <LayoutDashboard size={17} strokeWidth={1.8} />
               </div>
               <div className="sidebar-label flex-1 min-w-0 text-left">
-                <div className="text-[10.5px] font-bold font-sora tracking-[0.11em] text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
+                <div className="text-[13px] font-semibold font-sora text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
                   Centro de Operaciones
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)] font-medium truncate mt-0.5 leading-snug">
@@ -682,7 +674,7 @@ export default function Sidebar() {
 
                     {/* Título en Sora mayúsculas con espaciado técnico + Subtítulo */}
                     <div className="sidebar-label flex-1 min-w-0 text-left">
-                      <div className="text-[10.5px] font-bold font-sora tracking-[0.11em] text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
+                      <div className="text-[13px] font-semibold font-sora text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
                         {seccion.name}
                       </div>
                       <div className="text-[10px] text-[var(--text-muted)] font-medium truncate mt-0.5 leading-snug">

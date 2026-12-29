@@ -335,7 +335,7 @@ export default function CRMPipelinePage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-none p-5 @xl:p-8 mb-10 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 @xl:p-8 mb-10 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-[var(--primary)]" />
 
@@ -511,7 +511,7 @@ export default function CRMPipelinePage() {
               onDragOver={(e) => handleDragOver(e, etapa)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, etapa)}
-              className={`shrink-0 w-[85%] @md:w-72 @7xl:w-80 snap-start rounded-none p-4 flex flex-col gap-4 border transition-colors duration-200 ${
+              className={`shrink-0 w-[85%] @md:w-72 @7xl:w-80 snap-start p-4 flex flex-col gap-4 border transition-colors duration-200 ${
                 isOver
                   ? `${meta.bgClass} ${meta.borderClass}`
                   : "bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm"

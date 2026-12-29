@@ -54,7 +54,7 @@ export default function NuevoRecursoPage() {
       <div className="max-w-[800px] mx-auto">
         
         <Link href="/dashboard/apu" className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8">
-          <ChevronLeft size={16} aria-hidden /> VOLVER AL MAESTRO
+          <ChevronLeft size={16} aria-hidden /> Volver al maestro
         </Link>
 
         <EncabezadoPagina
@@ -112,7 +112,7 @@ export default function NuevoRecursoPage() {
                 className="flex items-center gap-2 bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-6 py-3 rounded-xl transition-opacity text-sm disabled:opacity-50"
               >
                 {saving ? <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--bg-surface)] rounded-full animate-spin" aria-hidden /> : <Save size={16} aria-hidden />}
-                GUARDAR RECURSO
+                Guardar recurso
               </button>
             </div>
           </form>

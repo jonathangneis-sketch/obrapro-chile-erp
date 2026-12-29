@@ -171,29 +171,29 @@ export default function VacacionesPage() {
         className="max-w-7xl mx-auto px-4 sm:px-6 pt-10"
       >
         <B2BHeader
-          title="VACACIONES Y PERMISOS"
-          subtitle="GESTIÓN DE FERIADO LEGAL Y PERMISOS ESPECIALES DE LOS TRABAJADORES."
+          title="Vacaciones y permisos"
+          subtitle="Gestión de feriado legal y permisos especiales de los trabajadores."
           className="mb-8"
         >
           <B2BButton variant="outline" onClick={cargarSolicitudes} icon={RefreshCw}>
             {cargando ? "ACTUALIZANDO" : "ACTUALIZAR"}
           </B2BButton>
           <B2BButton onClick={() => setModalOpen(true)} icon={CalendarIcon}>
-            NUEVA SOLICITUD
+            Nueva solicitud
           </B2BButton>
         </B2BHeader>
 
         {/* KPIs */}
         <div className="grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-4 gap-0 border-t border-l border-[var(--text-primary)] bg-[var(--bg-surface)] mb-8">
           <div className="border-r border-b border-[var(--text-primary)] p-6">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">TRABAJADORES APROBADOS</span>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Trabajadores aprobados</span>
             <span className="text-3xl font-mono font-black text-[var(--text-primary)]">{enVacaciones}</span>
-            <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">HISTÓRICO DE APROBADOS</span>
+            <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">Histórico de aprobados</span>
           </div>
           <div className="border-r border-b border-[var(--text-primary)] p-6">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">SOLICITUDES PENDIENTES</span>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">Solicitudes pendientes</span>
             <span className="text-3xl font-mono font-black text-[var(--text-primary)]">{pendientes}</span>
-            <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">ESPERANDO REVISIÓN DE RRHH</span>
+            <span className="text-[10px] font-mono text-[var(--text-muted)] mt-2 block uppercase">Esperando revisión de RRHH</span>
           </div>
           <div className="@sm:col-span-2 border-r border-b border-[var(--text-primary)] p-6 flex flex-col justify-center">
             <div className="flex items-start gap-4">
@@ -201,7 +201,7 @@ export default function VacacionesPage() {
                 <FileText size={20} />
               </div>
               <div className="min-w-0">
-                <h4 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">ALERTA DE FERIADO PROGRESIVO</h4>
+                <h4 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">Alerta de feriado progresivo</h4>
                 <p className="text-[10px] font-mono mt-1 text-[var(--text-muted)] uppercase">Revisa periódicamente el saldo de los trabajadores para evitar que acumulen más de 2 períodos de vacaciones (30 días). Según la DT, se debe acordar su uso.</p>
               </div>
             </div>
@@ -210,23 +210,23 @@ export default function VacacionesPage() {
 
         {/* Tabla Solicitudes */}
         <div className="mb-6">
-          <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">BANDEJA DE SOLICITUDES</h2>
+          <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">Bandeja de solicitudes</h2>
           <B2BTable>
             <B2BTableHeader className="@5xl:hidden @6xl:grid @6xl:grid-cols-12">
-              <div className="col-span-2">TRABAJADOR</div>
-              <div className="col-span-2">TIPO DE PERMISO</div>
-              <div className="col-span-1 text-center">DÍAS</div>
-              <div className="col-span-2 text-center">FECHAS</div>
-              <div className="col-span-2">OBSERVACIONES</div>
-              <div className="col-span-2 text-center">ESTADO</div>
-              <div className="col-span-1 text-right">ACCIONES</div>
+              <div className="col-span-2">Trabajador</div>
+              <div className="col-span-2">Tipo de permiso</div>
+              <div className="col-span-1 text-center">Días</div>
+              <div className="col-span-2 text-center">Fechas</div>
+              <div className="col-span-2">Observaciones</div>
+              <div className="col-span-2 text-center">Estado</div>
+              <div className="col-span-1 text-right">Acciones</div>
             </B2BTableHeader>
 
             <B2BTableBody>
               {cargando ? (
-                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">CARGANDO SOLICITUDES...</div>
+                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Cargando solicitudes...</div>
               ) : solicitudes.length === 0 ? (
-                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">NO HAY SOLICITUDES REGISTRADAS.</div>
+                <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">No hay solicitudes registradas.</div>
               ) : (
                 solicitudes.map((s) => (
                   <B2BTableRow key={s.id} className="@5xl:flex @6xl:grid @6xl:grid-cols-12 items-stretch @5xl:items-stretch @6xl:items-center">
@@ -254,22 +254,22 @@ export default function VacacionesPage() {
                       </p>
                     </div>
                     <div className="col-span-12 @6xl:col-span-2 @6xl:text-center">
-                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] text-[9.5px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
-                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--text-primary)]">APROBADO</span>}
-                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-muted)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--border-default)]">RECHAZADO</span>}
+                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--text-primary)] text-[var(--text-primary)] text-[9.5px] font-mono font-bold uppercase tracking-widest">Pendiente</span>}
+                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[var(--text-primary)] text-[var(--bg-surface)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--text-primary)]">Aprobado</span>}
+                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-muted)] text-[9.5px] font-mono font-bold uppercase tracking-widest border border-[var(--border-default)]">Rechazado</span>}
                     </div>
                     <div className="col-span-12 @6xl:col-span-1 @6xl:text-right flex items-center justify-end gap-2">
                       {s.estado === "Pendiente" ? (
                         <>
-                          <button onClick={() => handleRechazar(s.id)} className="p-1.5 border border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors" title="RECHAZAR">
+                          <button onClick={() => handleRechazar(s.id)} className="p-1.5 border border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors" title="Rechazar">
                             <XCircle size={16} />
                           </button>
-                          <button onClick={() => handleAprobar(s.id)} className="p-1.5 border border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:bg-[var(--text-primary)] transition-colors" title="APROBAR PERMISO">
+                          <button onClick={() => handleAprobar(s.id)} className="p-1.5 border border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:bg-[var(--text-primary)] transition-colors" title="Aprobar permiso">
                             <CheckCircle2 size={16} />
                           </button>
                         </>
                       ) : (
-                        <span className="text-[9.5px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">PROCESADO</span>
+                        <span className="text-[9.5px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Procesado</span>
                       )}
                     </div>
                   </B2BTableRow>
@@ -283,12 +283,12 @@ export default function VacacionesPage() {
         <B2BModal
           abierto={modalOpen}
           onCerrar={() => setModalOpen(false)}
-          titulo="NUEVA SOLICITUD"
+          titulo="Nueva solicitud"
           icono={CalendarIcon}
           tamano="sm"
           pie={
             <B2BButton onClick={() => setModalOpen(false)} className="w-full">
-              ENTENDIDO
+              Entendido
             </B2BButton>
           }
         >
@@ -296,9 +296,9 @@ export default function VacacionesPage() {
             <div className="w-16 h-16 border border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] flex items-center justify-center mx-auto mb-6">
               <AlertTriangle size={24} />
             </div>
-            <h4 className="text-[13px] font-mono font-bold mb-3 text-[var(--text-primary)] uppercase tracking-widest">INGRESO POR PORTAL</h4>
+            <h4 className="text-[13px] font-mono font-bold mb-3 text-[var(--text-primary)] uppercase tracking-widest">Ingreso por portal</h4>
             <p className="text-[11px] font-mono text-[var(--text-muted)] uppercase leading-relaxed">
-              LAS SOLICITUDES AHORA DEBEN SER INGRESADAS POR EL PROPIO TRABAJADOR DESDE SU <strong>PORTAL DEL TRABAJADOR</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
+              Las solicitudes ahora deben ser ingresadas por el propio trabajador desde su <strong>Portal del trabajador</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
             </p>
           </div>
         </B2BModal>
@@ -313,7 +313,7 @@ export default function VacacionesPage() {
           pie={
             <>
               <B2BButton variant="outline" onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))} className="flex-1">
-                CANCELAR
+                Cancelar
               </B2BButton>
               <B2BButton
                 variant={confirmDialog.type === 'approve' ? 'primary' : 'peligro'}
@@ -323,7 +323,7 @@ export default function VacacionesPage() {
                 }}
                 className="flex-1"
               >
-                CONFIRMAR
+                Confirmar
               </B2BButton>
             </>
           }

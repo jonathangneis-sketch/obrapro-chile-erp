@@ -55,7 +55,7 @@ export function Hero() {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="lp-card" style={{ padding: 0 }}>
+          <div className="lp-card" style={{ padding: 0, overflow: "hidden" }}>
             <div
               className="px-4 py-3 sm:px-5"
               style={{ background: "var(--lp-inverse-bg)", color: "var(--lp-inverse-text)" }}

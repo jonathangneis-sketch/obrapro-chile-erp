@@ -156,7 +156,7 @@ export default function MisProyectosPage() {
   if (loading) {
     return (
       <div className="min-h-[50dvh] bg-[var(--bg-base)] flex justify-center items-center py-24">
-        <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-[var(--text-primary)] rounded-none animate-spin" />
+        <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-[var(--text-primary)] rounded-full animate-spin" />
       </div>
     );
   }
@@ -165,13 +165,13 @@ export default function MisProyectosPage() {
     const baseClasses = "px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-widest border";
     switch (fase) {
       case "estudio":
-        return <span className={cn(baseClasses, "bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-primary)]")}>ESTUDIO</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-primary)]")}>Estudio</span>;
       case "ejecucion":
-        return <span className={cn(baseClasses, "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]")}>EJECUCIÓN</span>;
+        return <span className={cn(baseClasses, "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]")}>Ejecución</span>;
       case "recepcion":
-        return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--status-info)] border-[var(--status-info)]")}>RECEPCIÓN</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--status-info)] border-[var(--status-info)]")}>Recepción</span>;
       case "pausado":
-        return <span className={cn(baseClasses, "bg-[var(--bg-base)] text-[var(--text-muted)] border-[var(--border-default)]")}>DETENIDO</span>;
+        return <span className={cn(baseClasses, "bg-[var(--bg-base)] text-[var(--text-muted)] border-[var(--border-default)]")}>Detenido</span>;
       default:
         return <span className={cn(baseClasses, "bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--text-primary)]")}>{ETIQUETA_FASE[fase].toUpperCase()}</span>;
     }
@@ -183,11 +183,11 @@ export default function MisProyectosPage() {
         
         {/* HEADER */}
         <B2BHeader 
-          title="PORTAFOLIO DE OBRAS" 
+          title="Portafolio de obras" 
           subtitle="Monitor consolidado de rendimiento financiero y progreso operativo." 
         >
           <Link href="/dashboard/proyectos/nuevo">
-            <B2BButton icon={Plus}>CREAR PROYECTO</B2BButton>
+            <B2BButton icon={Plus}>Crear proyecto</B2BButton>
           </Link>
         </B2BHeader>
 
@@ -197,7 +197,7 @@ export default function MisProyectosPage() {
           <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <Building size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">OBRAS ACTIVAS</p>
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Obras activas</p>
             </div>
             <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{totalActivos}</p>
           </div>
@@ -206,7 +206,7 @@ export default function MisProyectosPage() {
           <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <BarChart size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">CARTERA CONTRATADA</p>
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Cartera contratada</p>
             </div>
             <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight break-words">{formatCLPCompacto(carteraContratada)}</p>
           </div>
@@ -215,7 +215,7 @@ export default function MisProyectosPage() {
           <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0 @md:col-span-2 @4xl:col-span-1">
             <div className="flex items-center gap-2 mb-2">
               <Activity size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">AVANCE PROMEDIO</p>
+              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Avance promedio</p>
             </div>
             <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{avancePromedio === null ? "—" : formatPorcentaje(avancePromedio)}</p>
           </div>
@@ -224,10 +224,10 @@ export default function MisProyectosPage() {
         {/* FILTROS Y BUSQUEDA */}
         <div className="flex flex-col @2xl:flex-row gap-4">
           <div className="w-full @2xl:w-[400px] min-w-0">
-            <B2BInput aria-label="BUSCAR POR NOMBRE O CLIENTE..." 
+            <B2BInput aria-label="Buscar por nombre o cliente..." 
               icon={Search}
               type="text"
-              placeholder="BUSCAR POR NOMBRE O CLIENTE..."
+              placeholder="Buscar por nombre o cliente..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -238,12 +238,12 @@ export default function MisProyectosPage() {
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
             >
-              <option value="todos">TODOS LOS ESTADOS</option>
-              <option value="ejecucion">EN EJECUCIÓN</option>
-              <option value="estudio">EN ESTUDIO</option>
-              <option value="recepcion">EN RECEPCIÓN</option>
-              <option value="pausado">DETENIDOS</option>
-              <option value="archivados">ARCHIVADOS Y TERMINADOS</option>
+              <option value="todos">Todos los estados</option>
+              <option value="ejecucion">En ejecución</option>
+              <option value="estudio">En estudio</option>
+              <option value="recepcion">En recepción</option>
+              <option value="pausado">Detenidos</option>
+              <option value="archivados">Archivados y terminados</option>
             </B2BSelect>
           </div>
         </div>
@@ -254,7 +254,7 @@ export default function MisProyectosPage() {
             <div className="w-12 h-12 border border-[var(--text-primary)] bg-[var(--bg-elevated)] flex items-center justify-center mb-4">
               <FolderOpen size={20} className="text-[var(--text-primary)]" />
             </div>
-            <h3 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest mb-1">NO SE ENCONTRARON PROYECTOS</h3>
+            <h3 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest mb-1">No se encontraron proyectos</h3>
             <p className="text-[11px] font-mono text-[var(--text-muted)] max-w-sm mb-6 uppercase">
               {errorCarga
                 ? "NO SE PUDIERON CARGAR LOS PROYECTOS. RECARGA LA PÁGINA PARA REINTENTAR."
@@ -264,18 +264,18 @@ export default function MisProyectosPage() {
             </p>
             {items.length === 0 && !errorCarga && (
               <Link href="/dashboard/proyectos/nuevo">
-                <B2BButton>CREAR PROYECTO</B2BButton>
+                <B2BButton>Crear proyecto</B2BButton>
               </Link>
             )}
           </div>
         ) : (
           <B2BTable>
             <B2BTableHeader className="@4xl:grid @4xl:grid-cols-12">
-              <div className="col-span-3">PROYECTO</div>
-              <div className="col-span-3">CLIENTE</div>
-              <div className="col-span-2">PRESUPUESTO</div>
-              <div className="col-span-2">PROGRESO</div>
-              <div className="col-span-2 text-right">ESTADO</div>
+              <div className="col-span-3">Proyecto</div>
+              <div className="col-span-3">Cliente</div>
+              <div className="col-span-2">Presupuesto</div>
+              <div className="col-span-2">Progreso</div>
+              <div className="col-span-2 text-right">Estado</div>
             </B2BTableHeader>
             
             <B2BTableBody>

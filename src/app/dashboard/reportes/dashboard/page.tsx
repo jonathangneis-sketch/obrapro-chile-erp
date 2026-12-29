@@ -290,8 +290,8 @@ export default function DashboardReportesPage() {
         <BentoGrid className="grid-cols-1 @5xl:grid-cols-3">
           {/* Proyectos Table */}
           <BentoGridItem className="@5xl:col-span-3 min-w-0">
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col">
-              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
+            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col">
+              <div className="bg-[var(--bg-surface)] overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
                     Estado de Proyectos
@@ -386,8 +386,8 @@ export default function DashboardReportesPage() {
 
           {/* Fuerza Laboral Table */}
           <BentoGridItem className="@5xl:col-span-2 min-w-0">
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
-              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
+            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col h-full">
+              <div className="bg-[var(--bg-surface)] overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
                     Fuerza Laboral (Top 10)
@@ -461,8 +461,8 @@ export default function DashboardReportesPage() {
 
           {/* Alertas */}
           <BentoGridItem className="@5xl:col-span-1 min-w-0">
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] rounded-none shadow-sm flex flex-col h-full">
-              <div className="bg-[var(--bg-surface)] rounded-none overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
+            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col h-full">
+              <div className="bg-[var(--bg-surface)] overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-4 @md:p-6 border-b border-[var(--border-subtle)] flex items-center gap-3">
                   <AlertTriangle
                     size={20}

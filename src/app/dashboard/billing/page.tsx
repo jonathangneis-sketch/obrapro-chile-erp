@@ -934,7 +934,7 @@ function BillingContent() {
                       color: "var(--bg-surface)",
                     }}
                   >
-                    RECOMENDADO
+                    Recomendado
                   </div>
                 )}
 

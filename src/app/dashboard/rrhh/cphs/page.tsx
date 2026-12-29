@@ -107,7 +107,7 @@ export default function CPHSDashboard() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] font-bold text-xs rounded-full">
-                    ACTIVO
+                    Activo
                   </span>
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function CPHSDashboard() {
                                 </p>
                               ) : (
                                 <p className="text-xs font-bold text-[var(--status-error)]">
-                                  FALTANTE
+                                  Faltante
                                 </p>
                               )}
                             </div>

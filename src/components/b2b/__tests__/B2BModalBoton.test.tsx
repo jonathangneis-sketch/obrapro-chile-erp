@@ -43,7 +43,8 @@ describe("B2BModal", () => {
     expect(dialogo!.textContent).toContain("Art. 162 CT");
     expect(dialogo!.innerHTML).toContain("px-5 py-4");
     expect(dialogo!.innerHTML).toContain("p-5");
-    expect(dialogo!.className).not.toMatch(/rounded|shadow/);
+    expect(dialogo!.className).toMatch(/rounded-3xl/);
+    expect(dialogo!.className).toMatch(/shadow-modal/);
   });
 
   it("cerrar con el botón llama a onCerrar", async () => {

@@ -1191,7 +1191,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                           color: "var(--text-primary)",
                         }}
                       >
-                        LÍQUIDO
+                        Líquido
                       </span>
                       <span
                         style={{

@@ -290,7 +290,7 @@ function UnirseContenido() {
         {/* Logo */}
         <div className="flex items-center justify-center gap-2 mb-8">
           <span className="text-[32px] font-extrabold tracking-tight text-[var(--text-primary)]">
-            OBRA
+            Obra
           </span>
           <span className="text-[32px] font-extrabold tracking-tight text-[var(--primary)]">
             PRO

@@ -42,7 +42,7 @@ export function Normativa() {
           Qué hace hoy el sistema con cada norma.
         </SectionHeader>
         <Reveal>
-          <dl className="lp-rows" style={{ borderTop: "2px solid var(--lp-rule)", borderBottom: "1px solid var(--lp-line)" }}>
+          <dl className="lp-rows" style={{ borderTop: "1px solid var(--lp-line)", borderBottom: "1px solid var(--lp-line)" }}>
             {FILAS.map((f) => (
               <div key={f.norma} className="grid gap-1 py-4 md:grid-cols-[11rem_1fr] md:gap-8">
                 <dt className="lp-mono text-[0.9375rem] font-medium" style={{ color: "var(--lp-text)" }}>

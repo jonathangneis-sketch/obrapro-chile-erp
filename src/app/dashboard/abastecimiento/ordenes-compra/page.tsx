@@ -884,7 +884,7 @@ export default function OrdenesCompraPage() {
                       color: "var(--text-primary)",
                     }}
                   >
-                    TOTAL
+                    Total
                   </span>
                   <span
                     style={{
@@ -966,7 +966,7 @@ export default function OrdenesCompraPage() {
                     marginBottom: 8,
                   }}
                 >
-                  RESUMEN
+                  Resumen
                 </p>
                 <SummaryRow
                   label="Proveedor"
@@ -1010,7 +1010,7 @@ export default function OrdenesCompraPage() {
                     color: "var(--text-primary)",
                   }}
                 >
-                  TOTAL
+                  Total
                 </span>
                 <span
                   style={{

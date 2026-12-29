@@ -323,7 +323,7 @@ export default function LoginPage({
       {/* ── Panel de marca (solo escritorio): tinta, sin fotos ni degradados ── */}
       <aside
         className="lp-section--inverse hidden lg:flex lg:w-1/2 flex-col justify-between p-12"
-        style={{ borderRight: "2px solid var(--lp-rule)" }}
+        style={{ borderRight: "1px solid var(--lp-line)" }}
       >
         <div className="flex items-center justify-between">
           <Link
@@ -394,8 +394,8 @@ export default function LoginPage({
           <div
             role="tablist"
             aria-label="Ingresar o registrarse"
-            className="mb-6 grid grid-cols-2"
-            style={{ border: "2px solid var(--lp-ink)" }}
+            className="mb-6 grid grid-cols-2 rounded-full p-1"
+            style={{ border: "1px solid var(--lp-line)" }}
           >
             {(["login", "register"] as const).map((t) => (
               <button
@@ -406,7 +406,7 @@ export default function LoginPage({
                 aria-selected={activeTab === t}
                 aria-controls={`panel-${t}`}
                 onClick={() => setActiveTab(t)}
-                className="min-h-11 text-[0.9375rem] font-semibold"
+                className="min-h-11 rounded-full text-[0.9375rem] font-semibold"
                 style={{
                   background:
                     activeTab === t ? "var(--lp-btn-bg)" : "transparent",

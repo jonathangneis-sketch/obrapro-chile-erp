@@ -25,17 +25,17 @@ const VARIANTES: Record<Variante, string> = {
   primary:
     "bg-[var(--text-primary)] text-[var(--bg-surface)] border border-[var(--text-primary)] hover:opacity-90",
   outline:
-    "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--text-primary)] hover:bg-[var(--bg-elevated)]",
+    "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)]",
   ghost: "bg-transparent text-[var(--text-primary)] border border-transparent hover:bg-[var(--bg-elevated)]",
   peligro:
     "bg-[var(--status-error)] text-[var(--bg-surface)] border border-[var(--status-error)] hover:opacity-90",
 };
 
 export const TAMANOS_BOTON: Record<Tamano, string> = {
-  sm: "min-h-8 px-3 text-[11px]",
-  md: "min-h-10 pointer-coarse:min-h-11 px-4 text-[11px]",
-  lg: "min-h-12 px-6 text-[11px]",
-  icono: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 p-0 text-[11px]",
+  sm: "min-h-8 px-3.5 text-[13px]",
+  md: "min-h-10 pointer-coarse:min-h-11 px-5 text-[13px]",
+  lg: "min-h-12 px-7 text-[14px]",
+  icono: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 p-0 text-[13px]",
 };
 
 /**
@@ -101,7 +101,7 @@ export const B2BButton = React.forwardRef<HTMLButtonElement, B2BButtonProps>(
         disabled={disabled || cargando}
         aria-busy={cargando || undefined}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center gap-2 font-mono font-bold uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40",
+          "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40",
           VARIANTES[variant],
           TAMANOS_BOTON[tamano],
           className,

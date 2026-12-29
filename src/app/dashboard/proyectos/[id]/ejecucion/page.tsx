@@ -92,7 +92,7 @@ export default function EjecucionFisicaPage() {
     return (
       <div className="min-h-[50dvh] py-24 px-4 bg-[var(--bg-base)] flex justify-center items-center">
         <div className="font-mono font-black uppercase text-2xl animate-pulse text-[var(--text-primary)] text-center">
-          CARGANDO MÓDULO TERRENO...
+          Cargando módulo terreno...
         </div>
       </div>
     );
@@ -197,7 +197,7 @@ export default function EjecucionFisicaPage() {
 
               {/* SPI */}
               <EvmIndiceKpiCard
-                titulo="SPI (CRONOGRAMA)"
+                titulo="SPI (cronograma)"
                 subtitulo="Schedule Performance Index"
                 valor={spi}
                 sinDato={kpis?.spi == null}
@@ -206,7 +206,7 @@ export default function EjecucionFisicaPage() {
 
               {/* CPI */}
               <EvmIndiceKpiCard
-                titulo="CPI (COSTO)"
+                titulo="CPI (costo)"
                 subtitulo="Cost Performance Index"
                 valor={cpi}
                 sinDato={kpis?.cpi == null}
@@ -220,17 +220,17 @@ export default function EjecucionFisicaPage() {
               <B2BPanel relleno="amplio" className="@5xl:col-span-2 min-w-0 ">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-8 border-b-2 border-[var(--text-primary)] pb-4">
                   <div>
-                    <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">CURVA S (EVM)</h3>
-                    <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1">PROGRESO ACUMULADO VS PROYECTADO</p>
+                    <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">Curva S (EVM)</h3>
+                    <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1">Progreso acumulado vs proyectado</p>
                   </div>
                   <div className="flex gap-4">
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 border border-[var(--text-primary)] bg-[var(--border-subtle)]" />
-                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">PLANEADO</span>
+                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">Planeado</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 border border-[var(--text-primary)] bg-[var(--primary)]" />
-                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">REAL</span>
+                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">Real</span>
                     </div>
                   </div>
                 </div>

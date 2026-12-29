@@ -34,12 +34,11 @@ export function EncabezadoPagina({
 }) {
   return (
     <header
-      className={`mb-6 flex flex-col gap-4 border-b border-[var(--text-primary)] pb-5 @2xl:flex-row @2xl:items-end @2xl:justify-between ${className}`}
+      className={`mb-6 flex flex-col gap-4 pb-1 @2xl:flex-row @2xl:items-end @2xl:justify-between ${className}`}
     >
       <div className="min-w-0">
         {seccion && (
-          <p className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-            <span className="h-2 w-2 shrink-0 bg-[var(--accent)]" aria-hidden />
+          <p className="mb-2 inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]">
             {seccion}
           </p>
         )}

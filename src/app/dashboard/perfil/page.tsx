@@ -605,13 +605,13 @@ export default function PerfilPage() {
             organización, también se borrarán todos los datos de la organización
             (proyectos, finanzas, RRHH). Si hay más miembros, sus datos se conservan; y si
             eres el único propietario, primero debes traspasar la propiedad. Para
-            confirmar, escribe la palabra <strong className="text-[var(--status-error)]">ELIMINAR</strong>:
+            confirmar, escribe la palabra <strong className="text-[var(--status-error)]">Eliminar</strong>:
           </p>
           <input
             type="text"
             value={deleteConfirmText}
             onChange={(e) => setDeleteConfirmText(e.target.value)}
-            placeholder="ELIMINAR"
+            placeholder="Eliminar"
             aria-label="Escribe ELIMINAR para confirmar"
             className="w-full px-3 py-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-sm font-mono font-bold outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
           />

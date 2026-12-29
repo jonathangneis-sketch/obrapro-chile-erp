@@ -58,13 +58,12 @@ export function Pricing() {
             return (
               <Reveal key={plan.id} delay={i * 0.05} className="h-full">
                 <article
-                  className="flex h-full flex-col p-5"
+                  className="flex h-full flex-col rounded-2xl p-6"
                   style={{
                     background: "var(--lp-bg)",
-                    border: "1px solid var(--lp-line)",
-                    borderTop: plan.destacado
-                      ? "6px solid var(--lp-ink)"
-                      : "2px solid var(--lp-rule)",
+                    border: plan.destacado
+                      ? "2px solid var(--lp-ink)"
+                      : "1px solid var(--lp-line)",
                   }}
                 >
                   <div className="flex items-start justify-between gap-2">

@@ -163,8 +163,8 @@ export default function MapaProyectosPage() {
         )}
 
         {/* MAP CONTAINER */}
-        <div className="flex flex-grow flex-col rounded-none border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] p-2">
-          <div className="relative h-full min-h-[420px] @3xl:min-h-[600px] w-full overflow-hidden rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] bg-[var(--bg-surface)] shadow-sm">
+        <div className="flex flex-grow flex-col border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] p-2">
+          <div className="relative h-full min-h-[420px] @3xl:min-h-[600px] w-full overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] bg-[var(--bg-surface)] shadow-sm">
             <MapComponent proyectos={items} />
           </div>
         </div>

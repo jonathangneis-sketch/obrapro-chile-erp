@@ -1056,7 +1056,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           color: "var(--text-primary)",
                         }}
                       >
-                        TOTAL
+                        Total
                       </span>
                       <span
                         style={{
