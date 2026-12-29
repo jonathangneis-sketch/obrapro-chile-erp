@@ -157,7 +157,9 @@ body:has(.lp[data-lp-tema="claro"]) {
   background: var(--lp-ink);
   color: var(--lp-bg);
 }
-.lp a {
+/* Los botones quedan fuera: esta regla le ganaba a su clase y un enlace con
+   aspecto de botón quedaba con letra negra sobre negro. */
+.lp a:not(.lp-btn) {
   color: inherit;
 }
 
