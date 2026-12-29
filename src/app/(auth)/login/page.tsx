@@ -14,7 +14,6 @@ import {
   Eye,
   EyeOff,
   ArrowLeft,
-  Zap,
   Building,
   User as UserIcon,
 } from "lucide-react";
@@ -49,7 +48,6 @@ export default function LoginPage({
     signInWithEmail,
     sincronizarSesionServidor,
     signInWithGoogle,
-    signInAsGuest,
     signUpWithEmail,
     resetPassword,
   } = useAuth();
@@ -296,23 +294,6 @@ export default function LoginPage({
         setActiveTab("login");
       }
       if (mensaje) toast.error(mensaje, { duration: 10000 });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    try {
-      setLoading(true);
-      setAltaIncompleta(false);
-      await signInAsGuest();
-    } catch (err) {
-      toast.error(
-        mensajeErrorUsuario(
-          err,
-          "No se pudo abrir el entorno de demostración.",
-        ),
-      );
     } finally {
       setLoading(false);
     }
@@ -773,16 +754,6 @@ export default function LoginPage({
             className="mt-6 flex flex-col items-start gap-1 pt-4"
             style={{ borderTop: "1px solid var(--lp-line)" }}
           >
-            <button
-              type="button"
-              onClick={handleGuestLogin}
-              disabled={loading}
-              className="inline-flex min-h-11 items-center gap-2 text-[0.875rem] font-medium"
-              style={{ color: "var(--lp-text)" }}
-            >
-              <Zap size={16} aria-hidden="true" />
-              Ingresar al entorno de demostración
-            </button>
             <Link
               href="/portal/login"
               className="inline-flex min-h-11 items-center text-[0.875rem] underline underline-offset-2"

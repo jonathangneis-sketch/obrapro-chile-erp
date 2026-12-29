@@ -555,7 +555,7 @@ export default function TabReporteGlobal() {
                 margin: "4px 0 0",
               }}
             >
-              Sistema premium · Res. Exenta N°38 · Hash SHA-256 · Ley 40 Horas
+              Registro interno · Hash SHA-256 · Ley 40 Horas
             </p>
           </div>
         </div>
@@ -1803,7 +1803,7 @@ export default function TabReporteGlobal() {
                         margin: 0,
                       }}
                     >
-                      Export Resolución Exenta N°38
+                      Exportar CSV (formato Res. Ex. N°38)
                     </h2>
                     <p
                       style={{
