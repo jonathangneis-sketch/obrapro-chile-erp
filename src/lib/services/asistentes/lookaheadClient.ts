@@ -12,8 +12,9 @@
 
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
-import { MotorGantt } from "@/lib/engines/motor-gantt";
-import type { Tarea, PuntoCurvaS } from "@/lib/engines/motor-gantt";
+import type { PuntoCurvaS } from "@/lib/engines/motor-gantt";
+import { curvaPlanificada, planificarImportadas } from "@/lib/domain/programacion/planificador";
+import type { SemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import type { NodoImportado } from "@/lib/domain/asistentes/lookahead/importacion";
 import type { ResultadoLookahead } from "@/lib/domain/asistentes/lookahead/tipos";
@@ -91,7 +92,7 @@ export function crearTarjetasPlanSemanal(proyectoId: string, semanas: number, se
 
 // ── Importación de cronograma ────────────────────────────────────────────────
 
-type EstadoProgramacion = { tareas: NodoGantt[]; curvaS?: PuntoCurvaS[] };
+type EstadoProgramacion = { tareas: NodoGantt[]; curvaS?: PuntoCurvaS[]; semanaLaboral?: SemanaLaboral };
 
 /** Cuántas actividades tiene hoy la Programación de la obra (0 si no hay). */
 export async function contarActividadesProgramacion(proyectoId: string): Promise<number> {
@@ -112,41 +113,33 @@ function fechaAMediodiaUTC(iso: string): Date {
 export async function importarCronogramaAProgramacion(
   proyectoId: string,
   nodos: readonly NodoImportado[],
-  opciones: { reemplazar: boolean; archivo: string },
+  opciones: { reemplazar: boolean; archivo: string; semanaLaboral?: SemanaLaboral },
 ): Promise<{ importadas: number; reemplazadas: number }> {
   const existentes = await contarActividadesProgramacion(proyectoId);
   if (existentes > 0 && !opciones.reemplazar) {
     throw new ErrorApiLookahead(`La obra ya tiene ${existentes} actividades en Programación. Confirma el reemplazo para importar.`, "cronograma_existente");
   }
-  const tareas: NodoGantt[] = nodos.map((n) => ({
-    tareaId: n.tareaId,
-    partidaId: n.partidaId,
-    duracionDias: n.duracionDias,
-    predecesoras: n.predecesoras,
-    recursos: [],
-    avanceReal: n.avanceReal,
-    holgura: n.holgura,
-    inicioEstimado: fechaAMediodiaUTC(n.inicioISO),
-  }));
-  // Curva S best-effort, igual que useGanttSimulator.guardarTareas.
-  let curvaS: PuntoCurvaS[] = [];
-  try {
-    const motor: Tarea[] = tareas.map((n) => ({
-      id: n.tareaId,
-      nombre: n.partidaId,
-      inicio: n.inicioEstimado!,
-      duracion: n.duracionDias,
-      dependencias: n.predecesoras,
-      avance: n.avanceReal,
-    }));
-    curvaS = MotorGantt.calcularCurvaS(MotorGantt.calcularFechas(motor), 7);
-  } catch {
-    curvaS = [];
-  }
+  const semanaLaboral = opciones.semanaLaboral ?? 5;
+  // Mismas fechas, holguras y curva S que calculará la pantalla Programación.
+  const tareas = planificarImportadas(
+    nodos.map((n) => ({
+      tareaId: n.tareaId,
+      partidaId: n.partidaId,
+      duracionDias: n.duracionDias,
+      predecesoras: n.predecesoras,
+      vinculos: n.vinculos,
+      recursos: [],
+      avanceReal: n.avanceReal,
+      holgura: n.holgura,
+      inicioEstimado: fechaAMediodiaUTC(n.inicioISO),
+    })),
+    semanaLaboral,
+  );
+  const curvaS: PuntoCurvaS[] = curvaPlanificada(tareas, semanaLaboral);
   await estadoHerramientaService.guardar<EstadoProgramacion>(
     proyectoId,
     "programacion",
-    { tareas, curvaS },
+    { tareas, curvaS, semanaLaboral },
     `Importación de cronograma desde Excel (${opciones.archivo}, ${tareas.length} actividades)`,
   );
   return { importadas: tareas.length, reemplazadas: existentes };

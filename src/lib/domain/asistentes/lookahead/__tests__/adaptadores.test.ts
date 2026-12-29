@@ -75,6 +75,21 @@ describe("actividadesDesdeNodosGantt (herramientas/programacion)", () => {
     expect(a.fin).toBeNull();
   });
 
+  it("el término es el de Programación; sin él se cuentan días hábiles, no corridos", () => {
+    const base = { tareaId: "a", duracionDias: 7, inicioEstimado: "2027-01-04" }; // lunes 4 + 7 días hábiles = martes 12
+    const [guardado] = actividadesDesdeNodosGantt([{ ...base, terminoEstimado: { toDate: () => new Date("2027-01-12T12:00:00Z") } }], []);
+    const [calculado] = actividadesDesdeNodosGantt([base], []);
+    expect([guardado.fin, calculado.fin]).toEqual(["2027-01-12", "2027-01-12"]);
+  });
+
+  it("solo las predecesoras fin a comienzo exigen estar terminadas; usa el nombre escrito en el Gantt", () => {
+    const [a] = actividadesDesdeNodosGantt(
+      [{ tareaId: "a", nombre: "Trazado", predecesoras: ["x", "y"], vinculos: [{ predecesora: "y", tipo: "CC", desfase: 0 }] }],
+      [],
+    );
+    expect([a.nombre, a.predecesoras]).toEqual(["Trazado", ["x"]]);
+  });
+
   it("duración inválida o cero → sin término", () => {
     const [a, b, c] = actividadesDesdeNodosGantt(
       [

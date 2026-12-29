@@ -5,16 +5,24 @@
  * exceljs ni de Firestore. La lectura del archivo está en `importacionExcel.ts`
  * y la escritura en `lookaheadClient.ts` (vía `estadoHerramientaService`).
  *
- * Alcance honesto: el Gantt de ObraPro solo modela dependencias fin→inicio sin
- * desfase y duraciones en días corridos. Los tipos SS/FF/SF y los desfases del
- * archivo NO se pueden representar: se importan como fin→inicio y la vista
- * previa lo advierte fila por fila.
+ * Alcance: los cuatro tipos de dependencia (FS/SS/FF/SF) y los desfases en días
+ * se conservan. Los desfases en otra unidad (horas, semanas, %) no se pueden
+ * representar: se ignoran y la vista previa lo advierte fila por fila. La
+ * duración son los días hábiles de Chile entre el inicio y el término del
+ * archivo, para que Programación muestre esas mismas fechas.
  */
+
+import type { TipoVinculo, VinculoPredecesora } from "@/lib/domain/programacion/timelineEngine";
+import {
+  diasHabilesIncluidos,
+  esDiaHabil,
+  sumarDiasHabiles,
+  type SemanaLaboral,
+} from "@/lib/domain/programacion/calendarioChile";
 
 import {
   compararFechas,
   desdeNumeroDeDia,
-  diasEntre,
   esFechaISO,
   numeroDeDia,
 } from "./fechas";
@@ -191,6 +199,8 @@ export interface FilaImportada {
   duracionDias: number;
   avance: number;
   predecesoras: string[];
+  /** Solo las que no son fin→inicio sin desfase. */
+  vinculos?: VinculoPredecesora[];
 }
 
 export interface MensajeImportacion {
@@ -210,7 +220,20 @@ export interface PreviaImportacion {
   filasLeidas: number;
   filasDescartadas: number;
   puedeImportar: boolean;
+  /** 6 si alguna actividad parte o termina en sábado; si no, 5. */
+  semanaLaboral: SemanaLaboral;
 }
+
+const TIPO_VINCULO: Record<string, TipoVinculo> = { FS: "FC", SS: "CC", FF: "FF", SF: "CF" };
+
+/** "+2d", "-1 día", "+3" → días enteros; null si viene en otra unidad. */
+function desfaseEnDias(desfase: string | null): number | null {
+  if (!desfase) return 0;
+  const m = /^([+-]\d+)(?:[.,]0+)?(d|dia|dias|día|días|day|days)?$/i.exec(desfase);
+  return m ? Number(m[1]) : null;
+}
+
+const esSabado = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() === 6;
 
 function celda(fila: readonly unknown[], idx: number | undefined): unknown {
   return idx === undefined ? undefined : fila[idx];
@@ -242,12 +265,12 @@ function valorSimple(v: unknown): unknown {
 
 function parsearDuracion(v: unknown): number | null {
   const s = valorSimple(v);
-  if (typeof s === "number") return Number.isFinite(s) && s > 0 ? Math.ceil(s) : null;
+  if (typeof s === "number") return Number.isFinite(s) && s >= 0 ? Math.ceil(s) : null;
   if (typeof s !== "string") return null;
   const m = /^\s*(\d+(?:[.,]\d+)?)\s*(d|dia|dias|día|días|day|days)?\s*\??\s*$/i.exec(s);
   if (!m) return null;
   const n = Number(m[1].replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? Math.ceil(n) : null;
+  return Number.isFinite(n) && n >= 0 ? Math.ceil(n) : null;
 }
 
 function parsearAvance(v: unknown): number | null {
@@ -310,6 +333,7 @@ export function construirPrevia(filas: readonly (readonly unknown[])[], opciones
     filasLeidas: 0,
     filasDescartadas: 0,
     puedeImportar: false,
+    semanaLaboral: 5,
   });
   if (idxEnc < 0 || idxEnc >= filas.length) {
     return vacia({}, [...CAMPOS_OBLIGATORIOS], "No se encontró la fila de encabezados. El archivo debe tener columnas como Id, Nombre, Inicio, Fin y Predecesoras.");
@@ -368,13 +392,14 @@ export function construirPrevia(filas: readonly (readonly unknown[])[], opciones
     }
     if (inicio && fin) {
       if (compararFechas(fin, inicio) < 0) msgs.push({ fila: nFila, campo: "fin", texto: "El término es anterior al inicio." });
-      else duracionDias = diasEntre(inicio, fin) + 1;
+      // Los días hábiles se cuentan al final, cuando se sabe si la obra trabaja sábados.
+      else duracionDias = inicio === fin && parsearDuracion(celda(celdas, mapeo.duracion)) === 0 ? 0 : 1;
     } else if (inicio && !fin && mapeo.duracion !== undefined) {
       const d = parsearDuracion(celda(celdas, mapeo.duracion));
       if (d === null) msgs.push({ fila: nFila, campo: "duracion", texto: "Sin fecha de término y la duración no se entiende (se esperan días)." });
       else {
         duracionDias = d;
-        advertencias.push({ fila: nFila, campo: "duracion", texto: "Sin fecha de término: se usó la duración como días corridos." });
+        advertencias.push({ fila: nFila, campo: "duracion", texto: "Sin fecha de término: se usó la duración como días hábiles." });
       }
     } else if (inicio && !fin && !finIlegible && mapeo.fin !== undefined) {
       msgs.push({ fila: nFila, campo: "fin", texto: "Falta la fecha de término." });
@@ -382,8 +407,7 @@ export function construirPrevia(filas: readonly (readonly unknown[])[], opciones
 
     const preds = parsearPredecesoras(celda(celdas, mapeo.predecesoras));
     for (const p of preds) {
-      if (p.tipo !== "FS") advertencias.push({ fila: nFila, campo: "predecesoras", texto: `Dependencia ${p.tipo} con «${p.id}»: el Gantt de ObraPro solo maneja fin→inicio; se importó como fin→inicio.` });
-      if (p.desfase) advertencias.push({ fila: nFila, campo: "predecesoras", texto: `El desfase ${p.desfase} con «${p.id}» no se puede representar y se ignoró.` });
+      if (desfaseEnDias(p.desfase) === null) advertencias.push({ fila: nFila, campo: "predecesoras", texto: `El desfase ${p.desfase} con «${p.id}» no está en días enteros y se ignoró.` });
       if (p.id === id) msgs.push({ fila: nFila, campo: "predecesoras", texto: "La actividad se tiene a sí misma como predecesora." });
     }
     let avance = 0;
@@ -407,12 +431,33 @@ export function construirPrevia(filas: readonly (readonly unknown[])[], opciones
       id,
       nombre,
       inicio,
-      fin: fin ?? (duracionDias > 0 ? desdeNumeroDeDia(numeroDeDia(inicio) + duracionDias - 1) : null),
+      fin,
       duracionDias,
       avance,
       predecesoras: [...new Set(preds.map((p) => p.id))],
+      vinculos: preds.flatMap((p) => {
+        const tipo = TIPO_VINCULO[p.tipo] ?? "FC";
+        const desfase = desfaseEnDias(p.desfase) ?? 0;
+        return tipo === "FC" && desfase === 0 ? [] : [{ predecesora: p.id, tipo, desfase }];
+      }),
     });
   });
+
+  // Duración en días hábiles y término: así Programación reproduce las fechas del archivo.
+  const semanaLaboral: SemanaLaboral = validas.some((v) => esSabado(v.inicio) || (v.fin !== null && esSabado(v.fin))) ? 6 : 5;
+  if (semanaLaboral === 6) {
+    advertencias.push({ fila: null, campo: "general", texto: "Hay actividades que parten o terminan en sábado: se cargará con semana de lunes a sábado. Puedes cambiarlo en Programación." });
+  }
+  for (const v of validas) {
+    if (v.fin === null) {
+      v.fin = v.duracionDias > 0 ? sumarDiasHabiles(sumarDiasHabiles(v.inicio, 0, semanaLaboral), v.duracionDias - 1, semanaLaboral) : v.inicio;
+    } else if (v.duracionDias > 0) {
+      v.duracionDias = Math.max(1, diasHabilesIncluidos(v.inicio, v.fin, semanaLaboral));
+    }
+    if (!esDiaHabil(v.inicio, semanaLaboral)) {
+      advertencias.push({ fila: v.fila, campo: "inicio", texto: "El inicio cae en domingo o feriado de Chile: partirá el siguiente día hábil." });
+    }
+  }
 
   // Predecesoras que no existen entre las filas válidas
   const ids = new Set(validas.map((v) => v.id));
@@ -421,7 +466,9 @@ export function construirPrevia(filas: readonly (readonly unknown[])[], opciones
     if (faltan.length > 0) {
       advertencias.push({ fila: v.fila, campo: "predecesoras", texto: `Predecesoras que no están en el archivo (se quitaron): ${faltan.join(", ")}.` });
       v.predecesoras = v.predecesoras.filter((p) => ids.has(p));
+      v.vinculos = v.vinculos?.filter((x) => ids.has(x.predecesora));
     }
+    if (v.vinculos?.length === 0) delete v.vinculos;
   }
   const ciclo = idsEnCiclo(validas);
   if (ciclo.length > 0) {
@@ -443,6 +490,7 @@ export function construirPrevia(filas: readonly (readonly unknown[])[], opciones
     filasLeidas: leidas,
     filasDescartadas: descartadas,
     puedeImportar: validas.length > 0 && ciclo.length === 0,
+    semanaLaboral,
   };
 }
 
@@ -459,6 +507,7 @@ export interface NodoImportado {
   partidaId: string;
   duracionDias: number;
   predecesoras: string[];
+  vinculos?: VinculoPredecesora[];
   recursos: [];
   avanceReal: number;
   holgura: number;
@@ -471,6 +520,7 @@ export function aNodosGantt(filas: readonly FilaImportada[]): NodoImportado[] {
     partidaId: f.nombre,
     duracionDias: f.duracionDias,
     predecesoras: f.predecesoras,
+    ...(f.vinculos ? { vinculos: f.vinculos } : {}),
     recursos: [],
     avanceReal: f.avance,
     holgura: 0,

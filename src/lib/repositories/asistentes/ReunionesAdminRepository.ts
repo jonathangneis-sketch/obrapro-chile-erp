@@ -9,12 +9,16 @@
  *   proyectos/{p}/asistente_reuniones/{reunionId}
  *   proyectos/{p}/asistente_reuniones/{reunionId}/transcripcion/segmentos
  *   proyectos/{p}/asistente_compromisos/{compromisoId}
- * Lecturas (no escribe): proyectos/{p}/plan_semanal, proyectos/{p}/cronograma
- * y organizaciones/{orgId}.
+ * Lecturas (no escribe): proyectos/{p}/plan_semanal, herramientas/programacion
+ * (o proyectos/{p}/cronograma), presupuesto_partidas y organizaciones/{orgId}.
  */
 
 import { adminDb } from "@/lib/firebaseAdmin";
 import { sinUndefined } from "@/lib/utils/firestoreData";
+import { aISODia, aplicarAvanceDesdePartidas, planificarCronograma } from "@/lib/domain/programacion/planificador";
+import { leerSemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
+import { leerLineaBase } from "@/lib/domain/programacion/edicion";
+import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import type {
   Compromiso,
   EstadoTarjeta,
@@ -78,6 +82,25 @@ function aTarea(id: string, d: Record<string, unknown>): TareaCronograma {
     fechaFinLineaBase: str(d.fechaFinLineaBase),
     avanceCalculado: typeof d.avanceCalculado === "number" ? d.avanceCalculado : 0,
   };
+}
+
+/** Tareas de la pantalla Programación con las fechas que ella muestra. */
+export function tareasDesdeProgramacion(
+  data: Record<string, unknown>,
+  partidas: readonly { id: string; descripcion?: string | null; avancePct?: unknown }[],
+): TareaCronograma[] {
+  const nodos = (data.tareas as (NodoGantt | null)[]).filter((t): t is NodoGantt => !!t && !!str(t.tareaId));
+  const plan = planificarCronograma(nodos, { semana: leerSemanaLaboral(data.semanaLaboral) });
+  const base = new Map(leerLineaBase(data.lineaBase)?.tareas.map((t) => [t.tareaId, t.termino]));
+  const nombre = new Map(partidas.map((p) => [p.id, p.descripcion]));
+  const avances = partidas.map((p) => ({ id: p.id, avancePct: typeof p.avancePct === "number" ? p.avancePct : undefined }));
+  return aplicarAvanceDesdePartidas(plan.tareas, avances).map((t) => ({
+    id: t.tareaId,
+    nombre: str(t.nombre) ?? nombre.get(t.partidaId) ?? str(t.partidaId) ?? "(sin nombre)",
+    fechaFinPlanificada: aISODia(t.terminoEstimado) ?? undefined,
+    fechaFinLineaBase: base.get(t.tareaId),
+    avanceCalculado: Number(t.avanceReal) || 0,
+  }));
 }
 
 export class ReunionesAdminRepository implements RepositorioReuniones, FuentesObra {
@@ -161,7 +184,19 @@ export class ReunionesAdminRepository implements RepositorioReuniones, FuentesOb
   }
 
   async leerTareas(proyectoId: string): Promise<TareaCronograma[]> {
-    const snap = await adminDb().collection("proyectos").doc(proyectoId).collection("cronograma").limit(3000).get();
+    // La pantalla Programación guarda en `herramientas/programacion`; `cronograma`
+    // es el modelo alternativo. Gana el primero que tenga datos, como en Lookahead.
+    const obra = adminDb().collection("proyectos").doc(proyectoId);
+    const prog = (await obra.collection("herramientas").doc("programacion").get()).data();
+    const nodos = (prog?.data as { tareas?: unknown } | undefined)?.tareas;
+    if (Array.isArray(nodos) && nodos.length > 0) {
+      const partidas = await obra.collection("presupuesto_partidas").limit(3000).get();
+      return tareasDesdeProgramacion(
+        prog?.data as Record<string, unknown>,
+        partidas.docs.map((d) => ({ id: d.id, descripcion: str(d.data().descripcion), avancePct: d.data().avancePct })),
+      );
+    }
+    const snap = await obra.collection("cronograma").limit(3000).get();
     return snap.docs.map((d) => aTarea(d.id, d.data()));
   }
 
