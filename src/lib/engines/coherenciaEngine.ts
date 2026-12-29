@@ -10,7 +10,7 @@
  * Reglas (cada una cita su base normativa):
  *   CUB-01  Merma bajo mínimo NCh353 (5%) en partidas que la requieren
  *   CUB-02  Dimensiones nulas o negativas (cubicación sin efecto)
- *   APU-01  Leyes sociales fuera de rango CChC/CT (RANGO_LEYES_SOCIALES)
+ *   APU-01  Leyes sociales fuera de rango (RANGO_LEYES_SOCIALES)
  *   APU-02  Partida APU sin insumos (precio unitario = 0)
  *   PRE-01  Partida con cantidad o precio ≤ 0
  *   PRE-02  Unidad no normalizada (fuera del catálogo UNIDADES_MEDIDA)
@@ -193,15 +193,15 @@ function validarAPU(estado: EstadoAPUCoherencia): HallazgoCoherencia[] {
       severidad: "error",
       herramienta: "apu",
       mensaje: `Leyes sociales ${(leyesPct * 100).toFixed(0)}% fuera de rango (${RANGO_LEYES_SOCIALES.minAcademico * 100}%–${RANGO_LEYES_SOCIALES.max * 100}%).`,
-      normativa: "CT Arts. 41–68 · CChC Manual Costos",
+      normativa: "Rango de ObraPro, sin porcentaje oficial",
     });
   } else if (leyesPct < RANGO_LEYES_SOCIALES.minProfesional) {
     hallazgos.push({
       regla: "APU-01",
       severidad: "advertencia",
       herramienta: "apu",
-      mensaje: `Leyes sociales ${(leyesPct * 100).toFixed(0)}% bajo el mínimo profesional (60%) — válido solo para uso académico.`,
-      normativa: "CChC Manual Costos (rango obra real 60%–85%)",
+      mensaje: `Leyes sociales ${(leyesPct * 100).toFixed(0)}% es un valor bajo. Revisa que cubra gratificación, cotizaciones del empleador y feriado.`,
+      normativa: "CT arts. 50 y 67 · Leyes 16.744, 19.728 y 21.735",
     });
   }
 
@@ -382,7 +382,7 @@ function validarEconomia(
         severidad: "advertencia",
         herramienta: "apu",
         mensaje: `Leyes sociales de la herramienta APU (${(apu.leyesPct * 100).toFixed(0)}%) difieren de la config vigente (${(config.leyesSocialesPct * 100).toFixed(0)}%).`,
-        normativa: "CChC Manual Costos · config versionada",
+        normativa: "Configuración económica de la empresa",
       });
     }
   }

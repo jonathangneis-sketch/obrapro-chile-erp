@@ -71,7 +71,7 @@ export interface ConfiguracionEconomica {
 
   /**
    * Factor de leyes sociales sobre jornal bruto, DECIMAL (0.65 = 65%).
-   * Rango profesional: 0.40–0.85. Ver detalle CChC/ONDAC en defaults.ts.
+   * Ver el mínimo legal en leyesSocialesTrazables.ts.
    */
   leyesSocialesPct: number;
 

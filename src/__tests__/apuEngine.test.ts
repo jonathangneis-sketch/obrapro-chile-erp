@@ -141,17 +141,16 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
 
   // ── Tests normativos leyes sociales ──────────────────────────────────────
 
-  it("LEYES_SOCIALES_PCT default debe ser ≥ 60% (mínimo profesional CChC/ONDAC)", () => {
+  it("LEYES_SOCIALES_PCT default no puede quedar bajo el umbral de advertencia", () => {
     expect(LEYES_SOCIALES_PCT).toBeGreaterThanOrEqual(
       LEYES_SOCIALES.minProfesional,
     );
-    // El 30% y 20% son valores académicos — inaceptables en presupuestos reales
     expect(LEYES_SOCIALES_PCT).not.toBe(0.3);
     expect(LEYES_SOCIALES_PCT).not.toBe(0.2);
   });
 
-  it("LEYES_SOCIALES.minProfesional debe ser 0.60", () => {
-    expect(LEYES_SOCIALES.minProfesional).toBe(0.6);
+  it("el umbral de advertencia es 0.44 (ver leyesSocialesTrazables.test.ts)", () => {
+    expect(LEYES_SOCIALES.minProfesional).toBe(0.44);
   });
 
   it("APUEngine aplica leyes sociales correctamente con MO HD/UO", () => {

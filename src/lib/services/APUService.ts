@@ -1,4 +1,5 @@
 import { APU, APUDetail } from "@/types/apu";
+import { sinLeyesDuplicadas } from "@/lib/apu/leyesSocialesDeApu";
 import { APURepository } from "../repositories/APURepository";
 
 export class APUService {
@@ -39,7 +40,8 @@ export class APUService {
   /**
    * Recalcula el costo directo total de un APU sumando todos sus detalles actualizados.
    */
-  public calculateDirectCost(apu: APU): APU {
+  public calculateDirectCost(entrada: APU): APU {
+    const apu = sinLeyesDuplicadas(entrada);
     let total = 0;
 
     const recalculatedDetails = apu.detalles.map((detail) => {

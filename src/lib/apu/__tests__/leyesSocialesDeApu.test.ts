@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { LEYES_SOCIALES_PCT } from "@/lib/engines/apuEngine";
 import type { APU } from "@/types/apu";
-import { aplicarLeyesSociales, leyesSocialesDeApu, manoDeObraSinLeyes } from "../leyesSocialesDeApu";
+import {
+  ajusteManoObraSospechoso,
+  aplicarLeyesSociales,
+  leyesSocialesDeApu,
+  manoDeObraSinLeyes,
+  sinLeyesDuplicadas,
+} from "../leyesSocialesDeApu";
+import { APUService } from "@/lib/services/APUService";
+import { apuRealToAPUDetallado } from "@/lib/services/catalogoBridge";
+import { APUEngine } from "@/lib/engines/apuEngine";
+import { readFileSync } from "node:fs";
 
 describe("leyesSocialesDeApu", () => {
   it("APU antiguo sin el dato: usa el mismo valor que el motor y lo marca", () => {
@@ -41,5 +51,44 @@ describe("cambiar el porcentaje recalcula lo que se ve", () => {
     expect(manoDeObraSinLeyes(apu)).toBe(true);
     expect(manoDeObraSinLeyes(aplicarLeyesSociales(apu, 0.65))).toBe(false);
     expect(manoDeObraSinLeyes({ ...apu, detalles: [apu.detalles[1]] })).toBe(false);
+  });
+});
+
+describe("leyes sociales una sola vez", () => {
+  // Así lo guardaba el asistente: 2 jornadas de $50.000 con 65 % = $165.000.
+  const mo = (factorAjuste: number) => ({
+    id: "d1",
+    rendimiento: 2,
+    factorAjuste,
+    subtotal: 165_000,
+    recurso: { recursoId: "r1", categoria: "MANO_OBRA", descripcion: "Maestro", precioSnapshot: 50_000 },
+  });
+  const viejo = { id: "a", leyesSocialesPct: 0.65, costoDirecto: 165_000, detalles: [mo(1.65)] } as unknown as APU;
+
+  it("al recalcular en el servidor cuesta $165.000, no $272.250", () => {
+    expect(new APUService().calculateDirectCost(viejo).costoDirecto).toBe(165_000);
+  });
+
+  it("al insertarlo en un presupuesto también", () => {
+    const partida = APUEngine.calcularAPUDetallado(apuRealToAPUDetallado(viejo as never), 0.65);
+    expect(partida.costoManoObra).toBeCloseTo(165_000, 0);
+  });
+
+  it("un ajuste real de mano de obra se respeta", () => {
+    const conAjuste = { ...viejo, detalles: [mo(1.1)] } as unknown as APU;
+    expect(sinLeyesDuplicadas(conAjuste)).toBe(conAjuste);
+    expect(ajusteManoObraSospechoso(conAjuste)).toBe(false);
+  });
+
+  it("si cambiaron el porcentaje no se adivina: se avisa", () => {
+    const dudoso = { ...viejo, leyesSocialesPct: 0.5 } as APU;
+    expect(sinLeyesDuplicadas(dudoso)).toBe(dudoso);
+    expect(ajusteManoObraSospechoso(dudoso)).toBe(true);
+  });
+
+  it("los asistentes ya no guardan las leyes sociales como ajuste", () => {
+    for (const p of ["src/components/dashboard/NuevaPartidaAPUModal.tsx", "src/app/dashboard/apu/nuevo/page.tsx"]) {
+      expect(readFileSync(p, "utf8")).not.toMatch(/factorAjuste:\s*1\s*\+/);
+    }
   });
 });

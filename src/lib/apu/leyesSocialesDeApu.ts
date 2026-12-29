@@ -34,3 +34,27 @@ export function aplicarLeyesSociales(apu: APU, pct: number): APU {
 export function manoDeObraSinLeyes(apu: APU): boolean {
   return apu.leyesSocialesPct === 0 && apu.detalles.some((d) => d.recurso.categoria === "MANO_OBRA");
 }
+
+/**
+ * Hasta dic-2026 el asistente de APU guardaba las leyes sociales también como
+ * `factorAjuste` de la mano de obra (1,65 con 65 %). Al recalcular se cobraban
+ * dos veces: $272.250 en vez de $165.000 para 2 jornadas de $50.000. Una línea
+ * con ese factor exacto es de esa época: se devuelve a 1.
+ */
+export function sinLeyesDuplicadas<T extends Pick<APU, "leyesSocialesPct" | "detalles">>(apu: T): T {
+  const factorViejo = 1 + apu.leyesSocialesPct;
+  const duplicada = (d: APU["detalles"][number]) =>
+    apu.leyesSocialesPct > 0 &&
+    d.recurso?.categoria === "MANO_OBRA" &&
+    Math.abs(d.factorAjuste - factorViejo) < 0.0005;
+  if (!apu.detalles?.some(duplicada)) return apu;
+  return {
+    ...apu,
+    detalles: apu.detalles.map((d) => (duplicada(d) ? { ...d, factorAjuste: 1 } : d)),
+  };
+}
+
+/** Un ajuste así de alto en mano de obra suele ser leyes sociales duplicadas con otro porcentaje. */
+export function ajusteManoObraSospechoso(apu: APU): boolean {
+  return apu.detalles.some((d) => d.recurso.categoria === "MANO_OBRA" && d.factorAjuste >= 1.4);
+}

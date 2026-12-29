@@ -10167,7 +10167,7 @@ export const EEPP_NUÑOA_REFERENCIA = {
 // ─── LEYES SOCIALES ─────────────────────────────────────────────────────────
 // Referencia: DS N°3 / Ley 20.255
 // Porcentaje aplicado sobre MO directa en APU
-export const LEYES_SOCIALES_PCT = 0.65; // 65% sobre costo MO bruto (Estándar CChC Chile)
+export const LEYES_SOCIALES_PCT = 0.65; // Valor de partida de ObraPro, sin fuente oficial
 
 // ─── IVA CONSTRUCCIÓN ───────────────────────────────────────────────────────
 // Nota: El IVA en construcción aplica solo sobre GG + Utilidad (no sobre CD)
