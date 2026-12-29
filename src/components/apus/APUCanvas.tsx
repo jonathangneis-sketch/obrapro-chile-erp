@@ -1,9 +1,11 @@
 "use client";
 import { claveContenidoApu } from "@/lib/apu/claveContenidoApu";
 import {
+  ajusteManoObraSospechoso,
   aplicarLeyesSociales,
   leyesSocialesDeApu,
   manoDeObraSinLeyes,
+  sinLeyesDuplicadas,
 } from "@/lib/apu/leyesSocialesDeApu";
 import {
   formatCLP as formatCLPCanonical,
@@ -28,6 +30,7 @@ import {
 } from "lucide-react";
 import ResourcePickerModal from "./ResourcePickerModal";
 import ProjectPickerModal from "./ProjectPickerModal";
+import CalculadoraLeyesSociales from "./CalculadoraLeyesSociales";
 import { toast } from "sonner";
 import { enviarAPUAPresupuesto } from "@/lib/services/presupuestoMaestroBridge";
 import type { APUDetallado } from "@/lib/engines/apuEngine";
@@ -40,8 +43,15 @@ interface APUCanvasProps {
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
   const [apu, setApu] = useState<APU>(() => {
     const { pct, supuesto } = leyesSocialesDeApu(initialApu.leyesSocialesPct);
-    return supuesto ? aplicarLeyesSociales(initialApu, pct) : initialApu;
+    const corregido = sinLeyesDuplicadas(initialApu);
+    return supuesto || corregido !== initialApu
+      ? aplicarLeyesSociales(corregido, pct)
+      : initialApu;
   });
+  /** Las leyes sociales venían dos veces: se muestra corregido hasta que se guarde. */
+  const [duplicadasSinGuardar, setDuplicadasSinGuardar] = useState(
+    () => sinLeyesDuplicadas(initialApu) !== initialApu,
+  );
   // Se apaga cuando la persona escribe el porcentaje.
   const [leyesSupuestas, setLeyesSupuestas] = useState(
     () => leyesSocialesDeApu(initialApu.leyesSocialesPct).supuesto,
@@ -94,6 +104,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       const updatedApu = await response.json();
       // Lo que se envió ya está guardado: una edición posterior (otra huella) sí vuelve a guardar.
       ultimaClaveGuardada.current = claveContenidoApu(currentApu);
+      setDuplicadasSinGuardar(false);
 
       setApu((prev) => ({
         ...prev,
@@ -469,6 +480,34 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               </p>
             )}
           </div>
+        </div>
+
+        {(duplicadasSinGuardar || ajusteManoObraSospechoso(apu)) && (
+          <div
+            role="alert"
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[var(--status-warning)] p-3 text-[12.5px] text-[var(--text-primary)]"
+          >
+            <p className="min-w-0 flex-1 basis-64">
+              {duplicadasSinGuardar
+                ? "Este APU tenía las leyes sociales contadas dos veces. El costo que ves ya está corregido: guárdalo y revisa los presupuestos donde lo usaste."
+                : "Una línea de mano de obra tiene un ajuste de 40 % o más. Revisa que no sean leyes sociales contadas dos veces."}
+            </p>
+            {duplicadasSinGuardar && (
+              <B2BButton onClick={() => void saveApu(apu)} disabled={savingState === "SAVING"}>
+                Guardar corrección
+              </B2BButton>
+            )}
+          </div>
+        )}
+        <div className="mt-4 @container">
+          <CalculadoraLeyesSociales
+            conCampo={false}
+            value={apu.leyesSocialesPct}
+            onChange={(pct) => {
+              setLeyesSupuestas(false);
+              setApu((prev) => aplicarLeyesSociales(prev, pct));
+            }}
+          />
         </div>
 
         <div className="flex flex-wrap justify-between items-center gap-3 mt-6 pt-6 border-t border-[var(--border-subtle)]/50">

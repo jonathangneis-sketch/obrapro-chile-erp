@@ -224,7 +224,7 @@ export function calcularTasasSUSESO(input: InputSUSESO): ResultadoSUSESO {
   // Observaciones normativas
   if (IF > 50) {
     observaciones.push(
-      `IF=${IF.toFixed(1)} supera el promedio construcción Chile (~45). Revisar programa de prevención (Ley 16.744 Art. 66).`,
+      `IF=${IF.toFixed(1)} supera el umbral de alerta de ObraPro (50). Revisar programa de prevención (Ley 16.744 Art. 66).`,
     );
   }
   if (IG > 500) {

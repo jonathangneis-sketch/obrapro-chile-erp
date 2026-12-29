@@ -31,7 +31,7 @@ import {
   SubcontratoAPU,
   LEYES_SOCIALES_PCT,
 } from "@/lib/engines/apuEngine";
-import LeyesSocialesWidget from "./LeyesSocialesWidget";
+import CalculadoraLeyesSociales from "@/components/apus/CalculadoraLeyesSociales";
 import { APUAuditorService, AuditResult } from "@/lib/engines/apuAuditor";
 
 interface Props {
@@ -498,7 +498,9 @@ export default function NuevaPartidaAPUModal({
             precioSnapshot: mo.sueldoDiarioCLP || 0,
           } as ResourceSnapshot,
           rendimiento: mo.rendimientoHD || 0,
-          factorAjuste: 1 + leyesSociales,
+          // Las leyes sociales van solo en `leyesSocialesPct`: ponerlas también
+          // aquí las cobraba dos veces al reabrir o reutilizar el APU.
+          factorAjuste: 1,
           subtotal: mo.costoUnitario || 0,
         })),
         ...apuCore.herramientas.map((h) => ({
@@ -743,8 +745,8 @@ export default function NuevaPartidaAPUModal({
                 </div>
               </div>
 
-              <div className="pt-2">
-                <LeyesSocialesWidget
+              <div className="@container pt-2">
+                <CalculadoraLeyesSociales
                   value={leyesSociales}
                   onChange={setLeyesSociales}
                 />
@@ -1010,7 +1012,7 @@ export default function NuevaPartidaAPUModal({
             <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                 <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
-                  3. Mano de Obra (+{leyesSociales * 100}% LS)
+                  3. Mano de Obra (+{Math.round(leyesSociales * 100)}% LS)
                 </h2>
                 <B2BButton
                   type="button"

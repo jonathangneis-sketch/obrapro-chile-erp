@@ -170,7 +170,9 @@ export default function NuevoApuEditorPage() {
             precioSnapshot: mo.sueldoDiarioCLP || 0,
           } as ResourceSnapshot,
           rendimiento: mo.rendimientoHD || 0,
-          factorAjuste: 1 + leyesSociales,
+          // Las leyes sociales van solo en `leyesSocialesPct`: ponerlas también
+          // aquí las cobraba dos veces al reabrir o reutilizar el APU.
+          factorAjuste: 1,
           subtotal: mo.costoUnitario || 0,
         })),
       ];
@@ -331,8 +333,8 @@ export default function NuevoApuEditorPage() {
                     </span>
                   </div>
                   <p className="text-[10px] text-[color-mix(in_srgb,var(--status-info)_70%,transparent)] mt-2 leading-tight">
-                    Este porcentaje de carga asume AFP, Salud, Mutual,
-                    Vacaciones, Gratificación, etc.
+                    Incluye gratificación, cotizaciones del empleador, feriado e
+                    indemnización, más lo que decida tu empresa.
                   </p>
                 </div>
               </div>
@@ -460,7 +462,7 @@ export default function NuevoApuEditorPage() {
             <B2BPanel className="overflow-hidden">
               <div className="p-4 bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] border-b border-[color-mix(in_srgb,var(--primary)_30%,transparent)] flex flex-wrap justify-between items-center gap-2">
                 <h2 className="text-sm font-bold text-[var(--primary)] uppercase tracking-wider">
-                  B. Mano de Obra (Inc. {leyesSociales * 100}% LS)
+                  B. Mano de Obra (Inc. {Math.round(leyesSociales * 100)}% LS)
                 </h2>
                 <span className="text-sm font-mono font-black text-[var(--primary)]">
                   {formatMoney(apuCore.costoManoObra || 0)}

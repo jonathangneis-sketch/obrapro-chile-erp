@@ -6,8 +6,8 @@
  * en cálculos de producción sin pasar por configuracionEconomicaService,
  * que resuelve la versión vigente (global u override de proyecto).
  *
- * Fuentes leyes sociales: CChC Manual Costos 2024; ONDAC Tabla MO-2024;
- * MINVU Itemizado Tipo; CT Arts. 41–68; DL 3.500; Ley 16.744; Ley 19.728.
+ * Leyes sociales: no hay un porcentaje oficial. El mínimo legal se calcula en
+ * `leyesSocialesTrazables.ts`; el 65 % es solo el valor de partida de ObraPro.
  */
 
 import { ConfiguracionEconomica, ConfiguracionEconomicaError } from "./tipos";
@@ -21,11 +21,14 @@ import { errorLineaDesglose } from "./costosIndirectos";
 export const RANGO_LEYES_SOCIALES = {
   /** Mínimo absoluto (solo cargas legales directas — uso académico únicamente). */
   minAcademico: 0.2,
-  /** Mínimo profesional competitivo (incluye gratificación + feriado). */
-  minProfesional: 0.6,
-  /** Default recomendado para edificación residencial. */
+  /**
+   * Bajo esto se advierte: ≈ gratificación + cotizaciones + feriado con un sueldo
+   * bajo el tope de gratificación, sin indemnización (`calcularLeyesSocialesLegales`).
+   */
+  minProfesional: 0.44,
+  /** Valor de partida de ObraPro, sin fuente oficial: cada empresa lo ajusta. */
   default: 0.65,
-  /** Rango típico para obra civil pesada (MOP/Serviu). */
+  /** Valor alto de referencia de ObraPro, sin fuente oficial. */
   obraCivil: 0.75,
   /** Máximo razonable para obra con muchos días no productivos. */
   max: 0.85,
@@ -44,7 +47,7 @@ export const IVA_VALIDOS = [0, 19] as const;
 export const CONFIGURACION_ECONOMICA_DEFAULT: ConfiguracionEconomica = {
   version: 1,
   ambito: "global",
-  // 65% — mínimo conservador profesional para edificación residencial.
+  // 65 %: valor de partida, sin fuente oficial.
   leyesSocialesPct: RANGO_LEYES_SOCIALES.default,
   // Default trazable y simple: todos los % sobre Costo Directo.
   gastosGenerales: { pct: 12, base: "CD" },

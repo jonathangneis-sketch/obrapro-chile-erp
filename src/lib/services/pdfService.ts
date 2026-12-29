@@ -627,32 +627,19 @@ export const PDFService = {
         startY: currentY,
         head: [
           [
-            "ANEXO: JUSTIFICACIÓN LEYES SOCIALES (M.O.)",
-            "MARCO LEGAL / REFERENCIA",
-            "FACTOR ESTIMADO",
+            "ANEXO: LEYES SOCIALES (M.O.)",
+            "MARCO LEGAL",
+            "REGLA",
           ],
         ],
         body: [
-          [
-            "Carga Base (Gratificación, Feriado, Aguinaldos)",
-            "Art. 47 y 67 CT, CChC",
-            "39.5%",
-          ],
-          [
-            "Aportes Empleador (SIS, Seguro Cesantía)",
-            "Ley 21.735, Ley 19.728",
-            "6.5%",
-          ],
-          [
-            "Riesgo Accidente (Mutualidad) e Improductividad",
-            "Ley 16.744 D.S. N°67, ONDAC",
-            "Variable por Riesgo",
-          ],
-          [
-            "Viáticos, Colación, Movilización y Otros",
-            "CT Art. 41",
-            "Variable por Faena",
-          ],
+          ["Gratificación legal", "CT art. 50", "25% con tope 4,75 IMM al año"],
+          ["Cotización del empleador (incluye SIS)", "Ley 21.735", "Tasa vigente"],
+          ["Seguro de cesantía", "Ley 19.728", "3% obra / 2,4% indefinido"],
+          ["Accidentes del trabajo (mutual)", "Ley 16.744", "0,93% + adicional"],
+          ["Feriado anual", "CT art. 67", "15 días hábiles al año"],
+          ["Indemnización por término", "CT art. 163", "Según contrato"],
+          ["Otros costos de la mano de obra", "Decisión de la empresa", "Según la obra"],
         ],
         foot: [
           ["", "TOTAL LEYES SOCIALES APLICADO", `${Math.round(lsPct * 100)}%`],

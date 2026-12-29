@@ -352,10 +352,7 @@ export default function APUPage() {
     });
   }, [partidas, totales.costoDirecto, leyesPct]);
 
-  // ── Factor Leyes Sociales: setter con clamp 40%–85% + flash global ─────────
-  // Rango: 40% mínimo (solo cargas legales + feriado, sin gratificación completa)
-  //        85% máximo (obra pesada con muchos días no productivos)
-  // ⚠️ Valores < 60% son sub-valuación — solo usar bajo justificación explícita.
+  // ── Factor Leyes Sociales: setter con límites (LEYES_SOCIALES) + flash global ──
   const onChangeLeyes = (pctEntero: number) => {
     const clamped = Math.min(
       Math.round(LEYES_SOCIALES.max * 100),
@@ -426,7 +423,7 @@ export default function APUPage() {
             <div
               style={{ background: "var(--bg-base)" }}
               className="flex items-center gap-1.5 px-2 py-1 border border-[var(--border-default)]"
-              title="Leyes Sociales = AFP (10%) + Salud (7%) + Seg.Cesantía (2.4%) + Mutual (1–3.4%) + Gratificación (25%) + Feriado (6.2%) + Aguinaldo (8.3%) + No Productivos (9–19%). Total real: 60%–85%. Fuente: CChC / ONDAC / MINVU 2024."
+              title="Gratificación, cotizaciones del empleador, feriado e indemnización, más lo que decida tu empresa. No hay un porcentaje oficial."
             >
               <Users size={11} className="text-[var(--primary)]" />
               <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
@@ -456,8 +453,8 @@ export default function APUPage() {
               )}
             >
               {leyesPct < LEYES_SOCIALES.minProfesional
-                ? "⚠️ Bajo el mínimo profesional (60%) — solo análisis académico"
-                : "AFP + Salud + Gratificación + Feriado · CChC 2024 · CT · DL 3.500 · Ley 16.744"}
+                ? "Valor bajo: revisa que cubra gratificación, cotizaciones del empleador y feriado"
+                : "Gratificación, cotizaciones del empleador, feriado e indemnización, más lo que decida tu empresa"}
             </span>
           </div>
 

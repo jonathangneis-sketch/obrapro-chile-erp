@@ -82,6 +82,11 @@ perdió la trazabilidad.
 - **Pantalla pública de marcaje (`src/app/marca-asistencia/[token]`):** el tipo de marcaje expone su selección (`aria-pressed` y un ícono, no solo color), los errores y estados se anuncian (`role="alert"`/`status`, `aria-invalid`, `aria-describedby`), vuelve el foco visible, las etiquetas quedan asociadas a sus campos y el RUT admite la K en el teclado. Los errores del servidor (PIN incorrecto, bloqueado, demasiados intentos) se muestran en vez de «Toca Marcar nuevamente».
 - **Pendiente conocido (no incluido):** RR.HH. no tiene cómo desbloquear un PIN (el contador compartido permite sostener un bloqueo a quien tenga el QR y el RUT de un compañero); el hash del PIN sigue en la ficha `trabajadores` que lee nómina; los topes del login del portal se pueden rodear llamando directo a Firebase (evaluar App Check); el vínculo de sesión del QR no vence; el GPS lo declara el cliente.
 
+## [Sin publicar] - APU: leyes sociales una sola vez y con respaldo legal (2026-12-29)
+
+- Un APU creado con el asistente cobraba las leyes sociales dos veces al reutilizarlo. Se corrige al recalcular y se avisa en pantalla.
+- Calculadora del mínimo legal con su artículo de ley. Se retiraron del sistema y del PDF los porcentajes atribuidos a CChC, ONDAC y MINVU sin respaldo.
+
 ## [Sin publicar] - Corrección de hooks React 19 y limpieza de ESLint (2026-12-08)
 
 - **React 19 (`react-hooks/static-components` 41 → 0):** se extrajeron `SectionTitle` y `Label` a nivel de módulo en `src/app/dashboard/rrhh/trabajadores/nuevo/page.tsx` para evitar el desmontaje y remontaje de encabezados y etiquetas en cada tecla.

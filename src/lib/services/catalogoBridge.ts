@@ -12,6 +12,7 @@
  * Importar en UI via: import { buscarAPUSeed, seedToAPUDetallado } from '@/lib/services/catalogoBridge'
  */
 
+import { sinLeyesDuplicadas } from "@/lib/apu/leyesSocialesDeApu";
 import type {
   APUSeed,
   RecursoCatalogo,
@@ -250,7 +251,9 @@ export function rendimientoToManoObra(
  * porque MaterialAPU/ManoObraAPU/HerramientaAPU no tienen un campo de ajuste separado —
  * el producto rendimiento×factorAjuste preserva el mismo subtotal que en el APU original.
  */
-export function apuRealToAPUDetallado(apu: APUReal): APUDetallado {
+export function apuRealToAPUDetallado(original: APUReal): APUDetallado {
+  // Las leyes sociales las suma el presupuesto: no pueden venir también en la línea.
+  const apu = sinLeyesDuplicadas(original);
   const materiales: MaterialAPU[] = [];
   const manoObra: ManoObraAPU[] = [];
   const herramientas: HerramientaAPU[] = [];

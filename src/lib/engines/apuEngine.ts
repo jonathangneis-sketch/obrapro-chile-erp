@@ -19,47 +19,12 @@ import {
   type CierreFinancieroDetallado,
 } from "../domain/economia";
 
-// ── LEYES SOCIALES — FACTOR REAL CONSTRUCCIÓN CHILE ──────────────────────────
+// ── LEYES SOCIALES ───────────────────────────────────────────────────────────
 //
-// El "factor de leyes sociales" (también: carga de mano de obra) acumula TRES
-// grupos de costos que el empleador debe pagar sobre el jornal bruto:
-//
-// GRUPO A — Cargas legales directas (CT / DL 3.500 / Ley 16.744 / Ley 19.728):
-//   AFP (previsión):                 10.0%
-//   Salud (Fonasa/Isapre empleador):  7.0%
-//   Seguro Cesantía (empleador):      2.4%
-//   Mutual Seguridad Ley 16.744:     0.93–3.4% (tasa base + recargo por obra)
-//   ─────────────────────────────── ≈ 20–23%
-//
-// GRUPO B — Remuneraciones diferidas (CT Arts. 41–68):
-//   Feriado legal (15 días hábiles / año):   6.2%
-//   Gratificación legal (CT Art. 47):       25.0%   ← ítem más pesado
-//   Aguinaldo Fiestas Patrias + Navidad:     8.3%   (2 bonos / año)
-//   ─────────────────────────────── ≈ 39.5%
-//
-// GRUPO C — Costos no productivos (específicos obra):
-//   Días de lluvia / paralización / accidentes: 5–10%
-//   Capacitación SENCE:                          1%
-//   Viatáticos / colación / movilización:       3–8%
-//   ─────────────────────────────── ≈ 9–19%
-//
-// TOTAL REAL EN OBRA: 68%–81%
-//
-// Factores referenciales por tipo de obra (CChC / ONDAC / MINVU 2024):
-//   Obra civil infraestructura (MOP/Serviu):  0.75–0.80
-//   Edificación residencial:                  0.65–0.75
-//   Edificación comercial / industrial:       0.60–0.70
-//   Habilitación / terminaciones:             0.60–0.65
-//
-// DEFAULT = 0.65 (65%) — valor mínimo conservador profesional.
-// El motor acepta leyesPct como parámetro para que el usuario lo ajuste en UI.
-// Rango permitido en UI: 0.40–0.85 (40%–85%).
-//
-// ⚠️  El 20% es un valor ACADÉMICO SIMPLIFICADO que solo incluye Grupo A.
-//     Nunca debe usarse en licitaciones o proyectos reales.
-//
-// Fuentes: CChC Manual Costos 2024; ONDAC Tabla MO-2024; SINCO factor 0.60–0.75;
-//          MINVU Itemizado Tipo; Cámara Chilena Construcción Informe Costos Q3-2024.
+// Factor que se suma al jornal: gratificación, cotizaciones del EMPLEADOR,
+// feriado e indemnización (mínimo legal, ver `leyesSocialesTrazables.ts`) más lo
+// que decida la empresa. La AFP (10 %) y la salud (7 %) las paga el trabajador:
+// no son un costo adicional. No existe un porcentaje oficial para APU.
 /**
  * @deprecated Usar configuracionEconomicaService.getVigente().leyesSocialesPct.
  * Se mantiene solo como fallback de la configuración de dominio versionada.
@@ -69,7 +34,7 @@ export const LEYES_SOCIALES_PCT =
 
 /**
  * @deprecated Usar RANGO_LEYES_SOCIALES de @/lib/domain/economia.
- * Rangos de leyes sociales para validación y UI (CT + CChC + ONDAC).
+ * Rangos de leyes sociales para validación y UI.
  */
 export const LEYES_SOCIALES = RANGO_LEYES_SOCIALES;
 
