@@ -268,6 +268,15 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   colección `presupuestos` marcada igual — quedó sin ningún importador tras
   el barrido de código muerto de ago-2026 y se eliminó, 05-ago-2026.)
 - `cubicaciones` — Estimaciones y cubicaciones. Usan el motor normativo de 20 especialidades.
+- `hormigonados` — un documento por camión o entrega de hormigón (guía, partida,
+  m³, cono, aceptado/rechazado). Las probetas van en `probetas.{id}` y su fecha
+  de ensayo y estado se derivan (`domain/calidad/hormigones.ts`), no se guardan.
+- `protocolos_calidad` — inspección de una partida con `puntos[]`; el estado se
+  deriva (`domain/calidad/protocolos.ts`). Aprobado: `aprobadoPor`,
+  `aprobadoPorNombre`, `aprobadoEn`. En ambas, `noConformidades.{itemId}` guarda
+  el número de la NC creada desde esa probeta o punto. Se escriben desde el
+  navegador sin transacción (funcionan sin señal) con
+  `CalidadTerrenoRepository.ts`.
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
 - `estados_de_pago` (EDP): se CREA solo con la Server Action `crearEdpAction`
