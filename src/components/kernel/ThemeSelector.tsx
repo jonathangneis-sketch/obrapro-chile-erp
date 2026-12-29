@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import {
   useTheme,
   type ThemeId,
@@ -19,10 +19,24 @@ export default function ThemeSelector({
 }) {
   const { themes, themeDefinition, setTheme } = useTheme();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tema de color"
+      className="fixed inset-0 z-[200] flex items-center justify-center p-6"
+    >
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

@@ -55,6 +55,11 @@ perdió la trazabilidad.
 - **APU y leyes sociales:** un APU nuevo parte con el valor por defecto (antes 0 %, mano de obra sin leyes sociales), cambiar el porcentaje recalcula filas y total, y se avisa si queda en 0 %. Los APU ya guardados en 0 % no se modifican solos: hay que revisarlos.
 - "Nuevo Proyecto" aparece solo para quien puede crear obras; el copiloto sin clave y el mapa explican el problema en palabras simples.
 
+## [Sin publicar] - El panel lateral funciona completo (2026-12-28)
+
+- Con el panel angosto (siempre dentro de una obra) cada sección abre sus destinos en un menú al costado; antes no hacía nada. El menú de la cuenta trae cerrar sesión y tema, y en celular ya no se abre detrás del cajón.
+- "PRO" y el aviso de plan aparecen solo si el plan no incluye el módulo. Un APU se abre desde Precios Unitarios; Oportunidades, Propuestas y Cubicaciones quedan enlazadas. Panel y buscador usan los mismos nombres.
+
 ## [Sin publicar] - El vínculo del teléfono con el trabajador vence a las 16 horas (2026-12-27)
 
 - **Marcaje por QR (`src/lib/auth/vinculoQr.ts`):** hasta ahora, una vez que un trabajador escribía su PIN, ese teléfono quedaba atado a él sin plazo: un teléfono prestado o perdido seguía marcando a su nombre y uno compartido quedaba para el primero que lo usó. Ahora el vínculo vence a las 16 horas (una jornada larga con colación); al día siguiente el teléfono pide el PIN de nuevo. Los vínculos antiguos sin fecha se tratan como vencidos (piden el PIN una sola vez). La pantalla ya muestra siempre el campo del PIN y el mensaje real del servidor, así que no cambia el flujo. Las 16 horas son un criterio de producto, no un plazo legal; se cambian en `VIGENCIA_VINCULO_MS`.

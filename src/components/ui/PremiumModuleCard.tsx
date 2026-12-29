@@ -106,7 +106,7 @@ export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps
                 key={i}
                 title={link.disabledReason ?? "Todavía no disponible"}
                 aria-disabled="true"
-                className={cn(commonClasses, "opacity-50 cursor-not-allowed pointer-events-none")}
+                className={cn(commonClasses, "opacity-60 cursor-not-allowed")}
                 style={{ 
                   borderColor: "var(--border-default)",
                   color: "var(--text-primary)"

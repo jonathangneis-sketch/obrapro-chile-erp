@@ -45,6 +45,7 @@ import { projectApplicationService } from "@/lib/services/projectApplicationServ
 import { planConfig } from "@/types/billing";
 import {
   ATAJOS_BUSQUEDA,
+  ENLACES_USUARIO,
   HREF_PLANES,
   TODOS_LOS_ITEMS,
   bloqueadoPorPlan,
@@ -185,7 +186,17 @@ export default function CommandCenter() {
         bloqueado,
       };
     });
-    return [...modulos, ...atajos];
+    const cuenta: Resultado[] = ENLACES_USUARIO.filter((e) =>
+      puedeVer(e, canAccess),
+    ).map((e) => ({
+      id: e.id,
+      label: e.nombre,
+      sublabel: "Cuenta y empresa",
+      href: e.href,
+      icon: e.icon,
+      group: "Cuenta",
+    }));
+    return [...modulos, ...atajos, ...cuenta];
   }, [canAccess, planResuelto]);
 
   const q = normalizar(consulta.trim());

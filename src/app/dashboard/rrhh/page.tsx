@@ -83,7 +83,7 @@ export default function RrhhHubPage() {
   return (
     <div className="flex min-h-full flex-col bg-[var(--bg-surface)] p-4 @md:p-6 @4xl:p-8">
       <div className="mx-auto w-full max-w-[1400px] space-y-4 @md:space-y-6">
-        <EncabezadoPagina icono={Users} titulo="Recursos humanos" descripcion="Centro de operaciones" />
+        <EncabezadoPagina icono={Users} titulo="Capital Humano" descripcion="Personal, contratos y remuneraciones" />
 
         {/* En escritorio ancho: columna principal + columna lateral de alertas.
             En celular y tablet: una columna en orden KPI → alertas → accesos →

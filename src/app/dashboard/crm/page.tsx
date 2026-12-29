@@ -311,7 +311,7 @@ export default function ComercialHubPage() {
         <EncabezadoPagina
           seccion="CRM"
           icono={Target}
-          titulo="Cotizador inteligente"
+          titulo="Clientes y negocios"
           descripcion="Motor de propuestas para clientes privados. Crea cotizaciones en minutos con APUs e IA."
           acciones={
           <>
@@ -332,6 +332,19 @@ export default function ComercialHubPage() {
                 </button>
               ))}
             </div>
+
+            {[
+              { href: "/dashboard/crm/pipeline", texto: "Oportunidades" },
+              { href: "/dashboard/crm/propuestas", texto: "Propuestas" },
+            ].map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="flex min-h-10 items-center border border-[var(--text-primary)] px-4 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-base)]"
+              >
+                {l.texto}
+              </Link>
+            ))}
 
             <Link
               href="/dashboard/crm/nueva"

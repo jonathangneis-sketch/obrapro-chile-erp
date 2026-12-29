@@ -719,7 +719,7 @@ export default function DashboardPage() {
           />
           <AccesoRapido
             icono={DollarSign}
-            etiqueta="Estados de pago"
+            etiqueta="Finanzas"
             href="/dashboard/finanzas"
           />
           <AccesoRapido
@@ -735,7 +735,7 @@ export default function DashboardPage() {
           <AccesoRapido
             icono={UserPlus}
             etiqueta="Invitar usuario"
-            href="/dashboard/configuracion"
+            href="/dashboard/configuracion/equipo"
           />
         </div>
       </div>

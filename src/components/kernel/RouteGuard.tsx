@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
+import { AvisoPlanModulo } from "@/components/billing/AvisoPlanModulo";
 import { moduloDeRuta } from "@/lib/domain/rbac/permissions";
 import { toast } from "sonner";
 import { ShieldAlert } from "lucide-react";
@@ -45,5 +46,10 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   }, [autorizado, modulo, router]);
 
   if (!autorizado) return null; // La redirección ya fue despachada
-  return <>{children}</>;
+  return (
+    <>
+      {evaluable && <AvisoPlanModulo modulo={modulo} />}
+      {children}
+    </>
+  );
 }
