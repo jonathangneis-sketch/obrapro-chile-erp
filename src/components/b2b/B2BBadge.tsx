@@ -29,7 +29,8 @@ export function B2BBadge({ children, tono = "neutro", className }: B2BBadgeProps
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
+        // En las tablas de celular el texto se corta donde sea; una etiqueta no: solo entre palabras.
+        "inline-flex items-center [overflow-wrap:normal] rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
         TONOS[tono],
         className,
       )}

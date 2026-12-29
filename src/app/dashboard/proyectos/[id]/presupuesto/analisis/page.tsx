@@ -269,7 +269,7 @@ export default function AnalisisPresupuestoPage() {
             <B2BKpi
               etiqueta="Avance ponderado"
               valor={pct(t.avance)}
-              nota={t.cpi !== null ? `CPI ${t.cpi.toFixed(2)}` : "CPI sin datos"}
+              nota={t.cpi !== null ? `CPI ${formatNumeroDecimal(t.cpi, 2)}` : "CPI sin datos"}
             />
           </div>
 
@@ -325,7 +325,7 @@ export default function AnalisisPresupuestoPage() {
                         {peores.map((c) => (
                           <tr key={c.id} className="border-b border-[var(--border-subtle)]">
                             <td className="px-3 py-2">
-                              <span className="font-mono text-xs text-[var(--text-muted)]">{c.codigo}</span>{" "}
+                              <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{c.codigo}</span>{" "}
                               {c.descripcion}
                               <div className="mt-1 flex flex-wrap gap-1">
                                 <B2BBadge tono={TONO_ESTADO[c.estado]}>{ETIQUETA_ESTADO[c.estado]}</B2BBadge>
@@ -475,7 +475,7 @@ export default function AnalisisPresupuestoPage() {
                         {conciliacion.filas.map((f) => (
                           <tr key={f.partidaId} className="border-b border-[var(--border-subtle)]">
                             <td className="px-3 py-2">
-                              <span className="font-mono text-xs text-[var(--text-muted)]">{f.codigo}</span>{" "}
+                              <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{f.codigo}</span>{" "}
                               {f.descripcion}
                               <div className="mt-1">
                                 <B2BBadge tono={TONO_CONCILIACION[f.estado]}>{ETIQUETA_CONCILIACION[f.estado]}</B2BBadge>
@@ -547,7 +547,7 @@ export default function AnalisisPresupuestoPage() {
                           <B2BBadge tono={TONO_CLASE[f.clase]}>{f.clase}</B2BBadge>
                         </td>
                         <td className="px-3 py-2">
-                          <span className="font-mono text-xs text-[var(--text-muted)]">{f.codigo}</span>{" "}
+                          <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{f.codigo}</span>{" "}
                           {f.descripcion}
                         </td>
                         <td className="px-3 py-2 text-right font-mono">{formatCLP(f.monto)}</td>
@@ -587,7 +587,7 @@ export default function AnalisisPresupuestoPage() {
                           <B2BBadge tono={h.severidad === "ERROR" ? "alerta" : "pro"}>
                             {h.severidad === "ERROR" ? "Error" : "Advertencia"}
                           </B2BBadge>
-                          <span className="font-mono text-xs text-[var(--text-muted)]">{h.codigo}</span>
+                          <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{h.codigo}</span>
                         </div>
                         {h.mensaje}
                         </B2BPanel>

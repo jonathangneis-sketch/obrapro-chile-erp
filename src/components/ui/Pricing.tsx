@@ -43,7 +43,7 @@ export function Pricing() {
     >
       <div className="lp-container">
         <SectionHeader
-          etiqueta="04 · Precios"
+          etiqueta="Precios"
           id="titulo-precios"
           titulo="Precios claros, en pesos chilenos"
         >

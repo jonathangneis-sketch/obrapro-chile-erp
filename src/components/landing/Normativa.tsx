@@ -35,7 +35,7 @@ export function Normativa() {
     <section id="normativa" className="lp-section lp-section--surface" aria-labelledby="titulo-normativa">
       <div className="lp-container">
         <SectionHeader
-          etiqueta="02 · Normativa chilena"
+          etiqueta="Normativa chilena"
           id="titulo-normativa"
           titulo="Calcula con la normativa de Chile, no con una planilla"
         >

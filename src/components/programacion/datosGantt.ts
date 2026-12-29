@@ -31,7 +31,8 @@ export function datosGantt(
       dias: `${t.duracionDias}${t.duracionEstimada ? "?" : ""}`,
       holgura: opciones.hayCiclo ? "" : String(t.holgura),
       variacion: varDias === undefined ? "" : varDias > 0 ? `+${varDias}` : String(varDias),
-      ...(!opciones.hayCiclo && t.holgura === 0 ? { color: "var(--status-error)" } : {}),
+      // Rojo = ruta crítica; el resto en gris de marca (dhtmlx las pinta azules).
+      color: !opciones.hayCiclo && t.holgura === 0 ? "var(--status-error)" : "#6B6B76",
     }];
   });
   const visibles = new Set(data.map((d) => d.id));
