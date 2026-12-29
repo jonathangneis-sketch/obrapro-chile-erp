@@ -1084,18 +1084,16 @@ service cloud.firestore {
     }
 
     // Estados de pago (H6, dic-2026) — proyectos/{proyectoId}/estados_de_pago/{edpId}
-    // Se crean exclusivamente desde el servidor (`crearEdpAction`, Admin SDK) y
-    // nunca se borran desde el cliente. El cliente solo puede avanzar el flujo
-    // de un EDP en estado borrador/enviado tocando únicamente los campos de flujo.
+    // Solo lectura desde el navegador. Crear (`crearEdpAction`), enviar y aprobar
+    // (`avanzarFlujoEdpAction`, que valida rol, transición y deja bitácora),
+    // facturar y cobrar pasan por el servidor con Admin SDK. Hasta el 29-dic-2026
+    // el cliente podía avanzar `flujoEstado` directo desde la consola, saltándose
+    // esas validaciones (pendiente que dejó el PR #4); ninguna pantalla lo usa.
     match /proyectos/{proyectoId}/estados_de_pago/{edpId} {
       allow read: if isMiembro(orgDelProyecto(proyectoId));
       allow create: if false; // Solo crearEdpAction (Admin SDK)
+      allow update: if false; // Solo avanzarFlujoEdpAction y acciones de facturación/cobro (Admin SDK)
       allow delete: if false; // Nunca se borra un EDP desde el cliente
-      allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
-        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR'])
-        && resource.data.get('flujoEstado', 'borrador') in ['borrador', 'enviado']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flujoEstado', 'aprobadoPor', 'aprobadoEn', '_ts'])
-        && request.resource.data.flujoEstado in ['enviado', 'aprobado_mandante'];
     }
 
     // Subcolecciones del proyecto. Las que empiezan con `asistente_` (Asistentes
