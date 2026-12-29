@@ -2,8 +2,9 @@
 
 import React from "react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { B2BBadge, B2BPanel } from "@/components/b2b";
-import { formatCLP as formatCLPCanonical, formatFechaConOpciones } from "@/lib/formato";
+import { B2BBadge, B2BButton, B2BField, B2BInput, B2BPanel, B2BSelect } from "@/components/b2b";
+import { leerSemanaLaboral, type SemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
+import { formatCLP as formatCLPCanonical, formatFechaConOpciones, formatPorcentaje } from "@/lib/formato";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import type { ResultadoPlan } from "@/lib/domain/programacion/planificador";
 
@@ -25,11 +26,24 @@ export function ResumenCronograma({
   plan,
   totalTareas,
   duracionesEstimadas,
+  enlacesSupuestos = 0,
+  avancePct = null,
+  semanaLaboral = 5,
+  onCambiarSemana,
+  lineaBase = null,
 }: {
   plan: ResultadoPlan;
   totalTareas: number;
   duracionesEstimadas: number;
+  /** Dependencias puestas por el sistema al importar el presupuesto. */
+  enlacesSupuestos?: number;
+  /** Avance ponderado por la duración de cada tarea; null si no hay duraciones. */
+  avancePct?: number | null;
+  semanaLaboral?: SemanaLaboral;
+  onCambiarSemana?: (semana: SemanaLaboral) => void;
+  lineaBase?: { fijadaEl: string; variacion: number | null } | null;
 }) {
+  const semanaId = React.useId();
   return (
     <B2BPanel relleno="compacto" className="mx-4 @xl:mx-8 mt-4 space-y-2 text-sm">
       {plan.ciclo.length > 0 ? (
@@ -40,15 +54,45 @@ export function ResumenCronograma({
         <p style={{ color: "var(--text-secondary)" }}>
           <strong>Término estimado: {formatFechaConOpciones(plan.terminoISO)}</strong>
           {" · "}
-          {plan.duracionTotalDiasHabiles} días hábiles (lunes a viernes, sin feriados de Chile)
+          {plan.duracionTotalDiasHabiles} días hábiles (lunes a {semanaLaboral === 6 ? "sábado" : "viernes"}, sin feriados de Chile)
           {" · "}
           Ruta crítica: {plan.rutaCritica.length} de {totalTareas} tareas, en rojo
         </p>
       )}
-      {duracionesEstimadas > 0 && (
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2" style={{ color: "var(--text-secondary)" }}>
+        {avancePct !== null && <span>Avance ponderado por duración: {formatPorcentaje(avancePct)}</span>}
+        {lineaBase && lineaBase.variacion !== null && (
+          <span>
+            Línea base del {formatFechaConOpciones(lineaBase.fijadaEl)}:{" "}
+            {lineaBase.variacion === 0
+              ? "sin variación en el término"
+              : `${Math.abs(lineaBase.variacion)} ${Math.abs(lineaBase.variacion) === 1 ? "día hábil" : "días hábiles"} de ${lineaBase.variacion > 0 ? "atraso" : "adelanto"}`}
+          </span>
+        )}
+        <span className="flex items-center gap-2">
+          <label htmlFor={semanaId}>Semana de trabajo</label>
+          <select
+            id={semanaId}
+            value={semanaLaboral}
+            disabled={!onCambiarSemana}
+            onChange={(e) => onCambiarSemana?.(leerSemanaLaboral(Number(e.target.value)))}
+            className="min-h-8 border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[var(--text-primary)]"
+          >
+            <option value={5}>Lunes a viernes</option>
+            <option value={6}>Lunes a sábado</option>
+          </select>
+        </span>
+      </div>
+      {(duracionesEstimadas > 0 || enlacesSupuestos > 0) && (
         <p style={{ color: "var(--text-muted)" }}>
           <B2BBadge tono="alerta">Borrador</B2BBadge>{" "}
-          {duracionesEstimadas} de {totalTareas} tareas tienen la duración estimada (cantidad ÷ 10), no es un dato de la obra. Cambia los días de cada tarea por tus rendimientos reales: el término y la ruta crítica se recalculan solos.
+          {[
+            duracionesEstimadas > 0 && `${duracionesEstimadas} de ${totalTareas} duraciones (con «?»)`,
+            enlacesSupuestos > 0 && `${enlacesSupuestos} dependencias`,
+          ]
+            .filter(Boolean)
+            .join(" y ")}{" "}
+          son supuestos del sistema, no datos de la obra. Toca una tarea y pon los reales: el término y la ruta crítica se recalculan solos.
         </p>
       )}
       {plan.calendarioInsuficiente && (
@@ -56,6 +100,46 @@ export function ResumenCronograma({
           La obra llega a años sin feriados cargados (hay desde 2026 hasta 2027): las fechas pueden estar corridas por feriados que aún no se conocen.
         </p>
       )}
+    </B2BPanel>
+  );
+}
+
+/** Formulario del modo simulación: qué tarea se atrasa y cuántos días. No guarda nada. */
+export function SimuladorAtraso({
+  tareas,
+  onSimular,
+}: {
+  tareas: { id: string; nombre: string }[];
+  onSimular: (tareaId: string, dias: number) => unknown;
+}) {
+  const [tareaId, setTareaId] = React.useState(tareas[0]?.id ?? "");
+  const [dias, setDias] = React.useState("1");
+  const valido = tareaId !== "" && /^[1-9]\d{0,3}$/.test(dias.trim());
+  return (
+    <B2BPanel relleno="compacto" className="mx-4 @xl:mx-8 mt-4">
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valido) onSimular(tareaId, Number(dias));
+        }}
+      >
+        <B2BField label="Tarea que se atrasa" className="min-w-0 flex-1 basis-56">
+          <B2BSelect value={tareaId} onChange={(e) => setTareaId(e.target.value)}>
+            {tareas.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nombre}
+              </option>
+            ))}
+          </B2BSelect>
+        </B2BField>
+        <B2BField label="Días hábiles de atraso" className="w-44">
+          <B2BInput inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value)} />
+        </B2BField>
+        <B2BButton type="submit" disabled={!valido}>
+          Calcular
+        </B2BButton>
+      </form>
     </B2BPanel>
   );
 }

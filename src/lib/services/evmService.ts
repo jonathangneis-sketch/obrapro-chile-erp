@@ -7,10 +7,9 @@
  * `partidasData` como arrays fijos en el componente). Este servicio calcula
  * los mismos indicadores a partir de datos reales:
  *
- *  - Curva "planeado": ya existe — el motor CPM (motor-gantt.ts) la calcula
- *    y la persiste en proyectos/{id}/herramientas/programacion cada vez que
- *    se edita la Carta Gantt (ver useGanttSimulator). Este servicio solo la
- *    lee, no la recalcula.
+ *  - Curva "planeado": sale de las tareas de proyectos/{id}/herramientas/
+ *    programacion, en las mismas fechas que muestra la Carta Gantt
+ *    (`curvaVigente`); si faltan datos para calcularla, se usa la guardada.
  *  - Curva "real" y KPIs (EV/AC/SPI/CPI): se derivan de
  *    proyectos/{id}/presupuesto_partidas, que es el hogar canónico del avance
  *    físico (avancePct) y el costo incurrido (costoIncurridoTotal), ambos ya
@@ -23,9 +22,15 @@
 
 import { presupuestoMaestroService } from "./presupuestoMaestroService";
 import { estadoHerramientaService } from "./estadoHerramientaService";
-import type { PuntoCurvaS } from "@/lib/engines/motor-gantt";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
-import { planificarCronograma } from "@/lib/domain/programacion/planificador";
+import {
+  aISODia,
+  aplicarAvanceDesdePartidas,
+  curvaVigente,
+  planificarCronograma,
+} from "@/lib/domain/programacion/planificador";
+import { leerSemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
+import { programadoEn } from "@/lib/domain/asistentes/reporteSemanal/curvaS";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 
 export interface HitoProximo {
@@ -94,15 +99,16 @@ export const evmService = {
   async calcularKpis(proyectoId: string): Promise<EVMKpis> {
     const [partidas, programacionResult] = await Promise.all([
       presupuestoMaestroService.listPartidas(proyectoId),
-      estadoHerramientaService.cargar<{ curvaS?: PuntoCurvaS[] }>(
+      estadoHerramientaService.cargar<{ tareas?: NodoGantt[]; curvaS?: unknown; semanaLaboral?: unknown }>(
         proyectoId,
         "programacion",
       ),
     ]);
 
     const sinPresupuesto = partidas.length === 0;
-    const curvaSGuardada = programacionResult.estado?.data?.curvaS ?? [];
-    const sinProgramacion = curvaSGuardada.length === 0;
+    const programacion = programacionResult.estado?.data;
+    const curvaPlan = curvaVigente(programacion).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const sinProgramacion = curvaPlan.length === 0;
 
     // ── EV / AC / BAC a partir de presupuesto_partidas ──
     const presupuestoTotal = partidas.reduce((s, p) => s + (p.subtotal || 0), 0);
@@ -120,42 +126,27 @@ export const evmService = {
         ? Math.round((valorGanado / presupuestoTotal) * 10000) / 100
         : 0;
 
-    // ── Avance planificado a hoy: último punto de la curva S <= hoy ──
+    // ── Avance planificado a hoy (interpolado, igual que el reporte semanal) ──
     const hoy = new Date();
-    let avancePlaneado = 0;
-    const curvaSOrdenada = [...curvaSGuardada].sort(
-      (a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime(),
-    );
-    for (const punto of curvaSOrdenada) {
-      if (new Date(punto.fecha) <= hoy) {
-        avancePlaneado = punto.avancePct;
-      }
-    }
-    // Si el proyecto ya pasó la fecha de término planificada, el planeado es 100%
-    if (
-      curvaSOrdenada.length > 0 &&
-      hoy > new Date(curvaSOrdenada[curvaSOrdenada.length - 1].fecha)
-    ) {
-      avancePlaneado = 100;
-    }
+    const hoyISO = fechaISOChile(hoy);
+    const avancePlaneado = Math.round((programadoEn(curvaPlan, hoyISO) ?? 0) * 100) / 100;
 
     const spi = avancePlaneado > 0 ? Math.round((avanceReal / avancePlaneado) * 100) / 100 : null;
     const cpi = costoReal > 0 ? Math.round((valorGanado / costoReal) * 100) / 100 : null;
 
     // ── Curva S combinada (planeado completo + único punto real a hoy) ──
     const curvaS: { fecha: string; planeado: number; real: number | null }[] =
-      curvaSOrdenada.map((p) => ({
-        fecha: new Date(p.fecha).toISOString().slice(0, 10),
+      curvaPlan.map((p) => ({
+        fecha: p.fecha,
         planeado: p.avancePct,
         real: null, // se completa solo hasta la fecha de hoy, más abajo
       }));
     // Insertar/actualizar el punto de "hoy" con el avance real conocido
-    const hoyStr = fechaISOChile(hoy);
-    const idxHoy = curvaS.findIndex((p) => p.fecha === hoyStr);
+    const idxHoy = curvaS.findIndex((p) => p.fecha === hoyISO);
     if (idxHoy >= 0) {
       curvaS[idxHoy].real = avanceReal;
     } else if (curvaS.length > 0) {
-      curvaS.push({ fecha: hoyStr, planeado: avancePlaneado, real: avanceReal });
+      curvaS.push({ fecha: hoyISO, planeado: avancePlaneado, real: avanceReal });
       curvaS.sort((a, b) => a.fecha.localeCompare(b.fecha));
     }
 
@@ -180,9 +171,8 @@ export const evmService = {
     const margenProyectadoPct = cpi && cpi > 0 ? Math.round((1 - 1 / cpi) * 1000) / 10 : null;
 
     // ── Próximos hitos leídos de la programación ──
-    const rawProgramacion = programacionResult.estado?.data as { tareas?: Array<{ tareaId: string; partidaId: string; avanceReal?: number; holgura?: number; duracionDias?: number; predecesoras?: string[]; inicioEstimado?: string | Date; terminoEstimado?: string | Date }> } | undefined;
-    const tareasProgramadas = rawProgramacion?.tareas ?? [];
-    const hoyISO = fechaISOChile(hoy);
+    const tareasProgramadas = aplicarAvanceDesdePartidas(programacion?.tareas ?? [], partidas);
+    const nombrePartida = new Map(partidas.map((p) => [p.id, p.descripcion]));
     // Las programaciones guardadas antes traen `holgura: 0` en todas las tareas
     // (la importación no la calculaba). Si hay duraciones y dependencias, la
     // holgura se recalcula con el camino crítico; si no, se usa la guardada.
@@ -190,25 +180,24 @@ export const evmService = {
       tareasProgramadas.length > 0 &&
       tareasProgramadas.every((t) => typeof t.duracionDias === "number" && Array.isArray(t.predecesoras));
     const planProgramacion = sePuedeCalcular
-      ? planificarCronograma(tareasProgramadas as unknown as NodoGantt[], { hoyISO })
+      ? planificarCronograma(tareasProgramadas, { hoyISO, semana: leerSemanaLaboral(programacion?.semanaLaboral) })
       : null;
     const holguraCalculada = planProgramacion && planProgramacion.ciclo.length === 0
       ? new Map(planProgramacion.tareas.map((t) => [t.tareaId, t.holgura]))
       : null;
+    // Las fechas llegan como Timestamp de Firestore: `aISODia` las lee todas igual.
     const proximosHitos: HitoProximo[] = tareasProgramadas
-      .filter((t) => (t.avanceReal || 0) < 100 && (t.terminoEstimado || t.inicioEstimado))
-      .map((t) => {
-        const rawF = t.terminoEstimado || t.inicioEstimado;
-        const fISO = rawF instanceof Date ? rawF.toISOString().slice(0, 10) : String(rawF).slice(0, 10);
+      .flatMap((t) => {
+        const fISO = aISODia(t.terminoEstimado) ?? aISODia(t.inicioEstimado);
+        if ((t.avanceReal || 0) >= 100 || !fISO) return [];
         const msDiff = new Date(fISO).getTime() - new Date(hoyISO).getTime();
-        const diasRestantes = Math.round(msDiff / 86_400_000);
-        return {
+        return [{
           id: t.tareaId,
-          nombre: t.partidaId,
+          nombre: t.nombre || nombrePartida.get(t.partidaId) || t.partidaId || t.tareaId,
           fechaISO: fISO,
-          diasRestantes,
+          diasRestantes: Math.round(msDiff / 86_400_000),
           esCritico: (holguraCalculada?.get(t.tareaId) ?? t.holgura ?? 0) <= 0,
-        };
+        }];
       })
       .sort((a, b) => a.diasRestantes - b.diasRestantes)
       .slice(0, 4);

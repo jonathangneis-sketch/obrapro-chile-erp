@@ -155,23 +155,49 @@ describe("nodosDesdePartidas: importación desde el presupuesto", () => {
     { id: "p3", codigo: "1.3", cantidad: 2 },
   ];
 
-  it("la duración sale de cantidad ÷ 10 pero queda rotulada como estimada", () => {
-    const nodos = nodosDesdePartidas(partidas, HOY);
-    expect(nodos.map((x) => x.duracionDias)).toEqual([10, 3, 1]);
+  it("no inventa duraciones: 1 día por tarea y marcada como estimada (antes: cantidad ÷ 10)", () => {
+    const nodos = nodosDesdePartidas(partidas, { hoyISO: HOY });
+    expect(nodos.map((x) => x.duracionDias)).toEqual([1, 1, 1]);
     expect(nodos.every((x) => x.duracionEstimada === true)).toBe(true);
   });
 
+  it("los enlaces del borrador quedan marcados como supuestos", () => {
+    const nodos = nodosDesdePartidas(partidas, { hoyISO: HOY });
+    expect(nodos[1].vinculos).toEqual([{ predecesora: "1.1", tipo: "FC", desfase: 0, supuesto: true }]);
+  });
+
   it("calcula fechas distintas y en días hábiles (no todas parten hoy)", () => {
-    const nodos = nodosDesdePartidas(partidas, HOY);
-    const inicios = nodos.map((x) => iso(x.inicioEstimado));
-    expect(new Set(inicios).size).toBe(3);
-    expect(inicios[0]).toBe("2026-12-21");
-    // 10 días hábiles desde el 21-dic: 21,22,23,24,28,29,30,31, 1-ene (feriado) -> 4-ene, 5-ene
-    expect(inicios[1]).toBe("2027-01-06");
+    const nodos = nodosDesdePartidas(partidas, { hoyISO: "2026-12-23" });
+    // miércoles 23, jueves 24 y lunes 28 (25 es Navidad)
+    expect(nodos.map((x) => iso(x.inicioEstimado))).toEqual(["2026-12-23", "2026-12-24", "2026-12-28"]);
+  });
+
+  it("dos partidas con el mismo código o sin código son dos tareas, sin círculos", () => {
+    const nodos = nodosDesdePartidas(
+      [
+        { id: "a", codigo: "1.1", cantidad: 1 },
+        { id: "b", codigo: "1.1", cantidad: 1 },
+        { id: "c", codigo: "", cantidad: 1 },
+      ],
+      { hoyISO: HOY },
+    );
+    expect(nodos.map((x) => x.tareaId)).toEqual(["1.1", "b", "c"]);
+    expect(planificarCronograma(nodos, { hoyISO: HOY }).ciclo).toEqual([]);
+  });
+
+  it("sigue el orden de los códigos, no el de los ids internos", () => {
+    const nodos = nodosDesdePartidas(
+      [
+        { id: "a", codigo: "1.10", cantidad: 1 },
+        { id: "b", codigo: "1.2", cantidad: 1 },
+      ],
+      { hoyISO: HOY },
+    );
+    expect(nodos.map((x) => x.tareaId)).toEqual(["1.2", "1.10"]);
   });
 
   it("conserva el avance de la partida y encadena las dependencias", () => {
-    const nodos = nodosDesdePartidas(partidas, HOY);
+    const nodos = nodosDesdePartidas(partidas, { hoyISO: HOY });
     expect(nodos[1].avanceReal).toBe(30);
     expect(nodos[0].predecesoras).toEqual([]);
     expect(nodos[2].predecesoras).toEqual(["1.2"]);

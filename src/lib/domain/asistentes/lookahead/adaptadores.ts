@@ -24,7 +24,8 @@ import {
   type EstadoTramiteDOM,
   type TipoPermisoDOM,
 } from "@/lib/kernel/normativa/ley-21718";
-import { esFechaISO, fechaEnSantiago, sumarDias } from "./fechas";
+import { sumarDiasHabiles } from "@/lib/domain/programacion/calendarioChile";
+import { esFechaISO, fechaEnSantiago } from "./fechas";
 import type {
   ActividadEntrada,
   ConsultaEntrada,
@@ -111,9 +112,12 @@ function nombreDe(v: unknown): string | null {
  * partida del presupuesto (por id, o por código = tareaId); si no se encuentra,
  * se usa lo que haya (partidaId o tareaId) sin inventar descripciones.
  *
- * Duración: `inicioEstimado + duracionDias − 1` (término inclusivo), igual que
- * `MotorGantt` (fin = inicio + duración, exclusivo). Sin duración válida, el
- * término queda null.
+ * Término: el que guardó Programación (`terminoEstimado`, último día de
+ * trabajo). Si falta, `inicioEstimado` + duración en días hábiles de Chile. Sin
+ * duración válida queda null.
+ *
+ * Predecesoras: solo las fin a comienzo; las demás (CC, FF, CF) no exigen que la
+ * anterior esté terminada para partir.
  *
  * Avance: si la partida del presupuesto tiene `avancePct` (lo actualiza el
  * avance de obra) se usa ese; si no, `avanceReal` del nodo, que se fija al
@@ -134,11 +138,20 @@ export function actividadesDesdeNodosGantt(
     const partida = (partidaId ? porId.get(partidaId) : undefined) ?? porCodigo.get(id);
     const inicio = aFechaISO(crudo.inicioEstimado);
     const dur = numero(crudo.duracionDias);
-    const fin = inicio && dur !== null && dur >= 1 ? sumarDias(inicio, Math.ceil(dur) - 1) : null;
+    const guardado = aFechaISO(crudo.terminoEstimado);
+    const fin =
+      inicio && guardado && guardado >= inicio
+        ? guardado
+        : inicio && dur !== null && dur >= 1
+          ? sumarDiasHabiles(sumarDiasHabiles(inicio, 0), Math.ceil(dur) - 1)
+          : null;
+    const sinEspera = new Set(
+      (Array.isArray(crudo.vinculos) ? crudo.vinculos : []).filter(esRegistro).filter((v) => v.tipo !== "FC").map((v) => v.predecesora),
+    );
     const avancePartida = partida ? numero(partida.avancePct) : null;
-    const nombre = partida
+    const nombre = texto(crudo.nombre) ?? (partida
       ? [texto(partida.codigo), texto(partida.descripcion)].filter(Boolean).join(" ") || partida.id
-      : (partidaId ?? id);
+      : (partidaId ?? id));
     resultado.push({
       id,
       codigo: partida ? texto(partida.codigo) : null,
@@ -146,7 +159,7 @@ export function actividadesDesdeNodosGantt(
       inicio,
       fin,
       avance: avancePartida ?? numero(crudo.avanceReal),
-      predecesoras: listaTexto(crudo.predecesoras),
+      predecesoras: listaTexto(crudo.predecesoras).filter((p) => !sinEspera.has(p)),
       partidaId: partida ? partida.id : null,
       responsable: null,
     });
