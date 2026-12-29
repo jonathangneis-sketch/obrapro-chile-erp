@@ -38,7 +38,7 @@ export const FAQS: readonly FaqItem[] = [
   },
   {
     q: "¿Cuánto toma empezar?",
-    a: "ObraPro es una aplicación web: no hay servidores que instalar. Puedes crear una cuenta con el plan Gratuito o recorrer el entorno de demostración desde Ingresar. Si quieres verlo con tu equipo, agenda una demo y definimos juntos cómo partir.",
+    a: "ObraPro es una aplicación web: no hay servidores que instalar. Puedes crear una cuenta con el plan Gratuito, sin tarjeta. Si quieres verlo con tu equipo, agenda una demo y definimos juntos cómo partir.",
   },
   {
     q: "¿Qué pasa con los datos de mi empresa?",
