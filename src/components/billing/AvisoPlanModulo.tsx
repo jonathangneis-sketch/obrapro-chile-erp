@@ -34,11 +34,17 @@ const MODULO_PLAN_DE_OBRA: ReadonlyArray<[RegExp, ModuloPlan]> = [
   [/^\/dashboard\/proyectos\/[^/]+\/ejecucion\/rrhh(\/|$)/, "rrhh"],
 ];
 
+/** Módulo del plan que cubre una ruta del panel; undefined = no depende del plan. */
+export function moduloPlanDeRuta(modulo: string | null, ruta = ""): ModuloPlan | undefined {
+  return (
+    MODULO_PLAN_DE_OBRA.find(([patron]) => patron.test(ruta))?.[1] ??
+    (modulo ? MODULO_PLAN_DE_RUTA[modulo] : undefined)
+  );
+}
+
 export function AvisoPlanModulo({ modulo, ruta = "" }: { modulo: string | null; ruta?: string }) {
   const { plan, loading } = usePlanCompartido();
-  const moduloPlan =
-    MODULO_PLAN_DE_OBRA.find(([patron]) => patron.test(ruta))?.[1] ??
-    (modulo ? MODULO_PLAN_DE_RUTA[modulo] : undefined);
+  const moduloPlan = moduloPlanDeRuta(modulo, ruta);
   if (loading || !moduloPlan || planIncluyeModulo(plan, moduloPlan)) return null;
 
   return (

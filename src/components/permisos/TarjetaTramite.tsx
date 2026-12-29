@@ -201,6 +201,20 @@ export default function TarjetaTramite({
               </B2BField>
 
               <B2BField
+                id={`${contenidoId}-vencimiento`}
+                label="Vence (opcional)"
+                help="Con esta fecha el inicio avisa 15 días antes."
+              >
+                <B2BInput
+                  type="date"
+                  value={tramite.fechaVencimiento ?? ""}
+                  onChange={(e) =>
+                    onActualizar(tramite.id, "fechaVencimiento", e.target.value)
+                  }
+                />
+              </B2BField>
+
+              <B2BField
                 id={`${contenidoId}-notas`}
                 label="Registro de observaciones"
                 className="@md:col-span-2 @3xl:col-span-3"

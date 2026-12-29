@@ -13,6 +13,7 @@ import type {
 
 // Solo lectura/suscripción. Las escrituras de bodega viven en
 // `@/app/actions/bodegaActions` (Admin SDK, transaccional).
+export const getItemsBodega = repo.getItemsBodega;
 export const subscribeItemsBodega = repo.subscribeItemsBodega;
 export const subscribeMovimientos = repo.subscribeMovimientos;
 

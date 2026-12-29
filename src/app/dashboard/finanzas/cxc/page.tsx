@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   Loader2,
 } from "lucide-react";
-import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import {
   ajustesPorFactura,
@@ -27,7 +26,13 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 import { AgingSaldos } from "@/components/finanzas/AgingSaldos";
 import { calcularAgingSaldos } from "@/lib/domain/finanzas/agingSaldos";
-import { consolidarCuentasPorCobrar } from "@/lib/domain/finanzas/cxcConsolidada";
+import {
+  consolidarCuentasPorCobrar,
+  cuentaEdpACobranza,
+  esFacturaEmitida,
+  facturaACobranza,
+  resumirFilasCobranza,
+} from "@/lib/domain/finanzas/cxcConsolidada";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
@@ -86,19 +91,14 @@ function CxcModule() {
         const emitidas = docs
           // Una factura anulada ya salió del circuito tributario: no es
           // dinero por cobrar. Antes figuraba "Pendiente" e inflaba el total.
-          .filter((f) => contieneTexto(f.tipo, "emitida"))
+          .filter(esFacturaEmitida)
           .map((f): FilaCxC => ({
-            id: f.id,
-            origen: "Factura",
+            ...facturaACobranza(f),
             referencia: `F-${f.numeroFactura}`,
             entidad: f.entidad,
             monto: montoVigente(f.monto, ajustes.get(f.id)),
-            fecha: f.fechaVencimiento,
-            cobrado: f.estado === "Pagada",
             estadoFactura: f.estado,
             numeroFactura: f.numeroFactura,
-            edpId: (f as { edpId?: string }).edpId,
-            anulada: f.estado === "Anulada",
           }));
         setFacturas(emitidas);
       })
@@ -116,14 +116,9 @@ function CxcModule() {
         const filas = docs.map((d): FilaCxC => {
           const data = d.data() as Omit<CuentaPorCobrar, "id">;
           return {
-            id: d.id,
-            origen: "EDP Proyecto",
+            ...cuentaEdpACobranza({ ...data, id: d.id }),
             referencia: data.numeroEdp ? `EDP N°${data.numeroEdp}` : "EDP",
             entidad: data.nombreCorto ?? "Proyecto sin nombre",
-            monto: data.montoTotal ?? data.montoNeto ?? data.monto ?? 0,
-            fecha: data.fechaEmisionCxC ?? "",
-            cobrado: data.estadoCobranza === "cobrado",
-            edpId: (data as { edpId?: string }).edpId,
           };
         });
         setCuentas(filas);
@@ -199,15 +194,7 @@ function CxcModule() {
     //
     // Ahora el vencimiento se resuelve por origen y, cuando solo hay emisión,
     // se le aplica el plazo legal de 30 días (Ley 21.131).
-    const r = calcularResumenCobranza(
-      todas.map((f) => ({
-        monto: f.monto,
-        cobrado: f.cobrado,
-        ...(f.origen === "Factura"
-          ? { fechaVencimiento: f.fecha || undefined }
-          : { fechaEmision: f.fecha || undefined }),
-      })),
-    );
+    const r = resumirFilasCobranza(todas);
     return {
       totalPorCobrar: r.totalPorCobrar,
       cantidadPendiente: r.cantidadPendiente,

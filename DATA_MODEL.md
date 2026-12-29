@@ -348,6 +348,11 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   usuario autenticado posee rol `administrador` o `director_obra` (`SUPER_ADMIN`, `ADMIN` o
   `GERENTE_PROYECTO`). Un adicional aprobado no puede ser eliminado desde el cliente.
   Solo los adicionales en estado `aprobado` computan al monto neto total contractual de la obra.
+- `proyectos/{id}/certificados_obra` — certificados de especialidades (TE1, TC6, dotación de
+  agua y alcantarillado, ascensores, otros), vía `certificadosObraService`. Campos: `tipo`,
+  `especialidad`, `numero?`, `emisor?`, `fechaEmision?`, `fechaVencimiento?`, `partidaId?`,
+  `partidaNombre?`, `organizationId`, `creadoPor`, `creadoEn`, `actualizadoEn`. El estado
+  (pendiente, vigente, por vencer, vencido) no se guarda: se deriva de las fechas.
 
 **Excepción pragmática documentada:** `proyectos/{id}` vive en raíz (no bajo
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no

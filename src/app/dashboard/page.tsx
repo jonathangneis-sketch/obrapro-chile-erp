@@ -25,6 +25,7 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { useFinanzasDashboard } from "@/hooks/useFinanzasDashboard";
 import { usePermissions } from "@/hooks/usePermissions";
 import { FilaAccion, AccesoRapido } from "@/components/dashboard/inicio/AccionesInicio";
+import { useFilasPorResolver } from "@/components/dashboard/inicio/useFilasPorResolver";
 import { GuiaPrimerosPasos } from "@/components/dashboard/inicio/GuiaPrimerosPasos";
 import { usePrimerosPasos } from "@/hooks/usePrimerosPasos";
 import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
@@ -39,9 +40,6 @@ import {
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   AlertTriangle,
-  CalendarDays,
-  ClipboardX,
-  CreditCard,
   DollarSign,
   Download,
   FileText,
@@ -160,40 +158,40 @@ function KPI({
 
 export default function DashboardPage() {
   const { user, sesion, fallaLecturaCuenta, loading: authLoading } = useAuth();
+  const tablero = useDashboardData();
   const {
     proyectosActivos,
     proyectosEnEstudio,
     presupuestoTotal,
     avancePromedio,
     topProyectos,
-    alertasPlazos,
-    plazosDisponibles,
-    partesDiariosPendientes,
-    partesDiariosDisponibles,
-    primerPartePendiente,
     totalProyectos,
     idsProyectos,
     proyectosDisponibles,
     error: errorDatos,
     loading,
-  } = useDashboardData();
+  } = tablero;
+  const finanzas = useFinanzasDashboard();
   const {
     pendienteCobro,
     pendientePago,
     ingresosRealesMes,
     totalGastosMes,
-    facturasVencidasCount,
     facturasPorPagarCount,
     facturasPendientesCount,
     loading: loadingFinanzas,
     error: errorFinanzas,
-  } = useFinanzasDashboard();
-  const { ncrPendientes, incompleto: riesgosIncompletos } = useRiesgosKPIs();
+  } = finanzas;
+  const riesgos = useRiesgosKPIs();
+  const { ncrPendientes, incompleto: riesgosIncompletos } = riesgos;
+  // Falló la lectura: "—", nunca un 0 que se lea como "sin no conformidades".
+  const ncrSinLeer = riesgosIncompletos && ncrPendientes === 0;
   const asistencia = useAsistenciaHoy();
   const { canAccess, puedeIrA } = usePermissions();
   const puedeVerFinanzas = canAccess("finanzas");
   // Si la carga de facturas falló no hay cifras que mostrar: ni $0 ni "0 vencidas".
   const finanzasDisponible = !errorFinanzas;
+  const { filas, lineaOperativa } = useFilasPorResolver({ tablero, finanzas, riesgos, asistencia });
   const primerosPasos = usePrimerosPasos({
     totalProyectos,
     idsProyectos,
@@ -215,29 +213,6 @@ export default function DashboardPage() {
   }
 
   const nombreUsuario = user?.displayName?.split(" ")[0] || "Operador";
-
-  // Línea operativa del encabezado: se arma SOLO con lo que de verdad hay que
-  // atender. Sin pendientes reales no se inventa urgencia.
-  const pendientes: string[] = [];
-  if (asistencia.disponible && asistencia.sinMarca > 0) {
-    pendientes.push(
-      `${asistencia.sinMarca} ${asistencia.sinMarca === 1 ? "trabajador sin marca" : "trabajadores sin marca"}`,
-    );
-  }
-  if (plazosDisponibles && alertasPlazos.length > 0) {
-    pendientes.push(
-      `${alertasPlazos.length} ${alertasPlazos.length === 1 ? "plazo DOM por vencer" : "plazos DOM por vencer"}`,
-    );
-  }
-  if (facturasVencidasCount > 0) {
-    pendientes.push(
-      `${facturasVencidasCount} ${facturasVencidasCount === 1 ? "factura vencida" : "facturas vencidas"}`,
-    );
-  }
-  const lineaOperativa =
-    pendientes.length > 0
-      ? `Hoy: ${pendientes.join(" · ")}.`
-      : "Sin pendientes registrados para hoy.";
 
   const flujoDelMes = (ingresosRealesMes || 0) - (totalGastosMes || 0);
 
@@ -344,9 +319,9 @@ export default function DashboardPage() {
         ) : null}
         <KPI
           etiqueta="No conformidades"
-          valor={ncrPendientes}
+          valor={ncrSinLeer ? "—" : ncrPendientes}
           unidad="vigentes"
-          nota={`NCRs abiertas o en revisión${riesgosIncompletos ? " · conteo parcial" : ""}`}
+          nota={ncrSinLeer ? "No se pudo cargar" : `NCRs abiertas o en revisión${riesgosIncompletos ? " · conteo parcial" : ""}`}
           alerta={ncrPendientes > 0}
           icono={AlertTriangle}
         />
@@ -555,7 +530,7 @@ export default function DashboardPage() {
         </B2BPanel>
       </div>
 
-      {/* ══ 03 Finanzas · 04 Requieren acción ══ */}
+      {/* ══ 03 Finanzas · 04 Por resolver hoy ══ */}
       <div className="order-3 grid grid-cols-1 gap-6 @5xl:grid-cols-3 @max-5xl:contents">
         {puedeVerFinanzas && (
         <B2BPanel className="min-w-0 @5xl:col-span-2 @max-5xl:order-6">
@@ -633,56 +608,22 @@ export default function DashboardPage() {
           )}
         >
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
-            <B2BSectionTitle numero="04" titulo="Requieren acción" />
+            <B2BSectionTitle numero="04" titulo="Por resolver hoy" />
           </div>
           <div>
-            {asistencia.disponible && (
-              <FilaAccion
-                icono={QrCode}
-                etiqueta="Sin marca de asistencia hoy"
-                cantidad={asistencia.sinMarca}
-                href="/dashboard/rrhh/asistencia"
-              />
+            {filas.length === 0 && (
+              <p className="px-5 py-3.5 text-[13px] text-[var(--text-muted)]">{lineaOperativa}</p>
             )}
-            {/* Sin lectura de trámites no se afirma "0 plazos": la fila se oculta. */}
-            {plazosDisponibles && (
+            {filas.map((f) => (
               <FilaAccion
-                icono={CalendarDays}
-                etiqueta="Plazos DOM por vencer (≤ 15 días)"
-                cantidad={alertasPlazos.length}
-                href={
-                  alertasPlazos[0]
-                    ? `/dashboard/proyectos/${alertasPlazos[0].proyectoId}/permisos`
-                    : "/dashboard/proyectos"
-                }
+                key={f.id}
+                icono={f.icono}
+                etiqueta={f.etiqueta}
+                detalle={f.detalle}
+                lectura={f.lectura}
+                href={f.href}
               />
-            )}
-            {partesDiariosDisponibles && (
-              <FilaAccion
-                icono={CalendarDays}
-                etiqueta="Reportes diarios sin cierre"
-                cantidad={partesDiariosPendientes}
-                href={
-                  primerPartePendiente
-                    ? `/dashboard/proyectos/${primerPartePendiente.proyectoId}/ejecucion/parte-diario?fecha=${primerPartePendiente.fecha}`
-                    : "/dashboard/proyectos"
-                }
-              />
-            )}
-            {puedeVerFinanzas && finanzasDisponible && (
-              <FilaAccion
-                icono={CreditCard}
-                etiqueta="Facturas vencidas"
-                cantidad={facturasVencidasCount}
-                href="/dashboard/finanzas/cxc"
-              />
-            )}
-            <FilaAccion
-              icono={ClipboardX}
-              etiqueta="No conformidades"
-              cantidad={ncrPendientes}
-              href="/dashboard/proyectos"
-            />
+            ))}
           </div>
         </B2BPanel>
       </div>

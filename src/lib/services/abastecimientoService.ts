@@ -82,6 +82,11 @@ export function puedeAprobar(rol: string): boolean {
   return rol === "owner" || rol === "editor";
 }
 
+/** OC que esperan aprobación (listado, centro de abastecimiento e inicio). */
+export function contarOcPorAprobar(ordenes: { estado: EstadoOC }[]): number {
+  return ordenes.filter((o) => o.estado === "PENDIENTE_APROBACION").length;
+}
+
 export function puedeAnular(rol: string): boolean {
   return rol === "owner";
 }
