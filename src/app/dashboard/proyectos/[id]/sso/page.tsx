@@ -256,7 +256,7 @@ export default function SSOPage() {
 
           <div className="mt-5">
             <AnimatePresence mode="wait">
-              <motion.div {...transicion} key={activeTab}>
+              <motion.div key={activeTab} {...transicion}>
                 {activeTab === "dashboard" && (
                   <SsoDashboardTab
                     horasHombre={horasHombre}

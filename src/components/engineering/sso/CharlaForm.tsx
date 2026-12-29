@@ -46,7 +46,7 @@ export function CharlaForm({ inicial, esNueva, hoy, dotacion, partidas, onCerrar
   // Si ese día no se pudo leer (sin señal), solo se completa el mismo día.
   const dotacionActual = dotacion.estado === "ok" ? dotacion.lista.length : null;
   const dotacionTotal =
-    inicial.dotacionTotal ?? (esNueva || inicial.fecha === hoy ? dotacionActual : null);
+    inicial.dotacionTotal ?? ((esNueva ? d.fecha : inicial.fecha) === hoy ? dotacionActual : null);
   const faltan = dotacionTotal ? Math.max(0, dotacionTotal - d.asistentes.length) : null;
 
   const guardar = () => {
@@ -70,7 +70,7 @@ export function CharlaForm({ inicial, esNueva, hoy, dotacion, partidas, onCerrar
             <p role="alert" className="w-full text-xs text-[var(--status-error)]">{error}</p>
           )}
           <B2BButton type="button" variant="ghost" onClick={onCerrar}>Cancelar</B2BButton>
-          <B2BButton type="button" disabled={dotacion.estado === "cargando"} onClick={guardar}>
+          <B2BButton type="button" onClick={guardar}>
             Guardar charla
           </B2BButton>
         </>

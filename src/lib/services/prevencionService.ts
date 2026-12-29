@@ -143,7 +143,8 @@ export const prevencionService = {
           cerradoPorNombre: autor.nombre.slice(0, 120),
           cerradoEn: ahora,
         }
-      : {};
+      : // Un borrador que llega tarde (sin señal) no queda bajo un cierre ajeno: lo reabre.
+        { estado: "borrador" as const, cerradoPor: null, cerradoPorNombre: null, cerradoEn: null };
     if (actual) {
       const confirmacion = updateDoc(doc(col(proyectoId, "ast"), actual.id), {
         ...limpio,
@@ -155,10 +156,6 @@ export const prevencionService = {
     const ref = doc(col(proyectoId, "ast"));
     const confirmacion = setDoc(ref, {
       ...limpio,
-      estado: "borrador" as const,
-      cerradoPor: null,
-      cerradoPorNombre: null,
-      cerradoEn: null,
       ...cierre,
       proyectoId,
       organizationId: autor.organizationId,

@@ -40,6 +40,7 @@ export function DetalleHormigonado({
   onCerrar,
   onEditar,
   onGuardarProbeta,
+  onQuitarProbeta,
   onCrearNC,
 }: {
   h: Hormigonado;
@@ -47,8 +48,11 @@ export function DetalleHormigonado({
   onCerrar: () => void;
   onEditar: () => void;
   onGuardarProbeta: (form: FormProbeta, probetaId?: string) => boolean;
+  onQuitarProbeta: (p: Probeta) => void;
   onCrearNC: (p: Probeta) => void;
 }) {
+  /** Probeta que pide un segundo toque para quitarse. */
+  const [porQuitar, setPorQuitar] = useState<string | null>(null);
   /** null = nada abierto; "nueva" o el id de la probeta en edición. */
   const [editando, setEditando] = useState<string | null>(null);
   const hoy = fechaISOLocal();
@@ -145,6 +149,15 @@ export function DetalleHormigonado({
                     <B2BButton variant="outline" className="whitespace-normal" onClick={() => setEditando(p.id)}>
                       {estado === "Con resultado" ? "Corregir" : "Ingresar resultado"}
                     </B2BButton>
+                    {p.resistenciaObtenida == null && !nc && (
+                      <B2BButton
+                        variant="ghost"
+                        className="whitespace-normal"
+                        onClick={() => (porQuitar === p.id ? onQuitarProbeta(p) : setPorQuitar(p.id))}
+                      >
+                        {porQuitar === p.id ? "Sí, quitar" : "Quitar"}
+                      </B2BButton>
+                    )}
                     {bajo && !nc && (
                       <B2BButton className="whitespace-normal" onClick={() => onCrearNC(p)}>
                         Crear no conformidad

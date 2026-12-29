@@ -372,7 +372,7 @@ export const CATALOGO_DATOS: Record<CategoriaDato, DescriptorCategoria> = {
     finalidad:
       "Acreditar la entrega de Elementos de Protección Personal, la Obligación de Informar (ODI) y la aptitud médica para el cargo.",
     baseLegal: "Cumplimiento de obligación legal",
-    fundamento: "Ley 16.744 y D.S. 40",
+    fundamento: "Ley 16.744 y D.S. 44 (ex D.S. 40)",
     datos:
       "Entrega de EPP y ODI, entrega del Reglamento Interno (RIOHS), exámenes médicos ocupacionales (tipo, fecha, resultado y documento) y alergias o enfermedades declaradas por el trabajador.",
     /**

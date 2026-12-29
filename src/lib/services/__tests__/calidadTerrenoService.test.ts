@@ -73,6 +73,17 @@ describe("protocolos", () => {
       expect(() => calidadTerrenoService.aprobarProtocolo(ctx, formProtocolo({ ...revisado, puntos: [{ id: "1", texto: "Limpio", resultado }] }), "Ana")).toThrow();
     expect(h.setDoc).not.toHaveBeenCalled();
   });
+  it("un borrador que llega tarde quita la aprobación: nadie queda firmando cambios que no vio", () => {
+    calidadTerrenoService.guardarProtocolo(ctx, formProtocolo(revisado), { id: "x", ...revisado } as unknown as Protocolo);
+    const cambios = h.updateDoc.mock.calls[0][1] as Record<string, unknown>;
+    for (const k of ["aprobadoPor", "aprobadoPorNombre", "aprobadoEn"]) expect(k in cambios).toBe(true);
+  });
+  it("quita una probeta sin resultado; con resultado no", () => {
+    const camion = (extra: object) => ({ id: "c1", fecha: "2026-01-02", probetas: { a: { id: "a", codigo: "1", edadDias: 7, ...extra } } }) as never;
+    calidadTerrenoService.quitarProbeta(ctx, camion({}), "a");
+    expect("probetas.a" in (h.updateDoc.mock.calls[0][1] as object)).toBe(true);
+    expect(() => calidadTerrenoService.quitarProbeta(ctx, camion({ resistenciaObtenida: 20 }), "a")).toThrow(/resultado/);
+  });
   it("aprobado no se edita ni se vuelve a aprobar", () => {
     expect(() => calidadTerrenoService.guardarProtocolo(ctx, formProtocolo(revisado), aprobado)).toThrow(/aprobado/);
     expect(() => calidadTerrenoService.aprobarProtocolo(ctx, formProtocolo(revisado), "Ana", aprobado)).toThrow(/aprobado/);
@@ -89,14 +100,15 @@ describe("lecturas", () => {
     ok({ metadata: { fromCache: true }, docs: [{ id: "a", data: () => ({ guia: "1" }), metadata: { hasPendingWrites: true } }] });
     expect(cb).toHaveBeenCalledWith([{ id: "a", guia: "1", pendienteDeEnviar: true }], true);
   });
-  it("listarPendientesCalidad resume las dos colecciones y avisa si salió de la caché", async () => {
+  it("listarPendientesCalidad lee solo los hormigones y avisa si salió de la caché", async () => {
     h.getDocs.mockImplementation(async (c: { ruta: string }) => ({
       metadata: { fromCache: c.ruta.endsWith("hormigonados") },
       docs: c.ruta.endsWith("hormigonados")
         ? [{ data: () => ({ fecha: "2020-01-01", probetas: { a: { id: "a", codigo: "1", edadDias: 7 } } }) }]
         : [{ data: () => ({ puntos: [{ id: "1", texto: "x", resultado: "no_conforme" }] }) }],
     }));
-    expect(await listarPendientesCalidad("p1")).toEqual({ probetasPorEnsayar: 0, probetasVencidas: 1, protocolosObservados: 1, desdeCache: true });
+    expect(await listarPendientesCalidad("p1")).toEqual({ probetasPorEnsayar: 0, probetasVencidas: 1, desdeCache: true });
+    expect(h.getDocs).toHaveBeenCalledTimes(1);
   });
   it("si la lectura falla, lanza (no devuelve ceros)", async () => {
     h.getDocs.mockRejectedValue(new Error("x"));

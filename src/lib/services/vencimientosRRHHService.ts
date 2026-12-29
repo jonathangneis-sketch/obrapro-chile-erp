@@ -239,7 +239,7 @@ export function alertasDeTrabajador(
     );
   }
 
-  // 5. ODI pendiente (Art. 21 DS N40).
+  // 5. ODI pendiente (DS N°44, que reemplazó al DS N°40).
   const tieneODI =
     t.seguridad?.tieneODI ??
     (t as unknown as Record<string, unknown>).tieneODI ??
@@ -252,7 +252,7 @@ export function alertasDeTrabajador(
       fechaVencimiento: null,
       diasRestantes: null,
       nivel: "vencido",
-      accionSugerida: "Realizar y firmar la ODI (Art. 21 DS N40)",
+      accionSugerida: "Realizar y firmar la ODI (DS N°44)",
     });
   }
 

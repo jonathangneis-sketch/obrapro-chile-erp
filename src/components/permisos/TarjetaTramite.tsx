@@ -203,7 +203,7 @@ export default function TarjetaTramite({
               <B2BField
                 id={`${contenidoId}-vencimiento`}
                 label="Vence (opcional)"
-                help="Con esta fecha el inicio avisa 15 días antes."
+                help="Con la obra en ejecución, el inicio avisa 15 días antes."
               >
                 <B2BInput
                   type="date"

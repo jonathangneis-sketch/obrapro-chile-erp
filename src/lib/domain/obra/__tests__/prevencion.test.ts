@@ -5,6 +5,7 @@ import {
   faltaronDeDotacion,
   limpiarCharla,
   pasoDesdeIper,
+  personasSinRut,
   resumenPrevencion,
   textoCharlasParaParte,
   validarAst,
@@ -95,6 +96,18 @@ describe("AST", () => {
     const copia = copiarAst({ ...ast, estado: "cerrado" } as DatosAst, "2026-12-30");
     expect(copia).toEqual({ ...ast, fecha: "2026-12-30", participantes: [], externos: [] });
     expect(copia.pasos[0]).not.toBe(ast.pasos[0]);
+  });
+});
+
+describe("personasSinRut", () => {
+  it("nunca guarda un RUT como id: lo leería toda la obra", () => {
+    const lista = [{ id: "12345678-5", nombre: "Ana Soto" }, { id: "9876543-3", nombre: "Ana Soto" }, { id: "abC9", nombre: "Luis" }];
+    const limpia = personasSinRut(lista);
+    expect(JSON.stringify(limpia)).not.toMatch(/12345678|9876543/);
+    expect(limpia.map((x) => x.nombre)).toEqual(["Ana Soto", "Ana Soto (2)", "Luis"]);
+    expect(new Set(limpia.map((x) => x.id)).size).toBe(3);
+    // Guardar vuelve a limpiar y no pierde a nadie.
+    expect(personasSinRut(limpia)).toEqual(limpia);
   });
 });
 

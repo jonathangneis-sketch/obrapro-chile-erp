@@ -94,7 +94,10 @@ export function useRiesgosKPIs(): RiesgosKPIs {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, REFRESCO_MS);
+    const interval = setInterval(() => {
+      // Una pestaña olvidada en segundo plano no lee.
+      if (document.visibilityState !== "hidden") void fetchData();
+    }, REFRESCO_MS);
     return () => clearInterval(interval);
   }, [fetchData]);
 

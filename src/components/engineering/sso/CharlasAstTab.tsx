@@ -35,6 +35,7 @@ import {
   type DatosCharla,
   type PersonaDotacion,
   type PersonaExterna,
+  personasSinRut,
 } from "@/lib/domain/obra/prevencion";
 import { AstForm } from "./AstForm";
 import { Encabezado, EstadoLista, type Coleccion } from "./CharlasAstPartes";
@@ -118,9 +119,11 @@ export default function CharlasAstTab({
       listarDotacion(proyectoId)
         .then((l) => {
           if (!vivo) return;
-          const lista = l
-            .map((t) => ({ id: t.id, nombre: `${t.nombres} ${t.apellidos}`.trim() }))
-            .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+          const lista = personasSinRut(
+            l
+              .map((t) => ({ id: t.id, nombre: `${t.nombres} ${t.apellidos}`.trim() }))
+              .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+          );
           setDotacion({ estado: "ok", lista });
         })
         .catch(() => vivo && setDotacion((p) => (p.estado === "ok" ? p : { ...p, estado: "error" })));

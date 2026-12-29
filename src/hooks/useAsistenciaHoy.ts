@@ -57,8 +57,11 @@ const RESUMEN_VACIO: ResumenAsistenciaDia = {
 const VACIO: AsistenciaHoy = { ...RESUMEN_VACIO, loading: false, disponible: true };
 const NO_DISPONIBLE: AsistenciaHoy = { ...RESUMEN_VACIO, loading: false, disponible: false };
 
-/** Refresco del panel. Un minuto basta para algo que se mira, no que se vigila. */
-const INTERVALO_MS = 60_000;
+/**
+ * Refresco del panel. Cada vuelta lee la dotación y las marcas del día completas:
+ * cada minuto, una empresa de 100 personas gastaba la cuota diaria en horas.
+ */
+const INTERVALO_MS = 5 * 60_000;
 
 export function useAsistenciaHoy(): AsistenciaHoy {
   const { user, sesion, loading: authLoading } = useAuth();
@@ -103,7 +106,10 @@ export function useAsistenciaHoy(): AsistenciaHoy {
 
   useEffect(() => {
     void cargar();
-    const intervalo = setInterval(() => void cargar(), INTERVALO_MS);
+    const intervalo = setInterval(() => {
+      // Una pestaña olvidada en segundo plano no lee.
+      if (document.visibilityState !== "hidden") void cargar();
+    }, INTERVALO_MS);
     return () => clearInterval(intervalo);
   }, [cargar]);
 

@@ -322,7 +322,10 @@ export function useDashboardData(): DashboardData {
 
   useEffect(() => {
     void fetchData();
-    const intervalId = setInterval(() => void fetchData(), REFRESCO_MS);
+    const intervalId = setInterval(() => {
+      // Una pestaña olvidada en segundo plano no lee.
+      if (document.visibilityState !== "hidden") void fetchData();
+    }, REFRESCO_MS);
     return () => clearInterval(intervalId);
   }, [fetchData]);
 

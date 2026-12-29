@@ -168,6 +168,7 @@ export function PestanaHormigones({ ctx, partidas, cargandoPartidas, soloLectura
           key={formulario}
           actual={corrigiendo}
           anterior={ordenados[0]}
+          registrados={ordenados}
           partidas={partidas}
           cargandoPartidas={cargandoPartidas}
           onCerrar={() => setFormulario(null)}
@@ -187,6 +188,11 @@ export function PestanaHormigones({ ctx, partidas, cargandoPartidas, soloLectura
           onGuardarProbeta={(form, probetaId) =>
             enviar(`Probeta ${form.codigo}, guía ${abierto.guia}`, () =>
               calidadTerrenoService.guardarProbeta(ctx, abierto, form, probetaId),
+            )
+          }
+          onQuitarProbeta={(p) =>
+            enviar(`Quitar probeta ${p.codigo}, guía ${abierto.guia}`, () =>
+              calidadTerrenoService.quitarProbeta(ctx, abierto, p.id),
             )
           }
           onCrearNC={(p) => {

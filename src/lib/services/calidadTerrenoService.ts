@@ -77,12 +77,25 @@ export const calidadTerrenoService = {
     return repo.actualizar(ctx.proyectoId, "hormigonados", h.id, { [`probetas.${id}`]: datosProbeta(id, form) });
   },
 
+  /** Quita una probeta mal creada; con resultado o no conformidad es evidencia y se corrige. */
+  quitarProbeta(ctx: ContextoCalidad, h: Hormigonado, probetaId: string): EscrituraCalidad {
+    if (h.probetas?.[probetaId]?.resistenciaObtenida != null || h.noConformidades?.[probetaId])
+      throw new ErrorCalidad("Esta probeta ya tiene resultado: corrígela en vez de quitarla.");
+    return repo.actualizar(ctx.proyectoId, "hormigonados", h.id, { [`probetas.${probetaId}`]: undefined });
+  },
+
   guardarProtocolo(ctx: ContextoCalidad, form: FormProtocolo, actual?: Protocolo): EscrituraCalidad {
     if (actual) exigirEditable(actual);
     exigir(validarProtocolo(form, { hoy: fechaISOLocal(), exigePartida: ctx.exigePartida }));
     const datos = datosProtocolo(form);
     return actual
-      ? repo.actualizar(ctx.proyectoId, "protocolos_calidad", actual.id, { ...datos })
+      ? repo.actualizar(ctx.proyectoId, "protocolos_calidad", actual.id, {
+          ...datos,
+          // Un cambio que llega tarde (sin señal) no queda bajo una aprobación ajena.
+          aprobadoPor: undefined,
+          aprobadoPorNombre: undefined,
+          aprobadoEn: undefined,
+        })
       : repo.crear(ctx.proyectoId, "protocolos_calidad", { ...datos, ...auditoria(ctx) });
   },
 

@@ -13,6 +13,7 @@ import {
   CalendarDays,
   ClipboardX,
   CreditCard,
+  FlaskConical,
   Package,
   QrCode,
   ShoppingCart,
@@ -77,9 +78,17 @@ export function useFilasPorResolver({
     activeProject && idsTodasLasObras.includes(activeProject.id) && puedeResolver(RUTA_BODEGA)
       ? activeProject
       : null;
-  const { compras, stockCritico } = usePorResolverHoy({
+  // Las probetas se revisan en la misma obra activa.
+  const obraCalidad =
+    activeProject &&
+    idsTodasLasObras.includes(activeProject.id) &&
+    puedeResolver(`/dashboard/proyectos/${activeProject.id}/calidad`)
+      ? activeProject
+      : null;
+  const { compras, stockCritico, probetas } = usePorResolverHoy({
     leerCompras: puedeResolver(RUTA_COMPRAS),
     obraStockId: obraStock?.id ?? null,
+    obraCalidadId: obraCalidad?.id ?? null,
   });
 
   const niveles = resumirVencimientos(vencimientos.alertas);
@@ -185,8 +194,15 @@ export function useFilasPorResolver({
           ? `/dashboard/proyectos/${obraNcr.proyectoId}/calidad`
           : "/dashboard/proyectos",
       },
-      // PROBETAS POR ENSAYAR: agregar aquí una fila más con su `lectura` real y
-      // el `href` del control de hormigones. Sin esa lectura no se dibuja nada.
+      obraCalidad && {
+        id: "probetas",
+        icono: FlaskConical,
+        etiqueta: "Probetas por ensayar o sin resultado",
+        detalle: `Solo la obra activa: ${obraCalidad.nombre}`,
+        nombre: ["probeta pendiente", "probetas pendientes"],
+        lectura: probetas,
+        href: `/dashboard/proyectos/${obraCalidad.id}/calidad?tab=hormigones`,
+      },
     ] as (FilaPorResolver | false | null)[]
   ).filter((f): f is FilaPorResolver => !!f && puedeResolver(f.href));
 

@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Calidad, prevención y "Por resolver hoy" (2026-12-29)
+
+- Calidad: registro de camiones de hormigón con sus probetas y fechas de ensayo, y protocolos de inspección por partida. Prevención: charlas y AST. Todo se puede registrar sin señal.
+- Inicio: "Por resolver hoy" reúne cobros vencidos, compras por aprobar, stock crítico, plazos de RR.HH. y probetas. Lee menos: cada 5 minutos y solo con la pestaña a la vista.
+- Permisos: certificados de instalaciones (TE1, TC6 y otros) con vencimiento. Maquinaria: propia o arrendada.
+- El DS N°40 figuraba como vigente en dos textos: lo reemplazó el DS N°44.
+
 ## [Sin publicar] - Cuentas antiguas: el rol se renueva solo al entrar (2026-12-28)
 
 - **Dueños sin permisos en su propia empresa:** las cuentas creadas antes de los roles por módulo nunca recibían su rol, y se les negaba nómina, finanzas y CRM. Con el control de APU publicado este mismo día, tampoco podían editar APU. Ahora se corrige solo al entrar.

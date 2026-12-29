@@ -104,10 +104,26 @@ function limpiarExternos(lista: readonly PersonaExterna[]): PersonaExterna[] {
     .filter((e) => e.nombre || e.empresa);
 }
 
+/**
+ * Las fichas importadas por planilla usan el RUT como id. Estos registros los lee
+ * toda la obra, así que ese id se cambia por el nombre («Ana Soto (2)» si se repite).
+ */
+export function personasSinRut(lista: readonly PersonaDotacion[]): PersonaDotacion[] {
+  const usados = new Map<string, number>();
+  return lista.map((p) => {
+    if (!/^[\d.]{7,10}-?[\dkK]$/.test(p.id.trim())) return p;
+    const base = p.nombre.trim() || "Sin nombre";
+    const n = (usados.get(base) ?? 0) + 1;
+    usados.set(base, n);
+    const nombre = n > 1 ? `${base} (${n})` : base;
+    return { id: `nombre:${nombre}`, nombre };
+  });
+}
+
 /** Copia solo id y nombre: si la ficha trae más datos, no se guardan. */
 function limpiarDotacion(lista: readonly PersonaDotacion[]): PersonaDotacion[] {
   const vistos = new Set<string>();
-  return lista
+  return personasSinRut(lista)
     .filter((p) => p.id && !vistos.has(p.id) && Boolean(vistos.add(p.id)))
     .map((p) => ({ id: p.id, nombre: p.nombre.trim().slice(0, 200) }));
 }

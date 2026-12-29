@@ -97,23 +97,19 @@ export const calidadTerrenoRepository = {
 };
 
 /**
- * Pendientes de calidad de una obra (lectura única, para el Inicio).
+ * Probetas pendientes de una obra (lectura única, para el Inicio).
  * Si falla, lanza: quien la use no debe mostrar 0. `desdeCache: true` significa
  * que no hubo señal y el conteo puede estar incompleto.
  */
 export async function listarPendientesCalidad(
   proyectoId: string,
-): Promise<ResumenPendientesCalidad & { desdeCache: boolean }> {
-  const [h, p] = await Promise.all([
-    getDocs(col(proyectoId, "hormigonados")),
-    getDocs(col(proyectoId, "protocolos_calidad")),
-  ]);
-  return {
-    ...resumenPendientesCalidad(
-      h.docs.map((d) => d.data() as Hormigonado),
-      p.docs.map((d) => d.data() as Protocolo),
-      fechaISOLocal(),
-    ),
-    desdeCache: h.metadata.fromCache || p.metadata.fromCache,
-  };
+): Promise<Omit<ResumenPendientesCalidad, "protocolosObservados"> & { desdeCache: boolean }> {
+  // Solo hormigones: el Inicio muestra probetas y leer los protocolos gastaría cuota.
+  const h = await getDocs(col(proyectoId, "hormigonados"));
+  const { probetasPorEnsayar, probetasVencidas } = resumenPendientesCalidad(
+    h.docs.map((d) => d.data() as Hormigonado),
+    [],
+    fechaISOLocal(),
+  );
+  return { probetasPorEnsayar, probetasVencidas, desdeCache: h.metadata.fromCache };
 }

@@ -5,6 +5,7 @@
  *
  * Costo por visita al inicio (sin refresco automático):
  *  - compras: solo las OC pendientes de aprobación de la empresa;
+ *  - probetas: hormigones y protocolos de la obra activa;
  *  - stock: solo la bodega de la obra activa. Firestore no puede comparar
  *    `stockActual` con `stockCritico` en la consulta, así que el total de la
  *    empresa exigiría leer cada material de cada obra.
@@ -13,6 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { listarPendientesCalidad } from "@/lib/repositories/CalidadTerrenoRepository";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { contarOcPorAprobar } from "@/lib/services/abastecimientoService";
 import { calcularAlertas, getItemsBodega } from "@/lib/services/bodegaService";
@@ -28,7 +30,8 @@ function useLectura(clave: string | null, leer: () => Promise<number>): Lectura 
   useEffect(() => {
     if (!clave) return;
     let cancelado = false;
-    leer()
+    // Sin señal, Firestore responde con lo guardado en el equipo: podría ser un cero falso.
+    (navigator.onLine === false ? Promise.reject(new Error("sin conexión")) : leer())
       .then((n) => leido(n))
       .catch(() => ERROR_LECTURA)
       .then((lectura) => {
@@ -46,11 +49,14 @@ function useLectura(clave: string | null, leer: () => Promise<number>): Lectura 
 export function usePorResolverHoy({
   leerCompras,
   obraStockId,
+  obraCalidadId,
 }: {
   leerCompras: boolean;
   /** Obra cuya bodega se revisa; null = no se lee. */
   obraStockId: string | null;
-}): { compras: Lectura; stockCritico: Lectura } {
+  /** Obra cuyas probetas se revisan; null = no se lee. */
+  obraCalidadId: string | null;
+}): { compras: Lectura; stockCritico: Lectura; probetas: Lectura } {
   const { sesion } = useAuth();
   const orgId = sesion?.organizationId ?? null;
   const compras = useLectura(leerCompras && orgId ? `oc:${orgId}` : null, async () =>
@@ -59,5 +65,11 @@ export function usePorResolverHoy({
   const stockCritico = useLectura(orgId && obraStockId ? `stock:${obraStockId}` : null, async () =>
     calcularAlertas(await getItemsBodega(obraStockId!)).length,
   );
-  return { compras, stockCritico };
+  const probetas = useLectura(orgId && obraCalidadId ? `probetas:${obraCalidadId}` : null, async () => {
+    const p = await listarPendientesCalidad(obraCalidadId!);
+    // Sin señal el conteo puede venir a medias: se dice, no se muestra.
+    if (p.desdeCache) throw new Error("sin conexión");
+    return p.probetasPorEnsayar + p.probetasVencidas;
+  });
+  return { compras, stockCritico, probetas };
 }

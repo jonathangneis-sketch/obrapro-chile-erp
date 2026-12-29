@@ -23,6 +23,7 @@ import { fechaISOLocal } from "@/lib/utils/fechaChile";
 export function FormHormigonado({
   actual,
   anterior,
+  registrados = [],
   partidas,
   cargandoPartidas,
   onGuardar,
@@ -31,6 +32,8 @@ export function FormHormigonado({
   actual?: Hormigonado;
   /** Último camión registrado: ofrece repetir sus datos comunes. */
   anterior?: Hormigonado;
+  /** Camiones ya registrados: avisa si la guía se repite. */
+  registrados?: readonly Hormigonado[];
   partidas: Partida[];
   cargandoPartidas: boolean;
   /** Devuelve true si quedó guardado en el equipo. */
@@ -46,6 +49,11 @@ export function FormHormigonado({
     value: form[k],
     onChange: (e: { target: { value: string } }) => poner({ [k]: e.target.value }),
   });
+
+  const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const guiaRepetida =
+    form.guia.trim() !== "" &&
+    registrados.some((r) => r.id !== actual?.id && igual(r.guia, form.guia) && igual(r.proveedor, form.proveedor));
 
   const guardar = () => {
     const e = validarHormigonado(form, { hoy: fechaISOLocal(), exigePartida: partidas.length > 0 });
@@ -101,7 +109,7 @@ export function FormHormigonado({
         <B2BField id="h-prov" label="Proveedor" required error={errores.proveedor}>
           <B2BInput {...campo("proveedor")} />
         </B2BField>
-        <B2BField id="h-guia" label="N° de guía" required error={errores.guia}>
+        <B2BField id="h-guia" label="N° de guía" required error={errores.guia} help={guiaRepetida ? "Ojo: esta guía de este proveedor ya está registrada. Si la guardas, sus m³ se suman dos veces." : undefined}>
           <B2BInput {...campo("guia")} />
         </B2BField>
         <B2BField id="h-mixer" label="Patente o N° de mixer">

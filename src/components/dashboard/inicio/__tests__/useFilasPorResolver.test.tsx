@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   vencHabilitado: vi.fn(),
   ocs: vi.fn(),
   bodega: vi.fn(),
+  calidad: vi.fn(),
   obra: { id: "p1", nombre: "Edificio Norte" } as { id: string; nombre: string } | null,
   user: { uid: "u1" },
 }));
@@ -40,6 +41,10 @@ vi.mock("@/lib/repositories/bodegaRepository", () => ({
   getItemsBodega: (...a: unknown[]) => h.bodega(...a),
   subscribeItemsBodega: vi.fn(),
   subscribeMovimientos: vi.fn(),
+}));
+
+vi.mock("@/lib/repositories/CalidadTerrenoRepository", () => ({
+  listarPendientesCalidad: (...a: unknown[]) => h.calidad(...a),
 }));
 
 import { FilaAccion } from "../AccionesInicio";
@@ -97,6 +102,7 @@ beforeEach(() => {
   h.vencHabilitado.mockReset();
   h.ocs.mockReset().mockResolvedValue([{ estado: "PENDIENTE_APROBACION" }, { estado: "PENDIENTE_APROBACION" }]);
   h.bodega.mockReset().mockResolvedValue(items);
+  h.calidad.mockReset().mockResolvedValue({ probetasPorEnsayar: 2, probetasVencidas: 1, protocolosObservados: 0, desdeCache: false });
 });
 afterEach(() => act(() => root.unmount()));
 
@@ -110,6 +116,17 @@ describe("cifras y destinos", () => {
     expect(fila("stock")?.textContent).toMatch(new RegExp(`Edificio Norte${calcularAlertas(items as never).length}$`));
     expect(fila("stock")?.querySelector("a")?.getAttribute("href")).toBe("/dashboard/abastecimiento/bodega-central");
     expect(linea()).toContain("4 cobros vencidos");
+  });
+
+  it("probetas suma por ensayar y vencidas de la obra activa, y no muestra un conteo sin señal", async () => {
+    await dibujar();
+    expect(h.calidad).toHaveBeenCalledWith("p1");
+    expect(fila("probetas")?.textContent).toMatch(/Edificio Norte3$/);
+    expect(fila("probetas")?.querySelector("a")?.getAttribute("href")).toBe("/dashboard/proyectos/p1/calidad?tab=hormigones");
+    act(() => root.unmount());
+    h.calidad.mockResolvedValue({ probetasPorEnsayar: 0, probetasVencidas: 0, protocolosObservados: 0, desdeCache: true });
+    await dibujar();
+    expect(fila("probetas")?.textContent).not.toMatch(/0$/);
   });
 
   it("vencimientos muestra el mismo desglose que los indicadores de su pantalla", async () => {
@@ -153,7 +170,7 @@ describe("rol y plan", () => {
   it("un jefe de terreno no ve finanzas, compras, bodega ni RR.HH., y no se consultan", async () => {
     h.rol = "JEFE_TERRENO";
     await dibujar();
-    expect(ids()).toEqual(["dom", "partes", "ncr"]);
+    expect(ids()).toEqual(["dom", "partes", "ncr", "probetas"]);
     expect(h.ocs).not.toHaveBeenCalled();
     expect(h.bodega).not.toHaveBeenCalled();
     expect(h.vencHabilitado).toHaveBeenLastCalledWith(false);
@@ -162,13 +179,14 @@ describe("rol y plan", () => {
   it("con el plan gratis no aparecen ni se leen los módulos que no incluye", async () => {
     h.plan = { plan: "free", loading: false, error: false };
     await dibujar();
-    expect(ids()).toEqual(["dom", "partes", "ncr"]);
+    expect(ids()).toEqual(["dom", "partes", "ncr", "probetas"]);
     expect(h.ocs).not.toHaveBeenCalled();
     expect(h.vencHabilitado).toHaveBeenLastCalledWith(false);
   });
 
   it("si no se pudo leer el plan, no afirma que no hay pendientes", async () => {
     h.plan = { plan: "free", loading: true, error: true };
+    h.obra = null;
     await dibujar();
     expect(linea()).toMatch(/No se pudieron revisar/);
   });
