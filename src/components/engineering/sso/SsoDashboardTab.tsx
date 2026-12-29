@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Pestaña «Dashboard» del módulo SSO: parámetros del período, indicadores
- * SUSESO y resumen de la matriz IPER. Los cálculos viven en
+ * Pestaña «Dashboard» del módulo SSO: parámetros del período, indicadores de
+ * accidentabilidad y resumen de la matriz IPER. Los cálculos viven en
  * `@/lib/engines/sso`; aquí solo se presentan con el formato y los tokens
  * canónicos.
  */
@@ -101,6 +101,9 @@ export default function SsoDashboardTab({
     },
   ];
 
+  // Sin horas-hombre no hay tasa: mostrar 0 y «Bajo» se leería como buen resultado.
+  const sinHoras = horasHombre <= 0;
+
   const resumenIPER = [
     {
       label: "Intolerables",
@@ -161,32 +164,38 @@ export default function SsoDashboardTab({
       </B2BPanel>
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <B2BSectionTitle numero="02" titulo="Indicadores SUSESO" />
+        <B2BSectionTitle numero="02" titulo="Indicadores de accidentabilidad" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <B2BKpi
           etiqueta="Tasa de frecuencia (IF)"
-          valor={formatNumeroDecimal(tasas.IF, 1)}
+          valor={sinHoras ? "—" : formatNumeroDecimal(tasas.IF, 1)}
           icono={Activity}
           alerta={tasas.clasificacionIF === "alto" || tasas.clasificacionIF === "critico"}
           nota={
             <span className="inline-flex flex-wrap items-center gap-1.5">
-              <B2BBadge tono={TONO_IF[tasas.clasificacionIF]}>
-                {ETIQUETA_IF[tasas.clasificacionIF]}
-              </B2BBadge>
-              accidentes / MM HH
+              {sinHoras ? (
+                "Ingresa las horas-hombre"
+              ) : (
+                <>
+                  <B2BBadge tono={TONO_IF[tasas.clasificacionIF]}>
+                    {ETIQUETA_IF[tasas.clasificacionIF]}
+                  </B2BBadge>
+                  accidentes / millón HH
+                </>
+              )}
             </span>
           }
         />
         <B2BKpi
           etiqueta="Tasa de gravedad (IG)"
-          valor={formatNumeroDecimal(tasas.IG, 1)}
+          valor={sinHoras ? "—" : formatNumeroDecimal(tasas.IG, 1)}
           icono={Calendar}
-          nota="días perdidos / MM HH"
+          nota="días perdidos / millón HH"
         />
         <B2BKpi
           etiqueta="Índice IIF"
-          valor={formatNumeroDecimal(tasas.IIF, 2)}
+          valor={sinHoras ? "—" : formatNumeroDecimal(tasas.IIF, 2)}
           icono={BarChart3}
           nota="IF × IG / 1.000"
         />
@@ -212,9 +221,11 @@ export default function SsoDashboardTab({
           nota={`${formatNumeroDecimal(tasas.resumen.diasPerdidosPorAccidente, 1)} días / accidente`}
         />
       </div>
-      <p className="mt-2 font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
-        La clasificación IF es orientativa interna; no es una categoría de
-        cumplimiento normativo.
+      <p className="mt-2 text-xs text-[var(--text-secondary)]">
+        Cálculo interno con todos los accidentes registrados en la obra, tengan o
+        no días perdidos. No suma los días cargo por muerte o incapacidad
+        permanente que sí exige la tasa de gravedad oficial. La clasificación y
+        el índice IIF son orientativos: no los uses para informar a la autoridad.
       </p>
 
       {tasas.observaciones.length > 0 && (
@@ -224,7 +235,7 @@ export default function SsoDashboardTab({
         >
           <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">
             <AlertTriangle size={13} aria-hidden />
-            Alertas Ley 16.744 / SUSESO
+            Avisos de prevención
           </p>
           <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-[var(--text-primary)]">
             {tasas.observaciones.map((obs) => (

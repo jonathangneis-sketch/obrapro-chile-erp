@@ -56,6 +56,8 @@ export type TipoMaquinaria =
   | "Maquinaria Pesada"
   | "Herramienta Mayor";
 
+export type PropiedadMaquinaria = "propia" | "arrendada";
+
 export type EstadoMaquinaria = "Operativo" | "En Taller" | "Dado de Baja";
 
 /**
@@ -79,6 +81,12 @@ export interface Maquinaria {
   estado: EstadoMaquinaria;
   /** Tarifa de arriendo/costo interno por hora (CLP neto). Opcional. */
   precioHora?: number;
+  /** Ausente en las fichas anteriores a este campo: «Sin registro». */
+  propiedad?: PropiedadMaquinaria;
+  /** Solo arrendada: empresa que la arrienda. */
+  arrendador?: string;
+  /** Solo arrendada: fecha ISO (YYYY-MM-DD) de devolución. */
+  fechaDevolucion?: string;
 }
 
 export type MaquinariaInput = Omit<Maquinaria, "id" | "organizationId">;
@@ -145,4 +153,19 @@ export interface UsoEquipo {
   errorMessage?: string | null;
   quien?: string | null;
   creadoEn: string;
+}
+
+/**
+ * Datos de propiedad que se guardan. Arrendador y devolución solo existen si es
+ * arrendada: así no quedan pegados a un equipo propio.
+ */
+export function datosPropiedad(
+  m: Pick<MaquinariaInput, "propiedad" | "arrendador" | "fechaDevolucion">,
+): Pick<MaquinariaInput, "propiedad" | "arrendador" | "fechaDevolucion"> {
+  const arrendada = m.propiedad === "arrendada";
+  return {
+    propiedad: m.propiedad,
+    arrendador: arrendada ? m.arrendador?.trim() || undefined : undefined,
+    fechaDevolucion: arrendada ? m.fechaDevolucion || undefined : undefined,
+  };
 }

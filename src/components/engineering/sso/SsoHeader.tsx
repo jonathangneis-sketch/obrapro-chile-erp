@@ -15,6 +15,7 @@ import {
   ClipboardList,
   FileText,
   ListChecks,
+  Megaphone,
   ShieldAlert,
   TriangleAlert,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 export type SSOTab =
   | "dashboard"
   | "checklist"
+  | "charlas"
   | "iper"
   | "accidentes"
   | "memoria";
@@ -35,6 +37,7 @@ const TABS: {
 }[] = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
   { id: "checklist", label: "Checklist diario", icon: ListChecks },
+  { id: "charlas", label: "Charlas y AST", icon: Megaphone },
   { id: "iper", label: "Matriz IPER", icon: ClipboardList },
   { id: "accidentes", label: "Accidentes", icon: TriangleAlert },
   { id: "memoria", label: "Memoria SSO", icon: FileText },
@@ -69,7 +72,7 @@ export default function SsoHeader({
           icono={ShieldAlert}
           seccion="SSO · Prevención de riesgos"
           titulo="Seguridad y salud ocupacional"
-          descripcion="Ley 16.744 · DS 594 · DS 76 · SUSESO OD 585"
+          descripcion="Ley 16.744 · DS 44 · DS 594 · DS 76 (subcontratación)"
           acciones={
             fatal ? (
               <div

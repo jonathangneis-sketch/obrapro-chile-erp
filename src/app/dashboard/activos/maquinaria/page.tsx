@@ -20,7 +20,7 @@ import {
 
 // Tipos consolidados en @/types/activos (07-ago-2026) — ver la nota en ese
 // archivo sobre por qué existía una definición distinta en `traslados`.
-import type { Maquinaria, MaquinariaInput } from "@/types/activos";
+import { datosPropiedad, type Maquinaria, type MaquinariaInput } from "@/types/activos";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 export default function MaquinariaPage() {
@@ -46,6 +46,7 @@ export default function MaquinariaPage() {
     ultimaMantencion: fechaISOLocal(),
     proximaMantencion: fechaISOLocalMasDias(180), // 6 meses
     estado: "Operativo",
+    propiedad: "propia",
   });
 
   useEffect(() => {
@@ -116,7 +117,7 @@ export default function MaquinariaPage() {
     try {
       const newDoc = await activosRepository.saveMaquinaria(
         sesion.organizationId,
-        { ...formData, patente, precioHora: precioHora !== undefined ? Math.round(precioHora) : undefined },
+        { ...formData, ...datosPropiedad(formData), patente, precioHora: precioHora !== undefined ? Math.round(precioHora) : undefined },
       );
       setPrecioHoraTxt("");
       setItems([{ ...newDoc } as Maquinaria, ...items]);
@@ -128,6 +129,7 @@ export default function MaquinariaPage() {
         ultimaMantencion: fechaISOLocal(),
         proximaMantencion: fechaISOLocalMasDias(180),
         estado: "Operativo",
+        propiedad: "propia",
       });
     } catch (error) {
       console.error("Error guardando maquinaria", error);
@@ -386,6 +388,42 @@ export default function MaquinariaPage() {
                 <option value="Dado de Baja">Dado de Baja</option>
               </select>
             </div>
+            <div>
+              <label htmlFor="maquinaria-propiedad" style={labelStyle}>Propiedad</label>
+              <select id="maquinaria-propiedad"
+                name="propiedad"
+                value={formData.propiedad}
+                onChange={handleChange}
+                style={inputStyle}
+              >
+                <option value="propia">Propia</option>
+                <option value="arrendada">Arrendada</option>
+              </select>
+            </div>
+            {formData.propiedad === "arrendada" && (
+              <>
+                <div>
+                  <label htmlFor="maquinaria-arrendador" style={labelStyle}>Arrendador (opcional)</label>
+                  <input id="maquinaria-arrendador"
+                    type="text"
+                    name="arrendador"
+                    value={formData.arrendador ?? ""}
+                    onChange={handleChange}
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="maquinaria-devolucion" style={labelStyle}>Fecha de devolución (opcional)</label>
+                  <input id="maquinaria-devolucion"
+                    type="date"
+                    name="fechaDevolucion"
+                    value={formData.fechaDevolucion ?? ""}
+                    onChange={handleChange}
+                    style={inputStyle}
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           <div
@@ -461,13 +499,14 @@ export default function MaquinariaPage() {
             }}
           >
             <div className="overflow-x-auto">
-              <table style={{ width: "100%", minWidth: 760, borderCollapse: "collapse" }}>
+              <table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--bg-elevated)" }}>
                     {[
                       "Patente",
                       "Vehículo / Marca",
                       "Tipo",
+                      "Propiedad",
                       "Próxima Mantención",
                       "Estado Actual",
                       "Cambiar Estado",
@@ -549,6 +588,23 @@ export default function MaquinariaPage() {
                           }}
                         >
                           {item.tipo}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "12px",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {item.propiedad === "arrendada"
+                            ? "Arrendada"
+                            : item.propiedad === "propia"
+                              ? "Propia"
+                              : "Sin registro"}
+                          {item.arrendador && <div>{item.arrendador}</div>}
+                          {item.fechaDevolucion && (
+                            <div>Devolver: {formatFechaCL(item.fechaDevolucion)}</div>
+                          )}
                         </td>
                         <td style={{ padding: "10px 14px" }}>
                           <div

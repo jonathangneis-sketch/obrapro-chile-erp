@@ -12,6 +12,7 @@ import {
   datosJornadaTrabajador,
 } from "@/lib/services/resumenJornadaAdminService";
 import { claveDia } from "@/lib/portal/fechas";
+import { MENSAJE_VINCULO_TERMINADO, vinculoTerminado } from "@/lib/portal/vinculo";
 import { marcaADto, TIPOS_MARCA, type MarcaDTO } from "./marcaDto";
 
 export const runtime = "nodejs";
@@ -117,6 +118,19 @@ export async function POST(request: NextRequest) {
   const trabajadorData = trabajadorSnap.data() as Record<string, unknown>;
   if (trabajadorData.organizationId !== organizationId) {
     return responder({ error: "Trabajador no autorizado." }, 403);
+  }
+  // 422 y no 403: la cola sin señal lo toma como rechazo definitivo y le avisa
+  // al trabajador en vez de reintentar para siempre.
+  // La marca sin señal se juzga por el día en que se hizo: la salida del último
+  // día vale aunque el teléfono recupere la señal pasada la medianoche.
+  const horaMarca = Number(body.timestampOffline);
+  const ahoraMs = Date.now();
+  const momento =
+    horaMarca > ahoraMs - 12 * 60 * 60 * 1000 && horaMarca <= ahoraMs
+      ? new Date(horaMarca)
+      : new Date(ahoraMs);
+  if (vinculoTerminado(trabajadorData, momento)) {
+    return responder({ error: MENSAJE_VINCULO_TERMINADO }, 422);
   }
 
   const proyectoId =
@@ -392,7 +406,11 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, limite);
 
-    return responder({ ok: true, marcajes, hoy: claveDia(new Date()) });
+    // Si ya no puede marcar, la pantalla lo dice en vez de ofrecer el botón.
+    const ficha = await db.collection("trabajadores").doc(sesion.trabajadorId).get();
+    const aviso = ficha.exists && vinculoTerminado(ficha.data()) ? MENSAJE_VINCULO_TERMINADO : undefined;
+
+    return responder({ ok: true, marcajes, hoy: claveDia(new Date()), aviso });
   } catch (e) {
     console.error("[api/portal/asistencia GET] Error", e);
     return responder(

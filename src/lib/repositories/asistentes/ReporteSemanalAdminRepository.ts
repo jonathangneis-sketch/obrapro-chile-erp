@@ -14,6 +14,7 @@
 import { adminDb, adminStorage } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
+import { curvaVigente } from "@/lib/domain/programacion/planificador";
 import { faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   COLECCION_REPORTES,
@@ -303,17 +304,7 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
           avanceReal: num(t.avanceReal),
         }));
       }
-      if (Array.isArray(prog.curvaS)) {
-        curvaProgramada = (prog.curvaS as Datos[])
-          .map((p) => ({
-            fecha: fechaCalendarioDeGantt(p.fecha),
-            avancePct: num(p.avancePct, Number.NaN),
-          }))
-          .filter(
-            (p): p is PuntoProgramadoFuente =>
-              p.fecha !== null && Number.isFinite(p.avancePct),
-          );
-      }
+      curvaProgramada = curvaVigente(prog);
     }
 
     const fotosPorFecha = new Map<string, string[]>();

@@ -40,7 +40,7 @@ export function ModalFacturarEdpExito({
             {ambienteDTE === "sandbox" ? (
               <>
                 {" "}
-                en ambiente de <strong>PRUEBAS</strong> (sin validez tributaria)
+                en ambiente de <strong>Pruebas</strong> (sin validez tributaria)
               </>
             ) : (
               <> y enviado al SII a través de tu proveedor certificado</>

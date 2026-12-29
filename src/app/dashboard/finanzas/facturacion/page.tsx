@@ -493,7 +493,7 @@ export default function FacturacionPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-none p-5 @md:p-8 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 @md:p-8 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-[var(--primary)]" />
 
@@ -778,7 +778,7 @@ export default function FacturacionPage() {
                         }}
                         className="peer sr-only"
                       />
-                      <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-colors">
+                      <div className="w-5 h-5 rounded-full border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-colors">
                         <Check
                           size={14}
                           className="text-[var(--bg-surface)] opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-[opacity,transform] duration-300"
@@ -835,7 +835,7 @@ export default function FacturacionPage() {
 
       {/* Listado */}
       {items.length === 0 && !showForm ? (
-        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none">
+        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-xl">
           <FileText
             size={40}
             className="mx-auto mb-4 text-[var(--text-muted)] opacity-50"

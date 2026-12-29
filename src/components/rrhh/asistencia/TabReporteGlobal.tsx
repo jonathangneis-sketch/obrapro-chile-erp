@@ -1,4 +1,5 @@
 "use client";
+import { listarFichasCompletas } from "@/lib/services/dotacionClient";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { formatFechaConOpciones } from "@/lib/formato";
 
@@ -443,14 +444,23 @@ export default function TabReporteGlobal() {
     setExportando(true);
     try {
       const { proyectoIds, rutObra } = resolverProyectosFiltro();
+      // Si no se pueden leer las fichas, el archivo sale igual y se avisa.
+      const dotacion = await listarFichasCompletas().catch(() => []);
       const rows = await asistenciaRepository.generarExportDT(
         orgId,
         fecha,
         fecha,
         proyectoIds,
         rutObra,
+        new Map(dotacion.map((t) => [t.id, t.rut ?? ""])),
       );
       downloadCSV(arrayToCSV(rows), `asistencia_DT_${fecha}.csv`);
+      const sinRut = rows.filter((r) => !r.RUT).length;
+      if (sinRut > 0) {
+        toast.warning(
+          `${sinRut} ${sinRut === 1 ? "marca salió" : "marcas salieron"} sin RUT. Revisa las fichas antes de presentar el archivo.`,
+        );
+      }
     } catch (e) {
       console.error(e);
       toast.error(

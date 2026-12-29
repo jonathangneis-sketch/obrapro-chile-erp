@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { validarClavePanel } from "@/lib/auth/clavePanel";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { interpretarErrorGoogle } from "@/lib/auth/errorGoogle";
 
 const CAMPO =
   "h-12 w-full border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-[16px] text-[var(--text-primary)] read-only:opacity-70";
@@ -35,6 +36,19 @@ export function AccesoInvitacion({ correoInvitado }: { correoInvitado: string })
       await accion();
     } catch (e) {
       toast.error(mensajeErrorUsuario(e, siFalla));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const conGoogle = async () => {
+    setEnviando(true);
+    try {
+      await signInWithGoogle();
+    } catch (e) {
+      const { email, mensaje } = interpretarErrorGoogle(e);
+      if (email) setModo("entrar"); // ese correo ya tiene contraseña
+      toast.error(mensaje || "No se pudo entrar con Google. Inténtalo de nuevo.");
     } finally {
       setEnviando(false);
     }
@@ -65,7 +79,7 @@ export function AccesoInvitacion({ correoInvitado }: { correoInvitado: string })
     <div className="w-full text-left">
       <button
         type="button"
-        onClick={() => void signInWithGoogle()}
+        onClick={() => void conGoogle()}
         disabled={enviando}
         className="h-12 w-full border border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[14px] font-medium text-[var(--text-primary)]"
       >

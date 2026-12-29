@@ -301,6 +301,18 @@ describe("habilitarPorRut", () => {
     expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
+  it("recontratado: con el acceso anterior revocado, la cuenta pasa a la ficha nueva de la misma empresa", async () => {
+    const claims = { portal: true, portalOrgId: "org1", trabajadorId: "fichaVieja" };
+    m.auth.getUserByEmail.mockResolvedValueOnce({ uid: "x", disabled: false, customClaims: claims });
+    expect((await portalTrabajadorService.habilitarPorRut(base)).motivo).toBe("rut_duplicado");
+    m.auth.getUserByEmail.mockResolvedValueOnce({ uid: "x", disabled: true, customClaims: { ...claims, portalOrgId: "otra" } });
+    expect((await portalTrabajadorService.habilitarPorRut(base)).motivo).toBe("rut_duplicado");
+    expect(m.auth.setCustomUserClaims).not.toHaveBeenCalled();
+    m.auth.getUserByEmail.mockResolvedValueOnce({ uid: "x", disabled: true, customClaims: claims });
+    expect((await portalTrabajadorService.habilitarPorRut(base)).ok).toBe(true);
+    expect(m.auth.setCustomUserClaims).toHaveBeenCalledWith("x", expect.objectContaining({ trabajadorId: "t1", portalOrgId: "org1", debeCambiarClave: true }));
+  });
+
   it("cierra la cuenta de portal anterior (la creada con correo)", async () => {
     m.getTrabajador.mockResolvedValue(trab({ portalUid: "conCorreo" }));
     await portalTrabajadorService.habilitarPorRut(base);

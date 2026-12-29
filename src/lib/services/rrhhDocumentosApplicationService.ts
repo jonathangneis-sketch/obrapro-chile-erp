@@ -1,5 +1,10 @@
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { Trabajador, DocumentosTrabajador } from "@/types/rrhh";
+import { verificarRutTrabajador } from "@/lib/services/verificarRutClient";
+import { limpiarRut } from "@/lib/rut";
+
+/** RUT de fichas desvinculadas ya advertidas: guardar de nuevo confirma la recontratación. */
+const recontratacionesAdvertidas = new Set<string>();
 import type { DocumentoEmpresa, TipoDocumentoEmpresa } from "@/types/documentosEmpresa";
 
 /**
@@ -29,7 +34,21 @@ export class RRHHDocumentosApplicationService {
     if (!data.rut || data.rut.trim() === "") {
       throw new Error("El trabajador debe tener un RUT válido.");
     }
-    return await RRHHDocumentosRepository.crearTrabajador(orgId, data);
+    const previo = await verificarRutTrabajador(data.rut);
+    const quien = previo.nombre || "Ese RUT";
+    const clave = `${orgId}:${limpiarRut(data.rut)}`;
+    if (previo.estado === "vigente") {
+      throw new Error(`Ya existe un trabajador con ese RUT: ${quien}. Abre su ficha para editarlo.`);
+    }
+    if (previo.estado === "desvinculado" && !recontratacionesAdvertidas.has(clave)) {
+      recontratacionesAdvertidas.add(clave);
+      throw new Error(
+        `${quien} ya tiene una ficha desvinculada con ese RUT. Si vuelve a la empresa, guarda otra vez para crear una ficha nueva.`,
+      );
+    }
+    const id = await RRHHDocumentosRepository.crearTrabajador(orgId, data);
+    recontratacionesAdvertidas.delete(clave);
+    return id;
   }
 
   async actualizarTrabajador(id: string, data: Partial<Trabajador>): Promise<void> {

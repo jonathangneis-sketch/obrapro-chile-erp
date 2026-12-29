@@ -2,6 +2,13 @@
  * Liquidaciones tal como las ve el trabajador en Remuneraciones. Lógica pura:
  * agrupación por año y filas de haberes y descuentos.
  */
+import { resolverItemsDescuentos, resolverItemsNoImponibles, type ItemLiquidacion } from "@/lib/domain/hr/itemsLiquidacion";
+
+/** Línea adicional de la liquidación (bono, anticipo…), tal como quedó guardada. */
+export interface ItemPortal {
+  concepto: string;
+  monto: number;
+}
 
 export interface DescuentoPrevisionalPortal {
   porcentaje: number;
@@ -27,6 +34,9 @@ export interface LiquidacionPortal {
   descuentoSeguroCesantia: number;
   impuestoUnico: number;
   otrosDescuentos: number;
+  itemsHaberesImponibles?: ItemPortal[];
+  itemsHaberesNoImponibles?: ItemPortal[];
+  itemsDescuentosAdicionales?: ItemPortal[];
   emitidaEn: string | null;
   firmadaEn: string | null;
   tienePdf: boolean;
@@ -41,27 +51,53 @@ export interface FilaMonto {
 /** Solo se muestran los conceptos que tuvieron monto ese mes. */
 const conMonto = (filas: FilaMonto[]) => filas.filter((f) => f.monto > 0);
 
+/**
+ * El detalle tiene que sumar el total guardado. Nada se recalcula: si queda una
+ * diferencia (un concepto que esta pantalla no conoce), se muestra como línea.
+ */
+function cuadrar(filas: FilaMonto[], total: number, etiqueta: string): FilaMonto[] {
+  const diferencia = Math.round(total - filas.reduce((acc, f) => acc + f.monto, 0));
+  return diferencia === 0 ? filas : [...filas, { etiqueta, monto: diferencia }];
+}
+
+const comoFilas = (items: readonly ItemPortal[]) => items.map((i) => ({ etiqueta: i.concepto, monto: i.monto }));
+
 export function filasHaberes(l: LiquidacionPortal): FilaMonto[] {
-  return conMonto([
-    { etiqueta: "Sueldo base", monto: l.sueldoBase },
-    { etiqueta: "Horas extras", monto: l.horasExtrasMonto },
-    { etiqueta: "Gratificación", monto: l.gratificacionLegal },
-    { etiqueta: "Movilización", monto: l.asignacionMovilizacion },
-    { etiqueta: "Colación", monto: l.asignacionColacion },
-    { etiqueta: "Viáticos", monto: l.viaticos },
-  ]);
+  const noImponibles = resolverItemsNoImponibles({
+    ...l,
+    itemsHaberesNoImponibles: l.itemsHaberesNoImponibles as ItemLiquidacion[] | undefined,
+  });
+  return cuadrar(
+    conMonto([
+      { etiqueta: "Sueldo base", monto: l.sueldoBase },
+      { etiqueta: "Horas extras", monto: l.horasExtrasMonto },
+      { etiqueta: "Gratificación", monto: l.gratificacionLegal },
+      ...comoFilas(l.itemsHaberesImponibles ?? []),
+      ...comoFilas(noImponibles),
+    ]),
+    l.totalHaberes,
+    "Otros haberes",
+  );
 }
 
 const conInstitucion = (nombre: string, institucion: string | null) => (institucion ? `${nombre} (${institucion})` : nombre);
 
 export function filasDescuentos(l: LiquidacionPortal): FilaMonto[] {
-  return conMonto([
-    { etiqueta: conInstitucion("AFP", l.descuentoAFP.institucion), monto: l.descuentoAFP.monto },
-    { etiqueta: conInstitucion("Salud", l.descuentoSalud.institucion), monto: l.descuentoSalud.monto },
-    { etiqueta: "Seguro de cesantía", monto: l.descuentoSeguroCesantia },
-    { etiqueta: "Impuesto único", monto: l.impuestoUnico },
-    { etiqueta: "Otros descuentos", monto: l.otrosDescuentos },
-  ]);
+  const adicionales = resolverItemsDescuentos({
+    ...l,
+    itemsDescuentosAdicionales: l.itemsDescuentosAdicionales as ItemLiquidacion[] | undefined,
+  });
+  return cuadrar(
+    conMonto([
+      { etiqueta: conInstitucion("AFP", l.descuentoAFP.institucion), monto: l.descuentoAFP.monto },
+      { etiqueta: conInstitucion("Salud", l.descuentoSalud.institucion), monto: l.descuentoSalud.monto },
+      { etiqueta: "Seguro de cesantía", monto: l.descuentoSeguroCesantia },
+      { etiqueta: "Impuesto único", monto: l.impuestoUnico },
+      ...comoFilas(adicionales),
+    ]),
+    l.totalDescuentos,
+    "Otras diferencias de descuentos",
+  );
 }
 
 /** ¿Espera la firma del trabajador? Igual que el aviso del inicio: emitida, con PDF y sin firma. */

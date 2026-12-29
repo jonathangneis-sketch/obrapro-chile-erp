@@ -32,6 +32,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
 import { useProveedores } from "@/hooks/useProveedores";
+import { contarOcPorAprobar } from "@/lib/services/abastecimientoService";
 import { ESTADO_OC_LABELS, ESPECIALIDAD_LABELS, type EstadoOC, type EspecialidadProveedor } from "@/types/abastecimiento";
 
 // Paleta fija por estado de OC — coherente con ESTADO_OC_COLOR pero segura
@@ -66,7 +67,7 @@ export default function AbastecimientoHubPage() {
     [proveedores],
   );
   const ocPendientes = useMemo(
-    () => ordenes.filter((o) => o.estado === "PENDIENTE_APROBACION").length,
+    () => contarOcPorAprobar(ordenes),
     [ordenes],
   );
   const ocEnTransito = useMemo(

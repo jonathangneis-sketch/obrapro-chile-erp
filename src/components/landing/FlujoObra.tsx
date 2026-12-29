@@ -20,6 +20,8 @@ const PASOS = [
       "Parte diario de obra digital",
       "Subcontratos",
       "Bodega, activos y órdenes de compra",
+      "Hormigones, probetas y protocolos de calidad",
+      "Prevención: charlas, AST y matriz de riesgos",
     ],
   },
   {
@@ -37,6 +39,7 @@ const PASOS = [
     titulo: "Finanzas",
     items: [
       "Estados de pago con retenciones",
+      "Costo real contra presupuesto por partida",
       "Flujo de caja",
       "Cuentas por pagar y por cobrar",
       "Reportes y BI",

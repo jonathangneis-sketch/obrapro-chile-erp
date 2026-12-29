@@ -26,10 +26,10 @@ export function MacroPartidasCard({ projectId, partidas }: MacroPartidasCardProp
       className="flex flex-col min-w-0"
     >
       <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">
-        MACRO PARTIDAS
+        Macro partidas
       </h3>
       <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1 mb-6 border-b-2 border-[var(--text-primary)] pb-4">
-        DESGLOSE DE AVANCE
+        Desglose de avance
       </p>
 
       <div className="flex-1 space-y-6 overflow-y-auto">
@@ -74,7 +74,7 @@ export function MacroPartidasCard({ projectId, partidas }: MacroPartidasCardProp
         href={`/dashboard/proyectos/${projectId}/presupuesto`}
         className="w-full mt-8 py-4 border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] font-mono font-black uppercase text-xs hover:bg-[var(--bg-base)] transition-colors flex items-center justify-center gap-2 "
       >
-        VER PRESUPUESTO COMPLETO <ChevronRight size={16} />
+        Ver presupuesto completo <ChevronRight size={16} />
       </Link>
     </B2BPanel>
   );

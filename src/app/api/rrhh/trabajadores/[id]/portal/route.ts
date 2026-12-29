@@ -79,7 +79,7 @@ export async function POST(
           rut_invalido: { status: 400, error: "El RUT del trabajador no es válido." },
           rut_duplicado: {
             status: 409,
-            error: "Ya existe una cuenta de portal asociada a ese RUT.",
+            error: "Ese RUT ya tiene portal en otra ficha. Si volvió a la empresa, abre su ficha anterior, revoca el acceso y vuelve a habilitarlo aquí.",
           },
           email_pertenece_a_staff: {
             status: 409,

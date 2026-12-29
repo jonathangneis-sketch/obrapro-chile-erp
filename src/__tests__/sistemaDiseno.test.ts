@@ -1,6 +1,9 @@
 /**
  * Guardia del sistema de diseño — ObraPro Chile
  *
+ * 29-dic-2026: el dueño pidió esquinas suaves. Los radios siguen saliendo solo
+ * de los tokens; lo que cambió es su valor.
+ *
  * QUÉ PROTEGE: que ningún componente vuelva a escribir un radio de esquina a
  * mano, por fuera de los tokens.
  *
@@ -78,16 +81,16 @@ describe("sistema de diseño — radios de esquina", () => {
     ).toEqual([]);
   });
 
-  it("los tokens de radio están todos declarados y en cero", () => {
+  it("los tokens de radio están todos declarados", () => {
     // Si a alguien se le olvida declarar un escalón, Tailwind v4 cae a su
     // valor por defecto y ese escalón vuelve a redondear en silencio. Es
     // exactamente lo que pasó con 3xl y 4xl.
     const css = readFileSync("src/app/globals.css", "utf-8");
     for (const escalon of ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"]) {
-      const declaracion = new RegExp(`--radius-${escalon}\\s*:\\s*0px`);
+      const declaracion = new RegExp(`--radius-${escalon}\\s*:\\s*[1-9]\\d*px`);
       expect(
         css,
-        `Falta --radius-${escalon}: 0px en el @theme de globals.css`,
+        `Falta --radius-${escalon} en el @theme de globals.css`,
       ).toMatch(declaracion);
     }
   });

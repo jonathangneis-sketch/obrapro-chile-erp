@@ -17,6 +17,7 @@ const {
   auth,
   repo,
   auditar,
+  credenciales,
 } = vi.hoisted(() => ({
   verificarSesionPortal: vi.fn(),
   checkRateLimit: vi.fn(),
@@ -28,6 +29,7 @@ const {
     revokeRefreshTokens: vi.fn(),
   },
   repo: { getTrabajador: vi.fn() },
+  credenciales: vi.fn(),
   auditar: vi.fn(),
 }));
 
@@ -42,6 +44,10 @@ vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
 }));
 vi.mock("@/lib/services/auditLogService", () => ({
   registrarAuditoria: auditar,
+}));
+
+vi.mock("@/lib/portal/verificarCredenciales", () => ({
+  verificarCredenciales: credenciales,
 }));
 
 import { POST } from "../route";
@@ -174,5 +180,35 @@ describe("POST /api/portal/clave", () => {
     const r = await post({ nueva: "faena2026" });
     expect(r.status).toBe(400);
     expect((await r.json()).error).toContain("política");
+  });
+});
+
+describe("cambio voluntario de clave", () => {
+  beforeEach(() => {
+    auth.getUser.mockResolvedValue({
+      uid: "u1",
+      email: "ana@personal.cl",
+      disabled: false,
+      customClaims: { portal: true, portalOrgId: "orgA", trabajadorId: "trab1", debeCambiarClave: false },
+    });
+    credenciales.mockImplementation(async (_e: string, clave: string) => (clave === "anterior2026" ? "u1" : null));
+  });
+
+  it("sin la contraseña actual no cambia nada", async () => {
+    const r = await post({ nueva: "faena2026" });
+    expect(r.status).toBe(400);
+    expect((await r.json()).pideClaveActual).toBe(true);
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("con la actual equivocada no cambia nada", async () => {
+    expect((await post({ nueva: "faena2026", actual: "otra2026x" })).status).toBe(400);
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("con la actual correcta cambia", async () => {
+    expect((await post({ nueva: "faena2026", actual: "anterior2026" })).status).toBe(200);
+    expect(credenciales).toHaveBeenCalledWith("ana@personal.cl", "anterior2026");
+    expect(auth.updateUser).toHaveBeenCalledWith("u1", { password: "faena2026" });
   });
 });

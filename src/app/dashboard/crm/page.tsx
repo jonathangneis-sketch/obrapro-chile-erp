@@ -351,7 +351,7 @@ export default function ComercialHubPage() {
               className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-bold px-6 py-3 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
             >
               <Plus size={16} aria-hidden />
-              NUEVA
+              Nueva
             </Link>
           </>
           }

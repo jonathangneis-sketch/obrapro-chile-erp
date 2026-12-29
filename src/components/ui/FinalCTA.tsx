@@ -14,7 +14,7 @@ export function FinalCTA() {
     <section
       aria-labelledby="titulo-cierre"
       className="lp-section lp-section--inverse"
-      style={{ borderTop: "2px solid var(--lp-rule)" }}
+      style={{ borderTop: "1px solid var(--lp-line)" }}
     >
       <div className="lp-container">
         <Reveal>

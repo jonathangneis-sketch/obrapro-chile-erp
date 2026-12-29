@@ -67,7 +67,7 @@ describe("tema por defecto = diseño oficial (canvas)", () => {
 
   it("el tema canvas no tiene bloque propio: usa los tokens de :root", () => {
     expect(globals).not.toContain('[data-theme="obrapro-canvas"]');
-    expect(globals).toMatch(/:root\s*\{[^}]*--bg-base:\s*#F4F4F0/i);
+    expect(globals).toMatch(/:root\s*\{[^}]*--bg-base:\s*#F6F6F8/i);
     expect(globals).toMatch(/:root\s*\{[^}]*--primary:\s*#F97316/i);
   });
 
@@ -139,29 +139,26 @@ describe("solo dos temas: canvas (claro) y graphite (oscuro)", () => {
     expect(delScript).toEqual(LEGACY_THEME_MAP);
   });
 
-  it("graphite conserva el naranja de marca, sin sombras y con --status-info neutro", () => {
+  it("graphite conserva el naranja de marca, sin sombra en tarjetas y con --status-info neutro", () => {
     const grafito = bloqueCss('[data-theme="graphite"]');
     const claro = globals.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(grafito).toMatch(/--primary:\s*#F97316/i);
     expect(grafito).toMatch(/--shadow-card:\s*none/);
-    expect(grafito).toMatch(/--shadow-lifted:\s*none/);
     // Informativo = gris, no azul (#2D6BE4 / #3b82f6 / #0ea5e9 / #6366f1).
-    expect(claro).toMatch(/--status-info:\s*#475569/i);
+    expect(claro).toMatch(/--status-info:\s*#4B4B53/i);
     expect(grafito).toMatch(/--status-info:\s*#A1A1AA/i);
   });
 
-  it("el @theme anula sombras y radios (identidad sin elevación)", () => {
-    for (const token of [
-      "--shadow-md",
-      "--shadow-2xl",
-      "--shadow-inner",
-      "--radius",
-      "--radius-xs",
-    ]) {
-      expect(globals).toMatch(new RegExp(`${token}\\s*:\\s*(none|0px)`));
+  it("el @theme declara esquinas suaves y sombras tenues (decisión del dueño, 29-dic-2026)", () => {
+    for (const token of ["--radius", "--radius-xs", "--radius-xl"]) {
+      expect(globals).toMatch(new RegExp(`${token}\\s*:\\s*[1-9]\\d*px`));
     }
-    expect(globals).toMatch(
-      /--shadow-modal:\s*0 0 0 1px var\(--border-strong\)/,
-    );
+    // Ninguna sombra pasa del 20 %: el producto no «flota».
+    const claro = globals.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
+    const opacidades = [...claro.matchAll(/rgb\(0 0 0 \/ (0\.\d+)\)/g)].map((m) => Number(m[1]));
+    expect(opacidades.length).toBeGreaterThan(0);
+    expect(Math.max(...opacidades)).toBeLessThanOrEqual(0.2);
+    // La regla que forzaba todo cuadrado no puede volver.
+    expect(globals).not.toMatch(/border-radius:\s*0px\s*!important/);
   });
 });

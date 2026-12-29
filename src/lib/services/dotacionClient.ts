@@ -32,6 +32,11 @@ export async function listarDotacion<T extends TrabajadorDotacion = TrabajadorDo
   return r.trabajadores;
 }
 
+/** Todas las fichas, también de quienes ya no están activos (solo roles de nómina). */
+export async function listarFichasCompletas(): Promise<TrabajadorDotacion[]> {
+  return (await pedir<{ trabajadores: TrabajadorDotacion[] }>("/api/rrhh/dotacion?todos=1")).trabajadores;
+}
+
 export function obtenerNominaProyectada(): Promise<NominaProyectada> {
   return pedir<NominaProyectada>("/api/finanzas/nomina-proyectada");
 }

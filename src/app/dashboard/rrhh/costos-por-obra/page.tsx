@@ -335,7 +335,7 @@ export default function CostosPorObraPage() {
               </tbody>
               <tfoot className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] font-bold">
                 <tr>
-                  <td className="px-6 py-4 text-[12px] uppercase">TOTALES</td>
+                  <td className="px-6 py-4 text-[12px] uppercase">Totales</td>
                   <td className="px-6 py-4 text-[13px] text-center">{filtered.reduce((s, c) => s + c.totalTrabajadores, 0)}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalAFP, 0))}</td>
                   <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalSalud, 0))}</td>

@@ -121,12 +121,12 @@ describe("panel angosto (dentro de una obra)", () => {
 
   it("el menú del costado no reaparece al cambiar de pantalla", async () => {
     await montar();
-    await tocar(caja.querySelector('button[aria-label="REPORTES E IA"]'));
+    await tocar(caja.querySelector('button[aria-label="Reportes e IA"]'));
     expect(document.querySelector('[data-testid="menu-flotante-sec_inteligencia"]')).toBeTruthy();
     h.ruta = "/dashboard/proyectos/p2/resumen";
     await montar();
     expect(
-      caja.querySelector('button[aria-label="REPORTES E IA"]')?.getAttribute("aria-expanded"),
+      caja.querySelector('button[aria-label="Reportes e IA"]')?.getAttribute("aria-expanded"),
     ).toBe("false");
   });
 
@@ -158,7 +158,7 @@ describe("panel abierto y cajón del celular", () => {
     await montar();
     const activo = caja.querySelector('nav a[aria-current="page"]');
     expect(activo?.getAttribute("href")).toBe("/dashboard/finanzas");
-    const seccion = caja.querySelector('button[title="PERSONAS Y FINANZAS"]');
+    const seccion = caja.querySelector('button[title="Personas y finanzas"]');
     expect(seccion?.getAttribute("aria-expanded")).toBe("true");
     await tocar(seccion);
     expect(seccion?.getAttribute("aria-expanded")).toBe("false");

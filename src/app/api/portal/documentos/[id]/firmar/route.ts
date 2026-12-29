@@ -130,6 +130,14 @@ export async function POST(
       );
     }
 
+    // Igual que en `liquidaciones/[id]/firmar`: solo lo emitido con PDF.
+    if (tipo === "liquidacion" && (data.estado === "borrador" || !data.pdfStoragePath)) {
+      return NextResponse.json(
+        { error: "Esta liquidación todavía no está emitida oficialmente." },
+        { status: 409 },
+      );
+    }
+
     // Si ya tiene firma, no se puede re-firmar
     const campoFirmado = CAMPO_FIRMADO[tipo];
     if (data[campoFirmado] || data.firmado === true) {

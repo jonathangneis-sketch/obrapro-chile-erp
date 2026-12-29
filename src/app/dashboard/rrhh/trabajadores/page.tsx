@@ -160,19 +160,19 @@ export default function DirectorioTrabajadoresPage() {
               }
               variant="outline" className="flex"
             >
-              <Download size={14} aria-hidden /> EXPORTAR
+              <Download size={14} aria-hidden /> Exportar
             </B2BButton>
             <Link
               href="/dashboard/rrhh/trabajadores/importar"
               className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors uppercase tracking-widest"
             >
-              <Upload size={14} aria-hidden /> IMPORTAR NÓMINA
+              <Upload size={14} aria-hidden /> Importar nómina
             </Link>
             <Link
               href="/dashboard/rrhh/trabajadores/nuevo"
               className="flex items-center justify-center gap-2 text-[10px] font-mono font-bold bg-[var(--text-primary)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-4 py-2 border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
             >
-              <UserPlus size={14} aria-hidden /> NUEVO TRABAJADOR
+              <UserPlus size={14} aria-hidden /> Nuevo trabajador
             </Link>
           </>
         }
@@ -186,9 +186,9 @@ export default function DirectorioTrabajadoresPage() {
             className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             size={14}
           />
-          <input aria-label="BUSCAR POR NOMBRE, RUT O CARGO..."
+          <input aria-label="Buscar por nombre, RUT o cargo..."
             type="text"
-            placeholder="BUSCAR POR NOMBRE, RUT O CARGO..."
+            placeholder="Buscar por nombre, RUT o cargo..."
             className="w-full pl-9 pr-4 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -202,11 +202,11 @@ export default function DirectorioTrabajadoresPage() {
               onChange={(e) => setFiltroEstado(e.target.value)}
               className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
             >
-              <option value="todos">TODOS LOS ESTADOS</option>
-              <option value="activo">ACTIVOS</option>
-              <option value="inactivo">INACTIVOS</option>
-              <option value="finiquitado">FINIQUITADOS</option>
-              <option value="licencia">CON LICENCIA</option>
+              <option value="todos">Todos los estados</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Inactivos</option>
+              <option value="finiquitado">Finiquitados</option>
+              <option value="licencia">Con licencia</option>
             </select>
             <ChevronDown
               size={12}
@@ -222,7 +222,7 @@ export default function DirectorioTrabajadoresPage() {
                 onChange={(e) => setFiltroObra(e.target.value)}
                 className="w-full @md:w-auto appearance-none pl-3 pr-8 py-2 text-[11px] font-mono bg-transparent border border-[var(--text-primary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] uppercase"
               >
-                <option value="todas">TODAS LAS OBRAS</option>
+                <option value="todas">Todas las obras</option>
                 {obras.map((o) => (
                   <option key={o} value={o}>
                     {(nombresObra[o] ?? o).toUpperCase()}
@@ -243,12 +243,12 @@ export default function DirectorioTrabajadoresPage() {
       <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] overflow-hidden">
         {/* Table header (Oculto en móvil) */}
         <div className="hidden @4xl:grid @4xl:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)_110px_130px_120px] gap-4 px-5 py-3 border-b border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
-          <div>TRABAJADOR</div>
-          <div>EMAIL</div>
-          <div>CARGO</div>
-          <div>INGRESO</div>
-          <div>ESTADO</div>
-          <div className="text-right">ACCIÓN</div>
+          <div>Trabajador</div>
+          <div>Email</div>
+          <div>Cargo</div>
+          <div>Ingreso</div>
+          <div>Estado</div>
+          <div className="text-right">Acción</div>
         </div>
 
         {loading ? (
@@ -303,7 +303,7 @@ export default function DirectorioTrabajadoresPage() {
 
                   <div className="min-w-0 flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
                     <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
-                      EMAIL
+                      Email
                     </span>
                     <span className="truncate">
                       {t.emailEmpresa || t.emailPersonal || "—"}
@@ -312,7 +312,7 @@ export default function DirectorioTrabajadoresPage() {
 
                   <div className="min-w-0 flex items-center gap-2 text-xs text-[var(--text-secondary)] truncate">
                     <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
-                      CARGO
+                      Cargo
                     </span>
                     <Briefcase
                       size={12}
@@ -326,7 +326,7 @@ export default function DirectorioTrabajadoresPage() {
 
                   <div className="min-w-0 flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] uppercase">
                     <span className="@4xl:hidden text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
-                      INGRESO
+                      Ingreso
                     </span>
                     <CalendarDays
                       size={12}
@@ -338,7 +338,7 @@ export default function DirectorioTrabajadoresPage() {
 
                   <div className="min-w-0 flex items-center gap-2">
                     <span className="@4xl:hidden font-mono text-[10px] font-bold text-[var(--text-primary)] w-16 shrink-0 tracking-widest">
-                      ESTADO
+                      Estado
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[9.5px] font-mono font-bold border uppercase tracking-widest whitespace-nowrap ${cfg.classes}`}
@@ -354,7 +354,7 @@ export default function DirectorioTrabajadoresPage() {
                       className="inline-flex w-full @4xl:w-auto items-center justify-center gap-2 px-3 py-1.5 text-[10px] font-mono font-bold text-[var(--text-primary)] hover:text-[var(--bg-surface)] hover:bg-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
                     >
                       <Eye size={12} aria-hidden />
-                      VER FICHA
+                      Ver ficha
                     </Link>
                   </div>
                 </div>

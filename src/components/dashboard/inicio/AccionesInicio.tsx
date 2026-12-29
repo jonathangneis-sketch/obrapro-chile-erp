@@ -5,6 +5,10 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { moduloDeRuta } from "@/lib/domain/rbac/permissions";
+import { moduloPlanDeRuta } from "@/components/billing/AvisoPlanModulo";
+import { usePlanCompartido } from "@/contexts/SubscriptionContext";
+import { planIncluyeModulo } from "@/lib/domain/billing/moduloAcceso";
+import type { Lectura } from "@/lib/domain/inicio/porResolverHoy";
 
 /**
  * ¿Puede el rol actual abrir esta ruta del panel? Los accesos y filas que
@@ -20,21 +24,37 @@ export function usePuedeVerRuta() {
   };
 }
 
-/** Fila del panel "Requieren acción": etiqueta + contador, destacado si hay algo que hacer. */
+/**
+ * ¿Corresponde mostrar esta fila? El rol abre la pantalla Y el plan incluye el
+ * módulo. Con el plan aún desconocido, lo que depende de él no se muestra.
+ */
+export function usePuedeResolver() {
+  const puedeVer = usePuedeVerRuta();
+  const { plan, loading } = usePlanCompartido();
+  return (href: string) => {
+    const ruta = href.split("?")[0];
+    if (!puedeVer(ruta)) return false;
+    const modulo = moduloPlanDeRuta(moduloDeRuta(ruta), ruta);
+    return !modulo || (!loading && planIncluyeModulo(plan, modulo));
+  };
+}
+
+/** Fila de «Por resolver hoy»: etiqueta + contador, destacado si hay algo que hacer. */
 export function FilaAccion({
   icono: Icono,
   etiqueta,
-  cantidad,
+  detalle,
+  lectura,
   href,
 }: {
   icono: React.ElementType;
   etiqueta: string;
-  cantidad: number;
+  /** Segunda línea opcional (desglose de la cifra). */
+  detalle?: string;
+  lectura: Lectura;
   href: string;
 }) {
-  const puedeVer = usePuedeVerRuta();
-  const pendiente = cantidad > 0;
-  if (!puedeVer(href)) return null;
+  const pendiente = lectura.estado === "ok" && lectura.cantidad > 0;
   return (
     <Link
       href={href}
@@ -49,20 +69,29 @@ export function FilaAccion({
             pendiente ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
           )}
         />
-        <span className="min-w-0 break-words text-[13px] text-[var(--text-secondary)] group-hover:underline">
-          {etiqueta}
+        <span className="min-w-0">
+          <span className="block break-words text-[13px] text-[var(--text-secondary)] group-hover:underline">
+            {etiqueta}
+          </span>
+          {detalle && (
+            <span className="block break-words text-[11px] text-[var(--text-muted)]">{detalle}</span>
+          )}
         </span>
       </span>
-      <span
-        className={cn(
-          "flex h-6 min-w-[28px] shrink-0 items-center justify-center border px-1.5 font-mono text-[11px] font-bold tabular-nums",
-          pendiente
-            ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]"
-            : "border-[var(--border-subtle)] text-[var(--text-muted)]",
-        )}
-      >
-        {cantidad}
-      </span>
+      {lectura.estado === "error" ? (
+        <span className="shrink-0 text-right text-[11px] text-[var(--text-muted)]">No se pudo leer</span>
+      ) : (
+        <span
+          className={cn(
+            "flex h-6 min-w-[28px] shrink-0 items-center justify-center border px-1.5 font-mono text-[11px] font-bold tabular-nums",
+            pendiente
+              ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] text-[var(--primary)]"
+              : "border-[var(--border-subtle)] text-[var(--text-muted)]",
+          )}
+        >
+          {lectura.estado === "ok" ? lectura.cantidad : "…"}
+        </span>
+      )}
     </Link>
   );
 }

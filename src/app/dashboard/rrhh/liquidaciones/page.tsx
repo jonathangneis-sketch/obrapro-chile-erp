@@ -53,6 +53,8 @@ import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSobrepagadas";
+import { AvisoHorasExtraSinCalcular } from "@/components/rrhh/AvisoHorasExtraSinCalcular";
+import { trabajadoresConHorasExtra } from "@/lib/services/horasExtraPeriodoService";
 import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
@@ -399,6 +401,8 @@ interface PreCierreModalProps {
   sinCorreo: TrabajadorOption[];
   onCerrarNomina: () => void;
   saving: boolean;
+  /** Ver `AvisoHorasExtraSinCalcular`. */
+  horasExtra: string[] | null | undefined;
 }
 
 function PreCierreModal({
@@ -409,6 +413,7 @@ function PreCierreModal({
   sinCorreo,
   onCerrarNomina,
   saving,
+  horasExtra,
 }: PreCierreModalProps) {
   if (!isOpen) return null;
 
@@ -450,6 +455,8 @@ function PreCierreModal({
         (horas extra, bonos, descuentos), vuelve a guardarlo con «Nueva
         Liquidación» antes de emitirlo.
       </p>
+
+      {faltantes.length > 0 && <AvisoHorasExtraSinCalcular nombres={horasExtra} />}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
@@ -1170,6 +1177,20 @@ function LiquidacionesInner() {
     [trabajadores, filtroPeriodo],
   );
 
+  const [horasExtraPreCierre, setHorasExtraPreCierre] = useState<string[] | null | undefined>(undefined);
+  useEffect(() => {
+    const org = sesion?.organizationId;
+    if (!showPreCierre || !org) return;
+    let vigente = true;
+    setHorasExtraPreCierre(undefined);
+    trabajadoresConHorasExtra(org, filtroPeriodo, trabajadoresParaCierre(items.filter((i) => i.periodo === filtroPeriodo)))
+      .then((n) => vigente && setHorasExtraPreCierre(n))
+      .catch(() => vigente && setHorasExtraPreCierre(null));
+    return () => {
+      vigente = false;
+    };
+  }, [showPreCierre, filtroPeriodo, sesion?.organizationId, items, trabajadoresParaCierre]);
+
   const handleCerrarNomina = async () => {
     if (!sesion?.organizationId || !user) return;
     const aLiquidar = trabajadoresParaCierre(liquidacionesEnFiltro);
@@ -1818,7 +1839,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none"
+          className="bg-[var(--bg-surface)] px-4 @md:px-10 py-20 text-center border border-dashed border-[var(--border-default)]"
         >
           <FileText
             size={48}
@@ -1858,7 +1879,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden shadow-sm"
         >
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left border-collapse">
@@ -2003,6 +2024,7 @@ function LiquidacionesInner() {
         )}
         onCerrarNomina={handleCerrarNomina}
         saving={saving}
+        horasExtra={horasExtraPreCierre}
       />
       <ImportarCSVLiquidacionesModal
         isOpen={showImportCSV}

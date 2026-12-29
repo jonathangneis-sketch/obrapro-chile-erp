@@ -1,9 +1,22 @@
 /**
  * MOTOR SSO — Seguridad, Salud Ocupacional y Prevención de Riesgos
- * Normativa: Ley N°16.744 (accidentes del trabajo)
- *            DS N°594/1999 (condiciones sanitarias y ambientales)
- *            DS N°76/2006 (obras de construcción — aplicación Ley 16.744)
- *            Protocolo SUSESO OD N°585 (indicadores estadísticos)
+ * Normativa (fuentes leídas el 29-dic-2026):
+ *  - Ley N°16.744 (accidentes del trabajo y enfermedades profesionales).
+ *  - DS N°44 del Ministerio del Trabajo, gestión preventiva: firmado el
+ *    03-08-2023 y publicado el 27-07-2024
+ *    https://www.diariooficial.interior.gob.cl/publicaciones/2024/07/27/43910/01/2523218.pdf
+ *    vigente desde el 01-02-2025
+ *    https://www.suseso.gob.cl/605/w3-article-749255.html
+ *    deroga los DS N°40 y N°54 de 1969
+ *    https://www.suseso.gob.cl/612/w3-article-766415.html
+ *  - DS N°594/1999 (condiciones sanitarias y ambientales): sigue vigente, el
+ *    DS N°40/2025 de Salud lo modificó, no lo derogó
+ *    https://www.diariooficial.interior.gob.cl/publicaciones/2026/01/16/44350/01/2749490.pdf
+ *  - DS N°76/2006 (art. 66 bis de la Ley 16.744, obras y faenas en
+ *    subcontratación, no solo construcción): el Compendio de SUSESO lo sigue
+ *    aplicando junto al DS N°44
+ *    https://www.suseso.gob.cl/613/alt-propertyvalue-137116.pdf
+ * Se retiró la cita «SUSESO OD N°585»: no se encontró ese documento.
  *
  * ObraPro Chile v2.0 — Motor implementado Julio 2026
  */
@@ -148,12 +161,11 @@ const CLASIFICACION_IPER: {
 // ── Umbrales IF para clasificación de riesgo empresa ──────────────────────────
 
 /**
- * Umbrales orientativos internos para agrupar IF. No se identificó en SUSESO
- * OD N°585 una clasificación legal de riesgo por esos cuatro cortes; no deben
+ * Umbrales orientativos internos para agrupar IF. No tienen fuente legal: no deben
  * presentarse como categorías de cumplimiento normativo.
  */
 const UMBRALES_IF = {
-  bajo: 20, // < 20 accidentes/millón HH — sector construcción promedio: 30-50
+  bajo: 20, // < 20 accidentes/millón HH
   medio: 40, // < 40
   alto: 80, // < 80
   // ≥ 80 → crítico
@@ -162,14 +174,20 @@ const UMBRALES_IF = {
 // ── Funciones principales ─────────────────────────────────────────────────────
 
 /**
- * Calcula los indicadores SUSESO: IF, IG, IIF
+ * Calcula los indicadores de accidentabilidad: IF, IG, IIF
  *
  * IF  = (N° accidentes / HH trabajadas) × 1.000.000
  * IG  = (Días perdidos  / HH trabajadas) × 1.000.000
  * IIF = IF × IG / 1000
  *
- * Fuente: SUSESO Orden de Departamento N°585 — "Instrucciones para el cálculo
- * y reporte de estadísticas de accidentabilidad"
+ * Base de un millón de horas:
+ * https://www.suseso.gob.cl/612/w3-propertyvalue-197571.html (art. 12 del ex DS 40)
+ * y guía del ISP para el art. 73 del DS 44:
+ * https://previsionsocial.gob.cl/wp-content/uploads/2025/01/RE-635_2025-ISP_-GUIA-DE-APLICACION-DE-DIAS-CARGO-PARA-EL-CALCULO-DE-LA-TASA-DE-GRAVEDAD.pdf
+ *
+ * NO es la tasa oficial: aquí se cuentan todos los accidentes registrados (la
+ * oficial, solo lesionados con ausencia de una jornada o más) y no se suman los
+ * días cargo por muerte o incapacidad permanente. El IIF es un índice interno.
  */
 export function calcularTasasSUSESO(input: InputSUSESO): ResultadoSUSESO {
   const {
@@ -198,7 +216,7 @@ export function calcularTasasSUSESO(input: InputSUSESO): ResultadoSUSESO {
     };
   }
 
-  // Tasas SUSESO (base 1.000.000 HH)
+  // Tasas (base 1.000.000 HH)
   const IF = (accidentes / horasHombre) * 1_000_000;
   const IG = (diasPerdidos / horasHombre) * 1_000_000;
   const IIF = (IF * IG) / 1000;

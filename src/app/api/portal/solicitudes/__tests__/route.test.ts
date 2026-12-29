@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { crearDbFalsa, type DocFalso } from "@/components/portal/asistencia/__tests__/fakeFirestore";
 
-const { verificarSesionPortal, estado } = vi.hoisted(() => ({
+const { verificarSesionPortal, estado, notificar } = vi.hoisted(() => ({
+  notificar: vi.fn(),
   verificarSesionPortal: vi.fn(),
   estado: { db: null as unknown },
 }));
 
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionPortal }));
+vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar }));
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => estado.db }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "SERVER_TS" } }));
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
@@ -175,5 +177,54 @@ describe("POST /api/portal/solicitudes — cuerpo que no es JSON", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("se esperaba JSON");
     expect(fake.consultas.some((c) => c.coleccion === "vacaciones")).toBe(false);
+  });
+});
+
+describe("trabajador con contrato terminado", () => {
+  const BAJA: DocFalso = { id: "trab1", data: { ...TRAB.data, estado: "finiquitado" } };
+
+  it("no puede pedir vacaciones", async () => {
+    montar([], [BAJA]);
+    const r = await post({ fechaInicio: "2027-03-01", fechaFin: "2027-03-19" });
+    expect(r.status).toBe(403);
+    expect((await r.json()).error).toContain("terminado");
+  });
+
+  it("sigue viendo su historial, con el aviso", async () => {
+    montar([], [BAJA]);
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect((await r.json()).aviso).toContain("terminado");
+  });
+});
+
+describe("POST /api/portal/solicitudes — aviso a RR.HH.", () => {
+  const pedido = { fechaInicio: "2026-11-02", fechaFin: "2026-11-13", observaciones: "control médico" };
+
+  beforeEach(() => {
+    notificar.mockReset();
+  });
+
+  it("deja un aviso en la campana, sin las observaciones ni el nombre", async () => {
+    montar();
+    expect((await post(pedido)).status).toBe(200);
+    expect(notificar).toHaveBeenCalledTimes(1);
+    const aviso = notificar.mock.calls[0][0];
+    expect(aviso).toMatchObject({
+      organizationId: "orgA",
+      enlace: "/dashboard/rrhh/vacaciones",
+      audiencia: { roles: ["SUPER_ADMIN", "ADMIN", "RRHH"] },
+    });
+    expect(JSON.stringify(aviso)).not.toMatch(/médico|Ana|Soto/);
+  });
+
+  it("si el aviso falla, la solicitud igual queda guardada", async () => {
+    const fake = montar();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    notificar.mockImplementation(async () => {
+      throw new Error("x");
+    });
+    expect((await post(pedido)).status).toBe(200);
+    expect(fake.agregados).toHaveLength(1);
   });
 });

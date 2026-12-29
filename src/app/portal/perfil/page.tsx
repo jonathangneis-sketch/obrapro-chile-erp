@@ -319,7 +319,7 @@ export default function PerfilPage() {
             <Boton
               variante={tienePin ? "secundario" : "primario"}
               icono={KeyRound}
-              onClick={() => abrirPin}
+              onClick={abrirPin}
             >
               {tienePin ? "Cambiar PIN" : "Crear mi PIN"}
             </Boton>

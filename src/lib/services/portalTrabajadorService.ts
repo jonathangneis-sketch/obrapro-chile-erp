@@ -362,8 +362,14 @@ export const portalTrabajadorService = {
       if (claims.organizationId) {
         return { ok: false, motivo: "email_pertenece_a_staff" };
       }
-      // Si ya es el portal de otra persona (RUT duplicado?)
-      if (claims.trabajadorId && claims.trabajadorId !== input.trabajadorId) {
+      // Recontratación: mismo RUT, misma empresa y el acceso de la ficha anterior
+      // ya revocado (cuenta deshabilitada). La cuenta pasa a la ficha nueva.
+      const recontratado =
+        existente.disabled === true &&
+        claims.portal === true &&
+        claims.portalOrgId === input.organizationId;
+      // Con la otra ficha aún habilitada no se reasigna: primero se revoca.
+      if (claims.trabajadorId && claims.trabajadorId !== input.trabajadorId && !recontratado) {
         return { ok: false, motivo: "rut_duplicado" };
       }
       // M-3: una cuenta con este correo sintético que no es el portal de ESTE
@@ -371,7 +377,7 @@ export const portalTrabajadorService = {
       if (
         claims.portal !== true ||
         claims.portalOrgId !== input.organizationId ||
-        claims.trabajadorId !== input.trabajadorId
+        (claims.trabajadorId !== input.trabajadorId && !recontratado)
       ) {
         return { ok: false, motivo: "rut_duplicado" };
       }

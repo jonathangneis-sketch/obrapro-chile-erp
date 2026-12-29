@@ -30,6 +30,8 @@ async function consultar(id: string, codigo: string, tipo: string): Promise<{ re
     const texto = consulta.toString();
     const res = await fetch(`/api/portal/verificar/${encodeURIComponent(id)}${texto ? `?${texto}` : ""}`);
     const cuerpo = (await res.json()) as RespuestaVerificacion & { error?: string };
+    // Un fallo del servidor no es «documento no encontrado».
+    if (!res.ok && typeof cuerpo.encontrado !== "boolean") return { error: cuerpo.error ?? "No pudimos verificar ahora. Inténtalo de nuevo." };
     if (res.status === 429) return { error: cuerpo.error ?? "Demasiadas verificaciones seguidas. Inténtalo en un minuto." };
     return { resultado: cuerpo };
   } catch {

@@ -1276,7 +1276,7 @@ export default function LicitacionesEstudiosPage() {
                     return (
                       <div
                         key={etapa}
-                        className="w-[85%] @md:w-72 @5xl:w-80 shrink-0 snap-start bg-[color-mix(in_srgb,var(--bg-surface)_40%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] rounded-none flex flex-col max-h-[76dvh] shadow-sm"
+                        className="w-[85%] @md:w-72 @5xl:w-80 shrink-0 snap-start bg-[color-mix(in_srgb,var(--bg-surface)_40%,transparent)] backdrop-blur-xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] flex flex-col max-h-[76dvh] shadow-sm"
                       >
                         {/* Header columna */}
                         <div className="p-4 flex flex-col border-b border-[color-mix(in_srgb,var(--border-subtle)_50%,transparent)]">

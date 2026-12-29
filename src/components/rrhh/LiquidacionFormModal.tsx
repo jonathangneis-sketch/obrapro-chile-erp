@@ -976,17 +976,17 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex justify-between items-center text-sm"><span className="text-[var(--text-secondary)]">Total Imponible</span><span className="font-mono">{fmt(calc.totalImponible)}</span></div>
             <div className="flex justify-between items-center text-sm border-b border-[var(--primary)]/10 pb-2"><span className="text-[var(--text-secondary)]">Total Haberes N.I</span><span className="font-mono">{fmt(calc.totalNoImponible)}</span></div>
-            <div className="flex justify-between items-center text-sm font-bold pt-1"><span className="text-[var(--text-primary)]">TOTAL HABERES</span><span className="font-mono">{fmt(calc.totalHaberes)}</span></div>
+            <div className="flex justify-between items-center text-sm font-bold pt-1"><span className="text-[var(--text-primary)]">Total haberes</span><span className="font-mono">{fmt(calc.totalHaberes)}</span></div>
 
             <div className="flex justify-between items-center text-sm mt-4 text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">AFP, Salud y AFC</span><span className="font-mono">-{fmt(calc.descuentoAFP.monto + calc.descuentoSalud.monto + calc.descuentoSeguroCesantia)}</span></div>
             <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Impuesto Único</span><span className="font-mono">-{fmt(calc.impuestoUnico)}</span></div>
             {calc.totalDescuentosAdicionales > 0 && <div className="flex justify-between items-center text-sm text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]"><span className="">Descuentos Adicionales</span><span className="font-mono">-{fmt(calc.totalDescuentosAdicionales)}</span></div>}
-            <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-[var(--status-error)]"><span className="">TOTAL DESCUENTOS</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
+            <div className="flex justify-between items-center text-sm font-bold pt-2 border-t border-[var(--primary)]/10 text-[var(--status-error)]"><span className="">Total descuentos</span><span className="font-mono">-{fmt(calc.totalDescuentos)}</span></div>
           </div>
 
           <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
             <div>
-              <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">LÍQUIDO A PAGAR</span>
+              <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">Líquido a pagar</span>
               {valorUFEfectivo > 0 && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">UF del período {form.periodo || "actual"}: {fmt(valorUFEfectivo)}</p>}
             </div>
             <span className="text-3xl sm:text-4xl font-black font-sora text-[var(--status-success)] tracking-tight tabular-nums break-all">{fmt(calc.alcanceLiquido)}</span>

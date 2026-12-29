@@ -1,16 +1,17 @@
 "use client";
 
 /**
- * Control de calidad de la obra: No Conformidades (NC).
+ * Control de calidad de la obra: No Conformidades (NC), Hormigones y Protocolos.
  *
  * Registro del hallazgo → causa raíz → acción correctiva → verificación de
  * eficacia → cierre (ISO 9001, 10.2). Antes esta ruta mostraba protocolos
- * inventados y se había retirado; ahora todo lo que
- * aparece lo registra el equipo de la obra. Protocolos y ensayos de
- * laboratorio quedan fuera hasta tener sus formatos reales.
+ * inventados y se había retirado; ahora todo lo que aparece lo registra el
+ * equipo de la obra. Hormigones y Protocolos viven en `components/calidad` y
+ * abren este mismo registro de NC ya precargado. `?tab=hormigones|protocolos`
+ * abre directo una pestaña.
  */
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Clock, FileCheck, Plus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,6 +30,11 @@ import {
   DetalleNoConformidad,
   fechaCortaNC as fechaCorta,
 } from "@/components/calidad/DetalleNoConformidad";
+import type { AbrirNC } from "@/components/calidad/comunes";
+import { PestanaHormigones } from "@/components/calidad/PestanaHormigones";
+import { PestanaProtocolos } from "@/components/calidad/PestanaProtocolos";
+import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
+import { usePermissions } from "@/hooks/usePermissions";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import { noConformidadesService } from "@/lib/services/noConformidadesService";
 import {
@@ -52,6 +58,25 @@ const BADGE: Record<EstadoNC, "observado" | "revision" | "aprobado"> = {
   Cerrada: "aprobado",
 };
 
+const PESTANAS = [
+  {
+    id: "nc",
+    titulo: "No conformidades",
+    descripcion: "Hallazgos de calidad de la obra con su causa, acción correctiva, verificación y cierre.",
+  },
+  {
+    id: "hormigones",
+    titulo: "Hormigones",
+    descripcion: "Cada camión recibido con su guía, cono y probetas, y los ensayos que faltan.",
+  },
+  {
+    id: "protocolos",
+    titulo: "Protocolos",
+    descripcion: "Revisión de una partida antes de seguir: enfierradura, moldaje, recepción u otra.",
+  },
+] as const;
+type PestanaId = (typeof PESTANAS)[number]["id"];
+
 const vacia = (): Partial<NuevaNC> => ({
   fechaDeteccion: fechaISOLocal(),
   descripcion: "",
@@ -65,6 +90,12 @@ export default function CalidadPage() {
   const proyectoId = (params?.id as string | undefined) ?? "";
   const { user, sesion } = useAuth();
   const uid = user?.uid ?? "";
+  const { isReadOnly } = usePermissions();
+  const tabPedida = useSearchParams()?.get("tab");
+  const [pestana, setPestana] = useState<PestanaId>(() => PESTANAS.find((p) => p.id === tabPedida)?.id ?? "nc");
+  const actual = PESTANAS.find((p) => p.id === pestana) ?? PESTANAS[0];
+  // Las partidas se leen solo al entrar a una pestaña que las usa.
+  const { partidas, loading: cargandoPartidas } = usePartidasProyecto(pestana === "nc" ? null : proyectoId);
 
   const [lista, setLista] = useState<NoConformidad[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -74,6 +105,8 @@ export default function CalidadPage() {
   const [errores, setErrores] = useState<Partial<Record<keyof NuevaNC, string>>>({});
   const [guardando, setGuardando] = useState(false);
   const [abiertaId, setAbiertaId] = useState<string | null>(null);
+  /** Qué hacer con la NC creada desde una probeta o un punto (dejar su número ahí). */
+  const [alCrear, setAlCrear] = useState<{ fn: (nc: NoConformidad) => void } | null>(null);
 
   const hoy = fechaISOLocal();
 
@@ -110,6 +143,28 @@ export default function CalidadPage() {
 
   const resumen = resumirNC(lista, hoy);
 
+  const abrirNC: AbrirNC = (datos, fn) => {
+    // El correlativo NC-001… lo da el servidor: sin señal no se puede crear.
+    if (!navigator.onLine) {
+      toast.info("Crear la no conformidad necesita señal. Hazlo cuando vuelva: el dato ya quedó guardado.");
+      return;
+    }
+    setForm({ ...vacia(), ...datos });
+    setErrores({});
+    setAlCrear({ fn });
+    setCreando(true);
+  };
+
+  const cerrarNC = () => {
+    setCreando(false);
+    // Lo precargado no debe aparecer después en una NC escrita desde cero.
+    if (alCrear) {
+      setForm(vacia());
+      setErrores({});
+      setAlCrear(null);
+    }
+  };
+
   const registrar = async () => {
     const e = validarNuevaNC(form);
     setErrores(e);
@@ -118,6 +173,8 @@ export default function CalidadPage() {
     try {
       const nc = await noConformidadesService.crear(proyectoId, form as NuevaNC, uid, sesion?.organizationId);
       toast.success(`${nc.numero} registrada.`);
+      alCrear?.fn(nc);
+      setAlCrear(null);
       setCreando(false);
       setForm(vacia());
     } catch (err) {
@@ -127,19 +184,55 @@ export default function CalidadPage() {
     }
   };
 
+  const propsPestana = {
+    ctx: { proyectoId, organizationId: sesion?.organizationId ?? "", uid, exigePartida: partidas.length > 0 },
+    partidas,
+    cargandoPartidas,
+    soloLectura: isReadOnly(),
+    onCrearNC: abrirNC,
+  };
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 @md:px-6 @3xl:px-8">
       <EncabezadoPagina
         icono={FileCheck}
         seccion="Control de calidad"
-        titulo="No conformidades"
-        descripcion="Hallazgos de calidad de la obra con su causa, acción correctiva, verificación y cierre."
+        titulo={actual.titulo}
+        descripcion={actual.descripcion}
         acciones={
-          <B2BButton icon={Plus} disabled={!proyectoId || !uid} onClick={() => setCreando(true)}>
-            Registrar no conformidad
-          </B2BButton>
+          pestana === "nc" ? (
+            <B2BButton icon={Plus} disabled={!proyectoId || !uid} onClick={() => setCreando(true)}>
+              Registrar no conformidad
+            </B2BButton>
+          ) : undefined
         }
       />
+
+      <div role="tablist" aria-label="Secciones de calidad" className="mb-6 flex overflow-x-auto border-b border-[var(--border-default)]">
+        {PESTANAS.map((p) => (
+          <B2BButton
+            key={p.id}
+            id={`tab-${p.id}`}
+            role="tab"
+            type="button"
+            variant="ghost"
+            aria-selected={pestana === p.id}
+            aria-controls="panel-calidad"
+            onClick={() => setPestana(p.id)}
+            className={`min-h-11 border-0 border-b-2 px-2 tracking-normal @md:px-4 @md:tracking-widest ${
+              pestana === p.id ? "border-b-[var(--primary)]" : "border-b-transparent text-[var(--text-secondary)]"
+            }`}
+          >
+            {p.titulo}
+          </B2BButton>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="panel-calidad" aria-labelledby={`tab-${pestana}`}>
+      {pestana === "hormigones" && <PestanaHormigones {...propsPestana} />}
+      {pestana === "protocolos" && <PestanaProtocolos {...propsPestana} />}
+      {pestana === "nc" && (
+      <>
 
       <div className="mb-6 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
         <B2BKpi etiqueta="Abiertas" valor={resumen.abiertas} icono={AlertTriangle} alerta={resumen.abiertas > 0} />
@@ -207,16 +300,20 @@ export default function CalidadPage() {
         </ul>
       )}
 
+      </>
+      )}
+      </div>
+
       <B2BModal
         abierto={creando}
-        onCerrar={() => setCreando(false)}
+        onCerrar={cerrarNC}
         titulo="Registrar no conformidad"
         icono={AlertTriangle}
         tamano="md"
         cerrarAlClicFuera={false}
         pie={
           <>
-            <B2BButton variant="ghost" onClick={() => setCreando(false)}>
+            <B2BButton variant="ghost" onClick={cerrarNC}>
               Cancelar
             </B2BButton>
             <B2BButton cargando={guardando} onClick={() => void registrar()}>

@@ -250,7 +250,7 @@ export function PropuestaForm() {
               className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] text-xs font-bold px-4 py-2 rounded-lg transition-colors"
             >
               <Plus size={14} />
-              AGREGAR PARTIDA
+              Agregar partida
             </button>
           </div>
 
@@ -454,7 +454,7 @@ export function PropuestaForm() {
               disabled={saving}
               className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold text-xs px-4 py-3 rounded-xl transition-colors flex justify-center items-center gap-2"
             >
-              <FileCheck2 size={16} /> GUARDAR BORRADOR
+              <FileCheck2 size={16} /> Guardar borrador
             </button>
             <button
               onClick={() => handleSave("ENVIADA")}
@@ -466,7 +466,7 @@ export function PropuestaForm() {
               ) : (
                 <Send size={16} />
               )}
-              GENERAR PDF Y ENVIAR
+              Generar PDF y enviar
             </button>
           </div>
         </div>

@@ -67,7 +67,7 @@ export function ActiveSessionsPanel() {
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-none border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] p-5 @md:p-8 h-full flex flex-col">
+    <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] p-5 @md:p-8 h-full flex flex-col">
       <div className="flex items-center gap-2 text-[11px] font-black text-[var(--status-error)] uppercase tracking-widest mb-6">
         <Globe size={16} /> Dispositivos y Sesiones
       </div>

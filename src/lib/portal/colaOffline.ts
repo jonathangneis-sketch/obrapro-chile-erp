@@ -30,6 +30,12 @@ export interface MarcaOffline {
   creadoEn: number;
   intentos: number;
   ultimoError?: string | null;
+  /**
+   * Presente cuando el servidor rechazó la marca de forma definitiva: ya no se
+   * reintenta y se le muestra al trabajador como «no registrada» hasta que la
+   * descarte.
+   */
+  rechazo?: { motivo: string; en: number } | null;
 }
 
 const STORAGE_KEY_LS = "obrapro:portal:asistencia_offline_queue";
@@ -187,13 +193,8 @@ export async function guardarMarcaOffline(
   }
 }
 
-/**
- * Devuelve todas las marcas en cola pendientes de sincronizar en orden cronológico (FIFO).
- * Opcionalmente filtrado por el trabajador autenticado.
- */
-export async function obtenerMarcasOffline(
-  trabajadorId?: string | null,
-): Promise<MarcaOffline[]> {
+/** Todo lo guardado (pendientes y rechazadas), en orden cronológico (FIFO). */
+async function leerTodas(): Promise<MarcaOffline[]> {
   let todas: MarcaOffline[] = [];
   try {
     todas = await leerTodosDeIDB();
@@ -204,13 +205,58 @@ export async function obtenerMarcasOffline(
   todas.sort(
     (a, b) => (a.timestampOfflineMs || 0) - (b.timestampOfflineMs || 0),
   );
-
-  if (trabajadorId) {
-    return todas.filter(
-      (m) => !m.trabajadorId || m.trabajadorId === trabajadorId,
-    );
-  }
   return todas;
+}
+
+const delTrabajador = (marcas: MarcaOffline[], trabajadorId?: string | null) =>
+  trabajadorId
+    ? marcas.filter(
+        (m) => !m.trabajadorId || m.trabajadorId === trabajadorId,
+      )
+    : marcas;
+
+/**
+ * Devuelve las marcas en cola pendientes de sincronizar en orden cronológico (FIFO).
+ * Opcionalmente filtrado por el trabajador autenticado. No incluye las que el
+ * servidor rechazó (ver `obtenerMarcasRechazadas`).
+ */
+export async function obtenerMarcasOffline(
+  trabajadorId?: string | null,
+): Promise<MarcaOffline[]> {
+  return delTrabajador(await leerTodas(), trabajadorId).filter((m) => !m.rechazo);
+}
+
+/** Marcas que el servidor no registró y que el trabajador aún no descarta. */
+export async function obtenerMarcasRechazadas(
+  trabajadorId?: string | null,
+): Promise<MarcaOffline[]> {
+  return delTrabajador(await leerTodas(), trabajadorId).filter((m) => m.rechazo);
+}
+
+async function actualizarMarca(
+  id: string,
+  cambiar: (marca: MarcaOffline) => void,
+): Promise<void> {
+  const items = await leerTodas();
+  const item = items.find((m) => m.id === id);
+  if (!item) return;
+  cambiar(item);
+
+  try {
+    await guardarEnIDB(item);
+  } catch {
+    guardarEnLS(items);
+  }
+}
+
+/** Saca la marca de la cola de envío y la conserva como «no registrada». */
+export async function marcarRechazoOffline(
+  id: string,
+  motivo: string,
+): Promise<void> {
+  await actualizarMarca(id, (m) => {
+    m.rechazo = { motivo, en: Date.now() };
+  });
 }
 
 /**
@@ -232,20 +278,10 @@ export async function registrarFalloSincronizacion(
   id: string,
   errorMensaje?: string,
 ): Promise<void> {
-  const items = await obtenerMarcasOffline();
-  const index = items.findIndex((m) => m.id === id);
-  if (index === -1) return;
-
-  const item = items[index];
-  item.intentos += 1;
-  item.ultimoError = errorMensaje || "Error de conexión con el servidor";
-
-  try {
-    await guardarEnIDB(item);
-  } catch {
-    items[index] = item;
-    guardarEnLS(items);
-  }
+  await actualizarMarca(id, (m) => {
+    m.intentos += 1;
+    m.ultimoError = errorMensaje || "Error de conexión con el servidor";
+  });
 }
 
 /**
@@ -278,7 +314,7 @@ export async function limpiarColaOffline(): Promise<void> {
 }
 
 /**
- * ¿El servidor rechazó la marca de forma DEFINITIVA (hay que sacarla de la cola)?
+ * ¿El servidor rechazó la marca de forma DEFINITIVA (no se reintenta)?
  *
  * Solo los rechazos de negocio lo son (400 tipo inválido, 409 duplicada, 422 sin
  * obra asignada…). Estos 4xx son TRANSITORIOS y la marca debe quedarse en la cola

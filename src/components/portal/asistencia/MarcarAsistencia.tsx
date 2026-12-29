@@ -35,6 +35,7 @@ import {
   type MarcaVista,
   type TipoMarca,
 } from "./marcas";
+import { MarcasNoRegistradas } from "./MarcasNoRegistradas";
 
 const ICONO: Record<TipoMarca, typeof LogIn> = {
   entrada: LogIn,
@@ -129,8 +130,14 @@ export function MarcarAsistencia({
   const [relojVivo, setRelojVivo] = useState<string>("");
   const inputCamaraRef = useRef<HTMLInputElement | null>(null);
 
-  const { pendientes, sincronizando, sincronizarAhora, estaOnline } =
-    useSincronizadorOffline({
+  const {
+    pendientes,
+    sincronizando,
+    sincronizarAhora,
+    estaOnline,
+    marcasRechazadas,
+    descartarRechazada,
+  } = useSincronizadorOffline({
       authFetch,
       trabajadorId,
       onSincronizadas: onMarcasSincronizadas,
@@ -151,7 +158,13 @@ export function MarcarAsistencia({
     return () => clearInterval(interval);
   }, []);
 
-  if (opciones.length === 0) return null;
+  const noRegistradas = (
+    <MarcasNoRegistradas
+      marcas={marcasRechazadas}
+      authFetch={authFetch}
+      onDescartar={(id) => void descartarRechazada(id)}
+    />
+  );
 
   async function procesarArchivoCamara(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -193,6 +206,8 @@ export function MarcarAsistencia({
           fotoComprobacion: fotoDataUrl || null,
         });
 
+        // Que la cola se entere: la muestra como pendiente y la reintenta.
+        void sincronizarAhora();
         setElegido(null);
         setFotoDataUrl(null);
         onMarcada({
@@ -251,6 +266,7 @@ export function MarcarAsistencia({
             fotoComprobacion: fotoDataUrl || null,
           });
 
+          void sincronizarAhora();
           setElegido(null);
           setFotoDataUrl(null);
           onMarcada({
@@ -282,6 +298,23 @@ export function MarcarAsistencia({
   }
 
   const proximaOpcion = opciones[0];
+
+  // Sin nada que marcar el componente sigue montado: la cola sin señal se
+  // tiene que enviar igual y sus rechazos se tienen que ver.
+  if (opciones.length === 0) {
+    return (
+      <>
+        {noRegistradas}
+        {pendientes > 0 && (
+          <Aviso tono="alerta">
+            {pendientes === 1
+              ? "1 marca pendiente por sincronizar."
+              : `${pendientes} marcas pendientes por sincronizar.`}
+          </Aviso>
+        )}
+      </>
+    );
+  }
 
   // Pantalla de confirmación tras tocar el botón
   if (elegido) {
@@ -436,6 +469,8 @@ export function MarcarAsistencia({
           setElegido(proximaOpcion);
         }}
       />
+
+      {noRegistradas}
 
       {/* Banner de estado de red / cola offline */}
       {(!estaOnline || pendientes > 0) && (

@@ -1,7 +1,8 @@
 /**
  * Calendario de días hábiles de Chile para la programación de obra.
  *
- * Día hábil = lunes a viernes que no sea feriado legal. Los feriados NO se
+ * Día hábil = lunes a viernes (o a sábado, si la obra trabaja 6 días) que no sea
+ * feriado legal. Los feriados NO se
  * duplican aquí: se reutiliza la tabla 2026-2027 que ya usa RR.HH. (ausencias,
  * finiquitos, portal) en `@/lib/utils/vacaciones`, para que obra y personal
  * cuenten los mismos días. Esa tabla trae los feriados nacionales con los
@@ -36,10 +37,18 @@ export function esFeriadoChile(iso: string): boolean {
   return FERIADOS.has(iso);
 }
 
-/** Lunes a viernes y no feriado. */
-export function esDiaHabil(iso: string): boolean {
+/** Días de trabajo por semana: 5 = lunes a viernes, 6 = lunes a sábado. */
+export type SemanaLaboral = 5 | 6;
+
+/** Lee la semana guardada; todo lo que no sea 6 (o falte) es lunes a viernes. */
+export function leerSemanaLaboral(valor: unknown): SemanaLaboral {
+  return valor === 6 ? 6 : 5;
+}
+
+/** Lunes a viernes (o a sábado con semana de 6) y no feriado. */
+export function esDiaHabil(iso: string, semana: SemanaLaboral = 5): boolean {
   const dia = aFecha(iso).getUTCDay();
-  return dia !== 0 && dia !== 6 && !FERIADOS.has(iso);
+  return dia !== 0 && (dia !== 6 || semana === 6) && !FERIADOS.has(iso);
 }
 
 /** ¿Hay feriados cargados para el año de esta fecha? */
@@ -48,9 +57,9 @@ export function calendarioCubre(iso: string): boolean {
 }
 
 /** La misma fecha si es hábil; si no, el siguiente día hábil. */
-export function proximoDiaHabil(iso: string): string {
+export function proximoDiaHabil(iso: string, semana: SemanaLaboral = 5): string {
   const d = aFecha(iso);
-  while (!esDiaHabil(aISO(d))) d.setUTCDate(d.getUTCDate() + 1);
+  while (!esDiaHabil(aISO(d), semana)) d.setUTCDate(d.getUTCDate() + 1);
   return aISO(d);
 }
 
@@ -58,27 +67,33 @@ export function proximoDiaHabil(iso: string): string {
  * Suma `dias` días hábiles (negativo resta). Con 0 mueve la fecha al siguiente
  * día hábil si no lo era.
  */
-export function sumarDiasHabiles(iso: string, dias: number): string {
-  if (dias === 0) return proximoDiaHabil(iso);
+export function sumarDiasHabiles(iso: string, dias: number, semana: SemanaLaboral = 5): string {
+  if (dias === 0) return proximoDiaHabil(iso, semana);
   const paso = dias < 0 ? -1 : 1;
   const d = aFecha(iso);
   let agregados = 0;
   while (agregados < Math.abs(dias)) {
     d.setUTCDate(d.getUTCDate() + paso);
-    if (esDiaHabil(aISO(d))) agregados++;
+    if (esDiaHabil(aISO(d), semana)) agregados++;
   }
   return aISO(d);
 }
 
 /** Días hábiles transcurridos entre dos fechas (no cuenta el día de inicio). Negativo si `fin` es anterior. */
-export function diasHabilesEntre(inicioIso: string, finIso: string): number {
-  if (inicioIso > finIso) return -diasHabilesEntre(finIso, inicioIso);
+export function diasHabilesEntre(inicioIso: string, finIso: string, semana: SemanaLaboral = 5): number {
+  if (inicioIso > finIso) return -diasHabilesEntre(finIso, inicioIso, semana);
   const d = aFecha(inicioIso);
   const fin = aFecha(finIso);
   let dias = 0;
   while (d < fin) {
     d.setUTCDate(d.getUTCDate() + 1);
-    if (esDiaHabil(aISO(d))) dias++;
+    if (esDiaHabil(aISO(d), semana)) dias++;
   }
   return dias;
+}
+
+/** Días hábiles desde `inicioIso` hasta `finIso`, ambos incluidos (0 si no hay ninguno). */
+export function diasHabilesIncluidos(inicioIso: string, finIso: string, semana: SemanaLaboral = 5): number {
+  if (finIso < inicioIso) return 0;
+  return diasHabilesEntre(inicioIso, finIso, semana) + (esDiaHabil(inicioIso, semana) ? 1 : 0);
 }

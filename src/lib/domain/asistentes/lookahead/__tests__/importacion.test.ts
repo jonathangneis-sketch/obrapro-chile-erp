@@ -121,7 +121,7 @@ describe("parsearPredecesoras", () => {
 const ENC = ["Id", "Nombre", "Inicio", "Fin", "Predecesoras"];
 
 describe("construirPrevia", () => {
-  it("importa filas válidas, calcula duración corrida inclusiva y normaliza predecesoras", () => {
+  it("importa filas válidas, cuenta los días hábiles entre las fechas y normaliza predecesoras", () => {
     const p = construirPrevia([
       ENC,
       ["1", "Excavación", "12-10-2026", "16-10-2026", ""],
@@ -130,7 +130,10 @@ describe("construirPrevia", () => {
     expect(p.puedeImportar).toBe(true);
     expect(p.errores).toEqual([]);
     expect(p.validas).toHaveLength(2);
-    expect(p.validas[0]).toMatchObject({ id: "1", nombre: "Excavación", inicio: "2026-10-12", fin: "2026-10-16", duracionDias: 5, fila: 2 });
+    // Lunes 12-10 es feriado (Encuentro de Dos Mundos): quedan martes a viernes.
+    expect(p.validas[0]).toMatchObject({ id: "1", nombre: "Excavación", inicio: "2026-10-12", fin: "2026-10-16", duracionDias: 4, fila: 2 });
+    expect(p.validas[1].duracionDias).toBe(5);
+    expect(p.semanaLaboral).toBe(5);
     expect(p.validas[1].predecesoras).toEqual(["1"]);
   });
 
@@ -156,8 +159,9 @@ describe("construirPrevia", () => {
   it("permite Duración en lugar de Fin y lo advierte", () => {
     const p = construirPrevia([["Id", "Nombre", "Inicio", "Duración"], ["1", "A", "12-10-2026", "5 días"]]);
     expect(p.puedeImportar).toBe(true);
-    expect(p.validas[0]).toMatchObject({ duracionDias: 5, fin: "2026-10-16" });
-    expect(p.advertencias[0].texto).toMatch(/días corridos/);
+    // Parte el martes 13 (el 12 es feriado): 13, 14, 15, 16 y 19.
+    expect(p.validas[0]).toMatchObject({ duracionDias: 5, fin: "2026-10-19" });
+    expect(p.advertencias[0].texto).toMatch(/días hábiles/);
   });
 
   it("duración ilegible o fin vacío con columna Fin → error de fila", () => {
@@ -196,7 +200,7 @@ describe("construirPrevia", () => {
     expect(p.errores).toEqual([]);
   });
 
-  it("predecesora inexistente se quita con advertencia; dependencia SS y desfase se advierten", () => {
+  it("predecesora inexistente se quita con advertencia; el tipo SS y el desfase en días se conservan", () => {
     const p = construirPrevia([
       ENC,
       ["1", "A", "12-10-2026", "13-10-2026", ""],
@@ -204,9 +208,26 @@ describe("construirPrevia", () => {
     ]);
     expect(p.validas[1].predecesoras).toEqual(["1"]);
     const t = p.advertencias.map((a) => a.texto).join(" | ");
-    expect(t).toMatch(/SS/);
-    expect(t).toMatch(/desfase/);
+    expect(p.validas[1].vinculos).toEqual([{ predecesora: "1", tipo: "CC", desfase: 2 }]);
+    expect(t).not.toMatch(/desfase/);
     expect(t).toMatch(/99/);
+  });
+
+  it("un desfase que no está en días se ignora y se advierte", () => {
+    const p = construirPrevia([ENC, ["1", "A", "13-10-2026", "14-10-2026", ""], ["2", "B", "15-10-2026", "15-10-2026", "1FS+50%"]]);
+    expect(p.validas[1].vinculos).toBeUndefined();
+    expect(p.advertencias.map((a) => a.texto).join()).toMatch(/50%.*se ignoró/);
+  });
+
+  it("con actividades en sábado usa semana de 6 días y lo dice", () => {
+    const p = construirPrevia([ENC, ["1", "A", "19-10-2026", "24-10-2026", ""]]);
+    expect([p.semanaLaboral, p.validas[0].duracionDias]).toEqual([6, 6]);
+    expect(p.advertencias.map((a) => a.texto).join()).toMatch(/lunes a sábado/);
+  });
+
+  it("duración 0 con el mismo inicio y término es un hito", () => {
+    const p = construirPrevia([["Id", "Nombre", "Duración", "Inicio", "Fin"], ["1", "Entrega", "0 días", "14-10-2026", "14-10-2026"]]);
+    expect(p.validas[0].duracionDias).toBe(0);
   });
 
   it("autorreferencia es error de fila", () => {
@@ -236,7 +257,7 @@ describe("construirPrevia", () => {
       ["5", "E", "12-10-2026", "13-10-2026", 250],
     ]);
     expect(p.validas.map((v) => v.avance)).toEqual([45, 45, 60, 0, 0]);
-    expect(p.advertencias.length).toBe(2);
+    expect(p.advertencias.filter((a) => a.campo === "avance")).toHaveLength(2);
   });
 
   it("resuelve celdas de fórmula y texto enriquecido de exceljs", () => {
@@ -244,7 +265,7 @@ describe("construirPrevia", () => {
       ENC,
       [{ result: "7" }, { richText: [{ text: "Vaciado " }, { text: "losa" }] }, new Date(Date.UTC(2026, 9, 12)), { result: new Date(Date.UTC(2026, 9, 14)) }, ""],
     ]);
-    expect(p.validas[0]).toMatchObject({ id: "7", nombre: "Vaciado losa", inicio: "2026-10-12", fin: "2026-10-14", duracionDias: 3 });
+    expect(p.validas[0]).toMatchObject({ id: "7", nombre: "Vaciado losa", inicio: "2026-10-12", fin: "2026-10-14", duracionDias: 2 });
   });
 
   it("mapeo manual reemplaza al automático", () => {

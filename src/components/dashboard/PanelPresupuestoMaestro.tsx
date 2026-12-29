@@ -332,7 +332,7 @@ function PartidasTab({
               onClick={() => pedirExportar(exportarPdf)}
               className="flex"
             >
-              <FileText size={14} /> EXPORTAR PDF
+              <FileText size={14} /> Exportar PDF
             </B2BButton>
           )}
           <B2BButton variant="outline" tamano="sm"
@@ -341,7 +341,7 @@ function PartidasTab({
             }}
             className="flex"
           >
-            <FileText size={14} /> IMPORTAR CSV
+            <FileText size={14} /> Importar CSV
           </B2BButton>
           <B2BButton variant="outline" tamano="sm"
             onClick={syncCubicaciones}
@@ -353,7 +353,7 @@ function PartidasTab({
             ) : (
               <RefreshCw size={14} />
             )}
-            SYNC CUBICACIÓN
+            Sync cubicación
           </B2BButton>
           <B2BButton variant="outline" tamano="sm"
             onClick={() => {
@@ -362,13 +362,13 @@ function PartidasTab({
             }}
             className="flex"
           >
-            <Download size={14} /> IMPORTAR APU
+            <Download size={14} /> Importar APU
           </B2BButton>
           <B2BButton tamano="sm"
             onClick={() => setShowNuevaPartidaApu(true)}
             className="flex"
           >
-            <Plus size={14} /> NUEVA PARTIDA
+            <Plus size={14} /> Nueva partida
           </B2BButton>
         </div>
       </div>
@@ -377,19 +377,19 @@ function PartidasTab({
         {/* Header — AdO: Subtotal | Incurrido | Comprometido OC | Desviación */}
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Partidas del presupuesto">
           <div className="hidden @5xl:grid @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono">
-            <div className="col-span-1">CÓDIGO</div>
-            <div className="col-span-2">DESCRIPCIÓN</div>
-            <div className="col-span-1 text-center">UNID.</div>
-            <div className="col-span-1 text-right">CANT.</div>
-            <div className="col-span-1 text-right">P. UNIT.</div>
-            <div className="col-span-1 text-right">SUBTOTAL</div>
+            <div className="col-span-1">Código</div>
+            <div className="col-span-2">Descripción</div>
+            <div className="col-span-1 text-center">Unid.</div>
+            <div className="col-span-1 text-right">Cant.</div>
+            <div className="col-span-1 text-right">P. unit.</div>
+            <div className="col-span-1 text-right">Subtotal</div>
             <div className="col-span-1 text-right text-[var(--status-warning)]">
-              INCURRIDO
+              Incurrido
             </div>
             <div className="col-span-1 text-right text-[var(--status-info)]">
-              COMPROMETIDO
+              Comprometido
             </div>
-            <div className="col-span-1 text-right">SALDO</div>
+            <div className="col-span-1 text-right">Saldo</div>
             <div className="col-span-1" />
           </div>
 
@@ -639,7 +639,7 @@ function PartidasTab({
             <>
               <div className="border-t-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] px-5 py-4 space-y-1.5 font-mono">
                 <div className="flex justify-between gap-3 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
-                  <span>COSTO DIRECTO</span>
+                  <span>Costo directo</span>
                   <span className="text-[var(--text-primary)] font-black">
                     {formatCLP(cierre.costoDirecto)}
                   </span>
@@ -667,7 +667,7 @@ function PartidasTab({
                   <span>{formatCLP(cierre.utilidad.monto)}</span>
                 </div>
                 <div className="flex justify-between gap-3 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest pt-2 mt-2 border-t-2 border-dashed border-[var(--border-default)]">
-                  <span>SUBTOTAL NETO</span>
+                  <span>Subtotal neto</span>
                   <span className="text-[var(--text-primary)] font-black">
                     {formatCLP(cierre.subtotalNeto)}
                   </span>
@@ -678,7 +678,7 @@ function PartidasTab({
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3 text-[14px] font-black text-[var(--text-primary)] pt-2 mt-2 border-t-2 border-[var(--text-primary)]">
                   <span className="uppercase tracking-widest">
-                    TOTAL PRESUPUESTO
+                    Total presupuesto
                   </span>
                   <span className="text-[var(--status-success)]">
                     {formatCLP(cierre.totalPresupuesto)}
@@ -688,18 +688,18 @@ function PartidasTab({
               {/* Leyenda columnas para el AdO */}
               <div className="px-5 py-2 flex flex-wrap gap-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[9.5px] font-mono font-bold uppercase tracking-widest text-[var(--text-muted)]">
                 <span>
-                  ■ <span className="text-[var(--primary)]">INCURRIDO</span> =
+                  ■ <span className="text-[var(--primary)]">Incurrido</span> =
                   Bodega + RRHH + Facturas imputadas
                 </span>
                 <span>
                   ■{" "}
                   <span className="text-[var(--status-info)]">
-                    COMPROMETIDO
+                    Comprometido
                   </span>{" "}
                   = OC aprobada pendiente de recibir
                 </span>
                 <span>
-                  ■ <span className="text-[var(--status-success)]">SALDO</span>{" "}
+                  ■ <span className="text-[var(--status-success)]">Saldo</span>{" "}
                   = Presupuesto − Incurrido − Comprometido
                 </span>
               </div>
@@ -1051,7 +1051,7 @@ function ResumenCDTab({
             {/* Totales tabla */}
             <div className="grid grid-cols-2 @5xl:min-w-[1100px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 tabular-nums border-t-2 border-[var(--text-primary)] bg-[var(--bg-base)] font-mono">
               <div className="col-span-2 @5xl:col-span-3 text-[10px] font-black uppercase tracking-widest">
-                TOTAL CD
+                Total CD
               </div>
               <div className="hidden @5xl:block @5xl:col-span-1" />
               <div className="hidden @5xl:block @5xl:col-span-1 text-right text-[10px] font-bold text-[var(--status-warning)]">

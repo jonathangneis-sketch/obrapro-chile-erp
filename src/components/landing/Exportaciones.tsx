@@ -23,7 +23,7 @@ export function Exportaciones() {
           correcto, sin retipear nada.
         </SectionHeader>
         <Reveal>
-          <ul className="grid gap-px sm:grid-cols-2 lg:grid-cols-5" style={{ background: "var(--lp-line)", border: "1px solid var(--lp-line)" }}>
+          <ul className="grid gap-px overflow-hidden rounded-2xl sm:grid-cols-2 lg:grid-cols-5" style={{ background: "var(--lp-line)", border: "1px solid var(--lp-line)" }}>
             {SALIDAS.map((s) => (
               <li key={s.nombre} className="p-5" style={{ background: "var(--lp-surface)" }}>
                 <p className="lp-mono text-[1.125rem] font-medium">{s.nombre}</p>

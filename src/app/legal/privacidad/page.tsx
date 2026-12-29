@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
           >
             <Shield className="text-[var(--accent)]" size={20} />
             <span className="font-bold text-[15px] tracking-tight">
-              OBRA<span className="text-[var(--accent)]">PRO</span> Privacidad
+              Obra<span className="text-[var(--accent)]">PRO</span> Privacidad
             </span>
           </Link>
           <Link prefetch={false}

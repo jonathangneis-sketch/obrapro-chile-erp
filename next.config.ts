@@ -101,6 +101,17 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // La compilación revisa los tipos del producto, no los de las 800+ pruebas: en
+  // Vercel (8 GB) esa revisión se quedaba sin memoria (29-dic-2026). Las pruebas
+  // las revisa la CI de GitHub con `tsc --noEmit` antes de fusionar.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
+  // Sentry agrega su propia configuración de webpack y eso apaga el proceso aparte
+  // que Next usa para compilar; se activa a mano para liberar esa memoria antes de
+  // revisar tipos. https://nextjs.org/docs/app/guides/memory-usage
+  experimental: {
+    webpackBuildWorker: true,
+    webpackMemoryOptimizations: true,
+  },
   images: {
     remotePatterns: [
       {

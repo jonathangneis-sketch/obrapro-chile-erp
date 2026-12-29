@@ -48,7 +48,7 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   if (!autorizado) return null; // La redirección ya fue despachada
   return (
     <>
-      {evaluable && <AvisoPlanModulo modulo={modulo} />}
+      {evaluable && <AvisoPlanModulo modulo={modulo} ruta={pathname} />}
       {children}
     </>
   );

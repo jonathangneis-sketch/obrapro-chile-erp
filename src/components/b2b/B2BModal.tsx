@@ -67,13 +67,13 @@ export function B2BModal({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-[9999] bg-[color-mix(in_srgb,var(--ink)_55%,transparent)]" />
+        <Dialog.Backdrop className="fixed inset-0 z-[9999] bg-[color-mix(in_srgb,var(--ink)_40%,transparent)] backdrop-blur-sm" />
         <Dialog.Popup
           className={cn(
-            "fixed z-[9999] flex flex-col border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none",
+            "fixed z-[9999] flex flex-col overflow-hidden border border-[var(--border-subtle)] shadow-modal bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none",
             lateral
-              ? "right-0 top-0 h-dvh w-full border-y-0 border-r-0"
-              : "left-1/2 top-1/2 max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2",
+              ? "right-0 top-0 h-dvh w-full rounded-none border-y-0 border-r-0 sm:rounded-l-3xl"
+              : "rounded-3xl left-1/2 top-1/2 max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2",
             ANCHO[tamano],
           )}
         >
@@ -83,7 +83,7 @@ export function B2BModal({
             transition={{ duration: 0.175 }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-5 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4">
               <div className="flex min-w-0 items-start gap-3">
                 {Icono && (
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-default)] text-[var(--text-primary)]">
@@ -112,7 +112,7 @@ export function B2BModal({
               {children}
             </div>
             {pie && (
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-default)] px-5 py-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-5 py-4">
                 {pie}
               </div>
             )}

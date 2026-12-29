@@ -25,18 +25,18 @@ export function B2BSectionTitle({
 }: B2BSectionTitleProps) {
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0", className)}>
-      <span className="font-mono text-[11px] font-bold tracking-widest text-[var(--primary)]">
+      <span className="sr-only">
         {numero}
       </span>
-      <span className="min-w-0 break-words font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-primary)]">
+      <span className="min-w-0 break-words font-display text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
         {titulo}
       </span>
       <span
         aria-hidden
-        className="h-px min-w-6 flex-1 bg-[var(--border-subtle)]"
+        className="min-w-6 flex-1"
       />
       {accion && (
-        <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="text-[13px] font-medium text-[var(--text-secondary)]">
           {accion}
         </span>
       )}

@@ -14,18 +14,40 @@ export interface RecursoAsignado {
   costoUnitario: number;
 }
 
+/**
+ * Tipo de dependencia, igual que en Microsoft Project:
+ * FC fin a comienzo (FS) · CC comienzo a comienzo (SS) · FF fin a fin ·
+ * CF comienzo a fin (SF).
+ */
+export type TipoVinculo = "FC" | "CC" | "FF" | "CF";
+
+export interface VinculoPredecesora {
+  predecesora: string;
+  tipo: TipoVinculo;
+  /** Días hábiles; positivo espera, negativo adelanta. */
+  desfase: number;
+  /** true = lo puso el sistema como borrador, no una persona. */
+  supuesto?: boolean;
+}
+
 export interface NodoGantt {
   tareaId: string;
   partidaId: string;
-  /** Días hábiles. Es la duración vigente; ver `duracionEstimada`. */
+  /** Nombre escrito por una persona. Sin él se muestra el de la partida. */
+  nombre?: string;
+  /** Días hábiles; 0 = hito. Es la duración vigente; ver `duracionEstimada`. */
   duracionDias: number;
   /**
-   * true = la duración es una estimación del sistema (cantidad ÷ 10), no un dato
-   * de la obra. Se apaga cuando alguien edita los días. Ausente en documentos
+   * true = la duración la puso el sistema como borrador, no es un dato de la obra. Se apaga cuando alguien edita los días. Ausente en documentos
    * antiguos: se lee como "no marcada".
    */
   duracionEstimada?: boolean;
   predecesoras: string[];
+  /**
+   * Tipo y desfase de cada predecesora. Es opcional: la que no aparece aquí (y
+   * todas las de documentos antiguos) es fin a comienzo sin desfase.
+   */
+  vinculos?: VinculoPredecesora[];
   recursos: RecursoAsignado[];
   avanceReal: number;
   /** Días hábiles de holgura. Lo calcula `planificarCronograma`; el valor guardado solo se usa como respaldo. */
@@ -39,6 +61,13 @@ export interface NodoGantt {
    * Ausente en documentos antiguos: si traen `inicioEstimado`, se respeta.
    */
   inicioManual?: boolean;
+  /**
+   * Fecha «no comenzar antes del» ("YYYY-MM-DD") de las tareas con inicio fijado.
+   * Se guarda aparte porque una predecesora puede empujar `inicioEstimado` más
+   * allá: si después se acorta, la tarea vuelve hasta aquí. Ausente en documentos
+   * antiguos: vale `inicioEstimado`.
+   */
+  noAntesDe?: string;
 }
 
 export interface AlertaGantt {
@@ -127,11 +156,12 @@ export function simularEfectoDomino(
 } {
   const hoyISO = opciones.hoyISO ?? fechaISOChile();
   const dias = Number.isFinite(diasAtraso) ? Math.max(0, Math.round(diasAtraso)) : 0;
-  const antes = planificarCronograma(tareas, { hoyISO });
+  const semana = opciones.semana;
+  const antes = planificarCronograma(tareas, { hoyISO, semana });
   const alargadas = antes.tareas.map((t) =>
     t.tareaId === tareaAfectadaId ? { ...t, duracionDias: t.duracionDias + dias, duracionEstimada: false } : t,
   );
-  const despues = planificarCronograma(alargadas, { hoyISO });
+  const despues = planificarCronograma(alargadas, { hoyISO, semana });
 
   if (antes.ciclo.length > 0 || !antes.terminoISO || !despues.terminoISO) {
     return {
@@ -160,10 +190,10 @@ export function simularEfectoDomino(
       const antesISO = inicioAntes.get(t.tareaId);
       const despuesISO = t.inicioEstimado?.toISOString().slice(0, 10);
       if (!antesISO || !despuesISO || antesISO === despuesISO) return [];
-      return [{ tareaId: t.tareaId, nuevaFecha: t.inicioEstimado!, diasAtraso: diasHabilesEntre(antesISO, despuesISO) }];
+      return [{ tareaId: t.tareaId, nuevaFecha: t.inicioEstimado!, diasAtraso: diasHabilesEntre(antesISO, despuesISO, semana) }];
     });
 
-  const diasAtrasoTermino = diasHabilesEntre(antes.terminoISO, despues.terminoISO);
+  const diasAtrasoTermino = diasHabilesEntre(antes.terminoISO, despues.terminoISO, semana);
   const impactoCostoTotal = costoDelAtraso(diasAtrasoTermino, opciones.costoDiarioGG);
   return {
     tareasImpactadas,

@@ -3,6 +3,7 @@ import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { cargoLabel } from "@/lib/shared/trabajador";
 import { json } from "@/lib/portal/perfil/respuesta";
+import { MENSAJE_VINCULO_TERMINADO, vinculoTerminado } from "@/lib/portal/vinculo";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const db = adminDb();
+
+    const propia = await db.collection("trabajadores").doc(sesion.trabajadorId).get();
+    if (vinculoTerminado(propia.data())) {
+      return json({ ok: true, directorio: [], aviso: MENSAJE_VINCULO_TERMINADO });
+    }
 
     const trabajadoresSnap = await db
       .collection("trabajadores")

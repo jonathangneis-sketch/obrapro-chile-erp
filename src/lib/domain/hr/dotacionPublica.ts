@@ -30,6 +30,8 @@ export const ROLES_FICHA_COMPLETA: readonly string[] = [
 export interface TrabajadorDotacion {
   id: string;
   proyectoId?: string;
+  /** Lo exigen el parte diario y los documentos de obra. */
+  rut?: string;
   nombres: string;
   apellidos: string;
   cargoId?: string;
@@ -53,6 +55,7 @@ export function proyectarDotacion(
   return {
     id,
     ...(opcional(data.proyectoId) ? { proyectoId: opcional(data.proyectoId) } : {}),
+    ...(opcional(data.rut) ? { rut: opcional(data.rut) } : {}),
     nombres: texto(data.nombres),
     apellidos: texto(data.apellidos),
     ...(opcional(data.cargoId) ? { cargoId: opcional(data.cargoId) } : {}),

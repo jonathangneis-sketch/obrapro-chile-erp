@@ -32,6 +32,30 @@ describe("filas de la liquidación", () => {
   });
 });
 
+describe("el detalle cuadra con los totales guardados", () => {
+  const suma = (f: { monto: number }[]) => f.reduce((a, x) => a + x.monto, 0);
+
+  it("muestra bonos, no imponibles y descuentos con su nombre, sin duplicar los campos antiguos", () => {
+    const liq: LiquidacionPortal = {
+      ...base,
+      asignacionColacion: 40000,
+      itemsHaberesImponibles: [{ concepto: "Bono término de obra", monto: 150000 }],
+      itemsHaberesNoImponibles: [{ concepto: "Asignación de Colación", monto: 40000 }],
+      itemsDescuentosAdicionales: [{ concepto: "Anticipo", monto: 24000 }],
+      totalHaberes: 1190000,
+    };
+    expect(filasHaberes(liq).map((f) => f.etiqueta)).toEqual(["Sueldo base", "Gratificación", "Bono término de obra", "Asignación de Colación"]);
+    expect(suma(filasHaberes(liq))).toBe(1190000);
+    expect(filasDescuentos(liq).map((f) => f.etiqueta)).toContain("Anticipo");
+    expect(suma(filasDescuentos(liq))).toBe(liq.totalDescuentos);
+  });
+
+  it("lo que sobra se ve como una línea con nombre", () => {
+    const liq = { ...base, totalHaberes: 1050000 };
+    expect(filasHaberes(liq).at(-1)).toEqual({ etiqueta: "Otros haberes", monto: 50000 });
+  });
+});
+
 describe("esperaFirma", () => {
   it("es lo mismo que cuenta el inicio: con PDF y sin firma", () => {
     expect(esperaFirma(base)).toBe(true);

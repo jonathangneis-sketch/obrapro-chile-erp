@@ -11,7 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { Mail, ShieldAlert } from "lucide-react";
 import {
-  BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, FilaDato, FilaEnlace, Lista, PortalPagina, Seccion, Vacio,
+  Aviso, BotonActualizar, CargandoPagina, ErrorCarga, Esqueleto, FilaDato, FilaEnlace, Lista, PortalPagina, Seccion, Vacio,
 } from "@/components/portal/ui";
 import { CampoTexto } from "@/components/portal/perfil/CampoTexto";
 import { FilaPersona, type Persona } from "@/components/portal/perfil/FilaPersona";
@@ -38,7 +38,7 @@ const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 
 export default function EmpresaPage() {
   const empresa = useCargaPortal<EmpresaDTO>("/api/portal/empresa", "No se pudieron cargar los datos de tu empresa.");
-  const directorio = useCargaPortal<{ directorio: Persona[] }>("/api/portal/empresa/directorio", "No se pudo cargar el directorio.");
+  const directorio = useCargaPortal<{ directorio: Persona[]; aviso?: string }>("/api/portal/empresa/directorio", "No se pudo cargar el directorio.");
   const [busqueda, setBusqueda] = useState("");
 
   const colegas = useMemo(() => directorio.datos?.directorio ?? [], [directorio.datos]);
@@ -107,10 +107,12 @@ export default function EmpresaPage() {
         </Seccion>
       )}
 
-      <Seccion titulo={`Compañeros${directorio.datos ? ` (${colegas.length})` : ""}`}>
+      <Seccion titulo={`Compañeros${directorio.datos && !directorio.datos.aviso ? ` (${colegas.length})` : ""}`}>
         {!directorio.datos && (directorio.error ? <ErrorCarga mensaje={directorio.error} onReintentar={() => void directorio.recargar()} /> : <Esqueleto filas={3} alto={84} />)}
 
-        {directorio.datos && colegas.length === 0 && (
+        {directorio.datos?.aviso && <Aviso tono="alerta" titulo="Directorio no disponible">{directorio.datos.aviso}</Aviso>}
+
+        {directorio.datos && !directorio.datos.aviso && colegas.length === 0 && (
           <Vacio titulo="Aún no hay compañeros en el directorio" texto="Aparecen aquí los trabajadores activos de tu empresa que tienen contacto registrado." />
         )}
 

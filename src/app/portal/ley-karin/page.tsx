@@ -170,8 +170,9 @@ export default function LeyKarinPortal() {
         `/api/portal/ley-karin?token=${encodeURIComponent(limpio)}`,
       );
       const cuerpo = await res.json().catch(() => ({}));
-      if (cuerpo.error) {
-        setConsultaError(cuerpo.error);
+      if (cuerpo.error || !res.ok) {
+        // Un fallo del servidor no es «no existe tu denuncia».
+        setConsultaError(cuerpo.error ?? "No se pudo consultar el estado. Inténtalo de nuevo.");
       } else if (cuerpo.noEncontrado || !cuerpo.consulta) {
         setConsultaError(
           "No se encontró ninguna denuncia con este código en tu empresa. Verifica que esté bien escrito o si la denuncia fue ingresada directamente ante la Dirección del Trabajo.",

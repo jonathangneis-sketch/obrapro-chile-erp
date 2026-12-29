@@ -38,11 +38,11 @@ function Telefono() {
   return (
     <figure className="mx-auto w-full max-w-[17rem] lg:mx-0 lg:ml-auto">
       <div
-        className="p-2.5"
-        style={{ background: "var(--lp-ink)", border: "2px solid var(--lp-ink)" }}
+        className="rounded-4xl p-2.5"
+        style={{ background: "var(--lp-ink)", border: "1px solid var(--lp-line)" }}
       >
-        <div style={{ background: "var(--lp-surface)", color: "var(--lp-text)" }}>
-          <div className="px-4 py-3" style={{ borderBottom: "2px solid var(--lp-rule)" }}>
+        <div className="overflow-hidden rounded-2xl" style={{ background: "var(--lp-surface)", color: "var(--lp-text)" }}>
+          <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--lp-line)" }}>
             <p className="lp-mono text-[0.75rem] uppercase tracking-wider" style={{ color: "var(--lp-muted)" }}>
               Portal del trabajador
             </p>
@@ -60,8 +60,8 @@ function Telefono() {
           </ul>
           <div className="px-4 pb-4 pt-2">
             <div
-              className="flex min-h-11 items-center justify-center text-[0.875rem] font-semibold"
-              style={{ border: "2px solid var(--lp-ink)" }}
+              className="flex min-h-11 items-center justify-center rounded-full text-[0.875rem] font-semibold"
+              style={{ border: "1px solid var(--lp-line)" }}
               aria-hidden="true"
             >
               Marcar
@@ -95,8 +95,8 @@ export function WorkerPortal() {
                 <Reveal delay={i * 0.04}>
                   <div className="flex items-start gap-4 py-4">
                     <span
-                      className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center"
-                      style={{ border: "2px solid var(--lp-ink)", color: "var(--lp-ink)" }}
+                      className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                      style={{ border: "1px solid var(--lp-line)", color: "var(--lp-ink)" }}
                     >
                       <f.Icono size={20} strokeWidth={1.75} aria-hidden="true" />
                     </span>

@@ -12,13 +12,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { Trabajador } from "@/types/rrhh";
+import { rutDeFicha } from "@/lib/rut";
+import { toast } from "sonner";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import {
   HardHat,
   Plus,
   Search,
-  Filter,
   AlertTriangle,
   CheckCircle,
   Clock,
@@ -365,7 +367,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
             >
               {t.nombres} {t.apellidos}
             </h3>
-            <span style={{ ...sty.mono, wordBreak: "break-all" }}>{t.id}</span>
+            <span style={{ ...sty.mono, wordBreak: "break-all" }}>{rutDeFicha(t.rut, t.id) || "Sin RUT"}</span>
           </div>
           <span
             style={{
@@ -459,6 +461,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       setTrabajadores(data as unknown as Trabajador[]);
     } catch (error: unknown) {
       console.error(error);
+      toast.error(mensajeErrorUsuario(error, "No se pudo cargar el personal."));
     } finally {
       setLoading(false);
     }
@@ -537,6 +540,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       await loadTrabajadores();
     } catch (error: unknown) {
       console.error(error);
+      toast.error(mensajeErrorUsuario(error, "No se pudo guardar el trabajador."));
     } finally {
       setSaving(false);
     }
@@ -548,7 +552,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       `${t.nombres} ${t.apellidos}`
         .toLowerCase()
         .includes(filtro.toLowerCase()) ||
-      contieneTexto(t.id, filtro.toLowerCase()) ||
+      contieneTexto(rutDeFicha(t.rut, t.id), filtro.toLowerCase()) ||
       contieneTexto(t.cargoId, filtro.toLowerCase()),
   );
 
@@ -586,9 +590,6 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             style={sty.searchInput}
           />
         </div>
-        <button style={sty.filterBtn}>
-          <Filter size={14} /> Filtros
-        </button>
       </div>
 
       {/* Contenido */}

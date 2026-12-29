@@ -18,6 +18,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { timestampAhora, timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { toast } from "sonner";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
@@ -408,7 +409,10 @@ export default function TrabajadorFormDrawer({
     } catch (error) {
       console.error("Error guardando trabajador:", error);
       toast.error(
-        "No se pudo guardar el trabajador. Revisa los datos e inténtalo de nuevo.",
+        mensajeErrorUsuario(
+          error,
+          "No se pudo guardar el trabajador. Revisa los datos e inténtalo de nuevo.",
+        ),
       );
     } finally {
       setLoading(false);

@@ -18,12 +18,14 @@ import {
   Info,
   KeyRound,
   History,
+  Copy,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { avisoPortalFiniquito } from "@/lib/rrhh/portalFiniquito";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import { origenPublicoApp } from "@/lib/utils/appOrigin";
 
 interface AccesoFila {
   rutMascarado: string;
@@ -57,6 +59,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
 
   const [enviando, setEnviando] = useState(false);
   const [claveGenerada, setClaveGenerada] = useState<string | null>(null);
+  const direccionPortal = `${origenPublicoApp()}/portal/login`;
 
   const [accesos, setAccesos] = useState<AccesoFila[] | null>(null);
   const [errorAccesos, setErrorAccesos] = useState(false);
@@ -152,6 +155,15 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
     }
   };
 
+  const copiarDireccion = async () => {
+    try {
+      await navigator.clipboard.writeText(direccionPortal);
+      toast.success("Dirección copiada.");
+    } catch {
+      toast.error("No se pudo copiar. Selecciona la dirección y cópiala.");
+    }
+  };
+
   const revocar = async () => {
     setEnviando(true);
     setClaveGenerada(null);
@@ -205,6 +217,18 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
           por una que solo él sepa: hasta que lo haga, no puede ver sus
           liquidaciones. Ya no necesita un correo personal.
         </p>
+
+        {(habilitado || claveGenerada) && (
+          <div className="flex flex-wrap items-center gap-2 border border-[var(--border-default)] p-3">
+            <p className="min-w-0 flex-1 text-[13px] text-[var(--text-secondary)]">
+              Dirección para el trabajador:{" "}
+              <strong className="break-all text-[var(--text-primary)]">{direccionPortal}</strong>
+            </p>
+            <B2BButton variant="outline" onClick={() => void copiarDireccion()}>
+              <Copy size={15} aria-hidden /> Copiar
+            </B2BButton>
+          </div>
+        )}
 
         {avisoFiniquito && (
           <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-4 flex gap-3 items-start">
@@ -314,6 +338,7 @@ export default function PortalAccesoCard({ trabajador, onCambio }: Props) {
           >
             <KeyRound size={15} aria-hidden /> Desbloquear PIN de firma
           </B2BButton>
+
 
           {habilitado && (
             <button

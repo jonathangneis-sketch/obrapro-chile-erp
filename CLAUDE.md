@@ -168,7 +168,7 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
 ### 3. Tipografía mínima
 
 - Texto mínimo: **9.5px** — el usuario tiene fatiga visual con UI densa
-- Preferir jerarquía clara: títulos con `font-display` (Sora), contenido con `font-sans` (Inter), números con `font-mono` (JetBrains Mono)
+- Preferir jerarquía clara: títulos con `font-display` (Sora), contenido con `font-sans` (Inter), números con `font-mono` (Inter con ancho fijo)
 
 ### 4. Animaciones
 
@@ -199,7 +199,7 @@ Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 
 
 ### 7. Sistema visual vigente
 
-`DESIGN.md` y `src/app/globals.css` son la fuente: papel, tinta y grises con el naranja `--primary` como único acento; tema claro `obrapro-canvas` (por defecto) y `graphite` (oscuro); Sora (títulos), Inter (lectura) y JetBrains Mono (cifras); radios 0 y sin sombras (los diálogos llevan borde de contorno). Componentes canónicos: `src/components/b2b`, `EncabezadoPagina`, `StatusBadge`; catálogo vivo en `/dashboard/sistema`. **No existe en el repo ni en los documentos del proyecto un sistema llamado «Blueprint Glass UI»**: si alguien lo pide, preguntar de dónde sale antes de implementar algo, y no mezclarlo con este sistema (el vidrio/transparencias contradicen «sin sombras ni degradados»).
+`DESIGN.md` y `src/app/globals.css` son la fuente: papel, tinta y grises con el naranja `--primary` como único acento; tema claro `obrapro-canvas` (por defecto) y `graphite` (oscuro); Sora (títulos), Inter (lectura y cifras); esquinas suaves y sombras mínimas, siempre desde los tokens (decisión del dueño del 29-dic-2026; antes era cuadrado). Componentes canónicos: `src/components/b2b`, `EncabezadoPagina`, `StatusBadge`; catálogo vivo en `/dashboard/sistema`. **No existe en el repo ni en los documentos del proyecto un sistema llamado «Blueprint Glass UI»**: si alguien lo pide, preguntar de dónde sale antes de implementar algo, y no mezclarlo con este sistema (el vidrio/transparencias no son parte de este sistema).
 
 ---
 

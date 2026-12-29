@@ -1,6 +1,7 @@
 "use client";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { BackLink } from "@/components/kernel/BackLink";
+import { AvisoCupoProyectos } from "@/components/billing/AvisoCupoProyectos";
 import { toast } from "sonner";
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -163,6 +164,8 @@ export default function NuevoProyectoPage() {
             <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Conectado a ERP</span>
           </div>
         </EncabezadoPagina>
+
+        <AvisoCupoProyectos />
 
         {/* ── TOGGLE TIPO PROYECTO ── */}
         <div className="flex justify-center mb-12">
@@ -403,7 +406,7 @@ export default function NuevoProyectoPage() {
                     {saving ? (
                       <>
                         <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-[var(--bg-surface)] rounded-full animate-spin" />
-                        GUARDANDO...
+                        Guardando...
                       </>
                     ) : (
                       <>

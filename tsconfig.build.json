@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "functions",
+    "coverage",
+    "src/scratch",
+    "scratch",
+    "docs",
+    "e2e",
+    "tests",
+    "scripts",
+    "src/scripts",
+    "src/tests",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "vitest*.ts",
+    "vitest*.mts",
+    "playwright*.ts"
+  ]
+}

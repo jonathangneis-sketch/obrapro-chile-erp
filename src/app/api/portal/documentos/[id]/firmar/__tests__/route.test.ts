@@ -98,6 +98,14 @@ describe("POST /api/portal/documentos/[id]/firmar", () => {
     expect((await otra.json()).yaFirmada).toBe(true);
   });
 
+  it("no firma una liquidación en borrador o sin PDF", async () => {
+    estado.docs["liquidaciones_sueldo/b"] = { organizationId: "orgA", trabajadorId: "trab1", estado: "borrador" };
+    estado.docs["liquidaciones_sueldo/s"] = { organizationId: "orgA", trabajadorId: "trab1", estado: "emitida" };
+    expect((await firmar("b", { tipo: "liquidacion", pin: "1234" })).status).toBe(409);
+    expect((await firmar("s", { tipo: "liquidacion", pin: "1234" })).status).toBe(409);
+    expect(estado.actualizados).toEqual([]);
+  });
+
   it("rechaza un tipo de documento desconocido", async () => {
     expect((await firmar("c1", { tipo: "hipoteca", pin: "1234" })).status).toBe(400);
   });

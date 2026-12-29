@@ -22,6 +22,19 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Diseño nuevo: esquinas suaves y tipografía limpia (2026-12-29)
+
+- El dueño pidió dejar el estilo cuadrado. Tarjetas, botones, campos, ventanas, portal y portada pasan a esquinas suaves, borde fino y sombra apenas perceptible. El naranja sigue siendo el único acento.
+- Los rótulos dejan las mayúsculas espaciadas y suben a 12 px como mínimo. Las cifras usan Inter con ancho fijo.
+- La forma se decide en un solo lugar (`globals.css`), sin tocar pantalla por pantalla.
+
+## [Sin publicar] - Calidad, prevención y "Por resolver hoy" (2026-12-29)
+
+- Calidad: registro de camiones de hormigón con sus probetas y fechas de ensayo, y protocolos de inspección por partida. Prevención: charlas y AST. Todo se puede registrar sin señal.
+- Inicio: "Por resolver hoy" reúne cobros vencidos, compras por aprobar, stock crítico, plazos de RR.HH. y probetas. Lee menos: cada 5 minutos y solo con la pestaña a la vista.
+- Permisos: certificados de instalaciones (TE1, TC6 y otros) con vencimiento. Maquinaria: propia o arrendada.
+- El DS N°40 figuraba como vigente en dos textos: lo reemplazó el DS N°44.
+
 ## [Sin publicar] - Cuentas antiguas: el rol se renueva solo al entrar (2026-12-28)
 
 - **Dueños sin permisos en su propia empresa:** las cuentas creadas antes de los roles por módulo nunca recibían su rol, y se les negaba nómina, finanzas y CRM. Con el control de APU publicado este mismo día, tampoco podían editar APU. Ahora se corrige solo al entrar.
@@ -30,6 +43,13 @@ perdió la trazabilidad.
 
 - **Registros de terreno:** unirse a otra empresa, o usar otra cuenta desde la invitación, espera a que se envíe lo pendiente. Antes se podía perder.
 - **Corte de conexión:** si no se pudo leer la cuenta, el inicio ofrece reintentar en vez de invitar a crear otra empresa.
+
+## [Sin publicar] - Portal del trabajador y RR.HH. (2026-12-29)
+
+- "Crear mi PIN" no hacía nada en el portal: ahora se puede crear y firmar.
+- Las marcas sin señal que se rechazan quedan a la vista con su motivo. La liquidación del portal muestra bonos y descuentos y suma el total. Cambiar la clave pide la actual.
+- Con el contrato terminado se conservan los documentos, pero no se marca ni se piden vacaciones. Un recontratado recupera su portal en la ficha nueva.
+- Las vacaciones pedidas avisan en la campana. Se avisa el RUT repetido, la dirección del portal se copia, y los documentos imprimen el RUT real.
 
 ## [Sin publicar] - Registro sin callejones: invitaciones con correo y clave (2026-12-28)
 
@@ -55,6 +75,11 @@ perdió la trazabilidad.
 - **APU y leyes sociales:** un APU nuevo parte con el valor por defecto (antes 0 %, mano de obra sin leyes sociales), cambiar el porcentaje recalcula filas y total, y se avisa si queda en 0 %. Los APU ya guardados en 0 % no se modifican solos: hay que revisarlos.
 - "Nuevo Proyecto" aparece solo para quien puede crear obras; el copiloto sin clave y el mapa explican el problema en palabras simples.
 
+## [Sin publicar] - Empresas nuevas y planes (2026-12-29)
+
+- El tope del plan se avisa antes de llenar el formulario. El registro recomienda un plan que sí trae lo que la empresa necesita y permite empezar gratis.
+- Un RUT repetido al registrarse ya no salta a crear la empresa sin RUT.
+
 ## [Sin publicar] - Crear cuenta desde la portada (2026-12-29)
 
 - "Crear cuenta gratis" es el botón principal del primer pantallazo, la barra y el menú del celular; la demo queda como segunda opción. Los enlaces con aspecto de botón ya no quedan con letra negra sobre negro.
@@ -77,6 +102,11 @@ perdió la trazabilidad.
 - **Reglas de Firestore (`firestore.rules`) — HAY QUE DESPLEGARLAS:** `pinIntentosFallidos`, `pinBloqueadoHasta` y `pinUltimoIntentoFallido` pasan a `camposPortalTrabajador()`: un rol de nómina ya no puede ponerlos en cero (ni fijarlos) desde el navegador saltándose la bitácora; solo el servidor los escribe. Pruebas de ataque nuevas en `firestore.rules.ataques.test.ts` (fallan con la regla anterior). Reglas: 2.095 pruebas en verde. **Desplegar con `desplegar-reglas-firestore.bat`; no se desplegó.**
 - **Freno por trabajador:** máximo 3 desbloqueos por trabajador al día (además del tope por usuario), para que nadie pueda repetir «4 intentos, desbloquear, 4 más»; el botón se muestra siempre (el PIN sirve también para marcar por QR y sobrevive a revocar el portal).
 - **Sigue pendiente (requiere decisión del dueño o despliegue de reglas):** el hash y la sal del PIN llegan al navegador de nómina con la ficha (sacarlos a una colección solo servidor, lo que cierra también lo anterior); la lectura de `audit_log` es más amplia que nómina y algunas entradas llevan el RUT; no hay plazo de retención de `audit_log` (verificar con la Ley 21.719); App Check o `custom token` para el login del portal; política del GPS.
+
+## [Sin publicar] - Carta Gantt en días hábiles (2026-12-29)
+
+- Fechas, holguras y ruta crítica salen de un solo cálculo con días hábiles y feriados de Chile. Dependencias FC, CC, FF y CF con desfase, hitos, línea base y exportación a XML de Project.
+- Sin duraciones inventadas: lo supuesto se marca. Agregar, borrar y enlazar tareas se guarda. Feriados 2027 corregidos (21-jun y 17-sep).
 
 ## [Sin publicar] - PIN de firma que bloquea de verdad, topes en el marcaje por QR y accesibilidad de esa pantalla (2026-12-27)
 

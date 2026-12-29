@@ -104,7 +104,7 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
     setImportando(true);
     setError(null);
     try {
-      const r = await importarCronogramaAProgramacion(proyectoId, aNodosGantt(previa.validas), { reemplazar, archivo });
+      const r = await importarCronogramaAProgramacion(proyectoId, aNodosGantt(previa.validas), { reemplazar, archivo, semanaLaboral: previa.semanaLaboral });
       setListo(`Se importaron ${num(r.importadas)} actividades a Programación${r.reemplazadas > 0 ? ` (reemplazaron a ${num(r.reemplazadas)})` : ""}.`);
       reiniciar();
       setAbierto(false);
@@ -269,7 +269,7 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
                     <span className="font-mono text-[10px] text-[var(--text-muted)]">{f.id} · </span>
                     <span className="break-words font-semibold text-[var(--text-primary)]">{f.nombre}</span>
                     <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                      {formatoCorto(f.inicio)} a {f.fin ? formatoCorto(f.fin) : "fin por duración"} · {f.duracionDias} día(s)
+                      {formatoCorto(f.inicio)} a {f.fin ? formatoCorto(f.fin) : "fin por duración"} · {f.duracionDias} día(s) hábil(es)
                       {f.predecesoras.length > 0 ? ` · pred. ${f.predecesoras.join(", ")}` : ""}
                     </span>
                   </li>

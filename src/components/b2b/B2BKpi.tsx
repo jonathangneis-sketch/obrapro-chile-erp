@@ -41,7 +41,7 @@ export function B2BKpi({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0 break-words font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="min-w-0 break-words text-[13px] font-medium text-[var(--text-secondary)]">
           {etiqueta}
         </span>
         {Icono && (
@@ -53,11 +53,11 @@ export function B2BKpi({
       </div>
 
       <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
-        <span className="min-w-0 max-w-full break-words font-mono text-[clamp(22px,9cqi,32px)] font-black leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
+        <span className="min-w-0 max-w-full break-words text-[clamp(22px,9cqi,32px)] font-semibold leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
           {valor}
         </span>
         {unidad && (
-          <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+          <span className="text-[13px] text-[var(--text-muted)]">
             {unidad}
           </span>
         )}
@@ -66,7 +66,7 @@ export function B2BKpi({
       {nota && (
         <p
           className={cn(
-            "mt-2 font-mono text-[10.5px] uppercase tracking-wide @xl:mt-3",
+            "mt-2 text-[12px] @xl:mt-3",
             alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
           )}
         >

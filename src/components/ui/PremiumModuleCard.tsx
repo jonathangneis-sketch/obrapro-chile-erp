@@ -43,7 +43,7 @@ export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps
       >
         {icon && (
           <div 
-            className="w-8 h-8 rounded-none flex items-center justify-center shrink-0"
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
             style={{
               border: "1px solid var(--border-default)",
               background: "var(--bg-base)",

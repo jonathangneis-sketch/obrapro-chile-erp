@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import type { GanttData } from "dhtmlx-gantt";
 import "dhtmlx-gantt/codebase/dhtmlxgantt.css";
+import { isoLocal } from "@/lib/domain/programacion/edicion";
 // `dhtmlx-gantt` toca `window` al importarse, así que no puede entrar en el
 // bundle de servidor. Antes se cargaba con `require()` dentro del efecto —
 // la regla `@typescript-eslint/no-require-imports` lo prohíbe y con razón:
@@ -15,8 +16,17 @@ type GanttLike = (typeof import("dhtmlx-gantt"))["gantt"];
 type NodoGantt = Record<string, unknown>;
 
 interface GanttProps {
-  /** Feriados "YYYY-MM-DD": el Gantt los cuenta como días no laborables, igual que los fines de semana. */
-  feriados?: readonly string[];
+  /**
+   * ¿El día "YYYY-MM-DD" se trabaja? Solo pinta el fondo: la edición Community no
+   * trae calendario laboral, así que las barras llegan con sus fechas ya
+   * calculadas (`start_date` y `end_date` exclusivo).
+   */
+  esLaborable: (iso: string) => boolean;
+  /** Durante la simulación el Gantt se mira pero no se arrastra. */
+  soloLectura?: boolean;
+  /** Devuelve el motivo para rechazar un enlace, o null si se puede crear. */
+  validarEnlace?: (origen: string, destino: string) => string | null;
+  onEditarTarea?: (id: string) => void;
   tasks: {
     data: NodoGantt[];
     links: NodoGantt[];
@@ -46,20 +56,44 @@ async function cargarGantt(): Promise<GanttLike | null> {
   return m.gantt ?? m.default?.gantt ?? null;
 }
 
-export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttProps) {
+/** Refresca los datos conservando la posición de la vista. */
+function cargarDatos(gantt: GanttLike, tasks: GanttProps["tasks"], soloLectura: boolean) {
+  const vista = gantt.getScrollState();
+  gantt.config.readonly = soloLectura;
+  // Sin margen, la escala termina con la última barra y no deja correrla más allá.
+  const fechas = tasks.data.flatMap((t) => [String(t.start_date), String(t.end_date)]).sort();
+  if (fechas.length > 0) {
+    const [desde, hasta] = [fechas[0], fechas[fechas.length - 1]].map((f) => new Date(`${f}T00:00:00`));
+    gantt.config.start_date = gantt.date.add(desde, -3, "day");
+    gantt.config.end_date = gantt.date.add(hasta, 30, "day");
+  }
+  gantt.clearAll();
+  // dhtmlx modifica lo que recibe (convierte las fechas a Date): se le da una copia.
+  gantt.parse({
+    data: tasks.data.map((t) => ({ ...t })),
+    links: tasks.links.map((l) => ({ ...l })),
+  } as unknown as GanttData);
+  gantt.scrollTo(vista.x, vista.y);
+}
+
+export default function DhtmlxGantt({
+  tasks,
+  esLaborable,
+  soloLectura = false,
+  validarEnlace,
+  onEditarTarea,
+  onDataUpdated,
+}: GanttProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ganttRef = useRef<GanttLike | null>(null);
 
-  // El callback se lee por ref para que el efecto de inicialización no dependa
-  // de él: si el padre pasa una función nueva en cada render (lo habitual), el
-  // gantt se reinicializaría entero en cada tecla.
-  const onDataUpdatedRef = useRef<GanttProps["onDataUpdated"]>(undefined);
+  // Las propiedades se leen por ref para que el efecto de inicialización no
+  // dependa de ellas: si el padre pasa funciones nuevas en cada render (lo
+  // habitual), el gantt se reinicializaría entero en cada tecla.
+  const propsRef = useRef({ tasks, soloLectura, esLaborable, validarEnlace, onEditarTarea, onDataUpdated });
   useEffect(() => {
-    onDataUpdatedRef.current = onDataUpdated;
-  }, [onDataUpdated]);
-
-  // Los feriados se leen al inicializar; no deben reiniciar el Gantt.
-  const feriadosRef = useRef(feriados);
+    propsRef.current = { tasks, soloLectura, esLaborable, validarEnlace, onEditarTarea, onDataUpdated };
+  });
 
   useEffect(() => {
     if (typeof window === "undefined" || !containerRef.current) return;
@@ -67,6 +101,7 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
     let cancelado = false;
     let destructor: { destructor?: () => void } | null = null;
     let gantt: GanttLike | null = null;
+    const eventos: string[] = [];
 
     const inicializar = async () => {
       gantt = await cargarGantt();
@@ -77,33 +112,64 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
       // un error — el contenedor ya no está montado.
       if (cancelado || !containerRef.current) return;
 
-      // Configuration
-      gantt.config.date_format = "%Y-%m-%d";
-      gantt.config.drag_links = true;
-      gantt.config.drag_progress = true;
-      gantt.config.work_time = true; // Skip weekends
-      gantt.config.skip_off_time = true;
-      // Feriados de Chile como días no laborables (las barras no los cuentan).
-      for (const iso of feriadosRef.current ?? []) {
-        const [anio, mes, dia] = iso.split("-").map(Number);
-        gantt.setWorkTime({ date: new Date(anio, mes - 1, dia), hours: false });
-      }
+      const g = gantt;
+      g.i18n.setLocale("es");
+      g.config.date_format = "%Y-%m-%d";
+      g.config.drag_links = true;
+      g.config.drag_progress = true;
+      // El formulario propio de dhtmlx cuenta días corridos y sus altas y bajas no
+      // se guardaban: se edita en el panel de ObraPro.
+      g.config.details_on_dblclick = false;
+      g.config.details_on_create = false;
+      g.config.scale_height = 50;
+      g.config.scales = [
+        { unit: "month", step: 1, format: "%F %Y" },
+        { unit: "day", step: 1, format: "%d" },
+      ];
+      // Sombrea sábados, domingos y feriados, como Microsoft Project.
+      g.templates.timeline_cell_class = (_tarea, fecha) => {
+        const iso = isoLocal(fecha);
+        return iso && !propsRef.current.esLaborable(iso) ? "obrapro-no-laborable" : "";
+      };
 
-      // Basic columns
-      gantt.config.columns = [
-        { name: "text", label: "Partida", tree: true, width: "*" },
-        { name: "start_date", label: "Inicio", align: "center", width: 80 },
-        { name: "duration", label: "Días", align: "center", width: 60 },
-        { name: "holgura", label: "Holgura", align: "center", width: 70 },
-        { name: "add", label: "", width: 44 },
+      // En pantallas angostas la lista deja espacio a las barras.
+      const angosta = containerRef.current.clientWidth < 640;
+      const columna = (name: string, label: string, width: number) => ({ name, label, align: "center" as const, width });
+      g.config.grid_width = angosta ? 200 : 570;
+      g.config.columns = [
+        { name: "text", label: "Tarea", width: "*", min_width: 90 },
+        ...(angosta
+          ? [columna("termino", "Término", 105)]
+          : [
+              columna("inicio", "Inicio", 105),
+              columna("termino", "Término", 105),
+              columna("dias", "Días", 60),
+              columna("holgura", "Holgura", 65),
+              columna("variacion", "Var.", 50),
+            ]),
       ];
 
-      gantt.init(containerRef.current);
+      eventos.push(
+        g.attachEvent("onBeforeLinkAdd", (_id: string | number, enlace: { source: unknown; target: unknown }) =>
+          !propsRef.current.validarEnlace?.(String(enlace.source), String(enlace.target))),
+        g.attachEvent("onTaskDblClick", (id: string | number) => {
+          if (id !== null && id !== undefined) propsRef.current.onEditarTarea?.(String(id));
+          return false;
+        }),
+        g.attachEvent("onTaskClick", (id: string | number, e: Event) => {
+          if ((e?.target as HTMLElement | null)?.closest?.(".gantt_grid_data")) {
+            propsRef.current.onEditarTarea?.(String(id));
+          }
+          return true;
+        }),
+      );
+
+      g.init(containerRef.current);
       // Los registros que llegan por props son tareas/enlaces de Gantt armados
-      // en `GanttView` (`{ id, text, start_date, duration, progress }`). El
-      // cast es explícito porque el tipo de la librería modela un objeto con
-      // decenas de campos opcionales y el contrato real lo fija ese llamador.
-      gantt.parse(tasks as unknown as GanttData);
+      // en `GanttView`. El cast es explícito porque el tipo de la librería modela
+      // un objeto con decenas de campos opcionales y el contrato real lo fija ese
+      // llamador. Se leen por ref: pudieron cambiar mientras cargaba el módulo.
+      cargarDatos(g, propsRef.current.tasks, propsRef.current.soloLectura);
 
       ganttRef.current = gantt;
 
@@ -117,7 +183,7 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
       destructor = gantt.createDataProcessor({
         task: {
           create: async (data) => {
-            await onDataUpdatedRef.current?.(
+            await propsRef.current.onDataUpdated?.(
               "create",
               "task",
               String(data?.id ?? ""),
@@ -125,15 +191,17 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
             );
           },
           update: async (data, id) => {
-            await onDataUpdatedRef.current?.(
+            await propsRef.current.onDataUpdated?.(
               "update",
               "task",
               String(id),
-              data as NodoGantt,
+              // `data` trae las fechas como texto y con el término recalculado: se
+              // leen de la tarea que está en pantalla.
+              (g.isTaskExists(id) ? g.getTask(id) : data) as NodoGantt,
             );
           },
           delete: async (id) => {
-            await onDataUpdatedRef.current?.(
+            await propsRef.current.onDataUpdated?.(
               "delete",
               "task",
               String(id),
@@ -143,7 +211,7 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
         },
         link: {
           create: async (data) => {
-            await onDataUpdatedRef.current?.(
+            await propsRef.current.onDataUpdated?.(
               "create",
               "link",
               String(data?.id ?? ""),
@@ -151,7 +219,7 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
             );
           },
           update: async (data, id) => {
-            await onDataUpdatedRef.current?.(
+            await propsRef.current.onDataUpdated?.(
               "update",
               "link",
               String(id),
@@ -159,7 +227,7 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
             );
           },
           delete: async (id) => {
-            await onDataUpdatedRef.current?.(
+            await propsRef.current.onDataUpdated?.(
               "delete",
               "link",
               String(id),
@@ -174,26 +242,23 @@ export default function DhtmlxGantt({ tasks, feriados, onDataUpdated }: GanttPro
 
     return () => {
       cancelado = true;
+      for (const id of eventos) gantt?.detachEvent(id);
       destructor?.destructor?.();
       gantt?.clearAll();
       ganttRef.current = null;
     };
     // `tasks` se aplica en el efecto de abajo: incluirlo acá reinicializaría el
     // gantt (y perdería zoom y posición) cada vez que cambian los datos.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Update tasks when props change
   useEffect(() => {
-    if (ganttRef.current) {
-      ganttRef.current.clearAll();
-      ganttRef.current.parse(tasks as unknown as GanttData);
-      ganttRef.current.render();
-    }
-  }, [tasks]);
+    if (ganttRef.current) cargarDatos(ganttRef.current, tasks, soloLectura);
+  }, [tasks, soloLectura]);
 
   return (
     <div className="w-full h-full relative" style={{ minHeight: "500px" }}>
+      <style>{".obrapro-no-laborable{background:var(--bg-elevated)}"}</style>
       <div ref={containerRef} className="absolute inset-0" />
     </div>
   );

@@ -21,12 +21,12 @@ export interface ThemeDefinition {
 export const THEMES: ReadonlyArray<ThemeDefinition> = [
   {
     // Diseño oficial (canvas). No tiene bloque [data-theme] propio: usa los
-    // tokens de `:root` en globals.css (papel #F4F4F0, tinta #050505,
+    // tokens de `:root` en globals.css (gris claro #F6F6F8, tinta #1B1B1F,
     // naranja #F97316), que es contra lo que están diseñadas las pantallas.
     id: "obrapro-canvas",
     name: "ObraPro",
     description: "Diseño oficial: papel, tinta y naranja de seguridad.",
-    preview: { bg: "#F4F4F0", primary: "#050505", accent: "#F97316" },
+    preview: { bg: "#F6F6F8", primary: "#1B1B1F", accent: "#F97316" },
     mode: "light",
     tags: ["Light", "Oficial", "Default"],
   },

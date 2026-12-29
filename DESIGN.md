@@ -4,7 +4,7 @@ Este documento describe el sistema visual activo. Sus valores viven en `src/app/
 
 ## Identidad
 
-Interfaz técnica para operación de obras: papel, tinta, grises y un único acento de marca naranja. El tema claro `obrapro-canvas` es el predeterminado; `graphite` es el único tema oscuro. Los colores de estado solo representan estados reales.
+Interfaz técnica para operación de obras: fondos claros, tinta, grises y un único acento de marca naranja. Desde el 29-dic-2026, por decisión del dueño, el estilo es de esquinas suaves, aire y tipografía limpia (antes era cuadrado y con rótulos en mayúsculas). El tema claro `obrapro-canvas` es el predeterminado; `graphite` es el único tema oscuro. Los colores de estado solo representan estados reales.
 
 ## Tokens
 
@@ -13,9 +13,9 @@ Interfaz técnica para operación de obras: papel, tinta, grises y un único ace
 - Bordes: `--border-subtle`, `--border-default`, `--border-strong`, `--border-focus`.
 - Marca: `--primary` (naranja ObraPro), `--accent` (gris pizarra), `--ink` (tinta).
 - Estado: `--status-success`, `--status-warning`, `--status-error`, `--status-info`.
-- Tipografía: Sora para títulos, Inter para lectura y JetBrains Mono para cifras y datos técnicos.
-- Radios: cero en los tokens de interfaz; `--radius-full` queda reservado para avatares y puntos de estado. La separación se resuelve con bordes y contraste de superficie.
-- Sombras: ninguna; los diálogos usan un borde de contorno.
+- Tipografía: Sora para títulos, Inter para lectura y cifras (`font-mono` usa Inter con ancho fijo). Los rótulos van en su forma natural, 12 px como mínimo.
+- Radios: salen solo de los tokens `--radius-*`: 12 px para botones y campos, 16 px para tarjetas, 24 px para ventanas. El bloque «FORMA» de `globals.css` los aplica por defecto a todo lo que lleva `border`; no escribas radios a mano.
+- Sombras: `--shadow-card` apenas perceptible en tarjetas; `--shadow-modal` solo en ventanas y menús flotantes. Sin degradados.
 
 ## Componentes
 

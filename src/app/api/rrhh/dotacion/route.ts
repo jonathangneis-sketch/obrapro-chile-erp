@@ -5,7 +5,7 @@
  *
  * - Roles de nómina (SUPER_ADMIN, ADMIN, RRHH, CONTADOR): ficha completa, la
  *   misma que antes leían directo de Firestore.
- * - GERENTE_PROYECTO y JEFE_TERRENO: solo id, nombre, cargo, obra y estado
+ * - GERENTE_PROYECTO y JEFE_TERRENO: solo id, RUT, nombre, cargo, obra y estado
  *   (`proyectarDotacion`, lista blanca). Nunca sueldo, AFP, previsión ni datos
  *   bancarios.
  *
@@ -46,14 +46,16 @@ export async function GET(request: NextRequest) {
   const proyectoId = request.nextUrl.searchParams.get("proyectoId")?.trim() || null;
 
   try {
+    const completa = esRolDeNomina(sesion.rolAplicacion);
+    // Con licencia, suspendidos o de baja: solo para nómina (libro de asistencia).
+    const todos = completa && request.nextUrl.searchParams.get("todos") === "1";
     let consulta = adminDb()
       .collection("trabajadores")
-      .where("organizationId", "==", sesion.organizationId)
-      .where("estado", "==", "activo");
+      .where("organizationId", "==", sesion.organizationId);
+    if (!todos) consulta = consulta.where("estado", "==", "activo");
     if (proyectoId) consulta = consulta.where("proyectoId", "==", proyectoId);
 
     const snap = await consulta.get();
-    const completa = esRolDeNomina(sesion.rolAplicacion);
 
     const trabajadores = snap.docs.map((d) => {
       const data = d.data() as Record<string, unknown>;

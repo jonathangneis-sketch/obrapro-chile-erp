@@ -1290,7 +1290,7 @@ export default function SolicitudesMaterialesPage() {
                         margin: 0,
                       }}
                     >
-                      MOTIVO DEL RECHAZO
+                      Motivo del rechazo
                     </p>
                     <p
                       style={{

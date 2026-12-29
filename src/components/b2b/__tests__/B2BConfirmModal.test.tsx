@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe("B2BConfirmModal (DOM)", () => {
-  it("muestra título, descripción, mensaje y botones al abrirse sin bordes redondeados ni sombras", async () => {
+  it("muestra título, descripción, mensaje y botones al abrirse con las esquinas y la sombra del sistema", async () => {
     montar(
       <B2BConfirmModal
         abierto
@@ -49,7 +49,8 @@ describe("B2BConfirmModal (DOM)", () => {
     expect(dialogo!.textContent).toContain("Eliminar documento");
     expect(dialogo!.textContent).toContain("Acción irreversible");
     expect(dialogo!.textContent).toContain("El archivo se eliminará del almacenamiento.");
-    expect(dialogo!.className).not.toMatch(/rounded|shadow/);
+    expect(dialogo!.className).toMatch(/rounded-3xl/);
+    expect(dialogo!.className).toMatch(/shadow-modal/);
     expect(botonPorTexto("Volver")).toBeTruthy();
     const btnConfirmar = botonPorTexto("Eliminar ahora");
     expect(btnConfirmar.className).toContain("var(--status-error)");

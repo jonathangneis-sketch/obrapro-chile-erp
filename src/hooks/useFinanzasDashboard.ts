@@ -10,10 +10,15 @@ interface FacturaFinanzasResumen {
   estado?: string;
   fechaEmision?: string;
   fechaVencimiento?: string;
+  edpId?: string;
 }
 import { useAuth } from "@/contexts/AuthContext";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
-import { aFechaLocal, esFechaVencida } from "@/lib/utils/fechaChile";
+import { aFechaLocal } from "@/lib/utils/fechaChile";
+import {
+  contarCobrosVencidos,
+  type CuentaEdpCobranza,
+} from "@/lib/domain/finanzas/cxcConsolidada";
 
 export interface FinanzasDashboard {
   ingresosRealesMes: number;
@@ -32,7 +37,11 @@ export interface FinanzasDashboard {
   totalGastosMes: number;
   margenGlobal: number | null;
   facturasPendientesCount: number;
-  facturasVencidasCount: number;
+  /**
+   * Facturas y EDP en mora, igual que «Cuentas por cobrar». null = no se pudo
+   * leer: no equivale a cero.
+   */
+  cobrosVencidos: number | null;
   /** Cuántas facturas recibidas están pendientes de pago. */
   facturasPorPagarCount: number;
   loading: boolean;
@@ -51,7 +60,7 @@ const EMPTY: FinanzasDashboard = {
   totalGastosMes: 0,
   margenGlobal: null,
   facturasPendientesCount: 0,
-  facturasVencidasCount: 0,
+  cobrosVencidos: null,
   facturasPorPagarCount: 0,
   loading: false,
   error: false,
@@ -95,10 +104,15 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           return;
         }
 
-        const facturasData =
-          await DashboardRepository.getFinanzasFacturacion<FacturaFinanzasResumen>(
+        const [facturasData, cuentasEdp] = await Promise.all([
+          DashboardRepository.getFinanzasFacturacion<FacturaFinanzasResumen>(
             organizationId,
-          );
+          ),
+          // Si solo falla esta lectura, el resto de las cifras sigue siendo válido.
+          DashboardRepository.getCuentasPorCobrarPendientes<CuentaEdpCobranza>(
+            organizationId,
+          ).catch(() => null),
+        ]);
 
         const hoy = new Date();
         const mesActual = hoy.getMonth();
@@ -110,7 +124,6 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         let ingresosTotales = 0; // emitidas pagadas + pendientes (para margen)
         let gastosTotales = 0;
         let facturasPendientesCount = 0;
-        let facturasVencidasCount = 0;
         let pendientePago = 0;
         let facturasPorPagarCount = 0;
 
@@ -136,12 +149,6 @@ export function useFinanzasDashboard(): FinanzasDashboard {
               ingresosTotales += monto;
               pendienteCobro += monto;
               facturasPendientesCount++;
-              // Verificar si está vencida
-              if (f.fechaVencimiento) {
-                if (esFechaVencida(f.fechaVencimiento, hoy)) {
-                  facturasVencidasCount++;
-                }
-              }
             }
           } else if (tipo.toLowerCase().startsWith("recibida")) {
             if (estado === "Pagada") {
@@ -178,7 +185,7 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           totalGastosMes,
           margenGlobal,
           facturasPendientesCount,
-          facturasVencidasCount,
+          cobrosVencidos: cuentasEdp ? contarCobrosVencidos(facturasData, cuentasEdp, hoy) : null,
           facturasPorPagarCount,
           loading: false,
           error: false,

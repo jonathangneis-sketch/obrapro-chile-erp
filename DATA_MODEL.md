@@ -268,6 +268,15 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   colección `presupuestos` marcada igual — quedó sin ningún importador tras
   el barrido de código muerto de ago-2026 y se eliminó, 05-ago-2026.)
 - `cubicaciones` — Estimaciones y cubicaciones. Usan el motor normativo de 20 especialidades.
+- `hormigonados` — un documento por camión o entrega de hormigón (guía, partida,
+  m³, cono, aceptado/rechazado). Las probetas van en `probetas.{id}` y su fecha
+  de ensayo y estado se derivan (`domain/calidad/hormigones.ts`), no se guardan.
+- `protocolos_calidad` — inspección de una partida con `puntos[]`; el estado se
+  deriva (`domain/calidad/protocolos.ts`). Aprobado: `aprobadoPor`,
+  `aprobadoPorNombre`, `aprobadoEn`. En ambas, `noConformidades.{itemId}` guarda
+  el número de la NC creada desde esa probeta o punto. Se escriben desde el
+  navegador sin transacción (funcionan sin señal) con
+  `CalidadTerrenoRepository.ts`.
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
 - `estados_de_pago` (EDP): se CREA solo con la Server Action `crearEdpAction`
@@ -292,6 +301,15 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   (`tipo: "sso_checklist_no_cumple"`, ítem, acción correctiva, fecha,
   responsable y `leido: false`) listo para que un panel de notificaciones lo
   consuma; guardar el checklist no envía ningún aviso automático.
+- `charlas_seguridad/{id}` — charla de seguridad: fecha, hora, tema, relator,
+  duración, partida opcional, `asistentes[]` (solo `id` y `nombre` de la
+  dotación), `externos[]` (nombre y empresa) y `dotacionTotal` al registrar
+  (null si no se pudo leer). Es registro de asistencia, no firma.
+- `ast/{id}` — análisis seguro de trabajo: fecha, tarea, partida, responsable,
+  participantes, `pasos[]` (paso, peligro, control) y `estado`
+  (`borrador`/`cerrado`, con `cerradoPor`, `cerradoPorNombre`, `cerradoEn`).
+  Ambas se escriben desde el navegador con `prevencionService` (regla comodín);
+  la pantalla no edita un AST cerrado, pero las reglas todavía no lo impiden.
 - `herramientas/mecanica-suelos` — estado del estudio geotécnico del proyecto,
   guardado por `estadoHerramientaService` con historial. `tensionAdmisibleKNm2`,
   `referenciaInforme`, `fechaInforme` (ISO `YYYY-MM-DD`) y
@@ -330,6 +348,11 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   usuario autenticado posee rol `administrador` o `director_obra` (`SUPER_ADMIN`, `ADMIN` o
   `GERENTE_PROYECTO`). Un adicional aprobado no puede ser eliminado desde el cliente.
   Solo los adicionales en estado `aprobado` computan al monto neto total contractual de la obra.
+- `proyectos/{id}/certificados_obra` — certificados de especialidades (TE1, TC6, dotación de
+  agua y alcantarillado, ascensores, otros), vía `certificadosObraService`. Campos: `tipo`,
+  `especialidad`, `numero?`, `emisor?`, `fechaEmision?`, `fechaVencimiento?`, `partidaId?`,
+  `partidaNombre?`, `organizationId`, `creadoPor`, `creadoEn`, `actualizadoEn`. El estado
+  (pendiente, vigente, por vencer, vencido) no se guarda: se deriva de las fechas.
 
 **Excepción pragmática documentada:** `proyectos/{id}` vive en raíz (no bajo
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no

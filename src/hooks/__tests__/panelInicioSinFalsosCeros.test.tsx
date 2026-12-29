@@ -45,6 +45,7 @@ async function esperar(cond: () => boolean, intentos = 60) {
 const h = vi.hoisted(() => ({
   facturas: vi.fn(),
   ncs: vi.fn(),
+  cuentas: vi.fn(),
   sesion: { organizationId: "org-1", rolAplicacion: "CONTADOR" },
   // Referencia estable: los hooks dependen de `user` en sus efectos.
   user: { uid: "u-1", isAnonymous: false },
@@ -60,6 +61,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/lib/repositories/DashboardRepository", () => ({
   DashboardRepository: {
     getFinanzasFacturacion: (...a: unknown[]) => h.facturas(...a),
+    getCuentasPorCobrarPendientes: (...a: unknown[]) => h.cuentas(...a),
     leerNoConformidades: (...a: unknown[]) => h.ncs(...a),
     getRdis: vi.fn(async () => {
       throw new Error("getRdis no debe llamarse: nada escribe esa colección");
@@ -73,6 +75,7 @@ import { useRiesgosKPIs } from "../useRiesgosKPIs";
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  h.cuentas.mockResolvedValue([]);
   h.sesion = { organizationId: "org-1", rolAplicacion: "CONTADOR" };
 });
 afterEach(() => vi.restoreAllMocks());
@@ -106,6 +109,31 @@ describe("useFinanzasDashboard: una falla de carga no se disfraza de cero", () =
     unmount();
   });
 
+  it("cuenta facturas y EDP en mora, sin duplicar el EDP ya facturado", async () => {
+    h.facturas.mockResolvedValue([
+      { id: "f1", tipo: "Emitida", estado: "Pendiente", monto: 1, fechaVencimiento: "2020-01-31", edpId: "e1" },
+      { id: "f2", tipo: "Recibida", estado: "Pendiente", monto: 1, fechaVencimiento: "2020-01-31" },
+    ]);
+    h.cuentas.mockResolvedValue([
+      { id: "c1", edpId: "e1", estadoCobranza: "pendiente", fechaEmisionCxC: "2020-01-01" },
+      { id: "c2", edpId: "e2", estadoCobranza: "pendiente", fechaEmisionCxC: "2020-01-01" },
+    ]);
+    const { result, unmount } = renderHook(() => useFinanzasDashboard());
+    await esperar(() => !result.current.loading);
+    expect(result.current.cobrosVencidos).toBe(2);
+    unmount();
+  });
+
+  it("si no se leen las cuentas de EDP, los cobros vencidos quedan sin cifra (no 0)", async () => {
+    h.facturas.mockResolvedValue([{ id: "f1", tipo: "Emitida", estado: "Pendiente", monto: 7 }]);
+    h.cuentas.mockRejectedValue(new Error("permission-denied"));
+    const { result, unmount } = renderHook(() => useFinanzasDashboard());
+    await esperar(() => !result.current.loading);
+    expect(result.current.cobrosVencidos).toBeNull();
+    expect(result.current.pendienteCobro).toBe(7);
+    unmount();
+  });
+
   it("un rol sin Finanzas no es un error: simplemente no hay cifras que mostrar", async () => {
     h.sesion = { organizationId: "org-1", rolAplicacion: "BODEGUERO" };
     const { result, unmount } = renderHook(() => useFinanzasDashboard());
@@ -120,15 +148,17 @@ describe("useRiesgosKPIs: solo no conformidades, y sin 0 falsos", () => {
   it("cuenta las abiertas y en revisión, y no consulta RDI", async () => {
     h.ncs.mockResolvedValue({
       items: [
-        { estado: "Abierta" },
-        { estado: "En revisión" },
-        { estado: "Cerrada" },
+        { estado: "Abierta", proyectoId: "p1" },
+        { estado: "En revisión", proyectoId: "p1" },
+        { estado: "Cerrada", proyectoId: "p2" },
       ],
       fuentesConError: [],
     });
     const { result, unmount } = renderHook(() => useRiesgosKPIs());
     await esperar(() => !result.current.loading);
     expect(result.current.ncrPendientes).toBe(2);
+    expect(result.current.obraPrincipal).toEqual({ proyectoId: "p1", cantidad: 2 });
+    expect(result.current.obrasConNcr).toBe(1);
     expect(result.current.incompleto).toBe(false);
     expect(result.current).not.toHaveProperty("rdiAbiertas");
     unmount();

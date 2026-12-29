@@ -1,5 +1,6 @@
 "use client";
 
+import { esSolicitudDeFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useEffect, useMemo, useState } from "react";
@@ -118,6 +119,7 @@ export default function VencimientosPage() {
         trabajadorId?: string;
         estado?: string;
         dias?: number;
+        tipo?: string;
       }>(orgId),
       // Alimenta la alerta de segunda renovación (Art. 159 N°4 CT) con el
       // conteo real de contratos históricos — antes de esta auditoría
@@ -132,6 +134,8 @@ export default function VencimientosPage() {
         const porTrabajador = new Map<string, number>();
         for (const s of solicitudes) {
           if (s.estado !== "Aprobado" || !s.trabajadorId) continue;
+          // Los permisos no descuentan feriado (misma regla que /api/rrhh/vencimientos).
+          if (!esSolicitudDeFeriado(s.tipo)) continue;
           const dias = Number(s.dias);
           if (!Number.isFinite(dias) || dias <= 0) continue;
           porTrabajador.set(s.trabajadorId, (porTrabajador.get(s.trabajadorId) ?? 0) + dias);

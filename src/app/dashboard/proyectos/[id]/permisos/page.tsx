@@ -18,6 +18,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { B2BKpi } from "@/components/b2b/B2BKpi";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { CertificadosEspecialidades } from "@/components/permisos/CertificadosEspecialidades";
 import TarjetaTramite from "@/components/permisos/TarjetaTramite";
 import {
   BASE_NORMATIVA,
@@ -337,6 +338,8 @@ export default function PermisosPage() {
           ))}
         </div>
       )}
+
+      {proyectoId && <CertificadosEspecialidades key={proyectoId} proyectoId={proyectoId} />}
 
       {tramites.length > 0 && (
         <B2BPanel relleno="normal" className="mt-8">

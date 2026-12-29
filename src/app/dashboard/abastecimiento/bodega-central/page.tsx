@@ -107,7 +107,7 @@ export default function BodegaCentralPage() {
   // proyectos/{id}/...), así que se enlaza al proyecto activo del contexto.
   const { activeProject } = useProject();
   const proyectoId = activeProject?.id ?? "";
-  const { items, movimientos, loading, error, entrar, salir, crearItem } = useBodega(proyectoId);
+  const { items, alertas, movimientos, loading, error, entrar, salir, crearItem } = useBodega(proyectoId);
   const { partidas, loading: cargandoPartidas } = usePartidasProyecto(proyectoId);
   const sinProyecto = !proyectoId;
   const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
@@ -253,9 +253,7 @@ export default function BodegaCentralPage() {
     }
   };
 
-  const bajoStockCount = inventario.filter(
-    (i) => i.stock <= i.minimo,
-  ).length;
+  const bajoStockCount = alertas.length;
   const familias = useMemo(
     () =>
       Array.from(new Set(inventario.map((i) => i.familia).filter((f) => f && f !== "—"))).sort(

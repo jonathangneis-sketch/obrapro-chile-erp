@@ -95,6 +95,25 @@ export class DashboardRepository {
     );
   }
 
+  /**
+   * Cuentas por cobrar de EDP aún sin cobrar. Consulta acotada: solo lee las
+   * pendientes (los dos escritores siempre guardan `estadoCobranza`).
+   */
+  static async getCuentasPorCobrarPendientes<T = Record<string, unknown>>(
+    organizationId: string,
+  ): Promise<(T & { id: string })[]> {
+    const snap = await getDocs(
+      query(
+        collection(db, "cuentas_por_cobrar"),
+        where("organizationId", "==", organizationId),
+        where("estadoCobranza", "==", "pendiente"),
+      ),
+    );
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
+    );
+  }
+
   static async getRdis<T = Record<string, unknown>>(
     organizationId: string,
   ): Promise<(T & { id: string })[]> {

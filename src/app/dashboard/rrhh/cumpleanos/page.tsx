@@ -64,8 +64,8 @@ export default function CumpleanosPage() {
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24">
       <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-10 space-y-8">
         <B2BHeader 
-          title="CALENDARIO DE CUMPLEAÑOS" 
-          subtitle="NATALICIOS DEL EQUIPO PARA FOMENTAR EL CLIMA LABORAL." 
+          title="Calendario de cumpleaños" 
+          subtitle="Natalicios del equipo para fomentar el clima laboral." 
         />
 
         {/* Este mes */}
@@ -96,10 +96,10 @@ export default function CumpleanosPage() {
         {/* Buscar y todos */}
         <div className="flex flex-col md:flex-row gap-4 mb-4">
           <div className="w-full md:w-[400px]">
-            <B2BInput aria-label="BUSCAR COLABORADOR..." 
+            <B2BInput aria-label="Buscar colaborador..." 
               icon={Search}
               type="text"
-              placeholder="BUSCAR COLABORADOR..."
+              placeholder="Buscar colaborador..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -112,16 +112,16 @@ export default function CumpleanosPage() {
           </div>
         ) : (
           <div className="mb-6">
-            <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">PRÓXIMOS CUMPLEAÑOS</h2>
+            <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)] mb-4">Próximos cumpleaños</h2>
             <B2BTable>
               <B2BTableHeader className="@5xl:grid-cols-12">
-                <div className="col-span-5">COLABORADOR</div>
-                <div className="col-span-4">CARGO</div>
-                <div className="col-span-3">FECHA DE NACIMIENTO</div>
+                <div className="col-span-5">Colaborador</div>
+                <div className="col-span-4">Cargo</div>
+                <div className="col-span-3">Fecha de nacimiento</div>
               </B2BTableHeader>
               {filtered.length === 0 ? (
                 <div className="p-12 text-center text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
-                  SIN REGISTROS DE FECHAS DE NACIMIENTO.
+                  Sin registros de fechas de nacimiento.
                 </div>
               ) : (
                 <B2BTableBody>
@@ -144,7 +144,7 @@ export default function CumpleanosPage() {
                           {mes !== null && dia !== null
                             ? <span className={`font-bold ${esEsteMes ? "text-[var(--text-primary)]" : ""}`}>{dia} DE {MESES[mes]}</span>
                             : "—"}
-                          {esEsteMes && <span className="text-[9.5px] bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 border border-[var(--text-primary)] font-bold">ESTE MES</span>}
+                          {esEsteMes && <span className="text-[9.5px] bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 border border-[var(--text-primary)] font-bold">Este mes</span>}
                         </div>
                       </B2BTableRow>
                     );

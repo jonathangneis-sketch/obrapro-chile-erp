@@ -27,7 +27,7 @@ import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { SelectorPartida } from "@/components/abastecimiento/SelectorPartida";
 import { aFechaLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { usePermissions } from "@/hooks/usePermissions";
-import { formatearMonto } from "@/lib/services/abastecimientoService";
+import { contarOcPorAprobar, formatearMonto } from "@/lib/services/abastecimientoService";
 import {
   OrdenCompra,
   ItemOC,
@@ -239,9 +239,7 @@ export default function OrdenesCompraPage() {
         (o.moneda ?? "CLP") === "CLP",
     )
     .reduce((s, o) => s + (o.subtotal ?? 0), 0);
-  const pendientes = ordenes.filter(
-    (o) => o.estado === "PENDIENTE_APROBACION",
-  ).length;
+  const pendientes = contarOcPorAprobar(ordenes);
   const recibidas = ordenes.filter((o) => o.estado === "RECEPCIONADA").length;
 
   // ── Filtro ────────────────────────────────────────────────────────────────
@@ -886,7 +884,7 @@ export default function OrdenesCompraPage() {
                       color: "var(--text-primary)",
                     }}
                   >
-                    TOTAL
+                    Total
                   </span>
                   <span
                     style={{
@@ -968,7 +966,7 @@ export default function OrdenesCompraPage() {
                     marginBottom: 8,
                   }}
                 >
-                  RESUMEN
+                  Resumen
                 </p>
                 <SummaryRow
                   label="Proveedor"
@@ -1012,7 +1010,7 @@ export default function OrdenesCompraPage() {
                     color: "var(--text-primary)",
                   }}
                 >
-                  TOTAL
+                  Total
                 </span>
                 <span
                   style={{

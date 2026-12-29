@@ -5,6 +5,7 @@ const cargar = vi.fn();
 vi.mock("../presupuestoMaestroService", () => ({ presupuestoMaestroService: { listPartidas: (...a: unknown[]) => listPartidas(...a) } }));
 vi.mock("../estadoHerramientaService", () => ({ estadoHerramientaService: { cargar: (...a: unknown[]) => cargar(...a) } }));
 
+import { Timestamp } from "firebase/firestore";
 import { evmService } from "../evmService";
 
 const partida = (id: string, subtotal: number, avancePct: number, costoIncurridoTotal = 0) =>
@@ -57,7 +58,7 @@ describe("evmService.calcularKpis", () => {
     expect(k.desviacionCostoTermino).toBeNull();
   });
 
-  it("SPI usa el último punto de la curva S planificada hasta hoy", async () => {
+  it("SPI usa el avance planificado a hoy, interpolado entre los puntos de la curva (igual que el reporte semanal)", async () => {
     listPartidas.mockResolvedValue([partida("a", 1000, 30)]);
     cargar.mockResolvedValue(programacion({
       curvaS: [
@@ -68,11 +69,12 @@ describe("evmService.calcularKpis", () => {
     }));
     const k = await evmService.calcularKpis("p1");
     expect(k.sinProgramacion).toBe(false);
-    expect(k.avancePlaneado).toBe(60);
-    expect(k.spi).toBe(0.5);
+    // 60 + (80 − 60) × 14/61 días = 64,59; 30 ÷ 64,59 = 0,46
+    expect(k.avancePlaneado).toBe(64.59);
+    expect(k.spi).toBe(0.46);
     // la curva sale ordenada e incluye el punto real de hoy
     expect(k.curvaS.map((p) => p.fecha)).toEqual(["2026-05-01", "2026-06-01", "2026-06-15", "2026-08-01"]);
-    expect(k.curvaS.find((p) => p.fecha === "2026-06-15")).toMatchObject({ planeado: 60, real: 30 });
+    expect(k.curvaS.find((p) => p.fecha === "2026-06-15")).toMatchObject({ planeado: 64.59, real: 30 });
   });
 
   it("pasada la fecha de término planificada, lo planeado es 100 %", async () => {
@@ -131,5 +133,24 @@ describe("evmService.calcularKpis", () => {
     const k = await evmService.calcularKpis("p1");
     const critico = Object.fromEntries(k.proximosHitos.map((h) => [h.id, h.esCritico]));
     expect(critico).toEqual({ A: true, B: true, C: false });
+  });
+
+  it("lee las fechas como llegan de Firestore (Timestamp): antes la pantalla Ejecución fallaba completa", async () => {
+    const ts = (iso: string) => Timestamp.fromDate(new Date(`${iso}T12:00:00Z`));
+    listPartidas.mockResolvedValue([partida("a", 1000, 25)]);
+    const tarea = (tareaId: string, duracionDias: number, predecesoras: string[], inicio: string, termino: string) => ({
+      tareaId, partidaId: tareaId, duracionDias, predecesoras, holgura: 0, avanceReal: 0,
+      inicioEstimado: ts(inicio), terminoEstimado: ts(termino), inicioManual: predecesoras.length === 0,
+    });
+    // Lunes 8 a viernes 12 y lunes 15 a viernes 19 de junio. La curva guardada (días corridos) está vieja.
+    cargar.mockResolvedValue(programacion({
+      tareas: [tarea("a", 5, [], "2026-06-08", "2026-06-12"), tarea("b", 5, ["a"], "2026-06-15", "2026-06-19")],
+      curvaS: [{ fecha: ts("2026-06-08"), avancePct: 0 }, { fecha: ts("2026-06-18"), avancePct: 100 }],
+    }));
+    const k = await evmService.calcularKpis("p1");
+    expect(k.curvaS.map((p) => [p.fecha, p.planeado])).toEqual([
+      ["2026-06-07", 0], ["2026-06-14", 50], ["2026-06-15", 60], ["2026-06-19", 100],
+    ]);
+    expect(k.proximosHitos[0]).toMatchObject({ nombre: "Partida a", fechaISO: "2026-06-12", diasRestantes: -3 });
   });
 });

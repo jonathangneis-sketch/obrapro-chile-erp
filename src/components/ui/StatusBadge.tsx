@@ -25,23 +25,23 @@ const statusConfig: Record<
     defaultLabel: "Pendiente",
   },
   revision: {
-    badge: "bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] border-[var(--status-info)] text-[var(--status-info)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)]",
     text: "text-[var(--status-info)]",
     defaultLabel: "En Revisión",
   },
   aprobado: {
-    badge: "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] border-[var(--status-success)] text-[var(--status-success)]",
-    text: "text-[var(--status-success)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
+    text: "text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
     defaultLabel: "Aprobado",
   },
   observado: {
-    badge: "bg-[color-mix(in_srgb,var(--status-error)_30%,transparent)] border-[var(--status-error)] text-[var(--status-error)]",
-    text: "text-[var(--status-error)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[color-mix(in_srgb,var(--status-error)_65%,var(--text-primary))]",
+    text: "text-[color-mix(in_srgb,var(--status-error)_65%,var(--text-primary))]",
     defaultLabel: "Observado",
   },
   activo: {
-    badge: "bg-[color-mix(in_srgb,var(--status-success)_30%,transparent)] border-[var(--status-success)] text-[var(--status-success)]",
-    text: "text-[var(--status-success)]",
+    badge: "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
+    text: "text-[color-mix(in_srgb,var(--status-success)_65%,var(--text-primary))]",
     defaultLabel: "Activo",
   },
   inactivo: {
@@ -58,7 +58,7 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border",
+        "inline-flex items-center rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold",
         config.badge,
         className,
       )}
