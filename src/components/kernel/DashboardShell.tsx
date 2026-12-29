@@ -17,6 +17,8 @@ import {
 } from "@/lib/services/offlineQueueService";
 import { RouteGuard } from "./RouteGuard";
 import RecorridoIntro from "./RecorridoIntro";
+import { PantallaBloqueo } from "./PantallaBloqueo";
+import { useBloqueoSesion } from "@/hooks/useBloqueoSesion";
 
 /** Lee una cookie del lado del cliente */
 function getClientCookie(name: string): string | undefined {
@@ -201,6 +203,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     () => getClientCookie("guest_session") === "true",
   );
 
+  // Bloqueo por inactividad (30 min) y tope de 12 h. Solo cuentas con contraseña
+  // y nunca en sesiones de invitado. No cierra sesión ni borra datos pendientes.
+  const { estado: estadoBloqueoPantalla, desbloquear } = useBloqueoSesion({
+    user,
+    activo: !isGuestSession,
+    alDesbloquear: async () => {
+      await sincronizarSesionServidor();
+    },
+  });
+
   // Verificación de correo — solo aplica a cuentas email/contraseña; Google
   // y sesiones de invitado/demo ya vienen certificadas por su proveedor.
   // `verificadoManualmente` es un override local: reload() en Firebase muta
@@ -324,6 +336,24 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         onCerrarSesion={() => void signOut()}
         reenviando={reenviandoVerificacion}
         verificando={comprobandoVerificacion}
+      />
+    );
+  }
+
+  if (estadoBloqueoPantalla === "cargando") {
+    return <LoadingScreen />;
+  }
+
+  if (
+    estadoBloqueoPantalla === "bloqueado_inactividad" ||
+    estadoBloqueoPantalla === "bloqueado_tope"
+  ) {
+    // Los hijos no se montan: el contenido protegido no queda en el DOM.
+    return (
+      <PantallaBloqueo
+        email={user?.email}
+        motivo={estadoBloqueoPantalla}
+        onDesbloquear={desbloquear}
       />
     );
   }
