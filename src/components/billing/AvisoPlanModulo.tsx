@@ -25,9 +25,20 @@ const MODULO_PLAN_DE_RUTA: Record<string, ModuloPlan> = {
  * con el plan gratis Capital Humano parecía una falla ("No se pudieron
  * verificar los vencimientos") y nadie explicaba que faltaba contratarlo.
  */
-export function AvisoPlanModulo({ modulo }: { modulo: string | null }) {
+/**
+ * Pantallas de una obra que guardan datos de un módulo pagado: por la ruta
+ * pertenecen a "proyectos", así que se reconocen aparte.
+ */
+const MODULO_PLAN_DE_OBRA: ReadonlyArray<[RegExp, ModuloPlan]> = [
+  [/^\/dashboard\/proyectos\/[^/]+\/(compras|abastecimiento|ejecucion\/subcontratos)(\/|$)/, "abastecimiento"],
+  [/^\/dashboard\/proyectos\/[^/]+\/ejecucion\/rrhh(\/|$)/, "rrhh"],
+];
+
+export function AvisoPlanModulo({ modulo, ruta = "" }: { modulo: string | null; ruta?: string }) {
   const { plan, loading } = usePlanCompartido();
-  const moduloPlan = modulo ? MODULO_PLAN_DE_RUTA[modulo] : undefined;
+  const moduloPlan =
+    MODULO_PLAN_DE_OBRA.find(([patron]) => patron.test(ruta))?.[1] ??
+    (modulo ? MODULO_PLAN_DE_RUTA[modulo] : undefined);
   if (loading || !moduloPlan || planIncluyeModulo(plan, moduloPlan)) return null;
 
   return (

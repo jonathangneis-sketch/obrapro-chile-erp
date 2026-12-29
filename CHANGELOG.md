@@ -62,6 +62,11 @@ perdió la trazabilidad.
 - **APU y leyes sociales:** un APU nuevo parte con el valor por defecto (antes 0 %, mano de obra sin leyes sociales), cambiar el porcentaje recalcula filas y total, y se avisa si queda en 0 %. Los APU ya guardados en 0 % no se modifican solos: hay que revisarlos.
 - "Nuevo Proyecto" aparece solo para quien puede crear obras; el copiloto sin clave y el mapa explican el problema en palabras simples.
 
+## [Sin publicar] - Empresas nuevas y planes (2026-12-29)
+
+- El tope del plan se avisa antes de llenar el formulario. El registro recomienda un plan que sí trae lo que la empresa necesita y permite empezar gratis.
+- Un RUT repetido al registrarse ya no salta a crear la empresa sin RUT.
+
 ## [Sin publicar] - Crear cuenta desde la portada (2026-12-29)
 
 - "Crear cuenta gratis" es el botón principal del primer pantallazo, la barra y el menú del celular; la demo queda como segunda opción. Los enlaces con aspecto de botón ya no quedan con letra negra sobre negro.

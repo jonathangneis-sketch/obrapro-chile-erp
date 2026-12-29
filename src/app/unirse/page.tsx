@@ -184,6 +184,11 @@ function UnirseContenido() {
           `/api/org/invite/preview?token=${encodeURIComponent(token)}`,
         );
         if (!activo) return;
+        // Servidor caído o demasiados intentos: la invitación puede estar bien.
+        if (res.status === 429 || res.status >= 500) {
+          setEstado("error");
+          return;
+        }
         const json = (await res.json()) as {
           error?: string;
           organizacionNombre?: string;
@@ -334,6 +339,11 @@ function UnirseContenido() {
                     "No pudimos cargar la invitación. Intenta nuevamente."}
                 </p>
               </div>
+              {estado === "error" && (
+                <button type="button" onClick={() => window.location.reload()} className="min-h-11 border border-[var(--text-primary)] px-4 text-[13px] font-medium text-[var(--text-primary)]">
+                  Reintentar
+                </button>
+              )}
               <a
                 href="/dashboard"
                 className="mt-2 inline-flex min-h-11 items-center px-2 text-[13px] text-[var(--accent)] hover:underline"

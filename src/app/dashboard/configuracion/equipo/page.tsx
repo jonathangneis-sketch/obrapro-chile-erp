@@ -27,6 +27,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AvisoLimitePlan } from "@/components/billing/AvisoLimitePlan";
+import { usePlanCompartido } from "@/contexts/SubscriptionContext";
+import { planConfig } from "@/types/billing";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import {
   ROL_APLICACION_LABEL,
@@ -466,6 +469,12 @@ export default function EquipoPage() {
     setShowModal(true);
   };
 
+  // Mismo conteo que el servidor: miembros + invitaciones pendientes.
+  const { plan, loading: cargandoPlan } = usePlanCompartido();
+  const { nombre: nombrePlan, limits } = planConfig(plan);
+  const sinCupo =
+    !cargandoPlan && !loading && miembros.length + pendientes.length >= limits.maxUsuarios;
+
   const modulosSeleccionado = useMemo(() => modulosDeRol(selectedRole.id), [selectedRole]);
 
   // El encabezado se dibuja en todos los estados. Antes, mientras cargaba, la
@@ -490,7 +499,8 @@ export default function EquipoPage() {
         puedeGestionar ? (
           <button
             onClick={() => openModal()}
-            className="flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-opacity "
+            disabled={sinCupo}
+            className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-opacity "
           >
             <UserPlus size={16} aria-hidden /> Invitar Miembro
           </button>
@@ -563,6 +573,11 @@ export default function EquipoPage() {
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 space-y-8">
       {encabezadoEquipo}
+      {sinCupo && puedeGestionar && (
+        <AvisoLimitePlan
+          mensaje={`Tu plan ${nombrePlan} permite ${limits.maxUsuarios} ${limits.maxUsuarios === 1 ? "usuario" : "usuarios"} (miembros e invitaciones pendientes) y ya no queda lugar.`}
+        />
+      )}
 
       {/* Tabla de miembros activos */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
