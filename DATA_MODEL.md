@@ -301,6 +301,15 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   (`tipo: "sso_checklist_no_cumple"`, ítem, acción correctiva, fecha,
   responsable y `leido: false`) listo para que un panel de notificaciones lo
   consuma; guardar el checklist no envía ningún aviso automático.
+- `charlas_seguridad/{id}` — charla de seguridad: fecha, hora, tema, relator,
+  duración, partida opcional, `asistentes[]` (solo `id` y `nombre` de la
+  dotación), `externos[]` (nombre y empresa) y `dotacionTotal` al registrar
+  (null si no se pudo leer). Es registro de asistencia, no firma.
+- `ast/{id}` — análisis seguro de trabajo: fecha, tarea, partida, responsable,
+  participantes, `pasos[]` (paso, peligro, control) y `estado`
+  (`borrador`/`cerrado`, con `cerradoPor`, `cerradoPorNombre`, `cerradoEn`).
+  Ambas se escriben desde el navegador con `prevencionService` (regla comodín);
+  la pantalla no edita un AST cerrado, pero las reglas todavía no lo impiden.
 - `herramientas/mecanica-suelos` — estado del estudio geotécnico del proyecto,
   guardado por `estadoHerramientaService` con historial. `tensionAdmisibleKNm2`,
   `referenciaInforme`, `fechaInforme` (ISO `YYYY-MM-DD`) y

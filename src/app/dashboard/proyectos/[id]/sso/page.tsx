@@ -2,7 +2,7 @@
 
 /**
  * MÓDULO SSO — Seguridad, Salud Ocupacional y Prevención de Riesgos
- * Ley N°16.744 · DS N°594 · DS N°76/2006 · SUSESO OD N°585
+ * Ley N°16.744 · DS N°44 · DS N°594 · DS N°76/2006 (fuentes en `@/lib/engines/sso`)
  *
  * La página conserva el estado del módulo y orquesta las pestañas. Los
  * cálculos viven en `@/lib/engines/sso`; la presentación y el formato
@@ -27,6 +27,7 @@ import { B2BPanel } from "@/components/b2b";
 import IperTab from "@/components/engineering/sso/IperTab";
 import AccidentesTab from "@/components/engineering/sso/AccidentesTab";
 import ChecklistDiarioTab from "@/components/engineering/sso/ChecklistDiarioTab";
+import CharlasAstTab from "@/components/engineering/sso/CharlasAstTab";
 import SsoHeader, { type SSOTab } from "@/components/engineering/sso/SsoHeader";
 import SsoDashboardTab from "@/components/engineering/sso/SsoDashboardTab";
 import SsoMemoriaTab from "@/components/engineering/sso/SsoMemoriaTab";
@@ -272,6 +273,9 @@ export default function SSOPage() {
                 )}
                 {activeTab === "checklist" && (
                   <ChecklistDiarioTab proyectoId={proyectoId} />
+                )}
+                {activeTab === "charlas" && (
+                  <CharlasAstTab proyectoId={proyectoId} iperItems={iperItems} />
                 )}
                 {activeTab === "iper" && (
                   <IperTab

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useParteDiarioStore } from "../store";
+import { CharlaDelDia } from "./CharlaDelDia";
 
 const campos = [
   {
@@ -56,12 +57,21 @@ const campos = [
   },
 ] as const;
 
-export function OperacionTab() {
+export function OperacionTab({
+  proyectoId,
+  fecha,
+  cerrado,
+}: {
+  proyectoId: string;
+  fecha: string;
+  cerrado: boolean;
+}) {
   const { operativo, actualizarOperativo } = useParteDiarioStore();
   const input =
     "w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)]";
   return (
     <div className="space-y-5">
+      <CharlaDelDia proyectoId={proyectoId} fecha={fecha} cerrado={cerrado} />
       <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
         <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Jornada, clima y paralizaciones

@@ -94,8 +94,14 @@ const TRANSICION = { duration: 0.2 };
 /** Contenido animado de la pestaña activa. */
 export function ParteDiarioContenido({
   activeTab,
+  proyectoId,
+  fecha,
+  cerrado,
 }: {
   activeTab: ParteDiarioTab;
+  proyectoId: string;
+  fecha: string;
+  cerrado: boolean;
 }) {
   return (
     <AnimatePresence mode="wait">
@@ -143,7 +149,7 @@ export function ParteDiarioContenido({
           exit={{ opacity: 0, y: -10 }}
           transition={TRANSICION}
         >
-          <OperacionTab />
+          <OperacionTab proyectoId={proyectoId} fecha={fecha} cerrado={cerrado} />
         </motion.div>
       )}
     </AnimatePresence>

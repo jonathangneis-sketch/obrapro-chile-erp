@@ -392,7 +392,7 @@ export default function ParteDiarioPage() {
       />
 
       <B2BPanel relleno="normal" className="min-h-[500px]">
-        <ParteDiarioContenido activeTab={activeTab} />
+        <ParteDiarioContenido activeTab={activeTab} proyectoId={id} fecha={fechaStr} cerrado={cerrado} />
       </B2BPanel>
     </div>
   );

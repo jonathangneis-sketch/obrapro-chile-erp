@@ -8,7 +8,7 @@ import {
 } from "../sso";
 
 describe("motor SSO: casos de cálculo manual", () => {
-  it("calcula IF, IG e IIF según SUSESO OD N°585 con 2 accidentes, 10 días y 200.000 HH", () => {
+  it("calcula IF, IG e IIF por millón de horas con 2 accidentes, 10 días y 200.000 HH", () => {
     const resultado = calcularTasasSUSESO({
       accidentes: 2,
       diasPerdidos: 10,

@@ -46,10 +46,14 @@ export default function SsoMemoriaTab({
     (i) => i.resultado.clasificacion === "importante",
   ).length;
 
+  // Sin horas-hombre no hay tasa que informar (un 0 se leería como «sin accidentes»).
+  const tasa = (valor: number, decimales: number) =>
+    horasHombre > 0 ? formatNumeroDecimal(valor, decimales) : "—";
+
   const indicadores = [
-    { label: "IF (Tasa Frecuencia)", value: formatNumeroDecimal(tasas.IF, 1) },
-    { label: "IG (Tasa Gravedad)", value: formatNumeroDecimal(tasas.IG, 1) },
-    { label: "IIF (Índice Integrado)", value: formatNumeroDecimal(tasas.IIF, 2) },
+    { label: "IF (Tasa Frecuencia)", value: tasa(tasas.IF, 1) },
+    { label: "IG (Tasa Gravedad)", value: tasa(tasas.IG, 1) },
+    { label: "IIF (Índice Integrado)", value: tasa(tasas.IIF, 2) },
     { label: "N° Accidentes", value: formatNumeroCL(resumen.total) },
     { label: "Días perdidos", value: formatNumeroCL(resumen.diasPerdidosTotal) },
     { label: "Horas-hombre", value: formatNumeroCL(horasHombre) },
@@ -61,7 +65,7 @@ export default function SsoMemoriaTab({
         <FileText size={16} className="text-[var(--primary)]" aria-hidden />
         Memoria de prevención de riesgos
         <span className="font-mono text-[10px] font-normal normal-case tracking-normal text-[var(--text-muted)]">
-          DS N°76/2006 Art. 5 · Ley 16.744
+          Ley 16.744 · DS 44
         </span>
       </div>
 
@@ -78,16 +82,18 @@ export default function SsoMemoriaTab({
         <section className="mb-4">
           <strong>1. Marco normativo aplicable</strong>
           <p className="mt-1 text-[var(--text-secondary)]">
-            La presente memoria se elabora en cumplimiento de la Ley N°16.744
-            sobre Accidentes del Trabajo y Enfermedades Profesionales, el DS
-            N°594/1999 sobre condiciones sanitarias y ambientales básicas en los
-            lugares de trabajo, y el DS N°76/2006 sobre gestión de la seguridad
-            y salud en obras de construcción.
+            Normas de referencia: Ley N°16.744 sobre Accidentes del Trabajo y
+            Enfermedades Profesionales; DS N°44 del Ministerio del Trabajo, sobre
+            gestión preventiva de los riesgos laborales, vigente desde el
+            01-02-2025, que reemplazó a los DS N°40 y N°54 de 1969; y DS
+            N°594/1999, sobre condiciones sanitarias y ambientales básicas en los
+            lugares de trabajo. Si hay trabajo en subcontratación, también el DS
+            N°76/2006, reglamento del artículo 66 bis de la Ley N°16.744.
           </p>
         </section>
 
         <section className="mb-4">
-          <strong>2. Estadísticas SUSESO — Período</strong>
+          <strong>2. Estadísticas de accidentes (cálculo interno)</strong>
           <dl className="mt-2 grid grid-cols-2 gap-3 bg-[var(--bg-elevated)] p-3 sm:grid-cols-3">
             {indicadores.map((item) => (
               <div key={item.label} className="min-w-0">
