@@ -41,7 +41,11 @@ export function useProGate() {
       action();
       return;
     }
-    toast("Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?", {
+    const aviso =
+      feature === "pdfExport"
+        ? "La exportación PDF viene desde el plan Estudio."
+        : "Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?";
+    toast(aviso, {
       action: {
         label: "Ver planes",
         onClick: () => router.push("/dashboard/billing"),

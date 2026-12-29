@@ -77,7 +77,7 @@ export const MODULES: ModuleConfig[] = [
     subtitle: "Presupuesto",
     description: "Calculadora de obras, presupuesto con IVA y APU por partida.",
     icon: Layers,
-    normativa: "MINVU / Mercado Local CL",
+    normativa: "Precio referencial, verifica con tu proveedor",
     isPro: true,
     group: "calculo",
     ruta: "cubicacion",

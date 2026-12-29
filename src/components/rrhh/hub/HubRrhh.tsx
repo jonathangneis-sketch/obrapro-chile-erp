@@ -21,7 +21,7 @@ import {
   Banknote, Gavel, Handshake, type LucideIcon,
 } from "lucide-react";
 import type { AccesoRrhh, IconoRrhh } from "@/lib/rrhh/accesos";
-import type { VencimientosRRHH } from "@/hooks/useVencimientosRRHH";
+import { MENSAJE_SIN_PLAN_RRHH, type VencimientosRRHH } from "@/hooks/useVencimientosRRHH";
 
 const ICONOS: Record<IconoRrhh, LucideIcon> = {
   personas: Users,
@@ -135,7 +135,11 @@ export function PanelRequierenAccion({ datos }: { datos: VencimientosRRHH }) {
       </Link>
 
       {/* Si la lectura falla se dice, no se muestra un «todo en orden» falso. */}
-      {error ? (
+      {datos.sinPlan ? (
+        <p className="p-4 text-[13px] text-[var(--text-secondary)]">
+          {MENSAJE_SIN_PLAN_RRHH} Por eso no revisamos vencimientos.
+        </p>
+      ) : error ? (
         <p role="alert" className="flex gap-2 p-4 text-[13px] text-[var(--text-primary)]">
           <ShieldAlert size={16} className="mt-0.5 shrink-0 text-[var(--status-error)]" />
           {error} No se muestra «sin alertas» porque no se pudo comprobar.
@@ -277,7 +281,9 @@ export function ProximosVencimientos({
         <CalendarClock size={15} className="shrink-0 text-[var(--text-muted)]" />
         {loading
           ? "Verificando…"
-          : error
+          : error === MENSAJE_SIN_PLAN_RRHH
+            ? "No incluido en tu plan"
+            : error
             ? "No se pudo verificar"
             : `${contratos} contrato${contratos === 1 ? "" : "s"} · ${documentos} documento${documentos === 1 ? "" : "s"} · próximos 30 días`}
       </p>

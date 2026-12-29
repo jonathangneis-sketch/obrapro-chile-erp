@@ -26,7 +26,11 @@ export interface VencimientosRRHH {
   /** vencidos + críticos + urgentes: lo que requiere acción ya. */
   pendientes: number;
   trabajadoresAfectados: number;
+  /** El plan no incluye Capital Humano (402): no es una falla. */
+  sinPlan?: boolean;
 }
+
+export const MENSAJE_SIN_PLAN_RRHH = "Tu plan no incluye Capital Humano.";
 
 const INICIAL: VencimientosRRHH = {
   loading: true,
@@ -55,6 +59,12 @@ export function useVencimientosRRHH(habilitado = true): VencimientosRRHH {
         const res = await fetch("/api/rrhh/vencimientos", {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (res.status === 402) {
+          if (!cancelado) {
+            setDatos({ ...INICIAL, loading: false, error: MENSAJE_SIN_PLAN_RRHH, sinPlan: true });
+          }
+          return;
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const alertas: AlertaVencimientoRRHH[] = data.alertas ?? [];

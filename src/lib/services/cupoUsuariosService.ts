@@ -13,7 +13,7 @@
  */
 import { adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
-import { planLimits } from "@/types/billing";
+import { planConfig, planLimits } from "@/types/billing";
 
 export type ResultadoCupo =
   | { ok: true }
@@ -42,7 +42,7 @@ export async function verificarCupoUsuarios(
     plan,
     maxUsuarios,
     mensaje:
-      `Tu plan "${plan}" permite un máximo de ${maxUsuarios} usuario${
+      `Tu plan ${planConfig(plan).nombre} permite un máximo de ${maxUsuarios} usuario${
         maxUsuarios === 1 ? "" : "s"
       } (miembros + invitaciones pendientes). Actualiza tu plan para agregar más miembros.`,
   };

@@ -190,13 +190,12 @@ export default function CatalogoPicker({
           ? "Importar APU del Catálogo Maestro"
           : "Agregar Partida del Catálogo"
       }
-      descripcion={`Edificio Ñuñoa 2024 · ${total} APUs con recursos desagregados`}
+      descripcion={`${total} APUs de referencia con recursos desagregados`}
       claseCuerpo="p-0"
       pie={
         <>
           <p className="mr-auto text-[10px] text-[var(--text-muted)]">
-            Fuente: Edificio Ñuñoa 2024 · Precios referenciales CLP — actualizar
-            semestralmente
+            Precio referencial, verifica con tu proveedor.
           </p>
           <B2BButton type="button" variant="outline" onClick={onClose}>
             Cancelar

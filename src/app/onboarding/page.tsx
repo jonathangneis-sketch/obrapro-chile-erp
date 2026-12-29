@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { CuentaNoLeida } from "@/components/auth/CuentaNoLeida";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import { planConfig, type Plan } from "@/types/billing";
+import { planRecomendado } from "@/lib/domain/billing/planRecomendado";
 import {
   ArrowRight,
   ArrowLeft,
@@ -51,22 +52,6 @@ const COLOR_PLAN: Record<Plan, string> = {
 
 const clp = (v: number) => formatCLPCanonical(v);
 
-/** Traduce las respuestas del wizard a un plan real del catálogo. */
-function getPlanKey(
-  actor: ActorType,
-  rol: RolType,
-  volumen: VolumenType,
-): Plan {
-  if (actor === "persona_natural") return "free";
-  if (actor === "empresa" && rol === "disenio") return "estudio";
-  if (actor === "empresa" && rol === "ejecucion") {
-    if (volumen === "15+") return "enterprise";
-    if (volumen === "3-15") return "pro";
-    return "estudio";
-  }
-  return "free";
-}
-
 function OptionCard({
   children,
   selected,
@@ -81,8 +66,8 @@ function OptionCard({
       onClick={onClick}
       className={`w-full flex items-start gap-4 p-5 border-2 text-left transition-colors duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
         selected
-          ? "border-[var(--border-default)] bg-[var(--bg-base)]"
-          : "border-[var(--border-default)] hover:border-[var(--border-default)]"
+          ? "border-[var(--text-primary)] bg-[var(--bg-surface)]"
+          : "border-[var(--border-default)] hover:border-[var(--text-muted)]"
       }`}
     >
       <div
@@ -110,7 +95,7 @@ export default function OnboardingPage() {
   const [nombreOrg, setNombreOrg] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const planKey = getPlanKey(actor, rol, volumen);
+  const planKey = planRecomendado(actor, rol, volumen);
   const plan = planConfig(planKey);
   const planPrecio =
     plan.precioCLP === 0
@@ -142,8 +127,8 @@ export default function OnboardingPage() {
     setStep((s) => Math.max(1, s - 1));
   };
 
-  const handleCrear = async (e: React.FormEvent) => {
-    e.preventDefault();
+  /** `contratar`: abre el pago al terminar. Con `false` parte en el plan gratuito. */
+  const crear = async (contratar: boolean) => {
     if (!nombreOrg.trim() || !user) return;
     try {
       setLoading(true);
@@ -169,7 +154,7 @@ export default function OnboardingPage() {
       // confirmarse. Si la pasarela falla, el usuario igual entra y puede pagar
       // desde Suscripción. Antes se intentaba cobrar con Stripe ANTES de crear
       // la empresa: sin claves de Stripe en producción, nadie podía terminar.
-      if (plan.precioCLP > 0) {
+      if (contratar) {
         try {
           const pago = await fetch("/api/billing/checkout", {
             method: "POST",
@@ -199,6 +184,11 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleCrear = (e: React.FormEvent) => {
+    e.preventDefault();
+    void crear(plan.precioCLP > 0);
+  };
+
   if (fallaLecturaCuenta) return <CuentaNoLeida />;
 
   return (
@@ -215,7 +205,7 @@ export default function OnboardingPage() {
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className={`h-1 flex-1 transition-colors duration-500 ${step >= n ? "bg-[var(--bg-base)]" : "bg-[var(--bg-surface)]"}`}
+              className={`h-1 flex-1 transition-colors duration-500 ${step >= n ? "bg-[var(--text-primary)]" : "bg-[var(--border-default)]"}`}
             />
           ))}
         </div>
@@ -295,7 +285,7 @@ export default function OnboardingPage() {
               <button
                 onClick={handleNext}
                 disabled={!actor}
-                className="w-full py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)] mt-4"
+                className="w-full py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity hover:opacity-90 mt-4"
               >
                 Continuar <ArrowRight size={16} />
               </button>
@@ -388,7 +378,7 @@ export default function OnboardingPage() {
                 <button
                   onClick={handleNext}
                   disabled={!rol}
-                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)]"
+                  className="flex-1 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity hover:opacity-90"
                 >
                   Continuar <ArrowRight size={16} />
                 </button>
@@ -460,7 +450,7 @@ export default function OnboardingPage() {
                 <button
                   onClick={handleNext}
                   disabled={!volumen}
-                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)]"
+                  className="flex-1 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity hover:opacity-90"
                 >
                   Ver mi plan recomendado <ArrowRight size={16} />
                 </button>
@@ -541,18 +531,28 @@ export default function OnboardingPage() {
                   <button
                     type="submit"
                     disabled={loading || !nombreOrg.trim()}
-                    className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-colors hover:bg-[var(--bg-base)]"
+                    className="flex-1 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity hover:opacity-90"
                   >
                     {loading ? (
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin" />
+                      <div className="w-4 h-4 border-2 border-current border-t-transparent animate-spin" />
                     ) : (
                       <>
-                        {" "}
-                        Crear mi workspace <ArrowRight size={16} />{" "}
+                        {plan.precioCLP > 0 ? `Contratar plan ${plan.nombre}` : "Crear mi workspace"}{" "}
+                        <ArrowRight size={16} />
                       </>
                     )}
                   </button>
                 </div>
+                {plan.precioCLP > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void crear(false)}
+                    disabled={loading || !nombreOrg.trim()}
+                    className="min-h-12 w-full border border-[var(--text-primary)] text-sm font-medium text-[var(--text-primary)] disabled:opacity-30"
+                  >
+                    Empezar gratis y decidir después
+                  </button>
+                )}
               </form>
 
               <p className="text-[11px] text-[var(--text-muted)] text-center">

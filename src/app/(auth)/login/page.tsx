@@ -65,6 +65,11 @@ export default function LoginPage({
   // Cuenta ya creada cuyo alta de empresa falló (p. ej. RUT repetido): el reintento no la vuelve a crear.
   const registroPendienteRef = useRef<RegistroPendiente | null>(null);
 
+  // Cuenta creada sin empresa: se queda aquí para corregir, no salta a /onboarding
+  // (que dejaba crear la empresa sin RUT y tapaba el error).
+  const [altaIncompleta, setAltaIncompleta] = useState(false);
+  const orgCreadaRef = useRef<{ uid: string; id: string } | null>(null);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -77,7 +82,7 @@ export default function LoginPage({
 
   const [segundosBloqueo, setSegundosBloqueo] = useState(0);
 
-  useRedireccionLogin({ loading, callbackUrl });
+  useRedireccionLogin({ loading: loading || altaIncompleta, callbackUrl });
 
   useEffect(() => {
     const estado = leerEstadoIntentos();
@@ -199,29 +204,36 @@ export default function LoginPage({
         // se escribía la organización directo desde el navegador, sin validar
         // el RUT en el servidor ni comprobar duplicados.
         const idToken = await currentUser.getIdToken();
-        const crearRes = await fetch("/api/org/crear", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({
-            tipoCuenta,
-            nombre:
-              tipoCuenta === "empresa" ? empresa.trim() : "Cuenta Personal",
-            rut,
-          }),
-        });
-        const crearData = (await crearRes.json().catch(() => ({}))) as {
-          error?: string;
-          organizationId?: string;
-        };
-        if (!crearRes.ok) {
-          throw new Error(
-            crearData.error ?? "No se pudo crear la organización.",
-          );
+        // Si la empresa ya se creó y falló el paso siguiente, no se crea otra
+        // (el RUT saldría como repetido).
+        let orgCreada =
+          orgCreadaRef.current?.uid === currentUser.uid ? orgCreadaRef.current.id : null;
+        if (!orgCreada) {
+          const crearRes = await fetch("/api/org/crear", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({
+              tipoCuenta,
+              nombre:
+                tipoCuenta === "empresa" ? empresa.trim() : "Cuenta Personal",
+              rut,
+            }),
+          });
+          const crearData = (await crearRes.json().catch(() => ({}))) as {
+            error?: string;
+            organizationId?: string;
+          };
+          if (!crearRes.ok) {
+            throw new Error(
+              crearData.error ?? "No se pudo crear la organización.",
+            );
+          }
+          orgCreada = crearData.organizationId ?? orgId;
+          orgCreadaRef.current = { uid: currentUser.uid, id: orgCreada };
         }
-        const orgCreada = crearData.organizationId ?? orgId;
         const claimRes = await fetch("/api/auth/claims", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -239,6 +251,7 @@ export default function LoginPage({
         window.location.replace("/dashboard");
       }
     } catch (err: unknown) {
+      if (registroPendienteRef.current) setAltaIncompleta(true);
       toast.error(
         mensajeErrorUsuario(err, "No se pudo crear la cuenta. Inténtalo de nuevo."),
       );
@@ -270,6 +283,7 @@ export default function LoginPage({
   };
 
   const handleGoogleLogin = async () => {
+    setAltaIncompleta(false);
     try {
       setLoading(true);
       await signInWithGoogle();
@@ -290,6 +304,7 @@ export default function LoginPage({
   const handleGuestLogin = async () => {
     try {
       setLoading(true);
+      setAltaIncompleta(false);
       await signInAsGuest();
     } catch (err) {
       toast.error(

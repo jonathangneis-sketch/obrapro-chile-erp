@@ -41,6 +41,7 @@ describe("verificarCupoUsuarios", () => {
     expect(r).toMatchObject({ ok: false, plan: "free", maxUsuarios: 1 });
     expect(!r.ok && r.mensaje).toContain('máximo de 1 usuario (miembros');
     expect(!r.ok && r.mensaje).toContain("Actualiza tu plan");
+    expect(!r.ok && r.mensaje).toContain("Tu plan Gratuito");
   });
 
   it("las invitaciones pendientes también ocupan cupo", async () => {
