@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Reveal } from "@/components/landing/Reveal";
-import { abrirDemo } from "@/components/landing/abrirDemo";
 
 /**
  * Ficha del sistema: reemplaza a la foto de hormigón y a la captura del
@@ -35,13 +34,9 @@ export function Hero() {
             <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--primary w-full sm:w-auto">
               Crear cuenta gratis
             </Link>
-            <button
-              type="button"
-              className="lp-btn lp-btn--secondary w-full sm:w-auto"
-              onClick={() => abrirDemo("hero")}
-            >
-              Agenda una demo
-            </button>
+            <Link prefetch={false} href="#precios" className="lp-btn lp-btn--secondary w-full sm:w-auto">
+              Ver precios
+            </Link>
           </div>
           <p className="lp-body mt-5">
             Plan gratuito con 1 proyecto, sin tarjeta.
@@ -55,7 +50,7 @@ export function Hero() {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="lp-card" style={{ padding: 0, overflow: "hidden" }}>
+          <div className="lp-card" style={{ padding: 0 }}>
             <div
               className="px-4 py-3 sm:px-5"
               style={{ background: "var(--lp-inverse-bg)", color: "var(--lp-inverse-text)" }}

@@ -30,7 +30,7 @@ export const FAQS: readonly FaqItem[] = [
   },
   {
     q: "¿Puedo revisar licitaciones de Mercado Público?",
-    a: "Sí. El auditor de bases lee los requisitos de la licitación (capital mínimo, anexos como el F30, equipo técnico) y ayuda a detectar lo que podría dejar tu oferta inadmisible. La decisión de ofertar sigue siendo tuya.",
+    a: "Sí, el módulo de licitaciones sirve para llevar tus procesos. La lectura de las bases la haces tú: ObraPro no la interpreta automáticamente. La decisión de ofertar sigue siendo tuya.",
   },
   {
     q: "¿Se integra con Previred o con la factura electrónica del SII?",
