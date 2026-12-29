@@ -11,7 +11,9 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   eliminarMarcaOffline,
+  marcarRechazoOffline,
   obtenerMarcasOffline,
+  obtenerMarcasRechazadas,
   registrarFalloSincronizacion,
   type MarcaOffline,
   esRechazoDefinitivoDeMarca,
@@ -22,8 +24,20 @@ export interface SincronizadorOfflineEstado {
   sincronizando: boolean;
   pendientes: number;
   marcasPendientes: MarcaOffline[];
+  /** Marcas que el servidor no registró; se quedan hasta que se descarten. */
+  marcasRechazadas: MarcaOffline[];
+  descartarRechazada: (id: string) => Promise<void>;
   sincronizarAhora: () => Promise<{ exitosos: number; fallidos: number }>;
 }
+
+/**
+ * Candado de módulo: dos montajes del hook (o dos efectos seguidos) no pueden
+ * enviar la misma cola a la vez, porque el marcaje quedaría duplicado.
+ */
+let enviandoCola = false;
+
+/** Cada cuánto se reintenta una cola que falló por un error pasajero. */
+const REINTENTO_MS = 60_000;
 
 export function useSincronizadorOffline({
   authFetch,
@@ -44,13 +58,14 @@ export function useSincronizadorOffline({
   const [sincronizando, setSincronizando] = useState(false);
   const [pendientes, setPendientes] = useState(0);
   const [marcasPendientes, setMarcasPendientes] = useState<MarcaOffline[]>([]);
-  const estaSincronizandoRef = useRef(false);
+  const [marcasRechazadas, setMarcasRechazadas] = useState<MarcaOffline[]>([]);
 
   const refrescarCola = useCallback(async () => {
     try {
       const items = await obtenerMarcasOffline(trabajadorId);
       setMarcasPendientes(items);
       setPendientes(items.length);
+      setMarcasRechazadas(await obtenerMarcasRechazadas(trabajadorId));
     } catch {
       // Ignorar en SSR
     }
@@ -60,22 +75,25 @@ export function useSincronizadorOffline({
     exitosos: number;
     fallidos: number;
   }> => {
-    if (!authFetch || estaSincronizandoRef.current) {
+    if (!authFetch || enviandoCola) {
       return { exitosos: 0, fallidos: 0 };
     }
+    // Se toma antes del primer `await`: después, dos llamadas pasarían las dos.
+    enviandoCola = true;
 
-    const items = await obtenerMarcasOffline(trabajadorId);
+    const items = await obtenerMarcasOffline(trabajadorId).catch(() => []);
     if (items.length === 0) {
+      enviandoCola = false;
       setPendientes(0);
       setMarcasPendientes([]);
       return { exitosos: 0, fallidos: 0 };
     }
 
-    estaSincronizandoRef.current = true;
     setSincronizando(true);
 
     let exitosos = 0;
     let fallidos = 0;
+    let rechazadas = 0;
 
     try {
       for (const marca of items) {
@@ -95,16 +113,18 @@ export function useSincronizadorOffline({
             await eliminarMarcaOffline(marca.id);
             exitosos += 1;
           } else if (esRechazoDefinitivoDeMarca(res.status)) {
-            // Rechazo de negocio definitivo (ej. 422 sin obra asignada, 400 tipo inválido)
-            // Se retira de la cola para no bloquear el flujo del trabajador
+            // Rechazo definitivo (ej. 422 sin obra asignada): no se reintenta,
+            // pero se conserva para que el trabajador se entere.
             const errData = (await res.json().catch(() => ({}))) as {
               error?: string;
             };
-            console.warn(
-              `[Marcaje Offline] Descartado por validación de negocio (${res.status}):`,
-              errData.error,
+            await marcarRechazoOffline(
+              marca.id,
+              typeof errData.error === "string" && errData.error
+                ? errData.error
+                : "El sistema no aceptó esta marca.",
             );
-            await eliminarMarcaOffline(marca.id);
+            rechazadas += 1;
             fallidos += 1;
           } else {
             // Error de servidor (5xx) o transitorio
@@ -124,10 +144,11 @@ export function useSincronizadorOffline({
         }
       }
     } finally {
-      estaSincronizandoRef.current = false;
+      enviandoCola = false;
       setSincronizando(false);
       await refrescarCola();
-      if (exitosos > 0 && onSincronizadas) {
+      // También con rechazos: la pantalla debe dejar de mostrar esa marca.
+      if ((exitosos > 0 || rechazadas > 0) && onSincronizadas) {
         onSincronizadas(exitosos);
       }
     }
@@ -152,12 +173,16 @@ export function useSincronizadorOffline({
     window.addEventListener("online", alEstarOnline);
     window.addEventListener("offline", alEstarOffline);
 
-    // Carga inicial de pendientes
-    obtenerMarcasOffline(trabajadorId)
-      .then((items) => {
+    // Carga inicial de la cola
+    Promise.all([
+      obtenerMarcasOffline(trabajadorId),
+      obtenerMarcasRechazadas(trabajadorId),
+    ])
+      .then(([items, rechazadas]) => {
         if (!cancelado) {
           setMarcasPendientes(items);
           setPendientes(items.length);
+          setMarcasRechazadas(rechazadas);
         }
       })
       .catch(() => {
@@ -171,18 +196,39 @@ export function useSincronizadorOffline({
     };
   }, [trabajadorId, sincronizar]);
 
-  // Si montamos y estamos online con pendientes, intentamos sincronizar
+  // La última versión de `sincronizar`, sin que su identidad dispare reenvíos.
+  const sincronizarRef = useRef(sincronizar);
   useEffect(() => {
-    if (estaOnline && pendientes > 0 && authFetch && !sincronizando) {
-      void sincronizar();
-    }
-  }, [estaOnline, pendientes, authFetch, sincronizando, sincronizar]);
+    sincronizarRef.current = sincronizar;
+  }, [sincronizar]);
+
+  // Online y con pendientes: se envía al tiro y, si falló por algo pasajero,
+  // se reintenta cada cierto rato (nunca en bucle inmediato).
+  useEffect(() => {
+    if (!estaOnline || pendientes === 0 || !authFetch) return;
+    void sincronizarRef.current();
+    const reintento = setInterval(
+      () => void sincronizarRef.current(),
+      REINTENTO_MS,
+    );
+    return () => clearInterval(reintento);
+  }, [estaOnline, pendientes, authFetch]);
+
+  const descartarRechazada = useCallback(
+    async (id: string) => {
+      await eliminarMarcaOffline(id);
+      await refrescarCola();
+    },
+    [refrescarCola],
+  );
 
   return {
     estaOnline,
     sincronizando,
     pendientes,
     marcasPendientes,
+    marcasRechazadas,
+    descartarRechazada,
     sincronizarAhora: sincronizar,
   };
 }

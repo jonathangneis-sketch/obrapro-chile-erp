@@ -97,3 +97,15 @@ describe("GET /api/portal/liquidaciones", () => {
     expect((await r.json()).error).toMatch(/liquidaciones/);
   });
 });
+
+it("entrega los bonos y descuentos guardados, solo con nombre y monto", async () => {
+  repo.listLiquidacionesPorTrabajador.mockResolvedValue([
+    liq({
+      itemsHaberesImponibles: [{ id: "1", concepto: "Bono", tipo: "haber_imponible", monto: 50000 }],
+      itemsDescuentosAdicionales: [{ id: "2", concepto: "Anticipo", tipo: "descuento", monto: 20000 }],
+    }),
+  ]);
+  const { liquidaciones } = await (await get()).json();
+  expect(liquidaciones[0].itemsHaberesImponibles).toEqual([{ concepto: "Bono", monto: 50000 }]);
+  expect(liquidaciones[0].itemsDescuentosAdicionales).toEqual([{ concepto: "Anticipo", monto: 20000 }]);
+});

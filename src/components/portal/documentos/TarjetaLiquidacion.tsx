@@ -65,8 +65,8 @@ export function TarjetaLiquidacion({
           <Seccion titulo="Lo que ganaste">
             <Lista>
               <dl className="divide-y divide-[var(--pt-border-subtle)]">
-                {haberes.map((f) => (
-                  <FilaDato key={f.etiqueta} etiqueta={f.etiqueta} valor={pesos(f.monto)} mono />
+                {haberes.map((f, i) => (
+                  <FilaDato key={`${i}-${f.etiqueta}`} etiqueta={f.etiqueta} valor={pesos(f.monto)} mono />
                 ))}
                 <FilaDato etiqueta="Total" valor={pesos(liq.totalHaberes)} mono />
               </dl>
@@ -77,8 +77,8 @@ export function TarjetaLiquidacion({
             <Lista>
               <dl className="divide-y divide-[var(--pt-border-subtle)]">
                 {descuentos.length === 0 && <FilaDato etiqueta="Descuentos" valor="Sin descuentos este mes" />}
-                {descuentos.map((f) => (
-                  <FilaDato key={f.etiqueta} etiqueta={f.etiqueta} valor={`−${pesos(f.monto)}`} mono />
+                {descuentos.map((f, i) => (
+                  <FilaDato key={`${i}-${f.etiqueta}`} etiqueta={f.etiqueta} valor={f.monto < 0 ? `+${pesos(-f.monto)}` : `−${pesos(f.monto)}`} mono />
                 ))}
                 <FilaDato etiqueta="Total" valor={`−${pesos(liq.totalDescuentos)}`} mono />
               </dl>

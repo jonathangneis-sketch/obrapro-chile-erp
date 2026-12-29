@@ -94,3 +94,15 @@ export function rutCompacto(entrada: unknown): string | null {
   const canon = normalizarRut(entrada);
   return canon ? canon.replace("-", "") : null;
 }
+
+/**
+ * RUT que se puede imprimir de un trabajador: el de la ficha; en registros
+ * antiguos sin `rut`, el id del documento SOLO si de verdad es un RUT.
+ * Devuelve "" antes que mostrar un id interno.
+ */
+export function rutDeFicha(rut: unknown, id?: unknown): string {
+  const propio = typeof rut === "string" ? rut.trim() : "";
+  if (propio && propio !== id) return propio;
+  const clave = typeof id === "string" ? id.trim() : "";
+  return /^\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]$/.test(clave) && esRutValido(clave) ? clave : "";
+}

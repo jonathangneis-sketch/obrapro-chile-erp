@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect } from "react";
@@ -33,6 +34,7 @@ export default function TabRemuneraciones({
         setLiquidaciones(data);
       } catch (error) {
         console.error("Error al cargar liquidaciones:", error);
+        toast.error("No se pudieron cargar las liquidaciones. Recarga la página.");
       } finally {
         setLoading(false);
       }

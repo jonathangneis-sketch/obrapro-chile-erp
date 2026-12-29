@@ -47,8 +47,13 @@ export default function CambiarClavePortal() {
     cargando: cargandoSesion,
     authFetch,
     salir,
+    debeCambiarClave,
   } = usePortalSession();
 
+  const [actual, setActual] = useState("");
+  // Por si la pantalla creía que el cambio era obligatorio y el servidor no.
+  const [servidorPideActual, setServidorPideActual] = useState(false);
+  const pideActual = !debeCambiarClave || servidorPideActual;
   const [nueva, setNueva] = useState("");
   const [repetida, setRepetida] = useState("");
   const [verClave, setVerClave] = useState(false);
@@ -64,6 +69,10 @@ export default function CambiarClavePortal() {
     e.preventDefault();
     setError(null);
 
+    if (pideActual && !actual) {
+      setError("Escribe tu contraseña actual.");
+      return;
+    }
     if (nueva !== repetida) {
       setError("Las dos contraseñas no son iguales.");
       return;
@@ -79,16 +88,17 @@ export default function CambiarClavePortal() {
       const res = await authFetch("/api/portal/clave", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nueva }),
+        body: JSON.stringify(pideActual ? { actual, nueva } : { nueva }),
       });
-      const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
+      const cuerpo = (await res.json().catch(() => ({}))) as { error?: string; pideClaveActual?: boolean };
       if (!res.ok) {
+        if (cuerpo.pideClaveActual) setServidorPideActual(true);
         throw new Error(cuerpo.error ?? "No pudimos cambiar tu contraseña.");
       }
       setListo(true);
     } catch (err) {
       setError(
-        err instanceof Error
+        err instanceof Error && !(err instanceof TypeError)
           ? err.message
           : "No pudimos cambiar tu contraseña.",
       );
@@ -128,16 +138,34 @@ export default function CambiarClavePortal() {
   return (
     <PortalPagina
       titulo="Cambiar contraseña"
-      descripcion="Elige una contraseña que solo tú sepas. La que te entregó Recursos Humanos ya no sirve."
+      descripcion={
+        debeCambiarClave
+          ? "Elige una contraseña que solo tú sepas. La que te entregó Recursos Humanos ya no sirve."
+          : "Elige una contraseña que solo tú sepas."
+      }
     >
       <div className="flex max-w-md flex-col gap-4">
-        <Aviso titulo="Por qué te pedimos esto">
-          La contraseña inicial sirve para entrar por primera vez. Como Recursos
-          Humanos también la conoce, hay que cambiarla antes de seguir.
-        </Aviso>
+        {debeCambiarClave && (
+          <Aviso titulo="Por qué te pedimos esto">
+            La contraseña inicial sirve para entrar por primera vez. Como Recursos
+            Humanos también la conoce, hay que cambiarla antes de seguir.
+          </Aviso>
+        )}
 
         <Tarjeta>
           <form onSubmit={guardar} className="flex flex-col gap-4" noValidate>
+            {pideActual && (
+              <CampoTexto
+                etiqueta="Contraseña actual"
+                ayuda="Si no la recuerdas, sal y usa «¿Olvidaste tu contraseña?»."
+                type={verClave ? "text" : "password"}
+                autoComplete="current-password"
+                value={actual}
+                onChange={(e) => setActual(e.target.value)}
+                required
+              />
+            )}
+
             <CampoTexto
               etiqueta="Nueva contraseña"
               ayuda="Mínimo 8 caracteres, con al menos una letra y un número."

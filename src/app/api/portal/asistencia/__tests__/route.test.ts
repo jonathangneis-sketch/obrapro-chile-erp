@@ -447,3 +447,36 @@ describe("POST /api/portal/asistencia", () => {
     );
   });
 });
+
+describe("trabajador con contrato terminado", () => {
+  const FICHA: DocFalso = { id: "trab1", data: { organizationId: "orgA", estado: "inactivo", proyectoId: "p1" } };
+
+  it("no puede marcar: 422, para que la cola sin señal no lo reintente", async () => {
+    montar({ trabajadores: [FICHA] });
+    const r = await post({ tipo: "entrada" });
+    expect(r.status).toBe(422);
+    expect((await r.json()).error).toContain("terminado");
+  });
+
+  it("la salida del último día, hecha sin señal, vale aunque llegue después de medianoche", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // 30-dic 00:30 en Chile (UTC-3); la marca se hizo el 29-dic a las 18:00.
+      vi.setSystemTime(new Date("2026-12-30T03:30:00Z"));
+      const ficha = { ...FICHA, data: { ...FICHA.data, fechaTermino: "2026-12-29" } };
+      montar({ trabajadores: [ficha] });
+      expect((await post({ tipo: "entrada", timestampOffline: Date.parse("2026-12-29T21:00:00Z") })).status).toBe(200);
+      montar({ trabajadores: [ficha] });
+      expect((await post({ tipo: "entrada" })).status).toBe(422);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sigue viendo sus marcas, con el aviso", async () => {
+    montar({ trabajadores: [FICHA], [RUTA]: [marca("m1", { timestamp: MEDIODIA })] });
+    const cuerpo = await (await get()).json();
+    expect(cuerpo.marcajes).toHaveLength(1);
+    expect(cuerpo.aviso).toContain("terminado");
+  });
+});

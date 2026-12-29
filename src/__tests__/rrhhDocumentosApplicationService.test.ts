@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 
+const verificar = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/services/verificarRutClient", () => ({ verificarRutTrabajador: verificar }));
+
 // Mock the repository
 vi.mock("@/lib/repositories/RRHHDocumentosRepository", () => {
   return {
@@ -18,6 +21,7 @@ vi.mock("@/lib/repositories/RRHHDocumentosRepository", () => {
 describe("RRHH Documentos Application Service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    verificar.mockResolvedValue({ estado: "libre" });
   });
 
   describe("crearTrabajador", () => {
@@ -60,6 +64,28 @@ describe("RRHH Documentos Application Service", () => {
       
       expect(result).toBe("new-id");
       expect(RRHHDocumentosRepository.crearTrabajador).toHaveBeenCalledWith(orgId, data);
+    });
+  });
+
+  describe("RUT duplicado", () => {
+    const data = { rut: "12345678-5", nombres: "Ana" } as unknown as Parameters<
+      typeof rrhhDocumentosApplicationService.crearTrabajador
+    >[1];
+    const crear = () => rrhhDocumentosApplicationService.crearTrabajador("org", data);
+
+    it("no crea si ya hay un trabajador vigente, ni aunque insista", async () => {
+      verificar.mockResolvedValue({ estado: "vigente", nombre: "Ana Soto" });
+      await expect(crear()).rejects.toThrow("Ya existe un trabajador con ese RUT: Ana Soto");
+      await expect(crear()).rejects.toThrow("Ya existe");
+      expect(RRHHDocumentosRepository.crearTrabajador).not.toHaveBeenCalled();
+    });
+
+    it("con ficha desvinculada avisa una vez y el segundo guardado crea", async () => {
+      verificar.mockResolvedValue({ estado: "desvinculado", nombre: "Ana Soto" });
+      await expect(crear()).rejects.toThrow("guarda otra vez");
+      expect(RRHHDocumentosRepository.crearTrabajador).not.toHaveBeenCalled();
+      await crear();
+      expect(RRHHDocumentosRepository.crearTrabajador).toHaveBeenCalledTimes(1);
     });
   });
 

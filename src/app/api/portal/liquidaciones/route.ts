@@ -22,6 +22,15 @@ export const runtime = "nodejs";
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
+/** Bonos, anticipos y demás líneas guardadas: solo el nombre y el monto. */
+function items(v: unknown): { concepto: string; monto: number }[] {
+  if (!Array.isArray(v)) return [];
+  return v.map((i: { concepto?: unknown; monto?: unknown }) => ({
+    concepto: typeof i?.concepto === "string" && i.concepto.trim() ? i.concepto.trim() : "Otro concepto",
+    monto: num(i?.monto),
+  }));
+}
+
 /** AFP y salud llegan como objeto; en liquidaciones antiguas pueden faltar. */
 function descuento(v: unknown): { porcentaje: number; monto: number; institucion: string | null } {
   const o = (v ?? {}) as { porcentaje?: unknown; monto?: unknown; institucion?: unknown };
@@ -60,6 +69,9 @@ export async function GET(request: NextRequest) {
         asignacionMovilizacion: num(l.asignacionMovilizacion),
         asignacionColacion: num(l.asignacionColacion),
         viaticos: num(l.viaticos),
+        itemsHaberesImponibles: items(l.itemsHaberesImponibles),
+        itemsHaberesNoImponibles: items(l.itemsHaberesNoImponibles),
+        itemsDescuentosAdicionales: items(l.itemsDescuentosAdicionales),
         descuentoAFP: descuento(l.descuentoAFP),
         descuentoSalud: descuento(l.descuentoSalud),
         descuentoSeguroCesantia: num(l.descuentoSeguroCesantia),

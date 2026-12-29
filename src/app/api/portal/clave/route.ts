@@ -20,6 +20,9 @@
  *   del cuerpo).
  * - La contraseña nueva se valida contra la política de `validarClavePortal`
  *   (largo, letra + número, y que no sea el RUT ni una clave obvia).
+ * - El cambio voluntario exige la contraseña actual, verificada en el servidor.
+ *   No se pide en el cambio obligatorio del primer ingreso. La recuperación
+ *   no pasa por aquí: usa el enlace de un solo uso de Firebase.
  * - Nunca se registra la contraseña: ni en la auditoría, ni en los logs.
  * - Al terminar se revocan los refresh tokens: la sesión abierta en el
  *   celular termina y el trabajador entra de nuevo con la clave nueva.
@@ -30,7 +33,8 @@ import { adminAuth } from "@/lib/firebaseAdmin";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
-import { validarClavePortal } from "@/lib/portal/clave";
+import { requiereCambioClave, validarClavePortal } from "@/lib/portal/clave";
+import { verificarCredenciales } from "@/lib/portal/verificarCredenciales";
 import { json } from "@/lib/portal/perfil/respuesta";
 
 export const runtime = "nodejs";
@@ -87,6 +91,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const claims = (usuario.customClaims ?? {}) as Record<string, unknown>;
+    // Se decide con los claims actuales de la cuenta, no con nada del cliente.
+    if (!requiereCambioClave(claims, usuario.email)) {
+      const actual = body?.actual;
+      if (typeof actual !== "string" || !actual) {
+        return json(
+          { error: "Escribe tu contraseña actual.", pideClaveActual: true },
+          400,
+        );
+      }
+      // 400 y no 401: la sesión sigue siendo válida.
+      if (!usuario.email || (await verificarCredenciales(usuario.email, actual)) !== sesion.uid) {
+        return json(
+          { error: "La contraseña actual no es correcta.", pideClaveActual: true },
+          400,
+        );
+      }
+    }
+
     try {
       await adminAuth().updateUser(sesion.uid, { password: nuevaClave });
     } catch (err) {
@@ -108,7 +131,6 @@ export async function POST(request: NextRequest) {
     // `portal`, `portalOrgId` y `trabajadorId` y se quedaría sin acceso.
     // Los de la identidad se vuelven a poner desde la sesión (verificada), por
     // si el usuario no tuviera claims guardados.
-    const claims = (usuario.customClaims ?? {}) as Record<string, unknown>;
     await adminAuth().setCustomUserClaims(sesion.uid, {
       ...claims,
       portal: true,

@@ -26,6 +26,7 @@ beforeEach(() => {
   verificarSesionPortal.mockResolvedValue(SESION);
   fake = dbFalsa({
     trabajadores: {
+      trab1: { organizationId: "orgA", estado: "licencia" },
       t1: { organizationId: "orgA", estado: "activo", nombres: "Zoe", apellidos: "Vega", cargoId: "CAPATAZ", emailEmpresa: "zoe@alfa.cl", telefonoEmpresa: "", fechaNacimiento: "1990-01-01", emailPersonal: "zoe@gmail.com", telefonoPersonal: "+56911111111", rut: "1-9" },
       t2: { organizationId: "orgA", estado: "activo", nombres: "Ana", apellidos: "Álvarez", cargoId: "CAPATAZ", emailEmpresa: null, telefonoEmpresa: "+56 9 5555 5555" },
       t3: { organizationId: "orgA", estado: "finiquitado", nombres: "Pedro", apellidos: "Baja" },
@@ -48,6 +49,18 @@ describe("GET /api/portal/empresa/directorio", () => {
     expect(fake.consultas[0].filtros).toEqual([["organizationId", "orgA"], ["estado", "activo"]]);
     const { directorio } = await r.json();
     expect(directorio.map((d: { apellidos: string }) => d.apellidos)).toEqual(["Álvarez", "Vega"]);
+  });
+
+  it("quien terminó su contrato no ve el directorio", async () => {
+    estado.db = dbFalsa({
+      trabajadores: {
+        trab1: { organizationId: "orgA", estado: "inactivo" },
+        t1: { organizationId: "orgA", estado: "activo", nombres: "Zoe", apellidos: "Vega" },
+      },
+    }).db;
+    const cuerpo = await (await get()).json();
+    expect(cuerpo.directorio).toEqual([]);
+    expect(cuerpo.aviso).toContain("terminado");
   });
 
   it("no expone datos personales y los contactos vacíos salen null", async () => {

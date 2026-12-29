@@ -259,6 +259,8 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
       );
     } catch (error: unknown) {
       console.error(error);
+      setAsistencia(null);
+      toast.error("No se pudo cargar la asistencia del mes. Vuelve a entrar.");
     } finally {
       setLoading(false);
     }

@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { History } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import {
+  Aviso,
   BotonActualizar,
   BotonEnlace,
   CargandoPagina,
@@ -53,6 +54,9 @@ export default function AsistenciaPortal() {
     null,
   );
 
+  /** Por qué ya no puede marcar (contrato terminado), si aplica. */
+  const [aviso, setAviso] = useState<string | null>(null);
+
   useEffect(() => {
     if (!cargandoSesion && !user) router.replace("/portal/login");
   }, [cargandoSesion, user, router]);
@@ -71,10 +75,12 @@ export default function AsistenciaPortal() {
         error?: string;
         marcajes?: unknown;
         hoy?: unknown;
+        aviso?: unknown;
       };
       if (!res.ok)
         throw new Error(cuerpo.error ?? "No se pudo cargar tu asistencia.");
       setMarcas(normalizarMarcas(cuerpo.marcajes));
+      setAviso(typeof cuerpo.aviso === "string" ? cuerpo.aviso : null);
       setHoy(
         typeof cuerpo.hoy === "string" && cuerpo.hoy
           ? cuerpo.hoy
@@ -118,38 +124,45 @@ export default function AsistenciaPortal() {
           )}
           {ultimaRegistrada && <MarcaRegistrada marca={ultimaRegistrada} />}
 
-          {estado.opciones.length > 0 && (
-            <Seccion titulo="Marcar ahora">
-              <MarcarAsistencia
-                opciones={estado.opciones}
-                authFetch={authFetch}
-                trabajadorId={user?.uid}
-                onMarcasSincronizadas={() => void cargar()}
-                onMarcada={(marca) => {
-                  setUltimaRegistrada(marca);
-                  // Se agrega de inmediato para que la pantalla no parpadee mientras se recarga la lista.
-                  if (marca)
-                    setMarcas((previas) => [
-                      ...previas.filter((m) => m.id !== marca.id),
-                      marca,
-                    ]);
-                  if (
-                    typeof navigator !== "undefined" &&
-                    navigator.onLine &&
-                    !marca?.offline
-                  ) {
-                    void cargar();
-                  }
-                }}
-              />
-            </Seccion>
+          {aviso && (
+            <Aviso tono="alerta" titulo="Ya no puedes marcar">
+              {aviso}
+            </Aviso>
           )}
+
+          {/* Siempre montado: envía la cola sin señal y muestra lo rechazado. */}
+          <MarcarAsistencia
+            opciones={aviso ? [] : estado.opciones}
+            authFetch={authFetch}
+            trabajadorId={user?.uid}
+            onMarcasSincronizadas={() => {
+              // Ya no está pendiente: se quita el "se sincronizará".
+              setUltimaRegistrada(null);
+              void cargar();
+            }}
+            onMarcada={(marca) => {
+              setUltimaRegistrada(marca);
+              // Se agrega de inmediato para que la pantalla no parpadee mientras se recarga la lista.
+              if (marca)
+                setMarcas((previas) => [
+                  ...previas.filter((m) => m.id !== marca.id),
+                  marca,
+                ]);
+              if (
+                typeof navigator !== "undefined" &&
+                navigator.onLine &&
+                !marca?.offline
+              ) {
+                void cargar();
+              }
+            }}
+          />
 
           <Seccion titulo="Resumen de hoy">
             <EstadoHoyTarjeta estado={estado} />
           </Seccion>
 
-          <AyudaSinMarcar />
+          {!aviso && <AyudaSinMarcar />}
 
           <BotonEnlace
             href="/portal/historial"

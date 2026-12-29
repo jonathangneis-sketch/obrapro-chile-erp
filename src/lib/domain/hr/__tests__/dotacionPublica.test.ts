@@ -29,10 +29,11 @@ const FICHA = {
 };
 
 describe("proyectarDotacion (lista blanca)", () => {
-  it("entrega solo id, nombre, cargo, obra y estado", () => {
+  it("entrega solo id, RUT, nombre, cargo, obra y estado", () => {
     expect(proyectarDotacion("12345678-5", FICHA)).toEqual({
       id: "12345678-5",
       proyectoId: "obra1",
+      rut: "12345678-5",
       nombres: "Ana",
       apellidos: "Pérez",
       cargoId: "carpintero",

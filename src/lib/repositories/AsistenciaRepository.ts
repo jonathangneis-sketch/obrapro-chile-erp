@@ -18,6 +18,7 @@
  *  - Código del Trabajo Art. 33: registro automático, no dependiente del empleador
  */
 
+import { rutDeFicha } from "@/lib/rut";
 import { db } from "@/lib/firebase";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 import {
@@ -488,6 +489,8 @@ export class AsistenciaRepository {
     hasta: string,
     proyectoIds?: string[],
     rutObra?: string,
+    /** RUT de la ficha por id de trabajador: el id no siempre es el RUT. */
+    rutsPorId?: ReadonlyMap<string, string>,
   ): Promise<Array<Record<string, string>>> {
     const idsValidos = (proyectoIds ?? []).filter(Boolean);
 
@@ -513,7 +516,7 @@ export class AsistenciaRepository {
 
     return marcajes.map((m) => ({
       "Nombre Trabajador": m.trabajadorNombre,
-      RUT: m.trabajadorId,
+      RUT: rutDeFicha(rutsPorId?.get(m.trabajadorId), m.trabajadorId),
       Fecha: m.fechaISO,
       Hora:
         m.timestamp instanceof Timestamp

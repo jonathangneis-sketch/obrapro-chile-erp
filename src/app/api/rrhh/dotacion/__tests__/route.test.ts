@@ -34,6 +34,7 @@ const FICHA = {
   nombres: "Ana",
   apellidos: "Pérez",
   cargoId: "carpintero",
+  rut: "12345678-5",
   proyectoId: "obra1",
   estado: "activo",
   sueldoBase: 900000,
@@ -83,7 +84,7 @@ describe("GET /api/rrhh/dotacion", () => {
     const body = await res.json();
     expect(body.fichaCompleta).toBe(false);
     expect(body.trabajadores).toEqual([
-      { id: "12345678-5", proyectoId: "obra1", nombres: "Ana", apellidos: "Pérez", cargoId: "carpintero", estado: "activo" },
+      { id: "12345678-5", proyectoId: "obra1", rut: "12345678-5", nombres: "Ana", apellidos: "Pérez", cargoId: "carpintero", estado: "activo" },
     ]);
     const texto = JSON.stringify(body);
     for (const prohibido of ["900000", "Modelo", "98765432", "BancoSecreto", "sueldoBase", "datosBancarios"]) {
@@ -134,5 +135,15 @@ describe("GET /api/rrhh/dotacion", () => {
     const res = await llamar();
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("secreto-interno");
+  });
+
+  it("todos=1 trae también las fichas no activas, solo para nómina", async () => {
+    conRol("RRHH");
+    await llamar("?todos=1");
+    expect(m.donde).not.toHaveBeenCalledWith("estado", "==", "activo");
+    m.donde.mockClear();
+    conRol("JEFE_TERRENO");
+    await llamar("?todos=1");
+    expect(m.donde).toHaveBeenCalledWith("estado", "==", "activo");
   });
 });

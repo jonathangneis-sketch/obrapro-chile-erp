@@ -10,6 +10,8 @@ import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminR
 import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
 import { toDate } from "@/lib/shared/trabajador";
 import { aFecha, claveDia } from "@/lib/portal/fechas";
+import { MENSAJE_VINCULO_TERMINADO, vinculoTerminado } from "@/lib/portal/vinculo";
+import { avisarSolicitudVacaciones } from "@/lib/services/notificaciones/avisoSolicitudVacaciones";
 
 export const runtime = "nodejs";
 
@@ -112,6 +114,7 @@ export async function GET(request: NextRequest) {
       ok: true,
       solicitudes,
       diasDisponibles,
+      aviso: vinculoTerminado(trabajadorData) && trabajadorData ? MENSAJE_VINCULO_TERMINADO : undefined,
       saldo: saldo
         ? {
             devengados: Math.round(saldo.devengados * 10) / 10,
@@ -138,6 +141,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const ficha = await adminDb().collection("trabajadores").doc(sesion.trabajadorId).get();
+    if (vinculoTerminado(ficha.data())) {
+      return responder({ error: MENSAJE_VINCULO_TERMINADO }, 403);
+    }
+
     const lectura = await leerCuerpoJson(request);
     if (!lectura.ok) {
       return responder({ error: MENSAJE_CUERPO_NO_JSON }, 400);
@@ -216,6 +224,7 @@ export async function POST(request: NextRequest) {
     };
 
     const docRef = await db.collection("vacaciones").add(nuevaSolicitud);
+    await avisarSolicitudVacaciones({ organizationId: sesion.organizationId, solicitudId: docRef.id });
 
     return responder({ ok: true, id: docRef.id, diasCobrados: diasHabiles, startDateAdjusted: format(realStartDate, 'yyyy-MM-dd') });
   } catch (error) {

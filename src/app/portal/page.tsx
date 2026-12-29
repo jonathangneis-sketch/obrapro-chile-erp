@@ -41,6 +41,7 @@ import {
   type DocumentoFirmable,
   type MarcaDTO,
 } from "@/lib/portal/inicio";
+import { obtenerMarcasOffline, obtenerMarcasRechazadas } from "@/lib/portal/colaOffline";
 
 /* ───────────────────────── Tipos de las APIs ───────────────────────── */
 
@@ -104,6 +105,21 @@ export default function PortalInicio() {
   useEffect(() => {
     if (!cargandoSesion && !user) router.replace("/portal/login");
   }, [cargandoSesion, user, router]);
+
+  // Marcas sin señal que siguen en el teléfono: se envían y se revisan en Asistencia.
+  const [marcasSinRegistrar, setMarcasSinRegistrar] = useState(0);
+  useEffect(() => {
+    if (!user) return;
+    let cancelado = false;
+    Promise.all([obtenerMarcasOffline(user.uid), obtenerMarcasRechazadas(user.uid)])
+      .then(([pendientes, rechazadas]) => {
+        if (!cancelado) setMarcasSinRegistrar(pendientes.length + rechazadas.length);
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, [user]);
 
   const cargarDatos = useCallback(async () => {
     setCargando(true);
@@ -195,6 +211,16 @@ export default function PortalInicio() {
           <Esqueleto filas={3} alto={112} />
           <Esqueleto filas={1} alto={200} />
         </>
+      )}
+
+      {marcasSinRegistrar > 0 && (
+        <Aviso
+          tono="alerta"
+          titulo={`Tienes ${pluralizar(marcasSinRegistrar, "marca", "marcas")} sin registrar`}
+          accion={<BotonEnlace href="/portal/asistencia" variante="secundario">Revisar</BotonEnlace>}
+        >
+          Están guardadas en este teléfono. Entra a Asistencia para revisarlas.
+        </Aviso>
       )}
 
       {datos && (

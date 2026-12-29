@@ -51,6 +51,8 @@ export default function SolicitudesPage() {
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [enviada, setEnviada] = useState<number | null | undefined>(undefined);
   const [recarga, setRecarga] = useState(0);
+  /** Por qué ya no puede pedir vacaciones (contrato terminado), si aplica. */
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     if (!cargandoSesion && !user) router.replace("/portal/login");
@@ -74,11 +76,13 @@ export default function SolicitudesPage() {
         solicitudes?: unknown;
         diasDisponibles?: unknown;
         saldo?: unknown;
+        aviso?: unknown;
       };
       if (!res.ok) throw new Error(cuerpo.error ?? "No se pudieron cargar tus solicitudes.");
       setSolicitudes(normalizarSolicitudes(cuerpo.solicitudes));
       // Sin fecha de ingreso en la ficha no hay saldo: se dice «No registrado», nunca 0.
       setSaldo(normalizarSaldo(cuerpo));
+      setAviso(typeof cuerpo.aviso === "string" ? cuerpo.aviso : null);
     } catch (e) {
       setError(mensajeErrorUsuario(e, "No se pudieron cargar tus solicitudes."));
     } finally {
@@ -132,12 +136,14 @@ export default function SolicitudesPage() {
                   detalle="Tu empresa todavía no tiene registrada tu fecha de ingreso, por eso no podemos calcular tu saldo. Igual puedes pedir vacaciones: Recursos Humanos revisa los días al responder."
                 />
               )}
-              {!formularioAbierto && (
+              {!formularioAbierto && !aviso && (
                 <Boton completo icono={Plus} onClick={() => { setEnviada(undefined); setFormularioAbierto(true); }}>
                   Pedir vacaciones
                 </Boton>
               )}
             </Tarjeta>
+
+            {aviso && <Aviso tono="alerta" titulo="Ya no puedes pedir vacaciones">{aviso}</Aviso>}
 
             {saldo?.advertencia && <Aviso tono="alerta" titulo="Tienes muchos días acumulados">{saldo.advertencia}</Aviso>}
 
@@ -150,7 +156,7 @@ export default function SolicitudesPage() {
               </Aviso>
             )}
 
-            {formularioAbierto && (
+            {formularioAbierto && !aviso && (
               <FormularioVacaciones
                 authFetch={authFetch}
                 onCancelar={() => setFormularioAbierto(false)}

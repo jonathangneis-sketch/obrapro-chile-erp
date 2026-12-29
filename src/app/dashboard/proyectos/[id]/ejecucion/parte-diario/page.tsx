@@ -1,5 +1,6 @@
 "use client";
 
+import { rutDeFicha } from "@/lib/rut";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -91,7 +92,7 @@ export default function ParteDiarioPage() {
             id: t.id,
             nombre: `${t.nombres} ${t.apellidos}`,
             cargo: t.cargoId || "Sin Cargo",
-            rut: t.id, // el id de la ficha ES el RUT
+            rut: rutDeFicha(t.rut, t.id),
             estado: "sin_registro",
           })),
         );
@@ -174,7 +175,7 @@ export default function ParteDiarioPage() {
                   id: t.id,
                   nombre: `${t.nombres} ${t.apellidos}`,
                   cargo: t.cargoId || "Sin Cargo",
-                  rut: t.id, // el id de la ficha es el RUT
+                  rut: rutDeFicha(t.rut, t.id),
                   estado: estadoAsistenciaRegistrada(guardado?.estado),
                 };
               }),

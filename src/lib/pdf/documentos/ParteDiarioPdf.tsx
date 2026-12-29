@@ -1,4 +1,5 @@
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image is a printed artifact, not an interactive DOM image. */
+import { rutDeFicha } from "@/lib/rut";
 import React from "react";
 import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
 import { COLOR_DOC as C, FUENTE as F } from "@/lib/pdf/marca/tokens";
@@ -24,6 +25,7 @@ export interface ParteDiarioPdfSnapshot {
     fechaTermino?: string;
   };
   asistencia: Array<{
+    trabajadorId?: string;
     nombre: string;
     rut: string;
     cargo: string;
@@ -257,8 +259,8 @@ export function ParteDiarioPagina({
               trabajador).
             </Text>
             {parte.asistencia.map((a, i) => (
-              <Text key={`${a.rut}-${i}`}>
-                {a.nombre} · RUT {valor(a.rut)} · {valor(a.cargo)} ·{" "}
+              <Text key={`${a.trabajadorId ?? a.rut}-${i}`}>
+                {a.nombre} · RUT {valor(rutDeFicha(a.rut, a.trabajadorId))} · {valor(a.cargo)} ·{" "}
                 {valor(a.estado)}
               </Text>
             ))}
