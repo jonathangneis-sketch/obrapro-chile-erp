@@ -78,6 +78,11 @@ perdió la trazabilidad.
 - **Freno por trabajador:** máximo 3 desbloqueos por trabajador al día (además del tope por usuario), para que nadie pueda repetir «4 intentos, desbloquear, 4 más»; el botón se muestra siempre (el PIN sirve también para marcar por QR y sobrevive a revocar el portal).
 - **Sigue pendiente (requiere decisión del dueño o despliegue de reglas):** el hash y la sal del PIN llegan al navegador de nómina con la ficha (sacarlos a una colección solo servidor, lo que cierra también lo anterior); la lectura de `audit_log` es más amplia que nómina y algunas entradas llevan el RUT; no hay plazo de retención de `audit_log` (verificar con la Ley 21.719); App Check o `custom token` para el login del portal; política del GPS.
 
+## [Sin publicar] - Carta Gantt en días hábiles (2026-12-29)
+
+- Fechas, holguras y ruta crítica salen de un solo cálculo con días hábiles y feriados de Chile. Dependencias FC, CC, FF y CF con desfase, hitos, línea base y exportación a XML de Project.
+- Sin duraciones inventadas: lo supuesto se marca. Agregar, borrar y enlazar tareas se guarda. Feriados 2027 corregidos (21-jun y 17-sep).
+
 ## [Sin publicar] - PIN de firma que bloquea de verdad, topes en el marcaje por QR y accesibilidad de esa pantalla (2026-12-27)
 
 - **Bloqueo del PIN (`src/lib/auth/pinFirma.ts`):** tras vencer un bloqueo, cada fallo reiniciaba el contador en 1 y nunca se limpiaba `pinBloqueadoHasta`, así que el PIN no volvía a bloquearse; además la lectura y la escritura del contador eran separadas y los intentos simultáneos no bloqueaban. Ahora leer, comparar y contar van en una transacción, el bloqueo vencido se limpia y, si no se puede leer o escribir, responde 503 (falla cerrada). El mensaje de bloqueo ya no promete un desbloqueo por RR.HH. que no existe. Pruebas nuevas en `src/lib/auth/__tests__/pinFirma.test.ts` (14; contra el código anterior fallaban 5).
