@@ -31,6 +31,13 @@ perdió la trazabilidad.
 - **Registros de terreno:** unirse a otra empresa, o usar otra cuenta desde la invitación, espera a que se envíe lo pendiente. Antes se podía perder.
 - **Corte de conexión:** si no se pudo leer la cuenta, el inicio ofrece reintentar en vez de invitar a crear otra empresa.
 
+## [Sin publicar] - Portal del trabajador y RR.HH. (2026-12-29)
+
+- "Crear mi PIN" no hacía nada en el portal: ahora se puede crear y firmar.
+- Las marcas sin señal que se rechazan quedan a la vista con su motivo. La liquidación del portal muestra bonos y descuentos y suma el total. Cambiar la clave pide la actual.
+- Con el contrato terminado se conservan los documentos, pero no se marca ni se piden vacaciones. Un recontratado recupera su portal en la ficha nueva.
+- Las vacaciones pedidas avisan en la campana. Se avisa el RUT repetido, la dirección del portal se copia, y los documentos imprimen el RUT real.
+
 ## [Sin publicar] - Registro sin callejones: invitaciones con correo y clave (2026-12-28)
 
 - **Invitaciones:** aceptar una invitación ya no exige cuenta de Google. Se puede entrar o crear la cuenta con correo y contraseña, pedir otro correo de confirmación y cambiar de cuenta.
