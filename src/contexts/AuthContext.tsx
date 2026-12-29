@@ -36,6 +36,7 @@ import { auth, googleProvider, db } from "@/lib/firebase";
 import { organizacionService } from "@/lib/services/organizacionService";
 import { clearOfflineQueue } from "@/lib/services/offlineQueueService";
 import { clearActiveProject } from "@/lib/utils/storage";
+import { ensureOrgClaim } from "@/lib/auth/claimEmpresa";
 import { orgPersonalId } from "@/types/organizacion";
 import type { SesionActiva } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
@@ -138,36 +139,9 @@ async function setSessionCookie(
   }
 }
 
-/**
- * Garantiza que el ID token del usuario lleve el custom claim `organizationId`
- * que exigen las Firestore Rules v2. Si el claim ya coincide, no hace nada
- * (evita llamadas innecesarias). Si falta o cambió, lo pide a /api/auth/claims
- * (que verifica membresía server-side) y refresca el token localmente.
- *
- * Sin este paso, tras desplegar las Rules v2 los usuarios existentes quedarían
- * sin claim → isAuth() = false → "Missing or insufficient permissions".
- */
-async function ensureOrgClaim(
-  user: User,
-  organizationId: string,
-): Promise<void> {
-  try {
-    const tokenResult = await user.getIdTokenResult();
-    if (tokenResult.claims.organizationId === organizationId) return;
-
-    const idToken = await user.getIdToken();
-    if (!idToken) return; // Stub demo sin token real
-    const res = await fetch("/api/auth/claims", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken, organizationId }),
-    });
-    if (res.ok) {
-      await user.getIdToken(true); // refresca el token con el claim recién seteado
-    }
-  } catch {
-    // Non-fatal: el claim se reintentará en el próximo login.
-  }
+/** Deja el token y la cookie del servidor con la empresa y el rol vigentes. */
+async function prepararToken(user: User, organizationId: string): Promise<void> {
+  if (await ensureOrgClaim(user, organizationId)) await setSessionCookie(user);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -266,7 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .then(async (s) => {
               // Setear el JWT claim también para usuarios anónimos; sin él
               // las Firestore Rules bloquean todas las consultas del dashboard.
-              await ensureOrgClaim(currentUser, s.organizationId);
+              await prepararToken(currentUser, s.organizationId);
               setSesion(s);
               setLoading(false);
             })
@@ -362,7 +336,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   // Empresa configurada (personal o compartida vía invitación).
                   const organizationId = userDoc.data()
                     .organizationId as string;
-                  await ensureOrgClaim(currentUser, organizationId);
+                  await prepararToken(currentUser, organizationId);
 
                   // Leer org para extraer rolTenancy real del mapa members
                   let rolTenancy: "owner" | "editor" | "lector" = "owner";
@@ -394,7 +368,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 } else if (userDoc.exists()) {
                   // Doc sin organizationId → migración lazy a org personal (Fase 1→2).
                   const organizationId = orgPersonalId(currentUser.uid);
-                  await ensureOrgClaim(currentUser, organizationId);
+                  await prepararToken(currentUser, organizationId);
                   const rolAplicacion = resolveRolAplicacion(
                     userDoc.data().rolAplicacion as string | undefined,
                     "owner",

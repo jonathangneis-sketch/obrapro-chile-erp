@@ -22,6 +22,10 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Cuentas antiguas: el rol se renueva solo al entrar (2026-12-28)
+
+- **Dueños sin permisos en su propia empresa:** las cuentas creadas antes de los roles por módulo nunca recibían su rol, y se les negaba nómina, finanzas y CRM. Con el control de APU publicado este mismo día, tampoco podían editar APU. Ahora se corrige solo al entrar.
+
 ## [Sin publicar] - Registro: cuidar los datos de quien ya tiene cuenta (2026-12-28)
 
 - **Registros de terreno:** unirse a otra empresa, o usar otra cuenta desde la invitación, espera a que se envíe lo pendiente. Antes se podía perder.
