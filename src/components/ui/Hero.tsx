@@ -32,18 +32,21 @@ export function Hero() {
             sistema. Hecho en Chile, con la normativa chilena.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--primary w-full sm:w-auto">
+              Crear cuenta gratis
+            </Link>
             <button
               type="button"
-              className="lp-btn lp-btn--primary w-full sm:w-auto"
+              className="lp-btn lp-btn--secondary w-full sm:w-auto"
               onClick={() => abrirDemo("hero")}
             >
               Agenda una demo
             </button>
-            <Link prefetch={false} href="/login" className="lp-btn lp-btn--secondary w-full sm:w-auto">
-              Probar el entorno de demostración
-            </Link>
           </div>
           <p className="lp-body mt-5">
+            Plan gratuito con 1 proyecto, sin tarjeta.
+          </p>
+          <p className="lp-body mt-2">
             ¿Ya tienes cuenta?{" "}
             <Link prefetch={false} href="/login" className="font-semibold underline underline-offset-4" style={{ color: "var(--lp-ink)" }}>
               Ingresar

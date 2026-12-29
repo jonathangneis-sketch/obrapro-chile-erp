@@ -106,13 +106,13 @@ export function LandingNav() {
             <Link prefetch={false} href="/login" className="lp-navlink">
               Ingresar
             </Link>
-            <button
-              type="button"
+            <Link
+              prefetch={false}
+              href="/login?tab=register"
               className="lp-btn lp-btn--primary ml-2"
-              onClick={() => abrirDemo("nav")}
             >
-              Agenda una demo
-            </button>
+              Crear cuenta gratis
+            </Link>
             <div className="ml-2 pl-3 flex items-center border-l border-[var(--lp-line)]">
               <ThemeToggle size="sm" />
             </div>
@@ -234,9 +234,17 @@ export function LandingNav() {
                 >
                   Ingresar
                 </Link>
+                <Link
+                  prefetch={false}
+                  href="/login?tab=register"
+                  className="lp-btn lp-btn--primary w-full"
+                  onClick={() => setAbierto(false)}
+                >
+                  Crear cuenta gratis
+                </Link>
                 <button
                   type="button"
-                  className="lp-btn lp-btn--primary w-full"
+                  className="lp-btn lp-btn--secondary w-full"
                   onClick={() => {
                     setAbierto(false);
                     abrirDemo("nav");
