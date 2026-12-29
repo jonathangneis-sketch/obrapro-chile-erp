@@ -17,6 +17,7 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import {
+  claveActividad,
   tieneContrasena,
   validarContrasenaNueva,
 } from "@/lib/auth/bloqueoSesion";
@@ -63,6 +64,12 @@ export function CrearContrasenaCard() {
         usuario,
         EmailAuthProvider.credential(usuario.email, nueva),
       );
+      // Cuenta esta acción como actividad: al recargar no debe bloquear de inmediato.
+      try {
+        window.localStorage.setItem(claveActividad(usuario.uid), String(Date.now()));
+      } catch {
+        /* sin almacenamiento: el bloqueo usará auth_time */
+      }
       toast.success("Contraseña creada. Desde ahora la pantalla se bloqueará tras 30 minutos sin uso.");
       setNueva("");
       setConfirmacion("");
