@@ -14,29 +14,29 @@ export function FinalCTA() {
     <section
       aria-labelledby="titulo-cierre"
       className="lp-section lp-section--inverse"
-      style={{ borderTop: "1px solid var(--lp-line)" }}
+      style={{ borderTop: "2px solid var(--lp-rule)" }}
     >
       <div className="lp-container">
         <Reveal>
           <p className="lp-label mb-5">Siguiente paso</p>
           <h2 id="titulo-cierre" className="lp-h2 max-w-3xl">
-            Agenda 30 minutos con el equipo que construye ObraPro.
+            Ordena tu próxima obra desde la cubicación.
           </h2>
           <p className="lp-lead mt-4">
-            Te mostramos el sistema con el tipo de obra que tú ejecutas. ObraPro está en acceso anticipado:
-            hablas directo con quienes lo construyen.
+            Empieza gratis con un proyecto, sin tarjeta. Si prefieres verlo con tu equipo primero,
+            agenda 30 minutos: hablas directo con quienes lo construyen. ObraPro está en acceso anticipado.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--primary w-full sm:w-auto">
+              Crear cuenta gratis
+            </Link>
             <button
               type="button"
-              className="lp-btn lp-btn--primary w-full sm:w-auto"
+              className="lp-btn lp-btn--secondary w-full sm:w-auto"
               onClick={() => abrirDemo("cierre")}
             >
               Agenda una demo
             </button>
-            <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--secondary w-full sm:w-auto">
-              Crear cuenta gratis
-            </Link>
           </div>
           <p className="lp-body mt-6">
             O escríbenos a{" "}

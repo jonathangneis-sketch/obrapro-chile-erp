@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Reveal } from "@/components/landing/Reveal";
 import { Captura } from "@/components/landing/Captura";
-import { abrirDemo } from "@/components/landing/abrirDemo";
 
 export function Hero() {
   return (
@@ -22,13 +21,9 @@ export function Hero() {
             <Link prefetch={false} href="/login?tab=register" className="lp-btn lp-btn--primary w-full sm:w-auto">
               Crear cuenta gratis
             </Link>
-            <button
-              type="button"
-              className="lp-btn lp-btn--secondary w-full sm:w-auto"
-              onClick={() => abrirDemo("hero")}
-            >
-              Agenda una demo
-            </button>
+            <Link prefetch={false} href="#precios" className="lp-btn lp-btn--secondary w-full sm:w-auto">
+              Ver precios
+            </Link>
           </div>
           <p className="lp-body mx-auto mt-5">
             Plan gratuito con 1 proyecto, sin tarjeta. ¿Ya tienes cuenta?{" "}

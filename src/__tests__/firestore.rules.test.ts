@@ -2400,8 +2400,8 @@ describe("No conformidades y su correlativo (S-2)", () => {
 //   proyectos/{id}/estados_de_pago/{edpId}
 //   proyectos/{id}/contadores/edp
 // El número, la validación del EDP anterior y los montos los fija la Server
-// Action con Admin SDK; desde el navegador solo se puede avanzar/aprobar/editar
-// un EDP existente (update).
+// Action con Admin SDK; desde el 29-dic-2026 el navegador solo los lee (avanzar
+// y aprobar pasan por avanzarFlujoEdpAction).
 // ─────────────────────────────────────────────────────────────────────────────
 describe("Estados de pago solo se crean desde el servidor", () => {
   beforeEach(seedOrg);
@@ -2437,8 +2437,8 @@ describe("Estados de pago solo se crean desde el servidor", () => {
     );
   });
 
-  it("el editor sigue pudiendo avanzar y editar un EDP existente; el lector no", async () => {
-    await assertSucceeds(
+  it("nadie avanza ni edita un EDP existente desde el navegador (editor ni lector)", async () => {
+    await assertFails(
       edps(ctxEditorA()).doc("edp-1").update({ flujoEstado: "enviado" }),
     );
     await assertFails(
@@ -2884,16 +2884,21 @@ describe("H6 — estados_de_pago: sin borrado ni alteración de montos o EDPs ce
     await assertFails(edp(bodeguero, "edp-borrador").update({ flujoEstado: "enviado" }));
   });
 
-  it("PERMITE a roles autorizados (ADMIN, CONTADOR, GERENTE_PROYECTO) avanzar borrador -> enviado -> aprobado_mandante", async () => {
+  it("RECHAZA que incluso roles autorizados avancen el flujo desde el cliente (solo avanzarFlujoEdpAction)", async () => {
     const contador = ctxRol("u-cont", "editor", "CONTADOR");
-    await assertSucceeds(edp(contador, "edp-borrador").update({ flujoEstado: "enviado" }));
-    await assertSucceeds(
+    await assertFails(edp(contador, "edp-borrador").update({ flujoEstado: "enviado" }));
+    await assertFails(
       edp(ctxEditorA(), "edp-borrador").update({
         flujoEstado: "aprobado_mandante",
         aprobadoPor: EDITOR_A,
         aprobadoEn: "2026-12-06T12:00:00.000Z",
       }),
     );
+    await assertFails(edp(ctxOwnerA(), "edp-borrador").update({ flujoEstado: "enviado" }));
+  });
+
+  it("PERMITE a miembros de la organización leer sus EDP", async () => {
+    await assertSucceeds(edp(ctxEditorA(), "edp-borrador").get());
   });
 });
 
