@@ -55,7 +55,7 @@ describe("armarObraEjemplo", () => {
     expect(e.numeroEdp).toBe(1);
     expect(e.flujoEstado).toBe("aprobado_mandante");
     expect(e.facturado).toBe(false);
-    expect(e.lineas.length).toBeGreaterThan(0);
+    expect(e.lineas?.length ?? 0).toBeGreaterThan(0);
     const montos = calcularMontosEdp(e.montoNetoCobrado, e.porcentajeRetencionGarantia, true);
     expect(e.montoIvaCobrado).toBe(montos.iva);
     expect(e.montoTotalCobrado).toBe(montos.total);
@@ -67,7 +67,7 @@ describe("armarObraEjemplo", () => {
   });
 
   it("lo cobrado en el EDP N° 1 queda sellado y el avance posterior queda por cobrar", () => {
-    const facturadoPorPartida = new Map(obra.edp.lineas.map((l) => [l.partidaId, l.cantidadAcumulada]));
+    const facturadoPorPartida = new Map((obra.edp.lineas ?? []).map((l) => [l.partidaId, l.cantidadAcumulada]));
     for (const p of obra.partidas) {
       expect(p.cantidadFacturada ?? 0).toBe(facturadoPorPartida.get(p.id) ?? 0);
       expect(p.cantidadEjecutada ?? 0).toBeGreaterThanOrEqual(p.cantidadFacturada ?? 0);
