@@ -8,6 +8,7 @@
 import { renderCorreo } from "./plantillaCorreo";
 import { formatCLP } from "@/lib/formato";
 import { enviarEmail, type ResultadoEmail } from "./enviarEmail";
+import { claveDelDia } from "./transporteResend";
 import type { ResumenCobranza } from "@/lib/domain/finanzas/cobranza";
 
 export interface AvisoCobranzaParams {
@@ -47,6 +48,11 @@ export async function enviarAvisoCobranza(p: AvisoCobranzaParams): Promise<Resul
     asuntoAvisoCobranza(p.resumen.cantidad),
     htmlAvisoCobranza(p),
     "cobranza",
-    { evento: "cobranza_facturas_vencidas", destinatarioTipo: "usuario", organizationId: p.organizationId },
+    {
+      evento: "cobranza_facturas_vencidas",
+      destinatarioTipo: "usuario",
+      organizationId: p.organizationId,
+      claveIdempotencia: claveDelDia("cobranza", p.organizationId, p.destinatario),
+    },
   );
 }

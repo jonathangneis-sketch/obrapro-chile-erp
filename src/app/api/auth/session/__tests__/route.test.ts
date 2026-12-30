@@ -31,8 +31,12 @@ vi.mock("@/lib/auth/verifySession", () => ({
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ verifyIdToken, revokeRefreshTokens: vi.fn() }),
 }));
+const { registrarAccesoPanel } = vi.hoisted(() => ({ registrarAccesoPanel: vi.fn() }));
 vi.mock("@/lib/services/accesoPanelService", () => ({
-  registrarAccesoPanel: vi.fn().mockResolvedValue(undefined),
+  COOKIE_DISPOSITIVO: "op_dispositivo",
+  FORMATO_DISPOSITIVO: /^[a-f0-9]{32}$/,
+  nuevoIdDispositivo: () => "b".repeat(32),
+  registrarAccesoPanel,
 }));
 
 import { POST } from "../route";
@@ -49,6 +53,7 @@ function post(idToken: unknown = "token-valido") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  registrarAccesoPanel.mockResolvedValue({ acceso: null, dispositivoId: "b".repeat(32), avisoEnviado: false });
   checkRateLimit.mockResolvedValue({ allowed: true, resetInMs: 0 });
   esTokenDePortal.mockReturnValue(false);
   verificarTokenEdge.mockResolvedValue({
@@ -98,5 +103,67 @@ describe("POST /api/auth/session", () => {
     expect(res.status).toBe(429);
     expect(res.cookies.get("__session")).toBeUndefined();
     expect(res.cookies.get("session_active")).toBeUndefined();
+  });
+
+  it("conserva la cookie del navegador (HttpOnly, un año) y pasa auth_time, organización y ubicación al registro", async () => {
+    vi.stubEnv("VERCEL", "1");
+    verificarTokenEdge.mockResolvedValue({
+      sub: "uid-1",
+      email: "persona@empresa.cl",
+      email_verified: true,
+      auth_time: 1_800_000_000,
+      organizationId: "org-9",
+      firebase: { sign_in_provider: "google.com" },
+    });
+    const res = await POST(
+      new NextRequest("http://localhost/api/auth/session", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `op_dispositivo=${"c".repeat(32)}`,
+          "x-vercel-ip-city": "Vi%C3%B1a%20del%20Mar",
+          "x-vercel-ip-country": "CL",
+        },
+        body: JSON.stringify({ idToken: "token-valido" }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(registrarAccesoPanel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        uid: "uid-1",
+        authTime: 1_800_000_000,
+        organizationId: "org-9",
+        proveedor: "google.com",
+        emailVerificado: true,
+        dispositivoId: "c".repeat(32),
+        ubicacion: "Viña del Mar, Chile",
+      }),
+    );
+    vi.unstubAllEnvs();
+    const disp = res.cookies.get("op_dispositivo");
+    expect(disp?.value).toBe("c".repeat(32));
+    expect(disp?.httpOnly).toBe(true);
+    expect(disp?.maxAge).toBe(60 * 60 * 24 * 365);
+  });
+
+  it("sin cookie, entrega un identificador nuevo; si el registro falla, el inicio de sesión sigue igual", async () => {
+    registrarAccesoPanel.mockRejectedValue(new Error("firestore caído"));
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(res.cookies.get("__session")?.value).toBe("token-valido");
+    expect(res.cookies.get("op_dispositivo")?.value).toBe("b".repeat(32));
+  });
+
+  it("fuera de Vercel no confía en las cabeceras de ubicación", async () => {
+    vi.stubEnv("VERCEL", "");
+    await POST(
+      new NextRequest("http://localhost/api/auth/session", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-vercel-ip-city": "Sitio%20falso", "x-vercel-ip-country": "CL" },
+        body: JSON.stringify({ idToken: "token-valido" }),
+      }),
+    );
+    expect(registrarAccesoPanel).toHaveBeenCalledWith(expect.objectContaining({ ubicacion: null }));
+    vi.unstubAllEnvs();
   });
 });

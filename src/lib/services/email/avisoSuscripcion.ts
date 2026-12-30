@@ -8,6 +8,7 @@
 import { renderCorreo } from "./plantillaCorreo";
 import { formatFechaConOpciones } from "@/lib/formato";
 import { enviarEmail, type ResultadoEmail } from "./enviarEmail";
+import { claveDelDia } from "./transporteResend";
 import type { TramoAviso } from "@/lib/billing/vigencia";
 
 export interface AvisoSuscripcionParams {
@@ -78,6 +79,7 @@ export async function enviarAvisoSuscripcion(p: AvisoSuscripcionParams): Promise
       evento: "suscripcion_vencimiento",
       destinatarioTipo: "usuario",
       organizationId: p.organizationId,
+      claveIdempotencia: claveDelDia("suscripcion", p.organizationId, p.tramo, p.destinatario),
     },
   );
 }

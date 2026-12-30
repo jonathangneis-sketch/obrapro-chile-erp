@@ -6,7 +6,9 @@
  * Muestra lo que responde `GET /api/salud/correo`: si el correo del sistema
  * puede llegarle a alguien además del dueño de la cuenta de Resend, si hay a
  * quién avisar cuando algo falla y qué pasó con los correos de la organización
- * en los últimos 7 días. Solo SUPER_ADMIN y ADMIN (lo decide la ruta).
+ * en los últimos 7 días. Solo SUPER_ADMIN y ADMIN (lo decide la ruta). Desde
+ * dic-2026 la configuración interna (proveedor, remitente, dominio, variables)
+ * solo llega al operador de la plataforma; el cliente ve el estado de sus correos.
  *
  * Existe porque el problema más grave del correo (remitente de pruebas: los
  * trabajadores no recibían nada) no se veía en ninguna pantalla.
@@ -30,6 +32,8 @@ import {
 interface SaludCorreo {
   ok: boolean;
   revisadoEn: string;
+  /** «cliente»: sin la configuración interna de la plataforma (dic-2026). */
+  vista?: "cliente" | "operador";
   configuracion: {
     /** Ausente en respuestas anteriores a la Parte 22. */
     proveedor?: "smtp" | "resend" | "ninguno";
@@ -40,7 +44,7 @@ interface SaludCorreo {
     dominioVerificado: boolean | null;
     dominiosConsultados: boolean;
     alertasEmailConfigurado: boolean;
-  };
+  } | null;
   bitacora: {
     total: number;
     sinOrganizacion: number;
@@ -152,7 +156,7 @@ export default function CorreoAvisosPage() {
         {cargando && !datos && <B2BLoadingState mensaje="Revisando el correo del sistema" />}
         {!cargando && error && <B2BErrorState mensaje={error} />}
 
-        {datos && c && b && (
+        {datos && b && (
           <>
             <B2BPanel relleno="normal" marcas={!datos.ok}>
               <div className="flex flex-wrap items-center gap-2">
@@ -174,6 +178,7 @@ export default function CorreoAvisosPage() {
               )}
             </B2BPanel>
 
+            {c && (
             <B2BPanel relleno="normal">
               <h2 className="mb-2 text-[0.9375rem] font-semibold text-[var(--text-primary)]">Configuración</h2>
               <Fila etiqueta="Proveedor de correo">
@@ -200,6 +205,7 @@ export default function CorreoAvisosPage() {
                 </B2BBadge>
               </Fila>
             </B2BPanel>
+            )}
 
             <section aria-label="Correos de los últimos 7 días" className="space-y-3">
               <h2 className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">Correos de tu organización, últimos 7 días</h2>
@@ -212,7 +218,7 @@ export default function CorreoAvisosPage() {
               ) : (
                 <>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <B2BKpi etiqueta="Enviados" valor={b.porEstado.enviado} nota="Resend los aceptó" />
+                    <B2BKpi etiqueta="Enviados" valor={b.porEstado.enviado} nota="El servicio de correo los aceptó" />
                     <B2BKpi
                       etiqueta="No salieron"
                       valor={b.porEstado.fallido}
@@ -231,7 +237,11 @@ export default function CorreoAvisosPage() {
                       <p className="mt-2 text-[0.9375rem] text-[var(--text-primary)]">{b.ultimoFallo.asunto}</p>
                       <p className="mt-1 text-[0.8125rem] text-[var(--text-secondary)]">
                         {fechaLegible(b.ultimoFallo.cuando)} ·{" "}
-                        {b.ultimoFallo.motivo ? (MOTIVOS[b.ultimoFallo.motivo] ?? b.ultimoFallo.motivo) : "motivo no registrado"}
+                        {b.ultimoFallo.motivo
+                          ? (MOTIVOS[b.ultimoFallo.motivo] ?? b.ultimoFallo.motivo)
+                          : datos.vista === "cliente"
+                            ? "no se pudo entregar"
+                            : "motivo no registrado"}
                       </p>
                     </B2BPanel>
                   )}

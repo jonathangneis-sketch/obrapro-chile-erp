@@ -24,9 +24,9 @@ import {
   signOut as firebaseSignOut,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   updateProfile,
 } from "firebase/auth";
+import { pedirCorreoVerificacion, restablecerConFirebase } from "@/lib/auth/correosCuentaCliente";
 import {
   credencialGoogleDeError,
   vincularCredencialGoogle,
@@ -666,11 +666,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       if (cred.user) {
         await updateProfile(cred.user, { displayName: name });
-        // Antes nunca se enviaba: cualquier correo (real o inventado) entraba
-        // directo al ERP sin confirmar que existe. DashboardShell bloquea el
-        // acceso hasta que emailVerified sea true (cuentas password; Google
-        // ya viene verificado por su proveedor).
-        await sendEmailVerification(cred.user).catch((e) =>
+        // Confirma que el correo existe. DashboardShell bloquea el acceso hasta
+        // que emailVerified sea true (cuentas password; Google ya viene
+        // verificado por su proveedor).
+        await pedirCorreoVerificacion(cred.user).catch((e) =>
           console.warn(
             "[AuthContext] No se pudo enviar el correo de verificación:",
             e,
@@ -712,12 +711,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // existe o no (protección anti-enumeración implementada server-side).
       // Solo llega aquí un error real: rate limit, formato inválido o falla
       // de infraestructura — nunca "correo no encontrado".
+      type Resp = { error?: string; usarFirebase?: boolean };
+      const data = (await res.json().catch(() => ({}))) as Resp;
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         throw new Error(
           data.error || "No se pudo enviar el correo de recuperación.",
         );
       }
+      // Sin remitente propio que entregue a todos, el correo lo manda Firebase.
+      if (data.usarFirebase) await restablecerConFirebase(auth, email);
     } catch (err: unknown) {
       console.warn(
         "[AuthContext] Error en Password Reset:",

@@ -3,7 +3,7 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { sendEmailVerification } from "firebase/auth";
+import { pedirCorreoVerificacion } from "@/lib/auth/correosCuentaCliente";
 import { useAuth } from "@/contexts/AuthContext";
 import { AccesoInvitacion } from "@/components/auth/AccesoInvitacion";
 import { limpiarEmpresaAnterior, motivoParaNoCambiar } from "@/lib/org/cambiarEmpresaActiva";
@@ -272,7 +272,7 @@ function UnirseContenido() {
   const reenviarConfirmacion = async () => {
     if (!user) return;
     try {
-      await sendEmailVerification(user);
+      await pedirCorreoVerificacion(user);
       toast.success("Te reenviamos el correo.");
     } catch {
       toast.error("No se pudo reenviar. Espera unos minutos e inténtalo de nuevo.");

@@ -11,23 +11,24 @@
  */
 import type { ResultadoEnvio } from "./reunionesService";
 import { enviarPorResend, remitente } from "@/lib/services/email/transporteResend";
+import { renderCorreo } from "@/lib/services/email/plantillaCorreo";
 
-function esc(t: string): string {
-  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-/** Texto plano → HTML mínimo y seguro (escapa todo; respeta saltos de línea). */
-export function htmlDesdeTexto(cuerpo: string, organizacion: string): string {
-  const parrafos = cuerpo
-    .split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#0A0A0A;white-space:pre-line;">${esc(p)}</p>`)
-    .join("");
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8" /><title>Seguimiento de reunión</title></head>
-<body style="margin:0;padding:24px;background:#F4F4F0;font-family:Arial,Helvetica,sans-serif;">
-<div style="max-width:620px;margin:0 auto;background:#FFFFFF;border-top:4px solid #F97316;padding:28px;">
-${parrafos}
-<p style="margin:22px 0 0;padding-top:12px;border-top:1px solid #DCDCD5;font-size:11px;color:#55554F;">${esc(organizacion)} · Enviado desde ObraPro</p>
-</div></body></html>`;
+/**
+ * Texto plano → correo con la plantilla única de OBRA PRO (dic-2026). La
+ * plantilla escapa todo y respeta los saltos de línea; el cuerpo lo escribió
+ * una persona, así que va alineado a la izquierda y sin titulares de aviso.
+ */
+export function htmlDesdeTexto(cuerpo: string, organizacion: string, asunto = "Seguimiento de reunión"): string {
+  const parrafos = cuerpo.split(/\n{2,}/).filter((p) => p.trim().length > 0);
+  return renderCorreo({
+    categoria: "Seguimiento de reunión",
+    iconoCategoria: "documento",
+    titulo: asunto,
+    subtitulo: organizacion,
+    parrafos,
+    notaPie: `Lo envía ${organizacion}. Si tienes comentarios, respóndele directamente a quien te lo envió.`,
+    preheader: `${organizacion} · seguimiento de reunión`,
+  }).html;
 }
 
 export async function enviarCorreoReunion(p: {
@@ -45,7 +46,7 @@ export async function enviarCorreoReunion(p: {
       from: remitente(),
       to: p.destinatarios,
       subject: p.asunto,
-      html: htmlDesdeTexto(p.cuerpo, p.organizacion),
+      html: htmlDesdeTexto(p.cuerpo, p.organizacion, p.asunto),
       text: p.cuerpo,
     },
     {

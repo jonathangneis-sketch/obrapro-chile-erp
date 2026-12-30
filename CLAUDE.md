@@ -233,7 +233,15 @@ Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 
   VERIFICADO en Resend; `onboarding@resend.dev` solo entrega al dueño de la
   cuenta), `ALERTAS_EMAIL`. `RESEND_FROM_LIQUIDACIONES` y `RESEND_FROM_REPORTES`
   son opcionales, con respaldo en `RESEND_FROM_EMAIL`.
-- Estado del correo en producción: `GET /api/salud/correo` (SUPER_ADMIN/ADMIN).
+- Estado del correo en producción: `GET /api/salud/correo` (SUPER_ADMIN/ADMIN ven
+  el estado de su empresa; la configuración técnica solo `OPERADORES_PLATAFORMA`).
+- **Diseño de los correos (dic-2026):** todo correo se arma con `renderCorreo`
+  (`plantillaCorreo.ts`); nunca HTML propio. Íconos en `public/marca/correo/`
+  (`node scripts/generar-iconos-correo.mjs`). Correos de cuenta en
+  `correosCuenta.ts`; aviso de inicio de sesión en `avisoInicioSesion.ts`
+  (cookie `op_dispositivo`, colecciones `dispositivos_panel` y
+  `avisos_inicio_sesion`, enlace firmado `enlaceSeguridad.ts`). Los resúmenes
+  diarios llevan `claveDelDia(...)` para no duplicarse.
 - **Notificaciones dentro de la aplicación (campana):** se crean SOLO con
   `notificar()` (`src/lib/services/notificaciones/notificar.ts`), dirigidas a
   una audiencia por rol (`{ roles: [...] }`) o por uid, con una `claveUnica`

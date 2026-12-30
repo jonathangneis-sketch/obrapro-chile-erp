@@ -4,7 +4,10 @@ const h = vi.hoisted(() => ({
   sesion: vi.fn(),
   resumen: vi.fn(),
   dominios: vi.fn(),
+  operador: vi.fn(),
 }));
+
+vi.mock("@/lib/auth/operadorPlataforma", () => ({ esOperadorPlataforma: h.operador }));
 
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionStaff: h.sesion }));
 vi.mock("@/lib/services/email/bitacoraCorreos", () => ({ resumenCorreos: h.resumen }));
@@ -38,6 +41,8 @@ beforeEach(() => {
   h.sesion.mockResolvedValue({ ok: true, sesion: { uid: "u1", organizationId: "org-a", role: "owner", rolAplicacion: "SUPER_ADMIN" } });
   h.resumen.mockResolvedValue(RESUMEN);
   h.dominios.mockResolvedValue({ consultado: true, dominios: [{ nombre: "obrapro.cl", estado: "verified" }] });
+  // Por defecto, quien pregunta es el operador de la plataforma (vista completa).
+  h.operador.mockResolvedValue(true);
 });
 
 describe("GET /api/salud/correo", () => {
@@ -124,5 +129,54 @@ describe("GET /api/salud/correo", () => {
     expect(h.dominios).not.toHaveBeenCalled();
     expect(body.ok).toBe(true);
     expect(texto).not.toContain("abcd efgh");
+  });
+});
+
+describe("GET /api/salud/correo — vista del cliente (administrador de una empresa)", () => {
+  beforeEach(() => {
+    h.operador.mockResolvedValue(false);
+  });
+
+  it("no le muestra la configuración interna: ni remitente, ni dominio, ni variables", async () => {
+    vi.stubEnv("RESEND_FROM_EMAIL", "ObraPro <onboarding@resend.dev>");
+    const res = await GET(req());
+    const texto = await res.text();
+    const body = JSON.parse(texto);
+    expect(body.vista).toBe("cliente");
+    expect(body.configuracion).toBeNull();
+    expect(texto).not.toMatch(/RESEND_|SMTP_|ALERTAS_EMAIL|resend\.dev|onboarding@|Vercel/);
+    expect(body.problemas[0]).toMatch(/pueden no llegar/);
+  });
+
+  it("no le entrega el texto crudo del error del proveedor ni los correos de otras empresas", async () => {
+    h.resumen.mockResolvedValue({
+      ...RESUMEN,
+      sinOrganizacion: 40,
+      sinOrganizacionFallidos: 7,
+      porEstado: { pendiente: 0, enviado: 2, fallido: 1 },
+      ultimoFallo: { evento: "liquidacion", asunto: "Tu liquidación", motivo: "rechazado", error: "403 domain is not verified: obrapro.cl", cuando: "2026-12-29T10:00:00.000Z" },
+    });
+    const texto = await (await GET(req())).text();
+    const body = JSON.parse(texto);
+    expect(texto).not.toContain("domain is not verified");
+    expect(body.bitacora.ultimoFallo).toMatchObject({ asunto: "Tu liquidación", motivo: null, error: null });
+    expect(body.bitacora.sinOrganizacion).toBe(0);
+    expect(body.bitacora.sinOrganizacionFallidos).toBe(0);
+    expect(body.problemas).toContain("1 correo(s) de tu empresa no salieron en los últimos 7 días.");
+  });
+
+  it("sí le muestra un motivo que puede resolver él mismo (dirección mal escrita)", async () => {
+    h.resumen.mockResolvedValue({
+      ...RESUMEN,
+      porEstado: { pendiente: 0, enviado: 2, fallido: 1 },
+      ultimoFallo: { evento: "x", asunto: "Aviso", motivo: "destinatario_invalido", error: "detalle", cuando: "2026-12-29T10:00:00.000Z" },
+    });
+    const body = await (await GET(req())).json();
+    expect(body.bitacora.ultimoFallo.motivo).toBe("destinatario_invalido");
+  });
+
+  it("con todo en orden, el cliente ve ok y sin problemas", async () => {
+    const body = await (await GET(req())).json();
+    expect(body).toMatchObject({ ok: true, vista: "cliente", problemas: [] });
   });
 });

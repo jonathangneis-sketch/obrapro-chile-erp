@@ -66,33 +66,32 @@ describe("invitación a la organización", () => {
     await sendEmailInvitacion(params({ organizacionNombre: hostil("organizacionNombre") }));
     const { html, subject } = porResend();
     expect(html).not.toContain("<script>");
-    expect(html).toContain(`<title>Invitación a ${escapado("organizacionNombre")} — ObraPro</title>`);
-    expect(html).toContain(`<span style="color:#15448C;">${escapado("organizacionNombre")}</span>`);
-    expect(subject).toBe(`Te invitaron a ${hostil("organizacionNombre")} en ObraPro`);
+    expect(html).toContain(`>${escapado("organizacionNombre")}</strong>`);
+    expect(subject).toBe(`Te invitaron a ${hostil("organizacionNombre")} en OBRA PRO`);
   });
 
-  it("escapa el correo del invitado, también dentro del href del mailto", async () => {
+  it("escapa el correo del invitado en el pie", async () => {
     await sendEmailInvitacion(params({ destinatario: 'a"><img src=x onerror=alert(1)>@correo.cl' }));
     const { html } = porResend();
-    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
-    expect(html).toContain('href="mailto:a&quot;&gt;&lt;img src=x onerror=alert(1)&gt;@correo.cl"');
+    expect(html).not.toMatch(/<img(?![^>]*\/marca\/)/); // los únicos <img> son la marca y sus íconos
+    expect(html).toContain("a&quot;&gt;&lt;img src=x onerror=alert(1)&gt;@correo.cl");
   });
 
-  it("el enlace que arma el servidor va tal cual en los href y escapado en el texto visible", async () => {
+  it("el enlace que arma el servidor va en el botón (con & escapado como corresponde en HTML) y en el texto plano", async () => {
     await sendEmailInvitacion(params({ link: "https://app.obrapro.cl/unirse?token=abc&x=1" }));
-    const { html } = porResend();
-    expect(html).toContain('href="https://app.obrapro.cl/unirse?token=abc&x=1"');
-    expect(html).toContain(">https://app.obrapro.cl/unirse?token=abc&amp;x=1</a>");
+    const { html, text } = porResend();
+    expect(html).toContain('href="https://app.obrapro.cl/unirse?token=abc&amp;x=1"');
+    expect(text).toContain("Aceptar invitación: https://app.obrapro.cl/unirse?token=abc&x=1");
   });
 
   it("con datos normales el texto visible no cambia", async () => {
     await sendEmailInvitacion(params({ organizacionNombre: "Constructora Muñoz & Hijos Ltda." }));
     const { html, subject, to } = porResend();
     expect(to).toBe("ana@correo.cl");
-    expect(html).toContain("Invitación a Constructora Muñoz &amp; Hijos Ltda. — ObraPro");
-    expect(html).toContain("mailto:ana@correo.cl");
+    expect(html).toContain("Constructora Muñoz &amp; Hijos Ltda.");
+    expect(html).toContain("ana@correo.cl");
     expect(html).not.toContain("&amp;amp;");
-    expect(subject).toBe("Te invitaron a Constructora Muñoz & Hijos Ltda. en ObraPro");
+    expect(subject).toBe("Te invitaron a Constructora Muñoz & Hijos Ltda. en OBRA PRO");
   });
 });
 
@@ -209,7 +208,7 @@ describe("activación del portal del trabajador", () => {
     });
     const { html, text, subject } = porResend();
     expect(html).not.toContain("<script>");
-    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
+    expect(html).not.toMatch(/<img(?![^>]*\/marca\/)/); // el único <img> permitido es el logo
     expect(html).toContain(escapado("trabajadorNombre"));
     expect(html).toContain(escapado("organizacionNombre"));
     expect(html).toContain("por OBRA PRO a ana&quot;&gt;&lt;img src=x&gt;@correo.cl");

@@ -175,7 +175,7 @@ describe("qué se entrega al transporte de correo", () => {
     await enviar({ ...bodyValido(), cuerpo: '<script>alert("x")</script> & <img src=x onerror=alert(1)>' });
     const [mensaje] = enviarPorResend.mock.calls[0];
     expect(mensaje.html).not.toContain("<script>");
-    expect(mensaje.html).not.toContain("<img");
+    expect(mensaje.html).not.toMatch(/<img(?![^>]*\/marca\/)/); // solo la marca y sus íconos
     expect(mensaje.html).toContain("&lt;script&gt;");
     expect(mensaje.html).toContain("Constructora Demo SpA");
     expect(mensaje.html).not.toContain("Empresa Ajena");

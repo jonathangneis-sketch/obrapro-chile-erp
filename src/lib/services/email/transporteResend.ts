@@ -26,6 +26,7 @@
  * `aviso_sistema`, que está excluido del aviso para que una falla del correo de
  * aviso no se llame a sí misma.
  */
+import { createHash } from "node:crypto";
 import {
   abrirRegistroCorreo,
   cerrarRegistroCorreo,
@@ -62,6 +63,12 @@ export interface MensajeCorreo {
   subject: string;
   html?: string;
   text?: string;
+  /**
+   * Dirección a la que llegan las respuestas. Si no se indica, se usa
+   * `CORREO_RESPONDER_A` (si está configurada). Sin ninguna de las dos, el
+   * correo sale sin Reply-To y el pie de la plantilla pide no responder.
+   */
+  replyTo?: string;
   attachments?: AdjuntoCorreo[];
 }
 
@@ -296,12 +303,14 @@ export async function enviarPorResend(
   const idRegistro = await abrirRegistroCorreo(
     smtp ? { ...datosRegistro, remitente: remitenteSmtp(mensaje.from, smtp.direccion) } : datosRegistro,
   );
+  const replyTo = direccionRespuesta(mensaje.replyTo);
   const payload = {
-    from: mensaje.from,
+    from: normalizarRemitente(mensaje.from),
     to: mensaje.to,
     subject: mensaje.subject,
     ...(mensaje.html !== undefined ? { html: mensaje.html } : {}),
     ...(mensaje.text !== undefined ? { text: mensaje.text } : {}),
+    ...(replyTo ? { replyTo } : {}),
     ...(mensaje.attachments ? { attachments: mensaje.attachments } : {}),
   };
   const opciones = contexto.claveIdempotencia
@@ -388,6 +397,54 @@ export function remitente(preferida?: string | undefined, porDefecto = "ObraPro 
     if (typeof c === "string" && c.trim().length > 0 && c !== SENTINEL) return c;
   }
   return porDefecto;
+}
+
+/**
+ * Si el remitente configurado es una dirección suelta (`no-reply@empresa.cl`),
+ * se le antepone el nombre de la marca para que el buzón muestre «OBRA PRO» y
+ * no la dirección. Si ya trae nombre, no se toca.
+ */
+export function normalizarRemitente(desde: string): string {
+  const d = desde.trim();
+  if (/<[^>]+>/.test(d)) return d;
+  return direccionPlausible(d) ? `OBRA PRO <${d}>` : d;
+}
+
+/**
+ * Dirección de respuesta efectiva: la del mensaje, o `CORREO_RESPONDER_A`.
+ * Se ignora lo que no tenga forma de correo (mejor sin Reply-To que con uno roto).
+ */
+export function direccionRespuesta(pedida?: string | null): string | null {
+  for (const c of [pedida, process.env.CORREO_RESPONDER_A]) {
+    if (typeof c === "string" && c !== SENTINEL && direccionPlausible(c.trim())) return c.trim();
+  }
+  return null;
+}
+
+/**
+ * ¿El correo puede llegarle a CUALQUIER destinatario? Con SMTP sí; con Resend
+ * solo si hay clave y el remitente no es el de pruebas (`onboarding@resend.dev`
+ * entrega únicamente al dueño de la cuenta de Resend). Lo usan la recuperación
+ * de contraseña y la verificación de correo para decidir si mandan su propio
+ * correo o dejan que lo envíe Firebase, que sí llega a todos.
+ */
+export function puedeEntregarATodos(): boolean {
+  if (configSmtp()) return true;
+  const clave = process.env.RESEND_API_KEY;
+  if (!clave || clave === SENTINEL) return false;
+  return !remitenteEsDePrueba(remitente());
+}
+
+/**
+ * Clave de idempotencia de un aviso que se manda como máximo una vez al día
+ * (resúmenes de los cron). Si Vercel reintenta el cron o se dispara dos veces,
+ * Resend descarta el segundo envío con la misma clave (vale 24 horas). Va
+ * resumida con SHA-256 para no dejar correos ni nombres en la clave.
+ */
+export function claveDelDia(evento: string, ...partes: Array<string | null | undefined>): string {
+  const dia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+  const base = [evento, ...partes.map((p) => (p ?? "").trim().toLowerCase()), dia].join("|");
+  return `${evento}/${createHash("sha256").update(base).digest("hex").slice(0, 40)}`;
 }
 
 /** ¿El remitente configurado es el de pruebas de Resend? */

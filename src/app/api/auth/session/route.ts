@@ -1,7 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
 import { adminAuth } from "@/lib/firebaseAdmin";
-import { registrarAccesoPanel } from "@/lib/services/accesoPanelService";
+import {
+  COOKIE_DISPOSITIVO,
+  FORMATO_DISPOSITIVO,
+  nuevoIdDispositivo,
+  registrarAccesoPanel,
+} from "@/lib/services/accesoPanelService";
+import { ubicacionAproximada } from "@/lib/auth/registroAccesos";
 import {
   checkRateLimit,
   getClientIp,
@@ -90,26 +96,61 @@ export async function POST(request: NextRequest) {
     });
 
     /**
-     * Registro de accesos al panel (Parte C, punto 8). Este es el punto exacto
-     * en que un login se completa, así que aquí se deja la huella: hora, IP,
-     * dispositivo y si es un equipo ya visto. Si es la primera vez que aparece
-     * el dispositivo, `registrarAccesoPanel` manda un correo de aviso. No es
-     * fatal: si el registro o el aviso fallan, el login sigue.
+     * Registro de accesos al panel y aviso «¿Fuiste tú?». Este es el punto
+     * exacto en que un login se completa (y también por donde pasa cada
+     * renovación del token, que el servicio reconoce por el `auth_time`). Si
+     * el navegador es nuevo para esta cuenta, `registrarAccesoPanel` manda un
+     * único correo de aviso. No es fatal: si el registro o el aviso fallan, el
+     * login sigue.
      */
-    await registrarAccesoPanel({
-      uid: claims.sub ?? "",
-      email: typeof claims.email === "string" ? claims.email : null,
+    const c = claims as {
+      sub?: string;
+      email?: unknown;
+      email_verified?: unknown;
+      auth_time?: unknown;
+      organizationId?: unknown;
+      firebase?: { sign_in_provider?: unknown };
+    };
+
+    // Identificador del navegador: así un equipo ya visto no vuelve a avisar.
+    // Se decide aquí (no después) porque la cookie va en esta respuesta.
+    // HttpOnly (el navegador no lo lee) y solo para este sitio.
+    const cookieDispositivo = request.cookies.get(COOKIE_DISPOSITIVO)?.value ?? "";
+    const dispositivoId = FORMATO_DISPOSITIVO.test(cookieDispositivo) ? cookieDispositivo : nuevoIdDispositivo();
+    response.cookies.set(COOKIE_DISPOSITIVO, dispositivoId, {
+      httpOnly: true,
+      secure: IS_PRODUCTION,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 365,
+      path: "/",
+    });
+
+    const datosAcceso = {
+      uid: c.sub ?? "",
+      email: typeof c.email === "string" ? c.email : null,
+      emailVerificado: c.email_verified === true,
       ip,
       userAgent: request.headers.get("user-agent"),
-      proveedor:
-        typeof (claims as { firebase?: { sign_in_provider?: string } }).firebase
-          ?.sign_in_provider === "string"
-          ? ((claims as { firebase?: { sign_in_provider?: string } }).firebase!
-              .sign_in_provider as string)
-          : null,
-    }).catch(() => {
-      // Silencioso a propósito: el acceso ya quedó registrado en la cookie.
-    });
+      proveedor: typeof c.firebase?.sign_in_provider === "string" ? c.firebase.sign_in_provider : null,
+      authTime: typeof c.auth_time === "number" ? c.auth_time : null,
+      organizationId: typeof c.organizationId === "string" ? c.organizationId : null,
+      dispositivoId,
+      // Las cabeceras x-vercel-ip-* solo son confiables cuando las pone Vercel.
+      ubicacion: process.env.VERCEL ? ubicacionAproximada(request.headers) : null,
+    };
+    const registrar = () =>
+      registrarAccesoPanel(datosAcceso).then(
+        () => undefined,
+        () => undefined,
+      );
+    // El registro y el aviso corren DESPUÉS de responder: el inicio de sesión
+    // no espera a Firestore ni al correo. Fuera de una petición de Next
+    // (pruebas), `after` no existe y se espera aquí mismo.
+    try {
+      after(registrar);
+    } catch {
+      await registrar();
+    }
 
     return response;
   } catch {

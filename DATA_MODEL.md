@@ -68,6 +68,21 @@ admin/Cloud Functions.
   compuesto, y el hash de la `claveUnica` evita duplicados del mismo día. La
   escribe SOLO `notificar()` y la lee SOLO `/api/notificaciones` (Admin SDK);
   las reglas la cierran al cliente.
+- `accesos_panel/{hash}` — historial de accesos al panel. Desde dic-2026 el id es
+  determinístico (uid + `auth_time` + navegador): las renovaciones del token no
+  agregan filas. Campos nuevos: `dispositivo` («Computador Windows · Chrome»),
+  `ubicacion` (aproximada, de Vercel), `dispositivoId`, `authTime`. Solo Admin SDK.
+- `dispositivos_panel/{uid}_{dispositivoId}` — navegadores en que el usuario ya
+  inició sesión (dic-2026). `dispositivoId` es la cookie HttpOnly
+  `op_dispositivo`. Campos: `uid`, `dispositivoId`, `familia`
+  (tipo|sistema|navegador), `descripcion`, `primeraVez`, `ultimaVez` (ISO). Se
+  crea con `create()` para que dos pestañas no avisen dos veces. Solo Admin SDK.
+- `avisos_inicio_sesion/{hash(uid, auth_time)}` — correos «¿Fuiste tú?»
+  enviados (dic-2026). Campos: `uid`, `email`, `organizationId`, `dispositivo`,
+  `ubicacion`, `creadoEl`, `estado` (`enviado|protegiendo|protegido`),
+  `protegiendoDesde`, `protegidoEl`, `adminAvisadoEl`. Lo usa el enlace firmado
+  de «No fui yo» para actuar una sola vez. Solo Admin SDK (la regla final de
+  `firestore.rules` lo cierra al cliente).
 
 ### 2. Organización (tenant)
 
