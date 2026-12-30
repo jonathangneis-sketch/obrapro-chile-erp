@@ -65,7 +65,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!limits.pdfExport) {
     return NextResponse.json(
       {
-        error: "La exportación PDF viene desde el plan Estudio.",
+        error: "La exportación PDF viene desde el plan Profesional OGUC.",
         upgrade: true,
       },
       { status: 403 },

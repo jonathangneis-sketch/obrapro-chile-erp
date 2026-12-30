@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "El Asistente IA Normativo está disponible en el plan Pro. Actualiza tu plan para usarlo.",
+          "El Asistente IA Normativo está disponible en el plan Constructora. Actualiza tu plan para usarlo.",
         upgrade: true,
       },
       { status: 403 },

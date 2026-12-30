@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { planLimits, type Plan, type PlanLimits } from "@/types/billing";
+import { limitesDeSuscripcion, type Plan, type PlanLimits } from "@/types/billing";
 
 interface SubscriptionState {
   /**
@@ -47,6 +47,7 @@ const ESPERAS_REINTENTO_MS = [2_000, 6_000];
 export function useSubscription(): SubscriptionState {
   const { user } = useAuth();
   const [plan, setPlan] = useState<Plan>("free");
+  const [ofertaPlanes, setOfertaPlanes] = useState<string | undefined>(undefined);
   const [planConocido, setPlanConocido] = useState(false);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -76,9 +77,11 @@ export function useSubscription(): SubscriptionState {
             plan?: Plan;
             planEfectivo?: Plan;
             claimsActualizados?: boolean;
+            ofertaPlanes?: string;
           };
           if (!activo) return;
           setPlan((json.planEfectivo ?? json.plan ?? "free") as Plan);
+          setOfertaPlanes(json.ofertaPlanes);
           setPlanConocido(true);
           setError(false);
           setLoading(false);
@@ -109,7 +112,8 @@ export function useSubscription(): SubscriptionState {
     };
   }, [user, intento]);
 
-  const limits = planLimits(plan);
+  // Un `pro` contratado antes del tope de 5 obras conserva proyectos ilimitados.
+  const limits = limitesDeSuscripcion(plan, ofertaPlanes);
   return {
     plan,
     planConocido,

@@ -3,8 +3,8 @@
  * cada plan vive en `CATALOGO_PLANES`.
  *
  * Quien ejecuta obras necesita personal, subcontratos (Abastecimiento) y estados
- * de pago con Finanzas: esos módulos empiezan en Pro, así que nunca se le
- * recomienda "Estudio".
+ * de pago con Finanzas: esos módulos empiezan en Constructora (ID `pro`), así
+ * que nunca se le recomienda Profesional OGUC (ID `estudio`).
  */
 import type { Plan } from "@/types/billing";
 

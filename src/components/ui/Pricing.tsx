@@ -8,6 +8,10 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
  * para cambiar un precio se edita `types/billing.ts`, un solo lugar. Aquí no
  * se inventa ningún número ni ninguna característica.
  *
+ * Cada plan muestra su única métrica (`plan.metrica`) junto al precio, y debajo
+ * de las tarjetas van los adicionales publicados (`ADICIONALES`), para que el
+ * cliente crezca sin saltar de plan.
+ *
  * Botones: Gratuito lleva al registro; Enterprise ("a convenir") y los planes de
  * pago abren la solicitud de demo (decisión comercial pendiente: el cobro online
  * ocurre dentro del ERP, en /dashboard/billing, no desde la landing).
@@ -15,7 +19,7 @@ import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { CATALOGO_PLANES, type PlanConfig } from "@/types/billing";
+import { ADICIONALES, CATALOGO_PLANES, type PlanConfig } from "@/types/billing";
 import { Reveal } from "@/components/landing/Reveal";
 import { SectionHeader } from "@/components/landing/SectionHeader";
 import { abrirDemo } from "@/components/landing/abrirDemo";
@@ -47,8 +51,9 @@ export function Pricing() {
           id="titulo-precios"
           titulo="Precios claros, en pesos chilenos"
         >
-          Elige el plan según el tamaño de tu operación. Los valores no incluyen
-          IVA.
+          Cada plan cobra por una sola cosa: firmas proyectos, ejecutas obras o
+          administras varias empresas. Invitar al mandante, al ITO o a un
+          subcontrato no cuesta extra. Los valores no incluyen IVA.
         </SectionHeader>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -94,6 +99,12 @@ export function Pricing() {
                         {p.sufijo}
                       </p>
                     )}
+                    <p
+                      className="lp-mono mt-2 text-[0.8125rem] uppercase tracking-wider"
+                      style={{ color: "var(--lp-text)" }}
+                    >
+                      {plan.metrica}
+                    </p>
                     {p.nota && (
                       <p
                         className="mt-1 text-[0.8125rem]"
@@ -154,6 +165,49 @@ export function Pricing() {
             );
           })}
         </div>
+
+        <Reveal className="mt-10">
+          <div
+            className="rounded-2xl p-6"
+            style={{ background: "var(--lp-bg)", border: "1px solid var(--lp-line)" }}
+          >
+            <h3 className="lp-h3" id="titulo-adicionales">
+              Adicionales
+            </h3>
+            <p className="lp-body mt-2">
+              Crece sin cambiar de plan. Los adicionales se contratan con nuestro
+              equipo y se suman a tu plan.
+            </p>
+            <ul
+              className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2"
+              aria-labelledby="titulo-adicionales"
+            >
+              {ADICIONALES.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-baseline justify-between gap-4 border-b pb-3 text-[0.875rem]"
+                  style={{ borderColor: "var(--lp-line)" }}
+                >
+                  <span style={{ color: "var(--lp-text)" }}>
+                    {a.nombre}
+                    <span className="block text-[0.8125rem]" style={{ color: "var(--lp-muted)" }}>
+                      {a.planes
+                        .map((id) => CATALOGO_PLANES.find((pl) => pl.id === id)?.nombre)
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <span className="lp-mono shrink-0 text-right" style={{ color: "var(--lp-text)" }}>
+                    {clp(a.precioCLP)}
+                    <span className="block text-[0.75rem]" style={{ color: "var(--lp-muted)" }}>
+                      {a.unidad} + IVA
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -142,7 +142,7 @@ describe("useProGate con el plan desconocido", () => {
       string,
       { action: { label: string; onClick: () => void } },
     ];
-    expect(mensaje).toContain("plan Pro");
+    expect(mensaje).toContain("plan Constructora");
     expect(opciones.action.label).toBe("Ver planes");
     expect(push).not.toHaveBeenCalled();
     opciones.action.onClick();

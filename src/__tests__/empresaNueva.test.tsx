@@ -139,7 +139,7 @@ describe("avisos antes de llenar", () => {
     }
     await montar(createElement(Boton));
     await act(async () => caja.querySelector("button")!.click());
-    expect(h.toast.mock.calls[0][0]).toContain("desde el plan Estudio");
+    expect(h.toast.mock.calls[0][0]).toContain("desde el plan Profesional OGUC");
   });
 });
 
@@ -187,7 +187,7 @@ describe("onboarding de una constructora", () => {
     await pulsar("Continuar");
     await pulsar("1 a 2 proyectos");
     await pulsar("Ver mi plan recomendado");
-    expect(botonDe("Contratar plan Pro")).toBeDefined();
+    expect(botonDe("Contratar plan Constructora")).toBeDefined();
     await escribir("#onboarding-campo-1", "Obra Ficticia SpA");
     await pulsar("Empezar gratis");
     expect(h.crearEspacio).toHaveBeenCalled();

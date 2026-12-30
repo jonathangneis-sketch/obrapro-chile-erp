@@ -55,7 +55,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!limits.pdfExport) {
     return NextResponse.json(
       {
-        error: "Exportación PDF requiere plan Pro o Enterprise",
+        error: "Exportación PDF requiere el plan Profesional OGUC o superior",
         upgrade: true,
       },
       { status: 403 },

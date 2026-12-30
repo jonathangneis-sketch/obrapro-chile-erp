@@ -39,7 +39,7 @@ describe("verificarCupoUsuarios", () => {
     getActivePlan.mockResolvedValue("free");
     const r = await verificarCupoUsuarios("org1", miembros(1));
     expect(r).toMatchObject({ ok: false, plan: "free", maxUsuarios: 1 });
-    expect(!r.ok && r.mensaje).toContain('máximo de 1 usuario (miembros');
+    expect(!r.ok && r.mensaje).toContain("máximo de 1 usuario interno (miembros");
     expect(!r.ok && r.mensaje).toContain("Actualiza tu plan");
     expect(!r.ok && r.mensaje).toContain("Tu plan Gratuito");
   });
@@ -55,7 +55,7 @@ describe("verificarCupoUsuarios", () => {
   it("el mensaje usa plural cuando el tope es mayor que 1", async () => {
     getActivePlan.mockResolvedValue("estudio");
     const r = await verificarCupoUsuarios("org1", miembros(3));
-    expect(!r.ok && r.mensaje).toContain("máximo de 3 usuarios");
+    expect(!r.ok && r.mensaje).toContain("máximo de 3 usuarios internos");
   });
 
   it("usa el plan efectivo (una suscripción vencida degrada a free)", async () => {
@@ -64,8 +64,31 @@ describe("verificarCupoUsuarios", () => {
     expect(getActivePlan).toHaveBeenCalledWith("org1");
   });
 
-  it("solo cuenta invitaciones pendientes de la organización", async () => {
+  it("un invitado de solo lectura (lector) entra aunque el cupo esté lleno", async () => {
+    getActivePlan.mockResolvedValue("free");
+    expect(await verificarCupoUsuarios("org1", miembros(1), "lector")).toEqual({ ok: true });
+    expect((await verificarCupoUsuarios("org1", miembros(1), "editor")).ok).toBe(false);
+  });
+
+  it("los lectores ya presentes y sus invitaciones pendientes no ocupan cupo", async () => {
+    getActivePlan.mockResolvedValue("estudio"); // 3 usuarios internos
+    const members = { ...miembros(2), ito: "lector", mandante: "lector", sub: "lector" };
+    get.mockResolvedValue({
+      size: 2,
+      docs: [{ data: () => ({ rol: "lector" }) }, { data: () => ({ rol: "lector" }) }],
+    });
+    expect((await verificarCupoUsuarios("org1", members, "editor")).ok).toBe(true);
+    get.mockResolvedValue({ size: 1, docs: [{ data: () => ({ rol: "editor" }) }] });
+    expect((await verificarCupoUsuarios("org1", members, "editor")).ok).toBe(false);
+  });
+
+  it("Constructora (pro) no tiene tope de usuarios internos", async () => {
     getActivePlan.mockResolvedValue("pro");
+    expect(await verificarCupoUsuarios("org1", miembros(80), "editor")).toEqual({ ok: true });
+  });
+
+  it("solo cuenta invitaciones pendientes de la organización", async () => {
+    getActivePlan.mockResolvedValue("estudio");
     await verificarCupoUsuarios("org1", {});
     expect(where).toHaveBeenCalledWith("invitaciones", "organizationId", "==", "org1");
     expect(where).toHaveBeenCalledWith("invitaciones", "estado", "==", "pendiente");

@@ -43,8 +43,8 @@ export function useProGate() {
     }
     const aviso =
       feature === "pdfExport"
-        ? "La exportación PDF viene desde el plan Estudio."
-        : "Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?";
+        ? "La exportación PDF viene desde el plan Profesional OGUC."
+        : "Esta función es parte del plan Constructora. ¿Quieres ver los planes y actualizar?";
     toast(aviso, {
       action: {
         label: "Ver planes",

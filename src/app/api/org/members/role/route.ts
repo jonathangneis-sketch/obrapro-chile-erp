@@ -4,6 +4,7 @@ import { trabajaEnOtraEmpresa } from "@/lib/org/empresaActivaAdmin";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { getActivePlan } from "@/lib/services/planService";
+import { verificarCupoUsuarios } from "@/lib/services/cupoUsuariosService";
 import {
   esRolAplicacion,
   esRolTenancy,
@@ -117,6 +118,19 @@ export async function POST(request: NextRequest) {
       // valdría lo que dijera un dato más antiguo.
       await registrarRolAplicacionSiFalta(organizationId, targetUid, nuevoRol);
       return NextResponse.json({ ok: true, sinCambios: true, rolAplicacion: nuevoRol });
+    }
+
+    // Un invitado de solo lectura no ocupa cupo del plan; al pasar a un rol que
+    // escribe, sí. Sin este control se invitaría gratis como lector y luego se
+    // promovería, saltándose el tope de usuarios internos.
+    if (tenancyActual === "lector" && nuevoTenancy !== "lector") {
+      const cupo = await verificarCupoUsuarios(organizationId, members, nuevoTenancy);
+      if (!cupo.ok) {
+        return NextResponse.json(
+          { error: cupo.mensaje, code: "PLAN_LIMIT_REACHED" },
+          { status: 403 },
+        );
+      }
     }
 
     // 1. Membresía (lo que hacen cumplir las Firestore Rules).

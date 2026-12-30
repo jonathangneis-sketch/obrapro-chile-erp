@@ -56,7 +56,21 @@ export interface Suscripcion {
   cancelaAlVencer?: boolean;
   /** Último pago aplicado (commerceOrder): protección extra de idempotencia. */
   ultimoPagoOrden?: string;
+  /**
+   * Oferta de planes con que se contrató el plan actual. Lo escribe el webhook
+   * de Flow al entrar a `pro` desde otro plan (ver `OFERTA_PLANES_VIGENTE`).
+   * Una suscripción `pro` SIN este campo es anterior al tope de 5 obras y
+   * conserva proyectos ilimitados (decisión del dueño, 30-dic-2026).
+   */
+  ofertaPlanes?: string;
 }
+
+/**
+ * Oferta vigente: «una métrica por plan» (30-dic-2026). Desde esta oferta,
+ * Constructora (`pro`) trae 5 obras activas. A quien ya pagaba Pro antes se le
+ * respeta lo contratado: sigue con proyectos ilimitados mientras siga en `pro`.
+ */
+export const OFERTA_PLANES_VIGENTE = "una-metrica-2026-12";
 
 /**
  * Módulos que el plan habilita.
@@ -148,6 +162,12 @@ export interface PlanConfig {
   modeloCobro: ModeloCobro;
   dotacion?: CobroPorDotacion;
   descripcion: string;
+  /**
+   * La única cosa que mide el plan, dicha en una línea («1 profesional
+   * firmante», «5 obras activas»). Cada plan cobra por UNA métrica; lo demás se
+   * crece con `ADICIONALES`, no saltando de plan.
+   */
+  metrica: string;
   /** A quién apunta — para la landing y el onboarding, misma frase en ambos. */
   publico: string;
   features: string[];
@@ -216,8 +236,16 @@ const TODOS_LOS_MODULOS: ModulosPlan = {
  * ⚠ PENDIENTE (no lo decida el código por su cuenta):
  *  · El monto por trabajador de `pro` — hoy en 0, así que se cobra solo la base
  *    y el plan se vende igual que antes hasta que se defina.
- *  · Nombres comerciales: "Estudio" es jerga del rubro (oficina profesional),
- *    no todos lo leen así.
+ *
+ * 30-dic-2026 — UNA MÉTRICA POR PLAN. La oferta mezclaba cuatro formas de
+ * cobrar a la vez (proyectos, usuarios, trabajadores y módulos). Ahora cada
+ * plan mide una sola cosa (`metrica`) y el resto crece con `ADICIONALES`.
+ * El tope de 5 obras rige solo para contratos nuevos de Constructora; quien ya
+ * pagaba Pro conserva proyectos ilimitados (`limitesDeSuscripcion`):
+ * Profesional OGUC por profesional firmante, Constructora por obra activa,
+ * Empresa por alcance. Los invitados de solo lectura (tenancy `lector`: ITO,
+ * mandante, subcontratista) no ocupan cupo en ningún plan; ver
+ * `cupoUsuariosService.ts`. Precios base sin cambio.
  */
 export const CATALOGO_PLANES: PlanConfig[] = [
   {
@@ -226,9 +254,10 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     precioCLP: 0,
     modeloCobro: "plano",
     descripcion: "Para explorar ObraPro",
-    publico: "Para conocer la plataforma con una obra real, sin costo.",
+    metrica: "1 proyecto activo",
+    publico: "Para conocer la plataforma con una obra real, sin costo y sin plazo.",
     features: [
-      "1 proyecto activo",
+      "Invitados de solo lectura sin límite",
       "Herramientas de cálculo básicas",
       "Normativa de referencia",
       "Sin IA ni exportación PDF",
@@ -247,23 +276,27 @@ export const CATALOGO_PLANES: PlanConfig[] = [
   },
   {
     id: "estudio",
-    nombre: "Estudio",
+    nombre: "Profesional OGUC",
     // Subido de $19.990 a $39.990 (decisión comercial, sep-2026): a $19.990
-    // Subido de $19.990 a $39.990 (decisión comercial, sep-2026): a $19.990
-    // quedaba muy por debajo de todo el mercado local comparable —GestraCOO
-    // ~2,5 UF por usuario, Nubox completo ~4 UF, Defontana PyME desde $30.000—
-    // sin que ese descuento comprara nada a cambio.
+    // quedaba muy por debajo de todo el mercado local comparable sin que ese
+    // descuento comprara nada a cambio.
+    // Renombrado de «Estudio» a «Profesional OGUC» (30-dic-2026): «Estudio» es
+    // jerga de oficina técnica y se confundía con la fase de estudio de una
+    // obra. El ID `estudio` NO cambia (está guardado en Firestore).
     precioCLP: 39990,
     modeloCobro: "plano",
-    descripcion: "Para estudios técnicos SpA o EIRL pequeñas",
+    descripcion: "Para el profesional que proyecta y firma",
+    metrica: "1 profesional firmante",
     publico:
-      "Para el profesional independiente u oficina técnica: arquitecto, calculista, ITO.",
+      "Para el arquitecto, calculista, ITO o constructor civil que proyecta y firma con su oficina.",
     features: [
       "Hasta 5 proyectos activos",
-      "Hasta 3 usuarios",
+      "Equipo de 3 usuarios",
+      "Invitados de solo lectura sin límite: mandante, ITO, revisor y subcontratos",
       "APU encadenado",
       "Exportación PDF ilimitada",
       "Gestión documental CDE",
+      "Observaciones de terreno con responsable y estado",
     ],
     limits: {
       maxProyectos: 5,
@@ -279,17 +312,19 @@ export const CATALOGO_PLANES: PlanConfig[] = [
   },
   {
     id: "pro",
-    nombre: "Pro",
+    // Renombrado de «Pro» a «Constructora» (30-dic-2026). El ID `pro` NO cambia.
+    nombre: "Constructora",
     precioCLP: 119990,
     modeloCobro: "dotacion",
-    dotacion: { incluidos: 10, precioPorTrabajadorCLP: 0 },
-    descripcion: "Para constructoras y estudios en operación",
+    dotacion: { incluidos: 25, precioPorTrabajadorCLP: 0 },
+    descripcion: "Para la constructora que ejecuta obras",
+    metrica: "5 obras activas",
     publico:
       "Para la constructora con equipo: obra, personal y finanzas cruzados en un solo lugar.",
     destacado: true,
     features: [
-      "Proyectos ilimitados",
-      "Hasta 15 usuarios",
+      "Usuarios internos sin límite",
+      "Invitados de solo lectura sin límite: mandante, ITO y subcontratos",
       "Todos los motores normativos (RIC, NCh, RIDAA)",
       "IA ObraPro Copiloto",
       "Gantt CPM + Curva S",
@@ -301,8 +336,13 @@ export const CATALOGO_PLANES: PlanConfig[] = [
       "Soporte prioritario",
     ],
     limits: {
-      maxProyectos: Infinity,
-      maxUsuarios: 15,
+      // 5 obras activas para quien contrata desde la oferta vigente. Quien ya
+      // pagaba Pro antes conserva proyectos ilimitados: ver
+      // `limitesDeSuscripcion` (decisión del dueño, 30-dic-2026).
+      maxProyectos: 5,
+      // Usuarios internos sin límite (antes 15): no castigar sumar gente evita
+      // claves compartidas y conserva quién hizo qué.
+      maxUsuarios: Infinity,
       ia: true,
       iaConsultasMes: 500,
       pdfExport: true,
@@ -314,10 +354,11 @@ export const CATALOGO_PLANES: PlanConfig[] = [
   },
   {
     id: "enterprise",
-    nombre: "Enterprise",
+    nombre: "Empresa",
     precioCLP: -1,
     modeloCobro: "dotacion",
     descripcion: "Para empresas con múltiples obras simultáneas",
+    metrica: "Varias empresas y obras",
     publico:
       "Para la empresa con varias obras y áreas: gobierno, auditoría e integración con sus sistemas.",
     // ⚠ CORREGIDO 18-sep-2026: se sacaron 3 líneas que describían features
@@ -327,12 +368,11 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     // solo lo que hoy es real; las 3 flags de `limits` quedan tal cual para
     // no perder el punto de extensión cuando se construyan de verdad.
     features: [
-      "Todo lo de Pro",
-      "Usuarios ilimitados",
+      "Todo lo de Constructora",
+      "Obras y trabajadores según contrato",
       "Bitácora de auditoría y registro de accesos",
       "Soporte con SLA contractual",
       "Capacitación en terreno",
-      "Precio a convenir",
     ],
     limits: {
       maxProyectos: Infinity,
@@ -347,6 +387,64 @@ export const CATALOGO_PLANES: PlanConfig[] = [
       auditoria: true,
       multiOrg: true,
     },
+  },
+];
+
+/**
+ * Adicionales publicados: para crecer sin saltar de plan.
+ *
+ * ⚠ Se contratan con un ejecutivo. El checkout de Flow cobra solo el precio
+ * base del plan; ninguno de estos montos se cobra en línea ni se cuenta en la
+ * app todavía (ver docs/PLAN_ENFORCEMENT.md). Precios mensuales + IVA salvo
+ * que `unidad` diga otra cosa. Fundamento de cada cifra en
+ * docs/precios/planes-2026-12-30.md.
+ */
+export interface Adicional {
+  id: string;
+  nombre: string;
+  /** Precio en CLP, sin IVA. */
+  precioCLP: number;
+  /** Cómo se cobra: «por obra / mes», «por única vez», etc. */
+  unidad: string;
+  /** Planes a los que se suma. */
+  planes: Plan[];
+}
+
+export const ADICIONALES: Adicional[] = [
+  {
+    id: "obra_activa",
+    nombre: "Obra activa adicional",
+    precioCLP: 19990,
+    unidad: "por obra / mes",
+    planes: ["pro"],
+  },
+  {
+    id: "trabajador",
+    nombre: "Trabajador en nómina sobre 25",
+    precioCLP: 2990,
+    unidad: "por trabajador / mes",
+    planes: ["pro"],
+  },
+  {
+    id: "profesional",
+    nombre: "Profesional adicional en el equipo",
+    precioCLP: 12990,
+    unidad: "por usuario / mes",
+    planes: ["estudio"],
+  },
+  {
+    id: "licitaciones",
+    nombre: "Módulo Licitaciones",
+    precioCLP: 24990,
+    unidad: "por mes",
+    planes: ["estudio"],
+  },
+  {
+    id: "puesta_en_marcha",
+    nombre: "Puesta en marcha (carga de datos y capacitación)",
+    precioCLP: 290000,
+    unidad: "por única vez",
+    planes: ["pro"],
   },
 ];
 
@@ -368,6 +466,20 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = CATALOGO_PLANES.reduce(
 /** Límites del plan, con fallback seguro a `free` para valores desconocidos. */
 export function planLimits(plan: Plan | string | undefined): PlanLimits {
   return PLAN_LIMITS[plan as Plan] ?? PLAN_LIMITS.free;
+}
+
+/**
+ * Límites que rigen para una suscripción concreta. Igual que `planLimits`,
+ * salvo que un `pro` contratado antes de `OFERTA_PLANES_VIGENTE` (sin
+ * `ofertaPlanes`) conserva proyectos ilimitados.
+ */
+export function limitesDeSuscripcion(
+  plan: Plan | string | undefined,
+  ofertaPlanes?: string | null,
+): PlanLimits {
+  const base = planLimits(plan);
+  if (plan === "pro" && !ofertaPlanes) return { ...base, maxProyectos: Infinity };
+  return base;
 }
 
 /** Config comercial del plan (nombre, precio, features). */

@@ -44,10 +44,10 @@ export function mensajeLimiteProyectos(plan: Plan | string, nombrePlan: string, 
   const cantidad = `${maxProyectos} ${maxProyectos === 1 ? "proyecto activo" : "proyectos activos"}`;
   const liberar = "Puedes archivar los proyectos que ya terminaste para liberar lugar";
   if (plan === "free") {
-    return `Tu plan ${nombrePlan} incluye ${cantidad} y ya lo estás usando. ${liberar}, o pasar al plan Estudio (hasta 5 proyectos) o al plan Pro (sin límite).`;
+    return `Tu plan ${nombrePlan} incluye ${cantidad} y ya lo estás usando. ${liberar}, o pasar al plan Profesional OGUC (hasta 5 proyectos) o al plan Constructora.`;
   }
   if (plan === "estudio") {
-    return `Tu plan ${nombrePlan} incluye hasta ${cantidad} y ya los estás usando. ${liberar}, o pasar al plan Pro (sin límite).`;
+    return `Tu plan ${nombrePlan} incluye hasta ${cantidad} y ya los estás usando. ${liberar}, o pasar al plan Constructora.`;
   }
   return `Tu plan ${nombrePlan} incluye hasta ${cantidad} y ya los estás usando. ${liberar} o cambiar a un plan con más proyectos.`;
 }

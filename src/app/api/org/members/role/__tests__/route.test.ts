@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   registrarSiFalta: vi.fn(),
   plan: vi.fn(),
   auditoria: vi.fn(),
+  cupo: vi.fn(),
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
@@ -44,6 +45,7 @@ vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
 }));
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.plan }));
 vi.mock("@/lib/services/auditLogService", () => ({ registrarAuditoria: m.auditoria }));
+vi.mock("@/lib/services/cupoUsuariosService", () => ({ verificarCupoUsuarios: m.cupo }));
 
 import { POST } from "../route";
 
@@ -94,6 +96,7 @@ beforeEach(() => {
   });
   m.token.mockResolvedValue(tokenStaff());
   m.limite.mockResolvedValue({ allowed: true, resetInMs: 30_000 });
+  m.cupo.mockResolvedValue({ ok: true });
   m.actualizar.mockResolvedValue(undefined);
   m.escribir.mockResolvedValue(undefined);
   m.setClaims.mockResolvedValue(undefined);
@@ -255,6 +258,20 @@ describe("POST /api/org/members/role", () => {
     const res = await llamar({ targetUid: "u2", rolAplicacion: "CONTADOR" });
     expect((await res.json()).sinCambios).toBeUndefined();
     expect(m.setRol).toHaveBeenCalledWith("org1", "u2", "CONTADOR", "u1");
+  });
+
+  it("promover a un invitado de solo lectura a un rol que escribe respeta el cupo del plan", async () => {
+    m.cupo.mockResolvedValue({ ok: false, plan: "estudio", maxUsuarios: 3, mensaje: "Tu plan permite 3" });
+    const res = await llamar({ targetUid: "u3", rolAplicacion: "CONTADOR" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("PLAN_LIMIT_REACHED");
+    expect(m.cupo).toHaveBeenCalledWith("org1", expect.objectContaining({ u3: "lector" }), "editor");
+    sinEscrituras();
+  });
+
+  it("cambiar un rol entre internos no consulta el cupo", async () => {
+    await llamar({ targetUid: "u2", rolAplicacion: "CONTADOR" });
+    expect(m.cupo).not.toHaveBeenCalled();
   });
 
   it("el tenancy se deriva del rol de aplicación (rol de solo lectura → lector)", async () => {
