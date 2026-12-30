@@ -2,6 +2,9 @@
 
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { listarDotacion } from "@/lib/services/dotacionClient";
+import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
+import { AVISO_DOTACION_SIN_PLAN } from "@/lib/domain/billing/moduloAcceso";
+import { B2BEmptyState, B2BErrorState } from "@/components/b2b/B2BStates";
 import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -230,6 +233,8 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
     fechaISOChile().slice(0, 7),
   );
   const [loading, setLoading] = useState(true);
+  // Una lista que no se pudo leer no se muestra como «No hay trabajadores».
+  const [sinLista, setSinLista] = useState<"plan" | "falla" | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -240,6 +245,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
     if (!sesion?.organizationId) return;
     setLoading(true);
     setSaved(false);
+    setSinLista(null);
     try {
       const [tData, aData] = await Promise.all([
         listarDotacion<TrabajadorDotacion & Partial<Trabajador>>(projectId),
@@ -258,8 +264,13 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
         },
       );
     } catch (error: unknown) {
-      console.error(error);
       setAsistencia(null);
+      if (esErrorPorPlan(error)) {
+        setSinLista("plan");
+        return;
+      }
+      console.error(error);
+      setSinLista("falla");
       toast.error("No se pudo cargar la asistencia del mes. Vuelve a entrar.");
     } finally {
       setLoading(false);
@@ -369,7 +380,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
               icon={Save}
               cargando={saving}
               onClick={() => void handleSave()}
-              disabled={saving}
+              disabled={saving || sinLista !== null}
             >
               Guardar
             </B2BButton>
@@ -407,7 +418,11 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
         ))}
       </div>
 
-      {trabajadores.length === 0 ? (
+      {sinLista === "plan" ? (
+        <B2BEmptyState titulo="Sin lista de personal" detalle={AVISO_DOTACION_SIN_PLAN} />
+      ) : sinLista === "falla" ? (
+        <B2BErrorState mensaje="No se pudo cargar la asistencia del mes. Vuelve a entrar para intentarlo de nuevo." />
+      ) : trabajadores.length === 0 ? (
         <div style={sty.emptyAlert}>
           <AlertCircle size={20} style={{ flexShrink: 0, color: "var(--status-warning)" }} />
           <p>

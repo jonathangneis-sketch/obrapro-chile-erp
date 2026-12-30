@@ -580,7 +580,7 @@ export default function ContratoFormModal({
               </select>
 
               {trabajador && (
-                <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 wrap-anywhere animate-in fade-in zoom-in-95 duration-200">
+                <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 wrap-anywhere animate-in fade-in zoom-in-95 duration-200">
                   <div>
                     <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
                       RUT

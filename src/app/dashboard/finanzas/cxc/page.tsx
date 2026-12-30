@@ -5,6 +5,7 @@ import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProyectosOrg } from "@/hooks/useProyectosOrg";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
@@ -43,8 +44,12 @@ interface FilaCxC {
   id: string;
   origen: "Factura" | "EDP Proyecto";
   referencia: string;
+  /** Facturas: receptor. EDP: vacío; la obra y el mandante salen de `proyectoId`. */
   entidad: string;
+  proyectoId?: string;
+  /** Exigible hoy, sin la retención de garantía. */
   monto: number;
+  retencion: number;
   fecha: string;
   cobrado: boolean;
   /**
@@ -67,6 +72,7 @@ const fmt = (n: number) => formatCLPCanonical(n);
 function CxcModule() {
   const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
+  const { proyectos } = useProyectosOrg();
   const [facturas, setFacturas] = useState<FilaCxC[]>([]);
   const [cuentas, setCuentas] = useState<FilaCxC[]>([]);
   const [cargadoPara, setCargadoPara] = useState<string | null>(null);
@@ -96,7 +102,7 @@ function CxcModule() {
             ...facturaACobranza(f),
             referencia: `F-${f.numeroFactura}`,
             entidad: f.entidad,
-            monto: montoVigente(f.monto, ajustes.get(f.id)),
+            monto: montoVigente(facturaACobranza(f).monto, ajustes.get(f.id)),
             estadoFactura: f.estado,
             numeroFactura: f.numeroFactura,
           }));
@@ -118,7 +124,8 @@ function CxcModule() {
           return {
             ...cuentaEdpACobranza({ ...data, id: d.id }),
             referencia: data.numeroEdp ? `EDP N°${data.numeroEdp}` : "EDP",
-            entidad: data.nombreCorto ?? "Proyecto sin nombre",
+            entidad: "",
+            proyectoId: data.proyectoId ?? data.projectId,
           };
         });
         setCuentas(filas);
@@ -171,11 +178,20 @@ function CxcModule() {
     return combinadas;
   }, [facturas, cuentas]);
 
+  const proyectoDe = (f: FilaCxC) => proyectos.find((p) => p.id === f.proyectoId);
+  /** Quién debe y por qué obra. En un EDP la obra va primero y el mandante debajo. */
+  const deudor = (f: FilaCxC): { principal: string; detalle?: string } => {
+    if (f.origen === "Factura") return { principal: f.entidad };
+    const p = proyectoDe(f);
+    return { principal: p?.nombre ?? "Obra sin nombre", detalle: p?.mandante ?? (p ? "Mandante sin definir" : undefined) };
+  };
+
   const filtered = todas.filter((f) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
-      contieneTexto(f.entidad, q) ||
+      contieneTexto(deudor(f).principal, q) ||
+      contieneTexto(deudor(f).detalle, q) ||
       contieneTexto(f.referencia, q)
     );
   });
@@ -204,6 +220,9 @@ function CxcModule() {
     };
   }, [todas]);
 
+  // Misma cifra que muestra el flujo de caja: lo retenido en documentos aún por cobrar.
+  const retencionPorCobrar = todas.filter((f) => !f.cobrado).reduce((s, f) => s + f.retencion, 0);
+
   const aging = useMemo(
     () =>
       calcularAgingSaldos(
@@ -226,6 +245,11 @@ function CxcModule() {
           etiqueta="Total por cobrar"
           icono={Wallet}
           valor={loading ? "—" : fmt(kpis.totalPorCobrar)}
+          nota={
+            !loading && retencionPorCobrar > 0
+              ? `Sin contar ${fmt(retencionPorCobrar)} de retención de garantía, que se cobra al cierre de la obra`
+              : undefined
+          }
         />
         <B2BKpi
           className="min-w-0"
@@ -305,7 +329,7 @@ function CxcModule() {
                 {[
                   "Origen",
                   "Referencia",
-                  "Cliente / Proyecto",
+                  "Obra / Cliente",
                   "Fecha",
                   "Monto",
                   "Estado",
@@ -357,13 +381,26 @@ function CxcModule() {
                       {f.referencia}
                     </td>
                     <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
-                      {f.entidad}
+                      {/* Un solo hijo: en celular la celda es flex y los partiría en columnas. */}
+                      <div>
+                        {deudor(f).principal}
+                        {deudor(f).detalle && (
+                          <span className="block text-[12px] font-normal text-[var(--text-secondary)]">{deudor(f).detalle}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
                       {formatFechaCL(f.fecha)}
                     </td>
                     <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono whitespace-nowrap tabular-nums">
-                      {fmt(f.monto)}
+                      <div>
+                        {fmt(f.monto)}
+                        {f.retencion > 0 && (
+                          <span className="block text-[11px] font-normal text-[var(--text-secondary)]">
+                            + {fmt(f.retencion)} retenido
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span

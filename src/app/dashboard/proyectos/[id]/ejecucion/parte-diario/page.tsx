@@ -1,6 +1,5 @@
 "use client";
 
-import { rutDeFicha } from "@/lib/rut";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -19,7 +18,6 @@ import {
   ParteDiarioFoto,
 } from "@/lib/services/parteDiarioService";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
-import { estadoAsistenciaRegistrada } from "@/lib/domain/obra/estadoAsistenciaParteDiario";
 
 import { useParteDiarioStore } from "./store";
 import {
@@ -27,7 +25,8 @@ import {
   ParteDiarioTabs,
   type ParteDiarioTab,
 } from "./components/ParteDiarioNavegacion";
-import { listarDotacion } from "@/lib/services/dotacionClient";
+import { asistenciaDelParte, leerDotacionParte } from "./dotacionParte";
+import { partidasDelParte } from "./partidasParte";
 import { resolverFotoParteDiario } from "@/lib/services/storageService";
 import { useGuardarParteDiario } from "./useGuardarParteDiario";
 
@@ -81,51 +80,15 @@ export default function ParteDiarioPage() {
         setLoading(true);
         setErrorCarga(false);
         setCerrado(false);
-        // 1. Cargar Trabajadores (Dotación)
-        // Por el servidor: el jefe de terreno no lee la ficha completa
-        // (sueldo, banco) desde Firestore; recibe solo nombre, cargo y RUT.
-        const trabajadoresData = await listarDotacion(id);
+        // 1. Dotación. Si el plan no la incluye, el parte abre igual.
+        const dotacion = await leerDotacionParte(id);
         if (!vigente) return;
-
-        hidratarTrabajadores(
-          trabajadoresData.map((t) => ({
-            id: t.id,
-            nombre: `${t.nombres} ${t.apellidos}`,
-            cargo: t.cargoId || "Sin Cargo",
-            rut: rutDeFicha(t.rut, t.id),
-            estado: "sin_registro",
-          })),
-        );
+        hidratarTrabajadores(dotacion.trabajadores, dotacion.incluida);
 
         // 2. Cargar Partidas
         const partidasData = await presupuestoMaestroService.listPartidas(id);
         if (!vigente) return;
-        hidratarPartidas(
-          partidasData.map((p) => ({
-            id: p.id,
-            nombre: p.descripcion,
-            unidad: p.unidad,
-            cantidadTotal: p.cantidad,
-            /**
-             * Bug corregido (oct-2026): esto era `p.costoIncurridoTotal`, un
-             * campo de DINERO en pesos, usado como cantidad física acumulada en
-             * m²/kg. El parte mostraba "85 m² de 90 m²" con números que en
-             * realidad eran costos, y el % de avance se calculaba sobre esa
-             * base equivocada.
-             *
-             * El datum físico canónico es `cantidadEjecutada`, que escribe la
-             * transacción del propio parte diario. `metradoEjecutado` quedó
-             * como respaldo de lectura para registros históricos y, si ninguno
-             * existe, se deriva desde `avancePct` (cantidad × %/100).
-             */
-            cantidadAcumulada:
-              p.cantidadEjecutada ??
-              p.metradoEjecutado ??
-              ((p.avancePct || 0) / 100) * p.cantidad,
-            cantidadHoy: 0,
-            especialidad: p.especialidad || "General",
-          })),
-        );
+        hidratarPartidas(partidasDelParte(partidasData));
 
         const idToken = await user?.getIdToken();
         if (idToken) {
@@ -165,37 +128,9 @@ export default function ParteDiarioPage() {
               })),
             );
             if (!vigente) return;
-            const asistenciaGuardada = new Map(
-              (existente.asistencia ?? []).map((a) => [a.trabajadorId, a]),
-            );
             hidratarParte({
-              trabajadores: trabajadoresData.map((t) => {
-                const guardado = asistenciaGuardada.get(t.id);
-                return {
-                  id: t.id,
-                  nombre: `${t.nombres} ${t.apellidos}`,
-                  cargo: t.cargoId || "Sin Cargo",
-                  rut: rutDeFicha(t.rut, t.id),
-                  estado: estadoAsistenciaRegistrada(guardado?.estado),
-                };
-              }),
-              partidas: partidasData.map((p) => {
-                const guardado = (existente.avance ?? []).find(
-                  (a) => a.partidaId === p.id,
-                );
-                return {
-                  id: p.id,
-                  nombre: p.descripcion,
-                  unidad: p.unidad,
-                  cantidadTotal: p.cantidad,
-                  cantidadAcumulada:
-                    p.cantidadEjecutada ??
-                    p.metradoEjecutado ??
-                    ((p.avancePct || 0) / 100) * p.cantidad,
-                  cantidadHoy: guardado?.cantidadHoy ?? 0,
-                  especialidad: p.especialidad || "General",
-                };
-              }),
+              trabajadores: asistenciaDelParte(dotacion, existente.asistencia),
+              partidas: partidasDelParte(partidasData, existente.avance),
               clima: existente.clima?.condicion as typeof climaSeleccionado,
               fotos: fotosConPreview,
               novedades: existente.clima?.novedades ?? [],

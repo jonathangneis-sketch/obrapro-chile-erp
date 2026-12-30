@@ -29,7 +29,7 @@ export function EditorTarea({
   tarea,
   tareas,
   nombreDe,
-  avanceDesdePartes,
+  partidas,
   esNueva,
   onCerrar,
   onGuardar,
@@ -38,8 +38,8 @@ export function EditorTarea({
   tarea: NodoGantt;
   tareas: readonly NodoGantt[];
   nombreDe: (t: NodoGantt) => string;
-  /** El avance viene de los partes diarios: no se edita a mano. */
-  avanceDesdePartes: boolean;
+  /** Partidas del presupuesto. Si la elegida ya tiene avance, este viene de los partes y no se edita a mano. */
+  partidas: readonly { id: string; codigo?: string; descripcion?: string; avancePct?: number }[];
   esNueva: boolean;
   onCerrar: () => void;
   onGuardar: (t: NodoGantt) => void;
@@ -57,8 +57,11 @@ export function EditorTarea({
       return { clave, predecesora: p, tipo: v.tipo, desfase: String(v.desfase), original: v };
     }),
   );
+  const [partidaId, setPartidaId] = useState(tarea.partidaId ?? "");
   const [error, setError] = useState<string | null>(null);
 
+  const avanceDesdePartes = (partidas.find((p) => p.id === partidaId)?.avancePct ?? 0) > 0;
+  const partidaDesconocida = !!partidaId && !partidas.some((p) => p.id === partidaId);
   const otras = tareas.filter((t) => t.tareaId !== tarea.tareaId);
   const cambiar = (clave: number, cambio: Partial<FilaVinculo>) =>
     setFilas((prev) => prev.map((f) => (f.clave === clave ? { ...f, ...cambio } : f)));
@@ -83,7 +86,11 @@ export function EditorTarea({
     const duracionDias = Number(dias);
     onGuardar({
       ...tarea,
-      ...(nombre.trim() !== nombreInicial || tarea.nombre || esNueva ? { nombre: nombre.trim() } : {}),
+      // Al cambiar de partida, el nombre a la vista queda guardado: sin eso pasaría a ser el de la partida nueva.
+      ...(nombre.trim() !== nombreInicial || tarea.nombre || esNueva || partidaId !== (tarea.partidaId ?? "")
+        ? { nombre: nombre.trim() }
+        : {}),
+      ...(partidaId !== (tarea.partidaId ?? "") ? { partidaId } : {}),
       duracionDias,
       // Guardar una duración distinta la convierte en dato de la obra.
       duracionEstimada: duracionDias === tarea.duracionDias && !esNueva ? tarea.duracionEstimada : false,
@@ -146,6 +153,20 @@ export function EditorTarea({
           help="Déjalo vacío para que parta apenas lo permitan sus predecesoras."
         >
           <B2BInput type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+        </B2BField>
+        <B2BField
+          label="Partida del presupuesto"
+          help="Enlázala para que el avance de los partes y el índice de plazo (SPI) consideren esta tarea."
+        >
+          <B2BSelect value={partidaId} onChange={(e) => setPartidaId(e.target.value)}>
+            <option value="">Sin partida</option>
+            {partidaDesconocida && <option value={partidaId}>Partida que ya no está en el presupuesto</option>}
+            {partidas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {[p.codigo, p.descripcion].filter(Boolean).join(" ")}
+              </option>
+            ))}
+          </B2BSelect>
         </B2BField>
         <B2BField
           label="Avance (%)"

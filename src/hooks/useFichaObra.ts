@@ -16,7 +16,9 @@ import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
 import { obtenerFechaUltimoParteDiario } from "@/lib/services/parteDiarioService";
-import { calcularAvanceFisico } from "@/lib/services/proyectoAvanceService";
+import { leerAsistenciaDelParte } from "@/lib/repositories/ParteDiarioRepository";
+import { avancePonderado } from "@/lib/services/proyectoAvanceService";
+import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import { vistaProyecto, type FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
@@ -27,7 +29,8 @@ import {
   ncAbierta,
   ocAtrasada,
   resumirCostoObra,
-  presupuestoParaCosto,
+  personalDeHoy,
+  presupuestoDeCosto,
   type AlertaObra,
   type ResumenCostoObra,
 } from "@/lib/domain/proyectos/fichaObra";
@@ -76,10 +79,14 @@ export interface FichaObra {
   dotacion: number;
   /** false: este rol no puede ver al personal (distinto de "no hay personal"). */
   dotacionDisponible: boolean;
-  /** null = no se pudo leer la asistencia de hoy. */
+  /** Con marcaje o presentes en el parte de hoy. null = no se pudo leer la asistencia. */
   presentesHoy: number | null;
+  /** Sin marcaje y sin anotar en el parte de hoy. */
+  sinRegistroHoy: number | null;
   ultimoParte: string | null;
   alertas: AlertaObra[];
+  /** «sin_leer»: falla, rol o plan sin acceso. No se puede afirmar «al día». */
+  vencimientosLaborales: "cargando" | "leidos" | "sin_leer";
 }
 
 function calcularPlazo(fechaInicio?: string, fechaTermino?: string): PlazoObra | null {
@@ -103,7 +110,7 @@ function calcularPlazo(fechaInicio?: string, fechaTermino?: string): PlazoObra |
 export function useFichaObra(id: string | undefined): FichaObra {
   const { sesion, isAnonymous } = useAuth();
   const vencimientos = useVencimientosRRHH(usePermissions().canAccess("rrhh"));
-  const [base, setBase] = useState<Omit<FichaObra, "alertas"> & {
+  const [base, setBase] = useState<Omit<FichaObra, "alertas" | "vencimientosLaborales"> & {
     trabajadorIds: string[];
     ncr: number;
     oc: number;
@@ -118,6 +125,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
     dotacion: 0,
     dotacionDisponible: true,
     presentesHoy: null,
+    sinRegistroHoy: null,
     ultimoParte: null,
     trabajadorIds: [],
     ncr: 0,
@@ -147,12 +155,13 @@ export function useFichaObra(id: string | undefined): FichaObra {
       const str = (k: string) => (typeof r[k] === "string" && r[k] ? (r[k] as string) : undefined);
       const contacto = r.contacto as { telefono?: string } | undefined;
 
-      const [avance, ncrs, trabajadores, marcajes, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta] =
+      const [partidasRaw, ncrs, trabajadores, marcajes, asistenciaParte, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta] =
         await Promise.allSettled([
-          calcularAvanceFisico(id),
+          presupuestoMaestroService.listPartidas(id),
           DashboardRepository.leerNoConformidadesDeObra<{ proyectoId?: string; estado?: string }>(orgId, id),
           listarDotacion(),
           asistenciaRepository.getMarcajesPorFecha(orgId, fechaHoyChile(), id),
+          leerAsistenciaDelParte(id, fechaHoyChile()),
           new FirestoreCostLedgerRepository().list({ obraId: id, orgId, incluirReversas: true }),
           getOrdenesCompra(orgId, { proyectoId: id }),
           obtenerFechaUltimoParteDiario(id),
@@ -160,7 +169,10 @@ export function useFichaObra(id: string | undefined): FichaObra {
           IngenieriaRepository.getMetadataProyecto(orgId, id),
         ]);
 
-      // Obra pactada en UF: el costo está en pesos, así que el presupuesto se convierte con la UF del día.
+      const val = <T,>(x: PromiseSettledResult<T>): T | null => (x.status === "fulfilled" ? x.value : null);
+      const partidas = val(partidasRaw) ?? [];
+
+      // Obra pactada en UF: el costo está en pesos, así que la meta se convierte con la UF del día.
       let ufDelDia: { uf: number; desactualizado?: boolean } | null = null;
       if (v.moneda === "UF") {
         try {
@@ -169,14 +181,21 @@ export function useFichaObra(id: string | undefined): FichaObra {
           ufDelDia = null;
         }
       }
-      const { presupuestoCLP, nota: notaPresupuesto } = presupuestoParaCosto(v.moneda, v.presupuesto, ufDelDia);
+      const { presupuestoCLP, nota: notaPresupuesto, base: baseCosto } = presupuestoDeCosto({
+        moneda: v.moneda,
+        meta: typeof r.presupuestoMeta === "number" ? r.presupuestoMeta : 0,
+        costoDirecto: partidas.reduce((s, x) => s + (x.subtotal || 0), 0),
+        uf: ufDelDia,
+      });
 
-      const val = <T,>(x: PromiseSettledResult<T>): T | null => (x.status === "fulfilled" ? x.value : null);
-
-      const avanceReal = val(avance);
+      const avanceReal = avancePonderado(partidas);
       const avancePct = avanceReal ?? v.avanceDoc ?? null;
       const deLaObra = (val(trabajadores) ?? []).filter((t) => t.proyectoId === id);
-      const listaMarcajes = val(marcajes);
+      const personal = personalDeHoy(
+        deLaObra.map((t) => t.id),
+        val(marcajes)?.map((m) => m.trabajadorId) ?? null,
+        val(asistenciaParte),
+      );
 
       const proyecto: ProyectoFicha = {
         id,
@@ -222,10 +241,11 @@ export function useFichaObra(id: string | undefined): FichaObra {
         cargando: false,
         proyecto,
         plazo: calcularPlazo(proyecto.fechaInicio, proyecto.fechaTermino),
-        costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto } : null,
+        costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto, base: baseCosto } : null,
         dotacion: deLaObra.length,
         dotacionDisponible: trabajadores.status === "fulfilled",
-        presentesHoy: listaMarcajes ? new Set(listaMarcajes.map((m) => m.trabajadorId)).size : null,
+        presentesHoy: personal?.presentes ?? null,
+        sinRegistroHoy: personal?.sinRegistro ?? null,
         ultimoParte: val(ultimoParte),
         trabajadorIds: deLaObra.map((t) => t.id),
         // Las NC nuevas viven en proyectos/{id}/no_conformidades; antes solo se
@@ -263,7 +283,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
         rdiAbiertas: 0,
         ncrAbiertas: base.ncr,
         dotacion: base.dotacion,
-        presentesHoy: base.presentesHoy,
+        sinRegistroHoy: base.sinRegistroHoy,
         esDiaHabil: esDiaHabilChile(hoy),
         ocPorAprobar: base.oc,
         diasSinParte: base.ultimoParte ? diasEntre(base.ultimoParte, hoy) : null,
@@ -282,8 +302,14 @@ export function useFichaObra(id: string | undefined): FichaObra {
     dotacion: base.dotacion,
     dotacionDisponible: base.dotacionDisponible,
     presentesHoy: base.presentesHoy,
+    sinRegistroHoy: base.sinRegistroHoy,
     ultimoParte: base.ultimoParte,
     alertas,
+    vencimientosLaborales: vencimientos.loading
+      ? "cargando"
+      : vencimientos.error
+        ? "sin_leer"
+        : "leidos",
   };
 }
 

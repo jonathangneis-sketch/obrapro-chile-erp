@@ -70,8 +70,8 @@ describe("VistaReporte", () => {
   it("lista las partidas atrasadas con días y desvío, y los metrados", () => {
     const h = html(reporte());
     expect(h).toContain("Moldaje de muros");
-    expect(h).toMatch(/Desvío 65,7 pts/);
-    expect(h).toMatch(/5 días/);
+    expect(h).toMatch(/Desvío 60(,0)? pts/);
+    expect(h).toMatch(/4 días/);
     expect(h).toContain("Hormigón de fundaciones");
   });
 

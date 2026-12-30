@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { B2BButton, B2BInput } from "@/components/b2b";
+import { AVISO_DOTACION_SIN_PLAN } from "@/lib/domain/billing/moduloAcceso";
 import type { PersonaDotacion, PersonaExterna } from "@/lib/domain/obra/prevencion";
 
 export const CAMPO_AREA =
@@ -16,7 +17,8 @@ export const CAMPO_AREA =
 export const CAMPO_LINEA = "min-h-11 px-3 text-sm normal-case";
 
 export interface DotacionObra {
-  estado: "cargando" | "ok" | "error";
+  /** «sin_plan»: el plan no incluye la dotación; no es una falla. */
+  estado: "cargando" | "ok" | "error" | "sin_plan";
   lista: PersonaDotacion[];
 }
 
@@ -60,9 +62,17 @@ export function SelectorPersonas({
       {dotacion.estado === "cargando" && (
         <p role="status" className="text-xs text-[var(--text-secondary)]">Cargando dotación…</p>
       )}
-      {dotacion.estado === "error" && (
-        <p className="text-xs text-[var(--status-error)]">
-          No se pudo leer la dotación de la obra.{" "}
+      {(dotacion.estado === "error" || dotacion.estado === "sin_plan") && (
+        <p
+          className={
+            dotacion.estado === "error"
+              ? "text-xs text-[var(--status-error)]"
+              : "text-xs text-[var(--text-secondary)]"
+          }
+        >
+          {dotacion.estado === "error"
+            ? "No se pudo leer la dotación de la obra."
+            : AVISO_DOTACION_SIN_PLAN}{" "}
           {todos.length > 0
             ? "Se muestran las personas de registros anteriores; las demás escríbelas a mano."
             : "Escribe los nombres a mano."}

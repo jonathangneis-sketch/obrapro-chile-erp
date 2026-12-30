@@ -25,6 +25,7 @@ export interface PartidaAvance {
   nombre: string;
   unidad: string;
   cantidadTotal: number;
+  /** Ejecutado en los demás partes; NO incluye `cantidadHoy`. */
   cantidadAcumulada: number;
   cantidadHoy: number;
   especialidad: string;
@@ -62,10 +63,18 @@ export interface NovedadItem {
 // ── Store Zustand ─────────────────────────────────────────────────────────
 interface ParteDiarioStore {
   trabajadores: TrabajadorParteDiario[];
+  /**
+   * false: el plan no incluye la dotación. `trabajadores` trae solo lo que ya
+   * estaba guardado, se muestra sin editar y el guardado no lo envía.
+   */
+  dotacionIncluida: boolean;
   partidas: PartidaAvance[];
 
   // Hidratación desde Firestore
-  hidratarTrabajadores: (trabajadores: TrabajadorParteDiario[]) => void;
+  hidratarTrabajadores: (
+    trabajadores: TrabajadorParteDiario[],
+    dotacionIncluida?: boolean,
+  ) => void;
   hidratarPartidas: (partidas: PartidaAvance[]) => void;
   hidratarParte: (parte: {
     trabajadores: TrabajadorParteDiario[];
@@ -117,10 +126,12 @@ interface ParteDiarioStore {
 export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
   // Estado Inicial
   trabajadores: [],
+  dotacionIncluida: true,
   partidas: [],
 
   // Hidratación
-  hidratarTrabajadores: (t) => set({ trabajadores: t }),
+  hidratarTrabajadores: (t, dotacionIncluida = true) =>
+    set({ trabajadores: t, dotacionIncluida }),
   hidratarPartidas: (p) => set({ partidas: p }),
   hidratarParte: (parte) =>
     set({
@@ -144,7 +155,7 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
     set((state) => ({
       trabajadores: state.trabajadores.map((t) => ({
         ...t,
-        estado: "sin_registro",
+        estado: "presente",
       })),
     })),
 
@@ -194,6 +205,7 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
   reset: () =>
     set({
       trabajadores: [],
+      dotacionIncluida: true,
       partidas: [],
       climaSeleccionado: null,
       fotos: [],

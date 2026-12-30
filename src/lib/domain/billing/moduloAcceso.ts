@@ -57,6 +57,10 @@ export function mensajeModuloNoIncluido(modulo: ModuloPlan): string {
   );
 }
 
+/** Para pantallas de obra que usan la lista de trabajadores sin depender de ella. */
+export const AVISO_DOTACION_SIN_PLAN =
+  "La lista de trabajadores viene con Capital Humano (recursos humanos), que tu plan no incluye.";
+
 /**
  * Colección de Firestore → módulo que la cubre.
  *

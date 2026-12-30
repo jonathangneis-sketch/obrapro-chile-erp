@@ -278,13 +278,14 @@ export default function NuevoTrabajadorPage() {
                 </B2BSelect>
               </div>
               <div>
-                <Label>Sexo / Género</Label>
-                <div className="flex gap-2">
-                  <B2BSelect name="sexo" value={formData.sexo} onChange={handleChange} className="w-1/2" aria-label="Sexo" required>
+                <Label htmlFor="trabajador-sexo">Sexo / Género</Label>
+                {/* Uno bajo otro: lado a lado, cada campo quedaba de 57 px y no se leía. */}
+                <div className="grid gap-2">
+                  <B2BSelect id="trabajador-sexo" name="sexo" value={formData.sexo} onChange={handleChange} required>
                     <option value="" disabled>Seleccionar…</option>
                     <option value="masculino">Masculino</option><option value="femenino">Femenino</option><option value="otro">Otro</option>
                   </B2BSelect>
-                  <B2BInput aria-label="Género (opcional)" name="genero" placeholder="Género (opcional)" value={formData.genero} onChange={handleChange} className="w-1/2" />
+                  <B2BInput aria-label="Género (opcional)" name="genero" placeholder="Género (opcional)" value={formData.genero} onChange={handleChange} />
                 </div>
               </div>
             </div>

@@ -7,6 +7,7 @@
  * queda cubierta por ella. Antes ambas se sumaban y el total por cobrar
  * mostraba la misma deuda dos veces.
  */
+import { montoEsperadoCobro } from "@/lib/domain/finanzas/cobroEdp";
 import { contieneTexto } from "@/lib/utils/contieneTexto";
 import {
   calcularResumenCobranza,
@@ -46,6 +47,9 @@ export interface FacturaCobranza {
   tipo?: string;
   estado?: string;
   monto?: number;
+  /** Factura de un EDP: líquido a cobrar y retención de garantía que el mandante guarda. */
+  montoLiquidoCobro?: number;
+  montoRetencionGarantia?: number;
   fechaVencimiento?: string;
   edpId?: string;
 }
@@ -59,6 +63,18 @@ export interface CuentaEdpCobranza {
   montoTotal?: number;
   montoNeto?: number;
   monto?: number;
+  montoLiquidoAPagar?: number;
+  montoRetencionGarantia?: number;
+}
+
+/**
+ * Separa lo exigible hoy de la retención de garantía, que se cobra al cierre de
+ * la obra. Usa la misma regla que el flujo de caja (`montoEsperadoCobro`): antes
+ * esta pantalla sumaba el total con la retención incluida y no calzaba con él.
+ */
+function separarRetencion(total: number, montos: Parameters<typeof montoEsperadoCobro>[0]) {
+  const monto = montoEsperadoCobro(montos);
+  return { monto, retencion: Math.max(0, total - monto) };
 }
 
 export const esFacturaEmitida = (f: { tipo?: string }): boolean => contieneTexto(f.tipo, "emitida");
@@ -67,7 +83,7 @@ export function facturaACobranza(f: FacturaCobranza) {
   return {
     id: f.id,
     origen: "Factura" as const,
-    monto: f.monto ?? 0,
+    ...separarRetencion(f.monto ?? 0, f),
     fecha: f.fechaVencimiento ?? "",
     cobrado: f.estado === "Pagada",
     edpId: f.edpId,
@@ -79,7 +95,12 @@ export function cuentaEdpACobranza(c: CuentaEdpCobranza) {
   return {
     id: c.id,
     origen: "EDP Proyecto" as const,
-    monto: c.montoTotal ?? c.montoNeto ?? c.monto ?? 0,
+    ...separarRetencion(c.montoTotal ?? c.montoNeto ?? c.monto ?? 0, {
+      montoTotal: c.montoTotal ?? c.montoNeto,
+      monto: c.monto,
+      montoRetencionGarantia: c.montoRetencionGarantia,
+      edpMontoLiquidoAPagar: c.montoLiquidoAPagar,
+    }),
     fecha: c.fechaEmisionCxC ?? "",
     cobrado: c.estadoCobranza === "cobrado",
     edpId: c.edpId,

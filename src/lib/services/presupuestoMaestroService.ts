@@ -75,6 +75,9 @@ export interface Partida {
    * lectura para registros históricos. No se escribe en esta rama.
    */
   metradoEjecutado?: number;
+
+  /** Cantidad ya cobrada en estados de pago aprobados. La escribe la aprobación del EDP. */
+  cantidadFacturada?: number;
 }
 
 export interface EDPPartida {
@@ -161,6 +164,11 @@ export const presupuestoMaestroService = {
       partida.id,
     );
     await setDoc(docRef, partida, { merge: true });
+  },
+
+  /** Guarda solo los campos indicados; el resto de la partida no se toca. */
+  async actualizarPartida(proyectoId: string, partidaId: string, cambios: Partial<Omit<Partida, "id">>) {
+    await setDoc(doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partidaId), cambios, { merge: true });
   },
 
   async deletePartida(proyectoId: string, partidaId: string) {

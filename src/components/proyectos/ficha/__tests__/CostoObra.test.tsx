@@ -25,12 +25,22 @@ describe("CostoObra — obra pactada en UF", () => {
   it("rotula en pesos el costo y el presupuesto convertido, nunca como UF", () => {
     const t = texto(
       renderToStaticMarkup(
-        <CostoObra proyectoId="p1" moneda="UF" avance={10} cargando={false} costo={costo({ presupuesto: 30_000_000, usadoPct: 50 })} />,
+        <CostoObra proyectoId="p1" moneda="UF" avance={10} cargando={false} costo={costo({ presupuesto: 30_000_000, usadoPct: 50, base: "meta" })} />,
       ),
     );
     expect(t).not.toMatch(/UF\s*15\./);
     expect(t).toMatch(/\$\s*15\.000\.000/);
-    expect(t).toMatch(/UF convertida a pesos/);
+    expect(t).toMatch(/de la meta de costo \(UF convertida a pesos\)/);
+  });
+
+  it("dice contra qué compara: el costo directo de las partidas ya está en pesos", () => {
+    const t = texto(
+      renderToStaticMarkup(
+        <CostoObra proyectoId="p1" moneda="UF" avance={10} cargando={false} costo={costo({ presupuesto: 30_000_000, usadoPct: 50, base: "costo_directo" })} />,
+      ),
+    );
+    expect(t).toMatch(/de \$\s*30\.000\.000 del costo directo presupuestado/);
+    expect(t).not.toMatch(/UF convertida/);
   });
 
   it("con la UF caída no dice que la obra no tiene presupuesto", () => {
@@ -45,7 +55,7 @@ describe("CostoObra — obra pactada en UF", () => {
         />,
       ),
     );
-    expect(t).not.toMatch(/Obra sin presupuesto cargado/);
+    expect(t).not.toMatch(/Sin meta de costo ni partidas/);
     expect(t).toMatch(/Presupuesto en UF/);
   });
 
@@ -55,6 +65,6 @@ describe("CostoObra — obra pactada en UF", () => {
         <CostoObra proyectoId="p1" moneda="CLP" avance={null} cargando={false} costo={costo({ presupuesto: 0 })} />,
       ),
     );
-    expect(t).toMatch(/Obra sin presupuesto cargado/);
+    expect(t).toMatch(/Sin meta de costo ni partidas con precio/);
   });
 });

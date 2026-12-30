@@ -6,6 +6,7 @@
  * correo. Así el flujo completo (armado → resumen → persistencia → envío) se
  * prueba con dobles en memoria, sin red ni Firebase.
  */
+import type { SemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
 import type {
   IncidenciasFuente,
   ParteDiarioFuente,
@@ -22,6 +23,9 @@ export interface FuentesLeidas {
   /** `null` = no hay Carta Gantt guardada. */
   tareas: TareaGanttFuente[] | null;
   curvaProgramada: PuntoProgramadoFuente[];
+  idsProgramadas?: string[];
+  /** Días de trabajo por semana del Gantt (5 o 6). */
+  semanaLaboral?: SemanaLaboral;
   partes: ParteDiarioFuente[];
   /** `null` = no hay plan semanal. */
   tarjetas: TarjetaLeanFuente[] | null;

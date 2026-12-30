@@ -597,7 +597,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             </div>
 
             {form.trabajadorId && (
-              <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 wrap-anywhere animate-in fade-in">
+              <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 gap-4 wrap-anywhere animate-in fade-in">
                 <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Contrato</label><div className="text-sm font-bold">{form.tipoContrato.replace("_", " ")}</div></div>
                 <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">AFP</label><div className="text-sm font-bold">{form.afp || "No def"}</div></div>
                 <div><label className="text-[10px] uppercase font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)]">Salud</label><div className="text-sm font-bold">{form.isapre || "No def"}{form.planIsapreUF ? ` · plan ${form.planIsapreUF.toLocaleString("es-CL")} UF` : ""}</div></div>

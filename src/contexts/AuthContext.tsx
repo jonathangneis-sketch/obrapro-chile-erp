@@ -13,6 +13,7 @@ import {
   escribirMarcaSesion,
   escribirSyncSesion,
   huellaToken,
+  publicarSesion,
   leerSyncSesion,
 } from "@/lib/auth/marcaSesionServidor";
 import {
@@ -121,17 +122,7 @@ async function setSessionCookie(
     ) {
       return true;
     }
-    const res = await fetch("/api/auth/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-    });
-    if (res.ok) {
-      escribirMarcaSesion(true);
-      escribirSyncSesion(huella);
-      return true;
-    }
-    return false;
+    return await publicarSesion(idToken, huella);
   } catch {
     // Non-fatal: el proxy revalidará en la próxima request.
     // Quien necesita la cookie para navegar (login) recibe `false` y no navega.

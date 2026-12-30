@@ -6,6 +6,7 @@
  * nómina en `firestore.rules`.
  */
 import { auth } from "@/lib/firebase";
+import { ErrorConsultaApi } from "@/lib/utils/errorConsultaApi";
 import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import type { NominaProyectada } from "@/lib/domain/hr/nominaProyectada";
 
@@ -15,7 +16,7 @@ async function pedir<T>(ruta: string): Promise<T> {
   const res = await fetch(ruta, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) {
     const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(cuerpo.error ?? "No se pudo completar la consulta.");
+    throw new ErrorConsultaApi(cuerpo.error ?? "No se pudo completar la consulta.", res.status);
   }
   return (await res.json()) as T;
 }

@@ -9,16 +9,23 @@ const p = (id: string, avancePct: number, descripcion = `Partida ${id}`): Partid
 });
 
 describe("planificadoTarea", () => {
-  it("lineal entre inicio y término; 0 antes y 100 después", () => {
-    const x = t({ tareaId: "a", inicio: "2026-10-01", termino: "2026-10-11" });
+  it("cuenta días hábiles, con el de corte incluido; 0 antes y 100 al terminar", () => {
+    // Jueves 1 al miércoles 7 de octubre: 5 días hábiles.
+    const x = t({ tareaId: "a", inicio: "2026-10-01", termino: "2026-10-07" });
     expect(planificadoTarea(x, "2026-09-30")).toBe(0);
-    expect(planificadoTarea(x, "2026-10-01")).toBe(0);
-    expect(planificadoTarea(x, "2026-10-06")).toBe(50);
-    expect(planificadoTarea(x, "2026-10-11")).toBe(100);
+    expect(planificadoTarea(x, "2026-10-01")).toBe(20);
+    expect(planificadoTarea(x, "2026-10-02")).toBe(40);
+    expect(planificadoTarea(x, "2026-10-04")).toBe(40); // el fin de semana no avanza
+    expect(planificadoTarea(x, "2026-10-07")).toBe(100);
     expect(planificadoTarea(x, "2026-12-01")).toBe(100);
   });
-  it("calcula el término con inicio + duración si falta", () => {
-    expect(terminoEfectivo(t({ tareaId: "a", inicio: "2026-10-01", duracionDias: 10 }))).toBe("2026-10-11");
+  it("con semana de seis días el sábado también avanza", () => {
+    const x = t({ tareaId: "a", inicio: "2026-10-01", termino: "2026-10-06" }); // jue, vie, sáb, lun, mar
+    expect(planificadoTarea(x, "2026-10-03", 6)).toBe(60);
+    expect(planificadoTarea(x, "2026-10-03", 5)).toBe(50);
+  });
+  it("calcula el término con la duración en días hábiles si falta", () => {
+    expect(terminoEfectivo(t({ tareaId: "a", inicio: "2026-10-01", duracionDias: 10 }))).toBe("2026-10-15"); // el lunes 12 es feriado
     expect(terminoEfectivo(t({ tareaId: "a", inicio: null }))).toBeNull();
     expect(terminoEfectivo(t({ tareaId: "a", duracionDias: 0 }))).toBeNull();
   });
@@ -36,7 +43,7 @@ describe("calcularPartidasAtrasadas", () => {
   it("calcula desvío en puntos y días equivalentes", () => {
     const r = calcularPartidasAtrasadas([t({ tareaId: "a", inicio: "2026-10-01", duracionDias: 10 })], [p("a", 20)], "2026-10-08");
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ planificadoPct: 70, realPct: 20, desvioPct: 50, diasAtraso: 5 });
+    expect(r[0]).toMatchObject({ planificadoPct: 60, realPct: 20, desvioPct: 40, diasAtraso: 4 });
   });
   it("no lista partidas al día, adelantadas, terminadas ni sin empezar", () => {
     const tareas = [
@@ -50,7 +57,7 @@ describe("calcularPartidasAtrasadas", () => {
   });
   it("tolera ruido menor a 1 punto", () => {
     const r = calcularPartidasAtrasadas([t({ tareaId: "a", inicio: "2026-10-01", duracionDias: 100 })], [p("a", 6.6)], "2026-10-08");
-    expect(r).toEqual([]); // planificado 7, desvío 0,4
+    expect(r).toEqual([]); // 6 de 100 días hábiles: no hay atraso
   });
   it("usa el avance de la tarea si la partida no tiene ninguno, y el de la partida si existe", () => {
     const a = calcularPartidasAtrasadas([t({ tareaId: "a", inicio: "2026-10-01", avanceReal: 10 })], [p("a", 0)], "2026-10-08");

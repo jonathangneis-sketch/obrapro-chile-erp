@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { evmService, type EVMKpis } from "@/lib/services/evmService";
 
 /** CPI, SPI y valor ganado de la obra (mismo cálculo que la pantalla Ejecución). */
 export function useIndicadoresEVM(proyectoId: string | undefined) {
+  const { sesion, loading: cargandoSesion } = useAuth();
+  const organizationId = sesion?.organizationId;
   const [kpis, setKpis] = useState<EVMKpis | null>(null);
   const [cargando, setCargando] = useState(Boolean(proyectoId));
 
   useEffect(() => {
-    if (!proyectoId) return;
+    if (!proyectoId || cargandoSesion) return;
     let cancelado = false;
     evmService
-      .calcularKpis(proyectoId)
+      .calcularKpis(proyectoId, organizationId)
       .then((k) => {
         if (!cancelado) setKpis(k);
       })
@@ -23,7 +26,7 @@ export function useIndicadoresEVM(proyectoId: string | undefined) {
     return () => {
       cancelado = true;
     };
-  }, [proyectoId]);
+  }, [proyectoId, organizationId, cargandoSesion]);
 
   return { kpis, cargando };
 }

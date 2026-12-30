@@ -39,6 +39,9 @@ export function cifrasParaPrompt(c: CifrasSemanales): Record<string, unknown> {
     semana: { anio: c.semana.anio, numero: c.semana.semana, desde: c.semana.inicio, hasta: c.semana.fin, datosHasta: fechaCorteDe(c) },
     indicadores: {
       avanceRealAcumulado: c.indicadores.realAcumulado,
+      ...(c.indicadores.realProgramado !== undefined
+        ? { avanceRealDePartidasProgramadas: c.indicadores.realProgramado }
+        : {}),
       avanceProgramadoAcumulado: c.indicadores.programadoAcumulado,
       brechaAcumuladoPuntos: c.indicadores.brechaAcumulado,
       avanceRealSemanaPuntos: c.indicadores.realSemana,
@@ -83,7 +86,10 @@ export function resumenPlantilla(c: CifrasSemanales): ResumenGenerado {
   );
 
   if (i.realAcumulado !== null) {
-    let f = `El avance real acumulado es ${fmt(i.realAcumulado)} %`;
+    let f = `El avance real acumulado es ${fmt(i.realAcumulado)}`;
+    // Con partidas fuera del Gantt, lo que se compara es el real de las programadas.
+    if (i.realProgramado != null) f += ` %. En las partidas de la Carta Gantt es ${fmt(i.realProgramado)}`;
+    f += " %";
     if (i.programadoAcumulado !== null) {
       f += ` frente a ${fmt(i.programadoAcumulado)} % programado`;
       if (i.brechaAcumulado !== null) {
@@ -99,7 +105,7 @@ export function resumenPlantilla(c: CifrasSemanales): ResumenGenerado {
     partes.push("No hay datos suficientes para informar el avance real acumulado.");
   }
 
-  if (i.realSemana !== null && i.programadoSemana !== null) {
+  if (i.realSemana !== null && i.programadoSemana !== null && i.realProgramado === undefined) {
     partes.push(
       `En la semana el avance real fue de ${fmt(i.realSemana)} puntos porcentuales frente a ${fmt(i.programadoSemana)} programados` +
         (i.spiSemanal !== null ? ` (SPI semanal ${fmtSpi(i.spiSemanal)}).` : "."),
