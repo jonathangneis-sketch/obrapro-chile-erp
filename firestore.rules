@@ -269,7 +269,18 @@ service cloud.firestore {
       // (Admin SDK, solo SUPER_ADMIN/ADMIN/RRHH, con registro de auditoría).
       // `affectedKeys()` solo cuenta claves cuyo valor cambia, así que reenviar
       // el mismo valor no se bloquea.
+      //
+      // 30-dic-2026: el perfil corporativo (razón social, representante legal y
+      // su RUT, giro, logo) es del área de administración: solo el owner de
+      // tenencia o un rol de aplicación SUPER_ADMIN/ADMIN. Antes bastaba ser
+      // editor, así que un BODEGUERO o un JEFE_TERRENO cambiaba desde la consola
+      // del navegador los datos que van en membretes, contratos y licitaciones.
+      // Mismo criterio que PERMISSIONS.empresa y la pantalla Empresa → Perfil
+      // (`puedeEditar`), el único escritor desde el navegador
+      // (OrganizacionRepository.updatePerfil). La org personal la crea el
+      // `allow create` de arriba; onboarding y /api/org/* usan Admin SDK.
       allow update: if esOwnerOEditor(orgId)
+        && (request.auth.token.role == 'owner' || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']))
         && request.resource.data.members == resource.data.members
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'plan', 'suscripcion', 'billing',
@@ -716,6 +727,93 @@ service cloud.firestore {
         : true;
     }
 
+    // ── Órdenes de compra: ciclo de vida (30-dic-2026) ─────────────────────────
+    //
+    // Hasta hoy `ordenes_compra` era tenancy simple: un editor con rol de
+    // abastecimiento podía, desde la consola del navegador, crear una OC ya
+    // APROBADA, ponerse como aprobador, cambiar ítems y total de una OC aprobada
+    // o borrar una OC ya recepcionada. Las transiciones de estado corren en el
+    // navegador (`transicionarEstadoOC` y `procesarAprobacionCascade`), así que
+    // no se puede prohibir que el cliente cambie `estado`; se cierra lo que la
+    // regla sí puede comprobar sin romper ese flujo:
+    //   · Alta: solo en BORRADOR o PENDIENTE_APROBACION, con `creadoPor` = quien
+    //     escribe, sin aprobador y sin compromiso aplicado.
+    //   · Ítems, montos, moneda, proyecto y proveedor quedan fijos cuando la OC
+    //     sale de BORRADOR (la app no los edita después de crear la OC).
+    //   · `estado` solo cambia por los pares de TRANSICIONES_OC
+    //     (src/types/abastecimiento.ts), SIN los de recepción: RECEPCIONADA y
+    //     RECEPCIONADA_PARCIAL los escribe solo `procesarRecepcionOCAction`
+    //     (bodegaActions.ts, Admin SDK), junto con `cantidadRecibidaAcumulada`
+    //     dentro de los ítems (que ya quedan fijos por la regla anterior).
+    //   · Al pasar a APROBADA: `aprobadoPor` = quien escribe y segregación de
+    //     funciones igual que `evaluarSegregacionAprobacionOC`: el creador solo
+    //     aprueba su propia OC si nadie más de la empresa es owner/editor, y
+    //     entonces debe quedar `autoaprobada: true`. El rol que aprueba es el
+    //     mismo que escribe la colección (rolEscribePlana): la app no distingue
+    //     otro (`puedeAprobar` = owner/editor + canWrite('abastecimiento')).
+    //   · `creadoPor` y `numero` no cambian nunca; `aprobadoPor` solo al aprobar.
+    //   · Borrar: solo en BORRADOR y sin compromiso aplicado.
+    // Pendiente conocido: `compromisoAplicado`/`montoComprometido` siguen
+    // escribibles desde el cliente porque los escriben `procesarAprobacionCascade`
+    // y `reversarCompromiso` en el navegador; cerrarlos exige mover la
+    // aprobación de OC al servidor.
+    function camposMontoOC() {
+      return ['items', 'subtotal', 'iva', 'total', 'descuento', 'moneda',
+              'proyectoId', 'proveedorId'];
+    }
+
+    // Espejo de TRANSICIONES_OC sin los estados de recepción (solo servidor).
+    function transicionOCPermitida(desde, hacia) {
+      return desde == hacia
+        || (desde == 'BORRADOR' && hacia in ['PENDIENTE_APROBACION', 'ANULADA'])
+        || (desde == 'PENDIENTE_APROBACION' && hacia in ['APROBADA', 'BORRADOR', 'ANULADA'])
+        || (desde == 'APROBADA' && hacia in ['ENVIADA', 'ANULADA'])
+        || (desde == 'ENVIADA' && hacia == 'ANULADA');
+    }
+
+    // ¿Es quien aprueba el único owner/editor de la empresa? (los lectores no
+    // aprueban). Un get() solo cuando el creador intenta aprobar su propia OC.
+    function unicoAprobadorDeOrg(orgId) {
+      return get(/databases/$(database)/documents/organizaciones/$(orgId))
+        .data.members.values().removeAll(['lector']).size() <= 1;
+    }
+
+    function aprobacionOCValida() {
+      return request.resource.data.get('aprobadoPor', null) == request.auth.uid
+        && (resource.data.get('creadoPor', null) != request.auth.uid
+            || (request.resource.data.get('autoaprobada', false) == true
+                && unicoAprobadorDeOrg(resource.data.get('organizationId',
+                     resource.data.get('empresaId', '')))));
+    }
+
+    function ocCreateSegura(collectionId) {
+      return collectionId != 'ordenes_compra'
+        || (request.resource.data.get('estado', '') in ['BORRADOR', 'PENDIENTE_APROBACION']
+            && request.resource.data.get('creadoPor', '') == request.auth.uid
+            && request.resource.data.get('aprobadoPor', null) == null
+            && request.resource.data.get('compromisoAplicado', false) == false
+            && !request.resource.data.keys().hasAny(['autoaprobada', 'compromisoReversado']));
+    }
+
+    function ocUpdateSegura(collectionId) {
+      let cambios = request.resource.data.diff(resource.data).affectedKeys();
+      let desde = resource.data.get('estado', '');
+      let hacia = request.resource.data.get('estado', '');
+      return collectionId != 'ordenes_compra'
+        || (!cambios.hasAny(['creadoPor', 'numero'])
+            && (desde == 'BORRADOR' || !cambios.hasAny(camposMontoOC()))
+            && transicionOCPermitida(desde, hacia)
+            && (desde == hacia || hacia != 'APROBADA' || aprobacionOCValida())
+            && (!cambios.hasAny(['aprobadoPor', 'autoaprobada'])
+                || (desde != hacia && hacia == 'APROBADA')));
+    }
+
+    function ocDeleteSegura(collectionId) {
+      return collectionId != 'ordenes_compra'
+        || (resource.data.get('estado', '') == 'BORRADOR'
+            && resource.data.get('compromisoAplicado', false) != true);
+    }
+
     /**
      * Colecciones restringidas también por rolAplicacion (no solo tenancy
      * owner/editor) — nómina, finanzas (ago-2026, hallazgo de gobernanza
@@ -996,6 +1094,7 @@ service cloud.firestore {
         && collectionId != 'proyectos'
         && planHabilitaEscritura(collectionId)
         && rolEscribePlana(collectionId)
+        && ocCreateSegura(collectionId)
         && sinOrgsCruzadas(request.resource.data)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
@@ -1010,6 +1109,7 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && rolEscribePlana(collectionId)
         && collectionId != 'audit_logs'
+        && ocUpdateSegura(collectionId)
         // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
         && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
         && orgsInmutables()
@@ -1027,6 +1127,7 @@ service cloud.firestore {
         && planHabilitaEscritura(collectionId)
         && rolEscribePlana(collectionId)
         && collectionId != 'audit_logs'
+        && ocDeleteSegura(collectionId)
         // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
         && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
         && !esDocumentoCerrado()
@@ -1167,6 +1268,7 @@ service cloud.firestore {
         && coleccion != 'estados_de_pago'
         && coleccion != 'cubicaciones'
         && !coleccion.matches('asistente_.*')
+        && partidaCreateSegura(coleccion)
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
@@ -1182,9 +1284,47 @@ service cloud.firestore {
         && coleccion != 'estados_de_pago'
         && coleccion != 'cubicaciones'
         && !coleccion.matches('asistente_.*')
+        && partidaUpdateSegura(coleccion)
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
+    }
+
+    // ── presupuesto_partidas: avance ejecutado y facturado (30-dic-2026) ──────
+    //
+    // El EDP cobra la diferencia `cantidadEjecutada − cantidadFacturada` de cada
+    // partida (armarEdpDesdeAvance en src/lib/domain/finanzas/crearEdp.ts). Con
+    // el comodín de arriba, cualquier owner/editor podía bajar
+    // `cantidadFacturada` desde la consola y el EDP siguiente volvía a cobrar
+    // avance ya cobrado, o subir `cantidadEjecutada` para cobrar obra no hecha.
+    // Ninguno de los dos tiene escritor en el navegador:
+    //   · `cantidadEjecutada` la suma el parte diario en el servidor
+    //     (PUT /api/proyectos/[id]/partes-diarios/[fecha], Admin SDK, por deltas).
+    //   · `cantidadFacturada` la suma la aprobación del EDP en el servidor
+    //     (edpFlujoActions.ts, Admin SDK).
+    // Por eso el cliente no los cambia en update, y una partida nueva nace con
+    // ambos en 0 (o sin ellos). Borrar sigue permitido (lo usan el presupuesto
+    // maestro y los retiros del importador): una partida recreada nace en 0/0 y
+    // el parte diario solo suma deltas, así que no reaparece avance por cobrar.
+    // Los costos (`costoComprometido`, `costoIncurrido*`) siguen abiertos: los
+    // escriben en el navegador procesarAprobacionCascade/reversarCompromiso
+    // (abastecimientoService) y activosService.registrarUso.
+    function camposAvancePartida() {
+      return ['cantidadEjecutada', 'cantidadFacturada'];
+    }
+
+    function partidaCreateSegura(coleccion) {
+      return coleccion != 'presupuesto_partidas'
+        || (request.resource.data.get('cantidadEjecutada', 0) == 0
+            && request.resource.data.get('cantidadFacturada', 0) == 0);
+    }
+
+    // `allow update, delete` comparte condición: en delete no hay documento
+    // nuevo que comparar, así que solo se mira el update.
+    function partidaUpdateSegura(coleccion) {
+      return coleccion != 'presupuesto_partidas'
+        || request.method == 'delete'
+        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposAvancePartida());
     }
 
     /**

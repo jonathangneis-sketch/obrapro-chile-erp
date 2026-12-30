@@ -34,8 +34,12 @@ export class F29Calculator {
     // Límites conocidos: `facturado` no distingue el borrador de la factura del
     // DTE ya emitido al SII (la emisión no actualiza el EDP), y el mes sale de
     // `fechaEmision` del EDP, que no es la fecha de la factura.
+    // Un EDP anulado nunca llega a facturarse; se excluye igual por defensa.
     const edpsMes = edps.filter(
-      (e) => e.facturado === true && e.fechaEmision.startsWith(mesCorte),
+      (e) =>
+        e.facturado === true &&
+        e.flujoEstado !== "anulado" &&
+        e.fechaEmision.startsWith(mesCorte),
     );
 
     // 2. Calcular IVA Crédito (Compras)

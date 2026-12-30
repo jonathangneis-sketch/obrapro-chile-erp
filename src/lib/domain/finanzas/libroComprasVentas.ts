@@ -199,6 +199,7 @@ export function buildLibroVentas(
   for (const e of edps) {
     if (!perteneceAPeriodo(e.fechaEmision, periodo)) continue;
     if (!e.facturado) continue; // Solo los facturados entran al libro de ventas
+    if (e.flujoEstado === "anulado") continue; // nunca debería estar facturado; por defensa
     if (edpIdsConFactura.has(e.id)) continue; // ya cuenta como factura (abajo)
     lineas.push({
       documentoId: e.id,

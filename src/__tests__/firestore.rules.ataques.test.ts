@@ -1138,7 +1138,9 @@ describe("ROL PARA ESCRIBIR — APU y órdenes de compra (dic-2026)", () => {
   for (const [col, id, pueden, noPueden] of casos) {
     it.each(pueden)(`${col}: %s crea, edita y borra`, async (rol) => {
       const db = conRol(rol);
-      await assertSucceeds(S(db, `${col}/nuevo`, { organizationId: A, nombre: "x" }));
+      // 30-dic-2026: una OC nace en BORRADOR (o pendiente) y a nombre de quien la crea.
+      const extra = col === "ordenes_compra" ? { estado: "BORRADOR", creadoPor: `u-${rol}` } : {};
+      await assertSucceeds(S(db, `${col}/nuevo`, { organizationId: A, nombre: "x", ...extra }));
       await assertSucceeds(U(db, `${col}/nuevo`, { nombre: "y" }));
       await assertSucceeds(D(db, `${col}/nuevo`));
     });
@@ -1157,5 +1159,237 @@ describe("ROL PARA ESCRIBIR — APU y órdenes de compra (dic-2026)", () => {
   });
   it("las demás colecciones no cambian: el jefe de terreno sigue pidiendo materiales", async () => {
     await assertSucceeds(S(conRol("JEFE_TERRENO"), "solicitudes_materiales/s-nueva", { organizationId: A }));
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 30-dic-2026 — ciclo de vida de la OC, avance facturado de las partidas y
+// perfil de la empresa. Cada prueba siembra su propio documento (reglas
+// desactivadas) para no depender del orden de ejecución.
+describe("OC — ciclo de vida (estado, montos, aprobación y borrado)", () => {
+  reseed();
+  const SOLO = "org-solo";
+  const sembrar = (p: string, d: object) =>
+    testEnv.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), p), d); });
+  const oc = (extra: object = {}) => ({
+    organizationId: A,
+    numero: "OC-2026-0001",
+    estado: "PENDIENTE_APROBACION",
+    creadoPor: "u-bod-a",
+    aprobadoPor: null,
+    items: [{ id: "1", descripcion: "Cemento", unidad: "saco", cantidad: 10, precioUnitario: 5000, descuento: 0, total: 50000 }],
+    subtotal: 50000,
+    iva: 9500,
+    total: 59500,
+    moneda: "CLP",
+    proyectoId: PA,
+    proveedorId: "prov-1",
+    ...extra,
+  });
+  // Empresa con un solo owner/editor (más un lector): la autoaprobación es su única salida.
+  const soloOwner = () => testEnv.authenticatedContext("u-solo", base(SOLO, "owner", "SUPER_ADMIN")).firestore();
+  beforeAll(async () => {
+    await sembrar(`organizaciones/${SOLO}`, { nombre: "Solo SpA", members: { "u-solo": "owner", "u-lec-solo": "lector" } });
+  });
+
+  // ── Alta ──
+  it("CONTROL: bodeguero crea OC en BORRADOR y en PENDIENTE_APROBACION a su nombre", async () => {
+    await assertSucceeds(S(ID.bodegueroA(), "ordenes_compra/n-borrador", oc({ estado: "BORRADOR" })));
+    await assertSucceeds(S(ID.bodegueroA(), "ordenes_compra/n-pend", oc()));
+  });
+  it("crear una OC ya APROBADA (o en otro estado avanzado)", async () => {
+    for (const estado of ["APROBADA", "ENVIADA", "RECEPCIONADA", "ANULADA"]) {
+      await assertFails(S(ID.bodegueroA(), `ordenes_compra/atk-${estado}`, oc({ estado })));
+    }
+    const { estado: _sinEstado, ...ocSinEstado } = oc();
+    void _sinEstado;
+    await assertFails(S(ID.bodegueroA(), "ordenes_compra/atk-sin-estado", ocSinEstado));
+  });
+  it("crear con aprobador, a nombre de otro, con compromiso aplicado o marcada autoaprobada", async () => {
+    await assertFails(S(ID.bodegueroA(), "ordenes_compra/atk1", oc({ aprobadoPor: "u-bod-a" })));
+    await assertFails(S(ID.bodegueroA(), "ordenes_compra/atk2", oc({ creadoPor: "u-admin-a" })));
+    await assertFails(S(ID.bodegueroA(), "ordenes_compra/atk3", oc({ compromisoAplicado: true })));
+    await assertFails(S(ID.bodegueroA(), "ordenes_compra/atk4", oc({ autoaprobada: true })));
+  });
+
+  // ── Aprobación ──
+  it("CONTROL: flujo real — cascada marca el compromiso y otro responsable aprueba", async () => {
+    await sembrar("ordenes_compra/ok-aprob", oc());
+    // procesarAprobacionCascade escribe la marca ANTES de cambiar el estado.
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-aprob", { compromisoAplicado: true, montoComprometido: 50000 }));
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-aprob", { estado: "APROBADA", aprobadoPor: "u-admin-a" }));
+    // Luego se envía y se anula revirtiendo el compromiso (reversarCompromiso + transicionarEstadoOC).
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-aprob", { estado: "ENVIADA" }));
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-aprob", { compromisoReversado: true }));
+    await assertSucceeds(U(ID.ownerA(), "ordenes_compra/ok-aprob", { estado: "ANULADA", compromisoAplicado: false, montoComprometido: 0 }));
+  });
+  it("CONTROL: devolver a borrador y volver a enviar a aprobación", async () => {
+    await sembrar("ordenes_compra/ok-ida-vuelta", oc());
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-ida-vuelta", { estado: "BORRADOR" }));
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-ida-vuelta", { total: 70000, subtotal: 58824, iva: 11176 }));
+    await assertSucceeds(U(ID.adminA(), "ordenes_compra/ok-ida-vuelta", { estado: "PENDIENTE_APROBACION" }));
+  });
+  it("aprobar poniendo a otra persona como aprobador (o sin aprobador)", async () => {
+    await sembrar("ordenes_compra/atk-aprob", oc());
+    await assertFails(U(ID.adminA(), "ordenes_compra/atk-aprob", { estado: "APROBADA", aprobadoPor: "u-owner-a" }));
+    await assertFails(U(ID.adminA(), "ordenes_compra/atk-aprob", { estado: "APROBADA" }));
+  });
+  it("segregación: el creador aprueba su propia OC habiendo otro owner/editor (aunque se marque autoaprobada)", async () => {
+    await sembrar("ordenes_compra/atk-propia", oc({ creadoPor: "u-admin-a" }));
+    await assertFails(U(ID.adminA(), "ordenes_compra/atk-propia", { estado: "APROBADA", aprobadoPor: "u-admin-a" }));
+    await assertFails(U(ID.adminA(), "ordenes_compra/atk-propia", { estado: "APROBADA", aprobadoPor: "u-admin-a", autoaprobada: true }));
+  });
+  it("CONTROL: empresa de una sola persona — se autoaprueba y queda marcada autoaprobada", async () => {
+    await sembrar("ordenes_compra/solo-1", oc({ organizationId: SOLO, creadoPor: "u-solo" }));
+    await assertSucceeds(U(soloOwner(), "ordenes_compra/solo-1", { estado: "APROBADA", aprobadoPor: "u-solo", autoaprobada: true }));
+  });
+  it("empresa de una sola persona: autoaprobarse sin dejar la marca autoaprobada", async () => {
+    await sembrar("ordenes_compra/solo-2", oc({ organizationId: SOLO, creadoPor: "u-solo" }));
+    await assertFails(U(soloOwner(), "ordenes_compra/solo-2", { estado: "APROBADA", aprobadoPor: "u-solo" }));
+  });
+  it("cambiar aprobadoPor o autoaprobada sin estar aprobando", async () => {
+    await sembrar("ordenes_compra/atk-aprobador", oc({ estado: "APROBADA", aprobadoPor: "u-admin-a" }));
+    await assertFails(U(ID.ownerA(), "ordenes_compra/atk-aprobador", { aprobadoPor: "u-owner-a" }));
+    await assertFails(U(ID.ownerA(), "ordenes_compra/atk-aprobador", { autoaprobada: true }));
+  });
+  it("cambiar creadoPor o el número (para saltarse la segregación o rehacer la serie)", async () => {
+    await sembrar("ordenes_compra/atk-creador", oc({ creadoPor: "u-admin-a" }));
+    await assertFails(U(ID.adminA(), "ordenes_compra/atk-creador", { creadoPor: "u-bod-a" }));
+    await assertFails(U(ID.adminA(), "ordenes_compra/atk-creador", { numero: "OC-2026-9999" }));
+  });
+
+  // ── Montos fijos fuera de BORRADOR ──
+  it.each(["PENDIENTE_APROBACION", "APROBADA", "ENVIADA"])("cambiar ítems, total, moneda o proyecto de una OC %s", async (estado) => {
+    const id = `atk-montos-${estado}`;
+    await sembrar(`ordenes_compra/${id}`, oc({ estado, aprobadoPor: estado === "PENDIENTE_APROBACION" ? null : "u-admin-a" }));
+    await assertFails(U(ID.adminA(), `ordenes_compra/${id}`, { total: 1 }));
+    await assertFails(U(ID.adminA(), `ordenes_compra/${id}`, { subtotal: 1, iva: 0 }));
+    await assertFails(U(ID.adminA(), `ordenes_compra/${id}`, {
+      items: [{ id: "1", descripcion: "Cemento", unidad: "saco", cantidad: 1000, precioUnitario: 5000, descuento: 0, total: 5000000 }],
+    }));
+    await assertFails(U(ID.adminA(), `ordenes_compra/${id}`, { moneda: "UF" }));
+    await assertFails(U(ID.adminA(), `ordenes_compra/${id}`, { proyectoId: "otro" }));
+  });
+  it("marcar recibido a mano desde el cliente (cantidadRecibidaAcumulada dentro de los ítems)", async () => {
+    await sembrar("ordenes_compra/atk-recibido", oc({ estado: "APROBADA", aprobadoPor: "u-admin-a" }));
+    await assertFails(U(ID.bodegueroA(), "ordenes_compra/atk-recibido", {
+      items: [{ id: "1", descripcion: "Cemento", unidad: "saco", cantidad: 10, precioUnitario: 5000, descuento: 0, total: 50000, cantidadRecibidaAcumulada: 10 }],
+    }));
+  });
+
+  // ── Transiciones ──
+  it("saltarse estados: BORRADOR→APROBADA, APROBADA→RECEPCIONADA, RECEPCIONADA_PARCIAL→ANULADA, ANULADA→BORRADOR", async () => {
+    await sembrar("ordenes_compra/t1", oc({ estado: "BORRADOR", creadoPor: "u-bod-a" }));
+    await assertFails(U(ID.adminA(), "ordenes_compra/t1", { estado: "APROBADA", aprobadoPor: "u-admin-a" }));
+    await sembrar("ordenes_compra/t2", oc({ estado: "APROBADA", aprobadoPor: "u-admin-a" }));
+    // La recepción la escribe solo procesarRecepcionOCAction (Admin SDK).
+    await assertFails(U(ID.bodegueroA(), "ordenes_compra/t2", { estado: "RECEPCIONADA" }));
+    await assertFails(U(ID.bodegueroA(), "ordenes_compra/t2", { estado: "RECEPCIONADA_PARCIAL" }));
+    await sembrar("ordenes_compra/t3", oc({ estado: "RECEPCIONADA_PARCIAL", aprobadoPor: "u-admin-a" }));
+    await assertFails(U(ID.ownerA(), "ordenes_compra/t3", { estado: "ANULADA" }));
+    await sembrar("ordenes_compra/t4", oc({ estado: "ANULADA" }));
+    await assertFails(U(ID.ownerA(), "ordenes_compra/t4", { estado: "BORRADOR" }));
+    await assertFails(U(ID.ownerA(), "ordenes_compra/t4", { estado: "PENDIENTE_APROBACION" }));
+  });
+
+  // ── Borrado ──
+  it("CONTROL: borrar una OC en BORRADOR sin compromiso", async () => {
+    await sembrar("ordenes_compra/del-ok", oc({ estado: "BORRADOR" }));
+    await assertSucceeds(D(ID.adminA(), "ordenes_compra/del-ok"));
+  });
+  it.each(["PENDIENTE_APROBACION", "APROBADA", "ENVIADA", "RECEPCIONADA_PARCIAL", "RECEPCIONADA", "ANULADA"])(
+    "borrar una OC %s", async (estado) => {
+      await sembrar(`ordenes_compra/del-${estado}`, oc({ estado, aprobadoPor: "u-admin-a" }));
+      await assertFails(D(ID.ownerA(), `ordenes_compra/del-${estado}`));
+    });
+  it("borrar una OC en BORRADOR que ya comprometió presupuesto", async () => {
+    await sembrar("ordenes_compra/del-comp", oc({ estado: "BORRADOR", compromisoAplicado: true }));
+    await assertFails(D(ID.ownerA(), "ordenes_compra/del-comp"));
+  });
+});
+
+describe("presupuesto_partidas — avance ejecutado y facturado solo los escribe el servidor", () => {
+  reseed();
+  const P = `proyectos/${PA}/presupuesto_partidas`;
+  const sembrar = (p: string, d: object) =>
+    testEnv.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), p), d); });
+  const partida = (extra: object = {}) => ({
+    id: "x", codigo: "1.1", descripcion: "Hormigón", unidad: "m3", cantidad: 100, precioUnitario: 1000,
+    subtotal: 100000, itemId: "", avancePct: 60, cantidadEjecutada: 60, cantidadFacturada: 40,
+    costoComprometido: 0, ...extra,
+  });
+
+  it("bajar cantidadFacturada para volver a cobrar avance ya cobrado", async () => {
+    await sembrar(`${P}/f1`, partida());
+    for (const who of [ID.ownerA, ID.adminA, ID.jefeA]) {
+      await assertFails(U(who(), `${P}/f1`, { cantidadFacturada: 0 }));
+      await assertFails(U(who(), `${P}/f1`, { cantidadFacturada: deleteField() }));
+      await assertFails(setDoc(doc(who(), `${P}/f1`), { cantidadFacturada: 0 }, { merge: true }));
+    }
+  });
+  it("subir cantidadEjecutada para cobrar obra no hecha (o borrarla)", async () => {
+    await sembrar(`${P}/f2`, partida());
+    await assertFails(U(ID.ownerA(), `${P}/f2`, { cantidadEjecutada: 100 }));
+    await assertFails(U(ID.adminA(), `${P}/f2`, { cantidadEjecutada: deleteField() }));
+  });
+  it("crear una partida que ya trae avance ejecutado o facturado", async () => {
+    await assertFails(S(ID.adminA(), `${P}/n1`, partida({ cantidadFacturada: 0 })));
+    await assertFails(S(ID.adminA(), `${P}/n2`, partida({ cantidadEjecutada: 0, cantidadFacturada: 5 })));
+    await assertFails(setDoc(doc(ID.adminA(), `${P}/n3`), { codigo: "9.9", cantidadEjecutada: 50 }, { merge: true }));
+  });
+  it("CONTROL: editar cantidad, precio, subtotal, avance y costos sigue permitido", async () => {
+    await sembrar(`${P}/ok1`, partida());
+    await assertSucceeds(U(ID.adminA(), `${P}/ok1`, { cantidad: 120, precioUnitario: 1100, subtotal: 132000, avancePct: 50 }));
+    // procesarAprobacionCascade y activosService escriben costos desde el navegador.
+    await assertSucceeds(U(ID.adminA(), `${P}/ok1`, { costoComprometido: 50000, costoIncurridoEquipos: 1000, costoIncurridoTotal: 1000 }));
+  });
+  it("CONTROL: reenviar la partida completa con los MISMOS valores de avance (savePartida con merge)", async () => {
+    await sembrar(`${P}/ok2`, partida());
+    await assertSucceeds(setDoc(doc(ID.adminA(), `${P}/ok2`), partida({ precioUnitario: 1200, subtotal: 120000 }), { merge: true }));
+  });
+  it("CONTROL: crear partidas sin avance o con avance en 0 (importador, APU, cubicación)", async () => {
+    await assertSucceeds(S(ID.adminA(), `${P}/ok3`, { codigo: "2.1", cantidad: 1, precioUnitario: 0, subtotal: 0, avancePct: 0 }));
+    await assertSucceeds(S(ID.adminA(), `${P}/ok4`, partida({ cantidadEjecutada: 0, cantidadFacturada: 0, avancePct: 0 })));
+  });
+  it("CONTROL: borrar una partida (presupuesto maestro y retiros del importador)", async () => {
+    await sembrar(`${P}/ok5`, partida());
+    await assertSucceeds(D(ID.adminA(), `${P}/ok5`));
+  });
+  it("lector y otra organización siguen sin escribir", async () => {
+    await sembrar(`${P}/f3`, partida());
+    await assertFails(U(ID.clienteA(), `${P}/f3`, { cantidad: 1 }));
+    await assertFails(U(ID.ownerB(), `${P}/f3`, { cantidad: 1 }));
+  });
+});
+
+describe("organizaciones/{org} — el perfil de la empresa solo lo edita administración", () => {
+  reseed();
+  const CAMPOS: Record<string, unknown> = {
+    razonSocial: "Empresa Falsa SpA",
+    representanteLegal: "Persona Inventada",
+    rutRepresentanteLegal: "11.111.111-1",
+    giro: "Otro giro",
+    logoDocumento: "https://example.invalid/logo.png",
+    consentimientoTerminos: { version: "falsa", aceptadoEn: "2026-12-30" },
+  };
+  const noAdmin: [string, () => any][] = [
+    ["JEFE_TERRENO", ID.jefeA],
+    ["BODEGUERO", ID.bodegueroA],
+    ["RRHH", ID.rrhhA],
+    ["CONTADOR", ID.contadorA],
+    ["editor sin rolAplicacion", ID.sinRolAppA],
+  ];
+  for (const [nombre, who] of noAdmin) {
+    it.each(Object.keys(CAMPOS))(`${nombre} (editor) cambia %s`, async (campo) => {
+      await assertFails(U(who(), `organizaciones/${A}`, { [campo]: CAMPOS[campo] }));
+    });
+  }
+  it("CONTROL: owner y ADMIN guardan el perfil (Empresa → Perfil)", async () => {
+    await assertSucceeds(U(ID.ownerA(), `organizaciones/${A}`, { razonSocial: "Alfa SpA", giro: "Construcción" }));
+    await assertSucceeds(setDoc(doc(ID.adminA(), `organizaciones/${A}`), { representanteLegal: "Rep Alfa", logoDocumento: "logo-1" }, { merge: true }));
+  });
+  it("CONTROL: el owner de tenencia edita aunque su rolAplicacion no sea de administración", async () => {
+    const ownerJefe = testEnv.authenticatedContext("u-owner-a", base(A, "owner", "JEFE_TERRENO")).firestore();
+    await assertSucceeds(U(ownerJefe, `organizaciones/${A}`, { telefono: "+56 2 2222 2222" }));
   });
 });
