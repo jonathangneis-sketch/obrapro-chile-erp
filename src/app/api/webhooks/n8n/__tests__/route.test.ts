@@ -68,6 +68,13 @@ describe("POST /api/webhooks/n8n", () => {
     expect(m.fetch).not.toHaveBeenCalled();
   });
 
+  it("403 para una sesión sin organización (p. ej. anónima del QR)", async () => {
+    m.auth.mockResolvedValue({ error: null, uid: "anon", organizationId: undefined, role: undefined });
+    const res = await POST(new Request("http://localhost/api/webhooks/n8n", { method: "POST", body: "{}" }));
+    expect(res.status).toBe(403);
+    expect(m.fetch).not.toHaveBeenCalled();
+  });
+
   it("429 cuando supera rate limit", async () => {
     m.checkRateLimit.mockResolvedValue({ allowed: false, resetInMs: 20_000 });
     const res = await POST(new Request("http://localhost/api/webhooks/n8n", { method: "POST", body: "{}" }));

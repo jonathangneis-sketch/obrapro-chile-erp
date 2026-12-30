@@ -103,6 +103,16 @@ describe("verificación de liquidaciones", () => {
     expect(cuerpo.documento.firmadaEn).toBeNull();
   });
 
+  it("acepta el código escrito a mano sin guiones o con espacios", async () => {
+    const liq = liquidacion();
+    repo.getLiquidacionParaVerificacion.mockResolvedValue(liq);
+    const codigo = formatearCodigoVerificacion(liq.contenidoHash);
+    for (const c of [codigo.replace(/-/g, ""), codigo.replace(/-/g, " ").toLowerCase()]) {
+      const cuerpo = await (await get("t_2026-09", `?c=${encodeURIComponent(c)}`)).json();
+      expect(cuerpo).toMatchObject({ valido: true, integro: true });
+    }
+  });
+
   it("detecta datos cambiados después de emitir", async () => {
     const liq = liquidacion();
     const codigo = formatearCodigoVerificacion(liq.contenidoHash);
@@ -182,5 +192,52 @@ describe("verificación de contratos (t=contrato)", () => {
     expect((await get("c1", "?t=contrato&c=A1B2-C3D4-E5F6")).status).toBe(404);
     estado.db = crearDbFalsa({ contratos_trabajo: [{ id: "c1", data: { ...CONTRATO.data, codigoVerificacion: undefined } }] }).db;
     expect((await get("c1", "?t=contrato&c=A1B2-C3D4-E5F6")).status).toBe(404);
+  });
+});
+
+describe("verificación de cartas de aviso (t=carta162) y anexos (t=anexo)", () => {
+  const TRABAJADOR: DocFalso = { id: "t1", data: { organizationId: "orgA", rut: "12.345.678-5", sueldoBase: 900000 } };
+  const CARTA: DocFalso = {
+    id: "k1",
+    data: { organizationId: "orgA", trabajadorId: "t1", codigoVerificacion: "AAAA-1111-BBBB-2222", firmado: true, hechos: "secreto" },
+  };
+  const ANEXO: DocFalso = {
+    id: "a1",
+    data: { organizationId: "orgA", trabajadorId: "t1", codigoVerificacion: "CCCC-3333-DDDD-4444", sueldoBaseNuevo: 1200000 },
+  };
+
+  beforeEach(() => {
+    estado.db = crearDbFalsa({ cartas_aviso_162: [CARTA], contratos_anexos: [ANEXO], trabajadores: [TRABAJADOR] }).db;
+  });
+
+  it("el QR de la carta verifica contra el código guardado y no publica los hechos", async () => {
+    const cuerpo = await (await get("k1", "?t=carta162&c=AAAA-1111-BBBB-2222")).json();
+    expect(cuerpo).toMatchObject({ encontrado: true, valido: true, integro: null });
+    expect(cuerpo.documento).toMatchObject({ tipo: "carta162", rutTrabajador: "•••••678-5", firmada: true });
+    expect(JSON.stringify(cuerpo)).not.toContain("secreto");
+    expect(repo.getLiquidacionParaVerificacion).not.toHaveBeenCalled();
+  });
+
+  it("el QR del anexo verifica y no publica el sueldo", async () => {
+    const cuerpo = await (await get("a1", "?t=anexo&c=cccc3333dddd4444")).json();
+    expect(cuerpo).toMatchObject({ valido: true, integro: null });
+    expect(cuerpo.documento.tipo).toBe("anexo");
+    expect(JSON.stringify(cuerpo)).not.toContain("1200000");
+  });
+
+  it("no muestra el RUT de un trabajador de otra organización", async () => {
+    estado.db = crearDbFalsa({
+      cartas_aviso_162: [CARTA],
+      trabajadores: [{ id: "t1", data: { ...TRABAJADOR.data, organizationId: "orgB" } }],
+    }).db;
+    const cuerpo = await (await get("k1", "?t=carta162&c=AAAA-1111-BBBB-2222")).json();
+    expect(cuerpo.documento.rutTrabajador).toBe("•••");
+  });
+
+  it("código equivocado o documento inexistente no entregan datos", async () => {
+    const malo = await (await get("k1", "?t=carta162&c=0000-0000-0000-0000")).json();
+    expect(malo).toMatchObject({ valido: false });
+    expect(malo.documento).toBeUndefined();
+    expect((await get("nada", "?t=anexo&c=CCCC-3333-DDDD-4444")).status).toBe(404);
   });
 });

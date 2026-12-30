@@ -377,7 +377,21 @@ export async function PUT(
       const snapshotsPartidas = await Promise.all(
         refsPartidas.map((ref) => tx.get(ref)),
       );
+      // Una partida borrada del presupuesto no se vuelve a crear como documento
+      // «fantasma». Si el parte le quitaba avance, ya no hay acumulado que
+      // ajustar y se omite; si le suma avance, se rechaza con un motivo claro.
+      const indiceBorradaConAvance = deltas.findIndex(
+        (d, index) => !snapshotsPartidas[index].exists && d.delta > 1e-9,
+      );
+      if (indiceBorradaConAvance >= 0) {
+        return {
+          ok: false as const,
+          status: 409,
+          error: `La partida ${deltas[indiceBorradaConAvance].partidaId} ya no existe en el presupuesto. Quítala del parte antes de guardar.`,
+        };
+      }
       const nuevasCantidades = snapshotsPartidas.map((snap, index) => {
+        if (!snap.exists) return 0;
         const actual = snap.data()?.cantidadEjecutada;
         const base =
           typeof actual === "number" && Number.isFinite(actual) ? actual : 0;
@@ -431,6 +445,7 @@ export async function PUT(
       );
 
       deltas.forEach((_, index) => {
+        if (!snapshotsPartidas[index].exists) return;
         const cantidadEjecutada =
           Math.abs(nuevasCantidades[index]) < 1e-9
             ? 0

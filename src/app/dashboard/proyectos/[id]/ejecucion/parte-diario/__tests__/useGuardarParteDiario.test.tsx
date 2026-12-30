@@ -155,3 +155,26 @@ describe("useGuardarParteDiario — fotos y Storage de solo-crear", () => {
     expect(h.guardar.mock.calls[1][2].clima.fotos).toHaveLength(2);
   });
 });
+
+describe("useGuardarParteDiario — resultado para «Cerrar»", () => {
+  it("devuelve true solo cuando el servidor guardó; false si quedó en cola o falló", async () => {
+    const { result } = montar();
+    let r: boolean | undefined;
+    await act(async () => {
+      r = await result.current.guardar();
+    });
+    expect(r).toBe(true);
+
+    h.guardar.mockResolvedValueOnce("queued");
+    await act(async () => {
+      r = await result.current.guardar();
+    });
+    expect(r).toBe(false);
+
+    h.guardar.mockRejectedValueOnce(new Error("sin red"));
+    await act(async () => {
+      r = await result.current.guardar();
+    });
+    expect(r).toBe(false);
+  });
+});

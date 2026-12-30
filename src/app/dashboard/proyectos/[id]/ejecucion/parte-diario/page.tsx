@@ -170,6 +170,10 @@ export default function ParteDiarioPage() {
       toast.error("El cierre del reporte requiere conexión a internet.");
       return;
     }
+    // Se cierra lo que se ve: primero se guarda el borrador. Si no se pudo
+    // guardar, no se firma una versión anterior.
+    const guardado = await handleSave();
+    if (!guardado) return;
     setSaving(true);
     try {
       const idToken = await user.getIdToken();
@@ -289,7 +293,14 @@ export default function ParteDiarioPage() {
                 type="date"
                 value={fechaStr}
                 max={fechaHoyChile()}
-                onChange={(event) => setFechaStr(event.target.value)}
+                onChange={(event) => {
+                  // Un campo vacío o una fecha futura escrita a mano dejaban la
+                  // página caída o pegada en «Reintentar».
+                  const valor = event.target.value;
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(valor) && valor <= fechaHoyChile()) {
+                    setFechaStr(valor);
+                  }
+                }}
                 className="py-1"
               />
             </span>

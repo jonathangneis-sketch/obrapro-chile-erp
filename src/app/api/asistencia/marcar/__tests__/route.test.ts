@@ -332,6 +332,13 @@ describe("POST /api/asistencia/marcar: método qr_scan", () => {
     expect(fuera.distanciaMetros).toBeGreaterThan(1000);
   });
 
+  it("si el resumen de jornada falla después de guardar, responde 200 y deja una sola marca", async () => {
+    m.resumen.mockRejectedValue(new Error("resumen caído"));
+    const res = await llamar(qr());
+    expect(res.status).toBe(200);
+    expect(marcajes()).toHaveLength(1);
+  });
+
   it("fallo al escribir: 500 sin filtrar el detalle", async () => {
     fake.db.runTransaction = async () => {
       throw new Error("firestore: secreto-interno");
@@ -357,6 +364,37 @@ describe("POST /api/asistencia/marcar: métodos capataz y manual_supervisor", ()
     m.jwt.mockResolvedValue({ payload: { ...payloadStaff, role: "lector" } });
     expect((await llamar(capataz())).status).toBe(403);
     expect(marcajes()).toHaveLength(0);
+  });
+
+  it.each(["CLIENTE", "ITO", "CONTADOR", "BODEGUERO", "PRESUPUESTADOR", "SUBCONTRATISTA"])(
+    "rol %s no puede marcar a nombre de otro: 403 y no se escribe",
+    async (rol) => {
+      m.jwt.mockResolvedValue({ payload: { ...payloadStaff, rolAplicacion: rol } });
+      expect((await llamar(capataz())).status).toBe(403);
+      expect(marcajes()).toHaveLength(0);
+    },
+  );
+
+  it("sin rol de aplicación (y sin ser dueño): 403", async () => {
+    m.jwt.mockResolvedValue({ payload: { ...payloadStaff, rolAplicacion: undefined } });
+    expect((await llamar(capataz())).status).toBe(403);
+  });
+
+  it("dueño con token antiguo sin rol de aplicación sí puede", async () => {
+    m.jwt.mockResolvedValue({ payload: { ...payloadStaff, role: "owner", rolAplicacion: undefined } });
+    expect((await llamar(capataz())).status).toBe(200);
+  });
+
+  it("manual_supervisor sin motivo: 400", async () => {
+    expect((await llamar(capataz({ metodo: "manual_supervisor" }))).status).toBe(400);
+    expect((await llamar(capataz({ metodo: "manual_supervisor", motivoManual: "   " }))).status).toBe(400);
+    expect(marcajes()).toHaveLength(0);
+  });
+
+  it("el motivo manual se corta a 500 caracteres", async () => {
+    const res = await llamar(capataz({ metodo: "manual_supervisor", motivoManual: "x".repeat(2000) }));
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { motivoManual: string }).motivoManual).toHaveLength(500);
   });
 
   it("sin proyecto: 400", async () => {

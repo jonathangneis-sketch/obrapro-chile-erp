@@ -41,6 +41,14 @@ export async function POST(req: Request) {
   // un miembro de solo lectura no debe poder dispararla.
   const forbidden = denyIfReadOnly(auth.role);
   if (forbidden) return forbidden;
+  // Una sesión anónima (la del QR de asistencia, que cualquiera puede abrir) o
+  // sin empresa no exporta nada a la instancia de n8n.
+  if (!auth.organizationId) {
+    return NextResponse.json(
+      { success: false, error: "Tu usuario no tiene una organización asignada." },
+      { status: 403 },
+    );
+  }
 
   // ── 3. Rate limiting ───────────────────────────────────────────────────────
   // La ruta hace una llamada de red saliente por cada request: sin límite es

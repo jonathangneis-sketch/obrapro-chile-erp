@@ -32,8 +32,22 @@ describe("GET /api/abastecimiento/radar-precios", () => {
     expect(m.where).not.toHaveBeenCalled();
   });
 
+  it.each(["CLIENTE", "ITO", "SUBCONTRATISTA", "RRHH", "CONTADOR"])(
+    "rol %s: 403 y no consulta las OC",
+    async (rol) => {
+      m.auth.mockResolvedValue({ uid: "u", organizationId: "org_a", role: "editor", rolAplicacion: rol, error: null });
+      expect((await GET(peticion())).status).toBe(403);
+      expect(m.where).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rol lector: 403 aunque tenga rol de aplicación", async () => {
+    m.auth.mockResolvedValue({ uid: "u", organizationId: "org_a", role: "lector", rolAplicacion: "ADMIN", error: null });
+    expect((await GET(peticion())).status).toBe(403);
+  });
+
   it("filtra por la organización de la sesión", async () => {
-    m.auth.mockResolvedValue({ uid: "u", organizationId: "org_a", error: null });
+    m.auth.mockResolvedValue({ uid: "u", organizationId: "org_a", role: "editor", rolAplicacion: "PRESUPUESTADOR", error: null });
     await GET(peticion());
     expect(m.where).toHaveBeenCalledWith("organizationId", "==", "org_a");
   });
