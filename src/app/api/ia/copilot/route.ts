@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "El copiloto IA está disponible en el plan Pro. Actualiza tu plan para usarlo.",
+          "El copiloto IA está disponible en el plan Constructora. Actualiza tu plan para usarlo.",
         upgrade: true,
       },
       { status: 403 },

@@ -34,7 +34,7 @@ export function PanelBloqueoPlan({
         />
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-            Función del plan Pro
+            Función del plan Constructora
           </p>
           <h2 className="mt-2 font-display text-xl font-semibold text-[var(--text-primary)]">
             {titulo}

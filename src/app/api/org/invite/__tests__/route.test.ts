@@ -189,7 +189,7 @@ describe("POST /api/org/invite", () => {
     const res = await llamar();
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe("PLAN_LIMIT_REACHED");
-    expect(m.cupo).toHaveBeenCalledWith("org1", { u1: "editor", dueno: "owner", lec: "lector" });
+    expect(m.cupo).toHaveBeenCalledWith("org1", { u1: "editor", dueno: "owner", lec: "lector" }, "editor");
     sinInvitacion();
   });
 

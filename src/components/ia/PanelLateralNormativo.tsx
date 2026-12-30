@@ -127,7 +127,7 @@ export function PanelLateralNormativo({
         <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
           {incluyeIA
             ? "El asistente está habilitado para tu organización."
-            : "El asistente se habilita desde el plan Pro."}
+            : "El asistente se habilita desde el plan Constructora."}
         </p>
         {!incluyeIA && (
           <Link

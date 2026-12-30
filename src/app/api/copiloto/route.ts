@@ -720,7 +720,7 @@ export async function POST(req: NextRequest) {
     return Response.json(
       {
         error:
-          "El Copiloto IA esta disponible en el plan Pro. Actualiza tu plan para usarlo.",
+          "El Copiloto IA esta disponible en el plan Constructora. Actualiza tu plan para usarlo.",
         upgrade: true,
       },
       { status: 403, headers: rateLimitHeaders(rl) },

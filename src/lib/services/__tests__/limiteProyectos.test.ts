@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 describe("comprobarLimiteProyectos", () => {
-  it("plan Pro: sin límite, ni siquiera consulta", async () => {
+  it("plan Constructora (pro): sin límite, ni siquiera consulta", async () => {
     m.getActivePlan.mockResolvedValue("pro");
     m.db = crearDbMemoria({});
     expect(await comprobarLimiteProyectos("org-1")).toEqual({ ok: true });
@@ -66,7 +66,7 @@ describe("comprobarLimiteProyectos", () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error).toContain("5 proyectos activos");
-    expect(r.error).toContain("plan Pro");
+    expect(r.error).toContain("plan Constructora");
     expect(r.error).not.toContain("Actualiza a Pro para crear proyectos ilimitados");
   });
 

@@ -214,7 +214,7 @@ export function AsistenteNormativo() {
           {bloqueado ? (
             <PanelBloqueoPlan
               titulo="Tu plan actual no incluye el asistente"
-              descripcion="El Asistente IA Normativo está incluido desde el plan Pro."
+              descripcion="El Asistente IA Normativo está incluido desde el plan Constructora."
               planActual={configPlan.nombre}
             />
           ) : (

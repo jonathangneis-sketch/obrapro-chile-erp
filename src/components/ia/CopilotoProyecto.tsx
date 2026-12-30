@@ -140,7 +140,7 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
       {bloqueado ? (
         <PanelBloqueoPlan
           titulo="Tu plan actual no incluye el Copiloto IA"
-          descripcion="El copiloto trabaja sobre los datos de esta obra y está incluido desde el plan Pro."
+          descripcion="El copiloto trabaja sobre los datos de esta obra y está incluido desde el plan Constructora."
           planActual={configPlan.nombre}
         />
       ) : (
@@ -208,7 +208,7 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
                 <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
                   {planLimits(plan).ia
                     ? "El copiloto está habilitado para esta organización."
-                    : "El copiloto se habilita desde el plan Pro."}
+                    : "El copiloto se habilita desde el plan Constructora."}
                 </p>
                 {!planLimits(plan).ia && (
                   <Link
