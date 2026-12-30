@@ -124,6 +124,11 @@ export function medir(files) {
       .filter((file) => /src[\\/](?:app[\\/](?:dashboard|portal)|components|hooks|contexts)[\\/]/.test(file.path) && /\.tsx?$/.test(file.path))
       .filter((file) => !/DebugErrorBoundary/.test(file.path)) // solo muestra el detalle en desarrollo
       .reduce((sum, file) => sum + count(file.text, /(?:set[A-Za-z]*Err[A-Za-z]*|toast\.error)\(\s*(?:\([a-z]+ as Error\)|[a-z]+)\.message\b|instanceof Error \? [a-z]+\.message :|\{this\.state\.error\?\.message\}|\(e(?:rr)?: ?Error\) => e(?:rr)?\.message/g), 0),
+    // Diseño calmado (30-dic-2026): nada late ni salta para llamar la atención.
+    // Cuenta `animate-ping` y `animate-bounce` en cualquier lugar, y
+    // `animate-pulse` en un texto que además usa un color de estado (una
+    // alarma roja que parpadea). El latido de los esqueletos de carga no cuenta.
+    alarmasQueLaten: withTsx(/\banimate-(?:ping|bounce)\b|"[^"\n]*--status-[^"\n]*\banimate-pulse\b[^"\n]*"|"[^"\n]*\banimate-pulse\b[^"\n]*--status-[^"\n]*"/g),
     tarjetasAMano: tsxFueraDelKit.reduce(
       (sum, file) => sum + count(file.text, /className="(?=[^"]*\bborder\b)(?=[^"]*bg-\[var\(--bg-surface\)\])[^"]*"/g),
       0,

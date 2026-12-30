@@ -16,12 +16,17 @@ import {
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const h = vi.hoisted(() => ({ sinLeer: 0, puedeProyectos: true }));
+const h = vi.hoisted(() => ({ sinLeer: 0, puedeProyectos: true, ruta: "/dashboard" }));
 
 vi.mock("next/link", () => ({
-  default: ({ children, href }: { children?: unknown; href: string }) =>
-    createElement("a", { href }, children as never),
+  default: ({
+    children,
+    href,
+    ...resto
+  }: { children?: unknown; href: string } & Record<string, unknown>) =>
+    createElement("a", { href, ...resto }, children as never),
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => h.ruta }));
 vi.mock("@/contexts/NotificationContext", () => ({
   useNotifications: () => ({ unreadCount: h.sinLeer }),
 }));
@@ -48,6 +53,7 @@ const q = (id: string) =>
 beforeEach(() => {
   h.sinLeer = 0;
   h.puedeProyectos = true;
+  h.ruta = "/dashboard";
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -115,5 +121,25 @@ describe("BarraInferiorMovil", () => {
       a.getAttribute("href"),
     );
     expect(hrefs).toEqual(["/dashboard"]);
+  });
+
+  it("marca dónde está la persona: Inicio solo en /dashboard, Proyectos en toda su rama", () => {
+    const actual = () =>
+      [...contenedor.querySelectorAll('a[aria-current="page"]')].map((a) =>
+        a.getAttribute("href"),
+      );
+    montar();
+    expect(actual()).toEqual(["/dashboard"]);
+    expect(contenedor.querySelectorAll('[data-testid="nav-movil-marca-activo"]')).toHaveLength(1);
+
+    h.ruta = "/dashboard/proyectos/abc/resumen";
+    montar();
+    expect(actual()).toEqual(["/dashboard/proyectos"]);
+
+    // Fuera de esos dos destinos no se marca ninguno: no se finge una ubicación.
+    h.ruta = "/dashboard/rrhh/trabajadores";
+    montar();
+    expect(actual()).toEqual([]);
+    expect(contenedor.querySelectorAll('[data-testid="nav-movil-marca-activo"]')).toHaveLength(0);
   });
 });

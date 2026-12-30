@@ -36,13 +36,18 @@ export function useToast() {
 
 let _toastUidCtr = 0;
 
+/** Avisos simultáneos en pantalla. */
+export const MAX_AVISOS_VISIBLES = 3;
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const toast = useCallback(
     (message: string, variant: ToastVariant = "info") => {
       const id = `toast_${++_toastUidCtr}`;
-      setToasts((prev) => [...prev, { id, message, variant }]);
+      // Diseño calmado: nunca más de tres avisos a la vez; el más antiguo
+      // cede su lugar al nuevo.
+      setToasts((prev) => [...prev, { id, message, variant }].slice(-MAX_AVISOS_VISIBLES));
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, 4000);
@@ -58,7 +63,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ toast }}>
       {children}
       {/* Toast stack */}
-      <div role="status" aria-live="polite" className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-[200] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 pointer-events-none">
+      <div role="status" aria-live="polite" className="fixed bottom-[calc(var(--bottom-nav-h,76px)+env(safe-area-inset-bottom)+0.5rem)] lg:bottom-6 right-4 sm:right-6 z-[200] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 pointer-events-none">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
         ))}
@@ -75,21 +80,21 @@ const VARIANTS = {
     bg: "bg-[var(--bg-surface)]",
     border: "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]",
     icon_color: "text-[var(--status-success)]",
-    text: "text-engineering-navy",
+    text: "text-[var(--text-primary)]",
   },
   error: {
     icon: AlertCircle,
     bg: "bg-[var(--bg-surface)]",
     border: "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]",
-    icon_color: "text-engineering-red",
-    text: "text-engineering-navy",
+    icon_color: "text-[var(--status-error)]",
+    text: "text-[var(--text-primary)]",
   },
   info: {
     icon: Info,
     bg: "bg-[var(--bg-surface)]",
     border: "border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]",
     icon_color: "text-[var(--status-info)]",
-    text: "text-engineering-navy",
+    text: "text-[var(--text-primary)]",
   },
 };
 
@@ -118,14 +123,14 @@ function ToastItem({
       )}
     >
       <v.icon size={18} className={cn("flex-shrink-0 mt-0.5", v.icon_color)} />
-      <p className={cn("text-sm font-bold flex-1 leading-snug", v.text)}>
+      <p className={cn("text-sm font-medium flex-1 leading-snug", v.text)}>
         {toast.message}
       </p>
       <button
         type="button"
         aria-label="Cerrar aviso"
         onClick={() => onDismiss(toast.id)}
-        className="foco-visible flex-shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)] transition-colors"
+        className="foco-visible -m-2 flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
       >
         <X size={14} aria-hidden />
       </button>

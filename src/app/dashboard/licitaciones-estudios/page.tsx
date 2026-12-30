@@ -718,7 +718,7 @@ export default function LicitacionesEstudiosPage() {
       >
         {urgentes > 0 && (
           <div className="flex items-center gap-2 mt-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-lg w-fit max-w-full">
-            <AlertOctagon size={13} className="shrink-0 animate-pulse" />
+            <AlertOctagon size={13} className="shrink-0" />
             <span className="text-xs font-bold tracking-tight">
               {urgentes} licitación{urgentes > 1 ? "es" : ""} crítica
               {urgentes > 1 ? "s" : ""} (cierre ≤ 3 días)
@@ -803,7 +803,7 @@ export default function LicitacionesEstudiosPage() {
                     tab.badge === "Pro"
                       ? "bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)]"
                       : tab.badge === "!"
-                        ? "bg-[var(--status-error)] text-[var(--bg-surface)] animate-pulse"
+                        ? "bg-[var(--status-error)] text-[var(--bg-surface)]"
                         : "bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)]"
                   }`}
                 >
@@ -1595,7 +1595,7 @@ export default function LicitacionesEstudiosPage() {
                           {op.id}
                         </span>
                         {hayVencido && (
-                          <span className="text-[10px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full animate-pulse">
+                          <span className="text-[10px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
                             ⚠ Pago Vencido
                           </span>
                         )}

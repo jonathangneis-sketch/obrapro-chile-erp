@@ -527,8 +527,8 @@ export default function TabReporteGlobal() {
               height: 48,
               flexShrink: 0,
               borderRadius: 16,
-              background: "rgba(45,107,228,0.1)",
-              border: "1px solid rgba(45,107,228,0.2)",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -1202,8 +1202,8 @@ export default function TabReporteGlobal() {
                           width: 20,
                           height: 20,
                           borderRadius: "50%",
-                          background: "rgba(45,107,228,0.15)",
-                          border: "1px solid rgba(45,107,228,0.3)",
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border-default)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -1546,7 +1546,7 @@ export default function TabReporteGlobal() {
                           cursor: "pointer",
                           borderBottom: "1px solid var(--border-subtle)",
                           background: seleccionados.has(t.id)
-                            ? "rgba(45,107,228,0.05)"
+                            ? "var(--bg-elevated)"
                             : "transparent",
                           transition: "background 0.1s",
                         }}
@@ -1558,7 +1558,7 @@ export default function TabReporteGlobal() {
                           (e.currentTarget.style.background = seleccionados.has(
                             t.id,
                           )
-                            ? "rgba(45,107,228,0.05)"
+                            ? "var(--bg-elevated)"
                             : "transparent")
                         }
                       >

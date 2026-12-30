@@ -118,7 +118,7 @@ export function IsometricoGas({
     <B2BPanel relleno="normal" className="mt-6 mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[var(--status-warning)] animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-[var(--status-warning)]" />
           Esquema Isométrico Autogenerado
         </h3>
         <button

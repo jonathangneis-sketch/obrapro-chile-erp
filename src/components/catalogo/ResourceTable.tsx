@@ -22,11 +22,14 @@ interface ResourceTableProps {
   onRefresh: () => void;
 }
 
+// Las categorías se distinguen por su rótulo, no por color (diseño calmado,
+// 30-dic-2026): el color queda para los estados que piden atención.
+const CATEGORIA_NEUTRA = { bg: "var(--bg-elevated)", color: "var(--text-secondary)" };
 const CATEGORY_COLORS: Record<string, { bg: string; color: string }> = {
-  MATERIAL: { bg: "rgba(245,158,11,0.12)", color: "#d97706" },
-  MANO_OBRA: { bg: "rgba(16,185,129,0.12)", color: "#059669" },
-  EQUIPO: { bg: "rgba(45,107,228,0.12)", color: "var(--primary)" },
-  SUBCONTRATO: { bg: "rgba(139,92,246,0.12)", color: "#7c3aed" },
+  MATERIAL: CATEGORIA_NEUTRA,
+  MANO_OBRA: CATEGORIA_NEUTRA,
+  EQUIPO: CATEGORIA_NEUTRA,
+  SUBCONTRATO: CATEGORIA_NEUTRA,
 };
 
 export default function ResourceTable({
@@ -204,7 +207,7 @@ export default function ResourceTable({
                     style={{ color: "var(--text-muted)" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.color = "var(--primary)";
-                      e.currentTarget.style.background = "rgba(45,107,228,0.1)";
+                      e.currentTarget.style.background = "var(--bg-elevated)";
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.color = "var(--text-muted)";
@@ -220,11 +223,11 @@ export default function ResourceTable({
                     style={{ color: "var(--text-muted)" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.color = res.activo
-                        ? "#ef4444"
-                        : "#10b981";
+                        ? "var(--status-error)"
+                        : "var(--status-success)";
                       e.currentTarget.style.background = res.activo
-                        ? "rgba(239,68,68,0.1)"
-                        : "rgba(16,185,129,0.1)";
+                        ? "color-mix(in srgb, var(--status-error) 10%, transparent)"
+                        : "color-mix(in srgb, var(--status-success) 10%, transparent)";
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.color = "var(--text-muted)";
