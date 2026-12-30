@@ -343,7 +343,6 @@ function NotasModule() {
         icono={FileMinus2}
         titulo="Notas de crédito y débito"
         descripcion="Correcciones a facturas ya emitidas o recibidas. Cada nota referencia su factura de origen, ajusta el monto vigente y se refleja en el libro correspondiente."
-        className="!mb-0"
         acciones={
           <B2BButton
             onClick={() => setShowForm((v) => !v)}
