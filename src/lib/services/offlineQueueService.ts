@@ -9,7 +9,11 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { auth } from "@/lib/firebase";
-import { uploadParteDiarioFoto } from "@/lib/services/storageService";
+// Solo el tipo: el servicio de Storage (y el compresor de imágenes que trae)
+// se carga cuando hay fotos que subir. Esta cola la importa el panel entero
+// (DashboardShell); con el import estático cada pantalla bajaba Storage y el
+// compresor de fotos aunque nunca subiera una.
+import type { uploadParteDiarioFoto } from "@/lib/services/storageService";
 
 if (typeof window !== "undefined") {
   localforage.config({
@@ -222,7 +226,8 @@ async function syncParteDiario(
       const clave = `${action.id}:${foto.id}`;
       const yaSubida = fotosParteSubidas.get(clave);
       if (yaSubida) return yaSubida;
-      const metadata = await uploadParteDiarioFoto(
+      const { uploadParteDiarioFoto: subirFoto } = await import("@/lib/services/storageService");
+      const metadata = await subirFoto(
         organizationId,
         action.projectId,
         pendiente.fecha,
