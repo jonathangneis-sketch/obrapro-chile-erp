@@ -118,7 +118,7 @@ export default function EjecucionFisicaPage() {
   if (loading) {
     return (
       <div className="min-h-[50dvh] py-24 px-4 bg-[var(--bg-base)] flex justify-center items-center">
-        <div className="font-mono font-black uppercase text-2xl animate-pulse text-[var(--text-primary)] text-center">
+        <div className="text-[14px] text-[var(--text-muted)] text-center" role="status">
           Cargando módulo terreno...
         </div>
       </div>

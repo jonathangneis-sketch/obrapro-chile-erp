@@ -39,20 +39,22 @@ const ESTADO_STYLES: Record<
   string,
   { bg: string; color: string; border: string }
 > = {
+  // Lo normal no se pinta: «Activo» va neutro y el color queda para lo que
+  // pide atención (licencia, suspendido).
   activo: {
-    bg: "rgba(16,185,129,0.1)",
-    color: "#059669",
-    border: "rgba(16,185,129,0.3)",
+    bg: "var(--bg-elevated)",
+    color: "var(--text-secondary)",
+    border: "var(--border-default)",
   },
   licencia: {
-    bg: "rgba(245,158,11,0.1)",
-    color: "#D97706",
-    border: "rgba(245,158,11,0.3)",
+    bg: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
+    color: "var(--status-warning)",
+    border: "color-mix(in srgb, var(--status-warning) 30%, transparent)",
   },
   suspendido: {
-    bg: "rgba(239,68,68,0.1)",
-    color: "#DC2626",
-    border: "rgba(239,68,68,0.3)",
+    bg: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+    color: "var(--status-error)",
+    border: "color-mix(in srgb, var(--status-error) 30%, transparent)",
   },
   finiquitado: {
     bg: "var(--bg-base)",
@@ -406,7 +408,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
                 display: "flex",
                 alignItems: "center",
                 gap: "0.25rem",
-                color: "#059669",
+                color: "var(--status-success)",
                 fontSize: "0.75rem",
                 fontWeight: 600,
               }}
@@ -419,7 +421,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
                 display: "flex",
                 alignItems: "center",
                 gap: "0.25rem",
-                color: "#DC2626",
+                color: "var(--status-error)",
                 fontSize: "0.75rem",
                 fontWeight: 600,
               }}

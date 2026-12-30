@@ -10,7 +10,7 @@ import { auth } from "@/lib/firebase";
 import { pedirCorreoVerificacion } from "@/lib/auth/correosCuentaCliente";
 import { toast } from "sonner";
 import { confirmarVerificacionCorreo } from "@/lib/auth/confirmarVerificacionCorreo";
-import { ShieldCheck, WifiOff, RefreshCw, MailCheck, LogOut } from "lucide-react";
+import { ShieldCheck, WifiOff, RefreshCw, MailCheck, LogOut, Loader2 } from "lucide-react";
 import {
   processOfflineQueue,
   getQueueLength,
@@ -50,21 +50,16 @@ function LoadingScreen() {
         </div>
 
         <div className="flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            {[0, 150, 300].map((delay) => (
-              <div
-                key={delay}
-                className="w-2 h-2 animate-bounce"
-                style={{
-                  background: "var(--text-primary)",
-                  opacity: delay === 0 ? 1 : delay === 150 ? 0.5 : 0.25,
-                  animationDelay: delay + "ms",
-                }}
-              />
-            ))}
-          </div>
+          {/* Un solo indicador tranquilo (antes, tres cuadros saltando). */}
+          <Loader2
+            size={20}
+            strokeWidth={1.8}
+            className="animate-spin"
+            style={{ color: "var(--text-muted)", animationDuration: "1.2s" }}
+            aria-hidden
+          />
           <p
-            className="text-xs font-medium uppercase tracking-[0.2em] mt-2 font-mono"
+            className="text-[13px] font-medium"
             style={{ color: "var(--text-muted)" }}
           >
             Cargando…
@@ -176,7 +171,7 @@ function OfflineBanner({ queueLength }: { queueLength: number }) {
 function SyncNotification({ synced }: { synced: number }) {
   return (
     <div
-      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium animate-pulse"
+      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium"
       role="status"
       style={{
         background: "var(--status-success)",

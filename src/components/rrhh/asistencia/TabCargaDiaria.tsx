@@ -425,8 +425,8 @@ export default function TabCargaDiaria() {
                   height: 32,
                   borderRadius: 10,
                   flexShrink: 0,
-                  background: "rgba(45,107,228,0.1)",
-                  border: "1px solid rgba(45,107,228,0.2)",
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-default)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -465,9 +465,9 @@ export default function TabCargaDiaria() {
                   style={{
                     fontSize: 10,
                     fontWeight: 700,
-                    color: "#10b981",
-                    background: "rgba(16,185,129,0.1)",
-                    border: "1px solid rgba(16,185,129,0.2)",
+                    color: "var(--status-success)",
+                    background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--status-success) 20%, transparent)",
                     borderRadius: 4,
                     padding: "2px 8px",
                   }}
@@ -655,14 +655,14 @@ export default function TabCargaDiaria() {
                               gap: 6,
                               padding: "9px 14px",
                               background: qrCopiado
-                                ? "rgba(16,185,129,0.1)"
+                                ? "color-mix(in srgb, var(--status-success) 10%, transparent)"
                                 : "var(--bg-elevated)",
-                              border: `1px solid ${qrCopiado ? "rgba(16,185,129,0.3)" : "var(--border-default)"}`,
+                              border: `1px solid ${qrCopiado ? "color-mix(in srgb, var(--status-success) 30%, transparent)" : "var(--border-default)"}`,
                               borderRadius: "999px",
                               fontSize: 12,
                               fontWeight: 700,
                               color: qrCopiado
-                                ? "#10b981"
+                                ? "var(--status-success)"
                                 : "var(--text-secondary)",
                               cursor: "pointer",
                             }}
@@ -723,7 +723,7 @@ export default function TabCargaDiaria() {
                       <div
                         style={{
                           padding: 12,
-                          background: "#111827",
+                          background: "var(--bg-surface)",
                           borderRadius: 12,
                           border: "1px solid var(--border-default)",
                         }}
@@ -795,9 +795,9 @@ export default function TabCargaDiaria() {
           <div
             className="flex items-center gap-2.5 rounded-xl px-4 py-3 mb-6 text-[12px]"
             style={{
-              background: "rgba(239,68,68,0.10)",
-              border: "1px solid rgba(239,68,68,0.25)",
-              color: "#ef4444",
+              background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
+              color: "var(--status-error)",
             }}
           >
             <AlertTriangle size={14} /> {error}

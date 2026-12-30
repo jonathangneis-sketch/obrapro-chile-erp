@@ -513,7 +513,7 @@ export function MarcarAsistencia({
         <div className="flex items-center gap-2 text-[13px] text-[var(--pt-text-soft)]">
           {estaOnline ? (
             <>
-              <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-ok)] animate-pulse" />
+              <span className="inline-block h-2 w-2 rounded-full bg-[var(--pt-ok)]" />
               <span>Hora oficial Chile</span>
             </>
           ) : (

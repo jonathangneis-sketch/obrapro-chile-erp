@@ -1,5 +1,5 @@
 {
-  "coloresHexEnTsx": 72,
+  "coloresHexEnTsx": 54,
   "coloresTailwindEstaticos": 0,
   "clasesRounded": 1075,
   "sombrasArbitrarias": 0,
@@ -24,5 +24,6 @@
   "textoBajo95px": 0,
   "cuadriculasSinColapsoMovil": 2,
   "errorTecnicoEnPantalla": 0,
-  "tarjetasAMano": 273
+  "tarjetasAMano": 273,
+  "alarmasQueLaten": 0
 }

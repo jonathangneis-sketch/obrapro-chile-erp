@@ -28,6 +28,16 @@ perdió la trazabilidad.
 - **Aislada**: no ocupa cupo del plan (`proyectoConsumeCupo`), no suma en el Centro de operaciones, el portafolio ni los reportes, no recibe el reporte semanal, y sus estados de pago no se envían, aprueban, facturan ni cobran (no crean cuentas por cobrar ni DTE). La marca sola no basta: exige también el id determinístico, que el navegador no puede crear.
 - **Correo de RR.HH. sin razón social ni RUT**: si la empresa todavía no tiene RUT, el Perfil de empresa guarda el correo de RR.HH. y los datos de contacto (con formato validado) y avisa que falta la identificación. Un RUT escrito se sigue validando y un RUT guardado no se puede borrar; el RUT sigue cambiándose solo por `PUT /api/org/rut` (`validacionPerfil.ts`).
 
+## [Sin publicar] - Calma visual en celular y en todo el panel (2026-12-30)
+
+- Barra inferior del celular: marca dónde está la persona (tinta, raya naranja y `aria-current`) e íconos que dicen lo que hacen (casa, casco, menú).
+- En pantalla táctil, botones y campos de 44 px como mínimo (antes 24 px).
+- Ninguna alarma late ni salta: se quitaron 20 animaciones de parpadeo en avisos rojos y ámbar y los cuadros que saltaban al cargar. Nuevo indicador `alarmasQueLaten` en `npm run coherencia` (= 0).
+- Framer Motion respeta «reducir movimiento» del sistema (`MovimientoCalmado`).
+- Avisos flotantes: máximo tres, sin fondos saturados y, en el celular, sobre la barra inferior. El texto de los avisos ya no queda negro sobre negro en el tema oscuro.
+- Colores fijos fuera de la identidad cambiados por variables: asistencia, directorio de personal, catálogo de recursos y reporte de asistencia (18 colores menos). Las categorías de recursos y el estado «Activo» van neutros.
+- Inicio: «Por cobrar» y «Por pagar» van en tinta; el rojo queda para un flujo del mes negativo.
+
 ## [Sin publicar] - Correos de seguridad y avisos con el diseño nuevo (2026-12-30)
 
 - **Aviso «¿Fuiste tú?» de inicio de sesión**, con el diseño que pidió el dueño: cuenta, organización, equipo legible («Computador Windows · Chrome»), ubicación aproximada y hora de Chile, botones «Sí, fui yo» / «No fui yo», acciones de seguridad y aviso al administrador. Ya no muestra la IP ni el user-agent crudos.

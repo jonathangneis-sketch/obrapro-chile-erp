@@ -565,7 +565,9 @@ export default function DashboardPage() {
                 nota: finanzasDisponible
                   ? `${facturasPendientesCount} facturas emitidas`
                   : "No se pudo cargar",
-                clase: "text-[var(--status-success)]",
+                // Un monto no es un estado: va en tinta. El rojo queda solo
+                // para un flujo del mes negativo (diseño calmado, 30-dic-2026).
+                clase: "text-[var(--text-primary)]",
               },
               {
                 etiqueta: "Por pagar",
@@ -573,7 +575,7 @@ export default function DashboardPage() {
                 nota: finanzasDisponible
                   ? `${facturasPorPagarCount} documentos de proveedor`
                   : "No se pudo cargar",
-                clase: "text-[var(--status-error)]",
+                clase: "text-[var(--text-primary)]",
               },
               {
                 etiqueta: "Flujo del mes",

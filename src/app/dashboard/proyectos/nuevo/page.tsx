@@ -160,7 +160,7 @@ export default function NuevoProyectoPage() {
 
         <EncabezadoPagina seccion="Proyectos" icono={Building2} titulo="Nuevo proyecto">
           <div className="mt-3 inline-flex items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">
-            <div className="h-2 w-2 animate-pulse bg-[var(--status-success)]" aria-hidden />
+            <div className="h-2 w-2 bg-[var(--status-success)]" aria-hidden />
             <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Conectado a ERP</span>
           </div>
         </EncabezadoPagina>

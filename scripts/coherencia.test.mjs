@@ -52,6 +52,17 @@ describe("medir coherencia del código", () => {
     expect(r.tarjetasAMano).toBe(1);
   });
 
+  it("cuenta alarmas que laten pero no los esqueletos de carga", () => {
+    const r = medir([{
+      path: "src/components/Avisos.tsx",
+      text: `<span className="bg-[var(--status-error)] animate-pulse" />
+<span className="animate-pulse text-[var(--status-warning)]" />
+<div className="w-2 h-2 animate-bounce" /><i className="animate-ping" />
+<div className="h-12 animate-pulse bg-[var(--bg-elevated)]" />`,
+    }]);
+    expect(r.alarmasQueLaten).toBe(4);
+  });
+
   it("omite carpetas de pruebas y tokens al medir", () => {
     const result = medir([
       { path: "src/lib/__tests__/fixture.tsx", text: "#fff rounded-lg" },

@@ -195,6 +195,7 @@ Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 
 - Cargando = `EsqueletoPagina`; error = `PantallaError`/`B2BErrorState` con `mensajeErrorUsuario`; jamás `e.message` crudo en pantalla. Dato sin valor = neutro («Sin registro»/«Sin datos aún»), nunca con color `--status-*`.
 - Enlaces a `/login` o pantallas protegidas desde páginas públicas: `<Link prefetch={false}>` (el proxy deja 10 solicitudes por minuto e IP en `/login` y `/api/auth/*`).
 - Antes de publicar un cambio de layout, tabla, modal o barra lateral: `npm run build && npm run start` y `npm run test:responsive` (8 tamaños de 320 a 1920 px; `RESP_OSCURO=1` para el tema oscuro). Cómo arreglar cada hallazgo: `e2e/responsive/ARREGLOS.md`.
+- Calma visual (30-dic-2026, ver `DESIGN.md`): lo normal no se pinta, nada late (`alarmasQueLaten` = 0), táctil de 44 px, máximo tres avisos flotantes y una acción principal por pantalla.
 - Sin medir todavía: `ingenieria/electrico`, `ingenieria/termico`, `abastecimiento/oc`, portal del trabajador y tema oscuro con sesión real.
 
 ### 7. Sistema visual vigente
