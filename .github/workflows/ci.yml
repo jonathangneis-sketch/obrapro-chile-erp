@@ -134,4 +134,12 @@ jobs:
           FIREBASE_CLIENT_EMAIL: PENDIENTE
           FIREBASE_PRIVATE_KEY: PENDIENTE
 
+      # Cuánto JavaScript baja cada pantalla en su primera carga (gzip). Es una
+      # medición para comparar cambios, no bloquea: la tabla queda en el
+      # resumen del job. Ver scripts/medir-carga.mjs.
+      - name: Medir carga
+        if: success()
+        continue-on-error: true
+        run: node scripts/medir-carga.mjs
+
       # Los E2E de Playwright viven en ci-e2e.yml (ver cabecera de este archivo).
