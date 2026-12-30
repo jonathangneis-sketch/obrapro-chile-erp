@@ -48,17 +48,12 @@ export default function IngenieriaHubPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 pb-20 @md:p-6 @3xl:p-8">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        className="mb-8"
-      >
+      <div data-fila-volver="panel">
         <BackLink
           href={`/dashboard/proyectos/${id}`}
           label="Volver al Proyecto"
         />
-      </motion.div>
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}
