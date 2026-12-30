@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Documentos del CDE con enlace de sesión, plan semanal conectado al Gantt y plazo de obra (2026-12-30)
+
+- **Documentos del CDE:** cada archivo guardaba un enlace de descarga permanente; quien lo tuviera podía bajarlo para siempre, aunque ya no fuera de la empresa. Ahora se guarda la ruta y, al abrirlo, `GET /api/proyectos/[id]/cde/[docId]` revisa la sesión y la obra y entrega un enlace firmado de 5 minutos. Los documentos antiguos se abren igual (la ruta sale de su enlace guardado sin pedirlo).
+- **Plan semanal ↔ carta Gantt:** las tarjetas se vinculaban a la colección `cronograma`, que la pantalla Programación no usa, y el avance nunca llegaba a la carta. Ahora las tareas salen del Gantt de Programación (o de `cronograma` en obras antiguas) y el promedio de las tarjetas se escribe en el avance de esa tarea con control de versión.
+- **Ficha de obra:** el «Día X de N» contaba un día menos; ahora el plazo cuenta el primer y el último día (`plazoDeObra`).
+
 ## [Sin publicar] - Estilo sereno: pantallas más tranquilas y ordenadas (2026-12-30)
 
 - **Pedido del dueño:** «que las pantallas sean antiestrés, todo estilo Apple». Diseño propio inspirado en ese orden; reglas en `DESIGN.md` («Estilo sereno»).

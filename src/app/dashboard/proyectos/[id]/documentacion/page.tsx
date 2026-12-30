@@ -58,6 +58,28 @@ export default function DocumentacionPage() {
     };
   }, [proyectoId, carpeta]);
 
+  // El enlace se pide al abrir: dura pocos minutos y la API revisa la sesión.
+  // La pestaña se abre antes de esperar para que el navegador no la bloquee.
+  const abrir = useCallback(
+    async (d: CDEDocumento) => {
+      const pestana = window.open("", "_blank");
+      try {
+        const url = await cdeService.enlaceDescarga(proyectoId, d.id);
+        if (pestana) {
+          pestana.opener = null;
+          pestana.location.href = url;
+        } else {
+          window.location.assign(url);
+        }
+      } catch (err) {
+        pestana?.close();
+        console.error("[documentacion] error al abrir", err);
+        toast.error(`No se pudo abrir «${d.nombre}». Inténtalo de nuevo.`);
+      }
+    },
+    [proyectoId],
+  );
+
   const subir = useCallback(
     async (archivos: FileList | null) => {
       if (!archivos || archivos.length === 0 || !proyectoId) return;
@@ -212,14 +234,15 @@ export default function DocumentacionPage() {
             <li key={d.id}>
               <B2BPanel relleno="normal" className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
                 <div className="min-w-0">
-                  <a
-                    href={d.storageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate text-sm font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+                  <B2BButton
+                    type="button"
+                    variant="ghost"
+                    tamano="sm"
+                    onClick={() => void abrir(d)}
+                    className="-ml-3.5 max-w-full shrink justify-start text-sm underline-offset-2 hover:underline"
                   >
-                    {d.nombre}
-                  </a>
+                    <span className="truncate">{d.nombre}</span>
+                  </B2BButton>
                   <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
                     {d.tipo} · {d.tamanio} · {fechaCorta(d.fecha)}
                   </p>
