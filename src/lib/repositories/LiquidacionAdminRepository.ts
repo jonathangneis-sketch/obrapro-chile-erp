@@ -109,6 +109,7 @@ export class LiquidacionAdminRepository {
       pdfStoragePath: string;
       pdfHash: string;
       contenidoHash: string;
+      pdfPresentacion?: string;
       emitidaEn: string;
       notificadaEn?: string;
       estado: LiquidacionSueldo["estado"];
@@ -121,8 +122,26 @@ export class LiquidacionAdminRepository {
       emitidaEn: datos.emitidaEn,
       estado: datos.estado,
     };
+    if (datos.pdfPresentacion) payload.pdfPresentacion = datos.pdfPresentacion;
     if (datos.notificadaEn) payload.notificadaEn = datos.notificadaEn;
     await adminDb().collection(LIQUIDACIONES).doc(id).update(payload);
+  }
+
+  /**
+   * El PDF de una liquidación ya emitida se volvió a generar con otro aspecto
+   * (logo nuevo, diseño nuevo o la firma del trabajador). Las cifras son las
+   * mismas — quien llama ya comprobó que `contenidoHash` no cambió —, así que
+   * solo se actualizan la huella del archivo y la de su presentación.
+   */
+  async registrarPdfRehecho(
+    id: string,
+    datos: { pdfHash: string; pdfPresentacion: string; pdfRehechoEn: string },
+  ): Promise<void> {
+    await adminDb().collection(LIQUIDACIONES).doc(id).update({
+      pdfHash: datos.pdfHash,
+      pdfPresentacion: datos.pdfPresentacion,
+      pdfRehechoEn: datos.pdfRehechoEn,
+    });
   }
 
   /**
