@@ -31,6 +31,10 @@ perdió la trazabilidad.
 - **Menú lateral:** íconos sueltos sin caja y una línea por sección (sin la descripción debajo); activo con relleno gris e ícono naranja. **Barra superior:** empresa y plan en una línea, sin rótulos ni separadores.
 - **Tema oscuro:** fondo negro y capas #1C1C1E / #2C2C2E; texto secundario más legible.
 
+## [Sin publicar] - Google puede mostrar la página en producción (2026-12-30)
+
+- `src/middleware.ts` reconocía producción solo por el dominio `obrapro.cl`; con la app en `obrapro-chile.vercel.app` agregaba `X-Robots-Tag: noindex` a todas las respuestas, así que Google no mostraba la landing aunque `layout.tsx` y `robots.ts` ya lo permitían. Ahora usa `VERCEL_ENV === "production"` (o el dominio). Las vistas previas y el entorno local siguen con noindex y con la contraseña de staging si está configurada. Cambio en archivo protegido, autorizado por el dueño.
+
 ## [Sin publicar] - Empresas de prueba fuera de las tareas programadas (2026-12-30)
 
 - Las tareas programadas de vencimientos de RR.HH., plazos legales, cobranza y garantías saltan las empresas de prueba que viven en la base real (la del script de datos de ejemplo y la cuenta «Test Empresa», listadas en `config/organizacionesPrueba.json`) y cualquier empresa con `esPrueba: true` (`lib/org/organizacionPrueba.ts`). Dejan de llenar los registros de producción con avisos y fallas de correo. No se borra ningún dato.

@@ -100,8 +100,12 @@ export async function middleware(request: NextRequest) {
   //
   // Para activar: añade STAGING_PASSWORD a las Environment Variables de
   // Vercel → Preview. El usuario de Basic Auth es "obrapro".
+  // Producción se reconoce por VERCEL_ENV (igual que layout.tsx y robots.ts),
+  // no solo por el dominio: con la app en *.vercel.app, mirar «obrapro.cl»
+  // dejaba `X-Robots-Tag: noindex` en todas las respuestas de producción.
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-  const isProduction = appUrl.includes("obrapro.cl");
+  const isProduction =
+    process.env.VERCEL_ENV === "production" || appUrl.includes("obrapro.cl");
   const stagingPassword = process.env.STAGING_PASSWORD;
 
   if (
