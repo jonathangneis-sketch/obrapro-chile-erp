@@ -281,6 +281,12 @@ export interface LiquidacionSueldo {
    * permite detectar si un monto fue alterado después de emitir.
    */
   contenidoHash?: string;
+  /**
+   * Huella del aspecto del PDF guardado (diseño, membrete y logo de la
+   * empresa, firma). Si deja de coincidir con la actual, el PDF se rehace al
+   * descargarlo — ver `huellaPresentacionLiquidacion`. Las cifras no cambian.
+   */
+  pdfPresentacion?: string;
   /** ISO-8601 — cuándo se emitió el PDF oficial (transición borrador → emitida). */
   emitidaEn?: string;
   /** ISO-8601 — cuándo RRHH marcó la liquidación como pagada (transición emitida → pagada). */
