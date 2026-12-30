@@ -35,6 +35,11 @@ perdió la trazabilidad.
 
 - `src/middleware.ts` reconocía producción solo por el dominio `obrapro.cl`; con la app en `obrapro-chile.vercel.app` agregaba `X-Robots-Tag: noindex` a todas las respuestas, así que Google no mostraba la landing aunque `layout.tsx` y `robots.ts` ya lo permitían. Ahora usa `VERCEL_ENV === "production"` (o el dominio). Las vistas previas y el entorno local siguen con noindex y con la contraseña de staging si está configurada. Cambio en archivo protegido, autorizado por el dueño.
 
+## [Sin publicar] - Empresas de prueba fuera de las tareas programadas (2026-12-30)
+
+- Las tareas programadas de vencimientos de RR.HH., plazos legales, cobranza y garantías saltan las empresas de prueba que viven en la base real (la del script de datos de ejemplo y la cuenta «Test Empresa», listadas en `config/organizacionesPrueba.json`) y cualquier empresa con `esPrueba: true` (`lib/org/organizacionPrueba.ts`). Dejan de llenar los registros de producción con avisos y fallas de correo. No se borra ningún dato.
+- `seed-demo.ts` marca la empresa que crea con `esPrueba: true`.
+
 ## [Sin publicar] - Errores ocultos: asistencia, QR de documentos, parte diario y permisos (2026-12-30)
 
 - **Asistencia** (`POST /api/asistencia/marcar`): registrar la asistencia de otra persona (capataz o manual) exige SUPER_ADMIN, ADMIN, RRHH, GERENTE_PROYECTO o JEFE_TERRENO; antes bastaba con no ser lector, así que un CLIENTE o un BODEGUERO podía crear marcas en la cadena de la Res. Ex. N°38. El registro manual exige motivo (máx. 500 caracteres). Si la bitácora o el resumen de jornada fallan después de guardar, responde con el marcaje y no con 500, para que el teléfono no reintente y duplique la marca.

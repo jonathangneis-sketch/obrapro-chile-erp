@@ -26,6 +26,7 @@
  * `claveUnica` por organización y día: si el cron corre dos veces queda un aviso.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { esOrganizacionDePrueba } from "@/lib/org/organizacionPrueba";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
@@ -91,6 +92,8 @@ async function revisarGarantias() {
 
   for (const orgDoc of orgsSnap.docs) {
     const orgId = orgDoc.id;
+    // Empresas de prueba en la base real: no generan avisos ni correos.
+    if (esOrganizacionDePrueba(orgId, orgDoc.data())) continue;
     try {
       // Dos fuentes: las garantías de licitación (donde la pantalla de Licitaciones
       // las guarda) y la colección legal `legal_garantias`.
