@@ -7,7 +7,6 @@ import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { ProjectProvider } from "@/contexts/ProjectContext";
 import { BackLink } from "@/components/kernel/BackLink";
-import ProjectSidebar from "@/components/kernel/ProjectSidebar";
 import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { B2BButton } from "@/components/b2b";
 import { puedeAbrirObra } from "@/lib/domain/proyectos/accesoObra";
@@ -150,26 +149,26 @@ export default function ProjectLayout({ children, params }: Props) {
     }
   }
 
+  // El panel lateral ya ofrece «← Proyectos» y la ficha de la obra: en escritorio
+  // repetirlos arriba solo gasta espacio. En el celular el panel está cerrado.
+  const yaEnPanel =
+    backHref === "/dashboard/proyectos" || backLabel === "Volver al Proyecto";
+
   return (
     <ProjectProvider proyectoActivo={proyecto as ProjectRecord}>
-      {/* Navegación contextual del proyecto + contenido. Bajo md las pestañas
-          van arriba (columna); desde md el riel va al costado (fila). */}
-      <div className="flex min-h-0 w-full flex-1 flex-col md:flex-row">
-        <ProjectSidebar proyectoId={resolvedParams.id} />
-        {/* `@container`: el riel del proyecto (240 px desde md, 64 colapsado)
-            le quita ancho al área de `@container/main`; las páginas de [id]
-            deben medir este ancho real y no el de main. A 1024 px de ventana,
-            dentro de una obra el menú global se repliega a 76 px, así que
-            quedan ~708 px útiles con el riel abierto (~884 con el riel
-            colapsado); a 768 px, ~528 px. */}
-        <div className="@container flex flex-col flex-1 min-w-0">
-          {backHref && (
-            <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
-              <BackLink href={backHref} label={backLabel} />
-            </div>
-          )}
-          {children}
-        </div>
+      {/* El menú de la obra vive en el panel lateral del shell (un solo panel):
+          este layout no dibuja otro. `@container` mide el ancho real del
+          contenido para las variantes @md: de cada página. */}
+      <div data-contenido-obra className="@container flex min-h-0 min-w-0 flex-1 flex-col">
+        {backHref && (
+          <div
+            data-fila-volver={yaEnPanel ? "panel" : "pagina"}
+            className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-3"
+          >
+            <BackLink href={backHref} label={backLabel} />
+          </div>
+        )}
+        {children}
       </div>
     </ProjectProvider>
   );

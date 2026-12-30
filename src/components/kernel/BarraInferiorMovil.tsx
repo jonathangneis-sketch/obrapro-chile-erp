@@ -35,7 +35,7 @@ export default function BarraInferiorMovil({
     <nav
       aria-label="Accesos móviles principales"
       data-recorrido="menu-movil"
-      className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t border-[var(--border-default)] bg-[var(--bg-surface)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-[60] flex items-stretch border-t vidrio vidrio-filo lg:hidden"
       style={{
         height: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom))",
         paddingBottom: "env(safe-area-inset-bottom)",

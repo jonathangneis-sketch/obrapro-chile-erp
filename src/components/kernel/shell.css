@@ -10,20 +10,109 @@
 :root {
   /* Cabecera del menú y barra superior miden lo mismo: sus bordes inferiores
      forman una sola línea horizontal. */
-  --shell-header-h: 72px;
+  --shell-header-h: 56px;
   --bottom-nav-h: 76px;
-  --sidebar-width: 280px;
+  --sidebar-width: 256px;
 }
 
 body.sidebar-collapsed {
   --sidebar-width: 76px;
 }
 
+/* ── Vidrio ──────────────────────────────────────────────────────────────────
+   Solo para lo que FLOTA sobre el contenido: barra superior, barra inferior,
+   cajón del celular y menús. Tarjetas, tablas y formularios van sólidos: una
+   cifra no se lee sobre algo que se mueve detrás.
+   Sin soporte, con «reducir transparencia», contraste alto o en modo terreno,
+   queda sólido. */
+.vidrio {
+  background-color: color-mix(in srgb, var(--bg-surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+/* Más opaco donde hay texto chico que leer (menús y cajón). */
+.vidrio-denso {
+  background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent);
+}
+/* Filo de luz: el borde se ve como el canto de un cristal, no como una raya. */
+.vidrio-filo {
+  border-color: color-mix(in srgb, var(--border-default) 70%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 60%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vidrio { background-color: var(--bg-surface); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print {
+  .vidrio {
+    background-color: var(--bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+[data-modo="terreno"] .vidrio {
+  background-color: var(--bg-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── Margen superior de las páginas ──────────────────────────────────────────
+   Un solo lugar lo decide. Cada pantalla traía el suyo (16 a 48 px) y con la
+   fila «Volver» encima se sumaban dos: se perdían hasta 90 px.
+   · Sin fila: 24 px en escritorio; en el celular, el de cada página.
+   · Con fila: 8 px bajo ella.
+   · `data-fila-volver="panel"`: el panel lateral ya ofrece ese destino, así que
+     en escritorio la fila no se muestra. */
+[data-fila-volver] + * { --margen-pagina: 0.5rem; }
+@media (min-width: 1024px) {
+  .dashboard-content-wrapper { --margen-pagina: 1.5rem; }
+  [data-fila-volver="panel"] { display: none; }
+  [data-fila-volver="panel"] + * { --margen-pagina: 1.5rem; }
+}
+/* La página misma, o su contenedor centrado si el fondo va aparte. */
+:is(.dashboard-content-wrapper, [data-contenido-obra], [data-fila-volver] + [class~="flex-1"])
+  > :is([class~="p-4"], [class~="p-6"], [class~="p-8"]),
+:is(.dashboard-content-wrapper, [data-contenido-obra])
+  > :not([class~="p-4"], [class~="p-6"], [class~="p-8"])
+  > [class*="max-w-"]:first-child:is([class~="p-4"], [class~="pt-8"], [class~="pt-10"]) {
+  padding-top: var(--margen-pagina, 1rem);
+}
+
+/* Páginas que dibujan su propio «Volver» como primer elemento: mismo aire que
+   las que usan la fila común. !important porque varias traen el margen en `style`. */
+.dashboard-content-wrapper :is(div, main, section):has(
+    > a[data-volver]:first-child:not(:only-child),
+    > div:first-child:not([data-fila-volver]) > a[data-volver]:only-child
+  ):not([data-contenido-obra]) {
+  padding-top: 0.75rem !important;
+}
+/* …y si esa página va dentro de otra con su propio margen, no se suman. */
+.dashboard-content-wrapper > :is([class~="p-4"], [class~="p-6"]):has(> div > a[data-volver]:first-child:not(:only-child)) {
+  padding-top: 0;
+}
+.dashboard-content-wrapper a[data-volver]:first-child:not(:only-child) { margin-bottom: 0.25rem; }
+/* En contenedores con `gap` la separación ya viene puesta (20 a 32 px): se resta. */
+.dashboard-content-wrapper :is([class*="gap-"], [style*="gap"]) > a[data-volver]:first-child:not(:only-child) {
+  margin-bottom: -1rem;
+}
+.dashboard-content-wrapper div:not([data-fila-volver]):has(> a[data-volver]:only-child) {
+  margin-bottom: 0 !important;
+}
+
+/* Una página con fondo propio llega hasta abajo: sin esto terminaba a media
+   pantalla y se veía una franja gris. */
+#contenido-principal .dashboard-content-wrapper { min-height: 100%; }
+:is(.dashboard-content-wrapper, [data-contenido-obra]) > :is([class~="min-h-full"], [class~="h-full"]) {
+  flex-grow: 1;
+}
+/* Página blanca: la fila «Volver» y el resto de la pantalla toman su color, sin
+   banda gris arriba ni abajo. */
+.dashboard-content-wrapper:has(> [class~="bg-[var(--bg-surface)]"]:last-child) { background: var(--bg-surface); }
+
 /* ── Menú lateral ───────────────────────────────────────────────────────── */
 
-/* Bajo lg es un cajón: ancho fijo, sin colapso. */
+/* Bajo lg es un cajón: mismo ancho, sin colapso. */
 #main-sidebar-aside {
-  width: min(300px, 86vw);
+  width: min(256px, 86vw);
 }
 
 #main-sidebar-aside .sb-logo-isotipo,
@@ -99,38 +188,5 @@ body.sidebar-collapsed {
   }
   body.sidebar-collapsed #main-sidebar-aside .sb-version {
     display: none;
-  }
-}
-
-/* ── Riel del proyecto ──────────────────────────────────────────────────── */
-/* El riel es `sticky` dentro del área de contenido, que mide la ventana menos
-   la barra superior. Desde md y bajo lg la barra inferior fija también le
-   quita altura (antes quedaba tapado "Documentación" y "Asistente IA"). */
-.riel-proyecto {
-  height: calc(
-    100dvh - var(--shell-header-h) - var(--bottom-nav-h) -
-      env(safe-area-inset-bottom)
-  );
-}
-
-@media (min-width: 1024px) {
-  .riel-proyecto {
-    height: calc(100dvh - var(--shell-header-h));
-  }
-}
-
-/* Pestañas del proyecto en móvil: scroll horizontal sin barra visible. */
-.pestanas-proyecto {
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.pestanas-proyecto::-webkit-scrollbar {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #main-sidebar-aside,
-  #main-sidebar-aside .sidebar-label {
-    transition: none !important;
   }
 }

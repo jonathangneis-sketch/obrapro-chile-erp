@@ -14,7 +14,10 @@ export function GlobalBreadcrumbs() {
   if (!destino) return null;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-2">
+    <div
+      data-fila-volver={destino.href === "/dashboard" ? "panel" : "pagina"}
+      className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-3"
+    >
       <BackLink href={destino.href} label={destino.label} />
     </div>
   );

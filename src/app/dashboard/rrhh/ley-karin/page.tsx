@@ -141,7 +141,7 @@ export default function LeyKarinPage() {
 
   if (token) {
     return (
-      <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-12 min-h-[50dvh] bg-[var(--bg-base)] items-center justify-center">
+      <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-8 min-h-[50dvh] bg-[var(--bg-base)] items-center justify-center">
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 @md:p-10 @3xl:p-12 max-w-lg w-full text-center shadow-xl">
           <div className="w-20 h-20 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 size={40} />
@@ -186,7 +186,7 @@ export default function LeyKarinPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-12 bg-[var(--bg-base)]">
+    <div className="flex flex-col gap-8 p-4 @md:p-6 @3xl:p-8 bg-[var(--bg-base)]">
       <div className="max-w-[800px] mx-auto w-full flex flex-col gap-6">
         <EncabezadoPagina
           seccion="Recursos humanos"

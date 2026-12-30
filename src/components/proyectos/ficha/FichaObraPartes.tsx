@@ -48,15 +48,15 @@ const ICONOS: Record<IconoObra, LucideIcon> = {
 };
 
 const CLASE_BALDOSA =
-  "group flex min-h-[96px] min-w-0 flex-col justify-between gap-3 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-3 transition-colors hover:bg-[var(--text-primary)] active:bg-[var(--text-primary)]";
+  "group flex min-h-[96px] min-w-0 flex-col justify-between gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-card transition-colors hover:border-[var(--border-strong)] active:bg-[var(--bg-subtle)]";
 
 function Baldosa({ icono: Icono, etiqueta }: { icono: LucideIcon; etiqueta: string }) {
   return (
     <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--text-primary)] text-[var(--text-primary)] group-hover:border-[var(--bg-surface)] group-hover:text-[var(--bg-surface)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
         <Icono size={20} strokeWidth={1.75} />
       </span>
-      <span lang="es" className="block hyphens-auto font-sans text-[12px] font-bold leading-tight tracking-tight text-[var(--text-primary)] [overflow-wrap:normal] group-hover:text-[var(--bg-surface)] @2xl:font-mono @2xl:text-[11px] @2xl:uppercase @2xl:tracking-normal">
+      <span lang="es" className="block hyphens-auto font-sans text-[13px] font-semibold leading-tight tracking-tight text-[var(--text-primary)] [overflow-wrap:normal]">
         {etiqueta}
       </span>
     </>
@@ -92,7 +92,7 @@ export function AccesosObra({
         </button>
       </div>
       {verMas && (
-        <div id="obra-mas-modulos" className="mt-3 border border-[var(--text-primary)] bg-[var(--bg-base)] p-3">
+        <div id="obra-mas-modulos" className="mt-3 border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
           <h3 className="mb-3 font-mono text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
             Oficina técnica y administración
           </h3>
@@ -116,14 +116,14 @@ export function AlertasObra({
 }: { proyectoId: string; alertas: AlertaObra[]; cargando: boolean }) {
   const visibles = alertas.slice(0, 5);
   return (
-    <section className="border border-[var(--text-primary)] bg-[var(--bg-surface)]" aria-label="Requieren acción">
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Requieren acción">
       <div className="flex min-h-12 items-center gap-3 border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-3">
         <AlertTriangle size={18} className="shrink-0 text-[var(--status-error)]" />
         <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
           Requieren acción
         </h2>
         {!cargando && alertas.length > 0 && (
-          <span className="min-w-6 bg-[var(--status-error)] px-1.5 py-0.5 text-center font-mono text-[12px] font-black text-[var(--bg-surface)]">
+          <span className="min-w-6 border border-transparent bg-[var(--status-error)] px-1.5 py-0.5 text-center font-mono text-[12px] font-black text-[var(--bg-surface)]">
             {alertas.length}
           </span>
         )}
@@ -167,7 +167,7 @@ export function AlertasObra({
 
 function Barra({ pct, marca, alerta }: { pct: number; marca?: number | null; alerta?: boolean }) {
   return (
-    <div className="relative h-3 w-full border border-[var(--text-primary)] bg-[var(--bg-base)]">
+    <div className="relative h-3 w-full border border-[var(--border-default)] bg-[var(--bg-base)]">
       <div
         className={`h-full ${alerta ? "bg-[var(--status-error)]" : "bg-[var(--text-primary)]"}`}
         style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
@@ -196,10 +196,10 @@ export function CostoObra({
   // aunque la obra esté pactada en UF: rotularlos "UF" sería un error de 40.000×.
   const fmt = (n: number) => formatMoneda(n, "CLP");
   return (
-    <section className="border border-[var(--text-primary)] bg-[var(--bg-surface)]" aria-label="Costo contra presupuesto">
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Costo contra presupuesto">
       <Link
         href={`/dashboard/proyectos/${proyectoId}/finanzas`}
-        className="flex min-h-12 items-center gap-3 border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-3 hover:bg-[var(--bg-elevated)]"
+        className="flex min-h-12 items-center gap-3 border-b border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-3 hover:bg-[var(--bg-elevated)]"
       >
         <Receipt size={18} className="shrink-0 text-[var(--text-primary)]" />
         <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
@@ -289,7 +289,7 @@ export function CostoObra({
 
 export function FichaTecnica({ filas }: { filas: [string, string | undefined][] }) {
   return (
-    <details className="group border border-[var(--text-primary)] bg-[var(--bg-surface)]" open>
+    <details className="group border border-[var(--border-default)] bg-[var(--bg-surface)]" open>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3 [&::-webkit-details-marker]:hidden">
         <HardHat size={18} className="shrink-0 text-[var(--text-primary)]" />
         <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">Ficha técnica</h2>

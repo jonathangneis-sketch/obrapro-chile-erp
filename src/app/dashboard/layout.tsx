@@ -40,14 +40,17 @@ export default function DashboardLayout({
                 <Sidebar />
 
                 {/* COLUMNA 2: barra superior + contenido */}
-                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                  {/* Misma altura que la cabecera del menú (--shell-header-h):
-                      sus bordes inferiores forman una sola línea. */}
-                  <div className="flex h-[var(--shell-header-h)] w-full shrink-0 overflow-hidden border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
+                <div className="relative min-w-0 flex-1 overflow-hidden">
+                  {/* Misma altura que la cabecera del menú (--shell-header-h): sus
+                      bordes inferiores forman una sola línea. Flota sobre el
+                      contenido, que pasa por detrás del vidrio. El vidrio va en
+                      el <header> y no aquí: un `backdrop-filter` en este nivel
+                      atraparía al buscador y al panel de avisos (position:fixed). */}
+                  <div className="absolute inset-x-0 top-0 h-[var(--shell-header-h)]">
                     <CommandCenter />
                   </div>
 
-                  <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+                  <div className="flex h-full w-full overflow-hidden">
                     {/* Contenido principal.
                       `@container/main`: las páginas responden al ANCHO REAL del
                       contenido (variantes @md:, @3xl:…), no al de la ventana.
@@ -61,7 +64,7 @@ export default function DashboardLayout({
                       móvil (76 px) más el área segura del iPhone. */}
                     <div
                       id="contenido-principal"
-                      className="@container/main relative h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-base)] pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] lg:pb-0"
+                      className="@container/main relative h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-base)] pt-[var(--shell-header-h)] scroll-pt-[var(--shell-header-h)] pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] lg:pb-0"
                     >
                       <TablasAdaptables idContenedor="contenido-principal" />
                       <DashboardShell>

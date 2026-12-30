@@ -2,12 +2,12 @@
 
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Save, Box } from "lucide-react";
+import { Save, Box } from "lucide-react";
 import { toast } from "sonner";
 import { createResourceAction } from "@/lib/services/apuClientService";
 import { ResourceCategory } from "@/types/apu";
+import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 export default function NuevoRecursoPage() {
@@ -50,13 +50,9 @@ export default function NuevoRecursoPage() {
   };
 
   return (
-    <div className="min-h-full bg-[var(--bg-base)] p-4 @xl:p-6 @3xl:p-12">
+    <div className="min-h-full bg-[var(--bg-base)] p-4 @xl:p-6 @3xl:p-8">
       <div className="max-w-[800px] mx-auto">
-        
-        <Link href="/dashboard/apu" className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8">
-          <ChevronLeft size={16} aria-hidden /> Volver al maestro
-        </Link>
-
+        <BackLink href="/dashboard/apu" label="Volver al Maestro de APU" />
         <EncabezadoPagina
           seccion="Maestro de APU"
           icono={Box}

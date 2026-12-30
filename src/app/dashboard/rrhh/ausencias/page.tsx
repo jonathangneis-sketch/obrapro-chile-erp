@@ -207,7 +207,6 @@ export default function AusenciasPage() {
         icono={Stethoscope}
         titulo="Licencias y permisos"
         descripcion="Licencias médicas, permisos legales (Art. 66, 195 y 207 bis) y permisos con o sin goce. La liquidación del mes los descuenta sola."
-        className="!mb-0"
         acciones={
           <B2BButton
             type="button"

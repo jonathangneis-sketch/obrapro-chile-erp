@@ -10,8 +10,6 @@
  */
 
 import React from "react";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { PanelPresupuestoMaestro } from "@/components/dashboard/PanelPresupuestoMaestro";
 
@@ -19,18 +17,7 @@ export default function PresupuestoGeneralPage() {
   const { proyecto, proyectoId } = useProyectoActivo();
 
   return (
-    <div className="relative p-4 @3xl:p-8 @6xl:p-12 max-w-7xl mx-auto">
-      <div className="mb-8">
-        <Link
-          href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          <ChevronLeft size={14} strokeWidth={2} />
-          Presupuesto y Costos
-        </Link>
-      </div>
-
+    <div className="relative p-4 @3xl:p-8 w-full max-w-7xl mx-auto overflow-hidden">
       {!proyectoId ? (
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           Selecciona un proyecto para ver su presupuesto maestro.

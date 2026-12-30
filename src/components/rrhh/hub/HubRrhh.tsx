@@ -63,40 +63,41 @@ export interface CeldaKpi {
 /**
  * Franja de celdas KPI. Tres celdas van en una fila (también en el celular);
  * cuatro van en 2 × 2, para que ninguna quede sola en una fila coja.
- * Los bordes internos salen del `gap-px` sobre fondo tinta, así cualquier
- * cantidad de celdas queda cuadrada. Los montos largos bajan de tamaño en vez
+ * Cada celda es su propia tarjeta: con esquinas suaves, el fondo tinta que antes
+ * dibujaba los bordes asomaba como puntas negras. Los montos largos bajan de tamaño en vez
  * de cortarse: la cifra es lo primero que se lee y nunca debe quedar en «$743…».
  */
 export function FranjaKpi({ celdas }: { celdas: CeldaKpi[] }) {
   const columnas = celdas.length === 3 ? "grid-cols-3" : "grid-cols-2";
   return (
-    <div className={`grid ${columnas} gap-px border border-[var(--text-primary)] bg-[var(--text-primary)]`}>
+    <div className={`grid ${columnas} gap-2 @md:gap-3`}>
       {celdas.map((c) => {
         const Icono = c.icono;
         const largo = c.valor.length > 7;
+        const sinDato = c.valor === "—";
         return (
           <Link
             key={c.etiqueta}
             href={c.href}
             title={c.detalle ? `${c.etiqueta}: ${c.valor} · ${c.detalle}` : `${c.etiqueta}: ${c.valor}`}
-            className="group min-w-0 bg-[var(--bg-surface)] p-3 @md:p-5 flex flex-col @md:flex-row @md:items-center gap-1.5 @md:gap-4 hover:bg-[var(--text-primary)] transition-colors"
+            className="group min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-card p-3 @md:px-5 @md:py-4 flex flex-col @md:flex-row @md:items-center gap-1.5 @md:gap-4 hover:border-[var(--border-strong)] transition-colors"
           >
             <Icono
               size={22}
               strokeWidth={1.75}
-              className={`shrink-0 group-hover:text-[var(--bg-surface)] ${c.alerta ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}
+              className={`shrink-0 ${c.alerta ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}
             />
             <div className="min-w-0">
               <div
-                className={`font-mono font-black leading-none break-words group-hover:text-[var(--bg-surface)] ${largo ? "text-[18px] @md:text-[22px]" : "text-[26px] @md:text-[32px]"} ${c.alerta ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}
+                className={`font-mono leading-none break-words ${sinDato ? "font-normal" : "font-bold"} ${largo ? "text-[18px] @md:text-[22px]" : "text-[26px] @md:text-[32px]"} ${c.alerta ? "text-[var(--status-error)]" : sinDato ? "text-[var(--text-muted)]" : "text-[var(--text-primary)]"}`}
               >
                 {c.valor}
               </div>
-              <div className="mt-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] group-hover:text-[var(--bg-surface)] line-clamp-2">
+              <div className="mt-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] line-clamp-2">
                 {c.etiqueta}
               </div>
               {c.detalle && (
-                <div className="hidden @md:block mt-0.5 font-mono text-[11px] text-[var(--text-muted)] group-hover:text-[var(--bg-surface)] line-clamp-2">
+                <div className="hidden @md:block mt-0.5 font-mono text-[11px] text-[var(--text-muted)] line-clamp-2">
                   {c.detalle}
                 </div>
               )}
@@ -117,17 +118,17 @@ export function PanelRequierenAccion({ datos }: { datos: VencimientosRRHH }) {
   );
 
   return (
-    <section className="border border-[var(--text-primary)] bg-[var(--bg-surface)]" aria-label="Requieren acción">
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Requieren acción">
       <Link
         href="/dashboard/rrhh/vencimientos"
-        className="flex min-h-12 items-center gap-3 border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-3 hover:bg-[var(--bg-elevated)]"
+        className="flex min-h-12 items-center gap-3 border-b border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-3 hover:bg-[var(--bg-elevated)]"
       >
         <AlertTriangle size={18} className="shrink-0 text-[var(--status-error)]" />
         <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
           Requieren acción
         </h2>
         {!loading && !error && pendientes > 0 && (
-          <span className="min-w-6 bg-[var(--status-error)] px-1.5 py-0.5 text-center font-mono text-[12px] font-black text-[var(--bg-surface)]">
+          <span className="min-w-6 border border-transparent bg-[var(--status-error)] px-1.5 py-0.5 text-center font-mono text-[12px] font-black text-[var(--bg-surface)]">
             {pendientes}
           </span>
         )}
@@ -192,15 +193,15 @@ function Baldosa({ a, icono: Icono, nota }: { a?: AccesoRrhh; icono?: LucideIcon
   const Ico = Icono ?? ICONOS[a!.icono];
   return (
     <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--text-primary)] text-[var(--text-primary)] group-hover:border-[var(--bg-surface)] group-hover:text-[var(--bg-surface)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
         <Ico size={20} strokeWidth={1.75} />
       </span>
       <span className="min-w-0 w-full">
-        <span className="block hyphens-auto font-sans text-[12px] font-bold leading-tight tracking-tight text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] @2xl:font-mono @2xl:text-[11px] @2xl:uppercase @2xl:tracking-normal">
+        <span className="block hyphens-auto font-sans text-[13px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">
           {a?.etiqueta ?? "Más"}
         </span>
         {nota && (
-          <span className="mt-0.5 hidden @3xl:block font-mono text-[10.5px] text-[var(--text-muted)] group-hover:text-[var(--bg-surface)]">
+          <span className="mt-0.5 hidden @3xl:block font-mono text-[10.5px] text-[var(--text-muted)]">
             {nota}
           </span>
         )}
@@ -210,7 +211,7 @@ function Baldosa({ a, icono: Icono, nota }: { a?: AccesoRrhh; icono?: LucideIcon
 }
 
 const CLASE_BALDOSA =
-  "group flex min-h-[104px] min-w-0 flex-col justify-between gap-3 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-3 transition-colors hover:bg-[var(--text-primary)] active:bg-[var(--text-primary)]";
+  "group flex min-h-[104px] min-w-0 flex-col justify-between gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-card transition-colors hover:border-[var(--border-strong)] active:bg-[var(--bg-subtle)]";
 
 export function GrillaAccesosRrhh({
   principales,
@@ -241,7 +242,7 @@ export function GrillaAccesosRrhh({
       </div>
 
       {verMas && (
-        <div id="rrhh-mas-modulos" className="mt-3 border border-[var(--text-primary)] p-3 bg-[var(--bg-base)]">
+        <div id="rrhh-mas-modulos" className="mt-3 border border-[var(--border-default)] p-3 bg-[var(--bg-base)]">
           <h3 className="mb-3 font-mono text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
             Más módulos
           </h3>
@@ -264,7 +265,7 @@ export function ProximosVencimientos({
   loading, error, contratos, documentos,
 }: { loading: boolean; error: string | null; contratos: number; documentos: number }) {
   return (
-    <section className="border border-[var(--text-primary)] bg-[var(--bg-surface)]" aria-label="Próximos vencimientos">
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Próximos vencimientos">
       <div className="flex min-h-12 items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
         <CalendarDays size={18} className="shrink-0 text-[var(--text-primary)]" />
         <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">

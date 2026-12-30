@@ -10,7 +10,7 @@
  * quedó con "true" guardado por un colapso automático que no correspondía
  * persistir, y dejaba el menú invisible sin forma de recuperarlo.
  *
- * Un solo módulo para el Sidebar, el SidebarToggle y el riel del proyecto, de
+ * Un solo módulo para el Sidebar, el SidebarToggle y el menú de la obra (que es el mismo panel), de
  * modo que nadie vuelva a escribir la clave a mano.
  */
 

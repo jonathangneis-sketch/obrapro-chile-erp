@@ -46,7 +46,7 @@ export const RUTAS_CON_VOLVER_PROPIO: RegExp[] = [
   /^\/dashboard\/apu\/(nuevo|recursos\/nuevo)$/,
   /^\/dashboard\/apus\/[^/]+$/,
   new RegExp(
-    `^/dashboard/proyectos/(${CARPETAS_FIJAS_PROYECTOS.filter((c) => c !== "portafolio").join("|")})$`,
+    `^/dashboard/proyectos/(${CARPETAS_FIJAS_PROYECTOS.filter((c) => c !== "portafolio" && c !== "mapa").join("|")})$`,
   ),
   /^\/dashboard\/empresa(\/|$)/,
   /^\/dashboard\/rrhh\/trabajadores\/(?!nuevo$|importar$)[^/]+$/,

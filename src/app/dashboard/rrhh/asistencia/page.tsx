@@ -144,8 +144,7 @@ export default function AsistenciaPage() {
 
   return (
     <div 
-      className="font-sans transition-colors duration-200"
-      style={{ backgroundColor: 'var(--bg-surface)' }}
+      className="min-h-full bg-[var(--bg-surface)] font-sans"
     >
       <motion.div 
         className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8"
@@ -158,7 +157,6 @@ export default function AsistenciaPage() {
         <EncabezadoPagina
           seccion="Recursos humanos"
           icono={Clock}
-          className="!mb-0"
           titulo="Libro de asistencia oficial"
           descripcion="Registro diario automatizado mediante validación QR y geocerca. Los marcajes son inalterables según normativa."
           acciones={

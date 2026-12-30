@@ -6,12 +6,10 @@
  * use el encabezado canónico de ObraPro.
  */
 
-import Link from "next/link";
 import type { ElementType } from "react";
 import {
   AlertTriangle,
   BarChart3,
-  ChevronLeft,
   ClipboardList,
   FileText,
   ListChecks,
@@ -44,30 +42,19 @@ const TABS: {
 ];
 
 interface SsoHeaderProps {
-  proyectoId: string;
   activeTab: SSOTab;
   onChange: (tab: SSOTab) => void;
   fatal: boolean;
 }
 
 export default function SsoHeader({
-  proyectoId,
   activeTab,
   onChange,
   fatal,
 }: SsoHeaderProps) {
   return (
-    <div className="px-4 pt-4 sm:px-6">
-      <Link
-        href={`/dashboard/proyectos/${proyectoId}`}
-        prefetch={false}
-        className="inline-flex min-h-10 items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-      >
-        <ChevronLeft size={14} aria-hidden />
-        Proyecto
-      </Link>
-
-      <div className="mt-3">
+    <div className="px-4 pt-2 sm:px-6 lg:pt-6">
+      <div>
         <EncabezadoPagina
           icono={ShieldAlert}
           seccion="SSO · Prevención de riesgos"

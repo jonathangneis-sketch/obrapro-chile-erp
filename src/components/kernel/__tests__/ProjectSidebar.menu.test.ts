@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { NAV_SECTIONS } from "../ProjectSidebar";
+import { NAV_SECTIONS } from "../menuObra";
 import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "@/lib/proyectos/accesosObra";
 
 const pagina = (ruta: string) =>

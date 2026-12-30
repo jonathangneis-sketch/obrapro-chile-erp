@@ -122,7 +122,7 @@ function PerfilEmpresaEstado() {
             <Link
               key={b.titulo}
               href="/dashboard/empresa/perfil"
-              className="min-w-0 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @md:p-5 flex flex-col gap-3 hover:bg-[var(--bg-elevated)] transition-colors"
+              className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-5 flex flex-col gap-3 hover:bg-[var(--bg-elevated)] transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">

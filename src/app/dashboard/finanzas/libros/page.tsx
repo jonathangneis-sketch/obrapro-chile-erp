@@ -130,7 +130,6 @@ function LibrosModule() {
         icono={BookOpen}
         titulo="Libros de compras y ventas"
         descripcion="Registro mensual de documentos tributarios, calculado desde tus facturas, gastos de proyecto, estados de pago y notas de crédito/débito (Art. 59 DL 825)."
-        className="!mb-0"
         acciones={
           <div className="flex flex-wrap items-end gap-3">
             <div>
