@@ -105,6 +105,39 @@ describe("POST /api/org/crear", () => {
     expect(org.data.razonSocial).toBe("Constructora SpA");
   });
 
+  it("guarda el correo de contacto y la constancia de aceptación de términos", async () => {
+    const r = await post({
+      tipoCuenta: "empresa",
+      nombre: "Constructora SpA",
+      rut: "76.543.210-3",
+      aceptaTerminos: true,
+      versionTerminos: "2026-07",
+    });
+    expect(r.status).toBe(200);
+    const org = estado.escrituras.find(
+      (e) => (e as { col: string }).col === "organizaciones",
+    ) as { data: Record<string, unknown> };
+    expect(org.data.emailContacto).toBe("admin@empresa.cl");
+    expect(org.data.consentimientoTerminos).toMatchObject({
+      version: "2026-07",
+      aceptadoPor: "u1",
+      ip: "1.2.3.4",
+    });
+    const usuario = estado.escrituras.find(
+      (e) => (e as { col: string }).col === "usuarios",
+    ) as { data: Record<string, unknown> };
+    expect(usuario.data.consentimientoTerminos).toMatchObject({ version: "2026-07" });
+  });
+
+  it("sin aceptación no inventa una constancia", async () => {
+    await post({ tipoCuenta: "personal", nombre: "Ana Pérez", rut: "" });
+    const org = estado.escrituras.find(
+      (e) => (e as { col: string }).col === "organizaciones",
+    ) as { data: Record<string, unknown> };
+    expect(org.data).not.toHaveProperty("consentimientoTerminos");
+    expect(org.data.emailContacto).toBe("admin@empresa.cl");
+  });
+
   it("rechaza un RUT con dígito verificador incorrecto", async () => {
     const r = await post({
       tipoCuenta: "empresa",

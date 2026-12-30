@@ -12,6 +12,7 @@
 
 import type { Proyecto } from "@/lib/domain/proyectos/models";
 import { aFechaLocal } from "@/lib/utils/fechaChile";
+import { parseNumeroChile } from "@/lib/utils/numeroChile";
 
 export interface FormularioNuevaObra {
   nombre: string;
@@ -33,11 +34,17 @@ export interface FormularioNuevaObra {
 
 export type ErroresNuevaObra = Partial<Record<keyof FormularioNuevaObra, string>>;
 
-/** Número de un campo de texto opcional: vacío → undefined; inválido → NaN. */
+/**
+ * Número de un campo de texto opcional: vacío → undefined; inválido → NaN.
+ * Acepta la escritura chilena ("1.500.000", "2.345,75 UF"). Antes los campos
+ * eran `type="number"`: el navegador entregaba "" para "1.500.000" y la obra
+ * se creaba con presupuesto 0 sin ningún aviso.
+ */
 function numeroOpcional(v: string): number | undefined {
   const t = v.trim();
   if (t === "") return undefined;
-  return Number(t);
+  if (/[a-zA-Z]/.test(t)) return Number.NaN;
+  return parseNumeroChile(t) ?? Number.NaN;
 }
 
 /** Errores de validación. Objeto vacío = se puede crear. */

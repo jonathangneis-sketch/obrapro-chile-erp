@@ -121,6 +121,25 @@ describe("GET /api/org/invitations", () => {
     expect(data.invitaciones).toHaveLength(1);
     expect(data.invitaciones[0].id).toBe("inv-1");
     expect(data.invitaciones[0]).not.toHaveProperty("token");
+    expect(data.invitaciones[0].vencida).toBe(false);
+  });
+
+  it("marca como vencida la invitación cuya fecha ya pasó", async () => {
+    m.db = crearDbMemoria({
+      "organizaciones/org-1": { nombre: "Constructora Sur", members: { "u-owner": "owner" } },
+      "invitaciones/inv-vieja": {
+        organizationId: "org-1",
+        estado: "pendiente",
+        email: "a@org1.cl",
+        rol: "editor",
+        rolAplicacion: "JEFE_TERRENO",
+        token: "t",
+        expiresAt: "2020-01-01T00:00:00.000Z",
+      },
+    });
+    const res = await GET(reqGet("tok-ok"));
+    const data = (await res.json()) as { invitaciones: Array<Record<string, unknown>> };
+    expect(data.invitaciones[0].vencida).toBe(true);
   });
 });
 

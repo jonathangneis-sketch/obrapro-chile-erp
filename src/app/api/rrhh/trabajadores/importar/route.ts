@@ -303,7 +303,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "La carga se interrumpió. Some creados correctamente; vuelve a cargar el mismo archivo para continuar (no se duplican).",
+          `La carga se interrumpió. Alcanzaron a quedar ${creados.length} trabajador${creados.length === 1 ? "" : "es"}; vuelve a cargar el mismo archivo para completar el resto (los ya cargados no se duplican).`,
         creados: creados.length,
         errores: plan.errores,
       },

@@ -290,7 +290,7 @@ export default function NuevoProyectoPage() {
                       <label htmlFor="nuevo-presupuesto-oficial-venta" className={labelClasses}>Presupuesto Oficial (Venta) (opcional)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
-                        <input id="nuevo-presupuesto-oficial-venta" type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoTotal" value={formData.presupuestoTotal} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} placeholder="0" />
+                        <input id="nuevo-presupuesto-oficial-venta" type="text" inputMode="decimal" name="presupuestoTotal" value={formData.presupuestoTotal} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono")} placeholder={formData.moneda === "UF" ? "Ej: 12.500,50" : "Ej: 150.000.000"} />
                       </div>
                     </div>
                   </div>
@@ -300,7 +300,7 @@ export default function NuevoProyectoPage() {
                       <label htmlFor="nuevo-presupuesto-meta-costo-directo-maximo" className={cn(labelClasses, "text-[var(--status-error)]")}>Presupuesto Meta (Costo Directo Máximo) (opcional)</label>
                       <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--status-error)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
-                        <input id="nuevo-presupuesto-meta-costo-directo-maximo" type="number" min="0" step={formData.moneda === "UF" ? "0.01" : "1"} name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" />
+                        <input id="nuevo-presupuesto-meta-costo-directo-maximo" type="text" inputMode="decimal" name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" />
                       </div>
                       <p className="text-[11px] text-[var(--status-error)] mt-2 font-medium">Este valor configurará las alarmas de sobrecosto en el control financiero.</p>
                     </motion.div>

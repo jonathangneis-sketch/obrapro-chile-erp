@@ -32,6 +32,8 @@ describe("validarNuevaObra", () => {
     expect(validarNuevaObra({ ...base, plazoDias: "-1" }).plazoDias).toBeTruthy();
     expect(validarNuevaObra({ ...base, presupuestoMeta: "x" }).presupuestoMeta).toBeTruthy();
     expect(validarNuevaObra({ ...base, presupuestoTotal: "0", plazoDias: "90" })).toEqual({});
+    // Montos escritos como en Chile.
+    expect(validarNuevaObra({ ...base, presupuestoTotal: "1.500.000", presupuestoMeta: "2.345,75" })).toEqual({});
   });
 });
 

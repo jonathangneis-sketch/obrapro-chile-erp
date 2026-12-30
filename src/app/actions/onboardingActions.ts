@@ -9,6 +9,15 @@ interface OnboardingPayload {
   rol: "disenio" | "ejecucion" | null;
   volumen: "1-2" | "3-15" | "15+" | null;
   planKey: string;
+  /** Casilla de Términos y Privacidad marcada en el asistente. */
+  aceptaTerminos?: boolean;
+  versionTerminos?: string;
+}
+
+class YaTieneEmpresaError extends Error {
+  constructor() {
+    super("Tu cuenta ya pertenece a una empresa en ObraPro. Entra al panel para seguir trabajando en ella.");
+  }
 }
 
 const ACTORES = ["persona_natural", "empresa"];
@@ -48,6 +57,21 @@ export async function createWorkspaceAction(
 
     const orgId = orgPersonalId(uid);
     const db = adminDb();
+
+    // Quien ya pertenece a otra empresa no se cambia a una nueva desde aquí:
+    // antes el asistente se podía abrir por URL y sobrescribía la empresa activa
+    // del perfil, dejando a la persona fuera de la suya sin aviso.
+    const perfilActual = await db.collection("usuarios").doc(uid).get();
+    const orgActual = perfilActual.exists
+      ? (perfilActual.data()?.organizationId as string | undefined)
+      : undefined;
+    if (orgActual && orgActual !== orgId) {
+      const orgActualSnap = await db.collection("organizaciones").doc(orgActual).get();
+      const miembrosActual = (orgActualSnap.data()?.members ?? {}) as Record<string, string>;
+      if (orgActualSnap.exists && miembrosActual[uid]) {
+        throw new YaTieneEmpresaError();
+      }
+    }
 
     // 2. Ejecutar las mutaciones en un batch atómico
     const batch = db.batch();
@@ -97,6 +121,18 @@ export async function createWorkspaceAction(
           volumen,
           planSugerido: planKey,
         },
+        ...(payload.aceptaTerminos === true
+          ? {
+              consentimientoTerminos: {
+                version:
+                  typeof payload.versionTerminos === "string"
+                    ? payload.versionTerminos.slice(0, 20)
+                    : "sin-version",
+                aceptadoEn: new Date().toISOString(),
+                aceptadoPor: uid,
+              },
+            }
+          : {}),
       },
       { merge: true },
     );
@@ -121,6 +157,7 @@ export async function createWorkspaceAction(
 
     return { success: true, orgId };
   } catch (error) {
+    if (error instanceof YaTieneEmpresaError) throw new Error(error.message);
     console.error("[createWorkspaceAction] Error al crear workspace:", error);
     throw new Error("Fallo interno al crear el espacio de trabajo.");
   }

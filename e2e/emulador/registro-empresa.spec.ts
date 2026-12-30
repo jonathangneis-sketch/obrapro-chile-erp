@@ -75,6 +75,7 @@ test.describe('Registro de empresa nueva en emulador (sin datos reales)', () => 
     await page.getByRole('button', { name: 'Empresa' }).click();
     await page.locator('#reg-empresa').fill('Constructora Prueba SpA');
     await page.locator('#reg-rut').fill(rutValidoUnico());
+    await page.locator('#reg-nombre').fill('Ana Prueba');
     await page.locator('#reg-email').fill(correo);
     await page.locator('#reg-password').fill(clave);
     await page.locator('#reg-password-confirm').fill(clave);
