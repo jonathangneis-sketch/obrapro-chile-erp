@@ -213,12 +213,12 @@ export default function ActivosHubPage() {
         {/* ── ROW 2: Métricas (KPIs Brutalistas de Alta Gama) ── */}
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
           {/* Equipos Operativos + Escudo de Disponibilidad */}
-          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-wrap items-center justify-between gap-4 group hover:bg-[var(--text-primary)] transition-colors duration-300">
+          <B2BPanel relleno="amplio" className="border-[var(--border-default)] flex flex-wrap items-center justify-between gap-4 hover:border-[var(--border-strong)] transition-colors duration-300">
             <div className="flex flex-col gap-2 min-w-0">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2 group-hover:text-[var(--text-muted)]">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
                 <Tractor size={14} aria-hidden /> Flota de Maquinaria
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)]">
                 {loading ? "…" : operativos}
                 <span className="text-lg text-[var(--text-muted)]">
                   /{loading ? "…" : totalEquipos}
@@ -226,7 +226,7 @@ export default function ActivosHubPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
+              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
                 Disponibilidad
               </span>
               {loading ? (
@@ -234,12 +234,12 @@ export default function ActivosHubPage() {
                   Cargando…
                 </div>
               ) : enTaller > 0 ? (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-warning)] group-hover:border-[var(--status-warning)] group-hover:text-[var(--bg-surface)] transition-colors">
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
                   <AlertTriangle size={14} aria-hidden /> {enTaller} en taller (
                   {disponibilidadPct}%)
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--status-success)] group-hover:border-[var(--status-success)] group-hover:text-[var(--bg-surface)] transition-colors">
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
                   <CheckCircle2 size={14} aria-hidden /> 100% Operativo
                 </div>
               )}
@@ -247,19 +247,19 @@ export default function ActivosHubPage() {
           </B2BPanel>
 
           {/* Mantenimientos Pendientes */}
-          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-col justify-center gap-2 group hover:bg-[var(--text-primary)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-[var(--text-muted)]">
+          <B2BPanel relleno="amplio" className="border-[var(--border-default)] flex flex-col justify-center gap-2 hover:border-[var(--border-strong)] transition-colors duration-300">
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
               Mantenimiento
             </span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-elevated)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--text-primary)] transition-colors w-fit">
               <Wrench size={14} aria-hidden />{" "}
               {loading ? "…" : mantencionesPendientes} Servicios Programados
             </div>
           </B2BPanel>
 
           {/* Equipos en Faena / Despliegue */}
-          <div className="bg-[var(--text-primary)] border border-[var(--text-primary)] p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
-            <div className="text-5xl font-mono font-black text-[var(--bg-surface)] tabular-nums">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
+            <div className="text-4xl font-mono font-black text-[var(--text-primary)] tabular-nums">
               {loading ? "…" : trasladosActivos}
             </div>
             <div className="flex flex-col">
