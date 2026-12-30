@@ -12,7 +12,7 @@
      forman una sola línea horizontal. */
   --shell-header-h: 72px;
   --bottom-nav-h: 76px;
-  --sidebar-width: 280px;
+  --sidebar-width: 256px;
 }
 
 body.sidebar-collapsed {
@@ -21,9 +21,9 @@ body.sidebar-collapsed {
 
 /* ── Menú lateral ───────────────────────────────────────────────────────── */
 
-/* Bajo lg es un cajón: ancho fijo, sin colapso. */
+/* Bajo lg es un cajón: mismo ancho, sin colapso. */
 #main-sidebar-aside {
-  width: min(300px, 86vw);
+  width: min(256px, 86vw);
 }
 
 #main-sidebar-aside .sb-logo-isotipo,
@@ -99,38 +99,5 @@ body.sidebar-collapsed {
   }
   body.sidebar-collapsed #main-sidebar-aside .sb-version {
     display: none;
-  }
-}
-
-/* ── Riel del proyecto ──────────────────────────────────────────────────── */
-/* El riel es `sticky` dentro del área de contenido, que mide la ventana menos
-   la barra superior. Desde md y bajo lg la barra inferior fija también le
-   quita altura (antes quedaba tapado "Documentación" y "Asistente IA"). */
-.riel-proyecto {
-  height: calc(
-    100dvh - var(--shell-header-h) - var(--bottom-nav-h) -
-      env(safe-area-inset-bottom)
-  );
-}
-
-@media (min-width: 1024px) {
-  .riel-proyecto {
-    height: calc(100dvh - var(--shell-header-h));
-  }
-}
-
-/* Pestañas del proyecto en móvil: scroll horizontal sin barra visible. */
-.pestanas-proyecto {
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.pestanas-proyecto::-webkit-scrollbar {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #main-sidebar-aside,
-  #main-sidebar-aside .sidebar-label {
-    transition: none !important;
   }
 }

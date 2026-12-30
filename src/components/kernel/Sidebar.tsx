@@ -12,16 +12,18 @@
  *     - Personas y finanzas (Personal, pagos y tesorería)
  *     - Reportes e IA (Indicadores y asistente)
  *     - Cuenta y empresa (Perfil, equipo y suscripción)
- *     Con el panel angosto (siempre dentro de una obra) cada sección abre sus
- *     destinos en un menú al costado del ícono.
+ *     Con el panel angosto cada sección abre sus destinos en un menú al
+ *     costado del ícono. Dentro de una obra el mismo panel muestra el menú de
+ *     la obra (NavegacionObra) en lugar de las secciones.
  *  4. Subítems con marca activa de borde y guía vertical. "PRO" aparece solo
  *     cuando el plan de la empresa no incluye el módulo.
  *  5. Footer Ejecutivo:
  *     - Workspace / Usuario con avatar púrpura (#7c3aed), nombre, email y chevron.
  *     - Monospace "OBRAPRO CHILE V1.0 © 2026" con selector de tema modal y logout.
  *
- * La ejecución de proyectos (APU, Cubicación, Presupuesto) se mantiene
- * rigurosamente separada en el riel contextual ProjectSidebar de cada obra.
+ * Hay un solo panel lateral: fuera de una obra muestra el menú global; dentro
+ * de una obra cambia su contenido por el menú de la obra. Ctrl+B / Cmd+B lo
+ * oculta o lo muestra.
  */
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -73,15 +75,20 @@ import {
 } from "@/components/ui/popover";
 import {
   CLASE_COLAPSADO,
+  fijarColapso,
   leerPreferenciaColapso,
+  menuColapsado,
   useMediaQuery,
   useMenuColapsado,
 } from "@/components/kernel/sidebarColapso";
+import NavegacionObra from "@/components/kernel/NavegacionObra";
+import { proyectoDeRuta } from "@/components/kernel/menuObra";
+import { useProject } from "@/contexts/ProjectContext";
+import { ETIQUETA_FASE, faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   EVENTO_ABRIR_MENU,
 } from "@/components/kernel/eventosShell";
 import BarraInferiorMovil from "@/components/kernel/BarraInferiorMovil";
-import { CARPETAS_FIJAS_PROYECTOS } from "@/lib/navegacion/volver";
 
 // ── Tipos y Configuración ──────────────────────────────────────────────────
 
@@ -366,23 +373,13 @@ function EnlaceDestino({
   );
 }
 
-// ── Hook: Colapso contextual por proyecto ──────────────────────────────────
+// ── Hook: estado de ocultar el panel ───────────────────────────────────────
+// Un solo estado para toda la app, también dentro de una obra: lo que el
+// usuario oculta se mantiene al entrar y salir de un proyecto, y al recargar.
 
-function useColapsoPorContexto() {
-  const pathname = usePathname();
-  const idProyecto = pathname?.match(/^\/dashboard\/proyectos\/([^/]+)/)?.[1];
-  const dentroDeProyecto =
-    !!idProyecto &&
-    !(CARPETAS_FIJAS_PROYECTOS as readonly string[]).includes(idProyecto);
-
+function useColapsoInicial() {
   useEffect(() => {
-    document.body.classList.toggle(
-      CLASE_COLAPSADO,
-      dentroDeProyecto || leerPreferenciaColapso(),
-    );
-  }, [dentroDeProyecto]);
-
-  useEffect(() => {
+    document.body.classList.toggle(CLASE_COLAPSADO, leerPreferenciaColapso());
     return () => document.body.classList.remove(CLASE_COLAPSADO);
   }, []);
 }
@@ -390,12 +387,23 @@ function useColapsoPorContexto() {
 // ── Componente Principal ───────────────────────────────────────────────────
 
 export default function Sidebar() {
-  useColapsoPorContexto();
+  useColapsoInicial();
 
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const { workspaces, workspaceActivo, switchWorkspace } = useWorkspace();
   const { canAccess } = usePermissions();
+  const { activeProject } = useProject();
+
+  // Dentro de una obra, este mismo panel muestra el menú de la obra.
+  const proyectoId = proyectoDeRuta(pathname);
+  const obra =
+    proyectoId && activeProject?.id === proyectoId ? activeProject : null;
+  const nombreObra =
+    obra && obra.nombre !== "Cargando..." ? obra.nombre : null;
+  const etiquetaEstado = obra
+    ? ETIQUETA_FASE[faseDeProyecto({ estado: obra.estado })]
+    : null;
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [temaAbierto, setTemaAbierto] = useState(false);
@@ -534,6 +542,32 @@ export default function Sidebar() {
     };
   }, [mobileOpen]);
 
+  // Ctrl+B / Cmd+B: oculta o muestra el panel. En escritorio es la misma
+  // preferencia que el botón junto al logo; en el celular abre o cierra el
+  // cajón. No actúa mientras se escribe en un campo.
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if ((e.key ?? "").toLowerCase() !== "b") return;
+      const destino = e.target;
+      if (
+        destino instanceof HTMLElement &&
+        (destino.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(destino.tagName))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        fijarColapso(!menuColapsado());
+      } else {
+        setMobileOpen((abierto) => !abierto);
+      }
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, []);
+
   const nombreUsuario =
     workspaceActivo?.nombre ||
     user?.displayName ||
@@ -602,6 +636,7 @@ export default function Sidebar() {
         </div>
 
         {/* ── Navegación Principal: Centro de Operaciones + Secciones Corporativas ── */}
+        {!proyectoId && (
         <nav
           aria-label="Secciones corporativas"
           data-recorrido="menu"
@@ -764,6 +799,21 @@ export default function Sidebar() {
             );
           })}
         </nav>
+        )}
+
+        {/* ── Dentro de una obra: el menú de la obra reemplaza al global ── */}
+        {proyectoId && (
+          <div className="flex min-h-0 flex-1 flex-col px-3.5 py-2.5">
+            <NavegacionObra
+              proyectoId={proyectoId}
+              pathname={pathname}
+              nombre={nombreObra}
+              etiquetaEstado={etiquetaEstado}
+              onNavegar={() => setMobileOpen(false)}
+              angosto={angosto}
+            />
+          </div>
+        )}
 
         {/* ── Footer Corporativo Alta Gama ── */}
         <div className="shrink-0 border-t border-[var(--border-default)] p-3.5 bg-[var(--bg-surface)]">
