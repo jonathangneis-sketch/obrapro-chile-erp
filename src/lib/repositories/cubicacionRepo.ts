@@ -49,7 +49,6 @@ export async function guardarCubicacion({
     unidad: total.unidad,
     mermaPromedio: total.mermaPromedio,
     totalConMerma: total.totalConMerma,
-    insumosTotales: total.insumosTotales,
     subtotalesPorUnidad: total.subtotalesPorUnidad ?? [],
     lineas: total.lineas,
     updatedAt: new Date().toISOString(),

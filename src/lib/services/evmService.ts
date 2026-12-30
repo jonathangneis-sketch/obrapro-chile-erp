@@ -8,12 +8,14 @@
  * los mismos indicadores a partir de datos reales:
  *
  *  - Curva "planeado": sale de las tareas de proyectos/{id}/herramientas/
- *    programacion, en las mismas fechas que muestra la Carta Gantt
- *    (`curvaVigente`); si faltan datos para calcularla, se usa la guardada.
+ *    programacion, en las mismas fechas que muestra la Carta Gantt, pesadas por
+ *    el monto de su partida igual que el valor ganado (`calcularBaseProgramada`).
  *  - Curva "real" y KPIs (EV/AC/SPI/CPI): se derivan de
  *    proyectos/{id}/presupuesto_partidas, que es el hogar canónico del avance
  *    físico (avancePct) y el costo incurrido (costoIncurridoTotal), ambos ya
- *    alimentados por Parte Diario y Abastecimiento respectivamente.
+ *    alimentados por Parte Diario y Abastecimiento respectivamente. Al costo de
+ *    las partidas se suma el costo directo de la obra que quedó sin partida en
+ *    el libro de costos (`costoDirectoSinPartida`).
  *
  * Si el proyecto no tiene programación cargada o no tiene partidas con
  * presupuesto, el servicio lo señala explícitamente (`sinDatos`) en vez de
@@ -26,12 +28,14 @@ import { fechaISOChile } from "@/lib/utils/fechaChile";
 import {
   aISODia,
   aplicarAvanceDesdePartidas,
-  curvaVigente,
   planificarCronograma,
 } from "@/lib/domain/programacion/planificador";
 import { leerSemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
 import { programadoEn } from "@/lib/domain/asistentes/reporteSemanal/curvaS";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
+import { calcularBaseProgramada, curvaSemanal } from "@/lib/domain/programacion/valorPlanificado";
+import { costoDirectoSinPartida } from "@/lib/domain/proyectos/costoDirecto";
+import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
 
 export interface HitoProximo {
   id: string;
@@ -46,21 +50,31 @@ export interface EVMKpis {
   sinPresupuesto: boolean;
   /** true si no hay Carta Gantt cargada — no hay curva "planeado" con la que comparar */
   sinProgramacion: boolean;
+  /** Hay Carta Gantt, pero ninguna tarea apunta a una partida con monto: no se puede calcular el SPI. */
+  programaSinEnlazar: boolean;
+  /** Monto de las partidas sin tarea en el Gantt: queda fuera del SPI. */
+  montoSinProgramar: number;
+  /** Tareas (con duración) que no apuntan a una partida: no pesan en lo planificado. */
+  tareasSinPartida: number;
 
   /** Avance físico ponderado por presupuesto (EV/BAC * 100) */
   avanceReal: number;
-  /** Avance planificado a la fecha, leído de la curva S del motor CPM */
+  /** Avance real de las partidas que están en el programa; igual a `avanceReal` si están todas. */
+  avanceRealProgramado: number;
+  /** Avance planificado a la fecha de esas mismas partidas, pesado por monto */
   avancePlaneado: number;
   /** Presupuesto total contratado (BAC — Budget At Completion) */
   presupuestoTotal: number;
   /** Valor ganado (EV — Earned Value) = Σ(subtotal_i × avancePct_i) */
   valorGanado: number;
-  /** Costo real incurrido a la fecha (AC — Actual Cost) */
+  /** Costo directo real a la fecha (AC — Actual Cost): el de las partidas más el sin partida */
   costoReal: number;
+  /** Parte de `costoReal` sin partida asignada; null = no se pudo leer el libro de costos */
+  costoSinPartida: number | null;
 
-  /** Schedule Performance Index = avanceReal / avancePlaneado */
+  /** Schedule Performance Index = avanceRealProgramado / avancePlaneado */
   spi: number | null;
-  /** Cost Performance Index = EV / AC */
+  /** Cost Performance Index = EV / AC; null si el costo no se conoce completo */
   cpi: number | null;
 
   /** Curva S combinada: planeado (del motor CPM) + un único punto "real" a hoy */
@@ -96,19 +110,30 @@ function claseEstado(
 }
 
 export const evmService = {
-  async calcularKpis(proyectoId: string): Promise<EVMKpis> {
-    const [partidas, programacionResult] = await Promise.all([
+  async calcularKpis(proyectoId: string, organizationId: string | undefined): Promise<EVMKpis> {
+    const [partidas, programacionResult, asientos] = await Promise.all([
       presupuestoMaestroService.listPartidas(proyectoId),
       estadoHerramientaService.cargar<{ tareas?: NodoGantt[]; curvaS?: unknown; semanaLaboral?: unknown }>(
         proyectoId,
         "programacion",
       ),
+      // Las reglas dejan leer el libro solo a administración, contabilidad y
+      // gerente de proyecto. Sin él no se sabe el costo completo: no hay CPI.
+      organizationId
+        ? new FirestoreCostLedgerRepository()
+            .list({ obraId: proyectoId, orgId: organizationId, incluirReversas: true })
+            .catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     const sinPresupuesto = partidas.length === 0;
     const programacion = programacionResult.estado?.data;
-    const curvaPlan = curvaVigente(programacion).sort((a, b) => a.fecha.localeCompare(b.fecha));
-    const sinProgramacion = curvaPlan.length === 0;
+    const base = calcularBaseProgramada(programacion, partidas);
+    const curvaPlan = base.curva;
+    const sinProgramacion =
+      !(Array.isArray(programacion?.tareas) && programacion.tareas.length > 0) &&
+      !(Array.isArray(programacion?.curvaS) && programacion.curvaS.length > 0);
+    const programaSinEnlazar = !sinProgramacion && !sinPresupuesto && curvaPlan.length === 0;
 
     // ── EV / AC / BAC a partir de presupuesto_partidas ──
     const presupuestoTotal = partidas.reduce((s, p) => s + (p.subtotal || 0), 0);
@@ -116,37 +141,46 @@ export const evmService = {
       (s, p) => s + (p.subtotal || 0) * ((p.avancePct || 0) / 100),
       0,
     );
-    const costoReal = partidas.reduce(
-      (s, p) => s + (p.costoIncurridoTotal || 0),
-      0,
-    );
+    const costoSinPartida =
+      asientos === null ? null : costoDirectoSinPartida(asientos, new Set(partidas.map((p) => p.id)));
+    const costoReal =
+      partidas.reduce((s, p) => s + (p.costoIncurridoTotal || 0), 0) + (costoSinPartida ?? 0);
 
     const avanceReal =
       presupuestoTotal > 0
         ? Math.round((valorGanado / presupuestoTotal) * 10000) / 100
         : 0;
 
-    // ── Avance planificado a hoy (interpolado, igual que el reporte semanal) ──
+    // ── Avance planificado a hoy, sobre las mismas partidas que el real ──
     const hoy = new Date();
     const hoyISO = fechaISOChile(hoy);
-    const avancePlaneado = Math.round((programadoEn(curvaPlan, hoyISO) ?? 0) * 100) / 100;
+    const planeadoExacto = programadoEn(curvaPlan, hoyISO) ?? 0;
+    const avancePlaneado = Math.round(planeadoExacto * 100) / 100;
+    const programadas = new Set(base.idsProgramadas);
+    const ganadoProgramado = partidas.reduce(
+      (s, p) => (programadas.has(p.id) ? s + (p.subtotal || 0) * ((p.avancePct || 0) / 100) : s),
+      0,
+    );
+    const realExacto = base.montoProgramado > 0 ? (ganadoProgramado / base.montoProgramado) * 100 : 0;
+    const avanceRealProgramado = Math.round(realExacto * 100) / 100;
 
-    const spi = avancePlaneado > 0 ? Math.round((avanceReal / avancePlaneado) * 100) / 100 : null;
-    const cpi = costoReal > 0 ? Math.round((valorGanado / costoReal) * 100) / 100 : null;
+    const spi = planeadoExacto > 0 ? Math.round((realExacto / planeadoExacto) * 100) / 100 : null;
+    const cpi =
+      costoSinPartida !== null && costoReal > 0 ? Math.round((valorGanado / costoReal) * 100) / 100 : null;
 
     // ── Curva S combinada (planeado completo + único punto real a hoy) ──
     const curvaS: { fecha: string; planeado: number; real: number | null }[] =
-      curvaPlan.map((p) => ({
+      curvaSemanal(curvaPlan).map((p) => ({
         fecha: p.fecha,
-        planeado: p.avancePct,
+        planeado: Math.round(p.avancePct * 100) / 100,
         real: null, // se completa solo hasta la fecha de hoy, más abajo
       }));
     // Insertar/actualizar el punto de "hoy" con el avance real conocido
     const idxHoy = curvaS.findIndex((p) => p.fecha === hoyISO);
     if (idxHoy >= 0) {
-      curvaS[idxHoy].real = avanceReal;
+      curvaS[idxHoy].real = avanceRealProgramado;
     } else if (curvaS.length > 0) {
-      curvaS.push({ fecha: hoyISO, planeado: avancePlaneado, real: avanceReal });
+      curvaS.push({ fecha: hoyISO, planeado: avancePlaneado, real: avanceRealProgramado });
       curvaS.sort((a, b) => a.fecha.localeCompare(b.fecha));
     }
 
@@ -205,11 +239,16 @@ export const evmService = {
     return {
       sinPresupuesto,
       sinProgramacion,
+      programaSinEnlazar,
+      montoSinProgramar: base.montoSinProgramar,
+      tareasSinPartida: base.tareasSinPartida,
       avanceReal,
+      avanceRealProgramado,
       avancePlaneado,
       presupuestoTotal,
       valorGanado,
       costoReal,
+      costoSinPartida,
       spi,
       cpi,
       curvaS,

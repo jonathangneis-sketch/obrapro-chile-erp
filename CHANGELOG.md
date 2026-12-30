@@ -22,6 +22,38 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Cubicación, parte diario y compras en terreno (2026-12-30)
+
+- **Cubicación:** la planilla no se veía y podía congelar la pantalla al cambiar la partida o el nombre. Ahora se ve completa, también en el celular, y deshacer un borrado de filas repone los datos en el total.
+- **PDF del parte diario:** muestra la dirección de la obra; antes decía "Sin registro". Los partes ya cerrados no cambian.
+- **Parte diario:** al recargar ya no se cuenta dos veces lo avanzado en el día. Si el acumulado supera la cantidad del presupuesto se avisa, sin impedir guardar. Reabrir un parte antiguo conserva a quien ya no está en la obra. "Todos presentes" marca Presente. Las pestañas ya no se enciman en el celular.
+- **Compras de la obra:** sale el panel "Requerimientos cubicados", que siempre aparecía vacío.
+- **Ficha de obra:** ya no dice "Obra al día" cuando no se pudieron revisar los vencimientos laborales.
+
+## [Sin publicar] - El Parte diario abre con cualquier plan (2026-12-30)
+
+- **Parte diario:** en una empresa cuyo plan no incluye Capital Humano, el parte no abría. Ahora abre: clima, avance, fotos y novedades funcionan, y la pestaña Asistencia explica que la lista de trabajadores viene con ese módulo. Si no hay conexión o falla otra cosa, sigue sin abrirse para no pisar lo guardado.
+- **Asistencia guardada:** si la empresa bajó de plan, abrir y volver a guardar el parte conserva la asistencia que ya tenía. Se ve, pero no se edita.
+- **Directorio y matriz de asistencia de la obra:** decían "No hay personal" cuando en realidad no se pudo leer la lista. Ahora dicen si falta el módulo o si falló la carga.
+- **Charlas y AST:** sin el módulo ya no aparece un error en rojo; se explica y se escriben los nombres a mano.
+- El módulo pagado sigue cerrado en el servidor.
+
+## [Sin publicar] - Cifras de obra coherentes entre pantallas (2026-12-30)
+
+- **SPI:** lo planificado se pesa por el monto de cada partida, igual que el avance real (antes por días). Una obra atrasada podía decir 1,25 «Al día»; ahora dice 0,85. Las partidas sin tarea en la Carta Gantt quedan fuera de los dos lados y se informa su monto; sin tareas enlazadas a partidas no hay SPI. Ficha, Ejecución y reporte semanal usan el mismo cálculo y el mismo umbral.
+- **Carta Gantt:** al editar una tarea se elige su partida del presupuesto; antes solo quedaba enlazada al importar.
+- **CPI y margen:** suman el costo directo de la obra sin partida asignada (p. ej. sueldos), sin gastos generales, y muestran ese monto. Si el rol no puede leer el libro de costos, no se muestra CPI.
+- **% de costo de la ficha:** se compara con la meta de costo o, sin meta, con el costo directo de las partidas; ya no con el precio de venta.
+- **Reporte semanal:** las partidas atrasadas se miden en días hábiles, igual que la Carta Gantt; antes subestimaba el atraso.
+- **Cotizaciones:** un proveedor sin evaluación dice "Sin calificar", no "3.0 / 5".
+- **Inicio:** la tarjeta de personal dice "Marcaron asistencia hoy", que es lo que cuenta.
+- **Modo oscuro:** la Carta Gantt y la planilla de Cubicación usan los colores de la app.
+- **Cuentas por cobrar:** el total es lo exigible hoy; la retención de garantía va aparte. Calza con Flujo de caja. Cada estado de pago muestra la obra y su mandante.
+- **«En obra hoy»** cuenta el marcaje o el parte diario del día.
+- **Presupuesto:** se puede corregir la cantidad de una partida con APU (no bajo lo ya cobrado); el avance se recalcula. Los montos sobre $100.000 millones ya no se enciman.
+- **Correo de «nuevo inicio de sesión»:** uno por equipo nuevo, no dos.
+- **Menores:** período de la liquidación sin desfase, campo Sexo legible, textos grises sobre fondo oscuro o gris, íconos de la Carta Gantt (`data:` solo en `font-src`).
+
 ## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
 
 - Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.

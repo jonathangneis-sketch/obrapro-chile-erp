@@ -1,25 +1,38 @@
 import React from "react";
 import { B2BPanel } from "@/components/b2b";
 import { cn } from "@/lib/utils";
+import { formatIndiceEVM } from "@/lib/formato";
+import type { LecturaIndice } from "@/lib/domain/proyectos/desviacionEVM";
 import { Minus, TrendingUp, TrendingDown, CheckCircle2, AlertOctagon } from "lucide-react";
 
 interface EvmIndiceKpiCardProps {
   titulo: string;
   subtitulo: string;
-  valor: string;
-  sinDato: boolean;
+  /** Misma lectura que la ficha de obra: valor, umbral y texto salen de un solo lugar. */
+  lectura: LecturaIndice | undefined;
   esSpi?: boolean;
 }
 
 export function EvmIndiceKpiCard({
   titulo,
   subtitulo,
-  valor,
-  sinDato,
+  lectura,
   esSpi,
 }: EvmIndiceKpiCardProps) {
-  const num = Number(valor);
-  const esPositivo = num >= 1;
+  const sinDato = !lectura || lectura.estado === "sin_dato";
+  const esAlerta = lectura?.estado === "alerta";
+  const tono = sinDato
+    ? "text-[var(--text-muted)]"
+    : esAlerta
+      ? "text-[var(--status-error)]"
+      : lectura.estado === "parcial"
+        ? "text-[var(--status-warning)]"
+        : "text-[var(--status-success)]";
+  const Icono = sinDato
+    ? Minus
+    : esAlerta
+      ? esSpi ? TrendingDown : AlertOctagon
+      : esSpi ? TrendingUp : CheckCircle2;
 
   return (
     <B2BPanel
@@ -36,42 +49,21 @@ export function EvmIndiceKpiCard({
         <span
           className={cn(
             "text-6xl font-black font-mono tracking-tighter leading-none",
-            sinDato
-              ? "text-[var(--text-muted)]"
-              : esPositivo
-                ? "text-[var(--status-success)]"
-                : "text-[var(--status-error)]",
+            tono,
           )}
         >
-          {valor}
+          {formatIndiceEVM(lectura?.valor)}
         </span>
       </div>
-      {sinDato ? (
-        <div className="mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border border-[var(--border-default)] text-[var(--text-muted)] bg-[var(--bg-base)]">
-          <Minus size={16} />
-          Sin datos aún
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "mt-6 flex items-center gap-2 font-mono text-xs font-bold uppercase p-2 border",
-            esPositivo
-              ? "border-[var(--status-success)] text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)]"
-              : "border-[var(--status-error)] text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]",
-          )}
-        >
-          {esSpi ? (
-            esPositivo ? <TrendingUp size={16} /> : <TrendingDown size={16} />
-          ) : esPositivo ? (
-            <CheckCircle2 size={16} />
-          ) : (
-            <AlertOctagon size={16} />
-          )}
-          {esSpi
-            ? esPositivo ? "A RITMO" : "ATRASO CRÍTICO"
-            : esPositivo ? "BAJO PPT" : "SOBRECOSTO"}
-        </div>
-      )}
+      <div
+        className={cn(
+          "mt-6 flex items-center gap-2 p-2 border border-current font-mono text-xs font-bold bg-[var(--bg-base)]",
+          tono,
+        )}
+      >
+        <Icono size={16} className="shrink-0" aria-hidden />
+        {lectura?.texto ?? "Sin datos aún"}
+      </div>
     </B2BPanel>
   );
 }

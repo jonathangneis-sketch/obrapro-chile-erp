@@ -13,6 +13,21 @@ import { CONFIG_ESCALA, type EscalaGantt } from "./escalaGantt";
 // `await import()` hace lo mismo (carga en el cliente, bajo demanda) sin
 // romper el empaquetado.
 
+/** Fondo de días no laborables y, en modo oscuro, los colores de la app en vez del blanco de la librería. */
+const ESTILOS_GANTT = `
+.obrapro-no-laborable{background:var(--bg-elevated)}
+:root.dark,:root[data-theme="graphite"],:root[data-mode="dark"]{
+  --dhx-gantt-base-colors-background:var(--bg-surface);
+  --dhx-gantt-base-colors-background-alt:var(--bg-elevated);
+  --dhx-gantt-base-colors-text-base:var(--text-primary);
+  --dhx-gantt-base-colors-text-light:var(--text-secondary);
+  --dhx-gantt-base-colors-border:var(--border-default);
+  --dhx-gantt-base-colors-border-light:var(--border-subtle);
+  --dhx-gantt-base-colors-select:var(--bg-elevated);
+  --dhx-gantt-base-colors-hover-color:var(--bg-elevated);
+  --dhx-gantt-base-colors-icons:var(--text-secondary);
+}`;
+
 type GanttLike = (typeof import("dhtmlx-gantt"))["gantt"];
 type NodoGantt = Record<string, unknown>;
 
@@ -278,7 +293,7 @@ export default function DhtmlxGantt({
 
   return (
     <div className="w-full h-full relative" style={{ minHeight: "500px" }}>
-      <style>{".obrapro-no-laborable{background:var(--bg-elevated)}"}</style>
+      <style>{ESTILOS_GANTT}</style>
       <div ref={containerRef} className="absolute inset-0" />
     </div>
   );

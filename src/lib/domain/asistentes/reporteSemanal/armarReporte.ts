@@ -243,6 +243,17 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
     fechasHistoricas,
   );
   const actual = avanceRealActual(e.partidas);
+
+  // Lo programado solo cubre las partidas que están en el Gantt: la curva, la
+  // brecha y el SPI comparan el real de esas mismas partidas (igual que la ficha).
+  const programadas = new Set(e.idsProgramadas ?? e.partidas.map((p) => p.id));
+  const partidasBase = e.partidas.filter((p) => programadas.has(p.id));
+  const baseParcial =
+    partidasBase.length > 0 && e.partidas.some((p) => p.subtotal > 0 && !programadas.has(p.id));
+  const realBasePorFecha = baseParcial
+    ? realAcumuladoDesdePartes(partesHasta, partidasBase, fechasHistoricas)
+    : realPorFecha;
+  const actualBase = baseParcial ? avanceRealActual(partidasBase) : actual;
   const sinPresupuesto = actual.pct === null;
 
   const realAcumulado =
@@ -266,6 +277,17 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
   )
     realAnterior = 0;
 
+  const realBase = !baseParcial
+    ? realAcumulado
+    : usarActual && actualBase.pct !== null
+      ? actualBase.pct
+      : (realBasePorFecha.get(semana.fin) ?? null);
+  // El reporte anterior guardó el real de toda la obra: con base parcial se usan los partes.
+  const realBaseAnterior = !baseParcial
+    ? realAnterior
+    : (realBasePorFecha.get(domingoAnterior) ??
+      (primeraConAvance !== null && primeraConAvance >= semana.inicio ? 0 : null));
+
   const programadoAcumulado = programadoEn(e.curvaProgramada, fechaCorte);
   const programadoAnterior = programadoEn(e.curvaProgramada, domingoAnterior);
   const programadoSemana =
@@ -281,16 +303,22 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
     programadoAcumulado:
       programadoAcumulado === null ? null : redondear(programadoAcumulado, 1),
     realAcumulado,
+    ...(baseParcial ? { realProgramado: realBase } : {}),
     programadoSemana,
     realSemana,
     brechaAcumulado:
-      realAcumulado !== null && programadoAcumulado !== null
-        ? redondear(realAcumulado - redondear(programadoAcumulado, 1), 1)
+      realBase !== null && programadoAcumulado !== null
+        ? redondear(realBase - redondear(programadoAcumulado, 1), 1)
         : null,
-    spiSemanal: calcularSpi(realSemana, programadoSemana),
+    spiSemanal: calcularSpi(
+      realBase !== null && realBaseAnterior !== null
+        ? redondear(realBase - realBaseAnterior, 1)
+        : null,
+      programadoSemana,
+    ),
     spiAcumulado: calcularSpi(
-      realAcumulado,
-      programadoAcumulado === null ? null : redondear(programadoAcumulado, 1),
+      usarActual && actualBase.exacto !== null ? actualBase.exacto : realBase,
+      programadoAcumulado,
     ),
     fuenteReal,
   };
@@ -302,8 +330,8 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
     : construirSerieCurva({
         curvaProgramada: e.curvaProgramada,
         finSemana: semana.fin,
-        realPorFecha,
-        realActual: actual.pct,
+        realPorFecha: realBasePorFecha,
+        realActual: actualBase.pct,
         usarActualEnSemana: usarActual,
         fechaCorte,
       });
@@ -314,6 +342,8 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
     e.tareas,
     e.partidas,
     fechaCorte,
+    undefined,
+    e.semanaLaboral,
   );
   const fotos = resumirFotos(partesSemana);
   const metrados = resumirMetrados(partesSemana, e.partidas);
@@ -328,10 +358,14 @@ export function armarCifras(e: EntradaReporte): CifrasSemanales {
   if (sinGantt) {
     avisos.push(
       e.tareas && e.tareas.length > 0
-        ? "La Carta Gantt no tiene curva S calculada: no hay avance programado con el cual comparar."
+        ? "Las tareas de la Carta Gantt no están enlazadas a partidas con monto: no hay avance programado con el cual comparar."
         : "La obra no tiene Carta Gantt cargada: no hay curva S programada ni SPI.",
     );
   }
+  if (baseParcial)
+    avisos.push(
+      "Hay partidas del presupuesto sin tarea en la Carta Gantt: la curva S, la brecha y el SPI comparan solo las que están programadas.",
+    );
   if (sinPresupuesto)
     avisos.push(
       "La obra no tiene presupuesto con partidas cargado: no se puede calcular el avance real.",

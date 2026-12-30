@@ -9,6 +9,7 @@ import {
   sha256ParteDiario,
 } from "@/lib/services/parteDiarioPdfService";
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
+import { direccionDeObra } from "@/lib/domain/obra/parteDiario";
 import { esRutValido } from "@/lib/rut";
 
 export const runtime = "nodejs";
@@ -115,7 +116,7 @@ export async function POST(
         numero,
         proyecto: {
           nombre: texto(proyecto.nombre),
-          direccion: texto(proyecto.direccion ?? proyecto.ubicacion),
+          direccion: direccionDeObra(proyecto),
           mandante: texto(proyecto.mandante),
           contrato: texto(proyecto.numeroContrato ?? proyecto.contrato),
           fechaInicio: texto(proyecto.fechaInicio ?? proyecto.inicio),

@@ -291,6 +291,8 @@ export default function RecepcionOCModal({
                 </div>
                 <B2BButton
                   type="button"
+                  variant="ghost"
+                  tamano="sm"
                   onClick={() => setAbiertas((p) => ({ ...p, [it.id]: !abierta }))}
                   className="mt-1 text-[10.5px] font-semibold text-[var(--text-secondary)] underline underline-offset-2"
                 >

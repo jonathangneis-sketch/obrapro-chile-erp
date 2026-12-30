@@ -32,6 +32,7 @@ import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
 import { PLANTILLAS, type LineaCubicacion } from "@/lib/engines/cubicacionEngine";
 import {
   agruparCubicacionParaPresupuesto,
+  cambiarPartida,
   aLineaConciliable,
   indicePartidasPorClave,
   contarPartidasSinPrecio,
@@ -55,6 +56,10 @@ import {
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
 import { nombreCapituloNCh } from "@/lib/data/apuData";
+
+/** Columnas de monto con ancho fijo: con 12 iguales, sobre $100.000 millones se encimaban. */
+const COLUMNAS_PARTIDAS =
+  "@5xl:min-w-[1036px] @5xl:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem_4.75rem_5.5rem_6.75rem_6.75rem_6.75rem_6.75rem_5.75rem]";
 
 type ActiveTab = "partidas" | "resumen" | "pie";
 
@@ -237,9 +242,20 @@ function PartidasTab({
     if (!editId) return;
     const base = partidas.find((p) => p.id === editId);
     if (base) {
-      const merged = { ...base, ...editData };
-      merged.subtotal = merged.cantidad * merged.precioUnitario;
-      await presupuestoMaestroService.savePartida(proyectoId, merged);
+      const { codigo, descripcion, unidad, cantidad, precioUnitario } = editData;
+      const r = cambiarPartida(base, { codigo, descripcion, unidad, cantidad, precioUnitario });
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      try {
+        await presupuestoMaestroService.actualizarPartida(proyectoId, editId, r.cambios);
+      } catch (error) {
+        console.error("[presupuesto] no se pudo guardar la partida", error);
+        toast.error("No se pudo guardar la partida. Inténtalo de nuevo.");
+        return;
+      }
+      if (r.aviso) toast.warning(r.aviso);
     }
     setEditId(null);
     setEditData({});
@@ -376,7 +392,7 @@ function PartidasTab({
       <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
         {/* Header — AdO: Subtotal | Incurrido | Comprometido OC | Desviación */}
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Partidas del presupuesto">
-          <div className="hidden @5xl:grid @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono">
+          <div className={cn(COLUMNAS_PARTIDAS, "hidden @5xl:grid gap-2 px-5 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] items-center font-mono")}>
             <div className="col-span-1">Código</div>
             <div className="col-span-2">Descripción</div>
             <div className="col-span-1 text-center">Unid.</div>
@@ -417,7 +433,7 @@ function PartidasTab({
                 return (
                   <div key={p.id}>
                     {editId === p.id ? (
-                      <div className="grid grid-cols-2 @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 items-center bg-[var(--bg-base)]">
+                      <div className={cn(COLUMNAS_PARTIDAS, "grid grid-cols-2 gap-2 px-4 @5xl:px-5 py-3 items-center bg-[var(--bg-base)]")}>
                         <input
                           className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--text-primary)] outline-none foco-visible"
                           value={editData.codigo ?? ""}
@@ -440,6 +456,9 @@ function PartidasTab({
                         />
                         <input
                           className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-center"
+                          aria-label="Unidad"
+                          readOnly={Boolean(p.itemId)}
+                          title={p.itemId ? "La unidad sale del APU" : undefined}
                           value={editData.unidad ?? ""}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -451,6 +470,9 @@ function PartidasTab({
                         <input
                           type="number"
                           className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-right"
+                          aria-label="Cantidad"
+                          min={0}
+                          step="any"
                           value={editData.cantidad ?? 0}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -462,6 +484,9 @@ function PartidasTab({
                         <input
                           type="number"
                           className="col-span-1 bg-[var(--text-secondary)] border border-[var(--border-strong)] rounded-lg px-2 py-1.5 text-xs text-[var(--text-primary)] outline-none foco-visible text-right"
+                          aria-label="Precio unitario"
+                          readOnly={Boolean(p.itemId)}
+                          title={p.itemId ? "El precio sale del APU: cámbialo con «Editar APU»" : undefined}
                           value={editData.precioUnitario ?? 0}
                           onChange={(e) =>
                             setEditData((prev) => ({
@@ -492,6 +517,7 @@ function PartidasTab({
                             <Check size={12} />
                           </button>
                           <button
+                            aria-label="Cancelar"
                             onClick={() => setEditId(null)}
                             className="p-1.5 rounded-lg bg-[var(--text-secondary)] text-[var(--text-secondary)] dark:text-[var(--text-muted)] hover:brightness-110 transition-colors"
                           >
@@ -500,12 +526,12 @@ function PartidasTab({
                         </div>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 @5xl:min-w-[1200px] @5xl:grid-cols-12 gap-2 px-4 @5xl:px-5 py-3 items-center tabular-nums hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] bg-[var(--bg-surface)] transition-colors group">
+                      <div className={cn(COLUMNAS_PARTIDAS, "grid grid-cols-2 gap-2 px-4 @5xl:px-5 py-3 items-center tabular-nums hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] bg-[var(--bg-surface)] transition-colors group")}>
                         <div className="col-span-2 @5xl:col-span-1 text-[10px] font-bold font-mono text-[var(--text-muted)]">
                           {p.codigo}
                         </div>
                         <div className="col-span-2 min-w-0">
-                          <p className="text-[11px] font-bold text-[var(--text-primary)] line-clamp-1 uppercase font-mono tracking-wide">
+                          <p className="text-[11px] font-bold text-[var(--text-primary)] line-clamp-2 uppercase font-mono tracking-wide">
                             {p.descripcion}
                           </p>
                           {/* Barra de consumo: incurrido + comprometido vs subtotal */}
@@ -593,24 +619,28 @@ function PartidasTab({
                         </div>
                         <div className="col-span-2 @5xl:col-span-1 flex gap-1 justify-end opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
+                            aria-label={p.itemId ? `Corregir la cantidad de ${p.descripcion}` : `Editar ${p.descripcion}`}
+                            title={p.itemId ? "Corregir cantidad" : "Editar detalle (Sin APU)"}
                             onClick={() => {
-                              if (p.itemId) {
-                                setPartidaToEditApu(p);
-                              } else {
-                                setEditId(p.id);
-                                setEditData(p);
-                              }
+                              setEditId(p.id);
+                              setEditData(p);
                             }}
                             className="p-1.5 border-2 border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
-                            title={
-                              p.itemId
-                                ? "Editar APU Estructurado"
-                                : "Editar detalle (Sin APU)"
-                            }
                           >
                             <Edit3 size={12} />
                           </button>
+                          {p.itemId && (
+                            <button
+                              aria-label={`Editar el APU de ${p.descripcion}`}
+                              title="Editar APU"
+                              onClick={() => setPartidaToEditApu(p)}
+                              className="p-1.5 border-2 border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors"
+                            >
+                              <Layers size={12} />
+                            </button>
+                          )}
                           <button
+                            aria-label={`Eliminar ${p.descripcion}`}
                             onClick={() => {
                               toast("¿Eliminar partida?", {
                                 description:

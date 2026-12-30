@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 import { HotTable, HotTableClass } from "@handsontable/react";
 import { registerAllModules } from "handsontable/registry";
 import { textRenderer } from "handsontable/renderers";
+import { registerLanguageDictionary } from "handsontable/i18n";
+import esMX from "handsontable/i18n/languages/es-MX";
 import "handsontable/styles/handsontable.min.css";
 import {
   calcularFila,
@@ -13,10 +15,13 @@ import {
   type FilaPlanilla,
 } from "@/lib/domain/cubicacion/planilla";
 import { PLANTILLAS } from "@/lib/engines/cubicacionEngine";
+import { useTheme } from "@/hooks/useTheme";
 import { claveLicenciaHandsontable } from "@/lib/config/licenciaHandsontable";
 
 // Registrar todos los módulos de Handsontable
 registerAllModules();
+// Menú contextual en español (el paquete no trae es-CL).
+registerLanguageDictionary(esMX);
 
 interface CubicacionGridProps {
   /** Filas con que arranca la planilla. Cambiar esta referencia recarga la rejilla. */
@@ -73,55 +78,81 @@ const COLUMNAS = [
   { data: "_un", title: "Un.", readOnly: true, renderer: renderCalculado("unidad") },
 ];
 
-export function CubicacionGrid({ datos, onCambio, onFilaSeleccionada }: CubicacionGridProps) {
+/**
+ * Fuentes de `afterChange` que no son una edición: la pantalla cargó datos.
+ * «updateData» la emite @handsontable/react en cada redibujo del componente;
+ * tratarla como edición redibuja la página y se repite sin fin (React #185).
+ */
+const CARGAS_DE_DATOS = new Set<string>(["loadData", "updateData"]);
+
+/**
+ * Con `memo`, escribir el nombre o cambiar la partida en la página no vuelve a
+ * cargar la rejilla (ni cierra la celda que se está editando).
+ */
+export const CubicacionGrid = memo(function CubicacionGrid({ datos, onCambio, onFilaSeleccionada }: CubicacionGridProps) {
   const hotRef = useRef<HotTableClass>(null);
+  const { isDark } = useTheme();
 
+  const avisarCambio = useCallback(() => {
+    const hot = hotRef.current?.hotInstance;
+    if (hot) onCambio((hot.getSourceData() as FilaPlanilla[]).map((f) => ({ ...f })));
+  }, [onCambio]);
 
+  // Otra planilla: lo que se podía deshacer apuntaba a las filas anteriores.
+  useEffect(() => {
+    hotRef.current?.hotInstance?.getPlugin("undoRedo")?.clear();
+  }, [datos]);
+
+  // Handsontable 18 mide su alto en % del contenedor. La capa `absolute` le da
+  // un alto definido aunque los padres solo tengan alto mínimo; sin ella, 0 px.
   return (
-    <div className="relative h-full w-full flex-1 overflow-hidden">
-      <HotTable
-        ref={hotRef}
-        data={datos}
-        columns={COLUMNAS}
-        colHeaders={true}
-        rowHeaders={true}
-        contextMenu={true}
-        autoWrapRow={true}
-        autoWrapCol={true}
-        manualColumnResize={true}
-        manualRowResize={true}
-        minSpareRows={5}
-        licenseKey={claveLicenciaHandsontable()}
-        width="100%"
-        height="100%"
-        className="text-[11px] font-mono"
-        cells={function (this: { instance: { getSourceDataAtRow: (r: number) => unknown } }, fila: number, _col: number, prop: string | number) {
-          // Fila de la calculadora: sus medidas no se tocan (se borra y se recalcula).
-          const origen = this.instance?.getSourceDataAtRow(fila) as FilaPlanilla | null | undefined;
-          if (origen && filaTieneValorFijo(origen) && typeof prop === "string" && CAMPOS_BLOQUEADOS.has(prop)) {
-            return { readOnly: true, className: "htDimmed" };
-          }
-          return {};
-        }}
-        afterChange={(cambios, source) => {
-          // Cargar datos desde afuera no es una edición del usuario.
-          const hot = hotRef.current?.hotInstance;
-          if (source === "loadData" || !hot) return;
-          for (const [fila] of cambios ?? []) {
-            // Toda fila que recibe datos queda con un id propio y estable.
-            const origen = hot.getSourceDataAtRow(hot.toPhysicalRow(fila)) as FilaPlanilla | null;
-            if (origen && !origen.id) origen.id = nuevoIdFila();
-          }
-          hot.render();
-          onCambio((hot.getSourceData() as FilaPlanilla[]).map((f) => ({ ...f })));
-        }}
-        afterRemoveRow={() => {
-          if (!hotRef.current?.hotInstance) return;
-          const filas = hotRef.current.hotInstance.getSourceData() as FilaPlanilla[];
-          onCambio(filas.map((f) => ({ ...f })));
-        }}
-        afterSelectionEnd={(fila) => onFilaSeleccionada?.(fila >= 0 ? fila : null)}
-      />
+    <div className="relative min-h-[360px] w-full flex-1 overflow-hidden">
+      <div className="absolute inset-0">
+        <HotTable
+          ref={hotRef}
+          style={{ height: "100%" }}
+          data={datos}
+          columns={COLUMNAS}
+          colHeaders={true}
+          rowHeaders={true}
+          contextMenu={true}
+          language="es-MX"
+          colorScheme={isDark ? "dark" : "light"}
+          autoWrapRow={true}
+          autoWrapCol={true}
+          manualColumnResize={true}
+          manualRowResize={true}
+          minSpareRows={5}
+          licenseKey={claveLicenciaHandsontable()}
+          width="100%"
+          height="100%"
+          className="text-[11px] font-mono"
+          cells={function (this: { instance: { getSourceDataAtRow: (r: number) => unknown } }, fila: number, _col: number, prop: string | number) {
+            // Fila de la calculadora: sus medidas no se tocan (se borra y se recalcula).
+            const origen = this.instance?.getSourceDataAtRow(fila) as FilaPlanilla | null | undefined;
+            if (origen && filaTieneValorFijo(origen) && typeof prop === "string" && CAMPOS_BLOQUEADOS.has(prop)) {
+              return { readOnly: true, className: "htDimmed" };
+            }
+            return {};
+          }}
+          afterChange={(cambios, source) => {
+            const hot = hotRef.current?.hotInstance;
+            if (!hot || !cambios?.length || CARGAS_DE_DATOS.has(source)) return;
+            for (const [fila] of cambios) {
+              // Toda fila que recibe datos queda con un id propio y estable.
+              const origen = hot.getSourceDataAtRow(hot.toPhysicalRow(fila)) as FilaPlanilla | null;
+              if (origen && !origen.id) origen.id = nuevoIdFila();
+            }
+            hot.render();
+            avisarCambio();
+          }}
+          afterRemoveRow={avisarCambio}
+          // Deshacer un borrado de filas repone los datos sin pasar por afterChange.
+          afterUndo={avisarCambio}
+          afterRedo={avisarCambio}
+          afterSelectionEnd={(fila) => onFilaSeleccionada?.(fila >= 0 ? fila : null)}
+        />
+      </div>
     </div>
   );
-}
+});

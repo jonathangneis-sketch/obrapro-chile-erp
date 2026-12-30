@@ -5,6 +5,7 @@ import { contieneTexto } from "@/lib/utils/contieneTexto";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileText, Search, ChevronDown } from "lucide-react";
 import { useParteDiarioStore, EstadoAsistencia } from "../store";
+import { AsistenciaSinPlan, LABEL_FULL } from "./AsistenciaSinPlan";
 
 // ── Config estados ─────────────────────────────────────────────────────────────
 const ESTADOS: {
@@ -44,19 +45,18 @@ const ESTADOS: {
   },
 ];
 
-const LABEL_FULL: Record<EstadoAsistencia, string> = {
-  sin_registro: "Sin registro",
-  presente: "Presente",
-  ausente: "Ausente",
-  licencia: "Licencia",
-};
-
 // ── Componente ────────────────────────────────────────────────────────────────
 export function AsistenciaTab() {
-  const { trabajadores, setEstadoTrabajador, marcarTodosPresente } =
-    useParteDiarioStore();
+  const {
+    trabajadores,
+    dotacionIncluida,
+    setEstadoTrabajador,
+    marcarTodosPresente,
+  } = useParteDiarioStore();
   const [busqueda, setBusqueda] = useState("");
   const [expandido, setExpandido] = useState<string | null>(null);
+
+  if (!dotacionIncluida) return <AsistenciaSinPlan guardada={trabajadores} />;
 
   const totales = {
     sin_registro: trabajadores.filter((t) => t.estado === "sin_registro")
@@ -161,7 +161,7 @@ export function AsistenciaTab() {
             WebkitTapHighlightColor: "transparent",
           }}
         >
-          ✓ Todos
+          ✓ Todos presentes
         </button>
       </div>
 

@@ -223,6 +223,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
             id={`tab-${t.id}`}
             role="tab"
             type="button"
+            variant="ghost"
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}

@@ -278,6 +278,8 @@ export async function generarReporteSemanal(deps: DependenciasReporte, p: Parame
       partidas: f.partidas,
       tareas: f.tareas,
       curvaProgramada: f.curvaProgramada,
+      idsProgramadas: f.idsProgramadas,
+      semanaLaboral: f.semanaLaboral,
       partes: f.partes,
       tarjetas: f.tarjetas,
       incidencias: f.incidencias,

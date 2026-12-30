@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import type { IPERItem } from "@/lib/engines/sso";
 import { fechaISOChile, formatFechaCL, formatFechaHoraChile } from "@/lib/formato";
+import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
@@ -126,7 +127,11 @@ export default function CharlasAstTab({
           );
           setDotacion({ estado: "ok", lista });
         })
-        .catch(() => vivo && setDotacion((p) => (p.estado === "ok" ? p : { ...p, estado: "error" })));
+        .catch((err: unknown) => {
+          if (!vivo) return;
+          const estado = esErrorPorPlan(err) ? "sin_plan" : "error";
+          setDotacion((p) => (p.estado === "ok" ? p : { ...p, estado }));
+        });
       presupuestoMaestroService
         .listPartidas(proyectoId)
         .then(
@@ -146,9 +151,9 @@ export default function CharlasAstTab({
     };
   }, [proyectoId]);
 
-  // Sin dotación (sin señal o sin permiso) se ofrecen las personas ya registradas en la obra.
+  // Sin dotación (sin señal, sin permiso o fuera del plan) se ofrecen las personas ya registradas en la obra.
   const dotacionVisible = useMemo<DotacionObra>(() => {
-    if (dotacion.estado !== "error") return dotacion;
+    if (dotacion.estado !== "error" && dotacion.estado !== "sin_plan") return dotacion;
     const vistos = new Map<string, PersonaDotacion>();
     for (const p of [
       ...charlas.lista.flatMap((c) => c.asistentes),
@@ -156,7 +161,7 @@ export default function CharlasAstTab({
     ])
       vistos.set(p.id, p);
     return {
-      estado: "error",
+      estado: dotacion.estado,
       lista: [...vistos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     };
   }, [dotacion, charlas.lista, asts.lista]);
@@ -229,7 +234,7 @@ export default function CharlasAstTab({
                   <p className="text-xs text-[var(--text-primary)]">
                     {contarAsistentes(c)}.{" "}
                     {faltaron === null
-                      ? "Faltas sin calcular: no se pudo leer la dotación ese día."
+                      ? "Faltas sin calcular: ese día no había dotación disponible."
                       : c.dotacionTotal === 0
                         ? ""
                         : `Faltaron ${faltaron} de ${c.dotacionTotal}.`}

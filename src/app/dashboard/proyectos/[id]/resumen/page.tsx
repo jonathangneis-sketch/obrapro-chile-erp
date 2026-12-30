@@ -21,6 +21,7 @@ import { Activity, ArrowRight, Building2, CalendarDays, Gauge, MapPin, ShieldAle
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useFichaObra } from "@/hooks/useFichaObra";
 import { useIndicadoresEVM } from "@/hooks/useIndicadoresEVM";
+import { ETIQUETA_BASE_COSTO } from "@/lib/domain/proyectos/fichaObra";
 import { leerDesviacionEVM } from "@/lib/domain/proyectos/desviacionEVM";
 import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
 import { AccesosObra, AlertasObra, CostoObra, FichaTecnica, ProximosHitosObra } from "@/components/proyectos/ficha/FichaObraPartes";
@@ -72,7 +73,7 @@ export default function FichaObraPage() {
   const plazo = f.plazo;
   const atraso = p.avance !== null && plazo?.pct != null && plazo.pct - p.avance >= 10;
   const sobrecosto = f.costo?.usadoPct != null && (f.costo.usadoPct > 100 || (p.avance !== null && f.costo.usadoPct - p.avance >= 10));
-  const faltan = f.presentesHoy !== null && f.dotacion > 0 && f.presentesHoy < f.dotacion;
+  const faltan = f.sinRegistroHoy !== null && f.sinRegistroHoy > 0;
   const base = `/dashboard/proyectos/${id}`;
 
   const kpis: CeldaKpi[] = [
@@ -82,7 +83,7 @@ export default function FichaObraPage() {
       valor: p.avance !== null ? `${Math.round(p.avance)}%` : "—",
       etiqueta: "Avance",
       detalle:
-        evm.kpis && !evm.kpis.sinProgramacion
+        evm.kpis && !evm.kpis.sinProgramacion && !evm.kpis.programaSinEnlazar
           ? `Planificado ${Math.round(evm.kpis.avancePlaneado)}% · ${plazo?.texto ?? "Sin plazo"}`
           : plazo?.pct != null
             ? `Plazo ${plazo.pct}% · ${plazo.texto}`
@@ -94,7 +95,10 @@ export default function FichaObraPage() {
       icono: Wallet,
       valor: f.costo?.usadoPct != null ? `${Math.round(f.costo.usadoPct)}%` : "—",
       etiqueta: "Costo",
-      detalle: f.costo ? `${formatMoneda(f.costo.usado, "CLP")} usado` : "Sin acceso",
+      detalle: f.costo ? f.costo.base
+          ? `${formatMoneda(f.costo.usado, "CLP")} usado ${ETIQUETA_BASE_COSTO[f.costo.base]}`
+          : `${formatMoneda(f.costo.usado, "CLP")} usado · sin costo presupuestado`
+        : "Sin acceso",
       alerta: sobrecosto,
     },
     {
@@ -102,7 +106,11 @@ export default function FichaObraPage() {
       icono: Users,
       valor: !f.dotacionDisponible ? "—" : f.presentesHoy !== null ? `${f.presentesHoy}/${f.dotacion}` : `—/${f.dotacion}`,
       etiqueta: "En obra hoy",
-      detalle: !f.dotacionDisponible ? "Sin datos" : f.dotacion === 0 ? "Sin personal asignado" : faltan ? `${f.dotacion - (f.presentesHoy ?? 0)} sin marca` : "Todos marcaron",
+      detalle: !f.dotacionDisponible ? "Sin datos" : f.dotacion === 0 ? "Sin personal asignado" : f.sinRegistroHoy === null
+            ? "No se pudo leer la asistencia"
+            : faltan
+              ? `${f.sinRegistroHoy} sin marcaje ni parte`
+              : "Marcaje o parte diario al día",
       alerta: faltan,
     },
   ];
@@ -132,7 +140,15 @@ export default function FichaObraPage() {
       icono: Activity,
       valor: evm.kpis && !evm.kpis.sinPresupuesto ? formatMoneda(Math.round(evm.kpis.valorGanado), "CLP") : "—",
       etiqueta: "Valor ganado",
-      detalle: evm.kpis && !evm.kpis.sinPresupuesto ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), "CLP")}` : "Sin presupuesto",
+      detalle: evm.kpis && !evm.kpis.sinPresupuesto
+          ? `Costo real ${formatMoneda(Math.round(evm.kpis.costoReal), "CLP")}${
+              evm.kpis.costoSinPartida === null
+                ? " solo en partidas"
+                : evm.kpis.costoSinPartida >= 1
+                  ? ` · ${formatMoneda(Math.round(evm.kpis.costoSinPartida), "CLP")} sin partida`
+                  : ""
+            }`
+          : "Sin presupuesto",
     },
     {
       href: `${base}/finanzas`,
@@ -202,7 +218,12 @@ export default function FichaObraPage() {
 
           <div className="contents @5xl:col-start-2 @5xl:row-span-3 @5xl:row-start-1 @5xl:block @5xl:space-y-6">
             <div className="order-2 min-w-0 space-y-4">
-              <AlertasObra proyectoId={id} alertas={f.alertas} cargando={f.cargando} />
+              <AlertasObra
+                proyectoId={id}
+                alertas={f.alertas}
+                cargando={f.cargando}
+                vencimientosLaborales={f.vencimientosLaborales}
+              />
               <ProximosHitosObra proyectoId={id} hitos={evm.kpis?.proximosHitos ?? []} cargando={evm.cargando} />
             </div>
             <div className="order-5 min-w-0">
@@ -213,7 +234,7 @@ export default function FichaObraPage() {
                   ["Director de obra", p.encargado],
                   ["I.T.O.", p.ito],
                   ["Contacto", p.telefono],
-                  ["Presupuesto", p.presupuesto > 0 ? formatMoneda(p.presupuesto, p.moneda) : undefined],
+                  ["Presupuesto de venta", p.presupuesto > 0 ? formatMoneda(p.presupuesto, p.moneda) : undefined],
                   ["RUT de la obra", p.rutObra],
                   ["Inicio", p.fechaInicio ? formatFechaCL(p.fechaInicio) : undefined],
                   ["Término", p.fechaTermino ? formatFechaCL(p.fechaTermino) : undefined],

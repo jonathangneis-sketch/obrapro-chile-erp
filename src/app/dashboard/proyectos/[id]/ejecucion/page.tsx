@@ -30,6 +30,8 @@ import { MacroPartidasCard } from "@/components/obra/MacroPartidasCard";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
 import { QuickObservation } from "@/components/obra/QuickObservation";
 import { evmService, EVMKpis } from "@/lib/services/evmService";
+import { leerDesviacionEVM } from "@/lib/domain/proyectos/desviacionEVM";
+import { formatCLP } from "@/lib/formato";
 import { useAuth } from "@/contexts/AuthContext";
 import { TablaAdicionalesObra } from "@/components/proyectos/TablaAdicionalesObra";
 
@@ -39,7 +41,8 @@ export default function EjecucionFisicaPage() {
   const projectId = params?.id as string;
   const [loading, setLoading] = useState(true);
   const [kpis, setKpis] = useState<EVMKpis | null>(null);
-  const { sesion } = useAuth();
+  const { sesion, loading: cargandoSesion } = useAuth();
+  const organizationId = sesion?.organizationId;
   const puedeAprobar =
     sesion?.rolTenancy === "owner" ||
     (Boolean(sesion?.rolAplicacion) &&
@@ -58,11 +61,11 @@ export default function EjecucionFisicaPage() {
   // Reemplaza los datos ficticios que tenía este dashboard antes de la auditoría
   // "OBRAPRO Enterprise OS" (2026-09-30).
   useEffect(() => {
-    if (!projectId) return;
+    if (!projectId || cargandoSesion) return;
     let cancelado = false;
     setLoading(true);
     evmService
-      .calcularKpis(projectId)
+      .calcularKpis(projectId, organizationId)
       .then((data) => {
         if (!cancelado) setKpis(data);
       })
@@ -75,12 +78,36 @@ export default function EjecucionFisicaPage() {
     return () => {
       cancelado = true;
     };
-  }, [projectId]);
+  }, [projectId, organizationId, cargandoSesion]);
 
   const planeadoActual = kpis?.avancePlaneado ?? 0;
   const realActual = kpis?.avanceReal ?? 0;
-  const spi = kpis?.spi != null ? kpis.spi.toFixed(2) : "—";
-  const cpi = kpis?.cpi != null ? kpis.cpi.toFixed(2) : "—";
+  const lecturaEVM = kpis ? leerDesviacionEVM(kpis) : undefined;
+  // Adelanto o atraso: solo con las partidas que están en el programa.
+  const hayPlan = planeadoActual > 0;
+  const diferencia = (kpis?.avanceRealProgramado ?? 0) - planeadoActual;
+  const tonoAvance = !hayPlan
+    ? "text-[var(--text-muted)]"
+    : diferencia < 0
+      ? "text-[var(--status-error)]"
+      : lecturaEVM?.spi.estado === "parcial"
+        ? "text-[var(--status-warning)]"
+        : "text-[var(--status-success)]";
+  // Lo que queda fuera de los índices se dice siempre: un número favorable sin esto engaña.
+  const fueraDeLosIndices = kpis && !kpis.sinPresupuesto
+    ? [
+        kpis.programaSinEnlazar &&
+          "Ninguna tarea de la Carta Gantt está enlazada a una partida con monto, así que no se puede calcular el SPI. En Programación, abre cada tarea y elige su partida del presupuesto.",
+        !kpis.sinProgramacion && !kpis.programaSinEnlazar && kpis.montoSinProgramar >= 1 &&
+          `${formatCLP(kpis.montoSinProgramar)} del presupuesto no tiene tarea en la Carta Gantt: queda fuera del SPI y de la curva S.`,
+        !kpis.programaSinEnlazar && kpis.tareasSinPartida > 0 &&
+          `${kpis.tareasSinPartida} tarea(s) del Gantt sin partida: no tienen monto y no pesan en lo planificado.`,
+        kpis.costoSinPartida !== null && kpis.costoSinPartida >= 1 &&
+          `${formatCLP(kpis.costoSinPartida)} de costo directo sin partida asignada: está incluido en el CPI.`,
+        kpis.costoSinPartida === null &&
+          "Tu rol no ve el libro de costos de la obra: no se calcula el CPI porque el costo estaría incompleto.",
+      ].filter((t): t is string => typeof t === "string")
+    : [];
   const curveData = kpis?.curvaS.map((p) => ({
     semana: p.fecha,
     planeado: p.planeado,
@@ -151,6 +178,13 @@ export default function EjecucionFisicaPage() {
                     : "Este proyecto no tiene Carta Gantt cargada — no hay curva de avance planeado con la cual comparar."}
               </div>
             )}
+            {fueraDeLosIndices.length > 0 && (
+              <ul className="mb-6 space-y-1 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-[13px] text-[var(--text-secondary)]">
+                {fueraDeLosIndices.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            )}
             {/* ── BENTO GRID KPIs (EVM) BRUTALIST ── */}
             <div className="grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 gap-6 mb-8">
               
@@ -175,22 +209,15 @@ export default function EjecucionFisicaPage() {
                   <div className="flex-1 h-4 bg-[var(--border-subtle)] border border-[var(--text-primary)] relative">
                     <div 
                       style={{ width: `${realActual}%` }}
-                      className={cn("absolute top-0 left-0 h-full border-r border-[var(--text-primary)]", realActual >= planeadoActual ? "bg-[var(--status-success)]" : "bg-[var(--status-error)]")}
+                      className={cn("absolute top-0 left-0 h-full border-r border-[var(--text-primary)]", "bg-current", tonoAvance)}
                     />
                   </div>
-                  <span className={cn(
-                    "font-mono text-xs font-black uppercase shrink-0 whitespace-nowrap",
-                    planeadoActual === 0 && realActual === 0
-                      ? "text-[var(--text-muted)]"
-                      : realActual >= planeadoActual
-                        ? "text-[var(--status-success)]"
-                        : "text-[var(--status-error)]"
-                  )}>
-                    {planeadoActual === 0 && realActual === 0
-                      ? "Sin avance registrado"
-                      : realActual >= planeadoActual
-                        ? `+${(realActual - planeadoActual).toFixed(1)}% ADELANTO`
-                        : `${(planeadoActual - realActual).toFixed(1)}% ATRASADO`}
+                  <span className={cn("font-mono text-xs font-black uppercase shrink-0 whitespace-nowrap", tonoAvance)}>
+                    {!hayPlan
+                      ? realActual > 0 ? "Sin programa a la fecha" : "Sin avance registrado"
+                      : diferencia >= 0
+                        ? `+${diferencia.toFixed(1)}% ADELANTO`
+                        : `${Math.abs(diferencia).toFixed(1)}% ATRASADO`}
                   </span>
                 </div>
               </B2BPanel>
@@ -199,8 +226,7 @@ export default function EjecucionFisicaPage() {
               <EvmIndiceKpiCard
                 titulo="SPI (cronograma)"
                 subtitulo="Schedule Performance Index"
-                valor={spi}
-                sinDato={kpis?.spi == null}
+                lectura={lecturaEVM?.spi}
                 esSpi
               />
 
@@ -208,8 +234,7 @@ export default function EjecucionFisicaPage() {
               <EvmIndiceKpiCard
                 titulo="CPI (costo)"
                 subtitulo="Cost Performance Index"
-                valor={cpi}
-                sinDato={kpis?.cpi == null}
+                lectura={lecturaEVM?.cpi}
               />
             </div>
 

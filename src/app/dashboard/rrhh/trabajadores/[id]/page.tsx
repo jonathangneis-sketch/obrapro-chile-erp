@@ -264,7 +264,7 @@ export default function TrabajadorDetailPage() {
         </div>
 
         {/* Banner Explicativo (Onboarding ERP) */}
-        <div className="bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 @md:p-5 flex gap-4 items-start shadow-sm">
+        <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 @md:p-5 flex gap-4 items-start shadow-sm">
           <div className="bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] p-2.5 rounded-xl text-[var(--status-info)] shrink-0 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
             <FileText size={22} aria-hidden />
           </div>
@@ -272,7 +272,7 @@ export default function TrabajadorDetailPage() {
             <h4 className="text-sm font-bold text-[var(--status-info)]">
               Expediente Digital Centralizado
             </h4>
-            <p className="text-[13px] text-[color-mix(in_srgb,var(--status-info)_80%,transparent)] mt-1.5 leading-relaxed max-w-4xl">
+            <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed max-w-4xl">
               Esta pantalla es la carpeta legal del trabajador frente a la DT y
               Mutual. <strong>No necesitas llenarla a mano:</strong> los
               contratos y liquidaciones que emitas en sus respectivos módulos

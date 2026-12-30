@@ -294,7 +294,7 @@ export default function DashboardPage() {
         />
         {asistencia.disponible ? (
           <KPI
-            etiqueta="Dotación en obra hoy"
+            etiqueta="Marcaron asistencia hoy"
             valor={asistencia.presentes}
             unidad={`/ ${asistencia.dotacionEsperada}`}
             nota={

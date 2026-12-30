@@ -96,3 +96,20 @@ export function escribirSyncSesion(huella: string | null, ahora = Date.now()): v
     // No crítico.
   }
 }
+
+const enviosEnCurso = new Map<string, Promise<boolean>>();
+
+/**
+ * Un solo envío a la vez por token. Al iniciar sesión, `onAuthStateChanged` y
+ * el login piden la cookie en el mismo instante: salían dos POST iguales, el
+ * servidor no alcanzaba a reconocer el equipo entre uno y otro y mandaba dos
+ * correos de «nuevo inicio de sesión». El segundo espera el resultado del primero.
+ */
+export function enviarSesionUnaVez(huella: string, enviar: () => Promise<boolean>): Promise<boolean> {
+  if (!huella) return enviar();
+  const enCurso = enviosEnCurso.get(huella);
+  if (enCurso) return enCurso;
+  const envio = enviar().finally(() => enviosEnCurso.delete(huella));
+  enviosEnCurso.set(huella, envio);
+  return envio;
+}

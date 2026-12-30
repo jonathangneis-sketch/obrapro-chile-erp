@@ -14,7 +14,9 @@
 import { adminDb, adminStorage } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
-import { curvaVigente } from "@/lib/domain/programacion/planificador";
+import { leerSemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
+import { tareasVigentes } from "@/lib/domain/programacion/planificador";
+import { calcularBaseProgramada } from "@/lib/domain/programacion/valorPlanificado";
 import { faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import {
   COLECCION_REPORTES,
@@ -289,13 +291,15 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
     // Carta Gantt (herramientas/programacion.data): tareas + curva S del motor CPM.
     let tareas: TareaGanttFuente[] | null = null;
     let curvaProgramada: PuntoProgramadoFuente[] = [];
+    let idsProgramadas: string[] | undefined;
     const prog =
       progSnap && progSnap.exists
         ? ((progSnap.data() as Datos).data as Datos | undefined)
         : undefined;
     if (prog) {
       if (Array.isArray(prog.tareas)) {
-        tareas = (prog.tareas as Datos[]).map((t) => ({
+        // Fechas recalculadas, las mismas que muestra el Gantt.
+        tareas = ((tareasVigentes(prog) ?? prog.tareas) as unknown as Datos[]).map((t) => ({
           tareaId: txt(t.tareaId),
           partidaId: txt(t.partidaId),
           inicio: fechaCalendarioDeGantt(t.inicioEstimado),
@@ -304,7 +308,10 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
           avanceReal: num(t.avanceReal),
         }));
       }
-      curvaProgramada = curvaVigente(prog);
+      // Pesada por el monto de cada partida, igual que el SPI de la ficha de obra.
+      const base = calcularBaseProgramada(prog, partidas);
+      curvaProgramada = base.curva;
+      if (base.curva.length > 0) idsProgramadas = base.idsProgramadas;
     }
 
     const fotosPorFecha = new Map<string, string[]>();
@@ -384,6 +391,8 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
       partidas,
       tareas,
       curvaProgramada,
+      idsProgramadas,
+      semanaLaboral: leerSemanaLaboral(prog?.semanaLaboral),
       partes,
       tarjetas,
       incidencias: { rdi, ncr, sso },

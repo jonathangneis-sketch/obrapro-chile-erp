@@ -72,6 +72,7 @@ export function OperacionTab({
   return (
     <div className="space-y-5">
       <CharlaDelDia proyectoId={proyectoId} fecha={fecha} cerrado={cerrado} />
+      <fieldset disabled={cerrado} className="m-0 min-w-0 space-y-5 border-0 p-0">
       <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
         <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Jornada, clima y paralizaciones
@@ -119,6 +120,7 @@ export function OperacionTab({
           </label>
         ))}
       </div>
+      </fieldset>
     </div>
   );
 }

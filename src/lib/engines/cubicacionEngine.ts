@@ -96,7 +96,6 @@ export interface TotalCubicacion {
   unidad: string;
   mermaPromedio: number;
   totalConMerma: number;
-  insumosTotales: InsumoDesglosado[];
   lineas: LineaCubicacion[];
   /** Un subtotal por cada unidad presente. Ausente en cubicaciones guardadas antes de este campo. */
   subtotalesPorUnidad?: SubtotalPorUnidad[];
@@ -1038,7 +1037,6 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
       unidad: "m3",
       mermaPromedio: 0,
       totalConMerma: 0,
-      insumosTotales: [],
       lineas: [],
       subtotalesPorUnidad: [],
     };
@@ -1071,7 +1069,6 @@ export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicac
     unidad: principal.unidad,
     mermaPromedio,
     totalConMerma,
-    insumosTotales: [],
     lineas,
     subtotalesPorUnidad,
   };

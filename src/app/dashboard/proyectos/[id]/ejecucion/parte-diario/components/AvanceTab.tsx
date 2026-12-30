@@ -113,14 +113,18 @@ export function AvanceTab() {
           const cantidadTotalValida = p.cantidadTotal > 0;
           const acumulado = p.cantidadAcumulada + p.cantidadHoy;
           const pctAcumulado = cantidadTotalValida
-            ? Math.min(100, Math.round((acumulado / p.cantidadTotal) * 100))
+            ? Math.round((acumulado / p.cantidadTotal) * 100)
             : 0;
+          // Sobrecubicación: se avisa y se deja guardar.
+          const exceso = cantidadTotalValida ? acumulado - p.cantidadTotal : 0;
+          const superado = exceso > 0.005;
           const restante = cantidadTotalValida
             ? Math.max(0, p.cantidadTotal - acumulado)
             : 0;
           const completada = p.cantidadHoy > 0;
-          const claseBarra =
-            pctAcumulado >= 100
+          const claseBarra = superado
+            ? "bg-[var(--status-warning)]"
+            : pctAcumulado >= 100
               ? "bg-[var(--status-success)]"
               : pctAcumulado >= 70
                 ? "bg-[var(--status-warning)]"
@@ -165,7 +169,9 @@ export function AvanceTab() {
                       </span>
                       <span
                         className={
-                          pctAcumulado >= 100
+                          superado
+                            ? "font-mono text-[10px] font-bold tabular-nums text-[var(--status-warning)]"
+                            : pctAcumulado >= 100
                             ? "font-mono text-[10px] font-bold tabular-nums text-[var(--status-success)]"
                             : "font-mono text-[10px] font-bold tabular-nums text-[var(--text-secondary)]"
                         }
@@ -176,10 +182,20 @@ export function AvanceTab() {
                     <div className="h-1.5 overflow-hidden bg-[var(--bg-elevated)]">
                       <motion.div
                         className={`h-full ${claseBarra}`}
-                        animate={{ width: `${pctAcumulado}%` }}
+                        animate={{ width: `${Math.min(100, pctAcumulado)}%` }}
                         transition={{ duration: 0.4, ease: "easeOut" }}
                       />
                     </div>
+                    {superado && (
+                      <p role="status" className="mt-2 text-xs text-[var(--text-primary)]">
+                        <strong>
+                          Supera en {formatNumeroDecimal(exceso, 2)} {p.unidad} la
+                          cantidad del presupuesto.
+                        </strong>{" "}
+                        Puedes guardarlo igual. Revisa si es un aumento de obra o
+                        un error al escribir.
+                      </p>
+                    )}
                   </div>
                 </div>
 

@@ -16,6 +16,9 @@ import { rutDeFicha } from "@/lib/rut";
 import { toast } from "sonner";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { listarDotacion } from "@/lib/services/dotacionClient";
+import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
+import { AVISO_DOTACION_SIN_PLAN } from "@/lib/domain/billing/moduloAcceso";
+import { B2BEmptyState, B2BErrorState } from "@/components/b2b/B2BStates";
 import type { TrabajadorDotacion } from "@/lib/domain/hr/dotacionPublica";
 import {
   HardHat,
@@ -445,6 +448,8 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [filtro, setFiltro] = useState("");
   const [loading, setLoading] = useState(true);
+  // Una lista que no se pudo leer no se muestra como «No hay personal».
+  const [sinLista, setSinLista] = useState<"plan" | "falla" | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState<FormData>(emptyForm());
   const [saving, setSaving] = useState(false);
@@ -454,13 +459,19 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
   async function loadTrabajadores() {
     if (!sesion?.organizationId) return;
     setLoading(true);
+    setSinLista(null);
     try {
       // Por el servidor: nómina ve la ficha completa; jefe de terreno y gerente
       // de proyecto reciben solo nombre, cargo y obra (sin sueldo ni banco).
       const data = await listarDotacion<TrabajadorDotacion & Partial<Trabajador>>(projectId);
       setTrabajadores(data as unknown as Trabajador[]);
     } catch (error: unknown) {
+      if (esErrorPorPlan(error)) {
+        setSinLista("plan");
+        return;
+      }
       console.error(error);
+      setSinLista("falla");
       toast.error(mensajeErrorUsuario(error, "No se pudo cargar el personal."));
     } finally {
       setLoading(false);
@@ -571,9 +582,11 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             >
               <CalendarCheck size={14} aria-hidden /> Ver asistencia
             </Link>
-            <B2BButton icon={Plus} onClick={() => setShowModal(true)}>
-              Fichar trabajador
-            </B2BButton>
+            {sinLista !== "plan" && (
+              <B2BButton icon={Plus} onClick={() => setShowModal(true)}>
+                Fichar trabajador
+              </B2BButton>
+            )}
           </>
         }
       />
@@ -607,6 +620,10 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             style={{ color: "var(--text-muted)" }}
           />
         </div>
+      ) : sinLista === "plan" ? (
+        <B2BEmptyState titulo="Sin lista de personal" detalle={AVISO_DOTACION_SIN_PLAN} />
+      ) : sinLista === "falla" ? (
+        <B2BErrorState mensaje="No se pudo cargar el personal. Vuelve a entrar para intentarlo de nuevo." />
       ) : filtrados.length === 0 ? (
         <div style={sty.emptyState}>
           <User

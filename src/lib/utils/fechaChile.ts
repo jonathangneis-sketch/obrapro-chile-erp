@@ -16,6 +16,8 @@ type FechaEntrada =
   string | number | Date | { toDate: () => Date } | null | undefined;
 
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Período mensual (p. ej. el de una liquidación): no tiene día. */
+const SOLO_MES = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /** Convierte a `Date` local. Las fechas `YYYY-MM-DD` se anclan a mediodía local. */
 export function aFechaLocal(value: FechaEntrada): Date | null {
@@ -53,6 +55,9 @@ export function formatFechaCL(
   value: FechaEntrada,
   vacio = "Sin registro",
 ): string {
+  // Un período «2026-12» se muestra 12-2026: leído como fecha UTC salía 30-11-2026.
+  const mes = typeof value === "string" ? SOLO_MES.exec(value.trim()) : null;
+  if (mes) return `${mes[2]}-${mes[1]}`;
   const d = aFechaLocal(value);
   if (!d) return vacio;
   return new Intl.DateTimeFormat("es-CL", {

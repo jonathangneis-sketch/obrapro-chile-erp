@@ -65,7 +65,10 @@ export interface OfertaEvaluada {
   proveedorNombre: string;
   total: number;
   plazoEntregaDias: number;
+  /** 1 a 5. Sin calificar vale 3 solo para el puntaje: ver `sinCalificar`. */
   evaluacionProveedor: number;
+  /** El proveedor no tiene evaluación previa: no mostrar el 3 como si fuera su historial. */
+  sinCalificar: boolean;
   /** ¿Cotizó todos los ítems pedidos? Una oferta incompleta obliga a comprar el resto aparte. */
   completa: boolean;
   itemsNoDisponibles: number;
@@ -205,10 +208,8 @@ export function compararOfertas(
     // asigna el punto medio (3/5). Castigarlo con 0 haría imposible que un
     // proveedor nuevo gane nunca una licitación, y premiarlo con 5 sería
     // regalarle una reputación que no tiene.
-    const evaluacion =
-      Number.isFinite(o.evaluacionProveedor) && (o.evaluacionProveedor ?? 0) > 0
-        ? (o.evaluacionProveedor as number)
-        : 3;
+    const sinCalificar = !Number.isFinite(o.evaluacionProveedor) || (o.evaluacionProveedor ?? 0) <= 0;
+    const evaluacion = sinCalificar ? 3 : (o.evaluacionProveedor as number);
     const noDisponibles = o.items.filter((i) => i.noDisponible).length;
 
     const puntajePrecio = puntajePorRazon(o.total, minPrecio);
@@ -230,6 +231,7 @@ export function compararOfertas(
       total: o.total,
       plazoEntregaDias: plazo,
       evaluacionProveedor: evaluacion,
+      sinCalificar,
       completa: noDisponibles === 0,
       itemsNoDisponibles: noDisponibles,
       puntajePrecio: redondear(puntajePrecio),
@@ -338,7 +340,9 @@ function construirJustificacion(
   }
 
   partes.push(
-    `evaluación histórica ${recomendada.evaluacionProveedor.toFixed(1)}/5`,
+    recomendada.sinCalificar
+      ? "proveedor sin calificar (puntaje neutro)"
+      : `evaluación histórica ${recomendada.evaluacionProveedor.toFixed(1)}/5`,
   );
 
   const criterioTxt =

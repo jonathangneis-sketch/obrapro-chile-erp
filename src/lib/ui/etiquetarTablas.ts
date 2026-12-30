@@ -34,7 +34,7 @@ export function etiquetasDeTabla(tabla: HTMLTableElement): string[] {
 }
 
 export function etiquetarTabla(tabla: HTMLTableElement): void {
-  if (tabla.dataset.tabla === "matriz") return;
+  if (tabla.dataset.tabla === "matriz" || tabla.classList.contains("htCore")) return;
   const etiquetas = etiquetasDeTabla(tabla);
   if (etiquetas.length === 0) return;
 

@@ -10,6 +10,7 @@ import {
   sha256BufferParteDiario,
 } from "@/lib/services/parteDiarioPdfService";
 import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
+import { direccionDeObra } from "@/lib/domain/obra/parteDiario";
 
 export const runtime = "nodejs";
 
@@ -100,7 +101,11 @@ export async function GET(
       .collection("organizaciones")
       .doc(auth.sesion.organizationId)
       .get();
-    const snapshot = { ...parte, proyecto: parte.proyecto ?? proyecto.data() };
+    const obra = proyecto.data()!;
+    const snapshot = {
+      ...parte,
+      proyecto: parte.proyecto ?? { ...obra, direccion: direccionDeObra(obra) },
+    };
     const buffer = await renderParteDiarioPdf(
       snapshot,
       (parte.empresa ?? organizacion.data() ?? {}) as Record<string, unknown>,

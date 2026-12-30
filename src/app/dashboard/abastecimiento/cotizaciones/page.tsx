@@ -1088,7 +1088,7 @@ function CuadroComparativo({
     { label: "Plazo de entrega", valor: (o) => `${o.plazoEntregaDias} días` },
     {
       label: "Evaluación histórica",
-      valor: (o) => `${o.evaluacionProveedor.toFixed(1)} / 5`,
+      valor: (o) => (o.sinCalificar ? "Sin calificar" : `${o.evaluacionProveedor.toFixed(1)} / 5`),
     },
     {
       label: "Puntaje ponderado",
@@ -1794,8 +1794,7 @@ export default function CotizacionesPage() {
         titulo="Cotizaciones"
         descripcion={
           <>
-            {cotizaciones.length} cotización
-            {cotizaciones.length !== 1 ? "es" : ""} · comparación de ofertas y
+            {cotizaciones.length} {cotizaciones.length === 1 ? "cotización" : "cotizaciones"} · comparación de ofertas y
             adjudicación auditable
           </>
         }

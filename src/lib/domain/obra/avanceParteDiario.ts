@@ -72,3 +72,34 @@ export function calcularDeltasAvanceParteDiario(
     return delta === 0 ? [] : [{ partidaId, delta }];
   });
 }
+
+export interface AcumuladoPartida {
+  cantidad: number;
+  cantidadEjecutada?: number;
+  /** Respaldos de lectura para registros históricos. */
+  metradoEjecutado?: number;
+  avancePct?: number;
+}
+
+/**
+ * Lo ejecutado en la partida SIN contar el parte que se está viendo.
+ *
+ * `cantidadEjecutada` ya trae sumado lo de TODOS los partes guardados, sean
+ * borrador o cerrados y de cualquier fecha: la transacción aplica el delta al
+ * guardar, no al cerrar. Por eso, para mostrar «acumulado + lo de este día» hay
+ * que restar antes lo que este mismo parte ya aportó. En un parte de una fecha
+ * anterior, el resultado incluye también los partes posteriores.
+ *
+ * Los respaldos históricos no los toca el parte, así que no se les resta nada.
+ */
+export function acumuladoDeOtrosPartes(
+  partida: AcumuladoPartida,
+  guardadoEnEsteParte: number,
+): number {
+  if (partida.cantidadEjecutada !== undefined) {
+    return Math.max(0, partida.cantidadEjecutada - guardadoEnEsteParte);
+  }
+  return (
+    partida.metradoEjecutado ?? ((partida.avancePct || 0) / 100) * partida.cantidad
+  );
+}
