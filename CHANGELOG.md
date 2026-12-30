@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Todo a la vista: accesos sin botón «Más» (2026-12-30)
+
+- **Pedido del dueño:** «los botones que dicen Más, mostrar todo ahí mismo para que sepamos dónde está la información, didáctico y práctico, con coherencia».
+- **Hub de RRHH y ficha de obra:** ya no hay botón «Más». Todos los módulos se ven de una vez, ordenados por tema (RRHH: personas y contratos, jornada, sueldos y cotizaciones, cumplimiento legal, equipo; obra: terreno, compras y cobros, oficina técnica, permisos, asistentes), cada uno con una línea que dice qué hay adentro.
+- **Mismo componente en ambos:** `MapaAccesos` (`src/components/ui/MapaAccesos.tsx`); en el celular es una lista agrupada, con más ancho tarjetas en columnas. Los datos (`grupo` y `descripcion`) viven en `src/lib/rrhh/accesos.ts` y `src/lib/proyectos/accesosObra.ts`, con pruebas que exigen tema y descripción en cada acceso.
+
 ## [Sin publicar] - Estilo sereno: pantallas más tranquilas y ordenadas (2026-12-30)
 
 - **Pedido del dueño:** «que las pantallas sean antiestrés, todo estilo Apple». Diseño propio inspirado en ese orden; reglas en `DESIGN.md` («Estilo sereno»).

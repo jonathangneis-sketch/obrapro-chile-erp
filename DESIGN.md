@@ -41,6 +41,7 @@ Pedido del dueño: «pantallas antiestrés, todo estilo Apple». Es un diseño p
 - **Etiquetas suaves.** `StatusBadge` y `B2BBadge`: cápsula de tono tenue sin borde, 12 px, peso medio.
 - **Tablas tranquilas.** Encabezados en gris y peso medio, sin franja de color; filas separadas por una línea fina.
 - **Menú y barra superior simples.** Ícono suelto sin caja y una sola línea por sección; la sección activa con relleno gris e ícono naranja. Arriba, el nombre de la empresa y el plan en una línea, sin rótulos ni separadores.
+- **Todo a la vista.** Ningún botón «Más» esconde módulos: el hub de RRHH y la ficha de obra muestran todos sus accesos con `MapaAccesos` (`src/components/ui`), ordenados por tema y con una línea que dice qué hay adentro. En el celular es una lista agrupada; con más ancho, tarjetas en columnas. Un área nueva con muchos accesos usa el mismo componente.
 - **Oscuro de verdad.** `graphite` parte en negro (#000) y sube por capas (#1C1C1E, #2C2C2E).
 
 ## Componentes
