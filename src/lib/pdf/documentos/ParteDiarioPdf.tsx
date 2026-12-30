@@ -6,6 +6,7 @@ import { COLOR_DOC as C, FUENTE as F } from "@/lib/pdf/marca/tokens";
 import { LOGO_OBRAPRO_PNG } from "@/lib/pdf/marca/logoObraPro.generated";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
 import { registrarFuentesObraPro } from "@/lib/pdf/marca/fuentes";
+import { formatFechaHoraChile } from "@/lib/formato/fecha";
 import {
   OPERATIVO_VACIO,
   type DatosOperativosRdo,
@@ -64,6 +65,11 @@ export interface ParteDiarioPdfSnapshot {
 
 const valor = (dato: unknown) =>
   typeof dato === "string" && dato.trim() ? dato : "Sin registro";
+/** Fecha y hora guardadas en ISO (UTC) se imprimen en hora de Chile, no crudas. */
+const fechaHoraChile = (dato: unknown) =>
+  typeof dato === "string" && /^\d{4}-\d{2}-\d{2}T/.test(dato)
+    ? formatFechaHoraChile(dato)
+    : valor(dato);
 const numero = (dato: number | undefined) =>
   Number.isFinite(dato) ? String(dato) : "Sin registro";
 
@@ -350,7 +356,7 @@ export function ParteDiarioPagina({
             <View>
               {parte.anotaciones.map((a, i) => (
                 <Text key={`${i}-${a.fecha}`}>
-                  {a.fecha} · {a.motivo} · {a.texto} — {a.autor.nombre}, RUT{" "}
+                  {fechaHoraChile(a.fecha)} · {a.motivo} · {a.texto} — {a.autor.nombre}, RUT{" "}
                   {a.autor.rut}, {a.autor.cargo}
                 </Text>
               ))}
@@ -368,7 +374,7 @@ export function ParteDiarioPagina({
                 {valor(parte.cerradoPor?.rut)} ·{" "}
                 {valor(parte.cerradoPor?.cargo)}
               </Text>
-              <Text>Fecha y hora: {valor(parte.cerradoPor?.cerradoEn)}</Text>
+              <Text>Fecha y hora: {fechaHoraChile(parte.cerradoPor?.cerradoEn)}</Text>
             </View>,
           )}
       {!parte.borrador ? (

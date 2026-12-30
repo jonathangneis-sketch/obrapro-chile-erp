@@ -19,14 +19,22 @@ import { CampoTexto } from "@/components/portal/perfil/CampoTexto";
 import { fechaLarga, periodoLargo } from "@/lib/portal/fechas";
 import { interpretarRespuesta, type RespuestaVerificacion } from "@/lib/portal/documentos/verificacion";
 
-const NOMBRE_TIPO = { liquidacion: "Liquidación de sueldo", contrato: "Contrato de trabajo" } as const;
+const NOMBRE_TIPO = {
+  liquidacion: "Liquidación de sueldo",
+  contrato: "Contrato de trabajo",
+  carta162: "Carta de aviso de término (art. 162)",
+  anexo: "Anexo de contrato",
+} as const;
+
+/** Tipos que el QR trae en `t` y que la API sabe verificar. */
+const TIPOS_CON_PARAMETRO: readonly string[] = ["contrato", "carta162", "anexo"];
 
 /** Pide la verificación a la API. Devuelve la respuesta o el mensaje de error que verá la persona. */
 async function consultar(id: string, codigo: string, tipo: string): Promise<{ resultado: RespuestaVerificacion } | { error: string }> {
   try {
     const consulta = new URLSearchParams();
     if (codigo) consulta.set("c", codigo);
-    if (tipo === "contrato") consulta.set("t", "contrato");
+    if (TIPOS_CON_PARAMETRO.includes(tipo)) consulta.set("t", tipo);
     const texto = consulta.toString();
     const res = await fetch(`/api/portal/verificar/${encodeURIComponent(id)}${texto ? `?${texto}` : ""}`);
     const cuerpo = (await res.json()) as RespuestaVerificacion & { error?: string };
@@ -128,7 +136,7 @@ function VerificarInner() {
               <FilaDato etiqueta="Trabajador (RUT)" valor={doc.rutTrabajador} mono />
               <FilaDato etiqueta="Emitido el" valor={fechaLarga(doc.emitidaEn, "")} vacio="Sin fecha registrada" />
               <FilaDato
-                etiqueta={doc.tipo === "contrato" ? "Firmado por el trabajador" : "Recibido conforme"}
+                etiqueta={doc.tipo && doc.tipo !== "liquidacion" ? "Firmado por el trabajador" : "Recibido conforme"}
                 valor={doc.firmada ? `Sí${doc.firmadaEn ? `, el ${fechaLarga(doc.firmadaEn)}` : ""}` : "Aún no"}
               />
               <FilaDato etiqueta="Código" valor={doc.codigoVerificacion} mono />

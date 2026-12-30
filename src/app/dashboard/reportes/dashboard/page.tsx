@@ -191,9 +191,15 @@ export default function DashboardReportesPage() {
   }
 
   const cartera = resumenCartera(proyectos, valorUF);
-  const trabActivos = trabajadores.filter(
+  const listaActivos = trabajadores.filter(
     (t) => (t.estado || "").toLowerCase() === "activo",
-  ).length;
+  );
+  const trabActivos = listaActivos.length;
+  // «Top 10» de la fuerza laboral: solo personal activo y de mayor a menor
+  // sueldo base (antes salían los 10 primeros que llegaban, finiquitados incluidos).
+  const topTrabajadores = [...listaActivos]
+    .sort((a, b) => (Number(b.sueldoBase) || 0) - (Number(a.sueldoBase) || 0))
+    .slice(0, 10);
   const subVigentes = subcontratos.filter(f30AlDia).length;
 
   const alertSubcontratos = subcontratos.filter((s) => !f30AlDia(s));
@@ -420,17 +426,17 @@ export default function DashboardReportesPage() {
                             RRHH.
                           </td>
                         </tr>
-                      ) : trabajadores.length === 0 ? (
+                      ) : topTrabajadores.length === 0 ? (
                         <tr>
                           <td
                             colSpan={3}
                             className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
                           >
-                            No hay trabajadores
+                            No hay trabajadores activos
                           </td>
                         </tr>
                       ) : (
-                        trabajadores.slice(0, 10).map((t) => (
+                        topTrabajadores.map((t) => (
                           <tr
                             key={t.id}
                             className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors"

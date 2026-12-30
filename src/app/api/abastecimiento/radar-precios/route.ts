@@ -15,6 +15,16 @@ import {
 } from "@/lib/domain/abastecimiento/radarPrecios";
 import type { OrdenCompra, EstadoOC } from "@/types/abastecimiento";
 
+/** Quién ve los precios reales de compra: abastecimiento y presupuestos. */
+const ROLES_RADAR_PRECIOS: readonly string[] = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "GERENTE_PROYECTO",
+  "PRESUPUESTADOR",
+  "BODEGUERO",
+  "JEFE_TERRENO",
+];
+
 function toDate(val: unknown): Date {
   if (!val) return new Date();
   if (val instanceof Date) return val;
@@ -39,6 +49,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         { error: "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión." },
         { status: 400 },
+      );
+    }
+
+    // Precios unitarios y proveedores de todas las OC: solo para quien compra
+    // o presupuesta (el radar se usa en los APU). CLIENTE, ITO, SUBCONTRATISTA
+    // y los roles sin relación con compras no los ven.
+    const rol = auth.rolAplicacion || (auth.role === "owner" ? "SUPER_ADMIN" : undefined);
+    if (auth.role === "lector" || !rol || !ROLES_RADAR_PRECIOS.includes(rol)) {
+      return NextResponse.json(
+        { error: "Tu rol no puede ver los precios de compra." },
+        { status: 403 },
       );
     }
 

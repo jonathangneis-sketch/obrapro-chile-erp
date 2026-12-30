@@ -22,6 +22,17 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Errores ocultos: asistencia, QR de documentos, parte diario y permisos (2026-12-30)
+
+- **Asistencia** (`POST /api/asistencia/marcar`): registrar la asistencia de otra persona (capataz o manual) exige SUPER_ADMIN, ADMIN, RRHH, GERENTE_PROYECTO o JEFE_TERRENO; antes bastaba con no ser lector, así que un CLIENTE o un BODEGUERO podía crear marcas en la cadena de la Res. Ex. N°38. El registro manual exige motivo (máx. 500 caracteres). Si la bitácora o el resumen de jornada fallan después de guardar, responde con el marcaje y no con 500, para que el teléfono no reintente y duplique la marca.
+- **Verificación pública** (`/portal/verificar`): el QR de la carta de aviso (art. 162) y del anexo de contrato respondía «Documento no encontrado»; ahora se verifican contra el código guardado. El código de una liquidación escrito sin guiones o con espacios ya no se rechaza.
+- **Parte diario**: si se borra del presupuesto una partida que tenía avance, el parte se puede guardar (antes quedaba bloqueado con 409) y la partida no se vuelve a crear como documento vacío. «Cerrar y emitir PDF» guarda antes de cerrar, así se firma lo que se ve. Borrar la fecha o escribir una futura ya no deja la página caída.
+- **Adicionales de obra**: sacar de «aprobado» un adicional exige el mismo rol que aprobarlo; el estado se valida y el aprobador se borra al revertir.
+- **Crear obras** (`POST /api/projects`): solo los roles que escriben en Proyectos, y con sesión no revocada (antes bastaba con no ser lector).
+- **Permisos de lectura**: el radar de precios de compra queda para compras y presupuestos; el seguimiento y el análisis de bases de licitaciones, para el equipo de licitaciones. El puente a n8n rechaza sesiones sin organización (como la anónima del QR).
+- **Fechas en PDF**: la fecha de firma y la hora de cierre del parte diario se imprimen en hora de Chile (antes, después de las 21 h salía el día siguiente o el ISO en UTC).
+- **Centro de reportes**: «Fuerza laboral (Top 10)» muestra solo personal activo, de mayor a menor sueldo base.
+
 ## [Sin publicar] - Obra de ejemplo con un clic y correo de RR.HH. sin trabas (2026-12-30)
 
 - **Obra de ejemplo** (`POST/DELETE/GET /api/projects/ejemplo`): una empresa sin obras la carga desde el Centro de operaciones y ve presupuesto (12 partidas), avance físico y un estado de pago aprobado sin cargar datos. Datos ficticios armados por `armarObraEjemplo` (puro) con la misma función de EDP que usa `crearEdpAction`. Una por empresa, id `obra_ejemplo_{organizationId}` y marca `esEjemplo`; se borra con un clic con todas sus subcolecciones.

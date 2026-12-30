@@ -39,9 +39,14 @@ export function useGuardarParteDiario({
     operativo,
   } = useParteDiarioStore();
 
-  const guardar = async () => {
-    if (cerrado) return;
-    if (!sesion?.organizationId) return;
+  /**
+   * Guarda el borrador. Devuelve `true` solo si quedó guardado en el servidor
+   * (no si quedó en la cola del teléfono ni si falló), para que «Cerrar» no
+   * firme una versión anterior a la que se ve en pantalla.
+   */
+  const guardar = async (): Promise<boolean> => {
+    if (cerrado) return false;
+    if (!sesion?.organizationId) return false;
 
     setSaving(true);
     try {
@@ -145,9 +150,10 @@ export function useGuardarParteDiario({
         toast.info(
           "Parte guardado en este dispositivo; se sincronizará al volver la conexión.",
         );
-      } else {
-        toast.success("Reporte diario guardado como borrador editable.");
+        return false;
       }
+      toast.success("Reporte diario guardado como borrador editable.");
+      return true;
     } catch (error) {
       console.error(error);
       toast.error(
@@ -155,6 +161,7 @@ export function useGuardarParteDiario({
           ? error.message
           : "Error al guardar el parte diario.",
       );
+      return false;
     } finally {
       setSaving(false);
     }
