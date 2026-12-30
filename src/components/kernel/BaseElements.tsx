@@ -44,7 +44,8 @@ export const TechnicalGlass = ({ children, className }: BaseProps) => (
 );
 
 // ─── StatusBadge ───────────────────────────────────────────────────────────────
-// Unified pill badge for statuses
+// Etiqueta de estado: cápsula de tono suave, sin borde, 12 px en su forma natural
+// (estilo sereno, 30-dic-2026). Antes: borde, 10 px y mayúsculas espaciadas.
 const BADGE_VARIANTS = {
   navy: {
     bg: "color-mix(in srgb, var(--status-info) 10%, transparent)",
@@ -77,7 +78,7 @@ const BADGE_VARIANTS = {
     dot: "var(--accent)",
   },
   neutral: {
-    bg: "var(--bg-elevated)",
+    bg: "var(--bg-relleno)",
     border: "var(--border-default)",
     text: "var(--text-secondary)",
     dot: "var(--text-muted)",
@@ -98,15 +99,14 @@ export const StatusBadge = ({
         display: "inline-flex",
         alignItems: "center",
         gap: 6,
-        padding: "4px 12px",
+        padding: "3px 10px",
         borderRadius: 999,
         background: v.bg,
-        border: `1px solid ${v.border}`,
-        fontSize: 10,
-        fontWeight: 700,
+        border: "1px solid transparent",
+        fontSize: 12,
+        fontWeight: 500,
         color: v.text,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
+        lineHeight: 1.4,
         whiteSpace: "nowrap",
       }}
     >

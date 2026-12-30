@@ -268,7 +268,7 @@ export default function ComercialHubPage() {
   const tasaConversion = resueltas > 0 ? Math.round((aprobadas.length / resueltas) * 100) : null;
 
   return (
-    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-base)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── Header ── */}
         <EncabezadoPagina
