@@ -17,12 +17,14 @@ export interface B2BBadgeProps {
   className?: string;
 }
 
+// Cápsula de tono suave sin raya (estilo sereno): el color está en el texto y
+// en un fondo muy tenue, no en un borde que encierra.
 const TONOS: Record<B2BBadgeTono, string> = {
-  plan: "border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)]",
-  pro: "border-[var(--primary)]/40 text-[var(--primary)]",
-  neutro: "border-[var(--border-default)] text-[var(--text-muted)]",
-  alerta: "border-[color-mix(in_srgb,var(--status-error)_40%,transparent)] text-[var(--status-error)]",
-  ok: "border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)]",
+  plan: "border-transparent bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]",
+  pro: "border-transparent bg-[var(--primary-muted)] text-[var(--primary)]",
+  neutro: "border-transparent bg-[var(--bg-relleno)] text-[var(--text-secondary)]",
+  alerta: "border-transparent bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]",
+  ok: "border-transparent bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]",
 };
 
 export function B2BBadge({ children, tono = "neutro", className }: B2BBadgeProps) {
@@ -30,7 +32,7 @@ export function B2BBadge({ children, tono = "neutro", className }: B2BBadgeProps
     <span
       className={cn(
         // En las tablas de celular el texto se corta donde sea; una etiqueta no: solo entre palabras.
-        "inline-flex items-center [overflow-wrap:normal] rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
+        "inline-flex items-center [overflow-wrap:normal] rounded-full border px-2.5 py-0.5 text-[12px] font-medium",
         TONOS[tono],
         className,
       )}

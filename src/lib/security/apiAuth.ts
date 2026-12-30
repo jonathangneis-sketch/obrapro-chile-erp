@@ -21,16 +21,10 @@ export function getClientIP(req: NextRequest): string {
   );
 }
 
-/**
- * Lee el organizationId del header custom que el cliente debe enviar.
- * Se valida con la sesion Firebase en Firestore Security Rules.
- */
-export function getOrganizationId(req: NextRequest): string | null {
-  const orgId = req.headers.get("x-organization-id");
-  if (!orgId) return null;
-  if (!/^[a-zA-Z0-9\-_]{1,64}$/.test(orgId)) return null;
-  return orgId;
-}
+// `getOrganizationId(req)` se eliminó (30-dic-2026): leía la organización de
+// un header que manda el cliente. Nadie la usaba, pero era una trampa: la
+// organización sale SIEMPRE del token verificado (verifyRequestAuth /
+// verificarSesionStaff), nunca de la petición.
 
 /**
  * Respuesta estandar 429 para rate limit excedido.

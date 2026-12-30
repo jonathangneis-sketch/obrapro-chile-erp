@@ -37,7 +37,7 @@ export function B2BTable({
     <B2BEmptyState titulo={tituloVacio} detalle={detalleVacio} />
   ) : null;
   return (
-    <div className={cn("bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card overflow-hidden", className)}>
+    <div className={cn("bg-[var(--bg-surface)] border border-[var(--borde-tarjeta)] shadow-card overflow-hidden", className)}>
       {estado ?? children}
     </div>
   );
@@ -52,7 +52,7 @@ export function B2BTableHeader({ children, className }: B2BTableHeaderProps) {
   return (
     <div
       className={cn(
-        "hidden @5xl:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]",
+        "hidden @5xl:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-muted)]",
         className
       )}
     >
@@ -83,7 +83,7 @@ export function B2BTableRow({ children, className }: B2BTableRowProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 p-4 grid-cols-12 @5xl:grid @5xl:gap-4 @5xl:px-5 @5xl:py-3.5 @5xl:items-center hover:bg-[var(--bg-elevated)] transition-colors group",
+        "flex flex-col gap-3 p-4 grid-cols-12 @5xl:grid @5xl:gap-4 @5xl:px-5 @5xl:py-4 @5xl:items-center hover:bg-[var(--bg-subtle)] transition-colors group",
         className
       )}
     >

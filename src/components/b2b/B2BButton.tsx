@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
  *  - md: 40 px (por defecto; formularios, pies de modal, barras de acción).
  *  - lg: 48 px (acción principal en móvil / portal del trabajador).
  *  - icono: cuadrado de 40 px (cerrar, menú, acciones de una fila).
- * Variantes: primary (tinta), outline, ghost y peligro (acciones destructivas
- * o con efecto legal). `cargando` muestra el spinner y bloquea el doble clic.
+ * Variantes: primary (tinta), outline (relleno gris suave, sin raya: el
+ * botón secundario del estilo sereno), ghost y peligro (acciones
+ * destructivas o con efecto legal). Una sola acción principal por pantalla. `cargando` muestra el spinner y bloquea el doble clic.
  */
 type Variante = "primary" | "outline" | "ghost" | "peligro";
 type Tamano = "sm" | "md" | "lg" | "icono";
@@ -25,7 +26,7 @@ const VARIANTES: Record<Variante, string> = {
   primary:
     "bg-[var(--text-primary)] text-[var(--bg-surface)] border border-[var(--text-primary)] hover:opacity-90",
   outline:
-    "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-elevated)]",
+    "bg-[var(--bg-relleno)] text-[var(--text-primary)] border border-transparent hover:bg-[var(--bg-subtle)] hover:border-[var(--border-default)]",
   ghost: "bg-transparent text-[var(--text-primary)] border border-transparent hover:bg-[var(--bg-elevated)]",
   peligro:
     "bg-[var(--status-error)] text-[var(--bg-surface)] border border-[var(--status-error)] hover:opacity-90",

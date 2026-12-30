@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 interface IndexField {
   fieldPath: string;
-  order: "ASCENDING" | "DESCENDING";
+  order?: "ASCENDING" | "DESCENDING";
+  arrayConfig?: "CONTAINS";
 }
 
 interface FirestoreIndex {
@@ -43,7 +44,13 @@ describe("firestore.indexes.json — Validación de índices compuestos", () => 
 
       for (const field of index.fields) {
         expect(typeof field.fieldPath).toBe("string");
-        expect(["ASCENDING", "DESCENDING"]).toContain(field.order);
+        // Cada campo lleva orden o, si es un arreglo, arrayConfig CONTAINS (nunca ambos).
+        if (field.arrayConfig !== undefined) {
+          expect(field.arrayConfig).toBe("CONTAINS");
+          expect(field.order).toBeUndefined();
+        } else {
+          expect(["ASCENDING", "DESCENDING"]).toContain(field.order);
+        }
       }
     }
   });
@@ -99,5 +106,17 @@ describe("firestore.indexes.json — Validación de índices compuestos", () => 
     );
     expect(match).toBeDefined();
   });
-});
 
+  it("incluye el índice de la campana (organizationId, audiencia CONTAINS, __name__)", () => {
+    const match = config.indexes.find(
+      (idx) =>
+        idx.collectionGroup === "notificaciones" &&
+        idx.fields.length === 3 &&
+        idx.fields[0].fieldPath === "organizationId" &&
+        idx.fields[1].fieldPath === "audiencia" &&
+        idx.fields[1].arrayConfig === "CONTAINS" &&
+        idx.fields[2].fieldPath === "__name__",
+    );
+    expect(match).toBeDefined();
+  });
+});

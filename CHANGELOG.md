@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Estilo sereno: pantallas más tranquilas y ordenadas (2026-12-30)
+
+- **Pedido del dueño:** «que las pantallas sean antiestrés, todo estilo Apple». Diseño propio inspirado en ese orden; reglas en `DESIGN.md` («Estilo sereno»).
+- **Tarjetas sin borde:** fondo gris claro (#F2F2F7) y tarjetas blancas que se separan por el tono. `globals.css` quita el borde a las tarjetas de contenido de todo el panel (clases y `style`); quedan con borde las anidadas, las de estado, las vacías y lo que flota. Modo terreno y contraste alto lo devuelven.
+- **Tipografía:** títulos en Inter (antes Sora), de 28 a 36 px y peso 700; el título de página ya no lleva ícono. Títulos de sección de 20 px.
+- **Componentes:** botón secundario con relleno gris suave sin borde; etiquetas de estado de 12 px sin borde (antes 10 px en mayúsculas); encabezados de tabla en gris sin franja; indicadores con aviso marcan solo el ícono y la nota, sin marco naranja.
+- **Menú lateral:** íconos sueltos sin caja y una línea por sección (sin la descripción debajo); activo con relleno gris e ícono naranja. **Barra superior:** empresa y plan en una línea, sin rótulos ni separadores.
+- **Tema oscuro:** fondo negro y capas #1C1C1E / #2C2C2E; texto secundario más legible.
+
 ## [Sin publicar] - Empresas de prueba fuera de las tareas programadas (2026-12-30)
 
 - Las tareas programadas de vencimientos de RR.HH., plazos legales, cobranza y garantías saltan las empresas de prueba que viven en la base real (la del script de datos de ejemplo y la cuenta «Test Empresa», listadas en `config/organizacionesPrueba.json`) y cualquier empresa con `esPrueba: true` (`lib/org/organizacionPrueba.ts`). Dejan de llenar los registros de producción con avisos y fallas de correo. No se borra ningún dato.

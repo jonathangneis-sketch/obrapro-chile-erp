@@ -109,23 +109,28 @@
 :root {
   color-scheme: light;
 
-  /* Superficies */
-  --bg-base:        #F6F6F8;
+  /* Superficies. Estilo sereno (30-dic-2026): fondo gris claro agrupado y
+     tarjetas blancas que se separan por el tono, no por una raya. */
+  --bg-base:        #F2F2F7;
   --bg-surface:     #FFFFFF;
-  --bg-elevated:    #F6F6F8;
+  --bg-elevated:    #F5F5F7;
   --bg-overlay:     rgba(255,255,255,0.9);
-  --bg-subtle:      rgba(0,0,0,0.03);
+  --bg-subtle:      rgba(0,0,0,0.035);
+  /* Relleno de controles secundarios (botón de contorno, segmentos). */
+  --bg-relleno:     rgba(118,118,128,0.12);
 
-  /* Bordes */
-  --border-subtle:  #ECECF0;
-  --border-default: #DFDFE4;
+  /* Bordes: líneas finas que separan, no que encierran. */
+  --border-subtle:  #EBEBF0;
+  --border-default: #E0E0E6;
   --border-strong:  #B4B4BD;
   --border-focus:   #F97316;
+  /* Borde de una tarjeta de contenido: ninguno en claro (la separa el tono). */
+  --borde-tarjeta:  transparent;
 
   /* Texto */
-  --text-primary:   #1B1B1F;
-  --text-secondary: #4B4B53;
-  --text-muted:     #65656E;
+  --text-primary:   #1D1D1F;
+  --text-secondary: #48484D;
+  --text-muted:     #6E6E73;
   --text-inverse:   #FFFFFF;
   /* Tinta de marca: bloques/botones negros con texto blanco, y base de los
      velos (color-mix) de modales. Se define SOLO aquí a propósito: ningún
@@ -146,7 +151,8 @@
   --accent-hover:   #2F2F36;
   --accent-muted:   rgba(75,75,83,0.08);
 
-  --shadow-card:    0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px rgb(0 0 0 / 0.035);
+  /* Tarjeta sin borde: un contacto de 1 px apenas visible le da canto. */
+  --shadow-card:    0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.03);
   --shadow-lifted:  0 8px 28px rgb(0 0 0 / 0.08);
   --shadow-modal:   0 24px 64px rgb(0 0 0 / 0.18);
 
@@ -209,23 +215,25 @@
 :root.dark {
   color-scheme: dark;
 
-  /* Superficies */
-  --bg-base:        #0B0B0D;
-  --bg-surface:     #17171A;
-  --bg-elevated:    #202024;
-  --bg-overlay:     #1C1C1F;
-  --bg-subtle:      rgba(255,255,255,0.04);
+  /* Superficies: negro de fondo y capas grises que suben de luminosidad. */
+  --bg-base:        #000000;
+  --bg-surface:     #1C1C1E;
+  --bg-elevated:    #2C2C2E;
+  --bg-overlay:     #1C1C1E;
+  --bg-subtle:      rgba(255,255,255,0.05);
+  --bg-relleno:     rgba(118,118,128,0.24);
 
   /* Bordes */
-  --border-subtle:  rgba(255,255,255,0.08);
-  --border-default: rgba(255,255,255,0.14);
+  --border-subtle:  rgba(255,255,255,0.07);
+  --border-default: rgba(255,255,255,0.13);
   --border-strong:  rgba(255,255,255,0.26);
   --border-focus:   #F97316;
+  --borde-tarjeta:  transparent;
 
   /* Texto */
-  --text-primary:   #F4F4F5;
-  --text-secondary: #A1A1AA;
-  --text-muted:     #8A8A93;
+  --text-primary:   #F5F5F7;
+  --text-secondary: #AEAEB2;
+  --text-muted:     #98989D;
   --text-inverse:   #050505;
 
   /* Acento primario: el mismo naranja de la marca */
@@ -919,8 +927,10 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   --bg-elevated: #F4F4F0;
   --bg-subtle: #E5E5E0;
   --bg-overlay: rgba(255, 255, 255, 0.98);
+  --bg-relleno: #E5E5E0;
 
   /* Bordes sólidos de alta visibilidad (sin bordes tenues bajo el sol) */
+  --borde-tarjeta: #171717;
   --border-subtle: #525252;
   --border-default: #171717;
   --border-strong: #000000;
@@ -953,7 +963,9 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   --bg-elevated: #0A0A0A;
   --bg-subtle: #1C1C1C;
   --bg-overlay: rgba(0, 0, 0, 0.98);
+  --bg-relleno: #1C1C1C;
 
+  --borde-tarjeta: #E5E5E5;
   --border-subtle: #A3A3A3;
   --border-default: #E5E5E5;
   --border-strong: #FFFFFF;
@@ -1043,4 +1055,88 @@ input::placeholder, textarea::placeholder { text-transform: none; }
       min-width: 1.5rem;
     }
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ESTILO SERENO (30-dic-2026, pedido del dueño: «antiestrés, todo Apple»)
+   Interfaz ordenada por tipografía y espacio, no por cajas y rayas:
+   · Títulos en Inter, grandes y apretados; ya no en Sora.
+   · Una tarjeta de contenido se separa del fondo por el tono (blanco sobre
+     gris claro), sin borde. El borde queda para campos, tarjetas anidadas,
+     estados y lo que flota.
+   · Encabezados de tabla en gris, sin franja de color.
+   Sin @layer a propósito: debe ganarle a las utilidades de cada pantalla.
+   Modo terreno y contraste alto vuelven a los bordes (--borde-tarjeta).
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Tipografía: la misma familia en títulos y lectura, como en el sistema
+   operativo del teléfono. La jerarquía la dan el tamaño y el peso. */
+:is(#contenido-principal, #main-sidebar-aside) :is(
+  h1, h2, h3, h4, h5, h6, .font-sora, .font-display, .font-heading,
+  [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"]
+) {
+  font-family: var(--font-inter);
+}
+#contenido-principal h1 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+#contenido-principal h1:is(
+  [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"],
+  [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"]
+) {
+  font-size: clamp(1.75rem, 1.35rem + 1.9cqi, 2.25rem);
+}
+#contenido-principal :is(h2, h3) {
+  letter-spacing: -0.015em;
+}
+
+/* Tarjetas de contenido sin borde. Quedan con borde: las anidadas dentro de
+   otra tarjeta blanca (si no, se fundirían), las punteadas (vacío), las que
+   marcan un estado o el acento, y lo que flota (absolute/fixed). Incluye
+   las tarjetas que son enlaces (accesos directos). */
+#contenido-principal :is(div, section, article, aside, li, form, a)[class~="border"][class*="bg-[var(--bg-surface)]"]:not(
+  [class*="absolute"], [class*="fixed"], [class*="border-dashed"],
+  [class*="border-[var(--status"], [class*="border-[var(--primary"], [class*="border-l-"]
+):not(:is([class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"], [style*="background:var(--bg-surface)"]) *) {
+  border-color: var(--borde-tarjeta);
+  box-shadow: var(--shadow-card);
+}
+
+/* Lo mismo para las tarjetas que se dibujan en `style` (fondo de superficie y
+   borde fino del sistema). !important porque el borde viene en línea. */
+#contenido-principal :is(div, section, article, aside, li, form, a):is(
+  [style*="background: var(--bg-surface)"], [style*="background:var(--bg-surface)"],
+  [style*="background-color: var(--bg-surface)"]
+):is(
+  [style*="border: 1px solid var(--border-default)"], [style*="border: 1px solid var(--border-subtle)"],
+  [style*="border:1px solid var(--border-default)"], [style*="border:1px solid var(--border-subtle)"]
+):not([style*="position: absolute"], [style*="position: fixed"], [class*="absolute"], [class*="fixed"]):not(
+  :is([class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"], [style*="background:var(--bg-surface)"]) *
+) {
+  border-color: var(--borde-tarjeta) !important;
+  box-shadow: var(--shadow-card);
+}
+
+/* Un panel canónico (B2BPanel, B2BTable) dentro de otra tarjeta blanca sí
+   lleva línea fina: blanco sobre blanco no se distingue. */
+#contenido-principal :is([class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"], [style*="background:var(--bg-surface)"]) [class*="border-[var(--borde-tarjeta)]"] {
+  border-color: var(--border-subtle);
+  box-shadow: none;
+}
+
+/* Encabezados de tabla: gris, peso medio y sin franja. El fondo sigue siendo
+   sólido (blanco) para que un encabezado fijo tape las filas al desplazarse. */
+#contenido-principal thead th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+#contenido-principal thead :is(tr, th)[class*="bg-[var(--bg-elevated)]"],
+#contenido-principal thead[class*="bg-[var(--bg-elevated)]"] {
+  background-color: var(--bg-surface);
+}
+
+@media (prefers-contrast: more) {
+  :root, [data-theme="graphite"], [data-mode="dark"] { --borde-tarjeta: var(--border-default); }
 }
