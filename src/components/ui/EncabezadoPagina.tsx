@@ -52,7 +52,7 @@ export function EncabezadoPagina({
         {children}
       </div>
       {acciones && (
-        <div className="flex flex-wrap items-center gap-2 [&>*]:max-w-full [&>*]:flex-1 @2xl:[&>*]:flex-none">{acciones}</div>
+        <div className="flex flex-wrap items-center gap-2 [&>*]:max-w-full [&>*]:flex-auto @2xl:[&>*]:flex-none">{acciones}</div>
       )}
     </header>
   );
