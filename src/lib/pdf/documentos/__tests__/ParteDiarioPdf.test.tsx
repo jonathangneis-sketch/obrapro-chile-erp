@@ -69,4 +69,24 @@ describe("ParteDiarioPdf", () => {
     );
     expect(segundo.equals(primero)).toBe(true);
   }, 60_000);
+
+  it("imprime la hora de cierre en hora de Chile y no el ISO en UTC", async () => {
+    const parte: ParteDiarioPdfSnapshot = {
+      ...base,
+      cerradoPor: {
+        nombre: "Rosa Test",
+        rut: "12.345.678-5",
+        cargo: "ITO",
+        // 22:15 del 22-oct en Chile (UTC-3)
+        cerradoEn: "2026-10-23T01:15:00.000Z",
+      },
+      contenidoSha256: "c".repeat(64),
+    };
+    const texto = (
+      await pdfParse(await renderToBuffer(<ParteDiarioPdf parte={parte} empresa={empresa} />))
+    ).text.replace(/\s+/g, " ");
+    expect(texto).not.toContain("2026-10-23T01:15");
+    // Día 22 (Chile) y no 23 (UTC); la hora con el formato del producto.
+    expect(texto).toMatch(/Fecha y hora: 22-10-26, 10:15/);
+  }, 60_000);
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockAdd = vi.fn(async () => ({ id: "mock-doc-id" }));
+const estadoAdicionalActual = { valor: "solicitado" };
 const mockUpdate = vi.fn(async () => undefined);
 const mockGetDocs = vi.fn(async () => ({ docs: [] }));
 const mockPresDoc = {
@@ -37,7 +38,7 @@ const mockCollection = vi.fn((name: string) => {
         collection: vi.fn(() => ({
           add: mockAdd,
           doc: vi.fn(() => ({
-            get: vi.fn(async () => ({ exists: true, data: () => ({ estado: "solicitado" }) })),
+            get: vi.fn(async () => ({ exists: true, data: () => ({ estado: estadoAdicionalActual.valor }) })),
             update: mockUpdate,
           })),
           orderBy: vi.fn(() => ({ get: mockGetDocs })),
@@ -130,6 +131,29 @@ describe("TrazabilidadPreciosRepository (Admin SDK)", () => {
         estado: "aprobado",
         aprobadoPor: "user-director",
       });
+    });
+
+    it("quien no aprueba no puede sacar de «aprobado» un adicional", async () => {
+      estadoAdicionalActual.valor = "aprobado";
+      mockUpdate.mockClear();
+      await expect(
+        repo.cambiarEstadoAdicional("proy-1", "ad-1", "org-test", "rechazado", undefined, { puedeCambiarAprobado: false }),
+      ).rejects.toThrow(/ya aprobado/);
+      expect(mockUpdate).not.toHaveBeenCalled();
+      estadoAdicionalActual.valor = "solicitado";
+    });
+
+    it("al dejar de estar aprobado se borra el aprobador", async () => {
+      estadoAdicionalActual.valor = "aprobado";
+      await repo.cambiarEstadoAdicional("proy-1", "ad-1", "org-test", "rechazado", undefined, { puedeCambiarAprobado: true });
+      expect(mockUpdate).toHaveBeenLastCalledWith({ estado: "rechazado", aprobadoPor: null });
+      estadoAdicionalActual.valor = "solicitado";
+    });
+
+    it("rechaza un estado inválido", async () => {
+      await expect(
+        repo.cambiarEstadoAdicional("proy-1", "ad-1", "org-test", "pagado" as never),
+      ).rejects.toThrow(/no válido/);
     });
   });
 });

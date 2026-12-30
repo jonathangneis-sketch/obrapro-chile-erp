@@ -115,6 +115,16 @@ const ESTADOS_SIN_MARCAJE_QR: readonly unknown[] = ["inactivo", "finiquitado", "
  * coincide con el de `identificar` (60/min) para no estorbar al turno que
  * marca junto en una misma red móvil.
  */
+/** Roles que pueden registrar la asistencia de otra persona (capataz o manual). */
+const ROLES_MARCAN_POR_OTRO: readonly string[] = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "RRHH",
+  "GERENTE_PROYECTO",
+  "JEFE_TERRENO",
+];
+const MAX_MOTIVO_MANUAL = 500;
+
 const TOPE_PIN_POR_TRABAJADOR = { windowMs: 60_000, max: 10 };
 const TOPE_PIN_POR_IP = { windowMs: 60_000, max: 60 };
 
@@ -133,7 +143,7 @@ function buildMarcajeHash(
 export async function POST(req: Request) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
-  const { uid, organizationId: claimOrgId, role, payload } = authResult;
+  const { uid, organizationId: claimOrgId, role, rolAplicacion, payload } = authResult;
 
   let body: MarcarBody;
   try {
@@ -266,6 +276,26 @@ export async function POST(req: Request) {
     }
     const deny = denyIfReadOnly(role);
     if (deny) return deny;
+    // Marcar a nombre de otro queda en la cadena de la Res. Ex. N°38 con
+    // «rol_autorizado»: solo quien dirige la cuadrilla o lleva la nómina.
+    // Un token antiguo de dueño sin rol de aplicación es SUPER_ADMIN.
+    const rolApp =
+      rolAplicacion || (role === "owner" ? "SUPER_ADMIN" : undefined);
+    if (!rolApp || !ROLES_MARCAN_POR_OTRO.includes(rolApp)) {
+      return NextResponse.json(
+        { error: "Tu rol no puede registrar la asistencia de otras personas." },
+        { status: 403 },
+      );
+    }
+    if (body.metodo === "manual_supervisor") {
+      const motivo = typeof body.motivoManual === "string" ? body.motivoManual.trim() : "";
+      if (!motivo) {
+        return NextResponse.json(
+          { error: "Escribe el motivo del registro manual." },
+          { status: 400 },
+        );
+      }
+    }
     if (!body.proyectoId) {
       return NextResponse.json(
         { error: "Falta el proyecto." },
@@ -415,7 +445,10 @@ export async function POST(req: Request) {
   const docRef = db.collection(`${orgPath}/marcajes_asistencia`).doc();
   const tipo = body.tipo;
   const metodo = body.metodo;
-  const motivoManual = body.motivoManual ?? null;
+  const motivoManual =
+    typeof body.motivoManual === "string" && body.motivoManual.trim()
+      ? body.motivoManual.trim().slice(0, MAX_MOTIVO_MANUAL)
+      : null;
 
   try {
     const marcaje = await db.runTransaction(async (tx) => {
@@ -494,32 +527,43 @@ export async function POST(req: Request) {
       });
     }
 
-    await db.collection(`${orgPath}/audit_log_asistencia`).add({
-      organizationId,
-      marcajeId: docRef.id,
-      accion: "creado",
-      realizadoPor: validadoPor ?? uid,
-      rolUsuario,
-      timestamp: FieldValue.serverTimestamp(),
-      valorAnterior: null,
-      valorNuevo: marcaje as unknown as Record<string, unknown>,
-      motivo: `Marcaje de ${tipo} registrado via ${metodo} (identidad: ${evidenciaIdentidad})`,
-      ipCliente: null,
-    });
-
-    await actualizarResumenJornada({
-      organizationId,
-      proyectoId,
-      trabajadorId: body.trabajadorId!,
-      trabajadorNombre,
-      fechaISO: marcaje.fechaISO,
-      jornada: await datosJornadaTrabajador(
+    // El marcaje YA quedó escrito en la transacción. Si la bitácora o el
+    // resumen fallan, responder 500 haría que el teléfono reintente y deje una
+    // segunda marca en la cadena de hashes: se registra el error y se responde
+    // con el marcaje.
+    try {
+      await db.collection(`${orgPath}/audit_log_asistencia`).add({
         organizationId,
-        body.trabajadorId!,
-        trabajador,
-        marcaje.fechaISO,
-      ),
-    });
+        marcajeId: docRef.id,
+        accion: "creado",
+        realizadoPor: validadoPor ?? uid,
+        rolUsuario,
+        timestamp: FieldValue.serverTimestamp(),
+        valorAnterior: null,
+        valorNuevo: marcaje as unknown as Record<string, unknown>,
+        motivo: `Marcaje de ${tipo} registrado via ${metodo} (identidad: ${evidenciaIdentidad})`,
+        ipCliente: null,
+      });
+
+      await actualizarResumenJornada({
+        organizationId,
+        proyectoId,
+        trabajadorId: body.trabajadorId!,
+        trabajadorNombre,
+        fechaISO: marcaje.fechaISO,
+        jornada: await datosJornadaTrabajador(
+          organizationId,
+          body.trabajadorId!,
+          trabajador,
+          marcaje.fechaISO,
+        ),
+      });
+    } catch (e: unknown) {
+      console.error(
+        "[api/asistencia/marcar] Marcaje guardado, pero falló la bitácora o el resumen de jornada:",
+        e,
+      );
+    }
 
     return NextResponse.json(marcaje);
   } catch (error) {

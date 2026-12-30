@@ -20,6 +20,7 @@ vi.mock("@/lib/repositories/TrazabilidadPreciosRepository", () => ({
 vi.mock("@/lib/firebaseAdmin", () => ({ adminAuth: vi.fn(), adminDb: vi.fn() }));
 
 import {
+  cambiarEstadoAdicionalAction,
   crearAdicionalAction,
   obtenerAdicionalesAction,
 } from "../trazabilidadPreciosActions";
@@ -71,5 +72,29 @@ describe("adicionales de obra: permisos", () => {
     const r = await crearAdicionalAction("tok", "p1", { ...base, estado: "solicitado" });
     expect(r.success).toBe(false);
     expect(m.crear).not.toHaveBeenCalled();
+  });
+
+  it("cambiar estado: rechaza un estado que no existe sin escribir", async () => {
+    const r = await cambiarEstadoAdicionalAction("tok", "p1", "a1", "pagado" as never);
+    expect(r.success).toBe(false);
+    expect(m.cambiar).not.toHaveBeenCalled();
+  });
+
+  it("cambiar estado: JEFE_TERRENO no puede aprobar", async () => {
+    m.acceso.mockResolvedValue({ uid: "u2", organizationId: "org1", rolAplicacion: "JEFE_TERRENO" });
+    const r = await cambiarEstadoAdicionalAction("tok", "p1", "a1", "aprobado");
+    expect(r.success).toBe(false);
+    expect(m.cambiar).not.toHaveBeenCalled();
+  });
+
+  it("cambiar estado: a quien no aprueba se le pide al repositorio que no toque un aprobado", async () => {
+    m.acceso.mockResolvedValue({ uid: "u2", organizationId: "org1", rolAplicacion: "JEFE_TERRENO" });
+    await cambiarEstadoAdicionalAction("tok", "p1", "a1", "rechazado");
+    expect(m.cambiar).toHaveBeenCalledWith("p1", "a1", "org1", "rechazado", undefined, { puedeCambiarAprobado: false });
+  });
+
+  it("cambiar estado: ADMIN sí puede cambiar un aprobado", async () => {
+    await cambiarEstadoAdicionalAction("tok", "p1", "a1", "solicitado");
+    expect(m.cambiar).toHaveBeenCalledWith("p1", "a1", "org1", "solicitado", undefined, { puedeCambiarAprobado: true });
   });
 });

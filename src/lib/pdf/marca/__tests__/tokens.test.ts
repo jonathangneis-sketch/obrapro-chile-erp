@@ -20,6 +20,10 @@ describe("formatos", () => {
     expect(fmtCLP(1207709)).toBe("$1.207.709");
     expect(fmtCLP(-5000)).toBe("-$5.000");
     expect(fmtFechaDoc("2026-11-02")).toBe("02-11-2026");
+    // Medianoche UTC = fecha sin hora: no se corre al día anterior.
+    expect(fmtFechaDoc("2026-11-02T00:00:00.000Z")).toBe("02-11-2026");
+    // Firmado a las 22:15 del 30-12 en Chile (01:15 UTC del 31): es el 30-12.
+    expect(fmtFechaDoc("2026-12-31T01:15:22.123Z")).toBe("30-12-2026");
     expect(fechaLarga("2026-10-08")).toBe("8 de octubre de 2026");
   });
 });

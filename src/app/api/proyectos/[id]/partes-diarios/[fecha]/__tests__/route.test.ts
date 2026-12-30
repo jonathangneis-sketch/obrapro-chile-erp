@@ -225,6 +225,31 @@ describe("PUT /api/proyectos/[id]/partes-diarios/[fecha]", () => {
     expect(h.db!.escrituras).toHaveLength(0);
   });
 
+  it("partida borrada del presupuesto: si el parte le quitaba avance, se guarda sin recrearla", async () => {
+    h.db!.docs.set(`proyectos/p_A/partes_diarios/${FECHA_OK}`, {
+      estado: "borrador",
+      fecha: FECHA_OK,
+      avance: [
+        { partidaId: "part1", nombre: "Excavación", unidad: "m3", cantidadHoy: 10 },
+        { partidaId: "borrada", nombre: "Ya no existe", unidad: "m2", cantidadHoy: 5 },
+      ],
+    });
+    const res = await putReq(payloadValido());
+    expect(res.status).toBe(200);
+    expect(h.db!.docs.has("proyectos/p_A/presupuesto_partidas/borrada")).toBe(false);
+  });
+
+  it("partida borrada del presupuesto: si el parte le suma avance, responde 409 y no la recrea", async () => {
+    const res = await putReq(
+      payloadValido({
+        avance: [{ partidaId: "borrada", nombre: "Ya no existe", unidad: "m2", cantidadHoy: 3 }],
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/ya no existe/);
+    expect(h.db!.docs.has("proyectos/p_A/presupuesto_partidas/borrada")).toBe(false);
+  });
+
   it("camino feliz: guarda parte con organizationId del token y actualiza acumulado y avancePct de la partida", async () => {
     const res = await putReq(payloadValido());
     expect(res.status).toBe(200);

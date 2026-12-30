@@ -26,6 +26,9 @@ export interface HistorialPrecioItem {
 
 export type EstadoAdicional = "solicitado" | "aprobado" | "rechazado";
 
+/** Estados válidos en tiempo de ejecución (el tipo desaparece al compilar). */
+export const ESTADOS_ADICIONAL: readonly EstadoAdicional[] = ["solicitado", "aprobado", "rechazado"];
+
 export interface AdicionalObra {
   id?: string;
   numero: number;

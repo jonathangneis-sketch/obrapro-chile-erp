@@ -21,8 +21,9 @@
  * quien tiene el papel en la mano y no se convierte en un buscador de
  * liquidaciones ajenas probando identificadores.
  *
- * ── Contratos (`&t=contrato`) ───────────────────────────────────────────────
- * El QR del PDF del contrato trae `t=contrato`. Aquí solo se comprueba que el
+ * ── Contratos, cartas y anexos (`&t=contrato|carta162|anexo`) ──────────────
+ * El QR del PDF del contrato trae `t=contrato`; el de la carta de aviso del
+ * art. 162, `t=carta162`, y el del anexo, `t=anexo`. Aquí solo se comprueba que el
  * código impreso sea el que el sistema guardó al generar el PDF (`integro: null`,
  * "no comprobado"): recalcular el contenido exigiría cargar el generador de PDF
  * en esta ruta pública. La respuesta lo dice, y la pantalla no afirma que los
@@ -57,12 +58,47 @@ function enmascararRut(rut: string): string {
 /** Quita guiones y espacios y pasa a mayúsculas, para comparar códigos pegados a mano. */
 const normalizarCodigo = (c: string) => c.replace(/[\s-]/g, "").toUpperCase();
 
-async function verificarContrato(id: string, codigoRecibido: string): Promise<NextResponse> {
-  const snap = await adminDb().collection("contratos_trabajo").doc(id).get();
+/**
+ * Documentos cuyo QR trae `t=...` y que se comprueban contra el código guardado
+ * al generar el PDF (sin recalcular el contenido: `integro: null`).
+ */
+const DOCUMENTOS_CON_CODIGO_GUARDADO = {
+  contrato: { coleccion: "contratos_trabajo", nombre: "un contrato" },
+  carta162: { coleccion: "cartas_aviso_162", nombre: "una carta de aviso de término" },
+  anexo: { coleccion: "contratos_anexos", nombre: "un anexo de contrato" },
+} as const;
+
+type TipoConCodigoGuardado = keyof typeof DOCUMENTOS_CON_CODIGO_GUARDADO;
+
+function esTipoConCodigoGuardado(t: string | null): t is TipoConCodigoGuardado {
+  return t !== null && Object.prototype.hasOwnProperty.call(DOCUMENTOS_CON_CODIGO_GUARDADO, t);
+}
+
+/**
+ * RUT del trabajador para mostrarlo enmascarado. El contrato lo guarda; la
+ * carta y el anexo solo guardan el id del trabajador, que se lee de la ficha
+ * de su misma organización.
+ */
+async function rutDelDocumento(c: Record<string, unknown>): Promise<string> {
+  if (typeof c.trabajadorRut === "string" && c.trabajadorRut) return c.trabajadorRut;
+  if (typeof c.trabajadorId !== "string" || !c.trabajadorId) return "";
+  const t = await adminDb().collection("trabajadores").doc(c.trabajadorId).get();
+  const ficha = t.exists ? (t.data() as Record<string, unknown>) : null;
+  if (!ficha || ficha.organizationId !== c.organizationId) return "";
+  return typeof ficha.rut === "string" ? ficha.rut : "";
+}
+
+async function verificarConCodigoGuardado(
+  tipo: TipoConCodigoGuardado,
+  id: string,
+  codigoRecibido: string,
+): Promise<NextResponse> {
+  const { coleccion, nombre } = DOCUMENTOS_CON_CODIGO_GUARDADO[tipo];
+  const snap = await adminDb().collection(coleccion).doc(id).get();
   const c = snap.exists ? (snap.data() as Record<string, unknown>) : null;
   const codigoEmitido = typeof c?.codigoVerificacion === "string" ? c.codigoVerificacion : "";
 
-  if (!c || c.estadoContrato === "borrador" || !codigoEmitido) {
+  if (!c || c.estadoContrato === "borrador" || c.estado === "borrador" || !codigoEmitido) {
     return NextResponse.json(
       { encontrado: false, mensaje: "No existe un documento emitido con ese identificador." },
       { status: 404 },
@@ -90,24 +126,27 @@ async function verificarContrato(id: string, codigoRecibido: string): Promise<Ne
     );
   }
 
-  const empresa = await liquidacionAdminRepository.getOrganizacion(String(c.organizationId ?? ""));
+  const [empresa, rut] = await Promise.all([
+    liquidacionAdminRepository.getOrganizacion(String(c.organizationId ?? "")),
+    rutDelDocumento(c),
+  ]);
   return NextResponse.json({
     encontrado: true,
     valido: true,
     // No se recalcula el contenido: ver la cabecera de esta ruta.
     integro: null,
     documento: {
-      tipo: "contrato",
+      tipo,
       periodo: null,
       empresa: empresa.nombre,
-      rutTrabajador: enmascararRut(String(c.trabajadorRut ?? "")),
+      rutTrabajador: enmascararRut(rut),
       emitidaEn: aIso(c.pdfGeneradoEn),
       firmada: Boolean(c.firmadaEn || c.firmado),
       firmadaEn: aIso(c.firmadaEn),
       codigoVerificacion: codigoEmitido,
     },
     aviso:
-      "Esta verificación acredita que el código corresponde a un contrato emitido por ObraPro. " +
+      `Esta verificación acredita que el código corresponde a ${nombre} emitido por ObraPro. ` +
       "No constituye una validación del Servicio de Impuestos Internos ni de la Dirección del Trabajo.",
   });
 }
@@ -128,8 +167,9 @@ export async function GET(
   }
 
   try {
-    if (request.nextUrl.searchParams.get("t") === "contrato") {
-      return await verificarContrato(id, codigoRecibido);
+    const tipo = request.nextUrl.searchParams.get("t");
+    if (esTipoConCodigoGuardado(tipo)) {
+      return await verificarConCodigoGuardado(tipo, id, codigoRecibido);
     }
 
     const liq = await liquidacionAdminRepository.getLiquidacionParaVerificacion(id);
@@ -151,7 +191,7 @@ export async function GET(
     }
 
     const codigoEmitido = formatearCodigoVerificacion(liq.contenidoHash);
-    if (!hashesCoinciden(codigoRecibido, codigoEmitido)) {
+    if (!hashesCoinciden(normalizarCodigo(codigoRecibido), normalizarCodigo(codigoEmitido))) {
       return NextResponse.json(
         {
           encontrado: true,
