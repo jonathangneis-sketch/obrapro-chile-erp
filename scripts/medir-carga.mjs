@@ -11,10 +11,12 @@
  * (`GITHUB_STEP_SUMMARY`) y, con `--json <archivo>`, el detalle completo.
  *
  * Fuentes, en orden (Next cambió el formato entre versiones):
- *   1. `page_client-reference-manifest.js` de cada ruta (`entryJSFiles`) más
- *      los archivos comunes (`rootMainFiles` de `build-manifest.json`).
- *   2. `app-build-manifest.json` (versiones anteriores).
- *   3. Los `<script src>` del HTML pre-generado de la ruta.
+ *   1. Los `<script src>` del HTML pre-generado de la ruta (lo que baja el
+ *      navegador, exacto).
+ *   2. `page_client-reference-manifest.js` de cada ruta: `entryJSFiles`, o
+ *      si viene vacío, los chunks de sus módulos de cliente (aproximado).
+ *   3. `app-build-manifest.json` (versiones anteriores).
+ * A todas se suman los archivos comunes (`rootMainFiles`).
  *
  * Uso: node scripts/medir-carga.mjs [--dir .next] [--json salida.json]
  */
@@ -96,18 +98,40 @@ const buildManifest = leerJson("build-manifest.json");
 for (const f of buildManifest?.rootMainFiles ?? []) comunes.add(f);
 for (const f of buildManifest?.polyfillFiles ?? []) comunes.add(f);
 
-/** ruta → Set de archivos JS */
+/** ruta → Set de archivos JS, y de dónde salió la medición */
 const porRuta = new Map();
-const agregar = (ruta, archivos) => {
+const fuente = new Map();
+const agregar = (ruta, archivos, origen) => {
   if (!porRuta.has(ruta)) porRuta.set(ruta, new Set());
   const s = porRuta.get(ruta);
-  for (const a of archivos) if (typeof a === "string" && a.endsWith(".js")) s.add(a);
+  for (const a of archivos) {
+    if (typeof a !== "string") continue;
+    const limpio = a.replace(/^\/?_next\//, "").replace(/^\//, "");
+    if (limpio.endsWith(".js")) s.add(limpio);
+  }
+  if (!fuente.has(ruta)) fuente.set(ruta, origen);
 };
 
-// 1. Manifiestos de referencia de cliente
-const manifiestos = recorrer(path.join(DIR, "server", "app"), (n) => n === "page_client-reference-manifest.js");
+// 1. HTML pre-generado: es exactamente lo que el navegador baja al abrir la
+//    pantalla. Existe para las pantallas estáticas (la mayoría del panel).
+const RAIZ_APP = path.join(DIR, "server", "app");
+const htmls = recorrer(RAIZ_APP, (n) => n.endsWith(".html"));
+for (const h of htmls) {
+  const rel = path.relative(RAIZ_APP, h).replace(/\\/g, "/");
+  let ruta = "/" + rel.replace(/\.html$/, "");
+  if (ruta === "/index") ruta = "/";
+  ruta = ruta.replace(/\/index$/, "");
+  const html = fs.readFileSync(h, "utf8");
+  const srcs = [...html.matchAll(/\/_next\/(static\/[^"'\s]+?\.js)/g)].map((m) => m[1]);
+  if (srcs.length) agregar(normalizarRuta(ruta), [...comunes, ...srcs], "html");
+}
+
+// 2. Manifiestos de referencia de cliente (pantallas dinámicas como
+//    /dashboard/proyectos/[id]/...). Next 16 deja vacío `entryJSFiles` con
+//    webpack; entonces se suman los chunks de los módulos de cliente.
+const manifiestos = recorrer(RAIZ_APP, (n) => n === "page_client-reference-manifest.js");
 for (const archivo of manifiestos) {
-  const contexto = { globalThis: {} };
+  const contexto = {};
   contexto.globalThis = contexto;
   try {
     vm.runInNewContext(fs.readFileSync(archivo, "utf8"), contexto, { timeout: 2000 });
@@ -117,28 +141,25 @@ for (const archivo of manifiestos) {
   const rsc = contexto.__RSC_MANIFEST ?? {};
   for (const [clave, m] of Object.entries(rsc)) {
     if (!clave.endsWith("/page")) continue;
-    const archivos = Object.values(m?.entryJSFiles ?? {}).flat();
-    agregar(normalizarRuta(clave), [...comunes, ...archivos]);
+    const ruta = normalizarRuta(clave);
+    if (fuente.get(ruta) === "html") continue;
+    let archivos = Object.values(m?.entryJSFiles ?? {}).flat();
+    let origen = "manifiesto";
+    if (archivos.length === 0) {
+      archivos = Object.values(m?.clientModules ?? {}).flatMap((mod) =>
+        (mod?.chunks ?? []).filter((c) => typeof c === "string" && c.endsWith(".js")),
+      );
+      origen = "módulos";
+    }
+    agregar(ruta, [...comunes, ...archivos], origen);
   }
 }
 
-// 2. Formato anterior
+// 3. Formato anterior
 if (porRuta.size === 0) {
   const abm = leerJson("app-build-manifest.json");
   for (const [clave, archivos] of Object.entries(abm?.pages ?? {})) {
-    if (clave.endsWith("/page")) agregar(normalizarRuta(clave), archivos);
-  }
-}
-
-// 3. HTML pre-generado
-if (porRuta.size === 0) {
-  const htmls = recorrer(path.join(DIR, "server", "app"), (n) => n.endsWith(".html"));
-  for (const h of htmls) {
-    const rel = path.relative(path.join(DIR, "server", "app"), h).replace(/\\/g, "/");
-    const ruta = "/" + rel.replace(/(^|\/)index\.html$/, "").replace(/\.html$/, "");
-    const html = fs.readFileSync(h, "utf8");
-    const srcs = [...html.matchAll(/\/_next\/(static\/[^"']+\.js)/g)].map((m) => m[1]);
-    agregar(ruta === "/" ? "/" : ruta.replace(/\/$/, ""), srcs);
+    if (clave.endsWith("/page")) agregar(normalizarRuta(clave), archivos, "app-build-manifest");
   }
 }
 
@@ -146,7 +167,7 @@ const filas = [...porRuta.entries()]
   .map(([ruta, archivos]) => {
     let total = 0;
     for (const a of archivos) total += tamanoGzip(a);
-    return { ruta, archivos: archivos.size, kbGzip: Math.round(total / 102.4) / 10 };
+    return { ruta, archivos: archivos.size, kbGzip: Math.round(total / 102.4) / 10, fuente: fuente.get(ruta) };
   })
   .sort((a, b) => b.kbGzip - a.kbGzip);
 
@@ -165,6 +186,10 @@ if (filas.length === 0) {
   const promedio = Math.round((total / filas.length) * 10) / 10;
   const mediana = [...filas].sort((a, b) => a.kbGzip - b.kbGzip)[Math.floor(filas.length / 2)].kbGzip;
   lineas.push(`Pantallas medidas: **${filas.length}** · común a todas: **${kb(comunKb)}** · mediana: **${kb(mediana)}** · promedio: **${kb(promedio)}**`);
+  const porFuente = {};
+  for (const f of filas) porFuente[f.fuente] = (porFuente[f.fuente] ?? 0) + 1;
+  lineas.push("");
+  lineas.push(`Fuente: ${Object.entries(porFuente).map(([k, v]) => `${k} ${v}`).join(" · ")}`);
   lineas.push("");
   lineas.push("### Pantallas más usadas en obra");
   lineas.push("");
