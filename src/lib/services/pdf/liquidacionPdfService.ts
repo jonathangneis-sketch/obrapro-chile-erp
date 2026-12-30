@@ -63,11 +63,52 @@ export interface LiquidacionPdfResultado {
   codigoVerificacion: string;
   storagePath: string;
   verificationUrl: string;
+  /** Huella de presentación del archivo (ver `huellaPresentacionLiquidacion`). */
+  presentacionHash: string;
 }
 
 /** SHA-256 en hexadecimal de un string o buffer. */
 function sha256(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
+}
+
+/**
+ * Versión del diseño del PDF. Cuando cambia, los PDF guardados con el diseño
+ * anterior se rehacen la próxima vez que alguien los descarga (ver
+ * `liquidacionEmisionService.obtenerPdf`).
+ */
+export const VERSION_FORMATO_LIQUIDACION = "2026-12-30";
+
+/**
+ * Huella de todo lo que cambia el ASPECTO del PDF sin cambiar sus cifras: la
+ * versión del diseño, el membrete de la empresa (con su logo) y la firma del
+ * trabajador. Si la empresa sube su logo después de emitir, la huella guardada
+ * deja de coincidir y el documento se vuelve a generar con el logo.
+ *
+ * Las cifras NO entran aquí: esas las protege `contenidoHash`.
+ */
+export function huellaPresentacionLiquidacion(
+  liq: Pick<LiquidacionSueldo, "firmadaEn">,
+  empresa: DatosEmpresaPdf,
+): string {
+  return sha256(
+    JSON.stringify({
+      v: VERSION_FORMATO_LIQUIDACION,
+      empresa: {
+        nombre: empresa.nombre,
+        rut: empresa.rut,
+        direccion: empresa.direccion ?? null,
+        comuna: empresa.comuna ?? null,
+        logo: empresa.logo ? sha256(empresa.logo) : null,
+      },
+      firmadaEn: liq.firmadaEn ?? null,
+    }),
+  );
+}
+
+/** Huella de las cifras de la liquidación (la misma que se guarda al emitir). */
+export function contenidoHashLiquidacion(liq: LiquidacionSueldo): string {
+  return sha256(construirPayloadCanonico(liq));
 }
 
 /**
@@ -105,7 +146,7 @@ export async function generarYSubirLiquidacionPdf(
 ): Promise<LiquidacionPdfResultado> {
   const { liquidacion: liq, trabajador, empresa, historico, appOrigin } = input;
 
-  const contenidoHash = sha256(construirPayloadCanonico(liq));
+  const contenidoHash = contenidoHashLiquidacion(liq);
   const codigoVerificacion = formatearCodigoVerificacion(contenidoHash);
 
   // El código viaja en la URL a propósito: la página de verificación solo
@@ -178,6 +219,7 @@ export async function generarYSubirLiquidacionPdf(
     codigoVerificacion,
     storagePath,
     verificationUrl,
+    presentacionHash: huellaPresentacionLiquidacion(liq, empresa),
   };
 }
 

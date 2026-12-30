@@ -12,6 +12,7 @@ import type {
   EstadoAdicional,
   HistorialPrecioItem,
 } from "@/lib/domain/precios/trazabilidadPrecios";
+import { ESTADOS_ADICIONAL } from "@/lib/domain/precios/trazabilidadPrecios";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 // Sin `export`: un archivo "use server" solo puede exportar funciones asíncronas.
@@ -215,14 +216,19 @@ export async function cambiarEstadoAdicionalAction(
       throw new Error("No autorizado: tu rol es de solo lectura.");
     }
 
-    if (nuevoEstado === "aprobado") {
-      const tieneRolAprobador =
-        sesion.role === "owner" ||
+    if (!ESTADOS_ADICIONAL.includes(nuevoEstado)) {
+      throw new Error("Estado de adicional no válido.");
+    }
+
+    const tieneRolAprobador = Boolean(
+      sesion.role === "owner" ||
         (sesion.rolAplicacion &&
           ROLES_APROBACION_ADICIONALES.includes(
             sesion.rolAplicacion as (typeof ROLES_APROBACION_ADICIONALES)[number],
-          ));
+          )),
+    );
 
+    if (nuevoEstado === "aprobado") {
       if (!tieneRolAprobador) {
         throw new Error(
           "No tienes permisos para aprobar adicionales. Se requiere rol administrador o director de obra.",
@@ -236,6 +242,7 @@ export async function cambiarEstadoAdicionalAction(
       sesion.organizationId,
       nuevoEstado,
       nuevoEstado === "aprobado" ? sesion.uid : undefined,
+      { puedeCambiarAprobado: tieneRolAprobador },
     );
     return { success: true };
   } catch (err) {

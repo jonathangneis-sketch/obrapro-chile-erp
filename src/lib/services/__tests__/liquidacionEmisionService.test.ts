@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   enviarEmailLiquidacion: vi.fn(),
   registrarAuditoria: vi.fn(),
   get: vi.fn(),
+  registrarPdfRehecho: vi.fn(),
 }));
 
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
@@ -24,12 +25,17 @@ vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
     registrarEmision: m.registrarEmision,
     registrarNotificacion: m.registrarNotificacion,
     registrarEnvioCorreo: m.registrarEnvioCorreo,
+    registrarPdfRehecho: m.registrarPdfRehecho,
   },
 }));
 vi.mock("@/lib/services/pdf/liquidacionPdfService", () => ({
   generarYSubirLiquidacionPdf: m.generarYSubirLiquidacionPdf,
   descargarPdfLiquidacion: m.descargarPdfLiquidacion,
   numeroDocumento: () => "LIQ-001",
+  // Huella simplificada: cambia con el logo y la firma, como la real.
+  huellaPresentacionLiquidacion: (l: { firmadaEn?: string }, e: { logo?: string }) =>
+    `pres:${e?.logo ?? "sin-logo"}:${l.firmadaEn ?? "sin-firma"}`,
+  contenidoHashLiquidacion: (l: { alcanceLiquido?: number }) => `cont:${l.alcanceLiquido}`,
 }));
 vi.mock("@/lib/services/email/liquidacion", () => ({
   enviarEmailLiquidacion: m.enviarEmailLiquidacion,
@@ -88,6 +94,7 @@ beforeEach(() => {
     contenidoHash: "h2",
     codigoVerificacion: "COD",
     buffer: Buffer.from("pdf"),
+    presentacionHash: "pres-nueva",
   });
   m.enviarEmailLiquidacion.mockResolvedValue({ ok: true, adjuntoIncluido: true });
   m.registrarEmision.mockResolvedValue(undefined);
@@ -95,6 +102,7 @@ beforeEach(() => {
   m.registrarEnvioCorreo.mockResolvedValue(undefined);
   m.registrarAuditoria.mockResolvedValue(undefined);
   m.get.mockResolvedValue({ exists: false });
+  m.registrarPdfRehecho.mockResolvedValue(undefined);
 });
 
 describe("resolverEmailTrabajador", () => {
@@ -141,7 +149,7 @@ describe("liquidacionEmisionService.emitirYNotificar", () => {
     });
     expect(m.registrarEmision).toHaveBeenCalledWith(
       "liq1",
-      expect.objectContaining({ estado: "emitida", pdfHash: "h1" }),
+      expect.objectContaining({ estado: "emitida", pdfHash: "h1", pdfPresentacion: "pres-nueva" }),
     );
     expect(m.registrarNotificacion).toHaveBeenCalledWith("liq1", expect.any(String));
     expect(m.registrarAuditoria).toHaveBeenCalledWith(
@@ -249,24 +257,90 @@ describe("liquidacionEmisionService.emitirYNotificar", () => {
 });
 
 describe("liquidacionEmisionService.obtenerPdf", () => {
+  // Liquidación emitida cuyo PDF guardado ya tiene la presentación de hoy.
+  const emitida = (over: Record<string, unknown> = {}) =>
+    liq({
+      estado: "emitida",
+      pdfStoragePath: "p.pdf",
+      contenidoHash: "cont:500000",
+      pdfPresentacion: "pres:sin-logo:sin-firma",
+      ...over,
+    });
+
   it("devuelve null si la liquidación no existe", async () => {
     m.getLiquidacion.mockResolvedValue(null);
     expect(await liquidacionEmisionService.obtenerPdf("x", "org1", "https://a")).toBeNull();
   });
 
-  it("sirve el PDF almacenado sin regenerar", async () => {
-    m.getLiquidacion.mockResolvedValue(liq({ pdfStoragePath: "p.pdf" }));
+  it("sirve el PDF almacenado sin regenerar cuando sigue vigente", async () => {
+    m.getLiquidacion.mockResolvedValue(emitida());
     m.descargarPdfLiquidacion.mockResolvedValue(Buffer.from("guardado"));
     const r = await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
     expect(r?.buffer.toString()).toBe("guardado");
     expect(m.generarYSubirLiquidacionPdf).not.toHaveBeenCalled();
+    expect(m.registrarPdfRehecho).not.toHaveBeenCalled();
   });
 
   it("regenera en memoria si Storage no lo entrega", async () => {
-    m.getLiquidacion.mockResolvedValue(liq({ pdfStoragePath: "p.pdf" }));
+    m.getLiquidacion.mockResolvedValue(emitida());
     m.descargarPdfLiquidacion.mockResolvedValue(null);
     const r = await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
     expect(r).toMatchObject({ rut: "12345678-5", periodo: "2026-10" });
     expect(m.generarYSubirLiquidacionPdf).toHaveBeenCalledTimes(1);
+  });
+
+  it("rehace el PDF con el logo que la empresa subió después de emitir", async () => {
+    m.getLiquidacion.mockResolvedValue(emitida());
+    m.getOrganizacionCompleta.mockResolvedValue({ razonSocial: "Constructora SpA", logo: "data:image/png;base64,AAA" });
+    m.descargarPdfLiquidacion.mockResolvedValue(Buffer.from("viejo-sin-logo"));
+
+    const r = await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
+
+    expect(r?.buffer.toString()).toBe("pdf");
+    expect(m.descargarPdfLiquidacion).not.toHaveBeenCalled();
+    expect(m.generarYSubirLiquidacionPdf).toHaveBeenCalledTimes(1);
+    expect(m.generarYSubirLiquidacionPdf.mock.calls[0][0].empresa.logo).toBe("data:image/png;base64,AAA");
+    expect(m.registrarPdfRehecho).toHaveBeenCalledWith(
+      "liq1",
+      expect.objectContaining({ pdfHash: "h1", pdfPresentacion: "pres-nueva" }),
+    );
+  });
+
+  it("rehace el PDF guardado antes de que existiera la huella (liquidaciones antiguas)", async () => {
+    m.getLiquidacion.mockResolvedValue(emitida({ pdfPresentacion: undefined }));
+    m.descargarPdfLiquidacion.mockResolvedValue(Buffer.from("viejo"));
+    await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
+    expect(m.generarYSubirLiquidacionPdf).toHaveBeenCalledTimes(1);
+    expect(m.registrarPdfRehecho).toHaveBeenCalledTimes(1);
+  });
+
+  it("rehace el PDF cuando el trabajador firmó, para que la firma salga impresa", async () => {
+    m.getLiquidacion.mockResolvedValue(emitida({ firmadaEn: "2026-12-05T15:00:00.000Z" }));
+    m.descargarPdfLiquidacion.mockResolvedValue(Buffer.from("sin-firma"));
+    await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
+    expect(m.generarYSubirLiquidacionPdf).toHaveBeenCalledTimes(1);
+  });
+
+  it("si las cifras cambiaron después de emitir, sirve el documento emitido y no lo pisa", async () => {
+    m.getLiquidacion.mockResolvedValue(emitida({ pdfPresentacion: "otra", alcanceLiquido: 999 }));
+    m.descargarPdfLiquidacion.mockResolvedValue(Buffer.from("emitido"));
+    const r = await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
+    expect(r?.buffer.toString()).toBe("emitido");
+    expect(m.generarYSubirLiquidacionPdf).not.toHaveBeenCalled();
+    expect(m.registrarPdfRehecho).not.toHaveBeenCalled();
+  });
+
+  it("un borrador se genera para verlo, pero no anota nada como PDF oficial", async () => {
+    m.getLiquidacion.mockResolvedValue(liq());
+    await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
+    expect(m.generarYSubirLiquidacionPdf).toHaveBeenCalledTimes(1);
+    expect(m.registrarPdfRehecho).not.toHaveBeenCalled();
+  });
+
+  it("si anotar el PDF rehecho falla, igual entrega el documento", async () => {
+    m.getLiquidacion.mockResolvedValue(emitida({ pdfPresentacion: "otra" }));
+    m.registrarPdfRehecho.mockRejectedValue(new Error("firestore"));
+    const r = await liquidacionEmisionService.obtenerPdf("liq1", "org1", "https://a");
+    expect(r?.buffer.toString()).toBe("pdf");
   });
 });

@@ -1,4 +1,5 @@
-import { storage, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
+import { storage } from "@/lib/firebaseStorage";
 import { fechaISOChile } from "@/lib/formato/fecha";
 import {
   ref,

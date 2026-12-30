@@ -84,7 +84,8 @@ interface AuthContextType {
   sincronizarSesionServidor: () => Promise<boolean>;
   signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  /** Borra la copia local; sin señal y con pendientes avisa (ver lib/pwa/datosDelEquipo.ts). */
+  signOut: (opciones?: { aunConPendientes?: boolean }) => Promise<void>;
   clearError: () => void;
 }
 
@@ -725,7 +726,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signOut = async () => {
+  const signOut = async (opciones?: { aunConPendientes?: boolean }) => {
+    const equipo = await import("@/lib/pwa/datosDelEquipo").catch(() => null);
+    // `opciones` puede llegar como evento de clic: solo cuenta `true`.
+    const cerrarIgual = () => void signOut({ aunConPendientes: true });
+    if (opciones?.aunConPendientes !== true && (await equipo?.avisarPendientesSinSenal(cerrarIgual))) return;
     try {
       if (auth.currentUser) {
         await clearOfflineQueue();
@@ -741,6 +746,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await setSessionCookie(null, { forzar: true });
       if (isFirebaseConfigured) {
         await firebaseSignOut(auth);
+        await equipo?.borrarDatosYRecargar(); // equipo compartido: no deja datos al siguiente
       }
     } catch (err) {
       console.error("[AuthContext] Error al cerrar sesión:", err);

@@ -33,7 +33,7 @@ beforeEach(() => {
     },
     "organizaciones/org2/analisis_licitaciones/lic-1": { organizationId: "org2", resumenIA: "de org2" },
   });
-  m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org1" });
+  m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org1", rolAplicacion: "PRESUPUESTADOR" });
 });
 
 describe("getAnalisisBases", () => {
@@ -44,6 +44,20 @@ describe("getAnalisisBases", () => {
     expect(r.data["lic-1"].resumenIA).toBe("de org1");
     expect(JSON.stringify(r.data)).not.toContain("TEXTO LARGO");
     expect(JSON.stringify(r.data)).not.toContain("org2");
+  });
+
+  it("un rol fuera del equipo de licitaciones (p. ej. JEFE_TERRENO o CLIENTE) no recibe nada", async () => {
+    for (const rol of ["JEFE_TERRENO", "CLIENTE", "BODEGUERO"]) {
+      m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org1", rolAplicacion: rol });
+      const r = await getAnalisisBases("tok");
+      expect(r.success).toBe(false);
+      expect(Object.keys(r.data)).toHaveLength(0);
+    }
+  });
+
+  it("un dueño con token antiguo sin rol de aplicación sí lo recibe", async () => {
+    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "owner" });
+    expect((await getAnalisisBases("tok")).success).toBe(true);
   });
 
   it("sin organización, sin token o con cuenta de portal: nada", async () => {

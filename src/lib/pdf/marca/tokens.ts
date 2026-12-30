@@ -88,7 +88,10 @@ export function periodoEnPalabras(periodo: string | undefined): string {
 export function fmtFechaDoc(valor: unknown): string {
   if (!valor) return "Sin registro";
   if (typeof valor === "string") {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
+    // Una fecha pura (o guardada como medianoche UTC, que es como se guardan
+    // las fechas sin hora) se lee tal cual. Un ISO con hora real está en UTC:
+    // cortarlo daba el día siguiente para lo firmado después de las 20-21 h.
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00(?:\.0+)?Z)?$/.exec(valor);
     if (m) return `${m[3]}-${m[2]}-${m[1]}`;
   }
   const ts = valor as { toDate?: () => Date };

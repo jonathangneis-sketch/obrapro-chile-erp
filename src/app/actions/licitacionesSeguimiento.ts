@@ -16,6 +16,14 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import type { RolObrasPro } from "@/types/core";
 
+/** Lectura de seguimiento y análisis: los roles de `PERMISSIONS.licitaciones` (un dueño con token antiguo es SUPER_ADMIN). */
+function puedeVerLicitaciones(token: Record<string, unknown>): boolean {
+  const rol =
+    (typeof token.rolAplicacion === "string" && token.rolAplicacion) ||
+    (token.role === "owner" ? "SUPER_ADMIN" : "");
+  return PERMISSIONS.licitaciones.includes(rol as RolObrasPro);
+}
+
 export interface SeguimientoLicitacion {
   etapaLocal?: EtapaLicitacion;
   tareas?: TareaLicitacion[];
@@ -46,6 +54,10 @@ export async function getSeguimientos(idToken: string) {
     const orgId = decodedToken.organizationId as string | undefined;
     
     if (!orgId) {
+      return { success: false, data: {} };
+    }
+    // Estudio de la oferta y notas internas: solo el equipo de licitaciones.
+    if (!puedeVerLicitaciones(decodedToken)) {
       return { success: false, data: {} };
     }
 
@@ -92,6 +104,9 @@ export async function getAnalisisBases(idToken: string) {
     }
     const orgId = decodedToken.organizationId as string | undefined;
     if (!orgId) {
+      return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
+    }
+    if (!puedeVerLicitaciones(decodedToken)) {
       return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
     }
 

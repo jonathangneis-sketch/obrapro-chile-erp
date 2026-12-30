@@ -73,6 +73,26 @@ describe("POST /api/projects", () => {
     expect(m.db!.escrituras).toHaveLength(0);
   });
 
+  it.each(["BODEGUERO", "RRHH", "CONTADOR", "CLIENTE", "SUBCONTRATISTA", "ITO"])(
+    "403 para el rol %s, que no crea obras",
+    async (rol) => {
+      m.verifyIdToken.mockResolvedValueOnce({
+        uid: "u-x",
+        organizationId: "org-1",
+        role: "editor",
+        rolAplicacion: rol,
+      });
+      const res = await llamar(JSON.stringify({ idToken: "tok", data: { nombre: "Obra" } }));
+      expect(res.status).toBe(403);
+      expect(m.db!.escrituras).toHaveLength(0);
+    },
+  );
+
+  it("revisa que la sesión no esté revocada", async () => {
+    await llamar(JSON.stringify({ idToken: "tok", data: { nombre: "Obra", mandante: "X" } }));
+    expect(m.verifyIdToken).toHaveBeenCalledWith("tok", true);
+  });
+
   it("403 cuando el plan free ya alcanzó su máximo de proyectos (sin contar proyectos de otra org)", async () => {
     m.db = crearDbMemoria({
       "proyectos/p-1": { organizationId: "org-1", nombre: "Existente" },

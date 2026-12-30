@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { comprobarLimiteProyectos } from "@/lib/services/limiteProyectos";
-import { denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
 
 /**
  * POST /api/projects
@@ -100,14 +100,18 @@ export async function POST(request: NextRequest) {
   let uid: string;
   let organizationId: string;
   let role: string | undefined;
+  let rolAplicacion: string | undefined;
+  let orgDelToken: string | undefined;
   let esPortal = false;
   try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    // `true`: una sesión revocada (persona sacada de la empresa) ya no crea obras.
+    const decoded = await adminAuth().verifyIdToken(idToken, true);
     esPortal = decoded.portal === true;
     uid = decoded.uid;
-    organizationId =
-      (decoded.organizationId as string | undefined) ?? `org_${decoded.uid}`;
+    orgDelToken = decoded.organizationId as string | undefined;
+    organizationId = orgDelToken ?? `org_${decoded.uid}`;
     role = decoded.role as string | undefined;
+    rolAplicacion = decoded.rolAplicacion as string | undefined;
   } catch {
     return NextResponse.json({ error: "Token inválido" }, { status: 401 });
   }
@@ -123,7 +127,12 @@ export async function POST(request: NextRequest) {
   // que ignora firestore.rules (que niegan create directo de proyectos desde
   // el cliente). Sin este chequeo, un miembro "lector" podía crear proyectos
   // pese a que la UI de Equipo anuncia "Lector: solo visualización".
-  const forbidden = denyIfReadOnly(role);
+  // Además del lector, solo los roles que escriben en Proyectos crean obras
+  // (BODEGUERO, RRHH, CONTADOR, CLIENTE o SUBCONTRATISTA no gastan el cupo).
+  const forbidden = denyIfSinEscritura(
+    { role, rolAplicacion, organizationId: orgDelToken },
+    "proyectos",
+  );
   if (forbidden) return forbidden;
 
   // Enforcement de límite por plan (solo si el plan es finito).

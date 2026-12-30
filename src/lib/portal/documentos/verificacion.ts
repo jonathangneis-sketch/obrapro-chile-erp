@@ -3,7 +3,7 @@
  */
 
 export interface DocumentoVerificado {
-  tipo?: "liquidacion" | "contrato";
+  tipo?: "liquidacion" | "contrato" | "carta162" | "anexo";
   periodo: string | null;
   empresa: string;
   rutTrabajador: string;

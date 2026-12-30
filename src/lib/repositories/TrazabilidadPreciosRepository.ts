@@ -15,6 +15,7 @@ import type {
   HistorialPrecioItem,
 } from "@/lib/domain/precios/trazabilidadPrecios";
 import {
+  ESTADOS_ADICIONAL,
   validarAdicional,
   validarCambioPrecio,
 } from "@/lib/domain/precios/trazabilidadPrecios";
@@ -175,7 +176,11 @@ export class TrazabilidadPreciosRepository {
     organizationId: string,
     nuevoEstado: EstadoAdicional,
     aprobadoPor?: string,
+    opciones: { puedeCambiarAprobado?: boolean } = {},
   ): Promise<void> {
+    if (!ESTADOS_ADICIONAL.includes(nuevoEstado)) {
+      throw new Error("Estado de adicional no válido.");
+    }
     const db = adminDb();
     const proyectoRef = db.collection("proyectos").doc(proyectoId);
     const proyDoc = await proyectoRef.get();
@@ -195,12 +200,24 @@ export class TrazabilidadPreciosRepository {
       throw new Error(`El adicional ${adicionalId} no existe.`);
     }
 
+    // Sacar de «aprobado» un adicional cambia el monto proyectado del contrato
+    // igual que aprobarlo: lo decide quien puede aprobar.
+    const estadoActual = (adDoc.data() as { estado?: unknown } | undefined)?.estado;
+    if (estadoActual === "aprobado" && nuevoEstado !== "aprobado" && opciones.puedeCambiarAprobado === false) {
+      throw new Error(
+        "No tienes permisos para cambiar un adicional ya aprobado. Se requiere rol administrador o director de obra.",
+      );
+    }
+
     const updateData: Record<string, unknown> = {
       estado: nuevoEstado,
     };
 
     if (nuevoEstado === "aprobado" && aprobadoPor) {
       updateData.aprobadoPor = aprobadoPor;
+    } else if (nuevoEstado !== "aprobado") {
+      // Un adicional que deja de estar aprobado no conserva a su aprobador.
+      updateData.aprobadoPor = null;
     }
 
     await adicionalRef.update(updateData);
