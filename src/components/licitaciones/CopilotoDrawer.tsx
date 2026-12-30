@@ -345,7 +345,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
                   Precio 50% | Experiencia 30% | Plazo 20%
                 </p>
               </div>
-              <span className="text-[10px] text-[var(--text-muted)] bg-[var(--text-primary)] px-2 py-1 rounded-md font-bold">
+              <span className="text-[10px] text-[var(--bg-surface)] bg-[var(--text-primary)] px-2 py-1 rounded-md font-bold">
                 Estándar LP/LR
               </span>
             </div>
