@@ -115,7 +115,7 @@ export function LiquidacionPdfDocument({
       monto: liq.horasExtrasMonto,
     });
   }
-  for (const i of itemsImponibles) imponibles.push({ concepto: i.concepto, detalle: "Imponible", monto: i.monto });
+  for (const i of itemsImponibles) imponibles.push({ concepto: i.concepto, monto: i.monto });
 
   const salud = liq.descuentoSalud;
   const institucionSalud = (salud.institucion || "Fonasa").replace(/^fonasa$/i, "Fonasa").replace(/^isapre$/i, "Isapre");
