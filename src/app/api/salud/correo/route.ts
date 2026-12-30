@@ -29,6 +29,10 @@ import {
   remitenteEsDePrueba,
 } from "@/lib/services/email/transporteResend";
 import { configSmtp, remitenteSmtp } from "@/lib/services/email/transporteSmtp";
+import { esOperadorPlataforma } from "@/lib/auth/operadorPlataforma";
+
+/** Motivos que el cliente puede resolver por su cuenta; el resto se informa como genérico. */
+const MOTIVOS_VISIBLES_CLIENTE = new Set(["destinatario_invalido"]);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -105,9 +109,54 @@ export async function GET(req: NextRequest) {
     problemas.push(`${bitacora.porEstado.fallido} correo(s) de tu organización no salieron en los últimos 7 días.`);
   }
 
+  /**
+   * Vista del cliente (dic-2026). SUPER_ADMIN y ADMIN son roles de la empresa
+   * cliente, y esta pantalla les mostraba la configuración interna de la
+   * plataforma (variables de Vercel, dominio de Resend, el texto crudo del
+   * error del proveedor y cuántos correos mandó el sistema a otras empresas).
+   * Ahora eso lo ve solo el operador (`esOperadorPlataforma`); el cliente ve
+   * si sus correos salen y qué puede hacer él.
+   */
+  if (!(await esOperadorPlataforma(ses.sesion))) {
+    const problemasCliente: string[] = [];
+    if (!clavePresente || dePrueba || dominioVerificado === false || (dominios?.consultado && dominio && !dominioRegistrado)) {
+      problemasCliente.push(
+        "Por ahora algunos correos automáticos de OBRA PRO pueden no llegar a todos los destinatarios. El equipo de OBRA PRO ya fue avisado y los avisos siguen apareciendo en la campana del panel.",
+      );
+    }
+    if (bitacora.porEstado.fallido > 0) {
+      problemasCliente.push(`${bitacora.porEstado.fallido} correo(s) de tu empresa no salieron en los últimos 7 días.`);
+    }
+    const fallo = bitacora.ultimoFallo;
+    return NextResponse.json({
+      ok: problemasCliente.length === 0,
+      revisadoEn: new Date().toISOString(),
+      vista: "cliente",
+      configuracion: null,
+      bitacora: {
+        total: bitacora.total,
+        porEstado: bitacora.porEstado,
+        disponible: bitacora.disponible,
+        sinOrganizacion: 0,
+        sinOrganizacionFallidos: 0,
+        ultimoFallo: fallo
+          ? {
+              evento: fallo.evento,
+              asunto: fallo.asunto,
+              motivo: fallo.motivo && MOTIVOS_VISIBLES_CLIENTE.has(fallo.motivo) ? fallo.motivo : null,
+              error: null,
+              cuando: fallo.cuando,
+            }
+          : null,
+      },
+      problemas: problemasCliente,
+    });
+  }
+
   return NextResponse.json({
     ok: problemas.length === 0,
     revisadoEn: new Date().toISOString(),
+    vista: "operador",
     configuracion: {
       proveedor,
       clavePresente,

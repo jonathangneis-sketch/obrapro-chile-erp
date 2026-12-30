@@ -75,7 +75,7 @@ describe("contenido del correo", () => {
   });
 
   it("no adjunta fotos ni enlaces de Storage", () => {
-    expect(construirHtmlReporte(BASE)).not.toMatch(/firebasestorage|<img(?![^>]*obrapro-email\.png)/i);
+    expect(construirHtmlReporte(BASE)).not.toMatch(/firebasestorage|<img(?![^>]*\/marca\/)/i);
   });
 });
 

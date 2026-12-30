@@ -8,6 +8,7 @@
  */
 import { renderCorreo } from "./plantillaCorreo";
 import { enviarEmail, type ResultadoEmail } from "./enviarEmail";
+import { claveDelDia } from "./transporteResend";
 
 export interface ItemPlazoLegal {
   /** "karin" | "arcop" */
@@ -72,5 +73,6 @@ export async function notificarPlazosLegales(
     evento: "plazos_legales",
     destinatarioTipo: "usuario",
     organizationId: p.organizationId,
+    claveIdempotencia: claveDelDia("plazos-legales", p.organizationId, p.destinatario),
   });
 }

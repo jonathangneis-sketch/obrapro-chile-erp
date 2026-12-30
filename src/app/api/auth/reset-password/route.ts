@@ -1,31 +1,13 @@
 import { NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebaseAdmin";
-import { enviarPorResend, remitente } from "@/lib/services/email/transporteResend";
-import { renderCorreo } from "@/lib/services/email/plantillaCorreo";
+import { enviarPorResend, puedeEntregarATodos, remitente } from "@/lib/services/email/transporteResend";
+import { correoRestablecerContrasena } from "@/lib/services/email/correosCuenta";
 import { validateEmail } from "@/lib/security";
 import {
   checkRateLimit,
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
-
-/**
- * ¿Hay clave real de Resend? Se comprueba POR PETICIÓN, antes de generar el enlace.
- *
- * Antes era `new Resend(process.env.RESEND_API_KEY || "re_123456789_dummy_for_build")`
- * a nivel de módulo. La clave falsa estaba ahí para que el build no reventara,
- * pero tenía un costo en operación: si `RESEND_API_KEY` faltaba en el entorno,
- * el envío salía igual con una credencial inventada, Resend respondía 401, y
- * en los logs quedaba un error de autenticación de Resend — que parece un
- * problema del proveedor cuando en realidad es una variable sin configurar.
- *
- * Ahora la ausencia de clave se detecta antes de intentar nada y se registra
- * como lo que es: un error de configuración de ESTE despliegue.
- */
-function hayClaveResend(): boolean {
-  const apiKey = process.env.RESEND_API_KEY;
-  return Boolean(apiKey) && apiKey !== "PENDIENTE";
-}
 
 /**
  * Tope de solicitudes por correo: 3 cada 15 minutos. Es más estricto que el de
@@ -85,34 +67,22 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!hayClaveResend()) {
-    // No se genera el enlace siquiera: sin forma de enviarlo, hacerlo solo
-    // dejaría un token de recuperación válido flotando sin destinatario.
-    console.error(
-      "[Reset Password API] RESEND_API_KEY no está configurada en este entorno: " +
-        "la recuperación de contraseña está inoperativa hasta que se configure.",
-    );
-    return NextResponse.json(
-      { error: "No se pudo procesar la solicitud. Intenta más tarde." },
-      { status: 500 },
-    );
+  /**
+   * ¿Nuestro correo le puede llegar a esta persona? Con el remitente de pruebas
+   * de Resend (o sin clave) solo le llega al dueño de la cuenta de Resend: el
+   * resto de los usuarios se quedaba sin recuperar su contraseña. En ese caso
+   * no se genera ningún enlace y el navegador le pide el correo a Firebase,
+   * que sí entrega a todos (con su propio diseño). La respuesta es la misma
+   * exista o no la cuenta, así que no revela nada.
+   */
+  if (!puedeEntregarATodos()) {
+    return NextResponse.json({ success: true, usarFirebase: true });
   }
 
   try {
     const link = await adminAuth().generatePasswordResetLink(cleanEmail);
 
-    const htmlContent = renderCorreo({
-      categoria: "Seguridad de tu cuenta",
-      tono: "info",
-      saludo: "Hola,",
-      titulo: "Restablece tu contraseña",
-      parrafos: [
-        "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en ObraPro. Si no fuiste tú, puedes ignorar este correo de forma segura.",
-      ],
-      boton: { texto: "Restablecer contraseña", url: link },
-      nota: "El enlace sirve una sola vez y caduca. Si el botón no funciona, copia y pega este enlace en tu navegador: " + link,
-      preheader: "Enlace para elegir una nueva contraseña",
-    }).html;
+    const correo = correoRestablecerContrasena(link);
 
     // El resultado NO cambia la respuesta: contestar 500 solo cuando el envío
     // falla delataría qué correos tienen cuenta (es justo lo que esta ruta
@@ -122,8 +92,9 @@ export async function POST(request: Request) {
       {
         from: remitente(),
         to: cleanEmail,
-        subject: "Restablece tu contraseña en ObraPro",
-        html: htmlContent,
+        subject: correo.asunto,
+        html: correo.html,
+        text: correo.texto,
       },
       {
         etiqueta: "auth:reset-password",

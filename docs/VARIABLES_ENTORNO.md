@@ -46,10 +46,14 @@ El cron de indicadores guarda la UF por adelantado (hasta 35 días o el día 9 d
 
 | Variable | Obligatoria | Se lee en |
 |---|---|---|
-| `ALERTAS_EMAIL` | **sí en producción** (el código no la exige): sin ella los avisos de fallas se pierden en un log de 1 hora | `src/app/api/salud/correo/route.ts (+1)` |
+| `ALERTAS_EMAIL` | **sí en producción** (el código no la exige): sin ella los avisos de fallas se pierden en un log de 1 hora. Si falta `OPERADORES_PLATAFORMA`, sus direcciones también ven la configuración técnica en Correo y avisos | `src/app/api/salud/correo/route.ts (+2)` |
+| `CORREO_RESPONDER_A` | no: dirección de respuesta (Reply-To) de los correos que no traen una propia; sin ella salen sin Reply-To | `src/lib/services/email/transporteResend.ts` |
+| `ENLACES_SEGURIDAD_SECRETO` | no: secreto (32+ caracteres) para firmar el enlace «No fui yo». Sin ella se deriva de la clave privada de Firebase Admin | `src/lib/auth/enlaceSeguridad.ts` |
+| `OPERADORES_PLATAFORMA` | no: correos (separados por coma) del equipo de OBRA PRO que ven la configuración técnica del correo. Recomendada: sin ella se usa `ALERTAS_EMAIL` | `src/lib/auth/operadorPlataforma.ts` |
 | `LIQUIDACION_EMAIL_ADJUNTAR_PDF` | no | `src/lib/services/email/liquidacion.ts` |
 | `RESEND_API_KEY` | no | `src/app/api/auth/reset-password/route.ts (+4)` |
 | `RESEND_FROM_EMAIL` | no | `src/lib/services/email/transporteResend.ts` |
+| `RESEND_FROM_SEGURIDAD` | no: remitente de los avisos de seguridad («¿Fuiste tú?»), con respaldo en `RESEND_FROM_EMAIL` | `src/lib/services/accesoPanelService.ts (+2)` |
 | `RESEND_FROM_LIQUIDACIONES` | no | `src/lib/services/email/portalTrabajador.ts (+1)` |
 | `RESEND_FROM_REPORTES` | no | `src/lib/services/email/reporteSemanal.ts` |
 | `SMTP_FROM` | no | `src/lib/services/email/transporteSmtp.ts` |

@@ -26,6 +26,23 @@ export class AccesoPanelRepository {
   }
 
   /**
+   * Guarda el acceso con un id determinístico. Las renovaciones del token
+   * (cada hora) vuelven a pasar por `/api/auth/session` con el mismo
+   * `auth_time`: con este id cuentan como el mismo acceso y no llenan el
+   * historial. Devuelve `false` si ya estaba guardado.
+   */
+  async registrarUnaVez(id: string, acceso: AccesoPanel): Promise<boolean> {
+    try {
+      await adminDb().collection(COLECCION).doc(id).create(acceso);
+      return true;
+    } catch (err) {
+      const e = err as { code?: unknown; message?: unknown };
+      if (e?.code === 6 || /already exists/i.test(String(e?.message ?? ""))) return false;
+      throw err;
+    }
+  }
+
+  /**
    * Últimos accesos de un usuario, del más reciente al más antiguo.
    *
    * Filtra por `uid` en la consulta (no en memoria): el uid sale del token
@@ -50,6 +67,8 @@ export class AccesoPanelRepository {
         dispositivoConocido: data.dispositivoConocido === true,
         proveedor: comoStringONull(data.proveedor),
         fecha: comoString(data.fecha),
+        dispositivo: comoStringONull(data.dispositivo),
+        ubicacion: comoStringONull(data.ubicacion),
       };
     });
   }

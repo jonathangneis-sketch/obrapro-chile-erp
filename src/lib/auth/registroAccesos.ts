@@ -39,6 +39,14 @@ export interface AccesoPanel {
   /** Proveedor de identidad (`password`, `google.com`…). */
   proveedor: string | null;
   fecha: string;
+  /** «Computador Windows · Chrome». Legible para personas (desde dic-2026). */
+  dispositivo?: string | null;
+  /** «Santiago, Chile», según las cabeceras de Vercel. Aproximada. */
+  ubicacion?: string | null;
+  /** Identificador del navegador (cookie `op_dispositivo`). */
+  dispositivoId?: string | null;
+  /** `auth_time` del token: un mismo inicio de sesión lo conserva al renovar el token. */
+  authTime?: number | null;
 }
 
 /**
@@ -138,4 +146,115 @@ export function mensajeDispositivoNuevo(acceso: {
       "Si fuiste tú, no tienes que hacer nada. Si no reconoces este acceso, " +
       "cambia tu contraseña y avisa a quien administra tu organización.",
   };
+}
+
+// ── Descripción legible del dispositivo (dic-2026) ────────────────────────────
+
+export type TipoDispositivo = "computador" | "celular" | "tablet" | "desconocido";
+
+export interface DescripcionDispositivo {
+  tipo: TipoDispositivo;
+  sistema: string | null;
+  navegador: string | null;
+  /** «Computador Windows · Chrome», «iPhone · Safari», «Celular Android · Chrome». */
+  texto: string;
+  /**
+   * Familia estable (tipo|sistema|navegador, sin versiones). A diferencia de
+   * `huellaDeDispositivo`, no cambia cuando el navegador se actualiza.
+   */
+  familia: string;
+}
+
+/**
+ * Traduce un user-agent a algo que una persona reconoce. No intenta ser un
+ * analizador completo: cubre los sistemas y navegadores que de verdad usan los
+ * clientes (Windows, Mac, Android, iPhone, iPad, ChromeOS, Linux; Chrome, Edge,
+ * Safari, Firefox, Opera, Samsung Internet). Lo que no reconoce lo dice así.
+ */
+export function describirDispositivo(userAgent: string | null | undefined): DescripcionDispositivo {
+  const ua = (userAgent ?? "").slice(0, 400);
+  if (!ua.trim()) {
+    return { tipo: "desconocido", sistema: null, navegador: null, texto: "Dispositivo no identificado", familia: "desconocido" };
+  }
+
+  let sistema: string | null = null;
+  let tipo: TipoDispositivo = "computador";
+  if (/iPhone|iPod/i.test(ua)) {
+    sistema = "iPhone";
+    tipo = "celular";
+  } else if (/iPad/i.test(ua)) {
+    sistema = "iPad";
+    tipo = "tablet";
+  } else if (/Android/i.test(ua)) {
+    sistema = "Android";
+    tipo = /Mobile/i.test(ua) ? "celular" : "tablet";
+  } else if (/Windows/i.test(ua)) {
+    sistema = "Windows";
+  } else if (/CrOS/i.test(ua)) {
+    sistema = "ChromeOS";
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    sistema = "Mac";
+  } else if (/Linux/i.test(ua)) {
+    sistema = "Linux";
+  } else {
+    tipo = "desconocido";
+  }
+
+  let navegador: string | null = null;
+  if (/Edg(e|A|iOS)?\//.test(ua)) navegador = "Edge";
+  else if (/OPR\/|Opera/.test(ua)) navegador = "Opera";
+  else if (/SamsungBrowser\//.test(ua)) navegador = "Samsung Internet";
+  else if (/CriOS\//.test(ua)) navegador = "Chrome";
+  else if (/FxiOS\/|Firefox\//.test(ua)) navegador = "Firefox";
+  else if (/Chrome\//.test(ua)) navegador = "Chrome";
+  else if (/Safari\//.test(ua) && /Version\//.test(ua)) navegador = "Safari";
+
+  let equipo: string;
+  if (sistema === "iPhone" || sistema === "iPad") equipo = sistema;
+  else if (tipo === "celular") equipo = `Celular ${sistema}`;
+  else if (tipo === "tablet") equipo = `Tablet ${sistema}`;
+  else if (sistema) equipo = `Computador ${sistema}`;
+  else equipo = "Dispositivo no identificado";
+
+  const texto = navegador ? `${equipo} · ${navegador}` : equipo;
+  const familia = [tipo, sistema ?? "?", navegador ?? "?"].join("|").toLowerCase();
+  return { tipo, sistema, navegador, texto, familia };
+}
+
+/** Deja solo letras, números, espacios y puntuación simple; recorta. */
+function limpiarLugar(valor: string | null | undefined): string | null {
+  if (typeof valor !== "string") return null;
+  let t = valor;
+  try {
+    t = decodeURIComponent(valor);
+  } catch {
+    // ya venía sin codificar
+  }
+  t = t.replace(/[^\p{L}\p{N} .,'()-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return t.length > 0 ? t : null;
+}
+
+let nombresPais: Intl.DisplayNames | null = null;
+function nombrePais(codigo: string): string | null {
+  if (!/^[A-Z]{2}$/.test(codigo)) return null;
+  try {
+    nombresPais ??= new Intl.DisplayNames(["es"], { type: "region" });
+    return nombresPais.of(codigo) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ubicación aproximada a partir de las cabeceras que agrega Vercel a cada
+ * petición (`x-vercel-ip-city`, `x-vercel-ip-country`). Es la ubicación de la
+ * red, no del equipo: puede marcar otra ciudad (operador móvil, VPN). Por eso
+ * el correo dice «aproximada». Fuera de Vercel devuelve `null`.
+ */
+export function ubicacionAproximada(cabeceras: { get(nombre: string): string | null }): string | null {
+  const ciudad = limpiarLugar(cabeceras.get("x-vercel-ip-city"));
+  const codigoPais = (cabeceras.get("x-vercel-ip-country") ?? "").trim().toUpperCase();
+  const pais = nombrePais(codigoPais);
+  if (ciudad && pais) return `${ciudad}, ${pais}`;
+  return pais ?? ciudad ?? null;
 }

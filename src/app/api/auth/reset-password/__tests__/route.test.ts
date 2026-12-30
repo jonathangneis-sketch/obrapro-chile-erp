@@ -151,3 +151,33 @@ describe("POST /api/auth/reset-password — límite por correo", () => {
     ).toBe(false);
   });
 });
+
+describe("POST /api/auth/reset-password — remitente que no entrega a todos", () => {
+  it("con el remitente de pruebas de Resend no genera enlace y pide que lo mande Firebase", async () => {
+    process.env.RESEND_FROM_EMAIL = "onboarding@resend.dev";
+    try {
+      const r = await resumen(await post({ email: "alguien@empresa.cl" }));
+      expect(r).toEqual({ status: 200, body: { success: true, usarFirebase: true } });
+      expect(m.generatePasswordResetLink).not.toHaveBeenCalled();
+      expect(m.send).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.RESEND_FROM_EMAIL;
+    }
+  });
+
+  it("sin clave de Resend tampoco devuelve 500: le toca a Firebase", async () => {
+    delete process.env.RESEND_API_KEY;
+    const r = await resumen(await post({ email: "alguien@empresa.cl" }));
+    expect(r).toEqual({ status: 200, body: { success: true, usarFirebase: true } });
+  });
+
+  it("con un remitente propio manda el correo con el diseño nuevo y su versión en texto", async () => {
+    const r = await resumen(await post({ email: "Alguien@Empresa.cl " }));
+    expect(r).toEqual({ status: 200, body: { success: true } });
+    const enviado = m.send.mock.calls[0][0] as { subject: string; html: string; text: string; to: string };
+    expect(enviado.to).toBe("alguien@empresa.cl");
+    expect(enviado.subject).toBe("Restablece tu contraseña de OBRA PRO");
+    expect(enviado.html).toContain('href="https://enlace/reset"');
+    expect(enviado.text).toContain("Elegir contraseña nueva: https://enlace/reset");
+  });
+});

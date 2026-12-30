@@ -13,6 +13,7 @@
  * sin lanzar excepción — el flujo de RRHH continúa aunque el correo falle.
  */
 import { enviarEmail } from "./enviarEmail";
+import { claveDelDia } from "./transporteResend";
 import { renderCorreo, type TonoEtiqueta } from "./plantillaCorreo";
 
 interface NotificacionLiquidacionParams {
@@ -134,11 +135,12 @@ async function enviar(
   destinatario: string,
   asunto: string,
   html: string,
+  claveIdempotencia?: string,
 ): Promise<EmailResult> {
   // El envío vive en `enviarEmail.ts` para que todos los correos del proyecto
   // (RRHH, Ley Karin, invitaciones) compartan el mismo comportamiento: si no
   // hay clave del proveedor, se avisa por log y se sigue con el flujo.
-  return enviarEmail(destinatario, asunto, html, "rrhhEmail");
+  return enviarEmail(destinatario, asunto, html, "rrhhEmail", claveIdempotencia ? { claveIdempotencia } : {});
 }
 
 /* ── Funciones públicas ───────────────────────────────────────────────────── */
@@ -275,6 +277,8 @@ export async function notificarVencimientosEmpleador(
     params.destinatario,
     `⚠ ${params.alertas.length} alerta${params.alertas.length === 1 ? "" : "s"} RRHH pendiente${params.alertas.length === 1 ? "" : "s"} — ${params.empresaNombre}`,
     htmlVencimientosEmpleador(params),
+    // Un resumen por empresa y día, aunque el cron se reintente.
+    claveDelDia("vencimientos-rrhh", params.empresaNombre, params.destinatario),
   );
 }
 

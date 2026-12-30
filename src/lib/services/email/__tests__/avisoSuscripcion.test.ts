@@ -31,7 +31,7 @@ describe("correos de vencimiento de suscripción", () => {
   });
 
   it("escapa el nombre del plan", () => {
-    expect(htmlAvisoSuscripcion({ ...base, tramo: "7d", planNombre: "<img onerror=x>" })).not.toMatch(/<img(?![^>]*obrapro-email\.png)/);
+    expect(htmlAvisoSuscripcion({ ...base, tramo: "7d", planNombre: "<img onerror=x>" })).not.toMatch(/<img(?![^>]*\/marca\/)/);
   });
 
   it("un correo por destinatario, con evento y organización para la bitácora", async () => {

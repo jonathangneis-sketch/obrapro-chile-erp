@@ -7,7 +7,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { auth } from "@/lib/firebase";
-import { sendEmailVerification } from "firebase/auth";
+import { pedirCorreoVerificacion } from "@/lib/auth/correosCuentaCliente";
 import { toast } from "sonner";
 import { confirmarVerificacionCorreo } from "@/lib/auth/confirmarVerificacionCorreo";
 import { ShieldCheck, WifiOff, RefreshCw, MailCheck, LogOut } from "lucide-react";
@@ -219,7 +219,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     if (!auth.currentUser) return;
     setReenviandoVerificacion(true);
     try {
-      await sendEmailVerification(auth.currentUser);
+      await pedirCorreoVerificacion(auth.currentUser);
       toast.success("Te reenviamos el correo de verificación.");
     } catch {
       toast.error(

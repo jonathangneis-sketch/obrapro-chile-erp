@@ -93,6 +93,8 @@ export interface MensajeSmtp {
   subject: string;
   html?: string;
   text?: string;
+  /** Dirección a la que llegan las respuestas (Reply-To). */
+  replyTo?: string;
   attachments?: { filename: string; content: Buffer | string }[];
 }
 
@@ -117,6 +119,7 @@ export async function enviarUnaVezPorSmtp(
     subject: mensaje.subject,
     ...(mensaje.html !== undefined ? { html: mensaje.html } : {}),
     ...(mensaje.text !== undefined ? { text: mensaje.text } : {}),
+    ...(mensaje.replyTo ? { replyTo: mensaje.replyTo } : {}),
     ...(mensaje.attachments ? { attachments: mensaje.attachments } : {}),
   });
   return { messageId: typeof info?.messageId === "string" ? info.messageId : undefined };

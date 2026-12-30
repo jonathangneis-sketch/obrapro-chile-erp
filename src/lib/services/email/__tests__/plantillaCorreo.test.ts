@@ -17,7 +17,7 @@ describe("plantilla de correo de ObraPro", () => {
 
   it("lleva la marca, el título, los puntos, el botón y el pie", () => {
     const { html } = renderCorreo(base);
-    expect(html).toContain("ObraPro");
+    expect(html).toContain("OBRA PRO");
     expect(html).toContain("Hay vencimientos urgentes");
     expect(html).toContain("23 alertas urgentes (16 vencidas).");
     expect(html).toContain('href="https://app.obrapro.cl/dashboard"');
@@ -110,7 +110,7 @@ describe("renderCorreo — tabla, negrita y enlaces", () => {
 
   it("la negrita no deja pasar HTML escrito por una persona", () => {
     const { html } = renderCorreo({ titulo: "T", parrafos: ["**<img src=x onerror=1>**"] });
-    expect(html).not.toMatch(/<img(?![^>]*obrapro-email\.png)/); // el único <img> permitido es el logo
+    expect(html).not.toMatch(/<img(?![^>]*\/marca\/)/); // el único <img> permitido es el logo
   });
 
   it("los enlaces secundarios solo aceptan http(s)", () => {
@@ -133,18 +133,20 @@ describe("renderCorreo — tabla, negrita y enlaces", () => {
 describe("renderCorreo — estilo formal (logo, resumen, etiquetas, pie)", () => {
   const origen = "https://app.ejemplo.cl";
 
-  it("lleva el logo con texto alternativo, la franja negra y los enlaces reales del pie", () => {
+  it("lleva el logo (sobre placa blanca, legible en modo oscuro) con texto alternativo y los enlaces reales del pie", () => {
     const { html } = renderCorreo({ titulo: "T", origen });
-    expect(html).toContain('src="https://app.ejemplo.cl/marca/obrapro-email.png"');
+    expect(html).toContain('src="https://app.ejemplo.cl/marca/obrapro-email-placa.png"');
     expect(html).toContain('alt="OBRA PRO"');
     expect(html).toContain('href="https://app.ejemplo.cl/legal/terminos"');
     expect(html).toContain('href="https://app.ejemplo.cl/legal/privacidad"');
-    expect(html).toContain("CONSTRUCCIÓN &amp; GESTIÓN");
+    expect(html).toContain('href="https://app.ejemplo.cl/dashboard/configuracion/seguridad"');
+    expect(html).toContain('src="https://app.ejemplo.cl/marca/correo/campana-c.png"');
+    expect(html).toContain("Por seguridad, no respondas a este mensaje.");
   });
 
   it("sin origen configurado el logo igual lleva una dirección absoluta", () => {
     const { html } = renderCorreo({ titulo: "T", origen: "" });
-    expect(html).toMatch(/src="https:\/\/[^"]+\/marca\/obrapro-email\.png"/);
+    expect(html).toMatch(/src="https:\/\/[^"]+\/marca\/obrapro-email-placa\.png"/);
   });
 
   it("la fecha del encabezado va en hora de Chile y en español", () => {
@@ -158,10 +160,11 @@ describe("renderCorreo — estilo formal (logo, resumen, etiquetas, pie)", () =>
     expect(renderCorreo({ titulo: "T", origen, etiquetaEncabezado: "Resumen diario" }).html).toContain("Resumen diario");
   });
 
-  it("con saludo, el saludo es el titular y el título va debajo", () => {
-    const { html, texto } = renderCorreo({ titulo: "tienes alertas", saludo: "Hola, Ana:", origen });
-    expect(html.indexOf("Hola, Ana:")).toBeLessThan(html.lastIndexOf("tienes alertas")); // (el <title> también lleva el título)
-    expect(texto).toContain("Hola, Ana:\ntienes alertas");
+  it("con saludo, el titular va arriba y el saludo abre el cuerpo", () => {
+    const { html, texto } = renderCorreo({ titulo: "tienes alertas", saludo: "Hola, Ana:", parrafos: ["Detalle"], origen });
+    expect(html.indexOf("<h1")).toBeLessThan(html.indexOf("Hola, Ana:"));
+    expect(html.indexOf("Hola, Ana:")).toBeLessThan(html.indexOf("Detalle"));
+    expect(texto).toContain("tienes alertas\n\nHola, Ana:\nDetalle");
   });
 
   it("dibuja las tarjetas de resumen (máximo 4) y escapa su contenido", () => {

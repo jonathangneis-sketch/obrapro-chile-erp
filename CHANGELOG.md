@@ -22,6 +22,18 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Correos de seguridad y avisos con el diseño nuevo (2026-12-30)
+
+- **Aviso «¿Fuiste tú?» de inicio de sesión**, con el diseño que pidió el dueño: cuenta, organización, equipo legible («Computador Windows · Chrome»), ubicación aproximada y hora de Chile, botones «Sí, fui yo» / «No fui yo», acciones de seguridad y aviso al administrador. Ya no muestra la IP ni el user-agent crudos.
+- **Sin avisos repetidos**: cada navegador lleva la cookie HttpOnly `op_dispositivo` y los equipos conocidos viven en `dispositivos_panel`; solo avisa un inicio de sesión recién hecho (`auth_time` de los últimos 10 minutos), con el correo verificado, como máximo 5 al día por cuenta y uno por inicio de sesión (`avisos_inicio_sesion`, id determinístico). Las renovaciones del token ya no llenan `accesos_panel`. El registro corre después de responder (`after`).
+- **«No fui yo»** (`/seguridad/acceso` + `POST /api/auth/no-fui-yo`): enlace firmado (HMAC, 72 h); abrirlo no hace nada; al confirmar, cierra todas las sesiones, reemplaza la contraseña por una aleatoria, manda el correo para crear otra y avisa al administrador (campana y correo). «Avisar al administrador» solo avisa.
+- **Plantilla única rediseñada** (`plantillaCorreo.ts`) para todos los correos: insignia, titular, tarjeta de detalle con íconos PNG (`public/marca/correo/`, `scripts/generar-iconos-correo.mjs`), botones de ancho completo, lista de acciones, recuadro de aviso, celular y modo oscuro. Invitaciones y actas de reunión dejan su HTML propio.
+- **Verificación de correo y recuperación de contraseña**: correo propio con el diseño nuevo (`/api/auth/verificar-correo`); si el remitente no entrega a todos (remitente de pruebas de Resend o sin clave), lo manda Firebase en vez de perderse.
+- **Remitente y respuestas**: `CORREO_RESPONDER_A` (Reply-To), `RESEND_FROM_SEGURIDAD`, el nombre «OBRA PRO» delante de una dirección suelta y texto plano en todos los correos.
+- **Sin duplicados en los resúmenes del cron** (vencimientos de RR.HH., plazos legales, cobranza, suscripción): clave de idempotencia por día.
+- **Correo y avisos**: el administrador de una empresa ya no ve la configuración interna de la plataforma ni errores crudos del proveedor; eso queda para `OPERADORES_PLATAFORMA`.
+- Sin reglas nuevas que desplegar: las colecciones nuevas quedan cerradas por la regla final de `firestore.rules`.
+
 ## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
 
 - Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
