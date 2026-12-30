@@ -43,6 +43,7 @@
  * por un mensaje de cola (Cloud Tasks / Vercel Queue) — no es el caso hoy.
  */
 import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
+import { esOrganizacionDePrueba } from "@/lib/org/organizacionPrueba";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -140,6 +141,8 @@ async function revisarVencimientos(): Promise<{
   for (const orgDoc of orgsSnap.docs) {
     const orgData = orgDoc.data();
     const orgId = orgDoc.id;
+    // Empresas de prueba en la base real: no generan avisos ni correos.
+    if (esOrganizacionDePrueba(orgId, orgDoc.data())) continue;
 
     let reservado: DocumentoMarcador | null = null;
     try {
