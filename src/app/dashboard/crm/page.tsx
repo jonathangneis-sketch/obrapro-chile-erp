@@ -12,7 +12,6 @@ import {
   XCircle,
   FileEdit,
   ChevronRight,
-  BarChart3,
   Loader2,
 } from "lucide-react";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
@@ -75,13 +74,11 @@ function KPICard({
   label,
   value,
   sub,
-  accent,
   delay = 0,
 }: {
   label: string;
   value: string;
   sub: string;
-  accent?: boolean;
   delay?: number;
 }) {
   return (
@@ -89,47 +86,13 @@ function KPICard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay }}
-      className={cn(
-        "h-full min-w-0 p-5 @md:p-6 border flex items-center justify-between gap-3 group transition-colors duration-300",
-        accent
-          ? "bg-[var(--text-primary)] border-[var(--text-primary)]"
-          : "bg-[var(--bg-surface)] border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:border-[var(--text-primary)]",
-      )}
+      className="flex h-full min-w-0 flex-col justify-center gap-1.5 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 shadow-card @md:p-5"
     >
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <span
-          className={cn(
-            "text-[10px] font-mono font-black uppercase tracking-widest transition-colors",
-            accent ? "text-[var(--text-muted)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-muted)]",
-          )}
-        >
-          {label}
-        </span>
-        <div
-          className={cn(
-            "break-words text-2xl @3xl:text-3xl font-mono font-black tracking-tighter tabular-nums transition-colors",
-            accent ? "text-[var(--bg-surface)]" : "text-[var(--text-primary)] group-hover:text-[var(--bg-surface)]",
-          )}
-        >
-          {value}
-        </div>
-        <div
-          className={cn(
-            "text-[11px] font-mono transition-colors",
-            accent ? "text-[var(--text-muted)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-muted)]",
-          )}
-        >
-          {sub}
-        </div>
+      <span className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</span>
+      <div className="break-words font-mono text-2xl font-bold tracking-tighter tabular-nums text-[var(--text-primary)] @3xl:text-3xl">
+        {value}
       </div>
-      <BarChart3
-        size={24}
-        aria-hidden
-        className={cn(
-          "transition-colors shrink-0",
-          accent ? "text-[var(--text-secondary)]" : "text-[var(--bg-surface)] group-hover:text-[var(--text-secondary)]",
-        )}
-      />
+      <div className="text-[12px] text-[var(--text-muted)]">{sub}</div>
     </motion.div>
   );
 }
@@ -364,28 +327,24 @@ export default function ComercialHubPage() {
               label: "Total Propuestas",
               value: String(propuestas.length),
               sub: `${aprobadas.length} aprobadas · ${enviadas.length} en negociación`,
-              accent: false,
               delay: 0,
             },
             {
               label: "Pipeline Activo",
               value: formatMoney(dineroPipeline),
               sub: `${enviadas.length} propuestas en negociación`,
-              accent: false,
               delay: 0.05,
             },
             {
               label: "Tasa de Conversión",
               value: tasaConversion === null ? "—" : `${tasaConversion}%`,
               sub: "Aprobadas vs total enviadas",
-              accent: false,
               delay: 0.1,
             },
             {
               label: "Negocios Ganados",
               value: formatMoney(dineroAprobado),
               sub: `${aprobadas.length} contratos cerrados`,
-              accent: true,
               delay: 0.15,
             },
           ].map((kpi) => (
