@@ -15,11 +15,13 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/firebase", () => ({
-  get storage() {
-    return h.fb.storage;
-  },
   get db() {
     return h.fb.db;
+  },
+}));
+vi.mock("@/lib/firebaseStorage", () => ({
+  get storage() {
+    return h.fb.storage;
   },
 }));
 vi.mock("firebase/storage", () => ({

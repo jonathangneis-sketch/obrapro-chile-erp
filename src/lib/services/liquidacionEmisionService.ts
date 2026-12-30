@@ -15,6 +15,8 @@ import {
   generarYSubirLiquidacionPdf,
   descargarPdfLiquidacion,
   numeroDocumento,
+  huellaPresentacionLiquidacion,
+  contenidoHashLiquidacion,
 } from "@/lib/services/pdf/liquidacionPdfService";
 import { enviarEmailLiquidacion } from "@/lib/services/email/liquidacion";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
@@ -196,6 +198,7 @@ export const liquidacionEmisionService = {
       pdfStoragePath: pdf.storagePath,
       pdfHash: pdf.pdfHash,
       contenidoHash: pdf.contenidoHash,
+      pdfPresentacion: pdf.presentacionHash,
       emitidaEn,
       estado: nuevoEstado,
     });
@@ -287,9 +290,21 @@ export const liquidacionEmisionService = {
   },
 
   /**
-   * Obtiene los bytes del PDF de una liquidación. Intenta primero desde Storage
-   * y, si Storage no está configurado o falla, regenera el documento en memoria
-   * de forma determinística con los mismos datos.
+   * Obtiene los bytes del PDF de una liquidación.
+   *
+   * Sirve el PDF guardado en Storage mientras siga vigente. Se vuelve a generar
+   * (y se guarda en el mismo lugar) cuando:
+   *   - no hay PDF guardado o Storage no responde, o
+   *   - cambió su presentación: la empresa subió o cambió su logo o su
+   *     domicilio después de emitir, el trabajador firmó, o cambió el diseño
+   *     (`VERSION_FORMATO_LIQUIDACION`).
+   *
+   * Antes el portal entregaba para siempre el archivo de la emisión: una
+   * liquidación emitida antes de subir el logo nunca lo mostraba.
+   *
+   * Nunca se rehace un documento emitido si sus CIFRAS cambiaron desde la
+   * emisión (`contenidoHash` distinto): ahí se sirve el archivo original, que
+   * es el que recibió el trabajador.
    */
   async obtenerPdf(
     liquidacionId: string,
@@ -302,24 +317,35 @@ export const liquidacionEmisionService = {
     );
     if (!liq) return null;
 
+    const organizacion =
+      await liquidacionAdminRepository.getOrganizacionCompleta(organizationId);
+    const empresa = empresaDocumentoDesdeOrganizacion(
+      organizacion as unknown as Record<string, unknown>,
+    );
+    const presentacionActual = huellaPresentacionLiquidacion(liq, empresa);
+    const cifrasIntactas =
+      !liq.contenidoHash || contenidoHashLiquidacion(liq) === liq.contenidoHash;
+
     if (liq.pdfStoragePath) {
-      const almacenado = await descargarPdfLiquidacion(liq.pdfStoragePath);
-      if (almacenado) {
-        return {
-          buffer: almacenado,
-          rut: liq.trabajadorRut,
-          periodo: liq.periodo,
-        };
+      const vigente = liq.pdfPresentacion === presentacionActual;
+      if (vigente || !cifrasIntactas) {
+        const almacenado = await descargarPdfLiquidacion(liq.pdfStoragePath);
+        if (almacenado) {
+          return {
+            buffer: almacenado,
+            rut: liq.trabajadorRut,
+            periodo: liq.periodo,
+          };
+        }
       }
     }
 
-    // Regenerar en memoria con los mismos datos
-    const [trabajador, empresa, todasDelTrabajador] = await Promise.all([
+    // Regenerar con los mismos datos y la presentación de hoy.
+    const [trabajador, todasDelTrabajador] = await Promise.all([
       liquidacionAdminRepository.getTrabajador(
         liq.trabajadorId,
         organizationId,
       ),
-      liquidacionAdminRepository.getOrganizacionCompleta(organizationId),
       liquidacionAdminRepository.listLiquidacionesPorTrabajador(
         organizationId,
         liq.trabajadorId,
@@ -342,12 +368,28 @@ export const liquidacionEmisionService = {
         ),
         fechaIngreso: trabajador?.fechaIngreso,
       },
-      empresa: empresaDocumentoDesdeOrganizacion(
-        empresa as unknown as Record<string, unknown>,
-      ),
+      empresa,
       historico: construirHistorico(todasDelTrabajador, liq.periodo),
       appOrigin,
     });
+
+    // Solo una liquidación ya emitida tiene un PDF oficial que actualizar. Si
+    // anotarlo falla, igual se entrega el documento: la próxima descarga lo
+    // vuelve a intentar.
+    if (liq.pdfStoragePath && cifrasIntactas) {
+      try {
+        await liquidacionAdminRepository.registrarPdfRehecho(liq.id, {
+          pdfHash: pdf.pdfHash,
+          pdfPresentacion: pdf.presentacionHash,
+          pdfRehechoEn: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.warn(
+          "[liquidacionEmisionService] No se pudo anotar el PDF rehecho:",
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
 
     return { buffer: pdf.buffer, rut: liq.trabajadorRut, periodo: liq.periodo };
   },

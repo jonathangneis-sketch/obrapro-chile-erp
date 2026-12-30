@@ -1,5 +1,5 @@
 /**
- * Liquidación de sueldo (PDF): estructura del diseño operativo.
+ * Liquidación de sueldo (PDF): estructura del diseño del 30-dic-2026.
  * Todos los datos son inventados; no hay personas ni empresas reales.
  */
 import React from "react";
@@ -11,7 +11,6 @@ import { generarMatrizQR } from "@/lib/utils/qrMatrix";
 import {
   LiquidacionPdfDocument,
   detalleImpuestoUnico,
-  lineaEmpresa,
   type LiquidacionPdfProps,
 } from "../LiquidacionPdfDocument";
 
@@ -84,43 +83,59 @@ async function textoDe(liquidacion: LiquidacionSueldo, extra: Partial<Liquidacio
   return { texto: parsed.text.replace(/\s+/g, " "), paginas: parsed.numpages, pdf };
 }
 
-describe("LiquidacionPdfDocument — diseño operativo", () => {
-  it("trae título, período, ficha del trabajador con la empresa y una sola hoja", async () => {
+describe("LiquidacionPdfDocument — diseño limpio (30-dic-2026)", () => {
+  it("trae título, período, fichas de empleador y trabajador, y cabe en una hoja", async () => {
     const { texto, paginas, pdf } = await textoDe(completa());
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(paginas).toBe(1);
     expect(texto.toUpperCase()).toContain("LIQUIDACIÓN DE SUELDO");
     expect(texto).toContain("Noviembre 2026");
-    // La línea superior va con letras espaciadas: se compara sin espacios.
     expect(texto.toUpperCase().replace(/\s/g, "")).toContain("REMUNERACIONES·ART.54CÓDIGODELTRABAJO");
-    for (const dato of ["Juan Perez Soto", "12.345.678-5", "Indefinido", "Técnico", "Inspección terreno", "01-03-2024"]) {
+    expect(texto.toUpperCase()).toContain("EMPLEADOR");
+    expect(texto.toUpperCase()).toContain("TRABAJADOR");
+    for (const dato of [
+      "Constructora Demo SpA",
+      "76.123.456-7",
+      "Av. Ejemplo 123, Santiago",
+      "Juan Perez Soto",
+      "12.345.678-5",
+      "Indefinido",
+      "Técnico",
+      "Inspección terreno",
+      "01-03-2024",
+    ]) {
       expect(texto).toContain(dato);
     }
-    // La empresa va en la ficha, con su RUT y domicilio (antes iba solo arriba).
-    expect(texto).toContain("Constructora Demo SpA · RUT 76.123.456-7 · Av. Ejemplo 123, Santiago");
     expect(texto).toContain("Pág. 1 de 1");
   }, 60_000);
 
-  it("ordena los haberes como el diseño: sueldo, gratificación, horas extras y demás", async () => {
+  it("ordena los haberes: sueldo, gratificación, horas extras y demás", async () => {
     const { texto } = await textoDe(completa());
     const orden = ["Sueldo base", "Gratificación legal", "Horas extras", "Bono compensación"].map((t) => texto.indexOf(t));
     expect(orden.every((i) => i >= 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
   }, 60_000);
 
-  it("muestra totales por columna, el líquido a ancho completo y la cifra en letras", async () => {
+  it("haberes y luego descuentos, cada uno con su total, y un resumen con el líquido en letras", async () => {
     const { texto } = await textoDe(completa());
-    for (const t of ["TOTAL IMPONIBLE", "TOTAL NO IMPONIBLE", "TOTAL HABERES", "TOTAL DESCUENTOS"]) {
-      expect(texto.toUpperCase()).toContain(t);
+    const mayus = texto.toUpperCase();
+    for (const t of ["IMPONIBLES", "TOTAL IMPONIBLE", "NO IMPONIBLES", "TOTAL NO IMPONIBLE", "TOTAL HABERES", "LEGALES", "OTROS DESCUENTOS", "TOTAL DESCUENTOS", "LÍQUIDO A PAGAR"]) {
+      expect(mayus).toContain(t);
     }
+    expect(mayus.indexOf("TOTAL HABERES")).toBeLessThan(mayus.indexOf("TOTAL DESCUENTOS"));
     expect(texto).toContain("$1.579.115");
     expect(texto).toContain("$1.634.115");
     expect(texto).toContain("-$349.647");
     expect(texto).toContain("$1.284.468");
     expect(texto).toContain("Son un millón doscientos ochenta y cuatro mil cuatrocientos sesenta y ocho pesos.");
-    // Los descuentos legales y los otros descuentos van en una sola tabla.
     expect(texto).toContain("Anticipo de sueldo");
-    expect(texto.toUpperCase()).not.toContain("OTROS DESCUENTOS");
+  }, 60_000);
+
+  it("los descuentos de cada fila van sin signo menos (solo el total del resumen lo lleva)", async () => {
+    const { texto } = await textoDe(completa());
+    expect(texto).toContain("$167.070");
+    expect(texto).not.toContain("-$167.070");
+    expect(texto).not.toContain("-$110.538");
   }, 60_000);
 
   it("no imprime el QR ni el código de verificación (son internos) y conserva la firma de recibo", async () => {
@@ -132,7 +147,6 @@ describe("LiquidacionPdfDocument — diseño operativo", () => {
     expect(texto).not.toContain("ejemplo.test");
     expect(texto).toContain("Recibí conforme el líquido indicado");
     expect(texto).toContain("Documento emitido con ObraPro");
-    expect(texto).toContain("Pág. 1 de 1");
   }, 60_000);
 
   it("si el trabajador ya firmó, lo dice bajo la firma", async () => {
@@ -142,12 +156,23 @@ describe("LiquidacionPdfDocument — diseño operativo", () => {
     expect(sinFirmar.texto).not.toContain("Firmada electrónicamente");
   }, 60_000);
 
-  it("sin haberes no imponibles: un solo total de haberes y sin la sección", async () => {
+  it("sin haberes no imponibles ni otros descuentos: sin subtítulos de más", async () => {
     const { texto } = await textoDe(liquidacionBase());
-    expect(texto.toUpperCase()).not.toContain("NO IMPONIBLES");
-    expect(texto.toUpperCase()).not.toContain("TOTAL IMPONIBLE");
-    expect((texto.toUpperCase().match(/TOTAL HABERES/g) ?? []).length).toBe(1);
+    const mayus = texto.toUpperCase();
+    expect(mayus).not.toContain("NO IMPONIBLES");
+    expect(mayus).not.toContain("TOTAL IMPONIBLE");
+    expect(mayus).not.toContain("OTROS DESCUENTOS");
+    expect(mayus).not.toContain("LEGALES");
+    // Una vez al cerrar los haberes y otra en el resumen.
+    expect((mayus.match(/TOTAL HABERES/g) ?? []).length).toBe(2);
     expect(texto).toContain("$1.279.468");
+  }, 60_000);
+
+  it("un dato que falta se muestra como «Sin registro»", async () => {
+    const { texto } = await textoDe(liquidacionBase(), {
+      empresa: { nombre: "Constructora Demo SpA", rut: "76.123.456-7" },
+    });
+    expect(texto).toContain("Sin registro");
   }, 60_000);
 
   it("una isapre escrita con su nombre propio (sin la palabra Isapre) tampoco imprime una base exacta", async () => {
@@ -172,20 +197,12 @@ describe("LiquidacionPdfDocument — diseño operativo", () => {
     const sinLogo = await textoDe(liquidacionBase(), {
       empresa: { nombre: "Constructora Demo SpA", rut: "76.123.456-7", giro: "Giro Demo Obras", telefono: "+56 2 0000 0000" },
     });
-    // Arriba solo va el logo: giro y teléfono del membrete completo no aparecen.
     expect(sinLogo.texto).not.toContain("Giro Demo Obras");
     expect(sinLogo.texto).not.toContain("+56 2 0000 0000");
   }, 60_000);
 });
 
 describe("helpers de la liquidación", () => {
-  it("lineaEmpresa une razón social, RUT y domicilio y omite lo que falta", () => {
-    expect(lineaEmpresa({ nombre: "Demo SpA", rut: "76.123.456-7", direccion: "Calle 1", comuna: "Ñuñoa" })).toBe(
-      "Demo SpA · RUT 76.123.456-7 · Calle 1, Ñuñoa",
-    );
-    expect(lineaEmpresa({ nombre: "Demo SpA", rut: "" })).toBe("Demo SpA");
-  });
-
   it("detalleImpuestoUnico: base = imponible − AFP − salud − cesantía solo con Fonasa", () => {
     const liq = liquidacionBase();
     expect(detalleImpuestoUnico(liq, false)).toBe("Art. 42 N°1 LIR · sobre total tributable $1.292.032");
