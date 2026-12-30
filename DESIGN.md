@@ -13,7 +13,7 @@ Interfaz técnica para operación de obras: fondos claros, tinta, grises y un ú
 - Bordes: `--border-subtle`, `--border-default`, `--border-strong`, `--border-focus`.
 - Marca: `--primary` (naranja ObraPro), `--accent` (gris pizarra), `--ink` (tinta).
 - Estado: `--status-success`, `--status-warning`, `--status-error`, `--status-info`.
-- Tipografía: Sora para títulos, Inter para lectura y cifras (`font-mono` usa Inter con ancho fijo). Los rótulos van en su forma natural, 12 px como mínimo.
+- Tipografía: Inter en todo el panel, títulos incluidos, desde el 30-dic-2026 (antes Sora en títulos); la jerarquía la dan tamaño y peso. `font-mono` usa Inter con ancho fijo. Los rótulos van en su forma natural, 12 px como mínimo. La portada pública conserva su tipografía.
 - Radios: salen solo de los tokens `--radius-*`: 12 px para botones y campos, 16 px para tarjetas, 24 px para ventanas. El bloque «FORMA» de `globals.css` los aplica por defecto a todo lo que lleva `border`; no escribas radios a mano.
 - Sombras: `--shadow-card` apenas perceptible en tarjetas; `--shadow-modal` solo en ventanas y menús flotantes. Sin degradados.
 - Vidrio (30-dic-2026, decisión del dueño): clase `vidrio` (y `vidrio-denso` si lleva texto chico) en `src/components/kernel/shell.css`, solo para lo que flota sobre el contenido: barra superior, barra inferior, cajón y menús. Nunca en tarjetas, tablas ni formularios. Queda sólido con «reducir transparencia», contraste alto o modo terreno. No la pongas en un ancestro de algo `position: fixed`: lo atrapa.
@@ -30,6 +30,18 @@ Pedido del dueño: que el celular y todo el ERP no cansen la vista. Reglas para 
 - **Saber dónde estoy.** La barra inferior del celular marca el destino actual con tinta, la raya naranja de 2 px (el mismo acento del menú lateral) y `aria-current`.
 - **Pocos avisos a la vez.** Como máximo tres avisos flotantes, sin fondos saturados, y en el celular sobre la barra inferior, nunca encima.
 - **Una acción principal por pantalla.** Un solo botón de tinta; el resto, contorno o fantasma.
+
+## Estilo sereno (30-dic-2026)
+
+Pedido del dueño: «pantallas antiestrés, todo estilo Apple». Es un diseño propio de ObraPro inspirado en ese orden (sin marcas, íconos ni tipografías de Apple). Reglas, además de «Calma visual»:
+
+- **Tono, no rayas.** Fondo gris claro (`--bg-base` #F2F2F7) y tarjetas blancas sin borde (`--borde-tarjeta` transparente). `globals.css` quita el borde a toda tarjeta de contenido con fondo `--bg-surface` (clase o `style`) dentro de `#contenido-principal`. Conservan el borde: una tarjeta dentro de otra blanca, la punteada (vacío), la que marca estado o acento y lo que flota. Modo terreno y contraste alto lo devuelven.
+- **Títulos grandes.** El `<h1>` de página va solo, sin ícono (`EncabezadoPagina` ya no dibuja `icono`), de 28 a 36 px, peso 700 y letra apretada. Títulos de sección (`B2BSectionTitle`) de 20 px.
+- **Botón secundario relleno.** `B2BButton variant="outline"` es un relleno gris suave (`--bg-relleno`) sin borde; el principal sigue en tinta y va uno por pantalla.
+- **Etiquetas suaves.** `StatusBadge` y `B2BBadge`: cápsula de tono tenue sin borde, 12 px, peso medio.
+- **Tablas tranquilas.** Encabezados en gris y peso medio, sin franja de color; filas separadas por una línea fina.
+- **Menú y barra superior simples.** Ícono suelto sin caja y una sola línea por sección; la sección activa con relleno gris e ícono naranja. Arriba, el nombre de la empresa y el plan en una línea, sin rótulos ni separadores.
+- **Oscuro de verdad.** `graphite` parte en negro (#000) y sube por capas (#1C1C1E, #2C2C2E).
 
 ## Componentes
 

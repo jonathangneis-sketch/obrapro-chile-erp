@@ -144,7 +144,7 @@ export default function AsistenciaPage() {
 
   return (
     <div 
-      className="min-h-full bg-[var(--bg-surface)] font-sans"
+      className="min-h-full bg-[var(--bg-base)] font-sans"
     >
       <motion.div 
         className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8"

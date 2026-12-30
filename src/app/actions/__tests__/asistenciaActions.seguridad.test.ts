@@ -4,12 +4,13 @@ const m = vi.hoisted(() => ({
   verifyIdToken: vi.fn(),
   set: vi.fn(async () => undefined),
   update: vi.fn(async () => undefined),
+  proyectos: {} as Record<string, Record<string, unknown>>,
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ verifyIdToken: m.verifyIdToken }),
   adminDb: () => ({
-    collection: () => ({
+    collection: (nombre: string) => ({
       where: function () {
         return this;
       },
@@ -17,7 +18,14 @@ vi.mock("@/lib/firebaseAdmin", () => ({
         return this;
       },
       get: async () => ({ empty: true, docs: [] }),
-      doc: () => ({ set: m.set, update: m.update }),
+      doc: (id: string) => ({
+        set: m.set,
+        update: m.update,
+        get: async () => {
+          const d = nombre === "proyectos" ? m.proyectos[id] : undefined;
+          return { exists: d !== undefined, data: () => d };
+        },
+      }),
     }),
   }),
 }));
@@ -32,7 +40,13 @@ const entrada = (organizationId: string) => ({
   geocerca: { lat: 0, lng: 0, radioMetros: 100 },
 });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.proyectos = {
+    p1: { organizationId: "org_a" },
+    pPersonal: { organizationId: "org_u1" },
+  };
+});
 
 describe("crearQRTokenAction — pertenencia a la organización", () => {
   it("rechaza una organización ajena aunque el usuario no tenga claim (legacy)", async () => {
@@ -61,7 +75,27 @@ describe("crearQRTokenAction — pertenencia a la organización", () => {
 
   it("usuario legacy sin claim puede operar sobre su org personal", async () => {
     m.verifyIdToken.mockResolvedValue({ uid: "u1" });
-    const qr = await crearQRTokenAction("t", entrada("org_u1"));
+    const qr = await crearQRTokenAction("t", { ...entrada("org_u1"), proyectoId: "pPersonal" });
     expect(qr.organizationId).toBe("org_u1");
+  });
+
+  it("rechaza una obra de otra organización aunque la organización sea la propia", async () => {
+    m.proyectos.pAjeno = { organizationId: "org_b" };
+    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor" });
+    await expect(
+      crearQRTokenAction("t", { ...entrada("org_a"), proyectoId: "pAjeno" }),
+    ).rejects.toThrow(/no pertenece/);
+    expect(m.set).not.toHaveBeenCalled();
+  });
+
+  it("rechaza una obra que no existe o un id vacío", async () => {
+    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor" });
+    await expect(
+      crearQRTokenAction("t", { ...entrada("org_a"), proyectoId: "no-existe" }),
+    ).rejects.toThrow(/no pertenece/);
+    await expect(crearQRTokenAction("t", { ...entrada("org_a"), proyectoId: " " })).rejects.toThrow(
+      /Falta la obra/,
+    );
+    expect(m.set).not.toHaveBeenCalled();
   });
 });

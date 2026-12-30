@@ -304,10 +304,10 @@ const CLASE_ACCION_CUENTA =
 
 const CLASES_ENLACE = (activo: boolean) =>
   cn(
-    "relative flex items-center justify-between h-9 px-3 rounded-lg text-[12.5px] transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
+    "relative flex items-center justify-between min-h-9 px-3 rounded-lg text-[13.5px] transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
     activo
-      ? "bg-[var(--bg-subtle)] font-bold text-[var(--text-primary)] shadow-xs"
-      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70",
+      ? "bg-[var(--bg-relleno)] font-semibold text-[var(--text-primary)]"
+      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
   );
 
 // ── Insignia de plan ───────────────────────────────────────────────────────
@@ -648,30 +648,27 @@ export default function Sidebar() {
             onClick={() => setMobileOpen(false)}
             title="Centro de Operaciones"
             className={cn(
-              "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer group",
+              "sb-fila w-full flex min-h-10 items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer group",
               pathname === "/dashboard"
-                ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-semibold shadow-xs"
-                : "hover:bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                ? "bg-[var(--bg-relleno)] text-[var(--text-primary)]"
+                : "hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
             )}
           >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div
+            {/* Estilo sereno: ícono suelto y una sola línea de texto; el
+                resaltado de la fila basta para saber dónde estoy. */}
+            <div className="flex items-center gap-3 min-w-0">
+              <span
                 className={cn(
-                  "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-transform duration-200 shadow-2xs",
+                  "flex w-6 shrink-0 items-center justify-center transition-colors",
                   pathname === "/dashboard"
-                    ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
-                    : "bg-[var(--bg-subtle)] border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]",
+                    ? "text-[var(--primary)]"
+                    : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
                 )}
               >
-                <LayoutDashboard size={17} strokeWidth={1.8} />
-              </div>
-              <div className="sidebar-label flex-1 min-w-0 text-left">
-                <div className="text-[13px] font-semibold font-sora text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
-                  Centro de Operaciones
-                </div>
-                <div className="text-[10px] text-[var(--text-muted)] font-medium truncate mt-0.5 leading-snug">
-                  Visión ejecutiva del negocio
-                </div>
+                <LayoutDashboard size={19} strokeWidth={pathname === "/dashboard" ? 2.1 : 1.8} />
+              </span>
+              <div className="sidebar-label flex-1 min-w-0 truncate text-left text-[14px] font-medium leading-tight text-[var(--text-primary)]">
+                Centro de Operaciones
               </div>
             </div>
           </Link>
@@ -687,34 +684,29 @@ export default function Sidebar() {
             const tieneSubActivo = seccion.sub.some(esSubActivo);
             const IconoSeccion = seccion.icon;
             const clasesFila = cn(
-                    "sb-fila w-full flex items-center justify-between p-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
-                    tieneSubActivo
-                      ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
-                      : "hover:bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                    "sb-fila w-full flex min-h-10 items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
+                    tieneSubActivo && !abierta
+                      ? "bg-[var(--bg-relleno)] text-[var(--text-primary)]"
+                      : "hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                   );
             const contenidoFila = (
               <>
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    {/* Caja de ícono sobrio y profesional de alta gama */}
-                    <div
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* Ícono suelto, sin caja: el acento solo en la sección activa. */}
+                    <span
                       className={cn(
-                        "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-transform duration-200 shadow-2xs",
+                        "flex w-6 shrink-0 items-center justify-center transition-colors",
                         tieneSubActivo
-                          ? "bg-[var(--primary)]/[0.08] border-[var(--primary)]/35 text-[var(--primary)] scale-[1.03]"
-                          : "bg-[var(--bg-subtle)] border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]",
+                          ? "text-[var(--primary)]"
+                          : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
                       )}
                     >
-                      <IconoSeccion size={17} strokeWidth={1.8} />
-                    </div>
+                      <IconoSeccion size={19} strokeWidth={tieneSubActivo ? 2.1 : 1.8} />
+                    </span>
 
-                    {/* Título en Sora mayúsculas con espaciado técnico + Subtítulo */}
-                    <div className="sidebar-label flex-1 min-w-0 text-left">
-                      <div className="text-[13px] font-semibold font-sora text-[var(--text-primary)] uppercase truncate leading-tight opacity-95">
-                        {seccion.name}
-                      </div>
-                      <div className="text-[10px] text-[var(--text-muted)] font-medium truncate mt-0.5 leading-snug">
-                        {seccion.description}
-                      </div>
+                    {/* Una sola línea: el nombre. La descripción queda como ayuda al pasar el mouse. */}
+                    <div className="sidebar-label flex-1 min-w-0 truncate text-left text-[14px] font-medium leading-tight text-[var(--text-primary)]">
+                      {seccion.name}
                     </div>
                   </div>
 
@@ -755,7 +747,7 @@ export default function Sidebar() {
                       data-testid={`menu-flotante-${seccion.id}`}
                       className={cn(CLASE_MENU, "gap-1")}
                     >
-                      <p className="px-3 pt-1.5 pb-1 text-[10.5px] font-bold font-sora uppercase tracking-[0.11em] text-[var(--text-primary)]">
+                      <p className="px-3 pt-1.5 pb-1 text-[13px] font-semibold text-[var(--text-muted)]">
                         {seccion.name}
                       </p>
                       {seccion.sub.map((sub) => (
@@ -783,7 +775,7 @@ export default function Sidebar() {
 
                 {/* ── Subítems al expandir con línea vertical y badges ── */}
                 {abierta && !angosto && (
-                  <div className="sb-subitems mt-1.5 mb-2 ml-4 pl-2.5 border-l border-[var(--border-subtle)] space-y-1">
+                  <div className="sb-subitems mt-1 mb-2 ml-6 space-y-0.5">
                     {seccion.sub.map((sub) => (
                       <EnlaceDestino
                         key={sub.id}

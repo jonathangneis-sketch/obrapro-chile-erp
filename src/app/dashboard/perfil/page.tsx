@@ -277,7 +277,7 @@ export default function PerfilPage() {
   const tieneContrasena = user?.providerData.some((p) => p.providerId === "password") ?? false;
   
   return (
-    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-base)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         
         <EncabezadoPagina seccion="Mi cuenta" icono={User} titulo="Mi perfil">

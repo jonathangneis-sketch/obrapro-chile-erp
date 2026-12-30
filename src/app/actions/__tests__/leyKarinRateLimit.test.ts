@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const rl = vi.hoisted(() => vi.fn());
 const add = vi.hoisted(() => vi.fn(async () => ({ id: "d" })));
+const consultaGet = vi.hoisted(() => vi.fn(async () => ({ empty: true, docs: [] })));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "9.9.9.9" }) }));
 vi.mock("@/lib/infrastructure/rateLimiter", async () => ({
   checkRateLimit: rl,
@@ -9,11 +10,16 @@ vi.mock("@/lib/infrastructure/rateLimiter", async () => ({
 }));
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ verifyIdToken: vi.fn() }),
-  adminDb: () => ({ collection: () => ({ add }) }),
+  adminDb: () => ({
+    collection: () => ({
+      add,
+      where: () => ({ limit: () => ({ get: consultaGet }) }),
+    }),
+  }),
 }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "TS" } }));
 
-import { createDenunciaAction } from "../leyKarinActions";
+import { consultarEstadoPublicoAction, createDenunciaAction } from "../leyKarinActions";
 
 const datos = { organizacionId: "o1", tipo: "acoso_laboral", descripcion: "hechos", anonima: true } as never;
 
@@ -26,5 +32,24 @@ describe("createDenunciaAction — rate limit", () => {
   it("registra cuando está dentro del tope", async () => {
     rl.mockResolvedValue({ allowed: true });
     expect(await createDenunciaAction(null, datos)).toMatch(/^KARIN-/);
+  });
+});
+
+describe("consultarEstadoPublicoAction — rate limit", () => {
+  it("rechaza cuando se excede el tope por IP, sin consultar Firestore", async () => {
+    rl.mockResolvedValue({ allowed: false });
+    await expect(consultarEstadoPublicoAction("KARIN-2026-ABCDE")).rejects.toThrow(/Demasiadas/);
+    expect(consultaGet).not.toHaveBeenCalled();
+    expect(rl).toHaveBeenCalledWith("karin-consulta:9.9.9.9", expect.any(Object));
+  });
+  it("consulta cuando está dentro del tope", async () => {
+    rl.mockResolvedValue({ allowed: true });
+    expect(await consultarEstadoPublicoAction("KARIN-2026-ABCDE")).toBeNull();
+    expect(consultaGet).toHaveBeenCalledTimes(1);
+  });
+  it("un código con formato inválido ni siquiera gasta el tope", async () => {
+    rl.mockClear();
+    expect(await consultarEstadoPublicoAction("hola")).toBeNull();
+    expect(rl).not.toHaveBeenCalled();
   });
 });

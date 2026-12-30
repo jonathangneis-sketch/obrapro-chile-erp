@@ -48,7 +48,12 @@ export default function ChecklistDiarioTab({
       .then((g) => {
         if (vivo && g) setRespuestas(g.respuestas);
       })
-      .catch(() => toast.error("No se pudo cargar el checklist de hoy."))
+      .catch(() => {
+        // Sin señal y sin copia en el equipo: se parte en blanco y se puede
+        // llenar igual (al guardar se combina con lo que ya hubiera).
+        if (typeof navigator !== "undefined" && !navigator.onLine) return;
+        toast.error("No se pudo cargar el checklist de hoy.");
+      })
       .finally(() => vivo && setCargando(false));
     return () => {
       vivo = false;
@@ -71,15 +76,9 @@ export default function ChecklistDiarioTab({
 
   const guardar = async () => {
     if (!user) return;
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      toast.error(
-        "Sin conexión: el checklist no se guardó. Reintenta cuando vuelva la señal.",
-      );
-      return;
-    }
     setGuardando(true);
     try {
-      const { hayAlerta } = await guardarChecklistSeguridad(
+      const { hayAlerta, resultado } = await guardarChecklistSeguridad(
         proyectoId,
         fecha,
         respuestas,
@@ -89,7 +88,13 @@ export default function ChecklistDiarioTab({
         },
       );
       setSinGuardar(false);
-      if (hayAlerta)
+      if (resultado === "en_equipo")
+        toast.info(
+          hayAlerta
+            ? "Checklist guardado en este equipo, con ítems que no cumplen. Se enviará al volver la señal."
+            : "Checklist guardado en este equipo. Se enviará al volver la señal.",
+        );
+      else if (hayAlerta)
         toast.warning(
           "Checklist guardado con ítems que no cumplen. Cada uno dejó un evento pendiente de revisión.",
         );

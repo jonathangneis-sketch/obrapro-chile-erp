@@ -108,7 +108,7 @@ export default function ConciliacionPage() {
 
   return (
     <div 
-      className="min-h-full bg-[var(--bg-surface)] p-4 @md:p-6 @3xl:p-8 font-sans"
+      className="min-h-full bg-[var(--bg-base)] p-4 @md:p-6 @3xl:p-8 font-sans"
     >
       <motion.div 
         className="mx-auto w-full max-w-7xl space-y-6"

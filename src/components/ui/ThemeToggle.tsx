@@ -60,7 +60,7 @@ export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
         "relative flex items-center justify-center cursor-pointer select-none shrink-0 transition-colors duration-200",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2",
         // Tokens del tema: se adaptan solos a claro/oscuro (identidad ObraPro, sin hex ni sombras).
-        "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-surface)]",
+        "rounded-full bg-transparent text-[var(--text-primary)] border border-transparent hover:bg-[var(--bg-subtle)]",
         dimensiones,
         className,
       )}

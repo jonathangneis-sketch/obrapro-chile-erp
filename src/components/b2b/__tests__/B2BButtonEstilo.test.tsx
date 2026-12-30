@@ -64,7 +64,8 @@ describe("B2BButton: identidad única", () => {
         "x",
       ),
     );
-    expect(b.className).toContain("bg-[var(--bg-surface)]");
+    // Outline del estilo sereno: relleno gris suave, no tinta.
+    expect(b.className).toContain("bg-[var(--bg-relleno)]");
     expect(b.className).not.toContain("bg-[var(--text-primary)] text-");
   });
 

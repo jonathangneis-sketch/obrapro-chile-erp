@@ -123,6 +123,16 @@ Los cambios en `firestore.rules` y `firestore.indexes.json` **no se publican sol
 - Mientras un índice se construye, las pantallas que lo usan pueden mostrar error. Haz esto **antes** de publicar la versión de la web que los necesita.
 - Hay una prueba automática (`firestoreIndexesConsultas.test.ts`) que avisa si alguien escribe una consulta que necesita un índice que no existe.
 
+### 5.1 Campana de notificaciones (desde el 30-dic-2026)
+
+La campana ahora pide a Firestore solo los avisos de cada usuario. Para que eso rija:
+
+1. Publica los índices con `desplegar-reglas-firestore.bat` (paso 3). Mientras el índice nuevo de `notificaciones` se construye, la campana sigue funcionando a la manera antigua, más cara.
+2. Completa los avisos antiguos (sin esto no aparecen en la campana). Primero simula y después aplica:
+   - `npx tsx scripts/notificaciones-audiencia.ts`
+   - `$env:CONFIRMAR_PROYECTO="<id del proyecto>"; npx tsx scripts/notificaciones-audiencia.ts --apply`
+3. Enciende el borrado automático: consola de Firebase > **Firestore Database** > pestaña **Time-to-live (TTL)** > **Create policy**. Colección `notificaciones`, campo `expiraEn`. Los avisos se borran solos 90 días después de creados. Requiere el plan Blaze; el borrado se cobra como borrado normal (muy barato).
+
 ---
 
 ## 6. Límite de solicitudes (anti-abuso) y Redis
@@ -141,7 +151,7 @@ Todos **simulan por defecto**. Para escribir de verdad hay que agregar `--apply`
 
 ## 8. Lo que todavía NO está resuelto (decisiones tuyas)
 
-- **Plan de Vercel:** Hobby guarda registros 1 hora, sin envío de registros a servicios externos ni soporte. Recomendado pasar a **Pro** antes de cobrar, y revisar los términos de uso comercial de Hobby en <https://vercel.com/legal/terms>. *(No pude confirmar el texto de los términos desde aquí.)*
+- **Plan de Vercel:** los términos de Vercel (sección 4, revisados el 30-dic-2026) dicen que el plan Hobby es solo para uso personal o no comercial. Cobrar a empresas con ObraPro es uso comercial, así que **hay que pasar a Pro (US$20 al mes por asiento de desarrollador) antes de cobrar**. Hobby además guarda registros 1 hora y pausa el proyecto si se pasa de lo incluido.
 - **Latido de los crons:** que cada cron deje "estuve vivo" y el monitor avise si pasan 36 horas sin señal (hoy un cron que nunca arranca no avisa).
 - **Panel de no conformidades:** lee proyecto por proyecto desde el navegador; arreglarlo bien requiere una consulta por grupo de colecciones y su regla de Firestore (lo hace el equipo de reglas).
 - **Dependencias con vulnerabilidades que quedan:** `jspdf` (crítica; el arreglo exige subir a la versión 4, un cambio mayor que hay que probar con los PDF), `firebase` (alta; arreglo en versión 13), `exceljs` (alta; sin arreglo compatible). Detalle en el informe técnico.
