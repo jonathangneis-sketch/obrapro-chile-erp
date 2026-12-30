@@ -16,7 +16,7 @@
  *
  * Por omisión SOLO MUESTRA lo que haría. Para aplicarlo en producción hace
  * falta la autorización del dueño y:
- *   CONFIRMAR_PROYECTO=<id del proyecto> npx ts-node scripts/politica-claves.ts --apply
+ *   CONFIRMAR_PROYECTO=<id del proyecto> npx tsx scripts/politica-claves.ts --apply
  */
 import * as dotenv from "dotenv";
 import * as path from "path";

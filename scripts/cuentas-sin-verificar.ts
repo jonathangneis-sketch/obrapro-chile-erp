@@ -12,7 +12,7 @@
  * Imprime solo conteos y la fecha del último acceso, sin correos ni nombres.
  *
  * Uso (desde la carpeta del proyecto, con las credenciales de .env.local):
- *   npx ts-node scripts/cuentas-sin-verificar.ts
+ *   npx tsx scripts/cuentas-sin-verificar.ts
  */
 import * as dotenv from "dotenv";
 import * as path from "path";
