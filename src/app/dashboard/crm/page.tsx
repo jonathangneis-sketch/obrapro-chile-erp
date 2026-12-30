@@ -358,7 +358,7 @@ export default function ComercialHubPage() {
         />
 
         {/* ── KPIs ── */}
-        <div className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-[1px] bg-[var(--text-primary)] border border-[var(--text-primary)]">
+        <div className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-3">
           {[
             {
               label: "Total Propuestas",
@@ -389,7 +389,7 @@ export default function ComercialHubPage() {
               delay: 0.15,
             },
           ].map((kpi) => (
-            <div key={kpi.label} className="w-full h-full min-w-0 bg-[var(--bg-surface)]">
+            <div key={kpi.label} className="w-full h-full min-w-0">
               <KPICard {...kpi} />
             </div>
           ))}
