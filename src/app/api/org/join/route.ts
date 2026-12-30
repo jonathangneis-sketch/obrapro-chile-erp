@@ -194,6 +194,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Quien invitó tiene que seguir en la organización con un rol que escribe.
+    // Antes, un administrador que iban a expulsar se invitaba a su correo
+    // personal y, ya expulsado, aceptaba su propia invitación y volvía a entrar.
+    // Las invitaciones antiguas sin `creadoPor` siguen el camino de siempre.
+    const invitador = typeof inv.creadoPor === "string" ? inv.creadoPor : null;
+    if (invitador) {
+      const rolInvitador = miembrosActuales[invitador];
+      if (rolInvitador !== "owner" && rolInvitador !== "editor") {
+        await invDoc.ref
+          .update({ estado: "cancelada", canceladaEn: new Date().toISOString(), motivoCancelacion: "invitador_fuera" })
+          .catch(() => {});
+        return NextResponse.json(
+          {
+            error:
+              "Esta invitación ya no es válida porque quien la envió ya no administra la empresa. Pide una nueva a un administrador.",
+          },
+          { status: 403 },
+        );
+      }
+    }
+
     // El perfil pasará a describir la empresa nueva: se guarda antes el rol de la actual.
     await conservarRolDeEmpresaActual(uid, organizationId);
 

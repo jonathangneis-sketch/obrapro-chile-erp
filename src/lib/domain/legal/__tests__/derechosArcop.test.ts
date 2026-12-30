@@ -28,9 +28,13 @@ import {
   type DerechoArcop,
 } from "../derechosArcop";
 
-/** Solicitud presentada el 1 de junio de 2026. */
-const SOLICITUD = new Date(2026, 5, 1);
-const f = (mes1: number, dia: number) => new Date(2026, mes1 - 1, dia);
+/**
+ * Solicitud presentada el 1 de junio de 2026. Los días se arman a las 12:00
+ * UTC: el módulo cuenta días calendario de Chile y ese instante cae en el
+ * mismo día en Chile y en cualquier runner.
+ */
+const SOLICITUD = new Date(Date.UTC(2026, 5, 1, 12));
+const f = (mes1: number, dia: number) => new Date(Date.UTC(2026, mes1 - 1, dia, 12));
 
 describe("plazos legales", () => {
   it("son 30 días corridos, prorrogables por otros 30", () => {
@@ -60,9 +64,20 @@ describe("diasCorridos", () => {
   });
 
   it("ignora la hora del día", () => {
+    // 23:59 del 1 y 00:01 del 2 de junio, hora de Chile (UTC-4).
     expect(
-      diasCorridos(new Date(2026, 5, 1, 23, 59), new Date(2026, 5, 2, 0, 1)),
+      diasCorridos(new Date("2026-06-01T23:59:00-04:00"), new Date("2026-06-02T00:01:00-04:00")),
     ).toBe(1);
+  });
+
+  it("cuenta el día calendario de Chile, no el del servidor en UTC", () => {
+    // Jueves 14-01-2027 22:30 en Chile = viernes 15-01-2027 01:30 UTC: el
+    // viernes 15 ya es el primer día del plazo (antes daba 0).
+    const solicitud = new Date("2027-01-15T01:30:00Z");
+    expect(diasCorridos(solicitud, new Date(Date.UTC(2027, 0, 15, 12)))).toBe(1);
+    expect(sumarDiasCorridos(solicitud, 30).toISOString().slice(0, 10)).toBe("2027-02-13");
+    // 2027-01-14T01:30:00Z es todavía el miércoles 13 en Chile.
+    expect(diasCorridos(new Date("2027-01-14T01:30:00Z"), new Date(Date.UTC(2027, 0, 14, 12)))).toBe(1);
   });
 });
 
@@ -72,9 +87,9 @@ describe("sumarDiasCorridos", () => {
   });
 
   it("no muta la fecha recibida", () => {
-    const original = new Date(2026, 5, 1);
+    const original = new Date(Date.UTC(2026, 5, 1, 12));
     sumarDiasCorridos(original, 45);
-    expect(original.getTime()).toBe(new Date(2026, 5, 1).getTime());
+    expect(original.getTime()).toBe(Date.UTC(2026, 5, 1, 12));
   });
 });
 

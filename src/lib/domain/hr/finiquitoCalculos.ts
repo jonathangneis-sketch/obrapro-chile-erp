@@ -351,6 +351,28 @@ export function calcularFeriadoProporcional(
 ): number {
   if (fechaTermino <= fechaIngreso || sueldoBase <= 0) return 0;
 
+  const diasHabiles = diasHabilesFeriadoProporcional(fechaIngreso, fechaTermino);
+  const diasCorridos = diasHabilesFeriadoADiasCorridos(
+    diasHabiles,
+    fechaTermino,
+    esFestivo,
+  );
+
+  const valorDiario = sueldoBase / 30;
+  return Math.round(valorDiario * diasCorridos);
+}
+
+/**
+ * Días HÁBILES de feriado proporcional (Art. 73 CT): 1,25 por mes trabajado
+ * desde el último aniversario laboral. Sin convertir a corridos: para sumar
+ * otros días hábiles (feriado pendiente) antes de la conversión.
+ */
+export function diasHabilesFeriadoProporcional(
+  fechaIngreso: Date,
+  fechaTermino: Date,
+): number {
+  if (fechaTermino <= fechaIngreso) return 0;
+
   // Mes/día del último aniversario laboral (mismo mes/día que fechaIngreso,
   // en el año más reciente que sea <= fechaTermino).
   let ultimoAniversario = new Date(
@@ -375,15 +397,7 @@ export function calcularFeriadoProporcional(
     ),
   );
   const mesesProporcionales = diasDesdeAniversario / 30;
-  const diasHabiles = 1.25 * mesesProporcionales; // 15 días hábiles / 12 meses
-  const diasCorridos = diasHabilesFeriadoADiasCorridos(
-    diasHabiles,
-    fechaTermino,
-    esFestivo,
-  );
-
-  const valorDiario = sueldoBase / 30;
-  return Math.round(valorDiario * diasCorridos);
+  return 1.25 * mesesProporcionales; // 15 días hábiles / 12 meses
 }
 
 export interface FiniquitoSugerido {
@@ -453,18 +467,22 @@ export function calcularFiniquitoSugerido(params: {
   const baseUsada: FiniquitoSugerido["baseUsada"] =
     art172 && art172 > 0 ? "art172" : "solo_sueldo_base";
 
-  const feriadoProporcional = calcularFeriadoProporcional(
-    sueldoBase,
-    fechaIngreso,
-    fechaTermino,
-    params.esFestivo,
-  );
+  // Feriado pendiente + proporcional: se suman los días HÁBILES y se llevan
+  // a corridos UNA sola vez, como un único período que parte el día
+  // siguiente al término (criterio DT, Art. 73 CT). Corregido 2026-12-30:
+  // antes cada concepto se convertía por separado desde ese mismo día y los
+  // fines de semana se contaban dos veces (término viernes, 2 + 2 hábiles →
+  // 4 + 4 = 8 corridos en vez de 6).
   const pendientes = Math.max(0, params.diasFeriadoPendientes ?? 0);
-  const feriadoPendiente =
-    pendientes > 0 && sueldoBase > 0
-      ? Math.round((sueldoBase / 30) * diasHabilesFeriadoADiasCorridos(pendientes, fechaTermino, params.esFestivo))
+  const habilesFeriado =
+    diasHabilesFeriadoProporcional(fechaIngreso, fechaTermino) + pendientes;
+  const feriado =
+    sueldoBase > 0 && habilesFeriado > 0
+      ? Math.round(
+          (sueldoBase / 30) *
+            diasHabilesFeriadoADiasCorridos(habilesFeriado, fechaTermino, params.esFestivo),
+        )
       : 0;
-  const feriado = feriadoProporcional + feriadoPendiente;
   const indemnizacionObraFaena =
     causal === "159_5" && params.tipoContrato === "por_faena"
       ? calcularIndemnizacionObraFaena(baseRemuneracion, fechaIngreso, fechaTermino, valorUF)

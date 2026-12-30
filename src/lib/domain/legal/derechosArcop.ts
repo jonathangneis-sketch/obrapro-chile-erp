@@ -55,6 +55,8 @@
  * (`plazosLeyKarin.ts`), que sí son hábiles administrativos. Confundirlos daría
  * casi una semana y media de margen que no existe.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
+
 export const DIAS_PLAZO_LEGAL = 30;
 
 /** La ley admite prorrogar por una sola vez, por otros 30 días corridos. */
@@ -146,25 +148,36 @@ const OBLIGACION: Record<DerechoArcop, string> = {
     "Entregar los datos en un formato estructurado, de uso común y lectura mecánica.",
 };
 
-/** Normaliza una fecha a medianoche local, para contar días completos. */
-function aMedianoche(fecha: Date): Date {
-  return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+/**
+ * Día calendario EN CHILE de un instante, anclado a las 12:00 UTC, para
+ * contar días completos sin depender de la zona horaria del servidor.
+ *
+ * Corregido 2026-12-30: antes se usaba la medianoche LOCAL del servidor (UTC
+ * en Vercel): una solicitud del jueves 22:30 hora de Chile se contaba desde el
+ * viernes y el plazo quedaba con un día menos.
+ */
+function aDiaChile(fecha: Date): Date {
+  if (Number.isNaN(fecha.getTime())) return new Date(Number.NaN);
+  return new Date(`${fechaISOChile(fecha)}T12:00:00Z`);
 }
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
-/** Días corridos entre dos fechas, sin contar el día inicial. */
+/** Días corridos entre dos fechas (días calendario en Chile), sin contar el día inicial. */
 export function diasCorridos(desde: Date, hasta: Date): number {
   const d = Math.round(
-    (aMedianoche(hasta).getTime() - aMedianoche(desde).getTime()) / MS_POR_DIA,
+    (aDiaChile(hasta).getTime() - aDiaChile(desde).getTime()) / MS_POR_DIA,
   );
   return d > 0 ? d : 0;
 }
 
-/** Suma días corridos a una fecha, sin mutarla. */
+/**
+ * Suma días corridos a una fecha, sin mutarla. Devuelve el día calendario en
+ * Chile a las 12:00 UTC.
+ */
 export function sumarDiasCorridos(desde: Date, dias: number): Date {
-  const f = aMedianoche(desde);
-  f.setDate(f.getDate() + dias);
+  const f = aDiaChile(desde);
+  f.setUTCDate(f.getUTCDate() + dias);
   return f;
 }
 

@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   avisarFalla: vi.fn(async () => ({})),
   marcadorSet: vi.fn(async () => undefined),
   marcadorBorrar: vi.fn(async () => undefined),
+  /** false = el plan de esa organización no incluye Capital Humano. */
+  plan: {} as Record<string, boolean>,
 }));
 
 const ts = (d: Date) => ({ toDate: () => d });
@@ -43,6 +45,10 @@ vi.mock("@/lib/infrastructure/apiError", () => ({ verificarSecretoCron: () => h.
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
 vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: h.notificar }));
 vi.mock("@/lib/services/email/plazosLegales", () => ({ notificarPlazosLegales: h.correo }));
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: async (orgId: string) =>
+    h.plan[orgId] === false ? { ok: false, status: 402, error: "plan" } : { ok: true },
+}));
 
 import { GET } from "../route";
 
@@ -53,6 +59,7 @@ beforeEach(() => {
   h.karin = [];
   h.arcop = [];
   h.marcadorExiste = false;
+  h.plan = {};
 });
 
 describe("GET /api/cron/plazos-legales", () => {
@@ -99,6 +106,15 @@ describe("GET /api/cron/plazos-legales", () => {
     const res = await GET({} as never);
     expect(h.correo).not.toHaveBeenCalled();
     expect((await res.json()).yaAvisadas).toBe(1);
+  });
+
+  it("organización sin Capital Humano en su plan: se omite, sin campana ni correo", async () => {
+    h.plan["org-a"] = false;
+    h.arcop = [{ derecho: "rectificacion", estado: "pendiente", creadoEn: ts(haceDias(45)) }];
+    const res = await GET({} as never);
+    expect(h.correo).not.toHaveBeenCalled();
+    expect(h.notificar).not.toHaveBeenCalled();
+    expect((await res.json()).organizacionesRevisadas).toBe(0);
   });
 
   it("solicitud ARCOP vencida entra al resumen", async () => {

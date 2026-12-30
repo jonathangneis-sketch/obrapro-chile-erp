@@ -163,6 +163,30 @@ describe("createWorkspaceAction", () => {
     });
   });
 
+  it("no devuelve el rol de dueño a un fundador expulsado", async () => {
+    // /api/org/remove borra al fundador de `members`; los demás siguen.
+    h.orgPrevia = {
+      id: "org_u1",
+      nombre: "X",
+      members: { u_otro: "owner", u_colaborador: "editor" },
+      creadoPor: "u1",
+    };
+    await expect(createWorkspaceAction("token", PAYLOAD)).rejects.toThrow(/Ya no eres dueño/);
+    expect(h.orgSet).toBeNull();
+    expect(h.userSet).toBeNull();
+  });
+
+  it("no sube a dueño a un fundador que fue bajado a editor", async () => {
+    h.orgPrevia = {
+      id: "org_u1",
+      nombre: "X",
+      members: { u1: "editor", u_otro: "owner" },
+      creadoPor: "u1",
+    };
+    await expect(createWorkspaceAction("token", PAYLOAD)).rejects.toThrow(/Ya no eres dueño/);
+    expect(h.orgSet).toBeNull();
+  });
+
   it("respeta la fecha de creación original", async () => {
     h.orgPrevia = {
       id: "org_u1",

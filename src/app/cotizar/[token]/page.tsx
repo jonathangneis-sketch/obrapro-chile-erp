@@ -126,7 +126,8 @@ export default function CotizacionPublicaPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           token,
-          items: itemsForm.map((it) => ({
+          // Solo las líneas con precio: el servidor marca el resto como "no disponible".
+          items: itemsValidos.map((it) => ({
             itemSolicitudId: it.itemSolicitudId,
             precioUnitario: it.precioUnitario,
             cantidadDisponible: it.cantidadDisponible,

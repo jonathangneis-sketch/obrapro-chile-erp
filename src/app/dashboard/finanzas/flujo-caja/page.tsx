@@ -14,6 +14,7 @@ import {
   montoFlujoFactura,
 } from "@/lib/domain/finanzas/flujoCajaCobros";
 import { obtenerNominaProyectada } from "@/lib/services/dotacionClient";
+import { periodosConNominaReal } from "@/lib/domain/finanzas/flujoCajaNomina";
 import { motion } from "framer-motion";
 import {
   AreaChart,
@@ -195,16 +196,9 @@ function FlujoCajaModule() {
 
         // Inyectar nómina como facturas virtuales (egresos) para fin de este mes y fin del próximo.
         // Si ya existe la obligación REAL de ese período (CxP `origen: "nomina"`
-        // generada al liquidar / generar Previred), no se proyecta de nuevo:
-        // sumaría dos veces el mismo egreso.
-        const periodosConNominaReal = new Set(
-          docs
-            .filter(
-              (f) =>
-                f.origen === "nomina" && f.estado === "Pendiente" && f.periodo,
-            )
-            .map((f) => f.periodo as string),
-        );
+        // generada al liquidar / generar Previred), pendiente o ya pagada, no se
+        // proyecta de nuevo: sumaría dos veces el mismo egreso.
+        const periodosNominaReal = periodosConNominaReal(docs);
         if (totalNomina > 0) {
           const hoy = new Date();
           const proyectar = (desplazamientoMeses: number, id: string) => {
@@ -214,7 +208,7 @@ function FlujoCajaModule() {
               0,
             );
             const periodo = `${finMes.getFullYear()}-${String(finMes.getMonth() + 1).padStart(2, "0")}`;
-            if (periodosConNominaReal.has(periodo)) return;
+            if (periodosNominaReal.has(periodo)) return;
             const iso = (d: Date) =>
               `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
             docs.push({

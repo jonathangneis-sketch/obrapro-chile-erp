@@ -81,6 +81,23 @@ describe("GET /api/finanzas/nomina-proyectada", () => {
     expect(m.donde).toHaveBeenCalledWith("trabajadores", "estado", "==", "activo");
   });
 
+  it("busca liquidaciones solo de los períodos recientes (actual y 3 meses atrás, hora de Chile)", async () => {
+    // 1-feb-2027 01:00 UTC = 31-ene-2027 22:00 en Chile: el período actual es 2027-01.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-02-01T01:00:00Z"));
+    try {
+      await llamar();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(m.donde).toHaveBeenCalledWith("liquidaciones_sueldo", "periodo", "in", [
+      "2027-01",
+      "2026-12",
+      "2026-11",
+      "2026-10",
+    ]);
+  });
+
   it("límite de solicitudes: 429", async () => {
     m.limite.mockResolvedValue({ allowed: false });
     expect((await llamar()).status).toBe(429);

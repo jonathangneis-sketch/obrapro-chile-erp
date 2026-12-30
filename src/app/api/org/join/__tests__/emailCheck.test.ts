@@ -120,6 +120,23 @@ describe("POST /api/org/join — invitación atada al correo (SEC-02)", () => {
     expect((await post()).status).toBe(200);
   });
 
+  it("quien invitó ya no está en la empresa: 403 y la invitación queda cancelada", async () => {
+    montar({ creadoPor: "admin-expulsado" });
+    const res = await post();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/ya no administra/i);
+    expect(await estadoInv()).toBe("cancelada");
+    const org = (await m.db!.db.doc("organizaciones/org-1").get()).data();
+    expect((org?.members as Record<string, string>)["uid-2"]).toBeUndefined();
+    expect(m.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it("quien invitó sigue como dueño: se une", async () => {
+    montar({ creadoPor: "owner-1" });
+    expect((await post()).status).toBe(200);
+    expect(await estadoInv()).toBe("aceptada");
+  });
+
   it("el correo NO coincide: 403 y la invitación sigue pendiente", async () => {
     m.verifyIdToken.mockResolvedValue(token({ email: "otro@empresa.com" }));
     const res = await post();

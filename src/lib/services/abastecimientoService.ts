@@ -154,17 +154,22 @@ export async function procesarAprobacionCascade(
   montoComprometido: number;
   itemsSinPartida: number;
   ledgerResults: Array<{ status: string; partidaId: string; monto: number }>;
+  /** Partidas referenciadas por la OC que ya no existen en el presupuesto (no se comprometieron). */
+  partidasInexistentes: string[];
+  advertencias: string[];
 }> {
   const { CostLedgerApplicationService } =
     await import("@/lib/finance/application/CostLedgerApplicationService");
   const { FirestoreCostLedgerRepository } =
     await import("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository");
   const { db } = await import("@/lib/firebase");
-  const { doc, runTransaction, increment, serverTimestamp } =
+  const { doc, getDoc, runTransaction, increment, serverTimestamp } =
     await import("firebase/firestore");
 
   const repo = new FirestoreCostLedgerRepository();
   const appService = new CostLedgerApplicationService(repo);
+  const partidaRef = (partidaId: string) =>
+    doc(db, "proyectos", proyectoId, "presupuesto_partidas", partidaId);
 
   // Agrupar por partida: una OC puede traer varias líneas de la misma partida.
   const porPartida = new Map<string, number>();
@@ -187,6 +192,40 @@ export async function procesarAprobacionCascade(
       montoComprometido: 0,
       itemsSinPartida,
       ledgerResults: [],
+      partidasInexistentes: [],
+      advertencias: [],
+    };
+  }
+
+  // Partidas referenciadas: si una ya no existe (se borró del presupuesto), no
+  // se compromete (y se avisa), igual que la recepción en bodega. Antes se
+  // escribía el COMPROMETIDO en el Ledger y luego el `tx.update` sobre la
+  // partida inexistente fallaba con NOT_FOUND: quedaba un compromiso fantasma
+  // en el Ledger y la OC trabada sin poder aprobarse (30-dic-2026).
+  const partidasInexistentes: string[] = [];
+  for (const partidaId of Array.from(porPartida.keys())) {
+    const ps = await getDoc(partidaRef(partidaId));
+    if (!ps.exists()) {
+      partidasInexistentes.push(partidaId);
+      porPartida.delete(partidaId);
+    }
+  }
+  const advertencias = partidasInexistentes.map(
+    (pid) =>
+      `La partida ${pid} de la OC ${ocNumero} ya no existe en el presupuesto; no se comprometió su costo.`,
+  );
+  if (advertencias.length > 0) {
+    console.warn("[procesarAprobacionCascade]", advertencias.join(" "));
+  }
+
+  if (porPartida.size === 0) {
+    return {
+      partidasAfectadas: 0,
+      montoComprometido: 0,
+      itemsSinPartida,
+      ledgerResults: [],
+      partidasInexistentes,
+      advertencias,
     };
   }
 
@@ -229,16 +268,22 @@ export async function procesarAprobacionCascade(
     await runTransaction(db, async (tx) => {
       const ocSnap = await tx.get(ocRef);
       if (ocSnap.exists() && ocSnap.data()?.compromisoAplicado === true) return;
+      // Todas las lecturas antes de cualquier escritura (regla de Firestore):
+      // se relee cada partida por si se borró entre la verificación previa y
+      // esta transacción; una inexistente se omite en vez de abortar con NOT_FOUND.
+      const existe = new Map<string, boolean>();
+      for (const imp of aplicables) {
+        const ps = await tx.get(partidaRef(imp.partidaId));
+        existe.set(imp.partidaId, ps.exists());
+      }
       let monto = 0;
       const partidas = new Set<string>();
       for (const imp of aplicables) {
-        tx.update(
-          doc(db, "proyectos", proyectoId, "presupuesto_partidas", imp.partidaId),
-          {
-            costoComprometido: increment(imp.monto),
-            actualizadoEn: serverTimestamp(),
-          },
-        );
+        if (!existe.get(imp.partidaId)) continue;
+        tx.update(partidaRef(imp.partidaId), {
+          costoComprometido: increment(imp.monto),
+          actualizadoEn: serverTimestamp(),
+        });
         monto += imp.monto;
         partidas.add(imp.partidaId);
       }
@@ -263,6 +308,8 @@ export async function procesarAprobacionCascade(
       partidaId: imp.partidaId,
       monto: imp.monto,
     })),
+    partidasInexistentes,
+    advertencias,
   };
 }
 
@@ -331,10 +378,23 @@ export async function reversarCompromiso(
       montoReversado = 0;
       return;
     }
+    // Lecturas antes de escribir: una partida borrada del presupuesto no tiene
+    // rollup que restaurar, y un `tx.update` sobre ella abortaría la anulación
+    // con NOT_FOUND.
+    const partidaExiste = new Map<string, boolean>();
+    if (!oc || oc.compromisoAplicado === true) {
+      for (const e of entradas) {
+        if (!e.partidaId || partidaExiste.has(e.partidaId)) continue;
+        const ps = await tx.get(
+          doc(db, "proyectos", proyectoId, "presupuesto_partidas", e.partidaId),
+        );
+        partidaExiste.set(e.partidaId, ps.exists());
+      }
+    }
     let monto = 0;
     if (!oc || oc.compromisoAplicado === true) {
       for (const e of entradas) {
-        if (!e.partidaId) continue;
+        if (!e.partidaId || !partidaExiste.get(e.partidaId)) continue;
         tx.update(
           doc(db, "proyectos", proyectoId, "presupuesto_partidas", e.partidaId),
           {

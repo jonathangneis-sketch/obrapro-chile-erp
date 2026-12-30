@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generarBorradorDteDesdeEdp } from "../edpDte";
+import { edpCobraIva, errorTipoFacturaEdp, generarBorradorDteDesdeEdp } from "../edpDte";
 import type { EstadoDePago } from "@/types/finanzas";
 
 describe("generarBorradorDteDesdeEdp", () => {
@@ -173,5 +173,30 @@ describe("generarBorradorDteDesdeEdp", () => {
       "Utilidad",
     ]);
     expect(dte.lineas.reduce((s, l) => s + l.total, 0)).toBe(dte.montoNeto);
+  });
+
+  it("el líquido de una factura exenta de un EDP con IVA nunca supera el total facturado", () => {
+    // Caso del bug: neto 10.000.000, IVA 19 %, retención 5 %, facturado exento.
+    const dte = generarBorradorDteDesdeEdp({ edp: edpAfecto, mandante: mandanteValido, afecta: false });
+    expect(dte.montoTotal).toBe(10_000_000);
+    expect(dte.montoLiquidoCobro).toBe(9_500_000);
+    expect(dte.montoLiquidoCobro).toBeLessThanOrEqual(dte.montoTotal);
+  });
+});
+
+describe("tipo de factura según el IVA del EDP", () => {
+  it("edpCobraIva: >0 afecto, 0 exento, sin campo = sin dato", () => {
+    expect(edpCobraIva({ montoIvaCobrado: 1_900_000 })).toBe(true);
+    expect(edpCobraIva({ montoIvaCobrado: 0 })).toBe(false);
+    expect(edpCobraIva({} as { montoIvaCobrado: number })).toBeNull();
+  });
+
+  it("errorTipoFacturaEdp rechaza facturar exento un EDP cobrado con IVA, y al revés", () => {
+    expect(errorTipoFacturaEdp({ montoIvaCobrado: 1_900_000 }, false)).toMatch(/Factura Afecta \(DTE 33\)/);
+    expect(errorTipoFacturaEdp({ montoIvaCobrado: 0 }, true)).toMatch(/Factura Exenta \(DTE 34\)/);
+    expect(errorTipoFacturaEdp({ montoIvaCobrado: 1_900_000 }, true)).toBeNull();
+    expect(errorTipoFacturaEdp({ montoIvaCobrado: 0 }, false)).toBeNull();
+    // EDP antiguo sin IVA guardado: no hay con qué comparar.
+    expect(errorTipoFacturaEdp({} as { montoIvaCobrado: number }, false)).toBeNull();
   });
 });

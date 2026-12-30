@@ -98,8 +98,10 @@ describe("3-way match — recepción contra Orden de Compra", () => {
   });
 
   describe("máquina de estados", () => {
-    it("RECEPCIONADA_PARCIAL puede completarse o anularse, no retroceder", () => {
-      expect(TRANSICIONES_OC.RECEPCIONADA_PARCIAL).toEqual(["RECEPCIONADA", "ANULADA"]);
+    it("RECEPCIONADA_PARCIAL solo puede completarse: ni anularse ni retroceder", () => {
+      // Anular con recepciones dejaba el comprometido negativo (cada recepción ya
+      // liberó su parte y la reversa descontaba el compromiso completo).
+      expect(TRANSICIONES_OC.RECEPCIONADA_PARCIAL).toEqual(["RECEPCIONADA"]);
     });
 
     it("RECEPCIONADA y ANULADA siguen siendo terminales", () => {

@@ -58,12 +58,39 @@ export class AbastecimientoApplicationService {
    * dinero comprometido que en realidad ya se liberó. `ANULADA` es un estado
    * terminal (`TRANSICIONES_OC.ANULADA === []`), así que no hay riesgo de que
    * esta reversa se vuelva a aplicar dos veces sobre la misma OC.
+   *
+   * Antes de anular se relee la OC desde Firestore (la que entrega la UI puede
+   * venir de una lista desactualizada) y se rechaza si algún ítem ya tiene
+   * recepciones: cada recepción liberó su parte del compromiso y la reversa
+   * descuenta el compromiso completo, lo que dejaba la partida con
+   * `costoComprometido` negativo (30-dic-2026).
    */
   async transicionarEstadoOC(
-    oc: OrdenCompra,
+    ocEntrada: OrdenCompra,
     nuevoEstado: EstadoOC,
     aprobadorUid: string,
   ): Promise<void> {
+    let oc = ocEntrada;
+    if (nuevoEstado === "ANULADA") {
+      const actual = await getOrdenCompra(ocEntrada.organizationId, ocEntrada.id);
+      if (!actual) {
+        throw new Error(
+          "La orden de compra ya no existe; recarga la lista e intenta de nuevo.",
+        );
+      }
+      oc = actual;
+      const conRecepciones = (oc.items ?? []).some(
+        (i) => (Number(i.cantidadRecibidaAcumulada) || 0) > 0,
+      );
+      if (conRecepciones) {
+        throw new Error(
+          `No se puede anular la ${oc.numero || "orden de compra"}: ya tiene material recepcionado. ` +
+            "Anularla revertiría el compromiso completo y dejaría el presupuesto descuadrado; " +
+            "completa la recepción o gestiona la diferencia con el proveedor.",
+        );
+      }
+    }
+
     const transicionesPermitidas = TRANSICIONES_OC[oc.estado] ?? [];
     if (!transicionesPermitidas.includes(nuevoEstado)) {
       throw new Error(

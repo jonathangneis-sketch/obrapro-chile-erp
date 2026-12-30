@@ -65,6 +65,8 @@
  * contra fuente oficial mediante el parámetro `feriados` de las funciones.
  */
 
+import { fechaISOChile } from "@/lib/utils/fechaChile";
+
 /** true mientras no se confirme con el texto oficial de la ley si los plazos son hábiles o corridos. */
 export const VERIFICAR_UNIDAD_PLAZOS_LEY_KARIN = true;
 
@@ -182,33 +184,44 @@ const PLAZOS: Record<
   },
 };
 
-/** Normaliza una fecha a medianoche local, para comparar solo días. */
-function aMedianoche(fecha: Date): Date {
-  return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+/**
+ * Día calendario EN CHILE de un instante, anclado a las 12:00 UTC (cae en el
+ * mismo día en Chile y en el servidor), para comparar solo días.
+ *
+ * Corregido 2026-12-30: antes se normalizaba a la medianoche LOCAL del
+ * servidor, que en Vercel es UTC. Una denuncia del jueves 22:30 hora de Chile
+ * (viernes 01:30 UTC) se contaba desde el viernes y el plazo quedaba con un
+ * día hábil menos de lo que corresponde. Toda la aritmética siguiente usa los
+ * métodos UTC sobre esta fecha, así no depende de la zona del equipo.
+ */
+function aDiaChile(fecha: Date): Date {
+  if (Number.isNaN(fecha.getTime())) return new Date(Number.NaN);
+  return new Date(`${fechaISOChile(fecha)}T12:00:00Z`);
 }
 
-/** Clave `YYYY-MM-DD` en horario local, para cotejar contra el set de feriados. */
-function claveFecha(fecha: Date): string {
-  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
-  const dia = String(fecha.getDate()).padStart(2, "0");
-  return `${fecha.getFullYear()}-${mes}-${dia}`;
+/** Clave `YYYY-MM-DD` de un día ya normalizado con `aDiaChile`. */
+function claveFecha(dia: Date): string {
+  return dia.toISOString().slice(0, 10);
 }
 
 /**
- * ¿La fecha es día hábil administrativo?
+ * ¿La fecha es día hábil administrativo? Se mira el día calendario en Chile.
  *
  * Excluye sábado y domingo. Excluye además los feriados que se le pasen
  * explícitamente (claves `YYYY-MM-DD`); por defecto NO descuenta ninguno —
  * ver la limitación documentada en la cabecera del archivo.
  */
 export function esDiaHabil(fecha: Date, feriados: ReadonlySet<string> = new Set()): boolean {
-  const dia = fecha.getDay();
+  const diaChile = aDiaChile(fecha);
+  if (Number.isNaN(diaChile.getTime())) return false;
+  const dia = diaChile.getUTCDay();
   if (dia === 0 || dia === 6) return false;
-  return !feriados.has(claveFecha(fecha));
+  return !feriados.has(claveFecha(diaChile));
 }
 
 /**
- * Cuenta días hábiles entre dos fechas, sin contar el día inicial.
+ * Cuenta días hábiles entre dos fechas, sin contar el día inicial. Ambas se
+ * llevan a su día calendario en Chile.
  *
  * El día de la denuncia no se computa: los plazos legales corren desde el día
  * hábil siguiente a la notificación. Si `hasta` es anterior a `desde`, retorna 0.
@@ -218,21 +231,22 @@ export function contarDiasHabiles(
   hasta: Date,
   feriados: ReadonlySet<string> = new Set(),
 ): number {
-  const inicio = aMedianoche(desde);
-  const fin = aMedianoche(hasta);
-  if (fin <= inicio) return 0;
+  const inicio = aDiaChile(desde);
+  const fin = aDiaChile(hasta);
+  if (!(fin > inicio)) return 0;
 
   let habiles = 0;
   const cursor = new Date(inicio);
   while (cursor < fin) {
-    cursor.setDate(cursor.getDate() + 1);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
     if (esDiaHabil(cursor, feriados)) habiles += 1;
   }
   return habiles;
 }
 
 /**
- * Suma `n` días hábiles a una fecha y devuelve la fecha de vencimiento.
+ * Suma `n` días hábiles a una fecha y devuelve la fecha de vencimiento
+ * (día calendario en Chile, a las 12:00 UTC).
  * Útil para mostrar al usuario la fecha límite concreta.
  */
 export function sumarDiasHabiles(
@@ -240,10 +254,11 @@ export function sumarDiasHabiles(
   dias: number,
   feriados: ReadonlySet<string> = new Set(),
 ): Date {
-  const cursor = aMedianoche(desde);
+  const cursor = aDiaChile(desde);
+  if (Number.isNaN(cursor.getTime())) return cursor;
   let restantes = dias;
   while (restantes > 0) {
-    cursor.setDate(cursor.getDate() + 1);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
     if (esDiaHabil(cursor, feriados)) restantes -= 1;
   }
   return cursor;

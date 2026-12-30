@@ -14,6 +14,9 @@
  * correo resumen por organización (más un aviso en la campana), sin nombres ni
  * descripción: código, tipo y plazo.
  *
+ * Solo organizaciones cuyo plan incluye Capital Humano
+ * (`verificarModuloDelPlan(orgId, "rrhh")`, igual que el cron de cobranza).
+ *
  * ── Destinatario ─────────────────────────────────────────────────────────────
  * organizaciones/{orgId}.emailRrhh → emailContacto → emailAdmin. Si no hay
  * ninguno, `avisarFalla` crítica: es un plazo legal corriendo.
@@ -28,6 +31,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 import { notificar } from "@/lib/services/notificaciones/notificar";
 import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
@@ -119,6 +123,13 @@ async function revisarPlazos() {
     const org = orgDoc.data();
     let reservado: DocumentoMarcador | null = null;
     try {
+      // Ley Karin y ARCOP viven en Capital Humano: sus rutas exigen el módulo
+      // "rrhh" del plan. Una organización que volvió al plan gratuito no ve la
+      // bandeja, así que tampoco se le escribe (2026-12-30). Mismo criterio
+      // que el cron de cobranza: no cuenta como revisada.
+      const modulo = await verificarModuloDelPlan(orgId, "rrhh");
+      if (!modulo.ok) continue;
+
       const items: ItemPlazoLegal[] = [];
 
       // ── Ley Karin (el campo de organización de esta colección es `organizacionId`) ──

@@ -15,6 +15,7 @@ import {
   type TrabajadorParaNomina,
 } from "@/lib/domain/hr/nominaProyectada";
 import { fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
+import { periodoActualYYYYMM } from "@/lib/domain/hr/previredIndicadores";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 
 export const runtime = "nodejs";
@@ -22,6 +23,24 @@ export const runtime = "nodejs";
 /** Mismos roles que ven Finanzas (`rolesPermitidos('finanzas_facturacion')`) más RRHH. */
 const ROLES_NOMINA_PROYECTADA = ["SUPER_ADMIN", "ADMIN", "RRHH", "CONTADOR", "GERENTE_PROYECTO"] as const;
 const LIMITE = { maxRequests: 60, windowMs: 60_000 };
+/** Meses hacia atrás (además del actual) en que se busca la última liquidación de cada trabajador. */
+const MESES_ATRAS = 3;
+
+/**
+ * Períodos `YYYY-MM` desde el actual (hora de Chile) hacia atrás. Se consulta
+ * con `periodo in [...]` + `organizationId ==`: solo igualdades, que Firestore
+ * resuelve combinando índices simples (no exige un índice compuesto nuevo,
+ * como sí lo haría `periodo >=`).
+ */
+function periodosRecientes(mesesAtras: number): string[] {
+  const [anio, mes] = periodoActualYYYYMM().split("-").map(Number);
+  const periodos: string[] = [];
+  for (let i = 0; i <= mesesAtras; i++) {
+    const total = anio * 12 + (mes - 1) - i;
+    periodos.push(`${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`);
+  }
+  return periodos;
+}
 
 export async function GET(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_NOMINA_PROYECTADA);
@@ -41,9 +60,12 @@ export async function GET(request: NextRequest) {
         .where("organizationId", "==", sesion.organizationId)
         .where("estado", "==", "activo")
         .get(),
+      // Solo los períodos recientes: sin filtro, `.limit(2000)` sin orden podía
+      // devolver liquidaciones antiguas y perder la última de cada trabajador.
       db
         .collection("liquidaciones_sueldo")
         .where("organizationId", "==", sesion.organizationId)
+        .where("periodo", "in", periodosRecientes(MESES_ATRAS))
         .limit(2000)
         .get(),
     ]);

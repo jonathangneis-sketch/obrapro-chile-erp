@@ -78,6 +78,46 @@ describe("tokenCotizacion", () => {
     expect(res.motivo).toMatch(/expirado/i);
   });
 
+  it.each([
+    ["ausente", undefined],
+    ["vacía", ""],
+    ["inválida", "no-es-una-fecha"],
+  ])("validarTokenActivo trata como expirado un token con fecha de expiración %s", (_caso, fecha) => {
+    const token = {
+      id: "tok-1",
+      token: "abc123",
+      organizationId: "org-1",
+      cotizacionId: "cot-1",
+      proveedorId: "prov-1",
+      proveedorNombre: "Acme SPA",
+      fechaCreacion: new Date().toISOString(),
+      fechaExpiracion: fecha,
+      intentos: 0,
+      maxIntentos: 5,
+      respondida: false,
+    } as unknown as TokenCotizacionProveedor;
+    const res = validarTokenActivo(token);
+    expect(res.valido).toBe(false);
+    expect(res.motivo).toMatch(/expirado/i);
+  });
+
+  it("validarTokenActivo acepta un Timestamp de Firestore vigente", () => {
+    const token = {
+      id: "tok-1",
+      token: "abc123",
+      organizationId: "org-1",
+      cotizacionId: "cot-1",
+      proveedorId: "prov-1",
+      proveedorNombre: "Acme SPA",
+      fechaCreacion: new Date().toISOString(),
+      fechaExpiracion: { toMillis: () => Date.now() + 86400000 },
+      intentos: 0,
+      maxIntentos: 5,
+      respondida: false,
+    } as unknown as TokenCotizacionProveedor;
+    expect(validarTokenActivo(token)).toEqual({ valido: true });
+  });
+
   it("construirVistaPublicaCotizacion no expone datos sensibles ni costos internos", () => {
     const cotizacionInterna = {
       titulo: "Materiales Obra Edificio Central",

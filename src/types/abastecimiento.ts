@@ -216,11 +216,15 @@ export const TRANSICIONES_OC: Partial<Record<EstadoOC, EstadoOC[]>> = {
   BORRADOR: ["PENDIENTE_APROBACION", "ANULADA"],
   PENDIENTE_APROBACION: ["APROBADA", "BORRADOR", "ANULADA"],
   // La recepción física puede ocurrir desde APROBADA (sin pasar por ENVIADA) y
-  // puede quedar parcial. RECEPCIONADA_PARCIAL sigue admitiendo más recepciones
-  // hasta completar, o anulación del saldo.
+  // puede quedar parcial. RECEPCIONADA_PARCIAL solo admite más recepciones
+  // hasta completar: NO se puede anular (30-dic-2026). Cada recepción ya liberó
+  // su parte del compromiso, y anular revierte el compromiso completo, así que
+  // la partida quedaba con `costoComprometido` negativo (OC de $1.000.000 con
+  // $400.000 recibidos → −$400.000). `transicionarEstadoOC` además relee la OC
+  // y rechaza la anulación si algún ítem ya tiene recepciones.
   APROBADA: ["ENVIADA", "RECEPCIONADA_PARCIAL", "RECEPCIONADA", "ANULADA"],
   ENVIADA: ["RECEPCIONADA_PARCIAL", "RECEPCIONADA", "ANULADA"],
-  RECEPCIONADA_PARCIAL: ["RECEPCIONADA", "ANULADA"],
+  RECEPCIONADA_PARCIAL: ["RECEPCIONADA"],
   RECEPCIONADA: [],
   ANULADA: [],
 };

@@ -276,4 +276,40 @@ describe("usuario autorizado", () => {
     expect(store.has(CXC)).toBe(false);
     expect(store.get(`${P}/presupuesto_partidas/pa1`)?.cantidadFacturada).toBe(0);
   });
+
+  it("bloquea la aprobación si el subcontrato del EDP no existe (no se puede verificar el F30-1)", async () => {
+    sembrarEdp({ subcontratoId: "s-borrado" });
+    const r = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", "aprobado_mandante");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/subcontrato asociado.*no existe.*F30-1/);
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+    expect(store.has(CXC)).toBe(false);
+    expect(store.get(`${P}/presupuesto_partidas/pa1`)?.cantidadFacturada).toBe(0);
+  });
+
+  it("verifica el F30-1 en la ficha actual (colección plana `subcontratos`, id proyecto__RUT)", async () => {
+    sembrarEdp({ subcontratoId: "76.123.456-k" });
+    store.set("subcontratos/p1__76123456-K", { organizationId: "org1", projectId: "p1", tieneF30_1AlDia: true });
+    const ok = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", "aprobado_mandante");
+    expect(ok.ok).toBe(true);
+    expect(store.get(EDP)?.flujoEstado).toBe("aprobado_mandante");
+  });
+
+  it("bloquea si la ficha plana tiene el F30-1 vencido", async () => {
+    sembrarEdp({ subcontratoId: "p1__76123456-K" });
+    store.set("subcontratos/p1__76123456-K", { organizationId: "org1", projectId: "p1", tieneF30_1AlDia: false });
+    const r = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", "aprobado_mandante");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/no tiene su Certificado F30-1 al día/);
+    expect(store.has(CXC)).toBe(false);
+  });
+
+  it("una ficha de subcontratista de otra organización no sirve para aprobar", async () => {
+    sembrarEdp({ subcontratoId: "s9" });
+    store.set("subcontratos/s9", { organizationId: "org2", tieneF30_1AlDia: true });
+    const r = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", "aprobado_mandante");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/no existe/);
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+  });
 });

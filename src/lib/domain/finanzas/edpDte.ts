@@ -82,6 +82,34 @@ export interface GenerarBorradorDteParams {
   fechaVencimiento?: string; // YYYY-MM-DD
 }
 
+/**
+ * ¿El EDP se cobró con IVA? Lo decide el IVA que quedó guardado al crearlo
+ * (`montoIvaCobrado`): > 0 = afecto, 0 = exento. `null` en EDP antiguos sin
+ * ese campo (no hay con qué comparar).
+ */
+export function edpCobraIva(edp: Pick<EstadoDePago, "montoIvaCobrado">): boolean | null {
+  const iva = edp.montoIvaCobrado;
+  if (typeof iva !== "number" || !Number.isFinite(iva)) return null;
+  return iva > 0;
+}
+
+/**
+ * Mensaje de error cuando el tipo de factura pedido no calza con el IVA del
+ * EDP, o `null` si calza (o si el EDP es antiguo y no trae su IVA). Facturar
+ * exento un EDP cobrado con IVA (o al revés) dejaba un total de factura
+ * distinto del líquido que el EDP le cobra al mandante.
+ */
+export function errorTipoFacturaEdp(
+  edp: Pick<EstadoDePago, "montoIvaCobrado">,
+  afecta: boolean,
+): string | null {
+  const cobraIva = edpCobraIva(edp);
+  if (cobraIva === null || cobraIva === afecta) return null;
+  return cobraIva
+    ? "Este estado de pago se cobró con IVA: debe facturarse como Factura Afecta (DTE 33). Para facturarlo exento, corrige primero el EDP."
+    : "Este estado de pago se cobró sin IVA: debe facturarse como Factura Exenta (DTE 34). Para facturarlo afecto, corrige primero el EDP.";
+}
+
 function sumarDias(fechaStr: string, dias: number): string {
   const d = new Date(fechaStr + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + dias);
@@ -124,7 +152,14 @@ export function generarBorradorDteDesdeEdp({
   const totalFactura = calc.total;
   // Retención 0 legítima se respeta; solo EDP legacy sin campo (undefined/null) se recalcula.
   const montoRetencion = edp.montoRetencionGarantia ?? calc.retencion;
-  const montoLiquido = edp.montoLiquidoAPagar || totalFactura - montoRetencion;
+  // El líquido guardado en el EDP solo vale si se calculó con el mismo IVA de
+  // esta factura (o si el EDP es antiguo y no guardó su IVA); si no, se
+  // recalcula desde la factura (nunca un líquido mayor que el total facturado).
+  const ivaEdp = edpCobraIva(edp);
+  const montoLiquido =
+    (ivaEdp === null || ivaEdp === afecta) && edp.montoLiquidoAPagar
+      ? edp.montoLiquidoAPagar
+      : totalFactura - montoRetencion;
 
   // Construir líneas del DTE
   const lineas: LineaBorradorDTE[] = [];

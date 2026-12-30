@@ -1,7 +1,7 @@
 "use server";
 
 import { MENSAJE_EDP_BLOQUEADO_EJEMPLO, esIdObraEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { assertAccesoProyecto } from "@/lib/auth/assertAccesoProyecto";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
@@ -75,11 +75,22 @@ export async function avanzarFlujoEdpAction(
 
       // Aprobación. Primero todas las lecturas.
       // Compliance laboral (F30-1) — bloqueo duro por Responsabilidad Solidaria.
+      // La ficha del subcontratista vive hoy en la colección plana
+      // `subcontratos` con id `{proyecto}__{RUT}` (ver `subcontratoId()` en
+      // SubcontratoRepo); se buscan también el id plano y la subcolección
+      // antigua `proyectos/{id}/subcontratos`, igual que la aprobación de pago.
+      // Antes solo se miraba la subcolección antigua y, si no existía, se
+      // aprobaba sin verificar nada.
       if (edp.subcontratoId) {
-        const subSnap = await tx.get(
-          db.collection("proyectos").doc(proyectoId).collection("subcontratos").doc(edp.subcontratoId),
-        );
-        if (subSnap.exists && !subSnap.data()?.tieneF30_1AlDia) {
+        const ficha = await leerFichaSubcontrato(tx, db, proyectoId, edp.subcontratoId, acceso.organizationId);
+        // Un subcontrato referenciado que no se encuentra (borrado o id
+        // erróneo) no permite verificar el F30-1: se bloquea igual (fail-closed).
+        if (!ficha) {
+          throw new Error(
+            "ComplianceError: El subcontrato asociado a este estado de pago no existe, así que no se puede verificar el Certificado F30-1. Corrige el subcontrato del EDP antes de aprobarlo.",
+          );
+        }
+        if (!ficha.tieneF30_1AlDia) {
           throw new Error(
             "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.",
           );
@@ -143,6 +154,44 @@ export async function avanzarFlujoEdpAction(
     console.error("[avanzarFlujoEdpAction]", err);
     return { ok: false, error: mensajeParaPantalla(err) };
   }
+}
+
+/**
+ * Busca la ficha del subcontratista del EDP en sus tres ubicaciones posibles
+ * (en este orden): `subcontratos/{proyecto}__{RUT}`, `subcontratos/{id}` y la
+ * subcolección antigua `proyectos/{proyecto}/subcontratos/{id}`. Una ficha de
+ * la colección plana que declara otra organización no cuenta. `null` si no se
+ * encuentra ninguna.
+ */
+async function leerFichaSubcontrato(
+  tx: Transaction,
+  db: Firestore,
+  proyectoId: string,
+  subId: string,
+  organizationId: string,
+): Promise<Record<string, unknown> | null> {
+  const idNormalizado = subId.replace(/[.\s]/g, "").toUpperCase();
+  const candidatos = [
+    // `subId` puede ser ya el id compuesto o solo el RUT del subcontratista.
+    subId.startsWith(`${proyectoId}__`) ? null : `${proyectoId}__${idNormalizado}`,
+    subId,
+  ].filter((id): id is string => id !== null && esIdDocumentoSeguro(id));
+
+  // Todas las lecturas antes de cualquier escritura de la transacción.
+  const planos = await Promise.all(
+    candidatos.map((id) => tx.get(db.collection("subcontratos").doc(id))),
+  );
+  for (const snap of planos) {
+    if (!snap.exists) continue;
+    const data = (snap.data() ?? {}) as Record<string, unknown>;
+    if (data.organizationId !== undefined && data.organizationId !== organizationId) continue;
+    return data;
+  }
+  if (!esIdDocumentoSeguro(subId)) return null;
+  const legado = await tx.get(
+    db.collection("proyectos").doc(proyectoId).collection("subcontratos").doc(subId),
+  );
+  return legado.exists ? ((legado.data() ?? {}) as Record<string, unknown>) : null;
 }
 
 /**

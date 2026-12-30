@@ -198,13 +198,21 @@ export async function POST(request: NextRequest) {
     }
 
     // Validar ítems
+    //
+    // La oferta se arma recorriendo TODOS los ítems de la solicitud (30-dic-2026):
+    // un ítem sin precio (0) o que el proveedor no envió queda como
+    // `noDisponible`, igual que en la carga manual de ofertas. Antes se guardaba
+    // la línea en $0 con `noDisponible: false` (o simplemente no aparecía), y
+    // la comparación la trataba como oferta "completa": la oferta incompleta
+    // era la más barata y ganaba. La cantidad ofertada se topa en la pedida.
     const itemsMap = new Map(solicitud.items.map((i) => [i.id, i]));
-    const ofertaItems: ItemOferta[] = [];
+    const ofertadosPorItem = new Map<string, { precio: number; cantidad: number }>();
 
     for (const it of items) {
       if (it === null || typeof it !== "object") continue;
       const enSolicitud = itemsMap.get(it.itemSolicitudId);
       if (!enSolicitud) continue;
+      if (ofertadosPorItem.has(it.itemSolicitudId)) continue; // duplicado: vale el primero
 
       const precio = Number(it.precioUnitario);
       if (!Number.isFinite(precio) || precio < 0) {
@@ -214,20 +222,44 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const cant = Number(it.cantidadDisponible ?? enSolicitud.cantidad);
-      ofertaItems.push({
-        itemSolicitudId: it.itemSolicitudId,
-        descripcion: enSolicitud.descripcion,
-        unidad: enSolicitud.unidad,
-        cantidadOfertada: cant > 0 ? cant : enSolicitud.cantidad,
-        precioUnitario: precio,
-        noDisponible: false,
+      ofertadosPorItem.set(it.itemSolicitudId, {
+        precio,
+        cantidad: Number(it.cantidadDisponible ?? enSolicitud.cantidad),
       });
     }
 
-    if (ofertaItems.length === 0) {
+    const ofertaItems: ItemOferta[] = solicitud.items.map((enSolicitud) => {
+      const ofertado = ofertadosPorItem.get(enSolicitud.id);
+      const pedida = Number(enSolicitud.cantidad);
+      if (!ofertado || ofertado.precio <= 0) {
+        return {
+          itemSolicitudId: enSolicitud.id,
+          descripcion: enSolicitud.descripcion,
+          unidad: enSolicitud.unidad,
+          cantidadOfertada: 0,
+          precioUnitario: 0,
+          noDisponible: true,
+        };
+      }
+      let cant =
+        Number.isFinite(ofertado.cantidad) && ofertado.cantidad > 0
+          ? ofertado.cantidad
+          : enSolicitud.cantidad;
+      // No se puede ofertar más de lo pedido: inflaría el total de la oferta.
+      if (Number.isFinite(pedida) && pedida > 0) cant = Math.min(cant, pedida);
+      return {
+        itemSolicitudId: enSolicitud.id,
+        descripcion: enSolicitud.descripcion,
+        unidad: enSolicitud.unidad,
+        cantidadOfertada: cant,
+        precioUnitario: ofertado.precio,
+        noDisponible: false,
+      };
+    });
+
+    if (!ofertaItems.some((i) => !i.noDisponible)) {
       return NextResponse.json(
-        { error: "Debes cotizar al menos un ítem con precio unitario válido." },
+        { error: "Debes cotizar al menos un ítem con precio unitario mayor a 0." },
         { status: 400 },
       );
     }
