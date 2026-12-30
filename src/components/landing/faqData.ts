@@ -37,6 +37,14 @@ export const FAQS: readonly FaqItem[] = [
     a: "Con Previred y con el Libro de Remuneraciones Electrónico, mediante los archivos que ObraPro genera para que los subas a cada plataforma. La emisión de factura electrónica ante el SII está en desarrollo y todavía no forma parte del producto.",
   },
   {
+    q: "¿Cobran por usuario?",
+    a: "Depende del plan. El Gratuito es para una persona y Profesional OGUC incluye hasta 3. En el plan Constructora no se cobra por usuario. En todos, los invitados de solo lectura (ITO, mandante y subcontratos) no ocupan cupo.",
+  },
+  {
+    q: "¿Puedo traer mi presupuesto desde una planilla?",
+    a: "Sí. Puedes importar las partidas desde una planilla guardada como CSV o escribirlas directamente en la obra.",
+  },
+  {
     q: "¿Cuánto toma empezar?",
     a: "ObraPro es una aplicación web: no hay servidores que instalar. Puedes crear una cuenta con el plan Gratuito, sin tarjeta. Si quieres verlo con tu equipo, agenda una demo y definimos juntos cómo partir.",
   },

@@ -63,16 +63,11 @@ export function calcularPrimerosPasos(
   const e = estado ?? {};
   const obras = cantidadSegura(e.cantidadObras);
 
+  // Orden (30-dic-2026): primero lo que muestra el valor de ObraPro (obra con
+  // presupuesto, donde aparece el control de costos), después lo que lo
+  // multiplica (equipo y dotación) y al final el trámite de la ficha. Antes
+  // la guía partía por los datos de la empresa y el «ajá» quedaba en el paso 3.
   const pasos: PrimerPaso[] = [
-    {
-      id: "empresa",
-      titulo: "Completa los datos de tu empresa",
-      descripcion:
-        "Razón social, RUT y correo de RR.HH. Sin ese correo, los avisos de vencimientos solo llegan a la campana.",
-      href: "/dashboard/empresa/perfil",
-      hecho: e.perfilEmpresaCompleto === true && e.tieneCorreoRrhh === true,
-      bloqueado: false,
-    },
     {
       id: "obra",
       titulo: "Crea tu primera obra",
@@ -90,6 +85,14 @@ export function calcularPrimerosPasos(
       bloqueado: obras === 0,
     },
     {
+      id: "equipo",
+      titulo: "Invita a tu equipo",
+      descripcion: "Suma a administradores, jefes de obra y contadores con el rol que les corresponde.",
+      href: "/dashboard/configuracion/equipo",
+      hecho: cantidadSegura(e.cantidadMiembrosEquipo) > 1,
+      bloqueado: false,
+    },
+    {
       id: "trabajadores",
       titulo: "Agrega a tus trabajadores",
       descripcion: "Registra la dotación para controlar asistencia, contratos y liquidaciones.",
@@ -98,16 +101,25 @@ export function calcularPrimerosPasos(
       bloqueado: false,
     },
     {
-      id: "equipo",
-      titulo: "Invita a tu equipo",
-      descripcion: "Suma a administradores, jefes de obra y contadores con el rol que les corresponde.",
-      href: "/dashboard/configuracion/equipo",
-      hecho: cantidadSegura(e.cantidadMiembrosEquipo) > 1,
+      id: "empresa",
+      titulo: "Completa los datos de tu empresa",
+      descripcion:
+        "Razón social, RUT y correo de RR.HH. Sin ese correo, los avisos de vencimientos solo llegan a la campana.",
+      href: "/dashboard/empresa/perfil",
+      hecho: e.perfilEmpresaCompleto === true && e.tieneCorreoRrhh === true,
       bloqueado: false,
     },
   ];
 
   return resumirPasos(e.rrhhDisponible === false ? pasos.filter((p) => p.id !== "trabajadores") : pasos);
+}
+
+/**
+ * El paso que conviene hacer ahora: el primero pendiente que se puede abrir.
+ * `null` si no queda ninguno disponible (todo hecho o todo bloqueado).
+ */
+export function siguientePaso(pasos: readonly PrimerPaso[]): PrimerPaso | null {
+  return pasos.find((p) => !p.hecho && !p.bloqueado) ?? null;
 }
 
 /** Cuenta avance sobre una lista de pasos (también sirve tras ocultar los que el rol no puede abrir). */
