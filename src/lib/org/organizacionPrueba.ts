@@ -1,20 +1,19 @@
 /**
  * Empresas de prueba que viven en la base de producción.
  *
- * - `demo-org-001` la crea `src/scripts/seed-demo.ts` (datos ficticios de
- *   «Constructora Pérez & Asociados»), que alguna vez se corrió contra la base real.
- * - `org_KjZc0NEu1wOaFNkvr9bcC5qVMH52` («Test Empresa», correo de example.com) es
- *   una cuenta de prueba.
+ * Los ids conocidos están en `src/config/organizacionesPrueba.json`: la empresa
+ * ficticia que crea el script de datos de ejemplo de `src/scripts/` (que alguna
+ * vez se corrió contra la base real) y la cuenta «Test Empresa», con correo de
+ * example.com.
  *
  * Ambas generaban todos los días avisos de RR.HH. y fallas de correo en los
  * registros de producción. Las tareas programadas las saltan; sus datos NO se
  * borran (eso lo decide el dueño). Una empresa nueva de prueba se marca con
  * `esPrueba: true` en su documento de `organizaciones`.
  */
-export const ORGANIZACIONES_DE_PRUEBA: readonly string[] = [
-  "demo-org-001",
-  "org_KjZc0NEu1wOaFNkvr9bcC5qVMH52",
-];
+import configuracion from "@/config/organizacionesPrueba.json";
+
+export const ORGANIZACIONES_DE_PRUEBA: readonly string[] = configuracion.ids;
 
 export function esOrganizacionDePrueba(
   organizationId: string,

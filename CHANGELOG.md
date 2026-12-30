@@ -24,7 +24,7 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Empresas de prueba fuera de las tareas programadas (2026-12-30)
 
-- Las tareas programadas de vencimientos de RR.HH., plazos legales, cobranza y garantías saltan las empresas de prueba que viven en la base real (`demo-org-001`, creada por `seed-demo.ts`, y la cuenta «Test Empresa») y cualquier empresa con `esPrueba: true` (`lib/org/organizacionPrueba.ts`). Dejan de llenar los registros de producción con avisos y fallas de correo. No se borra ningún dato.
+- Las tareas programadas de vencimientos de RR.HH., plazos legales, cobranza y garantías saltan las empresas de prueba que viven en la base real (la del script de datos de ejemplo y la cuenta «Test Empresa», listadas en `config/organizacionesPrueba.json`) y cualquier empresa con `esPrueba: true` (`lib/org/organizacionPrueba.ts`). Dejan de llenar los registros de producción con avisos y fallas de correo. No se borra ningún dato.
 - `seed-demo.ts` marca la empresa que crea con `esPrueba: true`.
 
 ## [Sin publicar] - Errores ocultos: asistencia, QR de documentos, parte diario y permisos (2026-12-30)
