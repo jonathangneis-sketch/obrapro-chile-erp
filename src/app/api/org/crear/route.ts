@@ -114,6 +114,30 @@ export async function POST(request: NextRequest) {
   const orgId = `empresa_${uid}_${Date.now()}`;
   const db = adminDb();
 
+  // Correo de contacto inicial = el de quien registra. Antes la empresa nacía sin
+  // ningún correo propio: los avisos de RR.HH. caían al respaldo y cada noche
+  // salía una alerta interna por cada empresa nueva. Se cambia después en
+  // Empresa > Perfil de la Empresa.
+  const correoContacto = typeof email === "string" && email.includes("@") ? email : null;
+
+  // Constancia de aceptación de Términos y Privacidad (qué versión y cuándo).
+  // El formulario ya exigía marcar la casilla, pero no quedaba guardado en
+  // ninguna parte.
+  const consentimiento =
+    body.aceptaTerminos === true
+      ? {
+          version: sanitize(body.versionTerminos, 20) || "sin-version",
+          aceptadoEn: new Date().toISOString(),
+          aceptadoPor: uid,
+          ip,
+        }
+      : null;
+  const extrasOrg = {
+    ...(correoContacto ? { emailContacto: correoContacto } : {}),
+    ...(consentimiento ? { consentimientoTerminos: consentimiento } : {}),
+  };
+  const extrasUsuario = consentimiento ? { consentimientoTerminos: consentimiento } : {};
+
   try {
     if (rutCanonico) {
       const compacto = rutCompacto(rutCanonico);
@@ -150,12 +174,14 @@ export async function POST(request: NextRequest) {
             members: { [uid]: "owner" },
             creadoPor: uid,
             creadoEn: new Date().toISOString(),
+            ...extrasOrg,
           });
           tx.set(usuarioRef, {
             email: email ?? "",
             organizationId: orgId,
             role: "SUPER_ADMIN",
             creadoEn: new Date().toISOString(),
+            ...extrasUsuario,
           });
         });
       } catch (err) {
@@ -183,6 +209,7 @@ export async function POST(request: NextRequest) {
           members: { [uid]: "owner" },
           creadoPor: uid,
           creadoEn: new Date().toISOString(),
+          ...extrasOrg,
         });
       await db
         .collection("usuarios")
@@ -192,6 +219,7 @@ export async function POST(request: NextRequest) {
           organizationId: orgId,
           role: "SUPER_ADMIN",
           creadoEn: new Date().toISOString(),
+          ...extrasUsuario,
         });
     }
 

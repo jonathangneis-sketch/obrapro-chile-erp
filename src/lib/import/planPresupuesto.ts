@@ -136,14 +136,22 @@ export interface PlanImportacion {
  * La regla correcta es validar que los grupos **parezcan** agrupación de
  * miles: el primer grupo tiene 1–3 dígitos y todos los siguientes
  * exactamente 3. "50000,000" no cumple (primer grupo de 5 dígitos) → decimal.
- * "12.345.678" sí cumple → miles. "1,234" sí cumple → miles. "850,5" no
- * cumple → decimal.
+ * "12.345.678" sí cumple → miles. "850,5" no cumple → decimal.
+ *
+ * Dos reglas más (30-dic-2026), porque el archivo típico es un CSV de Excel en
+ * español, donde la coma ES el decimal:
+ *  - Una sola coma nunca es miles: "0,125" m³ o "1,250" kg son decimales.
+ *    Antes "0,125" se leía como 125 y la partida pasaba la validación con una
+ *    cantidad mil veces mayor. Solo dos o más comas ("1,234,567") se toman
+ *    como agrupación anglosajona.
+ *  - Una parte entera 0 nunca es miles: "0.125" es 0,125.
  */
 function pareceMiles(texto: string, sep: string): boolean {
   if (texto.indexOf(sep) === -1) return false;
   const grupos = texto.split(sep);
   if (grupos.length < 2) return false;
-  if (!/^\d{1,3}$/.test(grupos[0])) return false;
+  if (sep === "," && grupos.length < 3) return false;
+  if (!/^[1-9]\d{0,2}$/.test(grupos[0])) return false;
   return grupos.slice(1).every((g) => /^\d{3}$/.test(g));
 }
 

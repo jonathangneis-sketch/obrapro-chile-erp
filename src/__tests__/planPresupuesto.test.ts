@@ -49,7 +49,16 @@ describe("parseNumeroChileno", () => {
   it("lee el formato anglosajón sin romperse", () => {
     expect(parseNumeroChileno("1,234.56")).toBe(1234.56);
     expect(parseNumeroChileno("1234.56")).toBe(1234.56);
-    expect(parseNumeroChileno("1,234")).toBe(1234);
+    expect(parseNumeroChileno("1,234,567")).toBe(1234567);
+  });
+
+  it("una sola coma es decimal, como escribe Excel en español", () => {
+    // Regresión: "0,125 m3" se importaba como 125.
+    expect(parseNumeroChileno("0,125")).toBe(0.125);
+    expect(parseNumeroChileno("1,250")).toBe(1.25);
+    expect(parseNumeroChileno("12,500")).toBe(12.5);
+    expect(parseNumeroChileno("0.125")).toBe(0.125);
+    expect(parseNumeroChileno("1.250")).toBe(1250);
   });
 
   it("ignora símbolos de moneda y espacios", () => {

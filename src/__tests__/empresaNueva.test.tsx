@@ -176,7 +176,10 @@ const escribir = (selector: string, valor: string) =>
 
 describe("onboarding de una constructora", () => {
   it("puede empezar gratis: no se le manda a pagar sin elegirlo", async () => {
-    const pedir = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({}) }));
+    const pedir = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => (url === "/api/org/crear" ? { organizationId: "empresa_u1_1" } : {}),
+    }));
     vi.stubGlobal("fetch", pedir);
     vi.spyOn(console, "error").mockImplementation(() => {});
     h.auth = { user: { uid: "u1", getIdToken: async () => "tok" } };
@@ -189,9 +192,22 @@ describe("onboarding de una constructora", () => {
     await pulsar("Ver mi plan recomendado");
     expect(botonDe("Contratar plan Constructora")).toBeDefined();
     await escribir("#onboarding-campo-1", "Obra Ficticia SpA");
+    // Sin RUT válido ni términos aceptados no se puede seguir.
+    expect(botonDe("Empezar gratis").disabled).toBe(true);
+    await escribir("#onboarding-rut", "76.543.210-3");
+    await act(async () => caja.querySelector<HTMLInputElement>("#onboarding-legal")!.click());
     await pulsar("Empezar gratis");
-    expect(h.crearEspacio).toHaveBeenCalled();
-    expect(pedir.mock.calls.map(([u]) => u)).not.toContain("/api/billing/checkout");
+    // Una empresa se crea por la ruta que valida y reserva el RUT, no por el atajo sin RUT.
+    const urls = pedir.mock.calls.map(([u]) => u);
+    expect(urls).toContain("/api/org/crear");
+    expect(h.crearEspacio).not.toHaveBeenCalled();
+    expect(urls).not.toContain("/api/billing/checkout");
+  });
+
+  it("quien ya tiene empresa no vuelve a crear otra desde el asistente", async () => {
+    h.auth = { user: { uid: "u1", getIdToken: async () => "tok" }, sesion: { organizationId: "empresa_u1_1" }, loading: false };
+    await montar(createElement(OnboardingPage));
+    expect(h.replace).toHaveBeenCalledWith("/dashboard");
   });
 });
 
@@ -236,7 +252,10 @@ describe("equipo con el plan gratis", () => {
     h.auth = { user: { uid: "u1", getIdToken: async () => "tok" }, sesion: { organizationId: "o1" } };
     await montar(createElement(EquipoPage));
     expect(caja.textContent).toContain("Ver planes");
-    expect(botonDe("Invitar Miembro").disabled).toBe(true);
+    // Con el cupo lleno se puede seguir invitando a un ITO de solo lectura,
+    // como ya permitía el servidor: el botón no se bloquea.
+    expect(caja.textContent).toContain("ITO de solo lectura");
+    expect(botonDe("Invitar Miembro").disabled).toBe(false);
   });
 });
 

@@ -35,7 +35,9 @@ import {
   ROL_APLICACION_LABEL,
   ROLES_SOLO_LECTURA,
   esRolAplicacion,
+  tenancyParaRolAplicacion,
 } from "@/lib/auth/rolesOrg";
+import { contarCupoOcupado } from "@/lib/auth/cupoEquipo";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import type { RolObrasPro } from "@/types/core";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -57,6 +59,8 @@ interface InvitacionPendiente {
   rolAplicacion?: string;
   rol?: string;
   expiresAt?: string | null;
+  /** Ya pasó su fecha: no se puede canjear ni ocupa cupo (lo calcula la API). */
+  vencida?: boolean;
 }
 
 interface RolDef {
@@ -380,6 +384,12 @@ export default function EquipoPage() {
       toast.error("El correo no tiene un formato válido.");
       return;
     }
+    if (sinCupo && tenancyParaRolAplicacion(selectedRole.id) !== "lector") {
+      toast.error(
+        `Tu plan ${nombrePlan} ya no tiene cupo para usuarios internos. Puedes invitar a un ITO de solo lectura, o mejorar el plan para sumar a esta persona.`,
+      );
+      return;
+    }
     setGeneratingInvite(true);
     setGeneratedLink("");
     setCopied(false);
@@ -469,11 +479,18 @@ export default function EquipoPage() {
     setShowModal(true);
   };
 
-  // Mismo conteo que el servidor: miembros + invitaciones pendientes.
+  // Mismo conteo que el servidor (`contarCupoOcupado`): los invitados de solo
+  // lectura y las invitaciones vencidas no ocupan cupo. `sinCupo` ya no bloquea
+  // el botón: con el cupo lleno se puede seguir invitando a un ITO o mandante.
   const { plan, loading: cargandoPlan } = usePlanCompartido();
   const { nombre: nombrePlan, limits } = planConfig(plan);
   const sinCupo =
-    !cargandoPlan && !loading && miembros.length + pendientes.length >= limits.maxUsuarios;
+    !cargandoPlan &&
+    !loading &&
+    contarCupoOcupado(
+      miembros.map((m) => m.rolTenancy),
+      pendientes,
+    ) >= limits.maxUsuarios;
 
   const modulosSeleccionado = useMemo(() => modulosDeRol(selectedRole.id), [selectedRole]);
 
@@ -499,7 +516,6 @@ export default function EquipoPage() {
         puedeGestionar ? (
           <button
             onClick={() => openModal()}
-            disabled={sinCupo}
             className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-opacity "
           >
             <UserPlus size={16} aria-hidden /> Invitar Miembro
@@ -575,7 +591,7 @@ export default function EquipoPage() {
       {encabezadoEquipo}
       {sinCupo && puedeGestionar && (
         <AvisoLimitePlan
-          mensaje={`Tu plan ${nombrePlan} permite ${limits.maxUsuarios} ${limits.maxUsuarios === 1 ? "usuario" : "usuarios"} (miembros e invitaciones pendientes) y ya no queda lugar.`}
+          mensaje={`Tu plan ${nombrePlan} permite ${limits.maxUsuarios} ${limits.maxUsuarios === 1 ? "usuario interno" : "usuarios internos"} y ya no queda lugar. Puedes seguir invitando sin costo a un ITO de solo lectura.`}
         />
       )}
 
@@ -783,7 +799,16 @@ export default function EquipoPage() {
                         </span>
                       </td>
                       <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">
-                        {formatFechaCL(p.expiresAt)}
+                        {p.vencida ? (
+                          <span className="font-semibold text-[var(--status-warning)]">
+                            Vencida el {formatFechaCL(p.expiresAt)}
+                            <span className="block font-normal text-[var(--text-muted)]">
+                              No ocupa cupo. Quítala e invita de nuevo.
+                            </span>
+                          </span>
+                        ) : (
+                          formatFechaCL(p.expiresAt)
+                        )}
                       </td>
                       <td className="px-5 py-4 text-right">
                         {puedeGestionar && !p.email && (

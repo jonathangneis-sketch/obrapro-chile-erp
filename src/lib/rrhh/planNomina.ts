@@ -21,6 +21,7 @@
  *   · Los riesgos con enumaración libre se rechazan: un "mutual: casualty"
  *     se cuela hasta la planilla de cotizaciones y falla meses después.
  */
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { validarRut } from "@/lib/utils";
 import { limpiarRut } from "@/lib/rut";
 import { parseNumeroChileno } from "@/lib/import/planPresupuesto";
@@ -108,12 +109,28 @@ export function normalizarRut(bruto: string): string {
   return `${cuerpo}-${dv}`;
 }
 
+/**
+ * Fecha de la planilla en `AAAA-MM-DD`, o null si no es una fecha real.
+ *
+ * Acepta también `DD-MM-AAAA`, `DD/MM/AAAA` y `DD.MM.AAAA`: es como Excel en
+ * español guarda las fechas al exportar a CSV, y antes todas las filas de ese
+ * archivo fallaban con «formato inválido».
+ */
 function esFechaIsoOpcional(valor: string): string | null {
   const v = String(valor ?? "").trim();
   if (!v) return null;
-  const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return null;
-  const [, a, mes, dia] = m;
+  let a: string, mes: string, dia: string;
+  const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const chilena = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (iso) {
+    [, a, mes, dia] = iso;
+  } else if (chilena) {
+    a = chilena[3];
+    mes = chilena[2].padStart(2, "0");
+    dia = chilena[1].padStart(2, "0");
+  } else {
+    return null;
+  }
   const fecha = new Date(Date.UTC(Number(a), Number(mes) - 1, Number(dia)));
   // Rechaza 2026-02-31 y similares: `Date` normaliza en silencio y nadie se
   // entera del error hasta que la liquidación sale mal.
@@ -124,7 +141,7 @@ function esFechaIsoOpcional(valor: string): string | null {
   ) {
     return null;
   }
-  return v;
+  return `${a}-${mes}-${dia}`;
 }
 
 function normalizarEnum<T extends string>(
@@ -247,12 +264,13 @@ export function planearCargaNómina(
       errores.push({
         fila: numeroFila,
         campo: "fechaIngreso",
-        mensaje: "Fecha de ingreso inválida. Usa el formato AAAA-MM-DD.",
+        mensaje: "Fecha de ingreso inválida. Usa el formato DD-MM-AAAA (ej. 15-01-2024) o AAAA-MM-DD.",
         valorOriginal: leer("fechaIngreso"),
       });
       return;
     }
-    if (fechaIngreso > hoy.toISOString().slice(0, 10)) {
+    // «Hoy» en hora de Chile: con la fecha UTC, después de las ~21:00 se aceptaba la de mañana.
+    if (fechaIngreso > fechaISOChile(hoy)) {
       errores.push({
         fila: numeroFila,
         campo: "fechaIngreso",

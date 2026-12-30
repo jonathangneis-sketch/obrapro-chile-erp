@@ -18,6 +18,12 @@ describe("parseNumeroChile", () => {
     expect(parseNumeroChile("0.25")).toBe(0.25);
   });
 
+  it("parte entera cero: siempre decimal (rendimientos de APU)", () => {
+    expect(parseNumeroChile("0.125")).toBe(0.125);
+    expect(parseNumeroChile("0,125")).toBe(0.125);
+    expect(parseNumeroChile("12.500")).toBe(12500);
+  });
+
   it("enteros simples, negativos y numbers", () => {
     expect(parseNumeroChile("30")).toBe(30);
     expect(parseNumeroChile("-1.200")).toBe(-1200);
