@@ -46,7 +46,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
           },
           doc: (id: string) => {
             m.doc(nombre, id);
-            return { id, get: () => m.docGet(nombre, id) };
+            return nombre === "proyectos" ? { id, get: () => m.docGet(nombre, id) } : { id };
           },
         };
       },

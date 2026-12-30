@@ -67,6 +67,10 @@ vi.mock("@/lib/firebaseAdmin", () => {
           let n = 0;
           return {
             __id: id,
+            // La obra "proj_1" es de org_1 (la importación comprueba que la
+            // obra elegida sea de la organización de quien importa).
+            get: async () =>
+              snapDe(nombre === "proyectos" && id === "proj_1" ? { organizationId: "org_1" } : undefined),
             set: (data: Record<string, unknown>) => {
               n += 1;
               h.escritos.push({
