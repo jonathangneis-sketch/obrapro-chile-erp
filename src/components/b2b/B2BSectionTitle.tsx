@@ -28,7 +28,7 @@ export function B2BSectionTitle({
       <span className="sr-only">
         {numero}
       </span>
-      <span className="min-w-0 break-words font-display text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
+      <span className="min-w-0 break-words text-[20px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
         {titulo}
       </span>
       <span

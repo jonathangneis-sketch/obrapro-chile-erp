@@ -222,6 +222,18 @@ export async function updateEstadoDenunciaAction(
 export async function consultarEstadoPublicoAction(token: string): Promise<string | null> {
   const limpio = (token ?? "").trim().toUpperCase();
   if (!/^KARIN-\d{4}-[A-Z0-9]{5,12}$/.test(limpio)) return null;
+  // Canal público sin sesión: tope por IP para que nadie pruebe códigos de
+  // seguimiento en masa. Sin contexto de request (scripts) no se aplica.
+  let ip: string | null = null;
+  try {
+    ip = getClientIp({ headers: await headers() });
+  } catch {
+    ip = null;
+  }
+  if (ip) {
+    const rl = await checkRateLimit(`karin-consulta:${ip}`, { maxRequests: 20, windowMs: 10 * 60_000 });
+    if (!rl.allowed) throw new Error("Demasiadas consultas desde tu conexión. Inténtalo más tarde.");
+  }
   const snap = await adminDb()
     .collection("denuncias_karin")
     .where("tokenSeguimiento", "==", limpio)

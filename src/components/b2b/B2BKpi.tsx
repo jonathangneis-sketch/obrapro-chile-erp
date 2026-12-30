@@ -9,8 +9,9 @@ import { B2BPanel } from "./B2BPanel";
  * columna y se comparan entre sí; con tipografía proporcional los dígitos
  * bailan de ancho y la comparación vertical se pierde.
  *
- * `alerta` NO cambia el número, solo el marco y la nota: el dato es el mismo,
- * lo que cambia es que exige atención.
+ * `alerta` NO cambia el número ni el marco: solo el ícono y la nota toman el
+ * acento. El dato es el mismo; lo que cambia es que exige atención, y eso se
+ * lee sin un marco de color que grite (estilo sereno, 30-dic-2026).
  */
 export interface B2BKpiProps {
   etiqueta: string;
@@ -45,13 +46,7 @@ export function B2BKpi({
   className,
 }: B2BKpiProps) {
   return (
-    <B2BPanel relleno="normal"
-      className={cn(
-        
-        alerta && "border-[var(--primary)]",
-        className,
-      )}
-    >
+    <B2BPanel relleno="normal" className={className}>
       <div className="flex items-start justify-between gap-3">
         <span className="min-w-0 break-words text-[13px] font-medium text-[var(--text-secondary)]">
           {etiqueta}
@@ -64,10 +59,10 @@ export function B2BKpi({
         )}
       </div>
 
-      <div className="mt-2 flex min-w-0 [container-type:inline-size] flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
+      <div className="mt-3 flex min-w-0 [container-type:inline-size] flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
         <span
           style={tamanoCifra(valor)}
-          className="min-w-0 max-w-full break-words text-[clamp(22px,18cqi,32px)] font-semibold leading-none tracking-tight tabular-nums text-[var(--text-primary)]"
+          className="min-w-0 max-w-full break-words text-[clamp(24px,18cqi,34px)] font-bold leading-none tracking-[-0.02em] tabular-nums text-[var(--text-primary)]"
         >
           {valor}
         </span>

@@ -301,25 +301,21 @@ export default function CommandCenter() {
           </kbd>
         </button>
 
-        <div className="ml-auto flex min-w-0 items-center gap-5">
-          {/* Organización */}
-          <div className="flex min-w-0 flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              Organización
-            </span>
-            <span className="max-w-[10rem] truncate text-[13px] font-semibold text-[var(--text-primary)] md:max-w-[14rem]">
+        <div className="ml-auto flex min-w-0 items-center gap-4">
+          {/* Organización y plan en una sola línea, sin rótulos ni rayas
+              (estilo sereno): el nombre de la empresa ya dice qué es. */}
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="sr-only">Organización:</span>
+            <span className="max-w-[10rem] truncate text-[14px] font-medium text-[var(--text-primary)] md:max-w-[14rem]">
               {nombreOrganizacion}
             </span>
           </div>
 
           {/* Plan: texto gris, sin caja de color */}
-          <div className="hidden min-w-0 flex-col border-l border-[var(--border-subtle)] pl-5 md:flex">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              Plan
-            </span>
+          <div className="hidden min-w-0 items-baseline md:flex">
             <span className="flex items-baseline gap-2 text-[13px]">
-              <span className="font-semibold text-[var(--text-secondary)]">
-                {cargandoPlan ? "…" : planConfig(plan).nombre}
+              <span className="text-[var(--text-muted)]">
+                Plan {cargandoPlan ? "…" : planConfig(plan).nombre}
               </span>
               {!cargandoPlan && plan === "free" && (
                 <Link
@@ -341,7 +337,7 @@ export default function CommandCenter() {
               unreadCount > 0 ? `Avisos, ${unreadCount} sin leer` : "Avisos"
             }
             aria-expanded={avisosAbiertos}
-            className="relative hidden h-10 w-10 shrink-0 items-center justify-center border-l border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] lg:flex"
+            className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] lg:flex"
           >
             <Bell size={18} strokeWidth={1.5} />
             {unreadCount > 0 && (
@@ -352,7 +348,7 @@ export default function CommandCenter() {
           </button>
 
           {/* Alternador circular de tema (Claro / Oscuro) */}
-          <div className="flex items-center border-l border-[var(--border-subtle)] pl-3 shrink-0">
+          <div className="flex items-center shrink-0">
             <ThemeToggle size="sm" />
           </div>
         </div>

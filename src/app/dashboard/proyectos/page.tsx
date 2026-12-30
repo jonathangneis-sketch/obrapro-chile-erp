@@ -52,7 +52,7 @@ export default function ProyectosHubPage() {
   const cifra = (n: number) => (cargando || errorCarga ? "—" : String(n));
 
   return (
-    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-base)] min-h-full">
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
         <EncabezadoPagina

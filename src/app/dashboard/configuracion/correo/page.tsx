@@ -138,7 +138,7 @@ export default function CorreoAvisosPage() {
   const b = datos?.bitacora;
 
   return (
-    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-surface)] min-h-full">
+    <div className="flex flex-col p-4 @xl:p-6 @5xl:p-8 bg-[var(--bg-base)] min-h-full">
       <div className="max-w-[1100px] mx-auto w-full space-y-6">
         <EncabezadoPagina
           seccion="Configuración"
