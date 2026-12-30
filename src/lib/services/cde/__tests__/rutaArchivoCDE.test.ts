@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// rutaStorageDesdeUrl vive junto a las descargas del portal, que cargan el
+// Admin SDK al importarse; esta prueba no lo usa.
+vi.mock("@/lib/firebaseAdmin", () => ({ adminStorage: vi.fn() }));
+
 import { rutaArchivoCDE } from "../rutaArchivoCDE";
 
 const B = "bucket-obrapro";
