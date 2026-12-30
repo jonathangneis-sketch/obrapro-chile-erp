@@ -241,7 +241,6 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     metrica: "1 proyecto activo",
     publico: "Para conocer la plataforma con una obra real, sin costo y sin plazo.",
     features: [
-      "1 proyecto activo",
       "Invitados de solo lectura sin límite",
       "Herramientas de cálculo básicas",
       "Normativa de referencia",
@@ -308,7 +307,6 @@ export const CATALOGO_PLANES: PlanConfig[] = [
       "Para la constructora con equipo: obra, personal y finanzas cruzados en un solo lugar.",
     destacado: true,
     features: [
-      "5 obras activas incluidas",
       "Usuarios internos sin límite",
       "Invitados de solo lectura sin límite: mandante, ITO y subcontratos",
       "Todos los motores normativos (RIC, NCh, RIDAA)",
@@ -346,7 +344,7 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     precioCLP: -1,
     modeloCobro: "dotacion",
     descripcion: "Para empresas con múltiples obras simultáneas",
-    metrica: "Alcance a convenir",
+    metrica: "Varias empresas y obras",
     publico:
       "Para la empresa con varias obras y áreas: gobierno, auditoría e integración con sus sistemas.",
     // ⚠ CORREGIDO 18-sep-2026: se sacaron 3 líneas que describían features
@@ -361,7 +359,6 @@ export const CATALOGO_PLANES: PlanConfig[] = [
       "Bitácora de auditoría y registro de accesos",
       "Soporte con SLA contractual",
       "Capacitación en terreno",
-      "Precio a convenir",
     ],
     limits: {
       maxProyectos: Infinity,
