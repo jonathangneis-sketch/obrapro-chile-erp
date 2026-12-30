@@ -17,7 +17,7 @@ import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import type { RolObrasPro } from "@/types/core";
 
 /** Lectura de seguimiento y análisis: los roles de `PERMISSIONS.licitaciones` (un dueño con token antiguo es SUPER_ADMIN). */
-function puedeVerLicitaciones(token: { role?: unknown; rolAplicacion?: unknown }): boolean {
+function puedeVerLicitaciones(token: Record<string, unknown>): boolean {
   const rol =
     (typeof token.rolAplicacion === "string" && token.rolAplicacion) ||
     (token.role === "owner" ? "SUPER_ADMIN" : "");
