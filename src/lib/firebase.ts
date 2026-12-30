@@ -8,7 +8,6 @@ import {
   persistentMultipleTabManager,
   setLogLevel,
 } from "firebase/firestore";
-import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 // Silenciar warnings/logs internos inocuos de lease/multi-tab en modo desarrollo
@@ -54,7 +53,6 @@ const globalFirebase = globalThis as unknown as {
   __obrapro_app__?: ReturnType<typeof initializeApp>;
   __obrapro_auth__?: ReturnType<typeof getAuth>;
   __obrapro_firestore__?: ReturnType<typeof getFirestore>;
-  __obrapro_storage__?: ReturnType<typeof getStorage>;
 };
 
 let app: ReturnType<typeof initializeApp> | undefined =
@@ -63,8 +61,6 @@ let authInstance: ReturnType<typeof getAuth> | undefined =
   globalFirebase.__obrapro_auth__;
 let firestoreInstance: ReturnType<typeof getFirestore> | undefined =
   globalFirebase.__obrapro_firestore__;
-let storageInstance: ReturnType<typeof getStorage> | undefined =
-  globalFirebase.__obrapro_storage__;
 
 if (isConfigValid && !firestoreInstance) {
   try {
@@ -94,8 +90,8 @@ if (isConfigValid && !firestoreInstance) {
     }
     globalFirebase.__obrapro_firestore__ = firestoreInstance;
 
-    storageInstance = getStorage(app);
-    globalFirebase.__obrapro_storage__ = storageInstance;
+    // Storage vive en `lib/firebaseStorage.ts`: casi ninguna pantalla sube
+    // archivos y este módulo lo carga todo el panel.
 
     // Emuladores locales (pruebas de punta a punta). Solo con la bandera
     // explícita y NUNCA en un build de producción.
@@ -109,7 +105,6 @@ if (isConfigValid && !firestoreInstance) {
         });
       }
       connectFirestoreEmulator(firestoreInstance, "127.0.0.1", 8080);
-      connectStorageEmulator(storageInstance, "127.0.0.1", 9199);
     }
 
     if (typeof window !== "undefined") {
@@ -154,7 +149,11 @@ export const isFirebaseReady = !!firestoreInstance;
 // Exportar instancias reales si existe app, de lo contrario stubs minimos seguros
 export const auth = authInstance || ({} as ReturnType<typeof getAuth>);
 export const db = firestoreInstance || ({} as ReturnType<typeof getFirestore>);
-export const storage = storageInstance || ({} as ReturnType<typeof getStorage>);
+/**
+ * App de Firebase inicializada (o `undefined` en Modo Demo). La usa
+ * `lib/firebaseStorage.ts`, que exporta `storage`.
+ */
+export const firebaseApp = app;
 export const googleProvider = app
   ? new GoogleAuthProvider()
   : ({} as GoogleAuthProvider);

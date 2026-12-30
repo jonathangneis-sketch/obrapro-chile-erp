@@ -5,7 +5,7 @@ import { CheckCircle2, Camera } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarCropModal } from "./AvatarCropModal";
 import { useAuth } from "@/contexts/AuthContext";
-import { storage } from "@/lib/firebase";
+import { storage } from "@/lib/firebaseStorage";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { updateUserProfileAction } from "@/app/actions/profileActions";
 

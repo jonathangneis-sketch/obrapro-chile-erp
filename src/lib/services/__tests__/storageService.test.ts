@@ -11,7 +11,7 @@ vi.mock("firebase/storage", () => ({
   uploadBytes: m.uploadBytes,
   getDownloadURL: m.getDownloadURL,
 }));
-vi.mock("../../firebase", () => ({ storage: {} }));
+vi.mock("../../firebaseStorage", () => ({ storage: {} }));
 vi.mock("../../utils/imageCompression", () => ({ compressImageForUpload: m.comprimir }));
 
 import {
