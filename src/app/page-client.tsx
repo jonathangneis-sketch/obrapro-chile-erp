@@ -14,6 +14,7 @@ import { Security } from "@/components/ui/Security";
 import { FAQ } from "@/components/ui/FAQ";
 import { FinalCTA } from "@/components/ui/FinalCTA";
 import { Footer } from "@/components/ui/Footer";
+import { diasPruebaGratis } from "@/lib/billing/pruebaGratis";
 
 /**
  * Landing pública. Todo cuelga de `.lp` (tokens `--lp-*` de landing.css), así que
@@ -25,6 +26,8 @@ import { Footer } from "@/components/ui/Footer";
  * botón de registro fijo al pie aparece después del primer pantallazo.
  */
 export default function LandingPage() {
+  // Mismo valor que usa /api/org/crear al abrir la prueba (DIAS_PRUEBA_GRATIS, 14 por omisión; 0 la apaga).
+  const diasPrueba = diasPruebaGratis();
   return (
     <div className="lp">
       <a
@@ -36,7 +39,7 @@ export default function LandingPage() {
       </a>
       <LandingNav />
       <main id="contenido">
-        <Hero />
+        <Hero diasPrueba={diasPrueba} />
         <UnSoloSistema />
         <FlujoObra />
         <CalculadoraEdp />

@@ -16,7 +16,7 @@ const PRUEBAS = [
   "Previred y Libro de Remuneraciones Electrónico",
 ] as const;
 
-export function Hero() {
+export function Hero({ diasPrueba = 0 }: { diasPrueba?: number }) {
   return (
     <section aria-labelledby="titulo-hero" className="py-12 md:py-20">
       <div className="lp-container">
@@ -38,7 +38,10 @@ export function Hero() {
             </Link>
           </div>
           <p className="lp-body mx-auto mt-5">
-            Plan gratuito con 1 proyecto, sin tarjeta. ¿Ya tienes cuenta?{" "}
+            {diasPrueba > 0
+              ? `Empresas nuevas: ${diasPrueba} días del plan Constructora completo, sin tarjeta. Después sigue el Plan gratuito con 1 proyecto. `
+              : "Plan gratuito con 1 proyecto, sin tarjeta. "}
+            ¿Ya tienes cuenta?{" "}
             <Link prefetch={false} href="/login" className="font-semibold underline underline-offset-4" style={{ color: "var(--lp-ink)" }}>
               Ingresar
             </Link>
