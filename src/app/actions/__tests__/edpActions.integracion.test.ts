@@ -766,3 +766,47 @@ describe("validación de la solicitud y mensajes", () => {
     sinEscrituras();
   });
 });
+
+describe("EDP anulado", () => {
+  it.each(["avance", "manual"])(
+    "un EDP anulado (que cobraba partidas) no bloquea el siguiente (%s) y su número no se reutiliza",
+    async (origen) => {
+      sembrarEdp("e4", {
+        numeroEdp: 4,
+        flujoEstado: "anulado",
+        motivoAnulacion: "Corte equivocado",
+        lineas: [{ partidaId: "pa1" }],
+      });
+      sembrarPartida("pa1");
+      const r = exitoso(await crear(origen === "avance" ? avance() : manual()));
+      expect(r.edp.numeroEdp).toBe(5);
+      expect(numeros()).toEqual([4, 5]);
+      expect(store.get(`${EDP_COL}/e4`)?.flujoEstado).toBe("anulado");
+    },
+  );
+
+  it("un anulado posterior no esconde un EDP vigente que sigue pendiente", async () => {
+    sembrarEdp("e4", { numeroEdp: 4, flujoEstado: "enviado", lineas: [{ partidaId: "pa1" }] });
+    sembrarEdp("e5", { numeroEdp: 5, flujoEstado: "anulado", lineas: [{ partidaId: "pa1" }] });
+    expect(fallo(await crear(manual()))).toMatch(/N° 4 todavía no está aprobado/);
+    expect(numeros()).toEqual([4, 5]);
+  });
+
+  it("el corte del período sale del último EDP vigente, no del anulado", async () => {
+    sembrarPartida("pa1");
+    sembrarEdp("e1", { numeroEdp: 1, flujoEstado: "aprobado_mandante", fechaCorte: "2026-10-31", lineas: [] });
+    // El anulado tenía un corte posterior: si contara, el parte del 05-11 quedaría fuera del período.
+    sembrarEdp("e2", { numeroEdp: 2, flujoEstado: "anulado", fechaCorte: "2026-11-10", lineas: [{ partidaId: "pa1" }] });
+    store.set(`${P}/partes_diarios/2026-11-05`, {
+      fecha: "2026-11-05",
+      numero: 1,
+      estado: "borrador",
+      avance: [{ partidaId: "pa1", cantidadHoy: 3 }],
+    });
+    const r = await crear(avance());
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.partesEnBorrador).toEqual({ cantidad: 1, fechas: ["2026-11-05"] });
+    expect(numeros()).toEqual([1, 2]);
+  });
+});

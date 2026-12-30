@@ -49,15 +49,36 @@ export interface EdpPrevioLectura {
 export function motivoBloqueoPorEdpAnterior(
   ultimo: EdpPrevioLectura | null | undefined,
 ): string | null {
-  if (!ultimo) return null;
+  // Un EDP anulado no cobra nada: nunca bloquea al siguiente.
+  if (!ultimo || ultimo.flujoEstado === "anulado") return null;
   const pendiente = ultimo.flujoEstado === "borrador" || ultimo.flujoEstado === "enviado";
   if (pendiente && Array.isArray(ultimo.lineas) && ultimo.lineas.length > 0) {
     return (
       `El estado de pago N° ${ultimo.numeroEdp} todavía no está aprobado por el mandante. ` +
-      "Apruébalo (o elimínalo) antes de generar uno nuevo: si no, el mismo avance se cobraría dos veces."
+      "Apruébalo, o usa «Anular» si se creó por error, antes de generar uno nuevo: si no, el mismo avance se cobraría dos veces."
     );
   }
   return null;
+}
+
+/**
+ * Cuántos EDP (de mayor a menor número) se leen para encontrar el último
+ * vigente. Los anulados se saltan; más de esta cantidad de anulados seguidos
+ * no es un caso real.
+ */
+export const EDP_PREVIOS_A_LEER = 20;
+
+/**
+ * Último EDP vigente (no anulado) de una lista ordenada por `numeroEdp`
+ * descendente, o null si no hay. Es el que decide el bloqueo y el corte del
+ * período siguiente: un EDP anulado no cobró nada, así que su `fechaCorte` no
+ * cierra ningún período. La NUMERACIÓN, en cambio, sigue contando los anulados
+ * (sus números no se reutilizan).
+ */
+export function ultimoEdpVigente<T extends EdpPrevioLectura>(
+  ordenadosDesc: readonly T[],
+): T | null {
+  return ordenadosDesc.find((e) => e.flujoEstado !== "anulado") ?? null;
 }
 
 /** `fechaCorte` (YYYY-MM-DD) del EDP anterior, o undefined si no hay o no es una fecha real. */

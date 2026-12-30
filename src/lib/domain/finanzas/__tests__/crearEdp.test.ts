@@ -12,6 +12,7 @@ import {
   calcularAvanceDelPeriodo,
   corteDelEdpAnterior,
   motivoBloqueoPorEdpAnterior,
+  ultimoEdpVigente,
   validarSolicitudEdp,
   type DatosEdpAvance,
   type DatosEdpManual,
@@ -51,6 +52,33 @@ describe("motivoBloqueoPorEdpAnterior", () => {
   it("un EDP manual pendiente (sin líneas) no bloquea", () => {
     expect(motivoBloqueoPorEdpAnterior({ numeroEdp: 2, flujoEstado: "borrador", lineas: [] })).toBeNull();
     expect(motivoBloqueoPorEdpAnterior({ numeroEdp: 2, flujoEstado: "borrador" })).toBeNull();
+  });
+});
+
+describe("EDP anulado", () => {
+  it("un EDP anulado nunca bloquea, aunque cobrara partidas", () => {
+    expect(motivoBloqueoPorEdpAnterior({ numeroEdp: 4, flujoEstado: "anulado", lineas: [{ partidaId: "pa1" }] })).toBeNull();
+  });
+
+  it("el mensaje de bloqueo indica la acción Anular (no «eliminar», que no existe)", () => {
+    const motivo = motivoBloqueoPorEdpAnterior({ numeroEdp: 4, flujoEstado: "borrador", lineas: [{ partidaId: "pa1" }] });
+    expect(motivo).toMatch(/«Anular»/);
+    expect(motivo).not.toMatch(/elimínalo/);
+  });
+
+  it("ultimoEdpVigente salta los anulados de una lista ordenada de mayor a menor número", () => {
+    expect(ultimoEdpVigente([])).toBeNull();
+    expect(ultimoEdpVigente([{ numeroEdp: 3, flujoEstado: "anulado" }])).toBeNull();
+    expect(
+      ultimoEdpVigente([
+        { numeroEdp: 5, flujoEstado: "anulado" },
+        { numeroEdp: 4, flujoEstado: "anulado" },
+        { numeroEdp: 3, flujoEstado: "aprobado_mandante", fechaCorte: "2026-10-31" },
+        { numeroEdp: 2, flujoEstado: "facturado" },
+      ]),
+    ).toEqual({ numeroEdp: 3, flujoEstado: "aprobado_mandante", fechaCorte: "2026-10-31" });
+    // Un EDP antiguo sin flujoEstado cuenta como vigente.
+    expect(ultimoEdpVigente([{ numeroEdp: 1 }])).toEqual({ numeroEdp: 1 });
   });
 });
 

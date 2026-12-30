@@ -9,9 +9,11 @@ import {
   armarEdpDesdeAvance,
   armarEdpManual,
   corteDelEdpAnterior,
+  EDP_PREVIOS_A_LEER,
   fechasPartesEnBorradorDelPeriodo,
   PartesEnBorradorError,
   motivoBloqueoPorEdpAnterior,
+  ultimoEdpVigente,
   validarSolicitudEdp,
   type EdpNuevo,
   type EdpPrevioLectura,
@@ -160,8 +162,9 @@ async function armadorAvance(
  *  1. numera con el contador `proyectos/{id}/contadores/edp`, nunca por debajo
  *     del mayor `numeroEdp` existente (siembra el contador si falta o quedó
  *     atrás): dos creaciones simultáneas no reciben el mismo número;
- *  2. rechaza si el EDP anterior sigue sin aprobar (misma regla que el borrador
- *     del navegador: si no, el mismo avance se cobraría dos veces);
+ *  2. rechaza si el último EDP vigente sigue sin aprobar (misma regla que el
+ *     borrador del navegador: si no, el mismo avance se cobraría dos veces). Los
+ *     EDP anulados no bloquean ni fijan el corte, pero sí cuentan para numerar;
  *  3. en «avance», se detiene si hay partes diarios del período sin cerrar con
  *     avance cargado (ese avance ya cuenta en la partida) salvo que llegue
  *     `confirmarConBorradores`;
@@ -205,15 +208,19 @@ export async function crearEdpAction(
       // número se leen DENTRO de la transacción: si otra creación confirma
       // entre medio, Firestore reintenta esta función con los datos nuevos.
       const contadorSnap = await tx.get(contadorRef);
-      const ultimoSnap = await tx.get(edpCol.orderBy("numeroEdp", "desc").limit(1));
-      const ultimo = ultimoSnap.empty ? null : ultimoSnap.docs[0].data();
+      const previosSnap = await tx.get(edpCol.orderBy("numeroEdp", "desc").limit(EDP_PREVIOS_A_LEER));
+      const previos: EdpPrevioLectura[] = previosSnap.docs.map((d) => d.data());
+      // El de mayor número (anulado o no) fija la numeración; el último VIGENTE
+      // decide el bloqueo y el corte del período: un EDP anulado no cobró nada.
+      const mayor = previos[0] ?? null;
+      const ultimo = ultimoEdpVigente(previos);
 
       const bloqueo = motivoBloqueoPorEdpAnterior(ultimo);
       if (bloqueo) throw new Error(bloqueo);
 
       const numeroEdp = siguienteNumeroEdp(
         contadorSnap.exists ? contadorSnap.data() : null,
-        mayorNumeroEdp([ultimo?.numeroEdp]),
+        mayorNumeroEdp([mayor?.numeroEdp]),
       );
       const nuevo = await armar(tx, numeroEdp, ultimo);
 

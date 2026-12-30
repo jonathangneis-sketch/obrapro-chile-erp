@@ -8,14 +8,18 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { edpToCxc } from "@/lib/domain/finanzas/edpToCxc";
 import { esIdDocumentoSeguro } from "@/lib/domain/finanzas/cobroEdp";
 import {
+  ROLES_ANULAR_EDP,
   ROLES_AVANZAR_FLUJO_EDP,
   esDestinoFlujoEdp,
+  motivoAnulacionEdpInvalida,
   motivoTransicionEdpInvalida,
+  validarMotivoAnulacion,
 } from "@/lib/domain/finanzas/flujoEdp";
 import type { EstadoDePago } from "@/types/finanzas";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 const ERROR_GENERICO = "No se pudo avanzar el estado de pago. La operación no se completó — vuelve a intentarlo.";
+const ERROR_GENERICO_ANULAR = "No se pudo anular el estado de pago. No se cambió nada — vuelve a intentarlo.";
 
 export type AvanzarFlujoEdpResultado =
   | { ok: true; flujoEstado: "enviado" | "aprobado_mandante" }
@@ -156,6 +160,103 @@ export async function avanzarFlujoEdpAction(
   }
 }
 
+export type AnularEdpResultado =
+  | { ok: true; flujoEstado: "anulado"; anuladoEn: string }
+  | { ok: false; error: string };
+
+/**
+ * Anula un EDP creado por error, desde el servidor (Admin SDK).
+ *
+ * Solo en Borrador o Enviado: hasta ahí el EDP no selló `cantidadFacturada` en
+ * las partidas ni creó la cuenta por cobrar o la factura (eso ocurre al aprobar
+ * y al facturar), y crearlo solo avanzó el contador correlativo. Por eso no hay
+ * reservas que revertir: el contador NO retrocede (el número anulado no se
+ * reutiliza, igual que un folio) y el documento se conserva como rastro con
+ * `flujoEstado: "anulado"`, `anuladoPor`, `anuladoEn` y `motivoAnulacion`.
+ *
+ * En UNA transacción: se vuelve a leer el EDP, se comprueba organización y
+ * estado y, por seguridad, que no exista ya una cuenta por cobrar ni una factura
+ * con su id determinista (datos inconsistentes: se rechaza en vez de dejar un
+ * cobro huérfano). La bitácora de auditoría se escribe después de confirmar.
+ *
+ * Un EDP anulado no bloquea el siguiente (`motivoBloqueoPorEdpAnterior`) ni
+ * cuenta en totales, retenciones ni libros (`edpsVigentes`).
+ */
+export async function anularEdpAction(
+  idToken: string,
+  proyectoId: string,
+  edpId: string,
+  motivo: string,
+): Promise<AnularEdpResultado> {
+  try {
+    if (!esIdDocumentoSeguro(proyectoId) || !esIdDocumentoSeguro(edpId)) {
+      throw new Error("Parámetros de proyecto o EDP inválidos.");
+    }
+    // Obra de ejemplo: sus EDP no se tocan (datos ficticios fijos).
+    if (esIdObraEjemplo(proyectoId)) throw new Error(MENSAJE_EDP_BLOQUEADO_EJEMPLO);
+    const motivoLimpio = validarMotivoAnulacion(motivo);
+
+    const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_ANULAR_EDP);
+    if (acceso.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
+
+    const db = adminDb();
+    const edpRef = db.collection("proyectos").doc(proyectoId).collection("estados_de_pago").doc(edpId);
+    const cxcRef = db.collection("cuentas_por_cobrar").doc(`edp_${proyectoId}_${edpId}`);
+    const facturaRef = db.collection("finanzas_facturacion").doc(`dte_edp_${proyectoId}_${edpId}`);
+    const anuladoEn = new Date().toISOString();
+
+    const anterior = await db.runTransaction(async (tx) => {
+      // Lecturas.
+      const edpSnap = await tx.get(edpRef);
+      if (!edpSnap.exists) throw new Error("El estado de pago no existe en este proyecto.");
+      const edp = edpSnap.data() as EstadoDePago;
+      if (edp.organizationId && edp.organizationId !== acceso.organizationId) {
+        throw new Error("El estado de pago pertenece a otra organización.");
+      }
+      const flujoActual = edp.flujoEstado ?? "borrador";
+      const invalido = motivoAnulacionEdpInvalida(flujoActual);
+      if (invalido) throw new Error(invalido);
+      if (edp.facturado === true) {
+        throw new Error(motivoAnulacionEdpInvalida("facturado") ?? ERROR_GENERICO_ANULAR);
+      }
+      const [cxcSnap, facturaSnap] = await Promise.all([tx.get(cxcRef), tx.get(facturaRef)]);
+      if (cxcSnap.exists || facturaSnap.exists) {
+        throw new Error(
+          "Este estado de pago ya tiene una cuenta por cobrar o una factura asociada, así que no se puede anular. Revísalo con Contabilidad.",
+        );
+      }
+
+      // Escritura: se marca, nunca se borra.
+      tx.update(edpRef, {
+        flujoEstado: "anulado",
+        anuladoPor: acceso.uid,
+        anuladoEn,
+        motivoAnulacion: motivoLimpio,
+        _ts: FieldValue.serverTimestamp(),
+      });
+      return flujoActual;
+    });
+
+    await registrarAuditoria({
+      organizationId: acceso.organizationId,
+      entidad: "estado_de_pago",
+      entidadId: edpId,
+      accion: "anulado",
+      realizadoPor: acceso.uid,
+      rolUsuario: acceso.rolAplicacion ?? null,
+      valorAnterior: { flujoEstado: anterior },
+      valorNuevo: { flujoEstado: "anulado", proyectoId, motivo: motivoLimpio },
+    });
+
+    return { ok: true, flujoEstado: "anulado", anuladoEn };
+  } catch (err) {
+    console.error("[anularEdpAction]", err);
+    return { ok: false, error: mensajeParaPantalla(err, ERROR_GENERICO_ANULAR) };
+  }
+}
+
 /**
  * Busca la ficha del subcontratista del EDP en sus tres ubicaciones posibles
  * (en este orden): `subcontratos/{proyecto}__{RUT}`, `subcontratos/{id}` y la
@@ -200,11 +301,11 @@ async function leerFichaSubcontrato(
  * `mensajeErrorUsuario` no los reconoce como técnicos. Esos se reemplazan por
  * el mensaje genérico; los mensajes propios (en español) se respetan.
  */
-function mensajeParaPantalla(err: unknown): string {
+function mensajeParaPantalla(err: unknown, generico: string = ERROR_GENERICO): string {
   const texto = err instanceof Error ? err.message : "";
   const codigo = (err as { code?: unknown } | null)?.code;
   if (typeof codigo === "number" || /^\d+\s+[A-Z_]+/.test(texto) || /^[A-Z_]{3,}$/.test(texto)) {
-    return ERROR_GENERICO;
+    return generico;
   }
-  return mensajeErrorUsuario(err, ERROR_GENERICO);
+  return mensajeErrorUsuario(err, generico);
 }

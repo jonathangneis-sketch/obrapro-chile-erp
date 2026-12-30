@@ -27,14 +27,21 @@ import {
   ArrowRight,
   Calendar,
   Undo2,
+  Ban,
 } from "lucide-react";
 import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 import { ModalFacturarEdp } from "./ModalFacturarEdp";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { devolverRetencionEdpAction } from "@/app/actions/edpFacturacionActions";
 import { crearEdpAction } from "@/app/actions/edpActions";
-import { avanzarFlujoEdpAction } from "@/app/actions/edpFlujoActions";
-import { ROLES_AVANZAR_FLUJO_EDP } from "@/lib/domain/finanzas/flujoEdp";
+import { anularEdpAction, avanzarFlujoEdpAction } from "@/app/actions/edpFlujoActions";
+import {
+  ESTADOS_ANULABLES_EDP,
+  MOTIVO_ANULACION_MAX,
+  MOTIVO_ANULACION_MIN,
+  ROLES_AVANZAR_FLUJO_EDP,
+  edpsVigentes,
+} from "@/lib/domain/finanzas/flujoEdp";
 import {
   puedeRegistrarDevolucionRetencion,
   resumenRetencionesGarantia,
@@ -43,7 +50,7 @@ import {
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
 // ─── Flujo de estados EDP ─────────────────────────────────────────────────────
-type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado";
+type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "anulado";
 
 /** Mismos roles que exige la Server Action y la emisión DTE. */
 const ROLES_FACTURACION: readonly string[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR"];
@@ -84,6 +91,15 @@ const FLUJO_NEXT: Record<FlujoEdp, FlujoEdp | null> = {
   enviado: "aprobado_mandante",
   aprobado_mandante: "facturado",
   facturado: null,
+  anulado: null,
+};
+
+/** Estado fuera del flujo: EDP creado por error y anulado (queda como rastro). */
+const ESTADO_ANULADO = {
+  id: "anulado" as const,
+  label: "Anulado",
+  icon: Ban,
+  color: "var(--text-muted)",
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -269,11 +285,16 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const [edpADevolver, setEdpADevolver] = useState<EdpConFlujo | null>(null);
   const [fechaDevolucion, setFechaDevolucion] = useState("");
   const [devolviendo, setDevolviendo] = useState(false);
+  const [edpAAnular, setEdpAAnular] = useState<EdpConFlujo | null>(null);
+  const [motivoAnulacion, setMotivoAnulacion] = useState("");
+  const [anulando, setAnulando] = useState(false);
+  const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null);
 
   // Retención de garantía: es contractual, así que se toma del último EDP de
   // la obra. Si es el primero, queda vacía y obligatoria (antes se suponía 5 %).
   const retencionPactada = (() => {
-    const ultimo = edps.reduce<EdpConFlujo | null>(
+    // Un EDP anulado pudo nacer con la retención equivocada: no cuenta.
+    const ultimo = edpsVigentes(edps).reduce<EdpConFlujo | null>(
       (max, e) => (!max || (e.numeroEdp || 0) > (max.numeroEdp || 0) ? e : max),
       null,
     );
@@ -432,12 +453,14 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     }
   };
 
-  const totalNeto = edps.reduce((s, e) => s + (e.montoNetoCobrado || 0), 0);
-  const totalLiquido = edps.reduce(
+  // Los EDP anulados se muestran en la lista (rastro), pero no suman.
+  const vigentes = edpsVigentes(edps);
+  const totalNeto = vigentes.reduce((s, e) => s + (e.montoNetoCobrado || 0), 0);
+  const totalLiquido = vigentes.reduce(
     (s, e) => s + (e.montoLiquidoAPagar || 0),
     0,
   );
-  const aprobados = edps.filter(
+  const aprobados = vigentes.filter(
     (e) =>
       e.flujoEstado === "aprobado_mandante" || e.flujoEstado === "facturado",
   ).length;
@@ -446,7 +469,63 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     (ROLES_AVANZAR_FLUJO_EDP as readonly string[]).includes(sesion.rolAplicacion);
   const puedeFacturar =
     !!sesion && ROLES_FACTURACION.includes(sesion.rolAplicacion);
-  const retenciones = resumenRetencionesGarantia(edps);
+  const retenciones = resumenRetencionesGarantia(vigentes);
+
+  const abrirAnulacion = (edp: EdpConFlujo) => {
+    setEdpAAnular(edp);
+    setMotivoAnulacion("");
+    setErrorAnulacion(null);
+  };
+
+  const motivoAnulacionLimpio = motivoAnulacion.trim();
+  const motivoAnulacionValido =
+    motivoAnulacionLimpio.length >= MOTIVO_ANULACION_MIN &&
+    motivoAnulacionLimpio.length <= MOTIVO_ANULACION_MAX;
+
+  const anularEdp = async () => {
+    if (!edpAAnular || !motivoAnulacionValido) return;
+    setAnulando(true);
+    setErrorAnulacion(null);
+    try {
+      // El servidor valida rol, organización y estado (solo Borrador o
+      // Enviado) y marca el EDP como anulado sin borrarlo.
+      const res = await anularEdpAction(
+        await getAuthToken(),
+        projectId,
+        edpAAnular.id,
+        motivoAnulacionLimpio,
+      );
+      if (!res.ok) {
+        setErrorAnulacion(res.error);
+        return;
+      }
+      setEdps((p) =>
+        p.map((e) =>
+          e.id === edpAAnular.id
+            ? {
+                ...e,
+                flujoEstado: "anulado" as const,
+                anuladoEn: res.anuladoEn,
+                anuladoPor: user?.uid,
+                motivoAnulacion: motivoAnulacionLimpio,
+              }
+            : e,
+        ),
+      );
+      toast.success(`EDP N° ${edpAAnular.numeroEdp} anulado. Ya puedes crear el que corresponde.`);
+      setEdpAAnular(null);
+    } catch (err) {
+      console.error(err);
+      setErrorAnulacion(
+        mensajeErrorUsuario(
+          err,
+          "No se pudo anular el estado de pago. No se cambió nada — vuelve a intentarlo.",
+        ),
+      );
+    } finally {
+      setAnulando(false);
+    }
+  };
 
   const abrirDevolucion = (edp: EdpConFlujo) => {
     setEdpADevolver(edp);
@@ -612,7 +691,11 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           {edps.map((edp, i) => {
             const flujo = edp.flujoEstado ?? "borrador";
             const siguiente = FLUJO_NEXT[flujo];
-            const stepCfg = FLUJO_STEPS.find((s) => s.id === flujo);
+            const stepCfg =
+              flujo === "anulado"
+                ? ESTADO_ANULADO
+                : FLUJO_STEPS.find((s) => s.id === flujo);
+            const anulable = ESTADOS_ANULABLES_EDP.includes(flujo) && puedeAvanzar;
             return (
               <motion.div
                 key={edp.id}
@@ -722,6 +805,18 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                             Avanzar
                           </>
                         )}
+                      </B2BButton>
+                    )}
+                    {anulable && (
+                      <B2BButton
+                        variant="outline"
+                        tamano="sm"
+                        icon={Ban}
+                        onClick={() => abrirAnulacion(edp)}
+                        disabled={advancingId === edp.id}
+                        aria-label={`Anular EDP N° ${edp.numeroEdp}`}
+                      >
+                        Anular
                       </B2BButton>
                     )}
                     {edp.flujoEstado === "aprobado_mandante" &&
@@ -892,9 +987,21 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       Corte: {edp.fechaCorte}
                     </div>
                   </div>
-                  <div className="max-w-full overflow-x-auto">
-                    <EdpTimeline edp={edp} />
-                  </div>
+                  {flujo === "anulado" ? (
+                    <div
+                      className="min-w-0"
+                      style={{ fontSize: 11, color: "var(--text-muted)", overflowWrap: "anywhere" }}
+                    >
+                      <span style={{ fontWeight: 700 }}>Anulado</span>
+                      {edp.anuladoEn ? ` el ${formatFechaCL(edp.anuladoEn.slice(0, 10))}` : ""}
+                      {edp.motivoAnulacion ? ` · ${edp.motivoAnulacion}` : ""}
+                      <div style={{ marginTop: 2 }}>No suma en los totales ni bloquea el siguiente EDP.</div>
+                    </div>
+                  ) : (
+                    <div className="max-w-full overflow-x-auto">
+                      <EdpTimeline edp={edp} />
+                    </div>
+                  )}
                 </div>
               </motion.div>
             );
@@ -1338,6 +1445,91 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
               Confirma que la retención fue devuelta y que existe respaldo documental
               (acta de recepción, finiquito o liberación de garantía). Si no tienes el
               respaldo, deja la retención como pendiente.
+            </p>
+          </div>
+        </B2BModal>
+      )}
+      {edpAAnular && (
+        <B2BModal
+          abierto
+          onCerrar={() => {
+            if (!anulando) setEdpAAnular(null);
+          }}
+          titulo={`Anular EDP N° ${edpAAnular.numeroEdp}`}
+          descripcion="El estado de pago no se borra: queda en la lista como anulado, con tu nombre, la fecha y el motivo. No suma en los totales y deja crear el EDP correcto."
+          icono={Ban}
+          tamano="sm"
+          cerrarAlClicFuera={!anulando}
+          pie={
+            <>
+              <B2BButton
+                variant="ghost"
+                tamano="md"
+                onClick={() => setEdpAAnular(null)}
+                disabled={anulando}
+              >
+                Cancelar
+              </B2BButton>
+              <B2BButton
+                variant="peligro"
+                tamano="md"
+                icon={Ban}
+                cargando={anulando}
+                disabled={anulando || !motivoAnulacionValido}
+                onClick={() => void anularEdp()}
+              >
+                Anular EDP
+              </B2BButton>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div
+              style={{
+                padding: 12,
+                border: "1px solid var(--border-subtle)",
+                background: "var(--bg-elevated)",
+                borderRadius: 8,
+                fontSize: 12,
+                color: "var(--text-secondary)",
+              }}
+            >
+              <div style={{ fontWeight: 700, color: "var(--text-primary)", overflowWrap: "anywhere" }}>
+                {edpAAnular.nombreCorto}
+              </div>
+              <div style={{ marginTop: 4, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                Neto {fmt(edpAAnular.montoNetoCobrado || 0)} · Corte {edpAAnular.fechaCorte}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="motivo-anulacion-edp" style={labelSt}>
+                Motivo de la anulación
+              </label>
+              <textarea
+                id="motivo-anulacion-edp"
+                value={motivoAnulacion}
+                onChange={(e) => setMotivoAnulacion(e.target.value)}
+                maxLength={MOTIVO_ANULACION_MAX}
+                rows={4}
+                placeholder="Ej.: se creó con la fecha de corte equivocada."
+                style={{ ...inputSt, resize: "vertical", minHeight: 88 }}
+                disabled={anulando}
+              />
+              <div style={{ marginTop: 4, fontSize: 10, color: "var(--text-muted)" }}>
+                Entre {MOTIVO_ANULACION_MIN} y {MOTIVO_ANULACION_MAX} caracteres ({motivoAnulacionLimpio.length}).
+              </div>
+            </div>
+
+            {errorAnulacion && (
+              <p role="alert" style={{ fontSize: 12, color: "var(--status-error)", margin: 0, lineHeight: 1.5 }}>
+                {errorAnulacion}
+              </p>
+            )}
+
+            <p style={{ fontSize: 12, color: "var(--text-secondary)", margin: 0, lineHeight: 1.5 }}>
+              Solo se anulan EDP en Borrador o Enviado. Si el mandante ya lo aprobó o se
+              facturó, se corrige con una nota de crédito.
             </p>
           </div>
         </B2BModal>

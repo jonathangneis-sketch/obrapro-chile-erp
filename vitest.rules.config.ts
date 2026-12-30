@@ -30,6 +30,9 @@ export default defineConfig({
       // N-01 / N-03 (dic-2026): qr_vinculos solo servidor y correos de RR.HH. solo por API.
       "src/__tests__/firestore.rules.seguridad-contactos.test.ts",
     ],
+    // Sin el registro interno del SDK: cada denegación esperada imprimía la
+    // evaluación completa y el proceso se quedaba sin memoria en GitHub.
+    setupFiles: ["./src/__tests__/setup/silenciarFirestoreReglas.ts"],
     fileParallelism: false,
     globals: true,
     testTimeout: 30000,

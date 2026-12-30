@@ -1,5 +1,6 @@
 /**
  * avanzarFlujoEdpAction: enviar y aprobar un estado de pago desde el servidor.
+ * anularEdpAction: anular un EDP creado por error (Borrador o Enviado).
  *
  * La autorización corre con el `assertAccesoProyecto` REAL (token, tenencia de la
  * organización y rol); solo se falsifican el Auth y Firestore del Admin SDK y la
@@ -91,7 +92,7 @@ vi.mock("@/lib/services/auditLogService", () => ({
 }));
 
 import { limpiarCacheRevocacion } from "@/lib/auth/verificacionRevocada";
-import { avanzarFlujoEdpAction } from "../edpFlujoActions";
+import { anularEdpAction, avanzarFlujoEdpAction } from "../edpFlujoActions";
 
 const P = "proyectos/p1";
 const EDP = `${P}/estados_de_pago/e1`;
@@ -311,5 +312,192 @@ describe("usuario autorizado", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/no existe/);
     expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+  });
+});
+
+describe("anularEdpAction", () => {
+  const MOTIVO = "Se creó con la fecha de corte equivocada";
+  const CONTADOR = `${P}/contadores/edp`;
+
+  it("anula un borrador: lo marca (no lo borra), guarda autor, fecha y motivo, y deja bitácora", async () => {
+    store.set(CONTADOR, { ultimo: 3 });
+    const r = await anularEdpAction("tok-conta", "p1", "e1", `  ${MOTIVO}  `);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.flujoEstado).toBe("anulado");
+    expect(store.get(EDP)).toMatchObject({
+      flujoEstado: "anulado",
+      anuladoPor: "u-conta",
+      anuladoEn: r.anuladoEn,
+      motivoAnulacion: MOTIVO,
+      // Los montos y las líneas se conservan como rastro.
+      montoNetoCobrado: 1_000_000,
+      lineas: [{ partidaId: "pa1", cantidadEjecutadaPeriodo: 12 }],
+    });
+    expect(Number.isNaN(Date.parse(r.anuladoEn))).toBe(false);
+    expect(auditorias).toHaveLength(1);
+    expect(auditorias[0]).toMatchObject({
+      organizationId: "org1",
+      entidad: "estado_de_pago",
+      entidadId: "e1",
+      accion: "anulado",
+      realizadoPor: "u-conta",
+      rolUsuario: "CONTADOR",
+      valorAnterior: { flujoEstado: "borrador" },
+      valorNuevo: { flujoEstado: "anulado", proyectoId: "p1", motivo: MOTIVO },
+    });
+  });
+
+  it("anula un EDP enviado al mandante", async () => {
+    sembrarEdp({ flujoEstado: "enviado" });
+    const r = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(r.ok).toBe(true);
+    expect(store.get(EDP)).toMatchObject({ flujoEstado: "anulado", anuladoPor: "u-admin" });
+    expect(auditorias[0]).toMatchObject({ valorAnterior: { flujoEstado: "enviado" } });
+  });
+
+  it("un EDP sin flujoEstado (antiguo) cuenta como borrador y se puede anular", async () => {
+    sembrarEdp({ flujoEstado: undefined });
+    const r = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(r.ok).toBe(true);
+    expect(store.get(EDP)?.flujoEstado).toBe("anulado");
+  });
+
+  it("no hay reservas que revertir: crear un borrador no tocó partidas, cuentas por cobrar ni facturas, y anular tampoco", async () => {
+    store.set(CONTADOR, { ultimo: 3 });
+    const antesPartida = structuredClone(store.get(`${P}/presupuesto_partidas/pa1`));
+    const r = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(r.ok).toBe(true);
+    expect(store.get(`${P}/presupuesto_partidas/pa1`)).toEqual(antesPartida);
+    expect(store.has(CXC)).toBe(false);
+    expect(store.has("finanzas_facturacion/dte_edp_p1_e1")).toBe(false);
+    // El número anulado no se reutiliza: el contador no retrocede.
+    expect(store.get(CONTADOR)).toEqual({ ultimo: 3 });
+  });
+
+  it.each(["aprobado_mandante", "facturado", "pagado"])("rechaza anular un EDP %s y no escribe nada", async (estado) => {
+    sembrarEdp({ flujoEstado: estado });
+    const r = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/Solo se puede anular un estado de pago en Borrador o Enviado/);
+    expect(store.get(EDP)?.flujoEstado).toBe(estado);
+    expect(store.get(EDP)?.anuladoPor).toBeUndefined();
+    expect(auditorias).toHaveLength(0);
+  });
+
+  it("rechaza anular dos veces", async () => {
+    expect((await anularEdpAction("tok-admin", "p1", "e1", MOTIVO)).ok).toBe(true);
+    const segunda = await anularEdpAction("tok-admin", "p1", "e1", "Otro motivo distinto");
+    expect(segunda).toEqual({ ok: false, error: "Este estado de pago ya está anulado." });
+    expect(store.get(EDP)?.motivoAnulacion).toBe(MOTIVO);
+    expect(auditorias).toHaveLength(1);
+  });
+
+  it("rechaza un borrador marcado como facturado o con cuenta por cobrar o factura ya creadas (datos inconsistentes)", async () => {
+    sembrarEdp({ facturado: true });
+    expect((await anularEdpAction("tok-admin", "p1", "e1", MOTIVO)).ok).toBe(false);
+
+    sembrarEdp();
+    store.set(CXC, { organizationId: "org1", edpId: "e1" });
+    const conCxc = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(conCxc.ok).toBe(false);
+    if (!conCxc.ok) expect(conCxc.error).toMatch(/cuenta por cobrar o una factura/);
+    store.delete(CXC);
+
+    store.set("finanzas_facturacion/dte_edp_p1_e1", { organizationId: "org1", edpId: "e1" });
+    expect((await anularEdpAction("tok-admin", "p1", "e1", MOTIVO)).ok).toBe(false);
+
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+    expect(auditorias).toHaveLength(0);
+  });
+
+  it.each([
+    ["vacío", ""],
+    ["solo espacios", "      "],
+    ["muy corto", "abcd"],
+    ["corto con espacios alrededor", "   ab   "],
+    ["más de 500 caracteres", "x".repeat(501)],
+  ])("exige un motivo de 5 a 500 caracteres (%s) y no escribe nada", async (_caso, motivo) => {
+    const r = await anularEdpAction("tok-admin", "p1", "e1", motivo);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/motivo de la anulación/);
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+    expect(auditorias).toHaveLength(0);
+  });
+
+  it("un motivo que no es texto se rechaza", async () => {
+    const r = await anularEdpAction("tok-admin", "p1", "e1", 12345 as unknown as string);
+    expect(r.ok).toBe(false);
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+  });
+
+  it("acepta los bordes: 5 y 500 caracteres", async () => {
+    expect((await anularEdpAction("tok-admin", "p1", "e1", "abcde")).ok).toBe(true);
+    sembrarEdp();
+    expect((await anularEdpAction("tok-admin", "p1", "e1", "y".repeat(500))).ok).toBe(true);
+    expect(store.get(EDP)?.motivoAnulacion).toBe("y".repeat(500));
+  });
+
+  it("rechaza a un usuario de otra organización y un EDP guardado con otra organización", async () => {
+    const otra = await anularEdpAction("tok-otra-org", "p1", "e1", MOTIVO);
+    expect(otra.ok).toBe(false);
+    sembrarEdp({ organizationId: "org2" });
+    const ajeno = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(ajeno).toEqual({ ok: false, error: "El estado de pago pertenece a otra organización." });
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+    expect(auditorias).toHaveLength(0);
+  });
+
+  it("rechaza roles sin permiso, el rol de tenancy lector y un token inválido", async () => {
+    for (const tok of ["tok-cliente", "tok-bodega", "tok-lector-admin", ""]) {
+      const r = await anularEdpAction(tok, "p1", "e1", MOTIVO);
+      expect(r.ok).toBe(false);
+    }
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+    expect(auditorias).toHaveLength(0);
+  });
+
+  it("obra de ejemplo: no se anula", async () => {
+    const PE = "proyectos/obra_ejemplo_org1";
+    store.set(PE, { organizationId: "org1", esEjemplo: true });
+    store.set(`${PE}/estados_de_pago/e1`, { organizationId: "org1", flujoEstado: "borrador", lineas: [] });
+    const r = await anularEdpAction("tok-admin", "obra_ejemplo_org1", "e1", MOTIVO);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/obra de ejemplo/);
+    expect(store.get(`${PE}/estados_de_pago/e1`)?.flujoEstado).toBe("borrador");
+    expect(auditorias).toHaveLength(0);
+  });
+
+  it("rechaza ids inválidos y un EDP inexistente", async () => {
+    expect((await anularEdpAction("tok-admin", "p1/../x", "e1", MOTIVO)).ok).toBe(false);
+    const r = await anularEdpAction("tok-admin", "p1", "no-existe", MOTIVO);
+    expect(r).toEqual({ ok: false, error: "El estado de pago no existe en este proyecto." });
+  });
+
+  it("un EDP anulado ya no puede enviarse ni aprobarse", async () => {
+    sembrarEdp({ flujoEstado: "anulado" });
+    for (const destino of ["enviado", "aprobado_mandante"]) {
+      const r = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", destino);
+      expect(r.ok).toBe(false);
+    }
+    expect(store.get(EDP)?.flujoEstado).toBe("anulado");
+    expect(store.has(CXC)).toBe(false);
+    expect(store.get(`${P}/presupuesto_partidas/pa1`)?.cantidadFacturada).toBe(0);
+  });
+
+  it("un error técnico del SDK se muestra con el mensaje genérico de anulación", async () => {
+    // El EDP existe al leerlo (2 consultas: exists y data) pero desaparece antes
+    // de confirmar: el falso responde «5 NOT_FOUND: …», como el Admin SDK.
+    let consultasEdp = 0;
+    vi.spyOn(store, "has").mockImplementation((k: string) => {
+      if (k === EDP && ++consultasEdp > 2) return false;
+      return Map.prototype.has.call(store, k) as boolean;
+    });
+    const r = await anularEdpAction("tok-admin", "p1", "e1", MOTIVO);
+    expect(r).toEqual({
+      ok: false,
+      error: "No se pudo anular el estado de pago. No se cambió nada — vuelve a intentarlo.",
+    });
+    expect(auditorias).toHaveLength(0);
   });
 });

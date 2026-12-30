@@ -130,8 +130,19 @@ export interface EstadoDePago {
   fechaPago?: string;
 
   // Flujo de aprobación
+  /**
+   * `anulado`: EDP creado por error y anulado en Borrador o Enviado con
+   * `anularEdpAction`. El documento se conserva como rastro, pero no cuenta en
+   * totales, acumulados, retenciones ni libros, y no bloquea el siguiente EDP.
+   */
   flujoEstado?:
-    "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "pagado";
+    "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "pagado" | "anulado";
+  /** UID de quien anuló el EDP (solo si `flujoEstado === "anulado"`). */
+  anuladoPor?: string;
+  /** Instante ISO de la anulación. */
+  anuladoEn?: string;
+  /** Motivo de la anulación escrito por quien la hizo (5 a 500 caracteres). */
+  motivoAnulacion?: string;
 
   creadoPor: string;
   /**

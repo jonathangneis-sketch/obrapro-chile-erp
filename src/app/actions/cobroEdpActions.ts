@@ -133,6 +133,9 @@ export async function registrarCobroEdpAction(
       if (!edpSnap.exists) throw new Error("El estado de pago no existe en este proyecto.");
       const edp = edpSnap.data() as Doc;
       if (edp.organizationId && edp.organizationId !== sesion.organizationId) throw new Error(NO_ENCONTRADO);
+      if (edp.flujoEstado === "anulado") {
+        throw new Error("El estado de pago está anulado y no puede cobrarse.");
+      }
       if (edp.flujoEstado === "borrador" || edp.flujoEstado === "enviado") {
         throw new Error("El estado de pago aún no está aprobado por el mandante.");
       }

@@ -16,7 +16,10 @@ import { EstadoDePago } from "@/types/finanzas";
 import {
   armarEdpDesdeAvance,
   corteDelEdpAnterior,
+  EDP_PREVIOS_A_LEER,
   motivoBloqueoPorEdpAnterior,
+  ultimoEdpVigente,
+  type EdpPrevioLectura,
 } from "@/lib/domain/finanzas/crearEdp";
 import {
   mayorNumeroEdp,
@@ -26,7 +29,8 @@ import { type ConfiguracionEconomica } from "@/lib/domain/economia";
 
 /**
  * Retención de garantía pactada para la obra, tomada del último estado de pago
- * (el porcentaje es contractual y no cambia entre un EDP y otro). Devuelve
+ * vigente (el porcentaje es contractual y no cambia entre un EDP y otro; los
+ * anulados no cuentan). Devuelve
  * null si la obra todavía no tiene EDP o el último no la registra: en ese caso
  * la pantalla la pide, sin suponer un porcentaje.
  */
@@ -38,11 +42,13 @@ export async function obtenerRetencionPactada(
     query(
       collection(db, "proyectos", proyectoId, "estados_de_pago"),
       orderBy("numeroEdp", "desc"),
-      limit(1),
+      limit(EDP_PREVIOS_A_LEER),
     ),
   );
-  if (snap.empty) return null;
-  const pct = Number(snap.docs[0].data().porcentajeRetencionGarantia);
+  // Un EDP anulado pudo nacer con la retención equivocada: se toma el último vigente.
+  const ultimo = ultimoEdpVigente(snap.docs.map((d) => d.data() as EdpPrevioLectura & Record<string, unknown>));
+  if (!ultimo) return null;
+  const pct = Number(ultimo.porcentajeRetencionGarantia);
   return Number.isFinite(pct) && pct >= 0 && pct <= 100 ? pct : null;
 }
 
@@ -76,10 +82,13 @@ export async function generarBorradorEDP(
   // 1. Último EDP: número tentativo del borrador (el definitivo lo asigna
   //    `crearEdpAction`, de forma atómica, al guardar) y bloqueo si sigue sin
   //    aprobar. La regla vive en el dominio: la misma que aplica el servidor.
+  //    Los anulados cuentan para el número, pero no bloquean ni fijan el corte.
   const edpRef = collection(db, "proyectos", proyectoId, "estados_de_pago");
-  const qUltimoEDP = query(edpRef, orderBy("numeroEdp", "desc"), limit(1));
+  const qUltimoEDP = query(edpRef, orderBy("numeroEdp", "desc"), limit(EDP_PREVIOS_A_LEER));
   const snapUltimo = await getDocs(qUltimoEDP);
-  const ultimo = snapUltimo.empty ? null : snapUltimo.docs[0].data();
+  const previos: EdpPrevioLectura[] = snapUltimo.docs.map((d) => d.data());
+  const mayor = previos[0] ?? null;
+  const ultimo = ultimoEdpVigente(previos);
   const bloqueo = motivoBloqueoPorEdpAnterior(ultimo);
   if (bloqueo) throw new Error(bloqueo);
 
@@ -118,7 +127,7 @@ export async function generarBorradorEDP(
   return armarEdpDesdeAvance({
     organizationId: empresaId,
     projectId: proyectoId,
-    numeroEdp: siguienteNumeroEdp(null, mayorNumeroEdp([ultimo?.numeroEdp])),
+    numeroEdp: siguienteNumeroEdp(null, mayorNumeroEdp([mayor?.numeroEdp])),
     fechaCorte,
     fechaEmision: new Date().toISOString(),
     porcentajeRetencion,

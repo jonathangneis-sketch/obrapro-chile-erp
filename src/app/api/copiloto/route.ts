@@ -362,7 +362,8 @@ async function buildProjectContext(
       pagos.push({
         numero: Number(e.numeroEdp ?? 0),
         monto: Number(e.montoTotalCobrado ?? e.montoNetoCobrado ?? 0),
-        estado: String(e.estadoPago ?? e.flujoEstado ?? "pendiente"),
+        // Un EDP anulado conserva `estadoPago: "pendiente"`: se informa como anulado.
+        estado: e.flujoEstado === "anulado" ? "anulado" : String(e.estadoPago ?? e.flujoEstado ?? "pendiente"),
         fecha: String(e.fechaEmision ?? e.fechaCorte ?? ""),
       });
     });
