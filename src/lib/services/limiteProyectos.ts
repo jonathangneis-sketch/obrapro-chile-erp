@@ -23,10 +23,16 @@ export async function comprobarLimiteProyectos(organizationId: string): Promise<
   const plan = await getActivePlan(organizationId);
   // Constructora (`pro`): quien la contrató antes de la oferta vigente conserva
   // proyectos ilimitados, así que hay que mirar la suscripción.
+  // Si esa lectura falla, se trata como contrato anterior (sin tope): un error
+  // pasajero no debe bloquear a quien paga; el plan ya viene verificado.
   let ofertaPlanes: string | undefined;
   if (plan === "pro") {
-    const sub = await adminDb().collection("subscriptions").doc(organizationId).get();
-    ofertaPlanes = (sub.data() as { ofertaPlanes?: string } | undefined)?.ofertaPlanes;
+    try {
+      const sub = await adminDb().collection("subscriptions").doc(organizationId).get();
+      ofertaPlanes = (sub.data() as { ofertaPlanes?: string } | undefined)?.ofertaPlanes;
+    } catch {
+      ofertaPlanes = undefined;
+    }
   }
   const maxProyectos = limitesDeSuscripcion(plan, ofertaPlanes).maxProyectos;
   if (!Number.isFinite(maxProyectos)) return { ok: true };
