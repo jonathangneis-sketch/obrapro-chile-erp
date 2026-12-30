@@ -9,7 +9,7 @@ describe("capturas de la portada", () => {
     const nombres = ["src/components/ui/Hero.tsx", "src/components/landing/ControlCostos.tsx"].map(
       (f) => leer(f).match(/nombre="([^"]+)"/)?.[1],
     );
-    expect(nombres).toEqual(["programacion", "costos"]);
+    expect(nombres).toEqual(["costos", "programacion"]);
     for (const n of nombres) {
       expect(existsSync(`public/pantallas/${n}.webp`)).toBe(true);
       expect(existsSync(`public/pantallas/${n}-celular.webp`)).toBe(true);

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   calcularPrimerosPasos,
   resumirPasos,
+  siguientePaso,
   type EstadoPrimerosPasos,
 } from "../primerosPasos";
 
@@ -17,14 +18,14 @@ const VACIO: EstadoPrimerosPasos = {
 };
 
 describe("calcularPrimerosPasos", () => {
-  it("devuelve los 5 pasos en orden y ninguno hecho para una empresa nueva", () => {
+  it("devuelve los 5 pasos en orden, el valor primero y la ficha al final, y ninguno hecho para una empresa nueva", () => {
     const r = calcularPrimerosPasos(VACIO);
     expect(r.pasos.map((p) => p.id)).toEqual([
-      "empresa",
       "obra",
       "presupuesto",
-      "trabajadores",
       "equipo",
+      "trabajadores",
+      "empresa",
     ]);
     expect(r.completados).toBe(0);
     expect(r.total).toBe(5);
@@ -33,17 +34,17 @@ describe("calcularPrimerosPasos", () => {
 
   it("el paso de empresa pide perfil Y correo de RR.HH., y lo explica", () => {
     const soloPerfil = calcularPrimerosPasos({ ...VACIO, perfilEmpresaCompleto: true });
-    expect(soloPerfil.pasos[0].hecho).toBe(false);
+    expect(soloPerfil.pasos[4].hecho).toBe(false);
     const soloCorreo = calcularPrimerosPasos({ ...VACIO, tieneCorreoRrhh: true });
-    expect(soloCorreo.pasos[0].hecho).toBe(false);
+    expect(soloCorreo.pasos[4].hecho).toBe(false);
     const ambos = calcularPrimerosPasos({
       ...VACIO,
       perfilEmpresaCompleto: true,
       tieneCorreoRrhh: true,
     });
-    expect(ambos.pasos[0].hecho).toBe(true);
-    expect(ambos.pasos[0].descripcion).toMatch(/RR\.HH\./);
-    expect(ambos.pasos[0].descripcion).toMatch(/campana/);
+    expect(ambos.pasos[4].hecho).toBe(true);
+    expect(ambos.pasos[4].descripcion).toMatch(/RR\.HH\./);
+    expect(ambos.pasos[4].descripcion).toMatch(/campana/);
   });
 
   it("cuenta completados y marca terminado solo con los 5 hechos", () => {
@@ -69,13 +70,13 @@ describe("calcularPrimerosPasos", () => {
   });
 
   it("el presupuesto queda bloqueado mientras no hay obra", () => {
-    expect(calcularPrimerosPasos(VACIO).pasos[2].bloqueado).toBe(true);
-    expect(calcularPrimerosPasos({ ...VACIO, cantidadObras: 1 }).pasos[2].bloqueado).toBe(false);
+    expect(calcularPrimerosPasos(VACIO).pasos[1].bloqueado).toBe(true);
+    expect(calcularPrimerosPasos({ ...VACIO, cantidadObras: 1 }).pasos[1].bloqueado).toBe(false);
   });
 
   it("invitar al equipo exige más de un miembro (el creador no cuenta)", () => {
-    expect(calcularPrimerosPasos({ ...VACIO, cantidadMiembrosEquipo: 1 }).pasos[4].hecho).toBe(false);
-    expect(calcularPrimerosPasos({ ...VACIO, cantidadMiembrosEquipo: 2 }).pasos[4].hecho).toBe(true);
+    expect(calcularPrimerosPasos({ ...VACIO, cantidadMiembrosEquipo: 1 }).pasos[2].hecho).toBe(false);
+    expect(calcularPrimerosPasos({ ...VACIO, cantidadMiembrosEquipo: 2 }).pasos[2].hecho).toBe(true);
   });
 
   it("datos faltantes, NaN, negativos o de tipo equivocado nunca dejan un paso hecho", () => {
@@ -118,5 +119,30 @@ describe("resumirPasos", () => {
   it("sin dato sobre el plan, el paso de trabajadores se muestra", () => {
     expect(calcularPrimerosPasos({}).pasos.map((p) => p.id)).toContain("trabajadores");
     expect(calcularPrimerosPasos({ rrhhDisponible: true }).total).toBe(5);
+  });
+});
+
+describe("siguientePaso", () => {
+  it("para una empresa nueva es crear la primera obra", () => {
+    expect(siguientePaso(calcularPrimerosPasos(VACIO).pasos)?.id).toBe("obra");
+  });
+
+  it("con obra creada pasa al presupuesto, y nunca propone un paso bloqueado", () => {
+    expect(siguientePaso(calcularPrimerosPasos({ ...VACIO, cantidadObras: 1 }).pasos)?.id).toBe("presupuesto");
+    const soloFicha = calcularPrimerosPasos({ ...VACIO, perfilEmpresaCompleto: true, tieneCorreoRrhh: true });
+    expect(siguientePaso(soloFicha.pasos)?.id).toBe("obra");
+  });
+
+  it("sin pasos disponibles devuelve null", () => {
+    expect(siguientePaso([])).toBeNull();
+    const todo = calcularPrimerosPasos({
+      perfilEmpresaCompleto: true,
+      tieneCorreoRrhh: true,
+      cantidadObras: 1,
+      obrasConPresupuesto: 1,
+      cantidadTrabajadores: 1,
+      cantidadMiembrosEquipo: 2,
+    });
+    expect(siguientePaso(todo.pasos)).toBeNull();
   });
 });

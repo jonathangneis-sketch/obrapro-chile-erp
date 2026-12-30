@@ -97,3 +97,31 @@ describe("GuiaPrimerosPasos", () => {
     expect(cont.textContent).toContain("0 de 5");
   });
 });
+
+describe("GuiaPrimerosPasos · siguiente paso", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    permisos.puedeIrA = () => true;
+    cont = document.createElement("div");
+    document.body.appendChild(cont);
+    raiz = createRoot(cont);
+  });
+
+  it("destaca crear la primera obra en una empresa nueva", () => {
+    montar(NUEVA, "org-test-6");
+    expect(cont.textContent).toContain("Siguiente paso");
+    const boton = Array.from(cont.querySelectorAll("a")).find((a) => a.textContent?.includes("Crear obra"));
+    expect(boton?.getAttribute("href")).toBe("/dashboard/proyectos/nuevo");
+  });
+
+  it("con obra creada, el siguiente paso es el presupuesto", () => {
+    montar({ ...NUEVA, cantidadObras: 1 }, "org-test-7");
+    const boton = Array.from(cont.querySelectorAll("a")).find((a) => a.textContent?.includes("Ir ahora"));
+    expect(boton?.getAttribute("href")).toBe("/dashboard/proyectos");
+  });
+
+  it("el título va en su forma natural, sin rótulos en mayúsculas del estilo anterior", () => {
+    montar(NUEVA, "org-test-8");
+    expect(cont.innerHTML).not.toContain("uppercase");
+  });
+});

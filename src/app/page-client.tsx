@@ -1,6 +1,9 @@
 import { LandingNav } from "@/components/landing/LandingNav";
 import { DemoHost } from "@/components/landing/DemoHost";
 import { ControlCostos } from "@/components/landing/ControlCostos";
+import { UnSoloSistema } from "@/components/landing/UnSoloSistema";
+import { CalculadoraEdp } from "@/components/landing/CalculadoraEdp";
+import { BarraRegistroCelular } from "@/components/landing/BarraRegistroCelular";
 import { FlujoObra } from "@/components/landing/FlujoObra";
 import { Normativa } from "@/components/landing/Normativa";
 import { Exportaciones } from "@/components/landing/Exportaciones";
@@ -15,8 +18,11 @@ import { Footer } from "@/components/ui/Footer";
 /**
  * Landing pública. Todo cuelga de `.lp` (tokens `--lp-*` de landing.css), así que
  * se ve igual sin importar el tema del ERP guardado en el navegador del usuario.
- * Orden: barra, hero con pantalla real, flujo, control de costos, normativa,
- * portal, precios, exportaciones, seguridad, preguntas, cierre, pie.
+ * Orden (rediseño 30-dic-2026, pensado para llevar al registro): barra, hero
+ * con el dolor y la pantalla de costos, por qué cambiar, flujo, calculadora de
+ * estado de pago (se prueba sin registrarse), programación, normativa, portal,
+ * precios, exportaciones, seguridad, preguntas, cierre, pie. En celular, un
+ * botón de registro fijo al pie aparece después del primer pantallazo.
  */
 export default function LandingPage() {
   return (
@@ -31,7 +37,9 @@ export default function LandingPage() {
       <LandingNav />
       <main id="contenido">
         <Hero />
+        <UnSoloSistema />
         <FlujoObra />
+        <CalculadoraEdp />
         <ControlCostos />
         <Normativa />
         <WorkerPortal />
@@ -42,6 +50,9 @@ export default function LandingPage() {
         <FinalCTA />
       </main>
       <Footer />
+      {/* Espacio para que la barra fija del celular no tape el pie. */}
+      <div aria-hidden className="h-24 sm:hidden" />
+      <BarraRegistroCelular />
       <DemoHost />
     </div>
   );

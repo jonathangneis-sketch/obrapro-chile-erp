@@ -12,6 +12,7 @@ import { useDialogo } from "./useDialogo";
 /** Secciones ancladas de la página, en el orden en que aparecen. */
 const ENLACES = [
   { id: "producto", label: "Producto" },
+  { id: "calculadora", label: "Calcula tu EDP" },
   { id: "normativa", label: "Normativa" },
   { id: "portal", label: "Portal del trabajador" },
   { id: "precios", label: "Precios" },
