@@ -8,6 +8,7 @@
  * $0, cliente «Sin registro» y una obra en UF sumada como si fueran pesos.
  * `vistaProyecto` es el único lugar que interpreta esas formas.
  */
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import {
   esCarteraContratada,
   presupuestoEnCLP,
@@ -37,7 +38,8 @@ function numeroONull(v: unknown): number | null {
 }
 
 export function proyectosParaReporte(docs: Array<Record<string, unknown>>): ProyectoReporte[] {
-  return docs.map((raw) => {
+  // La obra de ejemplo (datos ficticios) no se mezcla con los reportes reales.
+  return docs.filter((raw) => !esProyectoEjemplo(raw)).map((raw) => {
     const v = vistaProyecto(raw);
     const avance = v.avanceDoc ?? numeroONull(raw.avanceFisico) ?? 0;
     return {

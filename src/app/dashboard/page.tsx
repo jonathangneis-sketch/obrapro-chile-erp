@@ -27,6 +27,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { FilaAccion, AccesoRapido } from "@/components/dashboard/inicio/AccionesInicio";
 import { useFilasPorResolver } from "@/components/dashboard/inicio/useFilasPorResolver";
 import { GuiaPrimerosPasos } from "@/components/dashboard/inicio/GuiaPrimerosPasos";
+import { TarjetaObraEjemplo } from "@/components/dashboard/inicio/TarjetaObraEjemplo";
 import { usePrimerosPasos } from "@/hooks/usePrimerosPasos";
 import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
@@ -266,6 +267,17 @@ export default function DashboardPage() {
         <GuiaPrimerosPasos
           estado={primerosPasos.estado}
           organizationId={sesion.organizationId}
+        />
+      )}
+
+      {/* ══ Obra de ejemplo (empresas sin obras, o con el ejemplo cargado) ══ */}
+      {proyectosDisponibles && !errorDatos && (
+        <TarjetaObraEjemplo
+          puedeCrear={
+            puedeIrA("/dashboard/proyectos/nuevo") &&
+            ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO"].includes(sesion.rolAplicacion ?? "")
+          }
+          tieneObrasReales={totalProyectos > 0}
         />
       )}
 

@@ -161,6 +161,20 @@ describe("autorización", () => {
     expect(store.get(EDP)?.flujoEstado).toBe("borrador");
   });
 
+  it("obra de ejemplo: no envía ni aprueba (no crea cuenta por cobrar)", async () => {
+    const PE = "proyectos/obra_ejemplo_org1";
+    store.set(PE, { organizationId: "org1", esEjemplo: true });
+    store.set(`${PE}/estados_de_pago/e1`, { organizationId: "org1", flujoEstado: "borrador", lineas: [] });
+    for (const destino of ["enviado", "aprobado_mandante"]) {
+      const r = await avanzarFlujoEdpAction("tok-admin", "obra_ejemplo_org1", "e1", destino);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error).toMatch(/obra de ejemplo/);
+    }
+    expect(store.get(`${PE}/estados_de_pago/e1`)?.flujoEstado).toBe("borrador");
+    expect(store.has("cuentas_por_cobrar/edp_obra_ejemplo_org1_e1")).toBe(false);
+    expect(auditorias).toHaveLength(0);
+  });
+
   it("rechaza un EDP guardado con otra organización", async () => {
     sembrarEdp({ organizationId: "org2" });
     const r = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", "enviado");

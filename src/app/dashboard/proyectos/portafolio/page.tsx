@@ -53,6 +53,8 @@ interface ItemPortafolio {
   fechaInicio: string;
   /** 0–100, o null si no hay partidas con avance ni valor guardado. */
   avance: number | null;
+  /** Obra de ejemplo: se lista con su rótulo, pero no suma a los indicadores. */
+  esEjemplo: boolean;
 }
 
 /** Terminados y archivados: no consumen cupo del plan y solo se ven con el filtro "Archivados". */
@@ -107,6 +109,7 @@ export default function MisProyectosPage() {
           presupuestoCLP: presupuestoEnCLP(v, valorUF),
           fechaInicio: v.fechaInicio,
           avance: avances.get(v.id) ?? v.avanceDoc,
+          esEjemplo: v.esEjemplo,
         }));
         mapped.sort((a, b) => b.fechaInicio.localeCompare(a.fechaInicio));
         if (!cancelado) setItems(mapped);
@@ -141,9 +144,11 @@ export default function MisProyectosPage() {
   });
 
   // KPIs — cartera = obras contratadas (un estudio aún no es backlog).
-  const enEjecucion = items.filter((i) => i.fase === "ejecucion");
+  // La obra de ejemplo (datos ficticios) no suma a cartera, conteo ni avance.
+  const reales = items.filter((i) => !i.esEjemplo);
+  const enEjecucion = reales.filter((i) => i.fase === "ejecucion");
   const totalActivos = enEjecucion.length;
-  const carteraContratada = items
+  const carteraContratada = reales
     .filter((i) => esCarteraContratada(i.fase))
     .reduce((acc, curr) => acc + curr.presupuestoCLP, 0);
   const conAvance = enEjecucion.filter((i) => i.avance !== null && i.presupuestoCLP > 0);
@@ -290,6 +295,11 @@ export default function MisProyectosPage() {
                       <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline uppercase tracking-wide truncate">
                         {item.nombre || "PROYECTO SIN NOMBRE"}
                       </p>
+                      {item.esEjemplo && (
+                        <p className="mt-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+                          Obra de ejemplo · no suma a los indicadores
+                        </p>
+                      )}
                       <p className="text-[10px] font-mono text-[var(--text-muted)] mt-1 truncate flex items-center gap-1.5 uppercase">
                         <MapPin size={12} className="text-[var(--text-primary)]" /> {[item.comuna, item.region].filter(Boolean).join(", ") || "UBICACIÓN NO DEFINIDA"}
                       </p>

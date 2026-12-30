@@ -5,15 +5,15 @@
  * proyecto"), la creación de proyecto desde una licitación ganada o una
  * propuesta aceptada, y la reapertura de un proyecto archivado.
  *
- * Solo cuentan los proyectos que consumen cupo (ver `estadoConsumeCupo`): los
- * terminados y archivados no. Se lee por `organizationId` y se filtra en
+ * Solo cuentan los proyectos que consumen cupo (ver `proyectoConsumeCupo`): los
+ * terminados y archivados no, y la obra de ejemplo tampoco. Se lee por `organizationId` y se filtra en
  * memoria: un `not-in` sobre `estado` pediría un índice nuevo y además dejaría
  * fuera a los proyectos antiguos que no tienen el campo.
  */
 import { adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { limitesDeSuscripcion, planConfig } from "@/types/billing";
-import { estadoConsumeCupo, mensajeLimiteProyectos } from "@/lib/domain/proyectos/cupoProyectos";
+import { mensajeLimiteProyectos, proyectoConsumeCupo } from "@/lib/domain/proyectos/cupoProyectos";
 
 export { estadoConsumeCupo } from "@/lib/domain/proyectos/cupoProyectos";
 
@@ -37,10 +37,8 @@ export async function comprobarLimiteProyectos(organizationId: string): Promise<
   const maxProyectos = limitesDeSuscripcion(plan, ofertaPlanes).maxProyectos;
   if (!Number.isFinite(maxProyectos)) return { ok: true };
   const snap = await adminDb().collection("proyectos").where("organizationId", "==", organizationId).get();
-  const activos = snap.docs.filter((d) => {
-    const data = d.data() as { estado?: unknown; fase?: unknown };
-    return estadoConsumeCupo(data.estado, data.fase);
-  }).length;
+  // La obra de ejemplo (datos ficticios) nunca ocupa cupo.
+  const activos = snap.docs.filter((d) => proyectoConsumeCupo({ id: d.id, ...d.data() })).length;
   if (activos >= maxProyectos) {
     return {
       ok: false,

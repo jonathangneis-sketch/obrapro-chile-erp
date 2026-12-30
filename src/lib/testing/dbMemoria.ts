@@ -4,7 +4,8 @@
  * Implementa solo lo que usan las rutas: `collection(ruta)` / `doc(ruta)` con
  * rutas anidadas, `where` (==, !=, in, >=, <=, array-contains), `limit`,
  * `orderBy` (sin efecto), `get`, `add`, `set` (con `merge`), `update` (con rutas
- * con punto y `FieldValue.delete()`), `delete`, `runTransaction` y `batch`.
+ * con punto y `FieldValue.delete()`), `delete`, `runTransaction`, `batch` (con
+ * `create`) y `recursiveDelete`.
  *
  * Registra cada escritura en `escrituras` para que la prueba compruebe QUÉ se
  * escribió y, sobre todo, que NO se tocó lo ajeno. Las lecturas quedan en
@@ -196,9 +197,26 @@ export function crearDbMemoria(inicial: Record<string, Fila> = {}) {
       };
       return fn(tx);
     },
+    /** Borra el documento y todo lo que cuelga de él (subcolecciones), como el Admin SDK. */
+    async recursiveDelete(r: { path: string }): Promise<void> {
+      for (const ruta of [...docs.keys()]) {
+        if (ruta === r.path || ruta.startsWith(`${r.path}/`)) {
+          docs.delete(ruta);
+          escrituras.push({ op: "delete", ruta });
+        }
+      }
+    },
     batch() {
       const pendientes: (() => void)[] = [];
+      // `create` falla si el documento existe y, como en Firestore, el lote
+      // entero no se aplica: se revisa antes de escribir nada.
+      const debenNoExistir: string[] = [];
       const b = {
+        create: (r: { path: string }, data: Fila) => {
+          debenNoExistir.push(r.path);
+          pendientes.push(() => escribir(r.path, data, false, "set"));
+          return b;
+        },
         set: (r: { path: string }, data: Fila, opciones?: { merge?: boolean }) => {
           pendientes.push(() => escribir(r.path, data, opciones?.merge === true, "set"));
           return b;
@@ -219,7 +237,15 @@ export function crearDbMemoria(inicial: Record<string, Fila> = {}) {
           });
           return b;
         },
-        commit: async () => pendientes.forEach((p) => p()),
+        commit: async () => {
+          const existente = debenNoExistir.find((ruta) => docs.has(ruta));
+          if (existente) {
+            const err = new Error(`ALREADY_EXISTS: ${existente}`) as Error & { code: number };
+            err.code = 6;
+            throw err;
+          }
+          pendientes.forEach((p) => p());
+        },
       };
       return b;
     },

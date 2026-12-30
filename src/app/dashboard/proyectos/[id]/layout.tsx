@@ -10,6 +10,8 @@ import { BackLink } from "@/components/kernel/BackLink";
 import { EsqueletoPagina } from "@/components/ui/EsqueletoPagina";
 import { B2BButton } from "@/components/b2b";
 import { puedeAbrirObra } from "@/lib/domain/proyectos/accesoObra";
+import { AvisoObraEjemplo } from "@/components/proyectos/AvisoObraEjemplo";
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 
 /**
  * Rutas de proyecto que gestionan su propio botón "volver" y por tanto NO
@@ -168,6 +170,7 @@ export default function ProjectLayout({ children, params }: Props) {
             <BackLink href={backHref} label={backLabel} />
           </div>
         )}
+        {esProyectoEjemplo(proyecto) && <AvisoObraEjemplo />}
         {children}
       </div>
     </ProjectProvider>

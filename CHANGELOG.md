@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Obra de ejemplo con un clic y correo de RR.HH. sin trabas (2026-12-30)
+
+- **Obra de ejemplo** (`POST/DELETE/GET /api/projects/ejemplo`): una empresa sin obras la carga desde el Centro de operaciones y ve presupuesto (12 partidas), avance físico y un estado de pago aprobado sin cargar datos. Datos ficticios armados por `armarObraEjemplo` (puro) con la misma función de EDP que usa `crearEdpAction`. Una por empresa, id `obra_ejemplo_{organizationId}` y marca `esEjemplo`; se borra con un clic con todas sus subcolecciones.
+- **Aislada**: no ocupa cupo del plan (`proyectoConsumeCupo`), no suma en el Centro de operaciones, el portafolio ni los reportes, no recibe el reporte semanal, y sus estados de pago no se envían, aprueban, facturan ni cobran (no crean cuentas por cobrar ni DTE). La marca sola no basta: exige también el id determinístico, que el navegador no puede crear.
+- **Correo de RR.HH. sin razón social ni RUT**: si la empresa todavía no tiene RUT, el Perfil de empresa guarda el correo de RR.HH. y los datos de contacto (con formato validado) y avisa que falta la identificación. Un RUT escrito se sigue validando y un RUT guardado no se puede borrar; el RUT sigue cambiándose solo por `PUT /api/org/rut` (`validacionPerfil.ts`).
+
 ## [Sin publicar] - Calma visual en celular y en todo el panel (2026-12-30)
 
 - Barra inferior del celular: marca dónde está la persona (tinta, raya naranja y `aria-current`) e íconos que dicen lo que hacen (casa, casco, menú).

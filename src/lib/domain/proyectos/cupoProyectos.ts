@@ -14,6 +14,7 @@
  * vive en `faseDeProyecto`; aquí solo se decide cuáles fases liberan cupo.
  */
 import { faseDeProyecto, type FaseProyecto } from "./vistaProyecto";
+import { esProyectoEjemplo } from "./obraEjemploId";
 import type { Plan } from "@/types/billing";
 
 const FASES_QUE_LIBERAN_CUPO: readonly FaseProyecto[] = ["finalizado", "historico"];
@@ -29,6 +30,21 @@ export const ESTADO_REABIERTO_POR_DEFECTO = "ACTIVO";
  */
 export function estadoConsumeCupo(estado: unknown, fase?: unknown): boolean {
   return !FASES_QUE_LIBERAN_CUPO.includes(faseDeProyecto({ estado, fase }));
+}
+
+/**
+ * ¿Este documento de proyecto ocupa un lugar del cupo? Como `estadoConsumeCupo`,
+ * pero además la obra de ejemplo de la organización nunca cuenta (30-dic-2026).
+ */
+export function proyectoConsumeCupo(p: {
+  id?: unknown;
+  organizationId?: unknown;
+  esEjemplo?: unknown;
+  estado?: unknown;
+  fase?: unknown;
+}): boolean {
+  if (esProyectoEjemplo(p)) return false;
+  return estadoConsumeCupo(p.estado, p.fase);
 }
 
 /** ¿El proyecto está terminado o archivado (no consume cupo)? */

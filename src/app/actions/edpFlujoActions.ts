@@ -1,5 +1,6 @@
 "use server";
 
+import { MENSAJE_EDP_BLOQUEADO_EJEMPLO, esIdObraEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { assertAccesoProyecto } from "@/lib/auth/assertAccesoProyecto";
@@ -41,6 +42,8 @@ export async function avanzarFlujoEdpAction(
       throw new Error("Parámetros de proyecto o EDP inválidos.");
     }
     if (!esDestinoFlujoEdp(destino)) throw new Error("El estado de destino no es válido.");
+    // Obra de ejemplo: aprobar crearía una cuenta por cobrar real en Finanzas.
+    if (esIdObraEjemplo(proyectoId)) throw new Error(MENSAJE_EDP_BLOQUEADO_EJEMPLO);
 
     const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_AVANZAR_FLUJO_EDP);
     if (acceso.role === "lector") {

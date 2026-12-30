@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AvisoLimitePlan } from "@/components/billing/AvisoLimitePlan";
 import { usePlanCompartido } from "@/contexts/SubscriptionContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
-import { estadoConsumeCupo, mensajeLimiteProyectos } from "@/lib/domain/proyectos/cupoProyectos";
+import { mensajeLimiteProyectos, proyectoConsumeCupo } from "@/lib/domain/proyectos/cupoProyectos";
 import { planConfig, planLimits } from "@/types/billing";
 
 /** Avisa que no queda cupo de proyectos. Si no se puede contar, no dice nada. */
@@ -19,7 +19,7 @@ export function AvisoCupoProyectos() {
     let vigente = true;
     ProyectoRepository.getAll()
       .then((lista) => {
-        const n = lista.filter((p) => estadoConsumeCupo(p.estado, (p as { fase?: unknown }).fase)).length;
+        const n = lista.filter((p) => proyectoConsumeCupo(p as Parameters<typeof proyectoConsumeCupo>[0])).length;
         if (vigente) setActivos(n);
       })
       .catch((e) => console.error("[AvisoCupoProyectos]", e));
