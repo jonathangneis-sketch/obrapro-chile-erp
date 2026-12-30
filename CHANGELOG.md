@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
+
+- Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
+- Cada plan muestra una sola métrica y la landing publica adicionales con precio (se contratan con un ejecutivo; el checkout no los cobra).
+- Los invitados de solo lectura (ITO, mandante, subcontratista) ya no ocupan cupo de usuarios, y Constructora no tiene tope de usuarios internos.
+- Constructora trae 5 obras activas para contratos nuevos; quien ya pagaba Pro conserva proyectos ilimitados (campo `ofertaPlanes` en la suscripción). Detalle en `docs/precios/planes-2026-12-30.md`.
+
 ## [Sin publicar] - Cubicación, parte diario y compras en terreno (2026-12-30)
 
 - **Cubicación:** la planilla no se veía y podía congelar la pantalla al cambiar la partida o el nombre. Ahora se ve completa, también en el celular, y deshacer un borrado de filas repone los datos en el total.
@@ -53,13 +60,6 @@ perdió la trazabilidad.
 - **Presupuesto:** se puede corregir la cantidad de una partida con APU (no bajo lo ya cobrado); el avance se recalcula. Los montos sobre $100.000 millones ya no se enciman.
 - **Correo de «nuevo inicio de sesión»:** uno por equipo nuevo, no dos.
 - **Menores:** período de la liquidación sin desfase, campo Sexo legible, textos grises sobre fondo oscuro o gris, íconos de la Carta Gantt (`data:` solo en `font-src`).
-
-## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
-
-- Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
-- Cada plan muestra una sola métrica y la landing publica adicionales con precio (se contratan con un ejecutivo; el checkout no los cobra).
-- Los invitados de solo lectura (ITO, mandante, subcontratista) ya no ocupan cupo de usuarios, y Constructora no tiene tope de usuarios internos.
-- Constructora trae 5 obras activas para contratos nuevos; quien ya pagaba Pro conserva proyectos ilimitados (campo `ofertaPlanes` en la suscripción). Detalle en `docs/precios/planes-2026-12-30.md`.
 
 ## [Sin publicar] - Portada con pantallas reales y Gantt más legible (2026-12-29)
 

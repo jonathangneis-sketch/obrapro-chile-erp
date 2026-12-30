@@ -10,10 +10,10 @@ import React, {
 import {
   debeBorrarSesionServidor,
   debeSincronizarSesion,
-  enviarSesionUnaVez,
   escribirMarcaSesion,
   escribirSyncSesion,
   huellaToken,
+  publicarSesion,
   leerSyncSesion,
 } from "@/lib/auth/marcaSesionServidor";
 import {
@@ -122,17 +122,7 @@ async function setSessionCookie(
     ) {
       return true;
     }
-    return await enviarSesionUnaVez(huella, async () => {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      });
-      if (!res.ok) return false;
-      escribirMarcaSesion(true);
-      escribirSyncSesion(huella);
-      return true;
-    });
+    return await publicarSesion(idToken, huella);
   } catch {
     // Non-fatal: el proxy revalidará en la próxima request.
     // Quien necesita la cookie para navegar (login) recibe `false` y no navega.
