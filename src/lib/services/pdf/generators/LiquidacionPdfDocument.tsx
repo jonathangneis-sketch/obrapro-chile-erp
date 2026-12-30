@@ -1,43 +1,34 @@
 /**
- * OBRAPRO CHILE — Liquidación de Sueldo (PDF)
+ * OBRAPRO CHILE — Liquidación de sueldo (PDF)
  *
- * Rediseñado 2026-10-08 (0.20.0) sobre los componentes de documento ObraPro
- * (`@/lib/pdf/marca`) y ajustado el 2026-12-25 al diseño operativo aprobado por
- * el dueño: logo arriba, ficha del trabajador con la empresa, haberes y
- * descuentos en dos columnas con su total, y el líquido a ancho completo.
- * El QR y el código de verificación son internos y no se imprimen (el servicio
- * los sigue generando y guardando). Contenido de liquidación chilena completo:
+ * Diseño del 30-dic-2026 (pedido del dueño: «está horrible el formato» y
+ * «quítale ese cuadro negro grande»). Reemplaza al del 25-dic:
  *
- *   - Haberes imponibles y no imponibles separados, cada uno con su total
- *     (antes había un solo "Total haberes" que mezclaba ambos).
- *   - Días trabajados, horas extra en horas y valor hora, base de cada
- *     cotización y base tributable del impuesto único.
- *   - Período en palabras y líquido en palabras.
- *   - SIN el costo empleador: es información interna de la empresa y este es
- *     el ejemplar que recibe el trabajador.
+ *   - Arriba el logo de la empresa, el título, el mes y el N° de documento.
+ *   - Dos fichas claras lado a lado: Empleador (razón social, RUT, domicilio)
+ *     y Trabajador (nombre, RUT, cargo, contrato, ingreso, obra, días).
+ *   - Haberes y descuentos en UNA columna, con letra más grande (se lee
+ *     mejor en el celular y se imprime igual de bien): imponibles y no
+ *     imponibles con su total; descuentos legales y otros descuentos.
+ *   - El líquido a pagar en un resumen sobre papel, con la cifra en letras.
+ *     Ya no hay bloque negro.
+ *   - Los descuentos no se pintan de rojo: son normales en una liquidación.
  *
- * ── Sobre la verificación ───────────────────────────────────────────────────
- * El código y el QR (página /portal/verificar/[id]) son de uso interno: el
- * servicio de liquidaciones los genera y guarda con el documento, pero el
- * ejemplar del trabajador no los imprime. El código se deriva del contenido de
- * la liquidación, no del archivo (ver domain/hr/liquidacionVerificacion.ts).
+ * Se mantiene lo que el dueño ya había decidido: sin QR ni código de
+ * verificación impresos (el servicio los sigue generando y guardando), sin
+ * costo empleador, y con la firma «recibí conforme» del trabajador.
+ *
+ * Los cálculos no viven aquí: el documento solo muestra lo guardado en la
+ * liquidación. Si cambia este diseño, subir `VERSION_FORMATO_LIQUIDACION`
+ * (liquidacionPdfService) para que los PDF ya emitidos se rehagan.
  */
 import React from "react";
-import { View, Text } from "@react-pdf/renderer";
+import { View, Text, StyleSheet } from "@react-pdf/renderer";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { resolverItemsNoImponibles, resolverItemsDescuentos } from "@/lib/domain/hr/itemsLiquidacion";
-import {
-  DocumentoObraPro,
-  Seccion,
-  Datos,
-  TablaMontos,
-  DosColumnas,
-  Firmas,
-  estilosDoc,
-  type FilaMonto,
-} from "@/lib/pdf/marca/componentes";
+import { DocumentoObraPro, Firmas, type FilaMonto } from "@/lib/pdf/marca/componentes";
 import type { EmpresaDocumento } from "@/lib/pdf/marca/empresaDocumento";
-import { COLOR_DOC, fmtCLP, fmtFechaDoc, montoEnPalabras, periodoEnPalabras } from "@/lib/pdf/marca/tokens";
+import { COLOR_DOC as C, FUENTE as F, fmtCLP, fmtFechaDoc, montoEnPalabras, periodoEnPalabras } from "@/lib/pdf/marca/tokens";
 
 export interface LiquidacionPdfProps {
   liquidacion: LiquidacionSueldo;
@@ -71,12 +62,6 @@ const TIPO_CONTRATO: Record<string, string> = {
 };
 
 const pct = (n: number) => `${n.toLocaleString("es-CL", { maximumFractionDigits: 2 })}%`;
-
-/** Una sola línea con la empresa: razón social, RUT y domicilio. */
-export function lineaEmpresa(empresa: EmpresaDocumento): string {
-  const domicilio = [empresa.direccion, empresa.comuna].filter(Boolean).join(", ");
-  return [empresa.nombre, empresa.rut ? `RUT ${empresa.rut}` : "", domicilio].filter(Boolean).join(" · ");
-}
 
 export function LiquidacionPdfDocument({
   liquidacion: liq,
@@ -160,10 +145,11 @@ export function LiquidacionPdfDocument({
       resta: true,
     });
   }
-  const otros: FilaMonto[] = itemsDescuentos.map((i) => ({ concepto: i.concepto, detalle: "Art. 58 CT", monto: i.monto, resta: true }));
+  const otros: FilaMonto[] = itemsDescuentos.map((i) => ({ concepto: i.concepto, monto: i.monto, resta: true }));
 
   const firmada = Boolean(liq.firmadaEn);
   const nombreCompleto = `${trabajador.nombres} ${trabajador.apellidos}`.trim();
+  const domicilio = [empresa.direccion, empresa.comuna].filter(Boolean).join(", ");
 
   return (
     <DocumentoObraPro
@@ -174,55 +160,58 @@ export function LiquidacionPdfDocument({
       empresa={empresa}
       membrete="marca"
     >
-      <Seccion numero="01" titulo="Trabajador">
-        <Datos
-          columnas={4}
-          items={[
-            { etiqueta: "Nombre", valor: nombreCompleto, span: 2 },
-            { etiqueta: "RUT", valor: trabajador.rut },
-            { etiqueta: "Contrato", valor: TIPO_CONTRATO[liq.tipoContrato] ?? liq.tipoContrato },
-            { etiqueta: "Cargo", valor: trabajador.cargo },
-            { etiqueta: "Días trabajados", valor: String(dias) },
-            { etiqueta: "Unidad de negocio", valor: trabajador.proyectoNombre },
-            { etiqueta: "Fecha de ingreso", valor: trabajador.fechaIngreso ? fmtFechaDoc(trabajador.fechaIngreso) : undefined },
-            { etiqueta: "Empresa", valor: lineaEmpresa(empresa), span: 4 },
+      <View style={L.fichas} wrap={false}>
+        <Ficha
+          titulo="Empleador"
+          pares={[
+            ["Razón social", empresa.nombre],
+            ["RUT", empresa.rut],
+            ["Domicilio", domicilio],
           ]}
         />
-      </Seccion>
+        <Ficha
+          titulo="Trabajador"
+          pares={[
+            ["Nombre", nombreCompleto],
+            ["RUT", trabajador.rut],
+            ["Cargo", trabajador.cargo],
+            ["Contrato", TIPO_CONTRATO[liq.tipoContrato] ?? liq.tipoContrato],
+            ["Ingreso", trabajador.fechaIngreso ? fmtFechaDoc(trabajador.fechaIngreso) : undefined],
+            ["Obra", trabajador.proyectoNombre],
+            ["Días trabajados", `${dias}${detalleAusencias}`],
+          ]}
+        />
+      </View>
 
-      <DosColumnas
-        izquierda={
+      <Bloque titulo="Haberes">
+        {hayNoImponibles ? <Subtitulo>Imponibles</Subtitulo> : null}
+        <Filas filas={imponibles} />
+        {hayNoImponibles ? (
           <>
-            <Seccion numero="02" titulo="Haberes imponibles">
-              <TablaMontos
-                filas={imponibles}
-                total={{ etiqueta: hayNoImponibles ? "Total imponible" : "Total haberes", monto: liq.totalImponible }}
-              />
-            </Seccion>
-            {hayNoImponibles ? (
-              <Seccion numero="03" titulo="Haberes no imponibles" nota="Art. 41 inc. 2° CT">
-                <TablaMontos
-                  filas={itemsNoImponibles.map((i) => ({ concepto: i.concepto, monto: i.monto }))}
-                  total={{ etiqueta: "Total no imponible", monto: liq.totalNoImponible }}
-                />
-                <TablaMontos filas={[]} total={{ etiqueta: "Total haberes", monto: liq.totalHaberes }} />
-              </Seccion>
-            ) : null}
+            <Subtotal etiqueta="Total imponible" monto={liq.totalImponible} />
+            <Subtitulo nota="Art. 41 inc. 2° CT">No imponibles</Subtitulo>
+            <Filas filas={itemsNoImponibles.map((i) => ({ concepto: i.concepto, monto: i.monto }))} />
+            <Subtotal etiqueta="Total no imponible" monto={liq.totalNoImponible} />
           </>
-        }
-        derecha={
-          <Seccion numero={hayNoImponibles ? "04" : "03"} titulo="Descuentos">
-            <TablaMontos
-              filas={[...legales, ...otros]}
-              total={{ etiqueta: "Total descuentos", monto: liq.totalDescuentos, resta: true }}
-            />
-          </Seccion>
-        }
-      />
+        ) : null}
+        <Total etiqueta="Total haberes" monto={liq.totalHaberes} />
+      </Bloque>
 
-      <LiquidoAPagar monto={liq.alcanceLiquido} />
+      <Bloque titulo="Descuentos">
+        {otros.length > 0 ? <Subtitulo>Legales</Subtitulo> : null}
+        <Filas filas={legales} />
+        {otros.length > 0 ? (
+          <>
+            <Subtitulo nota="Art. 58 CT">Otros descuentos</Subtitulo>
+            <Filas filas={otros} />
+          </>
+        ) : null}
+        <Total etiqueta="Total descuentos" monto={liq.totalDescuentos} />
+      </Bloque>
 
-      <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 26 }} wrap={false}>
+      <Resumen haberes={liq.totalHaberes} descuentos={liq.totalDescuentos} liquido={liq.alcanceLiquido} />
+
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 14 }} wrap={false}>
         <View style={{ width: "50%" }}>
           <Firmas
             style={{ marginTop: 0 }}
@@ -256,23 +245,181 @@ export function detalleImpuestoUnico(liq: LiquidacionSueldo, esIsapre: boolean):
   return `${referencia} · sobre total tributable ${fmtCLP(base)}`;
 }
 
-/** Bloque negro con el líquido, a ancho completo, con la cifra en letras. */
-function LiquidoAPagar({ monto }: { monto: number }) {
+// ─── Piezas propias de la liquidación ────────────────────────────────────────
+// Más grandes y calmadas que las genéricas de `@/lib/pdf/marca`: este documento
+// lo abre el trabajador en el celular, a menudo en la obra.
+
+const L = StyleSheet.create({
+  fichas: { flexDirection: "row", gap: 10, marginBottom: 14 },
+  ficha: {
+    flex: 1,
+    backgroundColor: C.papel,
+    borderRadius: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  fichaTitulo: {
+    fontFamily: F.texto,
+    fontWeight: 700,
+    fontSize: 7,
+    color: C.gris,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    marginBottom: 5,
+  },
+  par: { flexDirection: "row", marginTop: 2.2 },
+  parEtiqueta: { width: 72, fontSize: 8, color: C.gris },
+  parValor: { flex: 1, fontSize: 8.8, fontWeight: 600 },
+  bloque: { marginBottom: 12 },
+  bloqueCab: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    borderBottomWidth: 1,
+    borderBottomColor: C.tinta,
+    paddingBottom: 4,
+  },
+  bloqueTitulo: { flex: 1, fontFamily: F.titulo, fontWeight: 700, fontSize: 11 },
+  bloqueMonto: { fontSize: 7, color: C.gris, letterSpacing: 0.8, textTransform: "uppercase" },
+  subtitulo: { flexDirection: "row", marginTop: 7, marginBottom: 1 },
+  subtituloTexto: {
+    flex: 1,
+    fontWeight: 700,
+    fontSize: 7.2,
+    color: C.gris,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+  },
+  subtituloNota: { fontSize: 7, color: C.grisClaro },
+  fila: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingVertical: 3.8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: C.linea,
+  },
+  concepto: { flex: 1, paddingRight: 12, fontSize: 9.5, lineHeight: 1.3 },
+  detalle: { fontSize: 7.6, color: C.gris },
+  monto: { width: 92, textAlign: "right", fontSize: 9.5 },
+  subtotal: { flexDirection: "row", paddingVertical: 4 },
+  subtotalTexto: { flex: 1, fontSize: 8.6, fontWeight: 600, color: C.gris },
+  subtotalMonto: { width: 92, textAlign: "right", fontSize: 9, fontWeight: 600, color: C.gris },
+  total: {
+    flexDirection: "row",
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    marginTop: 3,
+    backgroundColor: C.papel,
+    borderRadius: 3,
+  },
+  totalTexto: { flex: 1, fontSize: 9.5, fontWeight: 700 },
+  totalMonto: { width: 92, textAlign: "right", fontSize: 10, fontWeight: 700 },
+  resumen: { flexDirection: "row", justifyContent: "flex-end", marginTop: 2 },
+  resumenCaja: { width: 270 },
+  resumenFila: { flexDirection: "row", paddingVertical: 2.5 },
+  resumenEtiqueta: { flex: 1, fontSize: 9, color: C.gris },
+  resumenValor: { fontSize: 9.5, textAlign: "right" },
+  liquido: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginTop: 5,
+    paddingTop: 7,
+    borderTopWidth: 1.5,
+    borderTopColor: C.tinta,
+  },
+  liquidoEtiqueta: { flex: 1, fontFamily: F.titulo, fontWeight: 700, fontSize: 11 },
+  liquidoValor: { fontFamily: F.titulo, fontWeight: 800, fontSize: 19, textAlign: "right" },
+  palabras: { fontSize: 8, color: C.gris, textAlign: "right", marginTop: 4, lineHeight: 1.4 },
+});
+
+function Ficha({ titulo, pares }: { titulo: string; pares: [string, string | undefined][] }) {
   return (
-    <View
-      style={{
-        backgroundColor: COLOR_DOC.tinta,
-        borderRadius: 4,
-        paddingVertical: 13,
-        paddingHorizontal: 16,
-        marginTop: 2,
-        marginBottom: 14,
-      }}
-      wrap={false}
-    >
-      <Text style={[estilosDoc.destacadoEtiqueta, { letterSpacing: 2 }]}>Líquido a pagar</Text>
-      <Text style={[estilosDoc.destacadoValor, { fontSize: 30 }]}>{fmtCLP(monto)}</Text>
-      <Text style={estilosDoc.destacadoNota}>{`Son ${montoEnPalabras(monto)}.`}</Text>
+    <View style={L.ficha}>
+      <Text style={L.fichaTitulo}>{titulo}</Text>
+      {pares.map(([etiqueta, valor]) => (
+        <View key={etiqueta} style={L.par}>
+          <Text style={L.parEtiqueta}>{etiqueta}</Text>
+          <Text style={L.parValor}>{valor?.trim() ? valor : "Sin registro"}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <View style={L.bloque}>
+      <View style={L.bloqueCab} minPresenceAhead={60}>
+        <Text style={L.bloqueTitulo}>{titulo}</Text>
+        <Text style={L.bloqueMonto}>Monto</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Subtitulo({ children, nota }: { children: string; nota?: string }) {
+  return (
+    <View style={L.subtitulo} minPresenceAhead={30}>
+      <Text style={L.subtituloTexto}>{children}</Text>
+      {nota ? <Text style={L.subtituloNota}>{nota}</Text> : null}
+    </View>
+  );
+}
+
+/** Concepto con su detalle en gris en la misma línea, y el monto a la derecha. */
+function Filas({ filas }: { filas: FilaMonto[] }) {
+  return (
+    <>
+      {filas.map((f, i) => (
+        <View key={`${i}-${f.concepto}`} style={L.fila} wrap={false}>
+          <Text style={L.concepto}>
+            {f.concepto}
+            {f.detalle ? <Text style={L.detalle}>{`   ${f.detalle}`}</Text> : null}
+          </Text>
+          <Text style={L.monto}>{fmtCLP(f.monto)}</Text>
+        </View>
+      ))}
+    </>
+  );
+}
+
+function Subtotal({ etiqueta, monto }: { etiqueta: string; monto: number }) {
+  return (
+    <View style={L.subtotal} wrap={false}>
+      <Text style={L.subtotalTexto}>{etiqueta}</Text>
+      <Text style={L.subtotalMonto}>{fmtCLP(monto)}</Text>
+    </View>
+  );
+}
+
+function Total({ etiqueta, monto }: { etiqueta: string; monto: number }) {
+  return (
+    <View style={L.total} wrap={false}>
+      <Text style={L.totalTexto}>{etiqueta}</Text>
+      <Text style={L.totalMonto}>{fmtCLP(monto)}</Text>
+    </View>
+  );
+}
+
+/** Resumen final: haberes menos descuentos y el líquido, sin bloque negro. */
+function Resumen({ haberes, descuentos, liquido }: { haberes: number; descuentos: number; liquido: number }) {
+  return (
+    <View style={L.resumen} wrap={false}>
+      <View style={L.resumenCaja}>
+        <View style={L.resumenFila}>
+          <Text style={L.resumenEtiqueta}>Total haberes</Text>
+          <Text style={L.resumenValor}>{fmtCLP(haberes)}</Text>
+        </View>
+        <View style={L.resumenFila}>
+          <Text style={L.resumenEtiqueta}>Total descuentos</Text>
+          <Text style={L.resumenValor}>{`-${fmtCLP(descuentos)}`}</Text>
+        </View>
+        <View style={L.liquido}>
+          <Text style={L.liquidoEtiqueta}>Líquido a pagar</Text>
+          <Text style={L.liquidoValor}>{fmtCLP(liquido)}</Text>
+        </View>
+        <Text style={L.palabras}>{`Son ${montoEnPalabras(liquido)}.`}</Text>
+      </View>
     </View>
   );
 }
