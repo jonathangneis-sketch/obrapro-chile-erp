@@ -16,6 +16,8 @@ Interfaz técnica para operación de obras: fondos claros, tinta, grises y un ú
 - Tipografía: Sora para títulos, Inter para lectura y cifras (`font-mono` usa Inter con ancho fijo). Los rótulos van en su forma natural, 12 px como mínimo.
 - Radios: salen solo de los tokens `--radius-*`: 12 px para botones y campos, 16 px para tarjetas, 24 px para ventanas. El bloque «FORMA» de `globals.css` los aplica por defecto a todo lo que lleva `border`; no escribas radios a mano.
 - Sombras: `--shadow-card` apenas perceptible en tarjetas; `--shadow-modal` solo en ventanas y menús flotantes. Sin degradados.
+- Vidrio (30-dic-2026, decisión del dueño): clase `vidrio` (y `vidrio-denso` si lleva texto chico) en `src/components/kernel/shell.css`, solo para lo que flota sobre el contenido: barra superior, barra inferior, cajón y menús. Nunca en tarjetas, tablas ni formularios. Queda sólido con «reducir transparencia», contraste alto o modo terreno. No la pongas en un ancestro de algo `position: fixed`: lo atrapa.
+- Espacio superior: una sola fila «Volver» y un solo margen. Si el panel lateral ya ofrece ese destino, en escritorio la fila no se muestra (`data-fila-volver`).
 
 ## Componentes
 
