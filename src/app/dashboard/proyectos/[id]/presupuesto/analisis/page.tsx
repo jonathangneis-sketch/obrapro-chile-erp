@@ -231,7 +231,7 @@ export default function AnalisisPresupuestoPage() {
   const t = control.totales;
 
   return (
-    <div className="relative mx-auto w-full max-w-7xl p-4 @3xl:p-8 @6xl:p-12">
+    <div className="relative mx-auto w-full max-w-7xl p-4 @3xl:p-8">
       <EncabezadoPagina
         icono={Activity}
         seccion="Presupuesto"
