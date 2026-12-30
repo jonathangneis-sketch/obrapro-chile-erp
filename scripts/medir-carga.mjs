@@ -206,6 +206,56 @@ if (filas.length === 0) {
   lineas.push("| --- | ---: | ---: |");
   for (const f of filas.slice(0, 25)) lineas.push(`| \`${f.ruta}\` | ${kb(f.kbGzip)} | ${f.archivos} |`);
 }
+// ── Qué hay dentro de los archivos más pesados de las pantallas de obra ──
+// Webpack minifica los nombres, pero los SDK dejan marcas de texto propias.
+const FIRMAS = [
+  ["Firestore", /@firebase\/firestore/],
+  ["Firebase Auth", /@firebase\/auth/],
+  ["App Check", /@firebase\/app-check/],
+  ["Firebase Storage", /@firebase\/storage/],
+  ["Sentry", /__SENTRY__|sentry\.javascript/],
+  ["Sentry Replay", /rrweb|replay_event/],
+  ["framer-motion", /data-framer-appear-id|framerAppearId/],
+  ["React DOM", /react-dom\.production|Minified React error/],
+  ["Next", /__NEXT_DATA__|next-router|__next_f/],
+  ["localforage", /localforage/i],
+  ["lucide", /lucide lucide-/],
+  ["sonner", /data-sonner-toaster/],
+  ["zod", /ZodError/],
+  ["Base UI", /base-ui/],
+  ["recharts", /recharts-/],
+  ["compresor de imágenes", /browser-image-compression|maxSizeMB/],
+  ["date-fns", /date-fns|formatDistance/],
+  ["PDF", /react-pdf|jspdf|pdfmake/i],
+  ["Excel", /exceljs|SheetJS/i],
+  ["Gantt", /dhtmlx/i],
+  ["Handsontable", /handsontable/i],
+  ["Leaflet", /leaflet/i],
+];
+const usos = new Map();
+for (const r of CLAVE) for (const a of porRuta.get(r) ?? []) usos.set(a, (usos.get(a) ?? 0) + 1);
+const pesados = [...usos.keys()]
+  .map((a) => ({ a, kb: Math.round(tamanoGzip(a) / 102.4) / 10, n: usos.get(a) }))
+  .sort((x, y) => y.kb - x.kb)
+  .slice(0, 20);
+if (pesados.length) {
+  lineas.push("");
+  lineas.push("### Archivos más pesados de esas pantallas");
+  lineas.push("");
+  lineas.push("| Archivo | gzip | Pantallas clave que lo cargan | Contiene (marcas) |");
+  lineas.push("| --- | ---: | ---: | --- |");
+  for (const { a, kb: k, n } of pesados) {
+    let texto = "";
+    try {
+      texto = fs.readFileSync(path.join(DIR, a), "utf8");
+    } catch {
+      /* sin archivo */
+    }
+    const marcas = FIRMAS.filter(([, re]) => re.test(texto)).map(([nombre]) => nombre);
+    lineas.push(`| \`${a.replace(/^static\/chunks\//, "")}\` | ${kb(k)} | ${n} de ${CLAVE.length} | ${marcas.join(", ") || "—"} |`);
+  }
+}
+
 const texto = lineas.join("\n") + "\n";
 
 console.log(texto);
