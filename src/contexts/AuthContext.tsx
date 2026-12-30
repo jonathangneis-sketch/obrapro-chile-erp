@@ -666,10 +666,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       if (cred.user) {
         await updateProfile(cred.user, { displayName: name });
-        // Antes nunca se enviaba: cualquier correo (real o inventado) entraba
-        // directo al ERP sin confirmar que existe. DashboardShell bloquea el
-        // acceso hasta que emailVerified sea true (cuentas password; Google
-        // ya viene verificado por su proveedor).
+        // Confirma que el correo existe. DashboardShell bloquea el acceso hasta
+        // que emailVerified sea true (cuentas password; Google ya viene
+        // verificado por su proveedor).
         await pedirCorreoVerificacion(cred.user).catch((e) =>
           console.warn(
             "[AuthContext] No se pudo enviar el correo de verificación:",
@@ -712,17 +711,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // existe o no (protección anti-enumeración implementada server-side).
       // Solo llega aquí un error real: rate limit, formato inválido o falla
       // de infraestructura — nunca "correo no encontrado".
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        usarFirebase?: boolean;
-      };
+      type Resp = { error?: string; usarFirebase?: boolean };
+      const data = (await res.json().catch(() => ({}))) as Resp;
       if (!res.ok) {
         throw new Error(
           data.error || "No se pudo enviar el correo de recuperación.",
         );
       }
-      // El correo propio no le llegaría a esta persona (remitente de pruebas o
-      // sin proveedor): lo manda Firebase.
+      // Sin remitente propio que entregue a todos, el correo lo manda Firebase.
       if (data.usarFirebase) await restablecerConFirebase(auth, email);
     } catch (err: unknown) {
       console.warn(
