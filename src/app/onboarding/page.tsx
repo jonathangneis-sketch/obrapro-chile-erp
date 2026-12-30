@@ -5,6 +5,7 @@ import { ObraProLogo } from "@/components/ui/ObraProLogo";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { CuentaNoLeida } from "@/components/auth/CuentaNoLeida";
@@ -91,6 +92,7 @@ function OptionCard({
 
 export default function OnboardingPage() {
   const { user, sesion, loading: cargandoCuenta, fallaLecturaCuenta } = useAuth();
+  const router = useRouter();
   const [step, setStep] = useState(1); // 1, 2, 3, 4 (confirmar)
   const [actor, setActor] = useState<ActorType>(null);
   const [rol, setRol] = useState<RolType>(null);
@@ -107,9 +109,9 @@ export default function OnboardingPage() {
   // mitad del alta y no debe cortar el paso al pago.
   useEffect(() => {
     if (cargandoCuenta || fallaLecturaCuenta || loading) return;
-    if (sesion?.organizationId) window.location.replace("/dashboard");
-    else if (!user) window.location.replace("/login");
-  }, [cargandoCuenta, fallaLecturaCuenta, loading, sesion?.organizationId, user]);
+    if (sesion?.organizationId) router.replace("/dashboard");
+    else if (!user) router.replace("/login");
+  }, [cargandoCuenta, fallaLecturaCuenta, loading, sesion?.organizationId, user, router]);
 
   const esEmpresa = actor === "empresa";
   const datosCompletos =
