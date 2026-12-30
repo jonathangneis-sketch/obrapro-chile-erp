@@ -113,3 +113,18 @@ export function enviarSesionUnaVez(huella: string, enviar: () => Promise<boolean
   enviosEnCurso.set(huella, envio);
   return envio;
 }
+
+/** Deja la cookie de sesión del servidor con este token y recuerda que quedó al día. */
+export function publicarSesion(idToken: string, huella: string): Promise<boolean> {
+  return enviarSesionUnaVez(huella, async () => {
+    const res = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+    });
+    if (!res.ok) return false;
+    escribirMarcaSesion(true);
+    escribirSyncSesion(huella);
+    return true;
+  });
+}
