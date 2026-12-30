@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { ShieldCheck, Monitor, Globe, Clock } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { CrearContrasenaCard } from "@/components/perfil/CrearContrasenaCard";
 
 interface Acceso {
   fecha: string;
@@ -104,6 +105,8 @@ export default function SeguridadPage() {
           titulo="Accesos a tu cuenta"
           descripcion="Revisa desde dónde y con qué dispositivo se ha entrado al panel con tu cuenta."
         />
+
+        <CrearContrasenaCard />
 
         {cargando && (
           <p

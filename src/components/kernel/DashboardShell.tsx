@@ -19,7 +19,7 @@ import { RouteGuard } from "./RouteGuard";
 import RecorridoIntro from "./RecorridoIntro";
 
 /** Lee una cookie del lado del cliente */
-function getClientCookie(name: string): string | undefined {
+export function getClientCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
   return document.cookie
     .split("; ")
@@ -27,7 +27,7 @@ function getClientCookie(name: string): string | undefined {
     ?.split("=")[1];
 }
 
-function LoadingScreen() {
+export function LoadingScreen() {
   return (
     <div
       className="fixed inset-0 flex items-center justify-center"
