@@ -96,7 +96,9 @@ function normalizarRuta(clave) {
 const comunes = new Set();
 const buildManifest = leerJson("build-manifest.json");
 for (const f of buildManifest?.rootMainFiles ?? []) comunes.add(f);
-for (const f of buildManifest?.polyfillFiles ?? []) comunes.add(f);
+// `polyfillFiles` se sirven con `nomodule`: los navegadores modernos no los
+// bajan, así que no se cuentan.
+const polyfills = new Set((buildManifest?.polyfillFiles ?? []).map((f) => f.replace(/^\/?_next\//, "")));
 
 /** ruta → Set de archivos JS, y de dónde salió la medición */
 const porRuta = new Map();
@@ -107,7 +109,7 @@ const agregar = (ruta, archivos, origen) => {
   for (const a of archivos) {
     if (typeof a !== "string") continue;
     const limpio = a.replace(/^\/?_next\//, "").replace(/^\//, "");
-    if (limpio.endsWith(".js")) s.add(limpio);
+    if (limpio.endsWith(".js") && !polyfills.has(limpio) && !/\/polyfills-[^/]*\.js$/.test(limpio)) s.add(limpio);
   }
   if (!fuente.has(ruta)) fuente.set(ruta, origen);
 };
@@ -172,7 +174,7 @@ const filas = [...porRuta.entries()]
   .sort((a, b) => b.kbGzip - a.kbGzip);
 
 let comunKb = 0;
-for (const f of comunes) comunKb += tamanoGzip(f);
+for (const f of comunes) if (!/polyfills-/.test(f)) comunKb += tamanoGzip(f);
 comunKb = Math.round(comunKb / 102.4) / 10;
 
 const kb = (n) => `${n.toLocaleString("es-CL")} kB`;

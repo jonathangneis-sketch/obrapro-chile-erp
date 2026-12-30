@@ -180,6 +180,15 @@ export default withSentryConfig(nextConfig, {
   authToken: process.env.SENTRY_AUTH_TOKEN,
 
   silent: true,
+  // Menos código de Sentry en cada pantalla (30-dic-2026): sin los mensajes de
+  // depuración del SDK y sin las piezas de Session Replay que la app no usa
+  // (no se agrega replayIntegration). El rastreo de rendimiento se mantiene.
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
   sourcemaps: {
     disable: !process.env.SENTRY_AUTH_TOKEN,
     deleteSourcemapsAfterUpload: true,
