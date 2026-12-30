@@ -66,6 +66,11 @@ jobs:
       # ── Calidad de código ────────────────────────────────────────────────────
       - name: Type check (tsc --noEmit)
         run: npx tsc --noEmit
+        env:
+          # tsc del proyecto completo ya ronda el heap por defecto de Node (~2 GB)
+          # y aborta con código 134 (pasó el 30-dic-2026 en el PR 66), igual que
+          # el build más abajo; el runner tiene memoria de sobra.
+          NODE_OPTIONS: "--max-old-space-size=6144"
 
       - name: Lint (ESLint)
         run: npm run lint
