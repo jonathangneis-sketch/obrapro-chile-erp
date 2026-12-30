@@ -20,7 +20,14 @@ vi.mock("@/lib/infrastructure/credencialesAdmin", () => ({
   hayCredencialesAdmin: () => h.credenciales,
 }));
 
-import { enlaceInterno, idNotificacion, notificar, prefijoDia } from "../notificar";
+import {
+  DIAS_VIDA_NOTIFICACION,
+  clavesAudiencia,
+  enlaceInterno,
+  idNotificacion,
+  notificar,
+  prefijoDia,
+} from "../notificar";
 
 const base = {
   organizationId: "org-a",
@@ -61,6 +68,21 @@ describe("notificar", () => {
         creadaEn: dia.toISOString(),
       }),
     );
+  });
+
+  it("guarda las claves de audiencia en un solo arreglo y la fecha de expiración", async () => {
+    await notificar({ ...base, audiencia: { uids: ["u9"] } }, dia);
+    const guardado = (h.create.mock.calls[0] as unknown[])[0] as {
+      audiencia: string[];
+      expiraEn: { toMillis: () => number };
+    };
+    expect(guardado.audiencia).toEqual(["uid:u9"]);
+    expect(guardado.expiraEn.toMillis()).toBe(dia.getTime() + DIAS_VIDA_NOTIFICACION * 86_400_000);
+  });
+
+  it("clavesAudiencia antepone rol: y uid: para que no se confundan", () => {
+    expect(clavesAudiencia(["ADMIN", "RRHH"], ["u1"])).toEqual(["rol:ADMIN", "rol:RRHH", "uid:u1"]);
+    expect(clavesAudiencia([], [])).toEqual([]);
   });
 
   it("una repetida (ALREADY_EXISTS) no es error: devuelve creada=false sin ruido", async () => {

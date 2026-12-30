@@ -37,6 +37,17 @@ export async function crearQRTokenAction(
     throw new Error("No autorizado para esta organización");
   }
 
+  // La obra también tiene que ser de la organización. Antes se aceptaba
+  // cualquier proyectoId: un QR de la empresa A podía quedar atado a una obra
+  // de la empresa B y las marcas llegaban con un proyecto ajeno.
+  if (typeof input.proyectoId !== "string" || !input.proyectoId.trim()) {
+    throw new Error("Falta la obra del código QR.");
+  }
+  const proyectoSnap = await adminDb().collection("proyectos").doc(input.proyectoId).get();
+  if (!proyectoSnap.exists || proyectoSnap.data()?.organizationId !== orgAutorizada) {
+    throw new Error("No autorizado: la obra no pertenece a tu organización.");
+  }
+
   const qrTokensCol = adminDb().collection("qr_tokens");
 
   // Revocar token anterior si existe

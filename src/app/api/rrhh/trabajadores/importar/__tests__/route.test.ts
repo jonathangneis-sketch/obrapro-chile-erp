@@ -21,6 +21,7 @@ const m = vi.hoisted(() => ({
   commit: vi.fn(),
   batch: vi.fn(),
   getAll: vi.fn(),
+  docGet: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/apiSession", async () => {
@@ -45,7 +46,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
           },
           doc: (id: string) => {
             m.doc(nombre, id);
-            return { id };
+            return { id, get: () => m.docGet(nombre, id) };
           },
         };
       },
@@ -132,6 +133,12 @@ beforeEach(() => {
   // Por defecto ninguna ficha existe aún: getAll devuelve un snapshot vacío por ref.
   m.getAll.mockImplementation(async (...refs: unknown[]) =>
     refs.map(() => ({ exists: false, data: () => undefined })),
+  );
+  // Las obras "obra1" son de org1; cualquier otra no existe.
+  m.docGet.mockImplementation(async (nombre: string, id: string) =>
+    nombre === "proyectos" && id === "obra1"
+      ? { exists: true, data: () => ({ organizationId: "org1" }) }
+      : { exists: false, data: () => undefined },
   );
 });
 
@@ -274,6 +281,19 @@ describe("POST /api/rrhh/trabajadores/importar", () => {
     expect(m.auditoria).toHaveBeenCalledWith(
       expect.objectContaining({ valorNuevo: expect.objectContaining({ proyectoId: "obra1" }) }),
     );
+  });
+
+  it("una obra de otra empresa o inexistente se rechaza y no se escribe nada", async () => {
+    m.docGet.mockImplementation(async () => ({ exists: true, data: () => ({ organizationId: "org-otra" }) }));
+    const res = await llamar({ filas: [fila(RUT_A)], mapeo: MAPEO, proyectoId: "obraAjena" });
+    expect(res.status).toBe(422);
+    expect(m.set).not.toHaveBeenCalled();
+    expect(m.auditoria).not.toHaveBeenCalled();
+
+    m.docGet.mockImplementation(async () => ({ exists: false, data: () => undefined }));
+    const res2 = await llamar({ filas: [fila(RUT_A)], mapeo: MAPEO, proyectoId: "no-existe" });
+    expect(res2.status).toBe(422);
+    expect(m.set).not.toHaveBeenCalled();
   });
 
   it("RUT con dígito verificador inválido: fila con error y no se escribe", async () => {
