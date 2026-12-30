@@ -1,5 +1,7 @@
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import { guardarSinColgarse, type ResultadoGuardado } from "@/lib/offline/cambiosPendientes";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import {
   construirEventosChecklist,
   evaluarChecklistSeguridad,
@@ -45,7 +47,7 @@ export async function guardarChecklistSeguridad(
   fecha: string,
   respuestas: RespuestasChecklist,
   responsable: { uid: string; nombre: string },
-): Promise<{ hayAlerta: boolean }> {
+): Promise<{ hayAlerta: boolean; resultado: ResultadoGuardado }> {
   const limpias = sanearRespuestas(respuestas);
   const r = evaluarChecklistSeguridad(limpias);
   const eventos = construirEventosChecklist(r, {
@@ -53,7 +55,15 @@ export async function guardarChecklistSeguridad(
     responsableUid: responsable.uid,
     responsableNombre: responsable.nombre,
   });
-  await setDoc(ref(proyectoId, fecha), {
+  // Se guarda primero en el equipo (Firestore con caché persistente) y se
+  // envía cuando hay señal: el checklist se hace al inicio de la jornada, a
+  // menudo antes de que haya cobertura en la faena.
+  //
+  // `merge`: si sin señal no se pudo leer el checklist de hoy y otra persona
+  // ya lo había llenado, sus respuestas a otros ítems no se borran (el mapa
+  // `respuestas` se combina por ítem). Con señal el resultado es el mismo que
+  // reemplazar, porque la pantalla parte de lo ya guardado.
+  const escritura = setDoc(ref(proyectoId, fecha), {
     fecha,
     respuestas: limpias,
     hayAlerta: r.hayAlerta,
@@ -63,6 +73,9 @@ export async function guardarChecklistSeguridad(
     responsableUid: responsable.uid,
     responsableNombre: responsable.nombre.slice(0, 120),
     actualizadoEn: serverTimestamp(),
-  });
-  return { hayAlerta: r.hayAlerta };
+  }, { merge: true });
+  const resultado = await guardarSinColgarse(escritura, "El checklist de seguridad del día", (err) =>
+    mensajeErrorUsuario(err, "Vuelve a guardarlo con señal."),
+  );
+  return { hayAlerta: r.hayAlerta, resultado };
 }

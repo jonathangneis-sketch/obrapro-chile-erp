@@ -1,6 +1,6 @@
 "use client";
 
-// DashboardShell — client wrapper: auth guard + offline indicator
+// DashboardShell — client wrapper: auth guard + aviso de conexión
 // Separado del layout.tsx para que ese pueda ser Server Component y exportar metadata.
 
 import React, { useEffect, useState, useCallback } from "react";
@@ -10,13 +10,14 @@ import { auth } from "@/lib/firebase";
 import { pedirCorreoVerificacion } from "@/lib/auth/correosCuentaCliente";
 import { toast } from "sonner";
 import { confirmarVerificacionCorreo } from "@/lib/auth/confirmarVerificacionCorreo";
-import { ShieldCheck, WifiOff, RefreshCw, MailCheck, LogOut, Loader2 } from "lucide-react";
+import { ShieldCheck, MailCheck, LogOut, Loader2 } from "lucide-react";
 import {
   processOfflineQueue,
   getQueueLength,
 } from "@/lib/services/offlineQueueService";
 import { RouteGuard } from "./RouteGuard";
 import RecorridoIntro from "./RecorridoIntro";
+import { AvisoConexion } from "./AvisoConexion";
 
 /** Lee una cookie del lado del cliente */
 function getClientCookie(name: string): string | undefined {
@@ -139,51 +140,6 @@ function VerificacionCorreoScreen({
           <LogOut size={13} /> Cerrar sesión
         </button>
       </div>
-    </div>
-  );
-}
-
-/** Banner sutil que aparece cuando no hay conexion a internet */
-function OfflineBanner({ queueLength }: { queueLength: number }) {
-  return (
-    <div
-      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium"
-      role="status"
-      style={{
-        background: "var(--status-warning)",
-        color: "var(--text-inverse)",
-      }}
-    >
-      <WifiOff size={12} strokeWidth={2.5} />
-      <span>
-        Modo sin conexion - los cambios se sincronizan al volver online
-        {queueLength > 0 && (
-          <span className="ml-1.5 font-bold">
-            ({queueLength} pendiente{queueLength !== 1 ? "s" : ""})
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
-
-/** Notificacion efimera tras sincronizar la cola */
-function SyncNotification({ synced }: { synced: number }) {
-  return (
-    <div
-      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium"
-      role="status"
-      style={{
-        background: "var(--status-success)",
-        color: "var(--text-inverse)",
-      }}
-    >
-      <RefreshCw size={12} strokeWidth={2.5} />
-      <span>
-        Conexion restaurada - {synced} registro{synced !== 1 ? "s" : ""}{" "}
-        sincronizado
-        {synced !== 1 ? "s" : ""}
-      </span>
     </div>
   );
 }
@@ -323,17 +279,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const showBanner = !isOnline || syncedCount !== null;
-
   return (
     <React.Fragment>
-      {!isOnline && <OfflineBanner queueLength={queueLength} />}
-      {isOnline && syncedCount !== null && (
-        <SyncNotification synced={syncedCount} />
-      )}
+      {/* Flota sobre el contenido: cortarse la señal no mueve la pantalla. */}
+      <AvisoConexion enLinea={isOnline} enCola={queueLength} sincronizados={syncedCount} />
       <div
         style={{
-          paddingTop: showBanner ? "2rem" : 0,
           display: "flex",
           flexDirection: "column",
           flex: 1,
