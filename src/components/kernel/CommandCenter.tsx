@@ -273,7 +273,7 @@ export default function CommandCenter() {
 
   return (
     <React.Fragment>
-      <header className="relative z-40 flex h-full w-full items-center gap-3 bg-[var(--bg-surface)] px-4 md:px-6">
+      <header className="vidrio vidrio-filo relative z-40 flex h-full w-full items-center gap-3 border-b px-4 md:px-6" style={{ borderRadius: 0 }}>
         {/* Bajo lg: solo el logo (el menú se abre desde la barra inferior). */}
         <Link
           href="/dashboard"
@@ -288,7 +288,7 @@ export default function CommandCenter() {
           type="button"
           onClick={abrirBusqueda}
           data-recorrido="buscador"
-          className="group hidden h-10 w-full max-w-md flex-1 items-center justify-between gap-3 border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-[var(--text-muted)] transition-colors hover:border-[var(--text-muted)] lg:flex"
+          className="group hidden h-9 w-full max-w-md flex-1 items-center justify-between gap-3 border border-transparent bg-[var(--bg-subtle)] px-3 text-[var(--text-muted)] transition-colors hover:border-[var(--border-default)] lg:flex"
         >
           <span className="flex min-w-0 items-center gap-2">
             <Search size={16} strokeWidth={1.5} className="shrink-0" />
@@ -376,7 +376,7 @@ export default function CommandCenter() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.15 }}
-              className="fixed right-0 top-[var(--shell-header-h)] z-[95] flex max-h-[calc(100dvh-var(--shell-header-h)-var(--bottom-nav-h)-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden border border-[var(--border-default)] bg-[var(--bg-surface)] outline-none md:right-4 md:w-[360px] lg:max-h-[min(70dvh,520px)]"
+              className="vidrio vidrio-denso fixed right-0 top-[var(--shell-header-h)] lg:right-4 lg:top-[calc(var(--shell-header-h)+8px)] z-[95] flex max-h-[calc(100dvh-var(--shell-header-h)-var(--bottom-nav-h)-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden border border-[var(--border-default)] outline-none md:right-4 md:w-[360px] lg:max-h-[min(70dvh,520px)]"
             >
               <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
                 <span className="text-sm font-semibold text-[var(--text-primary)]">
@@ -491,7 +491,7 @@ export default function CommandCenter() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.15 }}
-              className="relative w-full max-w-2xl overflow-hidden border border-[var(--border-default)] bg-[var(--bg-surface)]"
+              className="vidrio vidrio-denso relative w-full max-w-2xl overflow-hidden border border-[var(--border-default)] shadow-modal"
             >
               <div className="flex items-center gap-3 border-b border-[var(--border-default)] px-4 py-3">
                 <Search

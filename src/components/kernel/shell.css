@@ -10,13 +10,72 @@
 :root {
   /* Cabecera del menú y barra superior miden lo mismo: sus bordes inferiores
      forman una sola línea horizontal. */
-  --shell-header-h: 72px;
+  --shell-header-h: 56px;
   --bottom-nav-h: 76px;
   --sidebar-width: 256px;
 }
 
 body.sidebar-collapsed {
   --sidebar-width: 76px;
+}
+
+/* ── Vidrio ──────────────────────────────────────────────────────────────────
+   Solo para lo que FLOTA sobre el contenido: barra superior, barra inferior,
+   cajón del celular y menús. Tarjetas, tablas y formularios van sólidos: una
+   cifra no se lee sobre algo que se mueve detrás.
+   Sin soporte, con «reducir transparencia», contraste alto o en modo terreno,
+   queda sólido. */
+.vidrio {
+  background-color: color-mix(in srgb, var(--bg-surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+/* Más opaco donde hay texto chico que leer (menús y cajón). */
+.vidrio-denso {
+  background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent);
+}
+/* Filo de luz: el borde se ve como el canto de un cristal, no como una raya. */
+.vidrio-filo {
+  border-color: color-mix(in srgb, var(--border-default) 70%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 60%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vidrio { background-color: var(--bg-surface); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print {
+  .vidrio {
+    background-color: var(--bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+[data-modo="terreno"] .vidrio {
+  background-color: var(--bg-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── Fila «Volver» ───────────────────────────────────────────────────────────
+   La página ya trae su margen superior (p-4/p-6/p-8): con la fila encima se
+   sumaban dos márgenes y se perdían unos 90 px. Con fila, el de la página se
+   reduce. `data-fila-volver="panel"`: el panel lateral ya ofrece ese destino,
+   así que en escritorio la fila no se muestra. */
+[data-fila-volver] + :is([class~="p-4"], [class~="p-6"], [class~="p-8"]),
+[data-fila-volver] + [class~="flex-1"] > :is([class~="p-4"], [class~="p-6"], [class~="p-8"]) {
+  padding-top: 0.5rem;
+}
+@media (min-width: 1024px) {
+  [data-fila-volver="panel"] { display: none; }
+  [data-fila-volver="panel"] + :is([class~="p-4"], [class~="p-6"], [class~="p-8"]) {
+    padding-top: 1.5rem;
+  }
+}
+
+/* Una página con fondo propio llega hasta abajo: sin esto terminaba a media
+   pantalla y se veía una franja gris. */
+#contenido-principal .dashboard-content-wrapper { min-height: 100%; }
+:is(.dashboard-content-wrapper, [data-contenido-obra]) > :is([class~="min-h-full"], [class~="h-full"]) {
+  flex-grow: 1;
 }
 
 /* ── Menú lateral ───────────────────────────────────────────────────────── */
