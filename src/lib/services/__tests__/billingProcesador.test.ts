@@ -125,6 +125,31 @@ describe("procesarPagoFlow — activación", () => {
     expect(h.store.subscriptions.org_A.venceEn).toBe("2027-01-10T15:00:00.000Z");
   });
 
+  it("entrar a Constructora (pro) marca la oferta vigente: rige el tope de 5 obras", async () => {
+    await procesarPagoFlow("tok1", AHORA);
+    expect(h.store.subscriptions.org_A.ofertaPlanes).toBe("una-metrica-2026-12");
+  });
+
+  it("subir de Profesional OGUC a Constructora también marca la oferta vigente", async () => {
+    h.store.subscriptions.org_A = { plan: "estudio", estado: "active", venceEn: enDias(3) };
+    await procesarPagoFlow("tok1", AHORA);
+    expect(h.store.subscriptions.org_A.ofertaPlanes).toBe("una-metrica-2026-12");
+  });
+
+  it("renovar un Pro anterior NO lo marca: conserva proyectos ilimitados", async () => {
+    h.store.subscriptions.org_A = { plan: "pro", estado: "active", venceEn: enDias(3) };
+    await procesarPagoFlow("tok1", AHORA);
+    expect(h.store.subscriptions.org_A.ofertaPlanes).toBeUndefined();
+  });
+
+  it("pagar Profesional OGUC no marca oferta", async () => {
+    h.store.billing_orders["OP-1"].plan = "estudio";
+    h.store.billing_orders["OP-1"].amount = 39990;
+    h.estado.mockResolvedValue(pagado({ amount: 39990 }));
+    await procesarPagoFlow("tok1", AHORA);
+    expect(h.store.subscriptions.org_A.ofertaPlanes).toBeUndefined();
+  });
+
   it("volver a pagar anula una cancelación pendiente", async () => {
     h.store.subscriptions.org_A = { plan: "pro", estado: "active", venceEn: enDias(5), cancelaAlVencer: true };
     await procesarPagoFlow("tok1", AHORA);

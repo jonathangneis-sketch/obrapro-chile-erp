@@ -16,11 +16,26 @@ beforeEach(() => {
 });
 
 describe("comprobarLimiteProyectos", () => {
-  it("plan Constructora (pro): sin límite, ni siquiera consulta", async () => {
+  it("Pro contratado antes de la oferta vigente: conserva proyectos ilimitados y no cuenta", async () => {
     m.getActivePlan.mockResolvedValue("pro");
-    m.db = crearDbMemoria({});
+    m.db = crearDbMemoria({ "subscriptions/org-1": { plan: "pro", estado: "active" } });
     expect(await comprobarLimiteProyectos("org-1")).toEqual({ ok: true });
     expect(m.db.consultas).toHaveLength(0);
+  });
+
+  it("Constructora contratada con la oferta vigente: tope de 5 obras activas", async () => {
+    m.getActivePlan.mockResolvedValue("pro");
+    const filas: Record<string, Record<string, unknown>> = {
+      "subscriptions/org-1": { plan: "pro", estado: "active", ofertaPlanes: "una-metrica-2026-12" },
+    };
+    for (let i = 0; i < 4; i++) filas[`proyectos/p${i}`] = { organizationId: "org-1", estado: "ACTIVO" };
+    m.db = crearDbMemoria(filas);
+    expect(await comprobarLimiteProyectos("org-1")).toEqual({ ok: true });
+    filas["proyectos/p4"] = { organizationId: "org-1", estado: "ACTIVO" };
+    m.db = crearDbMemoria(filas);
+    const r = await comprobarLimiteProyectos("org-1");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain("5 proyectos activos");
   });
 
   it("Gratuito: un proyecto activo ocupa el único lugar y el mensaje ofrece archivar, Profesional OGUC o Constructora", async () => {

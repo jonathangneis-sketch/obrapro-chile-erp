@@ -12,7 +12,7 @@
  */
 import { adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
-import { planConfig, planLimits } from "@/types/billing";
+import { limitesDeSuscripcion, planConfig } from "@/types/billing";
 import { estadoConsumeCupo, mensajeLimiteProyectos } from "@/lib/domain/proyectos/cupoProyectos";
 
 export { estadoConsumeCupo } from "@/lib/domain/proyectos/cupoProyectos";
@@ -21,7 +21,14 @@ export type ResultadoLimiteProyectos = { ok: true } | { ok: false; error: string
 
 export async function comprobarLimiteProyectos(organizationId: string): Promise<ResultadoLimiteProyectos> {
   const plan = await getActivePlan(organizationId);
-  const maxProyectos = planLimits(plan).maxProyectos;
+  // Constructora (`pro`): quien la contrató antes de la oferta vigente conserva
+  // proyectos ilimitados, así que hay que mirar la suscripción.
+  let ofertaPlanes: string | undefined;
+  if (plan === "pro") {
+    const sub = await adminDb().collection("subscriptions").doc(organizationId).get();
+    ofertaPlanes = (sub.data() as { ofertaPlanes?: string } | undefined)?.ofertaPlanes;
+  }
+  const maxProyectos = limitesDeSuscripcion(plan, ofertaPlanes).maxProyectos;
   if (!Number.isFinite(maxProyectos)) return { ok: true };
   const snap = await adminDb().collection("proyectos").where("organizationId", "==", organizationId).get();
   const activos = snap.docs.filter((d) => {

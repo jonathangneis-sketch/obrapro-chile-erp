@@ -33,6 +33,7 @@ import { FlowApiError, getFlowPaymentStatus } from "@/lib/services/flowService";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { sumarUnMes } from "@/lib/utils/sumarUnMes";
 import { estaAlDia } from "@/lib/billing/vigencia";
+import { OFERTA_PLANES_VIGENTE } from "@/types/billing";
 
 export type ResultadoPago =
   | { resultado: "activada"; orgId: string; plan: string; venceEn: string }
@@ -172,6 +173,11 @@ export async function procesarPagoFlow(
             actualizadoEn: ahora.toISOString(),
             // Volver a pagar anula una cancelación pendiente.
             cancelaAlVencer: false,
+            // Entrar a Constructora desde otro plan = oferta vigente (5 obras).
+            // Renovar un `pro` anterior NO lo marca: conserva lo contratado.
+            ...(order.plan === "pro" && sub?.plan !== "pro"
+              ? { ofertaPlanes: OFERTA_PLANES_VIGENTE }
+              : {}),
           },
           { merge: true },
         );

@@ -27,6 +27,11 @@ interface PlanCompartido {
   error?: boolean;
   /** Vuelve a pedir el plan. */
   reintentar?: () => void;
+  /**
+   * Tope de proyectos activos de esta suscripción (un `pro` anterior al tope de
+   * 5 obras conserva ilimitados). Ausente = usar el del plan.
+   */
+  maxProyectos?: number;
 }
 
 const PlanContext = createContext<PlanCompartido | null>(null);
@@ -36,10 +41,10 @@ export function SubscriptionProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { plan, loading, error, planConocido, reintentar } = useSubscription();
+  const { plan, loading, error, planConocido, reintentar, maxProyectos } = useSubscription();
   const valor = useMemo(
-    () => ({ plan, loading: loading || !planConocido, error, reintentar }),
-    [plan, loading, planConocido, error, reintentar],
+    () => ({ plan, loading: loading || !planConocido, error, reintentar, maxProyectos }),
+    [plan, loading, planConocido, error, reintentar, maxProyectos],
   );
   return <PlanContext.Provider value={valor}>{children}</PlanContext.Provider>;
 }

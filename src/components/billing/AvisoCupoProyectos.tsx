@@ -9,9 +9,9 @@ import { planConfig, planLimits } from "@/types/billing";
 
 /** Avisa que no queda cupo de proyectos. Si no se puede contar, no dice nada. */
 export function AvisoCupoProyectos() {
-  const { plan, loading } = usePlanCompartido();
+  const { plan, loading, maxProyectos } = usePlanCompartido();
   const [activos, setActivos] = useState<number | null>(null);
-  const maximo = planLimits(plan).maxProyectos;
+  const maximo = maxProyectos ?? planLimits(plan).maxProyectos;
   const hayTope = !loading && Number.isFinite(maximo);
 
   useEffect(() => {

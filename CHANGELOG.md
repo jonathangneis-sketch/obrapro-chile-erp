@@ -27,7 +27,7 @@ perdió la trazabilidad.
 - Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
 - Cada plan muestra una sola métrica y la landing publica adicionales con precio (se contratan con un ejecutivo; el checkout no los cobra).
 - Los invitados de solo lectura (ITO, mandante, subcontratista) ya no ocupan cupo de usuarios, y Constructora no tiene tope de usuarios internos.
-- Pendiente: el tope de 5 obras de Constructora no se aplica todavía. Detalle en `docs/precios/planes-2026-12-30.md`.
+- Constructora trae 5 obras activas para contratos nuevos; quien ya pagaba Pro conserva proyectos ilimitados (campo `ofertaPlanes` en la suscripción). Detalle en `docs/precios/planes-2026-12-30.md`.
 
 ## [Sin publicar] - Portada con pantallas reales y Gantt más legible (2026-12-29)
 

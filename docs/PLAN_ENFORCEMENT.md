@@ -57,8 +57,9 @@ Anotado a propósito, para que nadie lo venda como cerrado:
   `cupoUsuariosService.ts` en `/api/org/invite` y `/api/org/invitations`. Desde
   el 30-dic-2026 los invitados de solo lectura (tenancy `lector`) no ocupan cupo.
 - **Adicionales publicados** (`ADICIONALES` en `types/billing.ts`): ninguno se
-  cobra ni se cuenta en la app. Tampoco el tope de 5 obras de Constructora
-  (`pro.maxProyectos` sigue en ilimitado hasta decidir qué pasa con quien ya paga).
+  cobra ni se cuenta en la app.
+- **Tope de 5 obras de Constructora**: rige para suscripciones `pro` con
+  `ofertaPlanes`; las anteriores conservan ilimitados (`limitesDeSuscripcion`).
 - **`iaConsultasMes`** no se mide. El acceso a IA es booleano; el volumen no se
   cuenta.
 - **`ssoCorporativo`, `auditoria`, `multiOrg`** están en `true` para Enterprise

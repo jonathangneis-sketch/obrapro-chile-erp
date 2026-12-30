@@ -56,7 +56,21 @@ export interface Suscripcion {
   cancelaAlVencer?: boolean;
   /** Último pago aplicado (commerceOrder): protección extra de idempotencia. */
   ultimoPagoOrden?: string;
+  /**
+   * Oferta de planes con que se contrató el plan actual. Lo escribe el webhook
+   * de Flow al entrar a `pro` desde otro plan (ver `OFERTA_PLANES_VIGENTE`).
+   * Una suscripción `pro` SIN este campo es anterior al tope de 5 obras y
+   * conserva proyectos ilimitados (decisión del dueño, 30-dic-2026).
+   */
+  ofertaPlanes?: string;
 }
+
+/**
+ * Oferta vigente: «una métrica por plan» (30-dic-2026). Desde esta oferta,
+ * Constructora (`pro`) trae 5 obras activas. A quien ya pagaba Pro antes se le
+ * respeta lo contratado: sigue con proyectos ilimitados mientras siga en `pro`.
+ */
+export const OFERTA_PLANES_VIGENTE = "una-metrica-2026-12";
 
 /**
  * Módulos que el plan habilita.
@@ -225,7 +239,9 @@ const TODOS_LOS_MODULOS: ModulosPlan = {
  *
  * 30-dic-2026 — UNA MÉTRICA POR PLAN. La oferta mezclaba cuatro formas de
  * cobrar a la vez (proyectos, usuarios, trabajadores y módulos). Ahora cada
- * plan mide una sola cosa (`metrica`) y el resto crece con `ADICIONALES`:
+ * plan mide una sola cosa (`metrica`) y el resto crece con `ADICIONALES`.
+ * El tope de 5 obras rige solo para contratos nuevos de Constructora; quien ya
+ * pagaba Pro conserva proyectos ilimitados (`limitesDeSuscripcion`):
  * Profesional OGUC por profesional firmante, Constructora por obra activa,
  * Empresa por alcance. Los invitados de solo lectura (tenancy `lector`: ITO,
  * mandante, subcontratista) no ocupan cupo en ningún plan; ver
@@ -320,12 +336,10 @@ export const CATALOGO_PLANES: PlanConfig[] = [
       "Soporte prioritario",
     ],
     limits: {
-      // ⚠ PENDIENTE (30-dic-2026), a propósito fuera de este cambio: la oferta
-      // dice «5 obras activas», pero el tope sigue en Infinity. Bajarlo a 5
-      // afecta a quien ya paga Pro con proyectos ilimitados, y esa decisión
-      // (respetarle lo contratado o no) es del dueño. Mientras tanto la app da
-      // más de lo que promete, nunca menos.
-      maxProyectos: Infinity,
+      // 5 obras activas para quien contrata desde la oferta vigente. Quien ya
+      // pagaba Pro antes conserva proyectos ilimitados: ver
+      // `limitesDeSuscripcion` (decisión del dueño, 30-dic-2026).
+      maxProyectos: 5,
       // Usuarios internos sin límite (antes 15): no castigar sumar gente evita
       // claves compartidas y conserva quién hizo qué.
       maxUsuarios: Infinity,
@@ -452,6 +466,20 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = CATALOGO_PLANES.reduce(
 /** Límites del plan, con fallback seguro a `free` para valores desconocidos. */
 export function planLimits(plan: Plan | string | undefined): PlanLimits {
   return PLAN_LIMITS[plan as Plan] ?? PLAN_LIMITS.free;
+}
+
+/**
+ * Límites que rigen para una suscripción concreta. Igual que `planLimits`,
+ * salvo que un `pro` contratado antes de `OFERTA_PLANES_VIGENTE` (sin
+ * `ofertaPlanes`) conserva proyectos ilimitados.
+ */
+export function limitesDeSuscripcion(
+  plan: Plan | string | undefined,
+  ofertaPlanes?: string | null,
+): PlanLimits {
+  const base = planLimits(plan);
+  if (plan === "pro" && !ofertaPlanes) return { ...base, maxProyectos: Infinity };
+  return base;
 }
 
 /** Config comercial del plan (nombre, precio, features). */
