@@ -82,6 +82,15 @@ describe("verificarCupoUsuarios", () => {
     expect((await verificarCupoUsuarios("org1", members, "editor")).ok).toBe(false);
   });
 
+  it("una invitación vencida no ocupa cupo aunque siga pendiente", async () => {
+    getActivePlan.mockResolvedValue("estudio"); // 3 usuarios internos
+    get.mockResolvedValue({
+      size: 1,
+      docs: [{ data: () => ({ rol: "editor", expiresAt: "2020-01-01T00:00:00.000Z" }) }],
+    });
+    expect((await verificarCupoUsuarios("org1", miembros(2), "editor")).ok).toBe(true);
+  });
+
   it("Constructora (pro) no tiene tope de usuarios internos", async () => {
     getActivePlan.mockResolvedValue("pro");
     expect(await verificarCupoUsuarios("org1", miembros(80), "editor")).toEqual({ ok: true });

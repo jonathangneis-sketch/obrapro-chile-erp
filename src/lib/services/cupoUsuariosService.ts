@@ -9,6 +9,8 @@
  * pantalla de Equipo usa `/api/org/invitations`: el plan gratuito (1 usuario)
  * podía invitar sin tope por esa vía. Las dos rutas comparten ahora esta función.
  *
+ * Invitaciones vencidas (30-dic-2026): no ocupan cupo aunque sigan «pendiente».
+ *
  * Invitados de solo lectura (30-dic-2026): quien entra con tenancy `lector`
  * (ITO, mandante, subcontratista; ver `ROLES_SOLO_LECTURA`) NO ocupa cupo, ni
  * como miembro ni como invitación pendiente. Cobrar por cada invitado empuja a
@@ -20,6 +22,7 @@
 import { adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { planConfig, planLimits } from "@/types/billing";
+import { contarCupoOcupado } from "@/lib/auth/cupoEquipo";
 
 export type ResultadoCupo =
   | { ok: true }
@@ -47,11 +50,14 @@ export async function verificarCupoUsuarios(
     .where("organizationId", "==", organizationId)
     .where("estado", "==", "pendiente")
     .get();
-  const miembrosInternos = Object.values(members).filter((t) => t !== TENANCY_INVITADO).length;
-  const pendientesInternas = pendientes.docs
-    ? pendientes.docs.filter((d) => (d.data() as { rol?: unknown }).rol !== TENANCY_INVITADO).length
-    : pendientes.size;
-  const ocupados = miembrosInternos + pendientesInternas;
+  // Invitaciones vencidas y de solo lectura no ocupan cupo (`contarCupoOcupado`,
+  // la misma cuenta que hace la pantalla de Equipo).
+  const ocupados = pendientes.docs
+    ? contarCupoOcupado(
+        Object.values(members),
+        pendientes.docs.map((d) => d.data() as Record<string, unknown>),
+      )
+    : contarCupoOcupado(Object.values(members), []) + pendientes.size;
   if (ocupados < maxUsuarios) return { ok: true };
 
   return {

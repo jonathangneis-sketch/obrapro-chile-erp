@@ -11,6 +11,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
 import { validarRut, formatearRut } from "@/lib/utils";
+import { normalizarRut } from "@/lib/rut";
+import { parseNumeroChile } from "@/lib/utils/numeroChile";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import type { Proyecto } from "@/lib/domain/proyectos/models";
 import { PLAN_ISAPRE_UF_MAXIMO_CORDURA } from "@/lib/domain/hr/parametrosLiquidacion";
@@ -138,11 +140,25 @@ export default function NuevoTrabajadorPage() {
       return;
     }
 
+    // Montos escritos como se escriben en Chile ("850.000"). Con `type="number"`
+    // el navegador leía "850.000" como 850 y un campo vacío se guardaba como 0.
+    const sueldoBase = parseNumeroChile(formData.sueldoBase);
+    if (sueldoBase === null || sueldoBase <= 0) {
+      toast.error("Falta el sueldo base", {
+        description: "Escríbelo en pesos, por ejemplo 850.000. Se usa en el contrato y en la liquidación.",
+      });
+      return;
+    }
+    const colacion = parseNumeroChile(formData.colacion) ?? 0;
+    const movilizacion = parseNumeroChile(formData.movilizacion) ?? 0;
+    const valorPlanSalud = parseNumeroChile(formData.valorPlanSalud) ?? 0;
+
     setLoading(true);
     try {
 
       const dataToSave: Omit<Trabajador, "id" | "organizationId"> = {
-        rut: formData.rut,
+        // Forma canónica 12345678-5: la misma que deja la carga masiva.
+        rut: normalizarRut(formData.rut) ?? formData.rut,
         nombres: formData.nombres.trim(),
         apellidos: formData.apellidos.trim(),
         ...(formData.fechaNacimiento ? { fechaNacimiento: timestampDesdeFecha(new Date(`${formData.fechaNacimiento}T12:00:00Z`)) } : {}),
@@ -174,10 +190,10 @@ export default function NuevoTrabajadorPage() {
         ...(formData.profesion.trim() && { profesion: formData.profesion.trim() }),
         cargoId: formData.cargoId,
         tipoContrato: formData.tipoContrato,
-        sueldoBase: Number(formData.sueldoBase) || 0,
+        sueldoBase,
         // Antes se pedían y se descartaban al guardar: el contrato las tomaba en blanco.
-        ...(Number(formData.colacion) > 0 ? { bonoColacion: Number(formData.colacion) } : {}),
-        ...(Number(formData.movilizacion) > 0 ? { bonoMovilizacion: Number(formData.movilizacion) } : {}),
+        ...(colacion > 0 ? { bonoColacion: colacion } : {}),
+        ...(movilizacion > 0 ? { bonoMovilizacion: movilizacion } : {}),
                         fechaIngreso: timestampDesdeFecha(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
         estado: formData.estado,
 
@@ -185,7 +201,7 @@ export default function NuevoTrabajadorPage() {
                 prevision: formData.prevision as Trabajador["prevision"],
         mutual: formData.mutual as Trabajador["mutual"],
         planSalud: formData.prevision === "isapre" ? (formData.nombreIsapre || "Isapre") : "Fonasa",
-        valorPlanSalud: Number(formData.valorPlanSalud) || 0,
+        valorPlanSalud,
         asignacionFamiliar: { tramo: "NO", numeroCargas: Number(formData.numeroCargas) || 0 },
         ...(formData.proyectoId.trim() ? { proyectoId: formData.proyectoId.trim() } : {}),
 
@@ -353,15 +369,15 @@ export default function NuevoTrabajadorPage() {
 
               <div>
                 <Label htmlFor="trabajador-sueldo-base">Sueldo Base ($)</Label>
-                <B2BInput id="trabajador-sueldo-base" type="number" name="sueldoBase" placeholder="500000" value={formData.sueldoBase} onChange={handleChange} />
+                <B2BInput id="trabajador-sueldo-base" type="text" inputMode="numeric" name="sueldoBase" placeholder="850.000" required value={formData.sueldoBase} onChange={handleChange} />
               </div>
               <div>
                 <Label htmlFor="trabajador-colacion">Bono Colación ($)</Label>
-                <B2BInput id="trabajador-colacion" type="number" name="colacion" placeholder="0" value={formData.colacion} onChange={handleChange} />
+                <B2BInput id="trabajador-colacion" type="text" inputMode="numeric" name="colacion" placeholder="0" value={formData.colacion} onChange={handleChange} />
               </div>
               <div>
                 <Label htmlFor="trabajador-movilizacion">Bono Moviliz. ($)</Label>
-                <B2BInput id="trabajador-movilizacion" type="number" name="movilizacion" placeholder="0" value={formData.movilizacion} onChange={handleChange} />
+                <B2BInput id="trabajador-movilizacion" type="text" inputMode="numeric" name="movilizacion" placeholder="0" value={formData.movilizacion} onChange={handleChange} />
               </div>
 
               <div className="@xl:col-span-2 @5xl:col-span-4">

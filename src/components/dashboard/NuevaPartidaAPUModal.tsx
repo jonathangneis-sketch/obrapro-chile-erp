@@ -33,6 +33,7 @@ import {
 } from "@/lib/engines/apuEngine";
 import CalculadoraLeyesSociales from "@/components/apus/CalculadoraLeyesSociales";
 import { APUAuditorService, AuditResult } from "@/lib/engines/apuAuditor";
+import { parseNumeroChile } from "@/lib/utils/numeroChile";
 
 interface Props {
   proyectoId: string;
@@ -40,6 +41,12 @@ interface Props {
   onSave: (apu: APU, precioUnitario: number) => void;
 }
 
+/**
+ * Campo numérico que entiende cómo se escribe en Chile: "12.500" son doce mil
+ * quinientos pesos y "0,125" es un rendimiento decimal. Antes se cambiaba toda
+ * coma por punto y se usaba `parseFloat`: "12.500" quedaba en 12,5 y
+ * "1.234.567" en 1,23, y el APU se guardaba mil veces más barato sin aviso.
+ */
 const DecimalInput = ({
   value,
   onChange,
@@ -54,11 +61,7 @@ const DecimalInput = ({
 
   if (value !== prevValue) {
     setPrevValue(value);
-    if (
-      parseFloat(local) !== value &&
-      local !== value.toString() + "." &&
-      local !== value.toString() + ","
-    ) {
+    if (parseNumeroChile(local) !== value) {
       setLocal(value.toString());
     }
   }
@@ -66,26 +69,20 @@ const DecimalInput = ({
   return (
     <input
       type="text"
+      inputMode="decimal"
       value={local}
       onChange={(e) => {
-        const val = e.target.value.replace(/,/g, ".").replace(/[^0-9.]/g, "");
-        // prevent multiple dots
-        const parts = val.split(".");
-        const cleanVal =
-          parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : val;
-
-        setLocal(cleanVal);
-
-        const parsed = parseFloat(cleanVal);
-        if (!isNaN(parsed)) {
+        const val = e.target.value.replace(/[^0-9.,]/g, "");
+        setLocal(val);
+        const parsed = parseNumeroChile(val);
+        if (parsed !== null) {
           onChange(parsed);
-        } else if (cleanVal === "") {
+        } else if (val === "") {
           onChange(0);
         }
       }}
       onBlur={() => {
-        const parsed = parseFloat(local);
-        setLocal(isNaN(parsed) ? "0" : parsed.toString());
+        if (parseNumeroChile(local) === null) setLocal("0");
       }}
       className={className}
     />

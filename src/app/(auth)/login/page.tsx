@@ -6,6 +6,7 @@ import React, { use, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { VERSION_TERMINOS } from "@/lib/legal/versionTerminos";
 import { auth } from "@/lib/firebase";
 import { orgPersonalId } from "@/types/organizacion";
 import {
@@ -73,6 +74,7 @@ export default function LoginPage({
 
   const [empresa, setEmpresa] = useState("");
   const [rut, setRut] = useState("");
+  const [regNombre, setRegNombre] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [regPasswordConfirm, setRegPasswordConfirm] = useState("");
@@ -165,6 +167,13 @@ export default function LoginPage({
       toast.error("Completa correo y contraseña");
       return;
     }
+    // Antes toda cuenta nueva quedaba con el nombre «Admin»: en el equipo, las
+    // invitaciones y la bitácora nadie sabía quién era quién.
+    const nombrePersona = regNombre.trim();
+    if (nombrePersona.length < 2) {
+      toast.error("Escribe tu nombre");
+      return;
+    }
     if (tipoCuenta === "empresa" && (!empresa || !rut)) {
       toast.error("Faltan datos de empresa");
       return;
@@ -193,7 +202,7 @@ export default function LoginPage({
     try {
       setLoading(true);
       await asegurarCuentaDeAcceso(registroPendienteRef, regEmail, regPassword, auth.currentUser?.email, () =>
-        signUpWithEmail(regEmail, regPassword, "Admin"));
+        signUpWithEmail(regEmail, regPassword, nombrePersona));
       const currentUser = auth.currentUser;
       if (currentUser) {
         const orgId = orgPersonalId(currentUser.uid);
@@ -216,8 +225,11 @@ export default function LoginPage({
             body: JSON.stringify({
               tipoCuenta,
               nombre:
-                tipoCuenta === "empresa" ? empresa.trim() : "Cuenta Personal",
+                tipoCuenta === "empresa" ? empresa.trim() : nombrePersona,
               rut,
+              // Queda registrado en el servidor qué versión aceptó y cuándo.
+              aceptaTerminos: aceptaLegal,
+              versionTerminos: VERSION_TERMINOS,
             }),
           });
           const crearData = (await crearRes.json().catch(() => ({}))) as {
@@ -576,6 +588,24 @@ export default function LoginPage({
                   </div>
                 </div>
               )}
+
+              <div>
+                <label htmlFor="reg-nombre" className="lp-field-label">
+                  Tu nombre
+                </label>
+                <input
+                  id="reg-nombre"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  maxLength={120}
+                  value={regNombre}
+                  onChange={(e) => setRegNombre(e.target.value)}
+                  placeholder="Nombre y apellido"
+                  className="lp-field"
+                />
+              </div>
 
               <div>
                 <label htmlFor="reg-email" className="lp-field-label">

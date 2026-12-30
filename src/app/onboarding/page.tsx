@@ -2,15 +2,19 @@
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import { ObraProLogo } from "@/components/ui/ObraProLogo";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { CuentaNoLeida } from "@/components/auth/CuentaNoLeida";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import { planConfig, type Plan } from "@/types/billing";
 import { planRecomendado } from "@/lib/domain/billing/planRecomendado";
+import { esRutValido, formatearRut } from "@/lib/rut";
+import { VERSION_TERMINOS } from "@/lib/legal/versionTerminos";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import {
   ArrowRight,
   ArrowLeft,
@@ -87,13 +91,31 @@ function OptionCard({
 }
 
 export default function OnboardingPage() {
-  const { user, fallaLecturaCuenta } = useAuth();
+  const { user, sesion, loading: cargandoCuenta, fallaLecturaCuenta } = useAuth();
+  const router = useRouter();
   const [step, setStep] = useState(1); // 1, 2, 3, 4 (confirmar)
   const [actor, setActor] = useState<ActorType>(null);
   const [rol, setRol] = useState<RolType>(null);
   const [volumen, setVolumen] = useState<VolumenType>(null);
   const [nombreOrg, setNombreOrg] = useState("");
+  const [rutEmpresa, setRutEmpresa] = useState("");
+  const [aceptaLegal, setAceptaLegal] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Quien ya tiene empresa no vuelve a crear otra desde aquí: antes este
+  // asistente se podía abrir por URL y dejaba a la persona en una empresa nueva y
+  // vacía, fuera de la suya. Sin sesión, se va a ingresar (el botón no hacía nada).
+  // Mientras se está creando (`loading`) no se interviene: la sesión aparece a
+  // mitad del alta y no debe cortar el paso al pago.
+  useEffect(() => {
+    if (cargandoCuenta || fallaLecturaCuenta || loading) return;
+    if (sesion?.organizationId) router.replace("/dashboard");
+    else if (!user) router.replace("/login");
+  }, [cargandoCuenta, fallaLecturaCuenta, loading, sesion?.organizationId, user, router]);
+
+  const esEmpresa = actor === "empresa";
+  const datosCompletos =
+    !!nombreOrg.trim() && aceptaLegal && (!esEmpresa || esRutValido(rutEmpresa));
 
   const planKey = planRecomendado(actor, rol, volumen);
   const plan = planConfig(planKey);
@@ -130,21 +152,60 @@ export default function OnboardingPage() {
   /** `contratar`: abre el pago al terminar. Con `false` parte en el plan gratuito. */
   const crear = async (contratar: boolean) => {
     if (!nombreOrg.trim() || !user) return;
+    if (esEmpresa && !esRutValido(rutEmpresa)) {
+      toast.error("Revisa el RUT de la empresa: incluye el dígito verificador.");
+      return;
+    }
+    if (!aceptaLegal) {
+      toast.error("Debes aceptar los Términos y la Política de Privacidad.");
+      return;
+    }
     try {
       setLoading(true);
       const idToken = await user.getIdToken();
 
-      await createWorkspaceAction(idToken, {
-        nombreOrg,
-        actor,
-        rol,
-        volumen,
-        planKey,
-      });
+      // Una empresa se crea por la misma ruta que el registro con correo: RUT
+      // validado y único en el servidor. Antes quien entraba con Google creaba
+      // su empresa aquí sin RUT y sin el control de duplicados.
+      let organizationId = "org_" + user.uid;
+      if (esEmpresa) {
+        const crearRes = await fetch("/api/org/crear", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            tipoCuenta: "empresa",
+            nombre: nombreOrg.trim(),
+            rut: rutEmpresa,
+            aceptaTerminos: true,
+            versionTerminos: VERSION_TERMINOS,
+          }),
+        });
+        const crearData = (await crearRes.json().catch(() => ({}))) as {
+          error?: string;
+          organizationId?: string;
+        };
+        if (!crearRes.ok || !crearData.organizationId) {
+          throw new Error(crearData.error ?? "No se pudo crear la empresa.");
+        }
+        organizationId = crearData.organizationId;
+      } else {
+        await createWorkspaceAction(idToken, {
+          nombreOrg,
+          actor,
+          rol,
+          volumen,
+          planKey,
+          aceptaTerminos: true,
+          versionTerminos: VERSION_TERMINOS,
+        });
+      }
       const res = await fetch("/api/auth/claims", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken, organizationId: "org_" + user.uid }),
+        body: JSON.stringify({ idToken, organizationId }),
       });
       if (!res.ok) throw new Error("No se pudo activar la organización.");
       const tokenConOrg = await user.getIdToken(true);
@@ -178,8 +239,8 @@ export default function OnboardingPage() {
 
       toast.success("¡Bienvenido a ObraPro!");
       window.location.href = "/dashboard";
-    } catch {
-      toast.error("Error al crear la organización. Por favor reintenta.");
+    } catch (err) {
+      toast.error(mensajeErrorUsuario(err, "No se pudo crear tu espacio. Por favor reintenta."));
       setLoading(false);
     }
   };
@@ -519,6 +580,50 @@ export default function OnboardingPage() {
                     className="w-full h-[52px] bg-[var(--bg-surface)] border border-[var(--border-default)] px-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-default)] focus:ring-2 focus:ring-[var(--border-subtle)] transition-colors text-sm font-medium"
                   />
                 </div>
+                {esEmpresa && (
+                  <div>
+                    <label htmlFor="onboarding-rut" className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">
+                      RUT de la empresa
+                    </label>
+                    <input
+                      id="onboarding-rut"
+                      type="text"
+                      inputMode="text"
+                      autoComplete="off"
+                      value={rutEmpresa}
+                      onChange={(e) => setRutEmpresa(formatearRut(e.target.value))}
+                      placeholder="Ej: 76.543.210-3"
+                      required
+                      className="w-full h-[52px] bg-[var(--bg-surface)] border border-[var(--border-default)] px-4 font-mono text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--border-subtle)] transition-colors text-sm"
+                    />
+                    <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                      Lo usamos para tus documentos y facturas. Cada RUT puede tener una sola empresa en ObraPro.
+                    </p>
+                  </div>
+                )}
+                <label htmlFor="onboarding-legal" className="flex items-start gap-3 text-[12px] text-[var(--text-secondary)]">
+                  <input
+                    id="onboarding-legal"
+                    type="checkbox"
+                    checked={aceptaLegal}
+                    onChange={(e) => setAceptaLegal(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0"
+                  />
+                  <span>
+                    Acepto los{" "}
+                    <Link href="/legal/terminos" className="text-[var(--text-primary)] underline underline-offset-2">
+                      Términos de Uso
+                    </Link>{" "}
+                    y la{" "}
+                    <Link href="/legal/privacidad" className="text-[var(--text-primary)] underline underline-offset-2">
+                      Política de Privacidad
+                    </Link>
+                    .
+                  </span>
+                </label>
+                <p className="text-[12px] text-[var(--text-muted)]">
+                  ¿Te invitaron a una empresa que ya usa ObraPro? Abre el enlace de tu invitación en vez de crear una nueva.
+                </p>
                 <div className="flex gap-3 pt-2">
                   <button
                     aria-label="Volver al paso anterior"
@@ -530,7 +635,7 @@ export default function OnboardingPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={loading || !nombreOrg.trim()}
+                    disabled={loading || !datosCompletos}
                     className="flex-1 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity hover:opacity-90"
                   >
                     {loading ? (
@@ -547,7 +652,7 @@ export default function OnboardingPage() {
                   <button
                     type="button"
                     onClick={() => void crear(false)}
-                    disabled={loading || !nombreOrg.trim()}
+                    disabled={loading || !datosCompletos}
                     className="min-h-12 w-full border border-[var(--text-primary)] text-sm font-medium text-[var(--text-primary)] disabled:opacity-30"
                   >
                     Empezar gratis y decidir después
@@ -555,23 +660,6 @@ export default function OnboardingPage() {
                 )}
               </form>
 
-              <p className="text-[11px] text-[var(--text-muted)] text-center">
-                Al continuar aceptas nuestra{" "}
-                <Link
-                  href="/legal/privacidad"
-                  className="text-[var(--text-primary)] underline underline-offset-2"
-                >
-                  Política de Privacidad
-                </Link>{" "}
-                y{" "}
-                <Link
-                  href="/legal/terminos"
-                  className="text-[var(--text-primary)] underline underline-offset-2"
-                >
-                  Términos de Uso
-                </Link>
-                .
-              </p>
             </motion.div>
           )}
         </AnimatePresence>

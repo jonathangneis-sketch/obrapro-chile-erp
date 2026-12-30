@@ -29,6 +29,8 @@ const h = vi.hoisted(() => ({
   /** Último `set` sobre la organización. */
   orgSet: null as { data: Record<string, unknown>; options?: unknown } | null,
   userSet: null as { data: Record<string, unknown>; options?: unknown } | null,
+  /** Perfil `usuarios/{uid}` tal como está hoy. */
+  usuarioPrevio: null as Record<string, unknown> | null,
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => {
@@ -47,7 +49,16 @@ vi.mock("@/lib/firebaseAdmin", () => {
     adminAuth: () => ({ verifyIdToken: h.verifyIdToken }),
     adminDb: () => ({
       collection: (nombre: string) => ({
-        doc: () => (nombre === "organizaciones" ? orgRef : { __quien: nombre }),
+        doc: () =>
+          nombre === "organizaciones"
+            ? orgRef
+            : {
+                __quien: nombre,
+                get: async () => ({
+                  exists: h.usuarioPrevio !== null,
+                  data: () => h.usuarioPrevio,
+                }),
+              },
       }),
       batch: () => ({
         set: (
@@ -84,9 +95,23 @@ beforeEach(() => {
   h.orgPrevia = null;
   h.orgSet = null;
   h.userSet = null;
+  h.usuarioPrevio = null;
 });
 
 describe("createWorkspaceAction", () => {
+  it("no cambia de empresa a quien ya pertenece a otra", async () => {
+    h.usuarioPrevio = { organizationId: "empresa_u1_123" };
+    h.orgPrevia = { id: "empresa_u1_123", members: { u1: "owner" } };
+    await expect(createWorkspaceAction("token", PAYLOAD)).rejects.toThrow(/ya pertenece a una empresa/);
+    expect(h.orgSet).toBeNull();
+    expect(h.userSet).toBeNull();
+  });
+
+  it("guarda la constancia de aceptación de términos", async () => {
+    await createWorkspaceAction("token", { ...PAYLOAD, aceptaTerminos: true, versionTerminos: "2026-07" });
+    expect(h.orgSet?.data.consentimientoTerminos).toMatchObject({ version: "2026-07", aceptadoPor: "u1" });
+  });
+
   it("crea la organización cuando no existía", async () => {
     await createWorkspaceAction("token", PAYLOAD);
     expect(h.orgSet?.data.nombre).toBe("Constructora SPA");

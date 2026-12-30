@@ -13,6 +13,7 @@ import {
   puedeOtorgarRol,
   tenancyParaRolAplicacion,
 } from "@/lib/auth/rolesOrg";
+import { invitacionVigente } from "@/lib/auth/cupoEquipo";
 import {
   checkRateLimit,
   getClientIp,
@@ -142,6 +143,9 @@ export async function GET(request: NextRequest) {
         rol: (v.rol as string) ?? "ADMIN",
         rolAplicacion: normalizarRolesInvitacion(v).rolAplicacion,
         expiresAt: (v.expiresAt as string | undefined) ?? null,
+        // Vencida: ya no se puede canjear ni ocupa cupo; la pantalla la marca
+        // para que el administrador la reenvíe o la quite.
+        vencida: !invitacionVigente(v),
         // token NUNCA se expone al cliente
       };
     });

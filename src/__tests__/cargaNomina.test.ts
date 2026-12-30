@@ -115,6 +115,29 @@ describe("planearCargaNómina", () => {
     expect(plan.aCrear).toHaveLength(1);
   });
 
+  it("acepta la fecha como la guarda Excel en español (DD-MM-AAAA y DD/MM/AAAA)", () => {
+    const plan = planearCargaNómina(
+      [fila({ ingreso: "15-01-2024" }), fila({ rut: "76.543.210-3", ingreso: "5/3/2023" })],
+      MAPEO,
+      new Set(),
+      HOY,
+    );
+    expect(plan.errores).toEqual([]);
+    expect(plan.aCrear.map((t) => t.fechaIngreso)).toEqual(["2024-01-15", "2023-03-05"]);
+  });
+
+  it("«hoy» es el día de Chile: a las 21:00 de Chile no acepta la fecha de mañana", () => {
+    // 2026-10-19T00:30Z son las 21:30 del 18 de octubre en Chile.
+    const plan = planearCargaNómina(
+      [fila({ ingreso: "2026-10-19" })],
+      MAPEO,
+      new Set(),
+      new Date("2026-10-19T00:30:00Z"),
+    );
+    expect(plan.aCrear).toHaveLength(0);
+    expect(plan.errores[0]?.campo).toBe("fechaIngreso");
+  });
+
   it("rechaza una fecha de ingreso futura", () => {
     const plan = planearCargaNómina(
       [fila({ ingreso: "2027-01-01" })],
