@@ -237,7 +237,6 @@ export default function SSOPage() {
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
       <div className="mx-auto max-w-[1400px]">
         <SsoHeader
-          proyectoId={proyectoId}
           activeTab={activeTab}
           onChange={setActiveTab}
           fatal={resumen.fatal}

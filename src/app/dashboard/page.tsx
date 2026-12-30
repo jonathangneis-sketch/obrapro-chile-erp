@@ -217,7 +217,7 @@ export default function DashboardPage() {
   const flujoDelMes = (ingresosRealesMes || 0) - (totalGastosMes || 0);
 
   return (
-    <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 pb-20 @xl:px-6 @4xl:px-12 @4xl:py-10">
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 pt-4 pb-20 @xl:px-6 @4xl:px-8 @4xl:pt-6">
       {/* ══ Encabezado ══ */}
       <EncabezadoPagina
         className="mb-0!"

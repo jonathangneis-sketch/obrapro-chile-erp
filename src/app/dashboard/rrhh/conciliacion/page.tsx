@@ -108,8 +108,7 @@ export default function ConciliacionPage() {
 
   return (
     <div 
-      className="p-4 @md:p-6 @3xl:p-8 font-sans transition-colors duration-200"
-      style={{ backgroundColor: 'var(--bg-surface)' }}
+      className="min-h-full bg-[var(--bg-surface)] p-4 @md:p-6 @3xl:p-8 font-sans"
     >
       <motion.div 
         className="mx-auto w-full max-w-7xl space-y-6"

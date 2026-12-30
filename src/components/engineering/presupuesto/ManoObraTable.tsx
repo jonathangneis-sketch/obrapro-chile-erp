@@ -54,7 +54,7 @@ export default function ManoObraTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr style={{ background: "var(--text-primary)" }}>
+            <tr style={{ background: "var(--bg-base)" }}>
               {[
                 { h: "Cargo", w: "auto", a: "left" },
                 { h: "Jornada/HD ($)", w: "120px", a: "right" },
@@ -73,12 +73,10 @@ export default function ManoObraTable({
                     minWidth: w === "auto" ? "180px" : w,
                     padding: "5px 8px",
                     textAlign: a as React.CSSProperties["textAlign"],
-                    fontSize: "9.5px",
-                    fontWeight: 900,
-                    letterSpacing: "0.10em",
-                    textTransform: "uppercase",
-                    color: "var(--text-muted)", // legible sobre thead oscuro
-                    borderRight: "1px solid rgba(255,255,255,0.04)",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    color: "var(--text-secondary)",
+                    borderRight: "1px solid var(--border-subtle)",
                   }}
                 >
                   {h}

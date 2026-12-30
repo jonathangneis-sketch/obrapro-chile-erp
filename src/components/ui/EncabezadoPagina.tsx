@@ -34,11 +34,11 @@ export function EncabezadoPagina({
 }) {
   return (
     <header
-      className={`mb-6 flex flex-col gap-4 pb-1 @2xl:flex-row @2xl:items-end @2xl:justify-between ${className}`}
+      className={`mb-5 flex flex-col gap-3 @2xl:flex-row @2xl:items-end @2xl:justify-between ${className}`}
     >
       <div className="min-w-0">
         {seccion && (
-          <p className="mb-2 inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]">
+          <p className="mb-0.5 inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]">
             {seccion}
           </p>
         )}
@@ -47,12 +47,12 @@ export function EncabezadoPagina({
           <span className="min-w-0">{titulo}</span>
         </h1>
         {descripcion && (
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] @max-xl:line-clamp-2">{descripcion}</p>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] @max-xl:line-clamp-2">{descripcion}</p>
         )}
         {children}
       </div>
       {acciones && (
-        <div className="flex flex-wrap items-center gap-2 [&>*]:max-w-full [&>*]:flex-1 @2xl:[&>*]:flex-none">{acciones}</div>
+        <div className="flex flex-wrap items-center gap-2 [&>*]:max-w-full [&>*]:flex-auto @2xl:[&>*]:flex-none">{acciones}</div>
       )}
     </header>
   );

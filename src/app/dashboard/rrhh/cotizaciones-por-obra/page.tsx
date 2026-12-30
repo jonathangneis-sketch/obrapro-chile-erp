@@ -178,7 +178,6 @@ export default function CotizacionesPorObraPage() {
           icono={ShieldCheck}
           titulo="Cotizaciones previsionales pagadas por obra"
           descripcion="AFP, Salud y AFC efectivamente enterados (trabajador + empleador) por obra y periodo, desde liquidaciones reales."
-          className="!mb-0"
           acciones={
               <div className="flex w-full flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>

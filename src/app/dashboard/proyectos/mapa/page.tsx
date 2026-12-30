@@ -9,7 +9,6 @@ import { consultaDireccion, geocodificar } from "@/lib/services/geocodificacionS
 import { MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import type { Proyecto } from "./MapComponent";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
@@ -143,11 +142,6 @@ export default function MapaProyectosPage() {
   return (
     <div className="flex min-h-full flex-col bg-[var(--bg-elevated)] p-4 @md:p-6 @3xl:p-8">
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 flex-grow">
-        {/* BACK BUTTON */}
-        <div className="mb-2">
-          <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
-        </div>
-
         <EncabezadoPagina
           className="mb-0!"
           seccion="Hub de operaciones"

@@ -176,8 +176,8 @@ export default function FichaObraPage() {
               )}
             </span>
           }
-        >
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          acciones={
+          <div className="flex flex-wrap items-center gap-2">
             <B2BBadge tono={tonoFase(p.fase)}>{p.etiquetaFase || "Sin estado"}</B2BBadge>
             {p.tipo && <B2BBadge>{p.tipo}</B2BBadge>}
             <ControlArchivarProyecto
@@ -187,7 +187,8 @@ export default function FichaObraPage() {
               tamano="sm"
             />
           </div>
-        </EncabezadoPagina>
+          }
+        />
 
         {/* Celular/tablet: KPI → alertas → accesos → costo → ficha.
             Escritorio ancho: columna principal + columna lateral (alertas y ficha). */}

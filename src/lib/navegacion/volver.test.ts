@@ -78,13 +78,20 @@ describe("resolverVolver", () => {
     expect(inesperadas.filter((r) => !conPropio.test(r))).toEqual([]);
   });
 
+  it("el mapa de obras usa el botón común (ya no dibuja el suyo)", () => {
+    expect(resolverVolver("/dashboard/proyectos/mapa")).toEqual({
+      href: "/dashboard/proyectos",
+      label: "Volver a Proyectos",
+    });
+    expect(readFileSync(join(RAIZ, "dashboard/proyectos/mapa", "page.tsx"), "utf8")).not.toMatch(/BackLink/);
+  });
+
   it("las páginas con botón propio realmente lo traen", () => {
     
     const conBoton = [
       "dashboard/abastecimiento/guias",
       "dashboard/abastecimiento/valorizado",
       "dashboard/rrhh/contratos",
-      "dashboard/proyectos/mapa",
       "dashboard/proyectos/cierre",
     ];
     for (const r of conBoton) {

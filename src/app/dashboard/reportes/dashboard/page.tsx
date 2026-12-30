@@ -215,7 +215,7 @@ export default function DashboardReportesPage() {
   };
 
   return (
-    <div className="min-h-full bg-[var(--bg-base)] pb-24 pt-8 @3xl:pt-12">
+    <div className="min-h-full bg-[var(--bg-base)] pb-24 pt-4 @3xl:pt-6">
       <div className="max-w-[1400px] mx-auto px-4 @md:px-6 @4xl:px-12 flex flex-col gap-8">
         <EncabezadoPagina
           seccion="Reportes"

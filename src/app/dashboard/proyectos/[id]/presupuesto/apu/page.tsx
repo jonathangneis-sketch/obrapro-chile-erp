@@ -30,7 +30,6 @@ import {
   BookOpen,
   Users,
 } from "lucide-react";
-import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import {
   APUEngine,
@@ -373,11 +372,7 @@ export default function APUPage() {
   return (
     <div className="pb-40 bg-[var(--bg-base)] text-[var(--text-primary)]">
       {/* ══ CONTENIDO ══════════════════════════════════════════════════════════ */}
-      <div className="px-4 md:px-6 pt-4 space-y-3">
-        <BackLink
-          href={`/dashboard/proyectos/${proyectoId ?? ""}/presupuesto`}
-          label="Presupuesto"
-        />
+      <div className="px-4 md:px-6 pt-2 space-y-3">
         <EncabezadoPagina
           seccion="Presupuesto · NCh 353"
           icono={Calculator}

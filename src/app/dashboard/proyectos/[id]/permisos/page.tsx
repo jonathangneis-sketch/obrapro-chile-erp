@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronLeft,
   Clock,
   FileText,
   Loader2,
@@ -203,15 +202,8 @@ export default function PermisosPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 @md:px-6 @3xl:px-8">
-      <div className="mb-6 flex min-h-10 flex-wrap items-center gap-3">
-        <Link
-          href={`/dashboard/proyectos/${proyectoId}`}
-          className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
-        >
-          <ChevronLeft size={14} aria-hidden /> Dashboard
-        </Link>
-
+    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-2 lg:pt-6 @md:px-6 @3xl:px-8">
+      <div className="flex flex-wrap items-center gap-3">
         {guardando && (
           <span
             role="status"
