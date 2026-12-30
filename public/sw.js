@@ -51,10 +51,23 @@
  *   · Al cerrar sesión la app borra las páginas guardadas (mensaje
  *     `OBRAPRO_LIMPIAR_PAGINAS`): el siguiente usuario del equipo no ve el
  *     HTML del anterior.
+ *
+ * ── Pantallas listas antes de perder la señal (v3, 30-dic-2026) ──────────────
+ *
+ *   · Hasta v2 solo abría sin señal una pantalla que ya se hubiera visitado
+ *     con señal. Ahora, tras iniciar sesión y con buena señal, la app pide
+ *     (mensaje `OBRAPRO_PRECALENTAR`, desde `lib/pwa/precalentar.ts`) que se
+ *     guarden de antemano las pantallas de uso diario en obra: el HTML y los
+ *     JS/CSS que esa página carga. Las páginas del panel son cascarones sin
+ *     datos (los datos los trae Firestore desde su propia copia), y se borran
+ *     al cerrar sesión como cualquier otra página guardada.
+ *   · Solo rutas del mismo origen bajo `/dashboard` o `/portal`, a lo más
+ *     `MAX_PRECALENTAR`, y nunca una respuesta redirigida (sin sesión el
+ *     servidor redirige a /login y no se guarda nada).
  */
 
 // Versión: cambiar el número invalida las cachés antiguas al activar.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE_ESTATICO = `obrapro-estatico-${VERSION}`;
 const CACHE_PUBLICO = `obrapro-publico-${VERSION}`;
 const CACHE_PAGINAS = `obrapro-paginas-${VERSION}`;
@@ -62,7 +75,9 @@ const CACHES_VIGENTES = [CACHE_ESTATICO, CACHE_PUBLICO, CACHE_PAGINAS];
 
 /** Tiempo máximo que una navegación espera la red antes de usar la copia. */
 const ESPERA_RED_MS = 3500;
-const TOPE = { [CACHE_ESTATICO]: 300, [CACHE_PUBLICO]: 120, [CACHE_PAGINAS]: 40 };
+const TOPE = { [CACHE_ESTATICO]: 400, [CACHE_PUBLICO]: 120, [CACHE_PAGINAS]: 40 };
+/** Pantallas que se pueden guardar de antemano en una sola petición. */
+const MAX_PRECALENTAR = 12;
 
 const PRECACHE = [
   "/offline.html",
@@ -162,9 +177,64 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** Solo pantallas propias del panel o del portal, sin trucos de ruta. */
+function esRutaPrecalentable(ruta) {
+  if (typeof ruta !== "string" || ruta.length > 200) return false;
+  if (!/^\/(dashboard|portal)(\/[A-Za-z0-9_\-]+)*\/?$/.test(ruta)) return false;
+  return true;
+}
+
+/** Archivos con hash que una página carga (`/_next/static/...js|css`). */
+function activosDeLaPagina(html) {
+  const encontrados = new Set();
+  const patron = /\/_next\/static\/[A-Za-z0-9_\-./~%]+?\.(?:js|css)/g;
+  let m;
+  while ((m = patron.exec(html)) !== null) {
+    if (!m[0].includes("..")) encontrados.add(m[0]);
+  }
+  return [...encontrados];
+}
+
+async function guardarActivo(ruta) {
+  try {
+    const url = new URL(ruta, self.location.origin);
+    if (url.origin !== self.location.origin || !esEstaticoInmutable(url)) return;
+    if (await caches.match(url.href)) return;
+    const respuesta = await fetch(url.href, { credentials: "same-origin" });
+    if (esGuardable(respuesta)) await guardar(CACHE_ESTATICO, url.href, respuesta);
+  } catch {
+    /* sin red a mitad de camino: lo demás queda */
+  }
+}
+
+async function precalentar(rutas) {
+  const validas = [...new Set(rutas.filter(esRutaPrecalentable))].slice(0, MAX_PRECALENTAR);
+  for (const ruta of validas) {
+    try {
+      const url = new URL(ruta, self.location.origin).href;
+      const respuesta = await fetch(url, { credentials: "same-origin" });
+      if (!esGuardable(respuesta)) continue;
+      const html = await respuesta.clone().text();
+      await guardar(CACHE_PAGINAS, url, respuesta);
+      const activos = activosDeLaPagina(html);
+      // De a cuatro: no saturar una conexión de obra.
+      for (let i = 0; i < activos.length; i += 4) {
+        await Promise.all(activos.slice(i, i + 4).map(guardarActivo));
+      }
+    } catch {
+      /* se cortó la señal: se intenta de nuevo en la próxima sesión */
+    }
+  }
+}
+
 self.addEventListener("message", (event) => {
+  // Solo mensajes de pestañas de este mismo origen.
+  if (event.origin && event.origin !== self.location.origin) return;
   if (event.data && event.data.type === "OBRAPRO_LIMPIAR_PAGINAS") {
     event.waitUntil(caches.delete(CACHE_PAGINAS));
+  }
+  if (event.data && event.data.type === "OBRAPRO_PRECALENTAR" && Array.isArray(event.data.rutas)) {
+    event.waitUntil(precalentar(event.data.rutas));
   }
 });
 
