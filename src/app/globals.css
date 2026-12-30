@@ -708,6 +708,13 @@
 :is(section, article, div)[class~="border"] > a[class~="border-b"]:first-child {
   border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
 }
+/* Rejillas de cifras dibujadas con líneas (borde arriba/izquierda en la caja y
+   abajo/derecha en cada celda): la caja se recorta con la curva de una tarjeta. */
+[class~="grid"][class~="border-t"][class~="border-l"] {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--border-default);
+}
 /* Pestañas: la línea que marca la activa va recta. */
 :is(button, a, [role="tab"])[class*="border-b-2"],
 button[style*="border-bottom"] { border-radius: 0; }
