@@ -61,7 +61,13 @@ export type CampoPerfilEmpresa = (typeof CAMPOS_PERFIL_EMPRESA)[number];
  * denuncias Ley Karin y las solicitudes ARCOP. Se cambian por
  * `PUT /api/org/contactos` (solo SUPER_ADMIN/ADMIN/RRHH, con auditoría).
  */
-export const CAMPOS_PERFIL_SOLO_SERVIDOR: readonly CampoPerfilEmpresa[] = ["emailRrhh"];
+export const CAMPOS_PERFIL_SOLO_SERVIDOR: readonly CampoPerfilEmpresa[] = [
+  "emailRrhh",
+  // RUT (30-dic-2026): es único entre empresas (`rut_empresas`). Se cambia por
+  // `PUT /api/org/rut`, que reclama el nuevo y libera el anterior en una
+  // transacción. Escrito desde el cliente saltaba esa unicidad.
+  "rut",
+];
 
 export class OrganizacionRepository {
   // --- Perfil de la Organización ---

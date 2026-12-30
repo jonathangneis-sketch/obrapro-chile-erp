@@ -35,6 +35,7 @@ import {
 import { interpretarErrorGoogle } from "@/lib/auth/errorGoogle";
 import { useRedireccionLogin } from "@/hooks/useRedireccionLogin";
 import { asegurarCuentaDeAcceso, type RegistroPendiente } from "@/lib/auth/reanudarRegistro";
+import { AvisoRutTomado } from "@/components/auth/AvisoRutTomado";
 
 const PASSWORD_MIN_LENGTH = LARGO_MINIMO_CLAVE_PANEL;
 
@@ -68,6 +69,8 @@ export default function LoginPage({
   // (que dejaba crear la empresa sin RUT y tapaba el error).
   const [altaIncompleta, setAltaIncompleta] = useState(false);
   const orgCreadaRef = useRef<{ uid: string; id: string } | null>(null);
+  // El RUT ya lo tiene otra organización: se ofrece reclamarlo (ver AvisoRutTomado).
+  const [rutTomado, setRutTomado] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -161,8 +164,13 @@ export default function LoginPage({
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    void registrar(false);
+  };
+
+  /** `reclamarRut`: crea la empresa aunque el RUT esté tomado y abre el reclamo. */
+  const registrar = async (reclamarRut: boolean) => {
     if (!regEmail || !regPassword) {
       toast.error("Completa correo y contraseña");
       return;
@@ -230,12 +238,21 @@ export default function LoginPage({
               // Queda registrado en el servidor qué versión aceptó y cuándo.
               aceptaTerminos: aceptaLegal,
               versionTerminos: VERSION_TERMINOS,
+              ...(reclamarRut ? { reclamarRut: true } : {}),
             }),
           });
           const crearData = (await crearRes.json().catch(() => ({}))) as {
             error?: string;
             organizationId?: string;
+            codigo?: string;
+            rutEnRevision?: boolean;
           };
+          if (crearRes.status === 409 && crearData.codigo === "RUT_DUPLICADO") {
+            // La cuenta de acceso ya existe; falta solo la empresa. La persona
+            // decide en el aviso si corrige el RUT o lo reclama.
+            setRutTomado(true);
+            return;
+          }
           if (!crearRes.ok) {
             throw new Error(
               crearData.error ?? "No se pudo crear la organización.",
@@ -243,6 +260,10 @@ export default function LoginPage({
           }
           orgCreada = crearData.organizationId ?? orgId;
           orgCreadaRef.current = { uid: currentUser.uid, id: orgCreada };
+          setRutTomado(false);
+          if (crearData.rutEnRevision) {
+            toast.info("Tu RUT quedó en revisión. Te escribiremos a tu correo para confirmarlo.");
+          }
         }
         const claimRes = await fetch("/api/auth/claims", {
           method: "POST",
@@ -581,7 +602,10 @@ export default function LoginPage({
                     <InputRut
                       id="reg-rut"
                       value={rut}
-                      onChange={(valor) => setRut(valor)}
+                      onChange={(valor) => {
+                        setRut(valor);
+                        setRutTomado(false);
+                      }}
                       aria-label="RUT de la empresa"
                       className="lp-field"
                     />
@@ -724,6 +748,18 @@ export default function LoginPage({
                   .
                 </label>
               </div>
+
+              {rutTomado && tipoCuenta === "empresa" && (
+                <AvisoRutTomado
+                  rut={rut}
+                  cargando={loading}
+                  onReclamar={() => void registrar(true)}
+                  onRevisar={() => {
+                    setRutTomado(false);
+                    document.getElementById("reg-rut")?.focus();
+                  }}
+                />
+              )}
 
               <button
                 type="submit"

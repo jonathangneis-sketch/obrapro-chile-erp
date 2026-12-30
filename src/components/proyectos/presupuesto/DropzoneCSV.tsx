@@ -3,6 +3,14 @@ import React, { useRef } from 'react';
 import { UploadCloud, FileSpreadsheet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/** Extensiones que lee el importador (ver `lib/import/leerArchivoPresupuesto.ts`). */
+const ACEPTA =
+  ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+function esArchivoAdmitido(nombre: string): boolean {
+  return /\.(csv|xlsx)$/i.test(nombre);
+}
+
 interface DropzoneCSVProps {
   onFileSelect: (file: File) => void;
   file: File | null;
@@ -15,10 +23,10 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const droppedFile = e.dataTransfer.files[0];
-      if (droppedFile.name.endsWith('.csv')) {
+      if (esArchivoAdmitido(droppedFile.name)) {
         onFileSelect(droppedFile);
       } else {
-        toast.warning('Por favor, selecciona un archivo CSV.');
+        toast.warning('Selecciona un archivo Excel (.xlsx) o CSV.');
       }
     }
   };
@@ -27,6 +35,8 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
     if (e.target.files && e.target.files[0]) {
       onFileSelect(e.target.files[0]);
     }
+    // Permite volver a elegir el mismo archivo después de corregirlo.
+    e.target.value = '';
   };
 
   return (
@@ -43,7 +53,7 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
     >
       <input
         type="file"
-        accept=".csv"
+        accept={ACEPTA}
         className="hidden"
         ref={inputRef}
         onChange={handleChange}
@@ -73,7 +83,7 @@ export function DropzoneCSV({ onFileSelect, file }: DropzoneCSVProps) {
             Arrastra tu Presupuesto aquí
           </p>
           <p className="text-xs text-[var(--text-muted)] max-w-sm">
-            Soporta archivos CSV exportados desde Excel, Presto u Ondac. Solo la hoja activa se procesará.
+            Excel (.xlsx) o CSV exportado desde Excel, Presto u Ondac. De un Excel se lee la primera hoja, con los encabezados en la fila 1.
           </p>
           <button className="mt-4 px-6 py-2.5 bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-bold uppercase tracking-widest rounded-lg border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] transition-colors">
             Examinar Archivos

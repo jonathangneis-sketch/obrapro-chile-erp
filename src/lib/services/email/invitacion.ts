@@ -18,6 +18,12 @@ interface InvitacionEmailParams {
   organizacionNombre: string;
   link: string; // https://…/unirse?token=UUID (absoluto: lo arma el servidor)
   expiresAt: string; // ISO string
+  /**
+   * Correo de quien invita (30-dic-2026): va como dirección de respuesta, para
+   * que una duda del invitado le llegue a esa persona y no a un buzón sin
+   * dueño. Sin él se usa `CORREO_RESPONDER_A` (ver `direccionRespuesta`).
+   */
+  responderA?: string;
 }
 
 interface EmailResult {
@@ -72,6 +78,7 @@ export async function sendEmailInvitacion(
       subject: `Te invitaron a ${params.organizacionNombre} en OBRA PRO`,
       html: correo.html,
       text: correo.texto,
+      ...(params.responderA ? { replyTo: params.responderA } : {}),
     },
     {
       etiqueta: "email",

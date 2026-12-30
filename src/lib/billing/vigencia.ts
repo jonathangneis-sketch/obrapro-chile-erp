@@ -16,6 +16,10 @@
  *  · Vencida (`venceEn` pasó) y no cancelada: sigue rigiendo el plan pagado
  *    durante `DIAS_GRACIA_SUSCRIPCION` días ("en gracia"); pasada la gracia,
  *    gratuito. Los datos nunca se borran: solo cambia lo que se puede hacer.
+ *  · Prueba gratis (`estado: "trialing"`, dic-2026): rige el plan de la prueba
+ *    hasta `venceEn`, SIN gracia; después, gratuito. Solo la escribe
+ *    `/api/org/crear` para una empresa nueva (ver `lib/billing/pruebaGratis.ts`).
+ *    Pagar un plan durante la prueba la reemplaza (el webhook deja `active`).
  *
  * ── DECISIÓN DEL DUEÑO ──────────────────────────────────────────────────────
  * `DIAS_GRACIA_SUSCRIPCION` es un valor provisional (3 días) fijado por el
@@ -47,7 +51,11 @@ export type FaseVigencia =
   /** Venció hace menos de `DIAS_GRACIA_SUSCRIPCION`: aún rige el plan pagado. */
   | "en_gracia"
   /** Venció y pasó la gracia: rige el plan gratuito. */
-  | "vencida";
+  | "vencida"
+  /** Prueba gratis en curso: rige el plan de la prueba hasta `venceEn`. */
+  | "prueba"
+  /** La prueba gratis terminó sin contratar: rige el plan gratuito. */
+  | "prueba_terminada";
 
 export interface Vigencia {
   /** Plan que rige hoy (lo que se aplica en servidor y se muestra). */
@@ -85,6 +93,34 @@ export function resolverVigencia(
   if (!sub) return gratuito();
   const contratado = comoPlan(sub.plan);
   if (contratado === "free") return gratuito();
+
+  if (sub.estado === "trialing") {
+    const finMs = sub.venceEn ? Date.parse(sub.venceEn) : NaN;
+    // Una prueba sin fecha válida no se da por vigente: nunca regala el plan
+    // para siempre por un documento mal escrito.
+    if (Number.isNaN(finMs)) return gratuito(contratado, "prueba_terminada");
+    const ahoraMsPrueba = ahora.getTime();
+    const diasParaVencer = Math.floor((finMs - ahoraMsPrueba) / MS_DIA);
+    if (finMs >= ahoraMsPrueba) {
+      return {
+        planEfectivo: contratado,
+        planContratado: contratado,
+        fase: "prueba",
+        venceEn: sub.venceEn ?? null,
+        graciaHasta: null,
+        diasParaVencer,
+      };
+    }
+    return {
+      planEfectivo: "free",
+      planContratado: contratado,
+      fase: "prueba_terminada",
+      venceEn: sub.venceEn ?? null,
+      graciaHasta: null,
+      diasParaVencer,
+    };
+  }
+
   if (sub.estado !== "active" && sub.estado !== "past_due") return gratuito(contratado);
 
   const venceMs = sub.venceEn ? Date.parse(sub.venceEn) : NaN;

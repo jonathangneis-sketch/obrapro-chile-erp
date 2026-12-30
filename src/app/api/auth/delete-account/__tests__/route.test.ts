@@ -89,6 +89,15 @@ vi.mock("@/lib/firebaseAdmin", () => ({
       m.eventos.push(`recursivo:${ref.ruta}`);
       store.delete(ref.ruta);
     },
+    // Transacción mínima: lo justo para liberar el reclamo del RUT.
+    runTransaction: async <T,>(fn: (tx: unknown) => Promise<T>) =>
+      fn({
+        get: (ref: ReturnType<typeof referencia>) => ref.get(),
+        delete: (ref: { ruta: string }) => {
+          m.eventos.push(`borrar:${ref.ruta}`);
+          store.delete(ref.ruta);
+        },
+      }),
   }),
 }));
 vi.mock("@/lib/infrastructure/rateLimiter", async (importOriginal) => ({
@@ -459,5 +468,32 @@ describe("POST /api/auth/delete-account — re-autenticación reciente (SEC-13)"
     m.verificar.mockResolvedValue({ uid: "u1", organizationId: "org1", auth_time: ahoraS() - 60 });
     const res = await llamar();
     expect(res.status).not.toBe(403);
+  });
+});
+
+describe("POST /api/auth/delete-account — RUT de la empresa (30-dic-2026)", () => {
+  it("único miembro: libera el reclamo del RUT para que la empresa pueda volver a registrarse", async () => {
+    store.set("organizaciones/org1", { nombre: "Uno", rut: "76543210-3", members: { u1: "owner" } });
+    store.set("rut_empresas/765432103", { rut: "76543210-3", organizationId: "org1" });
+    const res = await llamar();
+    expect(res.status).toBe(200);
+    expect(hay("rut_empresas/765432103")).toBe(false);
+  });
+
+  it("nunca borra el reclamo si el RUT lo tiene otra organización", async () => {
+    store.set("organizaciones/org1", { nombre: "Uno", rut: "76543210-3", members: { u1: "owner" } });
+    store.set("rut_empresas/765432103", { rut: "76543210-3", organizationId: "org2" });
+    const res = await llamar();
+    expect(res.status).toBe(200);
+    expect(hay("rut_empresas/765432103")).toBe(true);
+  });
+
+  it("organización compartida: el RUT sigue reclamado (la empresa sigue viva)", async () => {
+    m.verificar.mockResolvedValue({ auth_time: ahoraS(), uid: "x2", organizationId: "org2" });
+    store.set("organizaciones/org2", { nombre: "Dos", rut: "76543210-3", members: { x1: "owner", x2: "editor" } });
+    store.set("rut_empresas/765432103", { rut: "76543210-3", organizationId: "org2" });
+    const res = await llamar();
+    expect(res.status).toBe(200);
+    expect(hay("rut_empresas/765432103")).toBe(true);
   });
 });

@@ -52,6 +52,9 @@ interface Miembro {
   email: string | null;
 }
 
+/** Acciones de `/api/org/invitations/[id]/reenviar`. */
+type AccionInvitacion = "reenviar" | "enlace";
+
 interface InvitacionPendiente {
   id: string;
   email: string;
@@ -199,6 +202,10 @@ export default function EquipoPage() {
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [revocando, setRevocando] = useState<string | null>(null);
+  /** Acción en curso sobre una invitación pendiente (reenviar correo / copiar enlace). */
+  const [accionInv, setAccionInv] = useState<{ id: string; accion: AccionInvitacion } | null>(null);
+  /** Enlace que no se pudo copiar solo: se muestra para copiarlo a mano. */
+  const [enlaceManual, setEnlaceManual] = useState<string | null>(null);
   const [removiendo, setRemoviendo] = useState<string | null>(null);
   const [cambiandoRol, setCambiandoRol] = useState<string | null>(null);
   const [confirmandoUid, setConfirmandoUid] = useState<string | null>(null);
@@ -292,6 +299,68 @@ export default function EquipoPage() {
       toast.error(mensajeErrorUsuario(error, "No se pudo revocar la invitación."));
     } finally {
       setRevocando(null);
+    }
+  };
+
+  /**
+   * Reenvía el correo o trae el enlace de una invitación pendiente
+   * (`/api/org/invitations/[id]/reenviar`). En ambos casos el servidor la deja
+   * vigente 7 días más; la fila se actualiza con la nueva fecha.
+   */
+  const accionInvitacion = async (inv: InvitacionPendiente, accion: AccionInvitacion) => {
+    if (!user) return;
+    setAccionInv({ id: inv.id, accion });
+    const respaldo =
+      accion === "reenviar" ? "No se pudo reenviar la invitación." : "No se pudo obtener el enlace.";
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/org/invitations/${encodeURIComponent(inv.id)}/reenviar`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ accion }),
+      });
+      if (!res.ok) throw new Error(await mensajeDeError(res, respaldo));
+      const data = (await res.json()) as {
+        expiresAt?: string;
+        inviteUrl?: string;
+        emailEnviado?: boolean;
+      };
+      if (data.expiresAt) {
+        setPendientes((prev) =>
+          prev.map((p) => (p.id === inv.id ? { ...p, expiresAt: data.expiresAt, vencida: false } : p)),
+        );
+      }
+
+      if (accion === "reenviar") {
+        if (data.emailEnviado) {
+          toast.success(`Invitación reenviada a ${inv.email}. Vale por 7 días más.`);
+        } else {
+          toast.warning(
+            "No se pudo enviar el correo. La invitación quedó vigente 7 días más: usa «Copiar enlace» y compártelo por otro medio.",
+          );
+        }
+        return;
+      }
+
+      const link = data.inviteUrl ?? "";
+      if (!link) throw new Error(respaldo);
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error("sin portapapeles");
+        await navigator.clipboard.writeText(link);
+        toast.success(`Enlace copiado. Solo funciona con el correo ${inv.email} y vale por 7 días.`);
+      } catch {
+        // Sin permiso de portapapeles (o navegador sin la API): se muestra el
+        // enlace para copiarlo a mano.
+        setEnlaceManual(link);
+      }
+    } catch (error) {
+      console.error("Error en acción de invitación", error);
+      toast.error(mensajeErrorUsuario(error, respaldo));
+    } finally {
+      setAccionInv(null);
     }
   };
 
@@ -803,7 +872,7 @@ export default function EquipoPage() {
                           <span className="font-semibold text-[var(--status-warning)]">
                             Vencida el {formatFechaCL(p.expiresAt)}
                             <span className="block font-normal text-[var(--text-muted)]">
-                              No ocupa cupo. Quítala e invita de nuevo.
+                              No ocupa cupo. Reenvíala o copia su enlace para renovarla 7 días.
                             </span>
                           </span>
                         ) : (
@@ -811,28 +880,57 @@ export default function EquipoPage() {
                         )}
                       </td>
                       <td className="px-5 py-4 text-right">
-                        {puedeGestionar && !p.email && (
-                          <B2BButton
-                            type="button"
-                            variant="outline"
-                            tamano="sm"
-                            icon={Mail}
-                            className="mr-2"
-                            onClick={() => openModal(p)}
-                          >
-                            Reenviar con correo
-                          </B2BButton>
-                        )}
-                        {puedeGestionar && (
-                          <button
-                            onClick={() => void revocar(p.id)}
-                            disabled={revocando === p.id}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                          >
-                            <X size={12} />
-                            {revocando === p.id ? "Revocando…" : "Revocar"}
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {puedeGestionar && !p.email && (
+                            <B2BButton
+                              type="button"
+                              variant="outline"
+                              tamano="sm"
+                              icon={Mail}
+                              onClick={() => openModal(p)}
+                            >
+                              Reenviar con correo
+                            </B2BButton>
+                          )}
+                          {puedeGestionar && Boolean(p.email) && (
+                            <>
+                              <B2BButton
+                                type="button"
+                                variant="outline"
+                                tamano="sm"
+                                icon={Mail}
+                                cargando={accionInv?.id === p.id && accionInv?.accion === "reenviar"}
+                                disabled={accionInv?.id === p.id}
+                                onClick={() => void accionInvitacion(p, "reenviar")}
+                                aria-label={`Reenviar correo de invitación a ${p.email}`}
+                              >
+                                Reenviar correo
+                              </B2BButton>
+                              <B2BButton
+                                type="button"
+                                variant="outline"
+                                tamano="sm"
+                                icon={Copy}
+                                cargando={accionInv?.id === p.id && accionInv?.accion === "enlace"}
+                                disabled={accionInv?.id === p.id}
+                                onClick={() => void accionInvitacion(p, "enlace")}
+                                aria-label={`Copiar enlace de invitación de ${p.email}`}
+                              >
+                                Copiar enlace
+                              </B2BButton>
+                            </>
+                          )}
+                          {puedeGestionar && (
+                            <button
+                              onClick={() => void revocar(p.id)}
+                              disabled={revocando === p.id}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                            >
+                              <X size={12} />
+                              {revocando === p.id ? "Revocando…" : "Revocar"}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -842,6 +940,36 @@ export default function EquipoPage() {
           </div>
         )}
       </div>
+
+      {/* ── Enlace para copiar a mano (sin permiso de portapapeles) ─────── */}
+      {enlaceManual && (
+        <B2BModal
+          abierto={true}
+          onCerrar={() => setEnlaceManual(null)}
+          titulo="Copia el enlace de invitación"
+          descripcion="Tu navegador no dejó copiarlo automáticamente. Selecciónalo y cópialo a mano."
+          icono={LinkIcon}
+          tamano="sm"
+          pie={
+            <B2BButton type="button" variant="primary" onClick={() => setEnlaceManual(null)}>
+              Listo
+            </B2BButton>
+          }
+        >
+          <div className="space-y-2">
+            <input
+              readOnly
+              value={enlaceManual}
+              aria-label="Enlace de invitación"
+              onFocus={(e) => e.currentTarget.select()}
+              className="w-full min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none foco-visible"
+            />
+            <p className="text-xs text-[var(--text-muted)]">
+              Solo funciona con el correo invitado y vale por 7 días.
+            </p>
+          </div>
+        </B2BModal>
+      )}
 
       {/* ── Modal de Invitación ────────────────────────────────────────── */}
       {showModal && (
