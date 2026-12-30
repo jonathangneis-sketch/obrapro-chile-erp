@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   registrarEnvioCorreo: vi.fn(),
   enviarEmailLiquidacion: vi.fn(),
   generarPdf: vi.fn(),
+  registrarPdfRehecho: vi.fn(),
 }));
 
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
@@ -25,12 +26,15 @@ vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
     registrarEmision: m.registrarEmision,
     registrarNotificacion: m.registrarNotificacion,
     registrarEnvioCorreo: m.registrarEnvioCorreo,
+    registrarPdfRehecho: m.registrarPdfRehecho,
   },
 }));
 vi.mock("@/lib/services/pdf/liquidacionPdfService", () => ({
   generarYSubirLiquidacionPdf: m.generarPdf,
   descargarPdfLiquidacion: vi.fn(),
   numeroDocumento: () => "N-1",
+  huellaPresentacionLiquidacion: () => "presentacion-actual",
+  contenidoHashLiquidacion: (l: { contenidoHash?: string }) => l.contenidoHash ?? "contenido",
 }));
 vi.mock("@/lib/services/email/liquidacion", () => ({
   enviarEmailLiquidacion: m.enviarEmailLiquidacion,
@@ -152,6 +156,7 @@ describe("emitirYNotificar → envioCorreo", () => {
         trabajadorRut: "12.345.678-5",
         periodo: "2026-10",
         pdfStoragePath: "organizaciones/o1/liquidaciones/l1.pdf",
+        pdfPresentacion: "presentacion-actual",
       });
       const { descargarPdfLiquidacion } =
         await import("@/lib/services/pdf/liquidacionPdfService");
