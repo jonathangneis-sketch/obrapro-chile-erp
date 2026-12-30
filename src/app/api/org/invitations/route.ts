@@ -242,7 +242,7 @@ export async function POST(request: NextRequest) {
       return badRequest("Formato de email inválido");
     }
 
-    const cupo = await verificarCupoUsuarios(organizationId, members);
+    const cupo = await verificarCupoUsuarios(organizationId, members, tenancyParaRolAplicacion(rolAplicacion));
     if (!cupo.ok) {
       return NextResponse.json(
         { error: cupo.mensaje, code: "PLAN_LIMIT_REACHED" },

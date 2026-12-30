@@ -27,19 +27,19 @@ describe("estadoConsumeCupo", () => {
 });
 
 describe("mensajeLimiteProyectos", () => {
-  it("Gratuito sugiere archivar, Estudio o Pro", () => {
+  it("Gratuito sugiere archivar, Profesional OGUC o Constructora", () => {
     const m = mensajeLimiteProyectos("free", "Gratuito", 1);
     expect(m).toContain("1 proyecto activo");
     expect(m).toContain("archivar");
-    expect(m).toContain("Estudio");
-    expect(m).toContain("Pro");
+    expect(m).toContain("Profesional OGUC");
+    expect(m).toContain("Constructora");
   });
 
-  it("Estudio sugiere archivar o Pro, y no se manda a Estudio de nuevo", () => {
-    const m = mensajeLimiteProyectos("estudio", "Estudio", 5);
+  it("Profesional OGUC sugiere archivar o Constructora, y no se manda a sí mismo", () => {
+    const m = mensajeLimiteProyectos("estudio", "Profesional OGUC", 5);
     expect(m).toContain("5 proyectos activos");
     expect(m).toContain("archivar");
-    expect(m).toContain("plan Pro");
-    expect(m).not.toContain("plan Estudio (");
+    expect(m).toContain("plan Constructora");
+    expect(m).not.toContain("plan Profesional OGUC (");
   });
 });

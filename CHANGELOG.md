@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
+
+- Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
+- Cada plan muestra una sola métrica y la landing publica adicionales con precio (se contratan con un ejecutivo; el checkout no los cobra).
+- Los invitados de solo lectura (ITO, mandante, subcontratista) ya no ocupan cupo de usuarios, y Constructora no tiene tope de usuarios internos.
+- Pendiente: el tope de 5 obras de Constructora no se aplica todavía. Detalle en `docs/precios/planes-2026-12-30.md`.
+
 ## [Sin publicar] - Portada con pantallas reales y Gantt más legible (2026-12-29)
 
 - **Portada:** muestra la Gantt, el control de costos y el portal con capturas reales de una obra de ejemplo, siempre rotuladas. Salen la ficha de texto, la franja de módulos y la sección de acceso anticipado, que repetían lo mismo; el aviso de acceso anticipado queda en el cierre.

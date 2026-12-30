@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ── 3. Verificar que no se supere el límite de usuarios del plan ──────
-    const cupo = await verificarCupoUsuarios(organizationId, members);
+    const cupo = await verificarCupoUsuarios(organizationId, members, rol);
     if (!cupo.ok) {
       return NextResponse.json(
         { error: cupo.mensaje, code: "PLAN_LIMIT_REACHED" },

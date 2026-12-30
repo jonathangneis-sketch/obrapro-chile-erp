@@ -23,7 +23,7 @@ describe("comprobarLimiteProyectos", () => {
     expect(m.db.consultas).toHaveLength(0);
   });
 
-  it("Gratuito: un proyecto activo ocupa el único lugar y el mensaje ofrece archivar, Estudio o Pro", async () => {
+  it("Gratuito: un proyecto activo ocupa el único lugar y el mensaje ofrece archivar, Profesional OGUC o Constructora", async () => {
     m.db = crearDbMemoria({ "proyectos/a": { organizationId: "org-1", estado: "ACTIVO" } });
     const r = await comprobarLimiteProyectos("org-1");
     expect(r.ok).toBe(false);
@@ -31,7 +31,7 @@ describe("comprobarLimiteProyectos", () => {
     expect(r.upgrade).toBe(true);
     expect(r.error).toContain("Gratuito");
     expect(r.error).toContain("archivar");
-    expect(r.error).toContain("Estudio");
+    expect(r.error).toContain("Profesional OGUC");
   });
 
   it("solo cuenta los activos: los finalizados y archivados liberan cupo", async () => {

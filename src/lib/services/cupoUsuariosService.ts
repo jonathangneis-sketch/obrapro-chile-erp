@@ -9,6 +9,12 @@
  * pantalla de Equipo usa `/api/org/invitations`: el plan gratuito (1 usuario)
  * podía invitar sin tope por esa vía. Las dos rutas comparten ahora esta función.
  *
+ * Invitados de solo lectura (30-dic-2026): quien entra con tenancy `lector`
+ * (ITO, mandante, subcontratista; ver `ROLES_SOLO_LECTURA`) NO ocupa cupo, ni
+ * como miembro ni como invitación pendiente. Cobrar por cada invitado empuja a
+ * compartir claves y se pierde quién hizo qué. Un lector nunca escribe (lo
+ * aseguran `rolesOrg.ts` y las reglas), así que no abre capacidad pagada.
+ *
  * Usa el Admin SDK: nunca importar desde código de cliente.
  */
 import { adminDb } from "@/lib/firebaseAdmin";
@@ -19,10 +25,17 @@ export type ResultadoCupo =
   | { ok: true }
   | { ok: false; plan: string; maxUsuarios: number; mensaje: string };
 
+/** Tenancy que no ocupa cupo del plan: invitado de solo lectura. */
+const TENANCY_INVITADO = "lector";
+
 export async function verificarCupoUsuarios(
   organizationId: string,
   members: Record<string, string>,
+  /** Tenancy de la persona que se quiere sumar (`owner`/`editor`/`lector`). */
+  tenancyNueva?: string,
 ): Promise<ResultadoCupo> {
+  if (tenancyNueva === TENANCY_INVITADO) return { ok: true };
+
   // `getActivePlan` degrada a free si la suscripción no existe, no está activa o
   // venció — leer el campo `plan` crudo dejaba invitar con límites de Pro.
   const plan = await getActivePlan(organizationId);
@@ -34,7 +47,11 @@ export async function verificarCupoUsuarios(
     .where("organizationId", "==", organizationId)
     .where("estado", "==", "pendiente")
     .get();
-  const ocupados = Object.keys(members).length + pendientes.size;
+  const miembrosInternos = Object.values(members).filter((t) => t !== TENANCY_INVITADO).length;
+  const pendientesInternas = pendientes.docs
+    ? pendientes.docs.filter((d) => (d.data() as { rol?: unknown }).rol !== TENANCY_INVITADO).length
+    : pendientes.size;
+  const ocupados = miembrosInternos + pendientesInternas;
   if (ocupados < maxUsuarios) return { ok: true };
 
   return {
@@ -44,6 +61,6 @@ export async function verificarCupoUsuarios(
     mensaje:
       `Tu plan ${planConfig(plan).nombre} permite un máximo de ${maxUsuarios} usuario${
         maxUsuarios === 1 ? "" : "s"
-      } (miembros + invitaciones pendientes). Actualiza tu plan para agregar más miembros.`,
+      } interno${maxUsuarios === 1 ? "" : "s"} (miembros + invitaciones pendientes). Los invitados de solo lectura no ocupan cupo. Actualiza tu plan para agregar más miembros.`,
   };
 }

@@ -53,9 +53,12 @@ por documento se cobra y se paga en latencia.
 
 Anotado a propósito, para que nadie lo venda como cerrado:
 
-- **`maxUsuarios`** existe en el catálogo pero no se verifica en ninguna parte.
-  El alta de miembros (`/api/org/invite`) no lo mira. Los topes de asientos que
-  aparecen en la landing son, por ahora, informativos.
+- ~~`maxUsuarios` no se verifica~~ (desactualizado): desde sep-2026 lo aplica
+  `cupoUsuariosService.ts` en `/api/org/invite` y `/api/org/invitations`. Desde
+  el 30-dic-2026 los invitados de solo lectura (tenancy `lector`) no ocupan cupo.
+- **Adicionales publicados** (`ADICIONALES` en `types/billing.ts`): ninguno se
+  cobra ni se cuenta en la app. Tampoco el tope de 5 obras de Constructora
+  (`pro.maxProyectos` sigue en ilimitado hasta decidir qué pasa con quien ya paga).
 - **`iaConsultasMes`** no se mide. El acceso a IA es booleano; el volumen no se
   cuenta.
 - **`ssoCorporativo`, `auditoria`, `multiOrg`** están en `true` para Enterprise
