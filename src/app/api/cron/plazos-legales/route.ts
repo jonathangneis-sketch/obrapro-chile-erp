@@ -27,6 +27,7 @@
  * día; la campana usa `claveUnica` por organización y día.
  */
 import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
+import { esOrganizacionDePrueba } from "@/lib/org/organizacionPrueba";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
@@ -120,6 +121,8 @@ async function revisarPlazos() {
 
   for (const orgDoc of orgsSnap.docs) {
     const orgId = orgDoc.id;
+    // Empresas de prueba en la base real: no generan avisos ni correos.
+    if (esOrganizacionDePrueba(orgId, orgDoc.data())) continue;
     const org = orgDoc.data();
     let reservado: DocumentoMarcador | null = null;
     try {

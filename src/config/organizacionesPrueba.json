@@ -1,0 +1,4 @@
+{
+  "descripcion": "Empresas de prueba que viven en la base de producción. Las tareas programadas las saltan; sus datos no se borran. Ver src/lib/org/organizacionPrueba.ts.",
+  "ids": ["demo-org-001", "org_KjZc0NEu1wOaFNkvr9bcC5qVMH52"]
+}
