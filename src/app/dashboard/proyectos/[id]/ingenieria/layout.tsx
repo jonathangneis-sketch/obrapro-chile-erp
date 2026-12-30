@@ -21,7 +21,7 @@ export default function EspecialidadesLayout({
     <ProjectGuard>
       <div className="flex flex-col min-h-full">
         {showBackButton && (
-          <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
+          <div data-fila-volver="pagina" className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-3">
             <BackLink
               href={`/dashboard/proyectos/${id}/ingenieria`}
               label="Volver a Ingeniería"
