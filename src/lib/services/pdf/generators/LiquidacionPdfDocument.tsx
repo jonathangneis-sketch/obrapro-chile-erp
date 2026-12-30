@@ -6,11 +6,12 @@
  *
  *   - Arriba el logo de la empresa, el título, el mes y el N° de documento.
  *   - Dos fichas claras lado a lado: Empleador (razón social, RUT, domicilio)
- *     y Trabajador (nombre, RUT, cargo, contrato, ingreso, obra, días).
+ *     y Trabajador (nombre, RUT, cargo, contrato con fecha de ingreso, obra).
  *   - Haberes y descuentos en UNA columna, con letra más grande (se lee
  *     mejor en el celular y se imprime igual de bien): imponibles y no
  *     imponibles con su total; descuentos legales y otros descuentos.
- *   - El líquido a pagar en un resumen sobre papel, con la cifra en letras.
+ *   - Al pie, la firma de recibo a la izquierda y el resumen a la derecha:
+ *     total haberes, total descuentos y el líquido con la cifra en letras.
  *     Ya no hay bloque negro.
  *   - Los descuentos no se pintan de rojo: son normales en una liquidación.
  *
@@ -151,6 +152,10 @@ export function LiquidacionPdfDocument({
   const firmada = Boolean(liq.firmadaEn);
   const nombreCompleto = `${trabajador.nombres} ${trabajador.apellidos}`.trim();
   const domicilio = [empresa.direccion, empresa.comuna].filter(Boolean).join(", ");
+  // Tipo de contrato y fecha de ingreso en una línea. Los días trabajados y las
+  // ausencias ya van en el detalle del sueldo base.
+  const tipo = TIPO_CONTRATO[liq.tipoContrato] ?? liq.tipoContrato;
+  const contrato = trabajador.fechaIngreso ? `${tipo}, desde ${fmtFechaDoc(trabajador.fechaIngreso)}` : tipo;
 
   return (
     <DocumentoObraPro
@@ -176,10 +181,8 @@ export function LiquidacionPdfDocument({
             ["Nombre", nombreCompleto],
             ["RUT", trabajador.rut],
             ["Cargo", trabajador.cargo],
-            ["Contrato", TIPO_CONTRATO[liq.tipoContrato] ?? liq.tipoContrato],
-            ["Ingreso", trabajador.fechaIngreso ? fmtFechaDoc(trabajador.fechaIngreso) : undefined],
+            ["Contrato", contrato],
             ["Obra", trabajador.proyectoNombre],
-            ["Días trabajados", `${dias}${detalleAusencias}`],
           ]}
         />
       </View>
@@ -210,10 +213,9 @@ export function LiquidacionPdfDocument({
         <Total etiqueta="Total descuentos" monto={liq.totalDescuentos} />
       </Bloque>
 
-      <Resumen haberes={liq.totalHaberes} descuentos={liq.totalDescuentos} liquido={liq.alcanceLiquido} />
-
-      <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 14 }} wrap={false}>
-        <View style={{ width: "50%" }}>
+      {/* Al pie: la firma de recibo a la izquierda y el resumen con el líquido a la derecha. */}
+      <View style={L.cierre} wrap={false}>
+        <View style={L.cierreFirma}>
           <Firmas
             style={{ marginTop: 0 }}
             firmas={[
@@ -228,6 +230,7 @@ export function LiquidacionPdfDocument({
             ]}
           />
         </View>
+        <Resumen haberes={liq.totalHaberes} descuentos={liq.totalDescuentos} liquido={liq.alcanceLiquido} />
       </View>
     </DocumentoObraPro>
   );

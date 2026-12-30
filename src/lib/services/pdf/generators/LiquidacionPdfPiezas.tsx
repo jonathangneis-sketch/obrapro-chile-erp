@@ -10,12 +10,12 @@ import { View, Text, StyleSheet, type FilaMonto } from "@/lib/pdf/marca/componen
 import { COLOR_DOC as C, FUENTE as F, fmtCLP, montoEnPalabras } from "@/lib/pdf/marca/tokens";
 
 const L = StyleSheet.create({
-  fichas: { flexDirection: "row", gap: 10, marginBottom: 14 },
+  fichas: { flexDirection: "row", gap: 10, marginBottom: 12 },
   ficha: {
     flex: 1,
     backgroundColor: C.papel,
     borderRadius: 4,
-    paddingVertical: 8,
+    paddingVertical: 7,
     paddingHorizontal: 10,
   },
   fichaTitulo: {
@@ -27,20 +27,20 @@ const L = StyleSheet.create({
     textTransform: "uppercase",
     marginBottom: 5,
   },
-  par: { flexDirection: "row", marginTop: 2.2 },
+  par: { flexDirection: "row", marginTop: 1.8 },
   parEtiqueta: { width: 72, fontSize: 8, color: C.gris },
   parValor: { flex: 1, fontSize: 8.8, fontWeight: 600 },
-  bloque: { marginBottom: 12 },
+  bloque: { marginBottom: 10 },
   bloqueCab: {
     flexDirection: "row",
     alignItems: "flex-end",
     borderBottomWidth: 1,
     borderBottomColor: C.tinta,
-    paddingBottom: 4,
+    paddingBottom: 3,
   },
   bloqueTitulo: { flex: 1, fontFamily: F.titulo, fontWeight: 700, fontSize: 11 },
   bloqueMonto: { fontSize: 7, color: C.gris, letterSpacing: 0.8, textTransform: "uppercase" },
-  subtitulo: { flexDirection: "row", marginTop: 7, marginBottom: 1 },
+  subtitulo: { flexDirection: "row", marginTop: 5, marginBottom: 0 },
   subtituloTexto: {
     flex: 1,
     fontWeight: 700,
@@ -53,42 +53,43 @@ const L = StyleSheet.create({
   fila: {
     flexDirection: "row",
     alignItems: "flex-start",
-    paddingVertical: 3.8,
+    paddingVertical: 2.8,
     borderBottomWidth: 0.5,
     borderBottomColor: C.linea,
   },
-  concepto: { flex: 1, paddingRight: 12, fontSize: 9.5, lineHeight: 1.3 },
+  concepto: { flex: 1, paddingRight: 12, fontSize: 9.5 },
   detalle: { fontSize: 7.6, color: C.gris },
   monto: { width: 92, textAlign: "right", fontSize: 9.5 },
-  subtotal: { flexDirection: "row", paddingVertical: 4 },
+  subtotal: { flexDirection: "row", paddingVertical: 3 },
   subtotalTexto: { flex: 1, fontSize: 8.6, fontWeight: 600, color: C.gris },
   subtotalMonto: { width: 92, textAlign: "right", fontSize: 9, fontWeight: 600, color: C.gris },
   total: {
     flexDirection: "row",
-    paddingVertical: 5,
+    paddingVertical: 4,
     paddingHorizontal: 6,
-    marginTop: 3,
+    marginTop: 2,
     backgroundColor: C.papel,
     borderRadius: 3,
   },
   totalTexto: { flex: 1, fontSize: 9.5, fontWeight: 700 },
   totalMonto: { width: 92, textAlign: "right", fontSize: 10, fontWeight: 700 },
-  resumen: { flexDirection: "row", justifyContent: "flex-end", marginTop: 2 },
-  resumenCaja: { width: 270 },
+  resumen: { width: 262 },
   resumenFila: { flexDirection: "row", paddingVertical: 2.5 },
   resumenEtiqueta: { flex: 1, fontSize: 9, color: C.gris },
   resumenValor: { fontSize: 9.5, textAlign: "right" },
   liquido: {
     flexDirection: "row",
     alignItems: "flex-end",
-    marginTop: 5,
-    paddingTop: 7,
+    marginTop: 4,
+    paddingTop: 6,
     borderTopWidth: 1.5,
     borderTopColor: C.tinta,
   },
   liquidoEtiqueta: { flex: 1, fontFamily: F.titulo, fontWeight: 700, fontSize: 11 },
-  liquidoValor: { fontFamily: F.titulo, fontWeight: 800, fontSize: 19, textAlign: "right" },
-  palabras: { fontSize: 8, color: C.gris, textAlign: "right", marginTop: 4, lineHeight: 1.4 },
+  liquidoValor: { fontFamily: F.titulo, fontWeight: 800, fontSize: 18, textAlign: "right" },
+  palabras: { fontSize: 8, color: C.gris, textAlign: "right", marginTop: 3, lineHeight: 1.35 },
+  cierre: { flexDirection: "row", alignItems: "flex-end", gap: 24, marginTop: 4 },
+  cierreFirma: { flex: 1, paddingTop: 28 },
 });
 
 export function Ficha({ titulo, pares }: { titulo: string; pares: [string, string | undefined][] }) {
@@ -164,22 +165,20 @@ export function Total({ etiqueta, monto }: { etiqueta: string; monto: number }) 
 /** Resumen final: haberes menos descuentos y el líquido, sin bloque negro. */
 export function Resumen({ haberes, descuentos, liquido }: { haberes: number; descuentos: number; liquido: number }) {
   return (
-    <View style={L.resumen} wrap={false}>
-      <View style={L.resumenCaja}>
-        <View style={L.resumenFila}>
-          <Text style={L.resumenEtiqueta}>Total haberes</Text>
-          <Text style={L.resumenValor}>{fmtCLP(haberes)}</Text>
-        </View>
-        <View style={L.resumenFila}>
-          <Text style={L.resumenEtiqueta}>Total descuentos</Text>
-          <Text style={L.resumenValor}>{`-${fmtCLP(descuentos)}`}</Text>
-        </View>
-        <View style={L.liquido}>
-          <Text style={L.liquidoEtiqueta}>Líquido a pagar</Text>
-          <Text style={L.liquidoValor}>{fmtCLP(liquido)}</Text>
-        </View>
-        <Text style={L.palabras}>{`Son ${montoEnPalabras(liquido)}.`}</Text>
+    <View style={L.resumen}>
+      <View style={L.resumenFila}>
+        <Text style={L.resumenEtiqueta}>Total haberes</Text>
+        <Text style={L.resumenValor}>{fmtCLP(haberes)}</Text>
       </View>
+      <View style={L.resumenFila}>
+        <Text style={L.resumenEtiqueta}>Total descuentos</Text>
+        <Text style={L.resumenValor}>{`-${fmtCLP(descuentos)}`}</Text>
+      </View>
+      <View style={L.liquido}>
+        <Text style={L.liquidoEtiqueta}>Líquido a pagar</Text>
+        <Text style={L.liquidoValor}>{fmtCLP(liquido)}</Text>
+      </View>
+      <Text style={L.palabras}>{`Son ${montoEnPalabras(liquido)}.`}</Text>
     </View>
   );
 }
