@@ -67,7 +67,7 @@ describe("tema por defecto = diseño oficial (canvas)", () => {
 
   it("el tema canvas no tiene bloque propio: usa los tokens de :root", () => {
     expect(globals).not.toContain('[data-theme="obrapro-canvas"]');
-    expect(globals).toMatch(/:root\s*\{[^}]*--bg-base:\s*#F6F6F8/i);
+    expect(globals).toMatch(/:root\s*\{[^}]*--bg-base:\s*#F2F2F7/i);
     expect(globals).toMatch(/:root\s*\{[^}]*--primary:\s*#F97316/i);
   });
 
