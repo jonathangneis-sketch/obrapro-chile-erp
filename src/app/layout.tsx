@@ -5,6 +5,7 @@ import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import { CookieNotice } from "@/components/ui/CookieNotice";
 import { Toaster } from "sonner";
+import { MovimientoCalmado } from "@/components/ui/MovimientoCalmado";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 import Script from "next/script";
@@ -253,11 +254,23 @@ export default function RootLayout({
             degradado; ahora es un color sólido y solo en el dashboard. */}
         <AuthProvider>
           <ThemeBootstrap>
-            <DebugErrorBoundary>{children}</DebugErrorBoundary>
+            <MovimientoCalmado>
+              <DebugErrorBoundary>{children}</DebugErrorBoundary>
+            </MovimientoCalmado>
           </ThemeBootstrap>
         </AuthProvider>
         <CookieNotice />
-        <Toaster position="bottom-right" richColors />
+        {/* Avisos calmados (30-dic-2026): sin fondos saturados (richColors),
+            a lo más tres a la vez y, en el celular, sobre la barra inferior
+            en vez de taparla. */}
+        <Toaster
+          position="bottom-right"
+          visibleToasts={3}
+          closeButton
+          mobileOffset={{
+            bottom: "calc(var(--bottom-nav-h, 76px) + env(safe-area-inset-bottom) + 8px)",
+          }}
+        />
       </body>
     </html>
   );

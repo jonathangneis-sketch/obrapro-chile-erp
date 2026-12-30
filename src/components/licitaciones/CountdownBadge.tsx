@@ -32,7 +32,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
     const fechaSugerida = new Date(fechaCierre.getTime() - 24 * 60 * 60 * 1000);
     return (
       <div className="flex flex-col gap-1 w-full">
-        <span className="bg-[var(--status-error)] text-[var(--bg-surface)] font-bold px-2 py-1 rounded text-xs animate-pulse inline-block w-fit">
+        <span className="bg-[var(--status-error)] text-[var(--bg-surface)] font-bold px-2 py-1 rounded text-xs inline-block w-fit">
           ⚠️ Faltan {horasRestantes} hrs
         </span>
         <span className="text-[10px] text-[var(--status-error)] font-semibold leading-tight">

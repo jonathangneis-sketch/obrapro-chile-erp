@@ -211,7 +211,7 @@ export default function PermisosPage() {
           >
             <span
               aria-hidden
-              className="h-2 w-2 animate-pulse bg-[var(--status-warning)]"
+              className="h-2 w-2 bg-[var(--status-warning)]"
             />
             Sincronizando…
           </span>

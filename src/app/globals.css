@@ -1020,16 +1020,25 @@ input::placeholder, textarea::placeholder { text-transform: none; }
       min-height: 2rem;
     }
 
-    /* Mínimo WCAG 2.5.8 (24 px) para campos y botones en pantalla táctil: las
-       celdas de tabla, filtros en línea e íconos sueltos quedaban en 9–22 px. */
+    /* Dedo, no cursor (diseño calmado, 30-dic-2026): en pantalla táctil todo
+       botón y campo mide al menos 44 px, la medida que piden Apple y WCAG 2.5.5.
+       Antes el piso era 24 px y los íconos de editar o borrar de una fila
+       obligaban a apuntar. Quedan fuera los interruptores y casillas (su forma
+       es su significado), la planilla de cubicación y lo que se marque
+       `data-tactil="libre"` porque ya vive dentro de un objetivo grande. */
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]),
-    select,
+    select {
+      min-height: 2.75rem;
+    }
     textarea {
-      min-height: 1.5rem;
+      min-height: 2.75rem;
     }
 
-    button:not([disabled]),
-    [role="button"] {
+    :is(button, [role="button"]):not([disabled], [role="switch"], [role="checkbox"], [role="radio"], [data-tactil="libre"]) {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+    :is([data-tabla="matriz"], .htCore, [data-tactil="libre"]) :is(button, [role="button"], input, select) {
       min-height: 1.5rem;
       min-width: 1.5rem;
     }

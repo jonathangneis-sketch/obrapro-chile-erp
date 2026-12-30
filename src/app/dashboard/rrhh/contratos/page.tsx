@@ -319,7 +319,7 @@ export default function ContratosPage() {
                     </div>
                     <div className="text-right">
                       {req.diasRestantes < 0 ? (
-                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] font-bold text-xs rounded-lg animate-pulse">
+                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] font-bold text-xs rounded-lg">
                           <AlertCircle size={14} /> ¡Infracción DT! (
                           {Math.abs(req.diasRestantes)} días tarde)
                         </div>

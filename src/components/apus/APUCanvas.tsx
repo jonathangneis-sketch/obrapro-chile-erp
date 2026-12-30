@@ -536,7 +536,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
             <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 @md:min-w-[150px] justify-end text-[var(--text-muted)]">
               {savingState === "SAVING" && (
-                <span className="animate-pulse text-[var(--primary)]">
+                <span className="text-[var(--primary)]">
                   Guardando...
                 </span>
               )}

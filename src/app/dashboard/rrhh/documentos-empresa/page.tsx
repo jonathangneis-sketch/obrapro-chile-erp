@@ -51,7 +51,7 @@ const ESTADO_ESTILO: Record<
 > = {
   vigente: { icono: ShieldCheck, clases: "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] text-[var(--status-success)]", etiqueta: "Vigente" },
   por_vencer: { icono: AlertTriangle, clases: "bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)]", etiqueta: "Por vencer" },
-  vencido: { icono: FileWarning, clases: "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] animate-pulse", etiqueta: "Vencido" },
+  vencido: { icono: FileWarning, clases: "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)]", etiqueta: "Vencido" },
   sin_subir: { icono: AlertCircle, clases: "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-muted)]", etiqueta: "Sin subir" },
 };
 

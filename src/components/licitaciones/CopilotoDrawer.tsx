@@ -176,7 +176,7 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             </p>
           </div>
           <div className="ml-auto shrink-0 flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] px-3 py-1.5 rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--status-success)] animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[var(--status-success)]" />
             <span className="text-[var(--status-success)] text-[10px] font-black uppercase tracking-widest">
               Match {op.matchScore}%
             </span>
@@ -649,7 +649,7 @@ export default function CopilotoDrawer({
                 </span>
               )}
               {diasAlCierre <= 3 && diasAlCierre >= 0 && (
-                <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-[var(--status-error)] text-[var(--bg-surface)] animate-pulse">
+                <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-[var(--status-error)] text-[var(--bg-surface)]">
                   🔴 Cierra en {diasAlCierre}d
                 </span>
               )}
@@ -976,7 +976,7 @@ export default function CopilotoDrawer({
                   date: oportunidad.fechaCierre,
                   color:
                     diasAlCierre <= 1
-                      ? "bg-[var(--status-error)] animate-pulse"
+                      ? "bg-[var(--status-error)]"
                       : diasAlCierre <= 3
                         ? "bg-[var(--status-warning)]"
                         : "bg-[color-mix(in_srgb,var(--status-error)_40%,transparent)]",

@@ -672,7 +672,7 @@ export default function MemoriaGas({
               <AlertTriangle size={14} />
             </div>
           ) : (
-            <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] flex items-center justify-center animate-pulse">
+            <div className="w-6 h-6 rounded-full bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <AlertTriangle size={14} />
             </div>
           )}
@@ -1217,7 +1217,7 @@ export default function MemoriaGas({
                   "text-[9.5px] px-2 py-0.5 rounded-full font-black mt-3",
                   isCompliant
                     ? "bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]"
-                    : "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] animate-pulse",
+                    : "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)]",
                 )}
               >
                 {isCompliant
@@ -1843,7 +1843,6 @@ export default function MemoriaGas({
                                   fontWeight: 900,
                                   fontSize: 9.5,
                                 }}
-                                className="animate-pulse"
                               >
                                 ✗ FALLA
                               </span>
@@ -1889,7 +1888,6 @@ export default function MemoriaGas({
                                   fontWeight: 900,
                                   fontSize: 9.5,
                                 }}
-                                className="animate-pulse"
                               >
                                 ✗ FALLA
                               </span>
