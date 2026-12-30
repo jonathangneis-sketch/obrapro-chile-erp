@@ -242,7 +242,7 @@ export default function FinanzasHubPage() {
           <div
             className="@6xl:col-span-1 overflow-hidden min-w-0"
             style={{
-              border: "1px solid var(--text-primary)",
+              border: "1px solid var(--border-default)",
               background: "var(--bg-surface)",
             }}
           >
