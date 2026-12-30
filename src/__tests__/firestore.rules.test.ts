@@ -191,7 +191,22 @@ describe("ObraPro Firestore Security Rules", () => {
         ctxEditorA()
           .collection("organizaciones")
           .doc(ORG_A)
+          .set({ giro: "Construcción de edificios" }, { merge: true }),
+      );
+    });
+
+    it("RECHAZA que el cliente cambie el RUT o su verificación (se hace por /api/org/rut)", async () => {
+      await assertFails(
+        ctxEditorA()
+          .collection("organizaciones")
+          .doc(ORG_A)
           .set({ rut: "76.111.222-3" }, { merge: true }),
+      );
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .set({ rutVerificacion: { estado: "verificado" } }, { merge: true }),
       );
     });
 
@@ -2746,8 +2761,20 @@ describe("organizaciones: solo se crean con un id propio del usuario", () => {
     await assertSucceeds(ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set(datos));
   });
 
-  it("permite crear empresa_{uid}_{marca de tiempo}", async () => {
-    await assertSucceeds(ctxNuevo().collection("organizaciones").doc(`empresa_${UID}_1790000000000`).set(datos));
+  it("RECHAZA crear empresa_{uid}_… desde el navegador: las empresas nacen en /api/org/crear (RUT único)", async () => {
+    await assertFails(ctxNuevo().collection("organizaciones").doc(`empresa_${UID}_1790000000000`).set(datos));
+    await assertFails(
+      ctxNuevo()
+        .collection("organizaciones")
+        .doc(`empresa_${UID}_1790000000000`)
+        .set({ ...datos, rut: "76.543.210-3" }),
+    );
+  });
+
+  it("la organización personal nace sin RUT ni plan", async () => {
+    await assertFails(ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set({ ...datos, rut: "76.543.210-3" }));
+    await assertFails(ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set({ ...datos, plan: "pro" }));
+    await assertSucceeds(ctxNuevo().collection("organizaciones").doc(`org_${UID}`).set({ ...datos, rut: "N/A" }));
   });
 
   it("RECHAZA reservar el org_{uid} de otra persona antes de que inicie sesión", async () => {
@@ -2971,5 +2998,58 @@ describe("H7/H8 — datos de personal restringidos por rol (vacaciones, tratos, 
     await assertSucceeds(jefe.collection("organizaciones").doc(ORG_A).collection("resumen_jornada").doc("rj1").get());
     await assertFails(jefe.collection("vacaciones").doc("v1").get());
     await assertFails(jefe.collection("documentos_empresa").doc(`${ORG_A}_f30_1`).get());
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Correo confirmado (30-dic-2026): misma regla que el servidor (emailVerificado.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+describe("correo confirmado para leer y escribir datos de la organización", () => {
+  const ORG = "org-correo";
+  const claims = (extra: Record<string, unknown>) => ({
+    organizationId: ORG,
+    role: "owner",
+    rolAplicacion: "SUPER_ADMIN",
+    plan: "pro",
+    ...extra,
+  });
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection("organizaciones").doc(ORG).set({ nombre: "Correo", members: { u1: "owner" } });
+    });
+  });
+
+  it("RECHAZA una cuenta de correo y contraseña sin confirmar", async () => {
+    const db = testEnv
+      .authenticatedContext("u1", claims({ email_verified: false, firebase: { sign_in_provider: "password" } }))
+      .firestore();
+    await assertFails(db.collection("organizaciones").doc(ORG).get());
+  });
+
+  it("permite la misma cuenta una vez confirmado el correo", async () => {
+    const db = testEnv
+      .authenticatedContext("u1", claims({ email_verified: true, firebase: { sign_in_provider: "password" } }))
+      .firestore();
+    await assertSucceeds(db.collection("organizaciones").doc(ORG).get());
+  });
+
+  it("Google y las sesiones anónimas no se exigen", async () => {
+    await assertSucceeds(
+      testEnv
+        .authenticatedContext("u1", claims({ email_verified: false, firebase: { sign_in_provider: "google.com" } }))
+        .firestore()
+        .collection("organizaciones")
+        .doc(ORG)
+        .get(),
+    );
+    await assertSucceeds(
+      testEnv
+        .authenticatedContext("u1", claims({ firebase: { sign_in_provider: "anonymous" } }))
+        .firestore()
+        .collection("organizaciones")
+        .doc(ORG)
+        .get(),
+    );
   });
 });

@@ -60,6 +60,38 @@ export interface MapeoColumnas {
 
 export type FilaCruda = Record<string, unknown>;
 
+/**
+ * Palabras clave con que se reconoce cada columna del archivo (se compara en
+ * minúsculas y por inclusión). La plantilla descargable
+ * (`plantillaPresupuesto.ts`) usa encabezados que calzan con estas claves.
+ */
+export const CLAVES_COLUMNAS: Record<keyof MapeoColumnas, string[]> = {
+  codigo: ["codigo", "item", "código"],
+  descripcion: ["descrip", "nombre", "partida", "actividad"],
+  unidad: ["und", "unidad", "uni"],
+  cantidad: ["cant", "metrado"],
+  precioUnitario: ["precio", "p.u", "pu", "costo"],
+};
+
+/**
+ * Propone qué columna del archivo alimenta cada campo. Devuelve `""` cuando
+ * no encuentra una; la pantalla deja que el usuario lo corrija antes de
+ * importar. (Misma regla que antes vivía dentro del hook.)
+ */
+export function detectarMapeoPresupuesto(encabezados: string[]): MapeoColumnas {
+  const buscar = (claves: string[]) =>
+    encabezados.find((campo) =>
+      claves.some((k) => campo.toLowerCase().includes(k)),
+    ) ?? "";
+  return {
+    codigo: buscar(CLAVES_COLUMNAS.codigo),
+    descripcion: buscar(CLAVES_COLUMNAS.descripcion),
+    unidad: buscar(CLAVES_COLUMNAS.unidad),
+    cantidad: buscar(CLAVES_COLUMNAS.cantidad),
+    precioUnitario: buscar(CLAVES_COLUMNAS.precioUnitario),
+  };
+}
+
 export interface ErrorFila {
   /** Índice en el CSV (base 1, como lo ve el usuario en Excel). */
   fila: number;

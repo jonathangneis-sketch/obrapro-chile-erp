@@ -695,7 +695,7 @@ describe("ATAQUE 5 — sin autenticar / anónimo / cuenta del Portal del Trabaja
     `proyectos/${PA}/gastos/d1`, `empresas/${A}/contadores/oc`, `alertas/${A}/items/i1`, `qr_tokens/qr-a`, `tramites_dom/ta`,
     `domain_events/ea`, `alertas_operativas/oa`, `usuarios/u-admin-a`, `users/u-admin-a`, `subscriptions/${A}`,
     `roles_miembros/${A}_u-admin-a`, `invitaciones/inv1`, `solicitudes_arcop/s1`, `denuncias_karin/d1`, `correos_salientes/cb`,
-    `notificaciones/n1`, `alertas_sistema/as1`, `rut_empresas/x`, `accesos_panel/x`, `portal_bloqueos/x`, `portal_accesos/x`,
+    `notificaciones/n1`, `alertas_sistema/as1`, `rut_empresas/x`, `reclamos_rut/x`, `accesos_panel/x`, `portal_bloqueos/x`, `portal_accesos/x`,
     `liquidaciones/x`, `leads/x`, `api_keys/x`, `apiKeys/x`, `webhooks/x`, `billing/x`, `pagos/x`, `portal/x`, `miembros/x`, `members/x`,
     `licitaciones_dead_letter/x`, `oportunidades/x`, `config/x`, `settings/x`, `admin/x`];
   it.each(RAICES)("sin sesión: LEER %s", async (p) => { await assertFails(G(ID.noAuth(), p)); });

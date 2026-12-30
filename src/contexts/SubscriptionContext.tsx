@@ -32,6 +32,10 @@ interface PlanCompartido {
    * 5 obras conserva ilimitados). Ausente = usar el del plan.
    */
   maxProyectos?: number;
+  /** Prueba gratis en curso (30-dic-2026): días que quedan y fecha de término. */
+  prueba?: { diasParaVencer: number | null; venceEn: string | null } | null;
+  /** La prueba gratis terminó sin contratar un plan. */
+  pruebaTerminada?: boolean;
 }
 
 const PlanContext = createContext<PlanCompartido | null>(null);
@@ -41,10 +45,19 @@ export function SubscriptionProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { plan, loading, error, planConocido, reintentar, maxProyectos } = useSubscription();
+  const { plan, loading, error, planConocido, reintentar, maxProyectos, fase, diasParaVencer, venceEn } =
+    useSubscription();
   const valor = useMemo(
-    () => ({ plan, loading: loading || !planConocido, error, reintentar, maxProyectos }),
-    [plan, loading, planConocido, error, reintentar, maxProyectos],
+    () => ({
+      plan,
+      loading: loading || !planConocido,
+      error,
+      reintentar,
+      maxProyectos,
+      prueba: fase === "prueba" ? { diasParaVencer, venceEn } : null,
+      pruebaTerminada: fase === "prueba_terminada",
+    }),
+    [plan, loading, planConocido, error, reintentar, maxProyectos, fase, diasParaVencer, venceEn],
   );
   return <PlanContext.Provider value={valor}>{children}</PlanContext.Provider>;
 }

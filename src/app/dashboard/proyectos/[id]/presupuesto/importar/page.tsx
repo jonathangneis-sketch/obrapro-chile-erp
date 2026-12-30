@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { CheckCircle2, AlertCircle, AlertTriangle, Undo2 } from "lucide-react";
+import { CheckCircle2, AlertCircle, AlertTriangle, Undo2, Download } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { DropzoneCSV } from "@/components/proyectos/presupuesto/DropzoneCSV";
 import { MappingWizard } from "@/components/proyectos/presupuesto/MappingWizard";
@@ -13,6 +13,25 @@ import { ValidationGrid } from "@/components/proyectos/presupuesto/ValidationGri
 import { useImportadorPresupuesto } from "@/hooks/useImportadorPresupuesto";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
+import {
+  NOMBRE_ARCHIVO_PLANTILLA,
+  generarPlantillaPresupuestoCsv,
+} from "@/lib/import/plantillaPresupuesto";
+
+/** Descarga la plantilla CSV (con `;` y BOM, para que Excel en Chile la abra bien). */
+function descargarPlantilla() {
+  const blob = new Blob([generarPlantillaPresupuestoCsv()], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = NOMBRE_ARCHIVO_PLANTILLA;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 export default function ImportadorPresupuestoPage() {
   const params = useParams();
@@ -40,6 +59,14 @@ export default function ImportadorPresupuestoPage() {
   const isMapeoValido = Boolean(
     mapeo.codigo && mapeo.descripcion && mapeo.cantidad && mapeo.precioUnitario,
   );
+
+  /** Lee el archivo elegido (CSV o .xlsx); si no sirve, explica por qué. */
+  const handleArchivo = (archivo: File) => {
+    handleFileUpload(archivo).catch((error: unknown) => {
+      console.error(error);
+      toast.error(mensajeErrorUsuario(error, "No se pudo leer el archivo."));
+    });
+  };
 
   /** Paso 1: dry-run. No escribe nada; solo muestra qué pasaría. */
   const handleSimular = async () => {
@@ -74,7 +101,7 @@ export default function ImportadorPresupuestoPage() {
       <EncabezadoPagina
         seccion="Obra"
         titulo="Importar presupuesto"
-        descripcion="Carga tu archivo de Excel o Presto guardado como CSV. Revisa el plan antes de aplicar: nada se escribe hasta que confirmes."
+        descripcion="Carga tu presupuesto en Excel (.xlsx) o en CSV (exportado desde Excel, Presto u Ondac). Revisa el plan antes de aplicar: nada se escribe hasta que confirmes."
       />
 
       <div className="grid grid-cols-1 gap-8">
@@ -86,7 +113,23 @@ export default function ImportadorPresupuestoPage() {
             </span>
             Sube tu Archivo
           </h2>
-          <DropzoneCSV onFileSelect={handleFileUpload} file={file} />
+          <DropzoneCSV onFileSelect={handleArchivo} file={file} />
+          <div className="mt-3 flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
+            <p className="min-w-0 text-xs text-[var(--text-muted)]">
+              ¿No tienes el formato? Descarga la plantilla con las columnas
+              Código, Descripción, Unidad, Cantidad y Precio unitario.
+            </p>
+            <B2BButton
+              type="button"
+              variant="outline"
+              tamano="sm"
+              icon={Download}
+              onClick={descargarPlantilla}
+              className="w-full shrink-0 @md:w-auto"
+            >
+              Descargar plantilla
+            </B2BButton>
+          </div>
         </section>
 
         {file && rawHeaders.length > 0 && (

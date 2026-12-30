@@ -26,7 +26,10 @@ import {
   forbidden,
   tooManyRequests,
 } from "@/lib/infrastructure/apiError";
-import { origenPublicoApp, resolverAppOrigin } from "@/lib/utils/appOrigin";
+import {
+  enlaceInvitacion,
+  vencimientoInvitacion,
+} from "@/lib/auth/enlaceInvitacion";
 
 const ROLES_PERMITIDOS: RolObrasPro[] = [
   "ADMIN",
@@ -63,6 +66,7 @@ async function verifyBearer(
       uid: string;
       organizationId: string;
       rolAplicacion: string | undefined;
+      email?: string;
     }
   | { ok: false; response: NextResponse }
 > {
@@ -86,6 +90,7 @@ async function verifyBearer(
     uid: ses.sesion.uid,
     organizationId: ses.sesion.organizationId,
     rolAplicacion: ses.sesion.rolAplicacion,
+    email: ses.sesion.email,
   };
 }
 
@@ -261,9 +266,7 @@ export async function POST(request: NextRequest) {
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
     const creadoEn = new Date().toISOString();
-    const expiresAtIso = new Date(
-      Date.now() + 7 * 24 * 60 * 60 * 1000,
-    ).toISOString();
+    const expiresAtIso = vencimientoInvitacion();
     const rolTenancy = tenancyParaRolAplicacion(rolAplicacion);
     const organizacionNombre =
       (orgData.nombre as string | undefined) || "la organización";
@@ -285,9 +288,9 @@ export async function POST(request: NextRequest) {
       expiresAt: expiresAtIso,
     });
 
-    // Generar URL segura desde host real (no hardcoded localhost)
-    const appUrl = resolverAppOrigin(request) || origenPublicoApp();
-    const inviteUrl = `${appUrl}/unirse?token=${token}`;
+    // Generar URL segura desde host real (no hardcoded localhost). Mismo
+    // armado que el reenvío (`invitations/[id]/reenviar`).
+    const inviteUrl = enlaceInvitacion(request, token);
 
     let emailSent = false;
     if (email) {
@@ -295,6 +298,8 @@ export async function POST(request: NextRequest) {
         await import("@/lib/services/email/invitacion");
       const res = await sendEmailInvitacion({
         destinatario: email,
+        // Las respuestas del invitado le llegan a quien lo invitó.
+        responderA: auth.email,
         organizacionNombre,
         link: inviteUrl,
         expiresAt: expiresAtIso,

@@ -15,6 +15,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { validarRUT } from "@/lib/security/rut";
 import { formatearRut } from "@/lib/utils";
+import { normalizarRut } from "@/lib/rut";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import {
   CAJAS_COMPENSACION,
@@ -121,6 +122,12 @@ export default function EmpresaPerfilPage() {
   // Último correo de RR.HH. que está guardado en la organización: solo se llama a
   // la API de contactos cuando el usuario lo cambió.
   const [emailRrhhGuardado, setEmailRrhhGuardado] = useState("");
+  // RUT guardado y su estado de verificación (30-dic-2026): el RUT se cambia por
+  // el servidor (`/api/org/rut`) porque es único entre empresas.
+  const [rutGuardado, setRutGuardado] = useState("");
+  const [rutEnRevision, setRutEnRevision] = useState(false);
+  const [rutTomado, setRutTomado] = useState(false);
+  const [reclamando, setReclamando] = useState(false);
 
   const orgId = sesion?.organizationId;
   const isGuest = esSesionInvitada(user);
@@ -154,6 +161,10 @@ export default function EmpresaPerfilPage() {
           }
           setData(next);
           setEmailRrhhGuardado(next.emailRrhh.trim());
+          setRutGuardado(next.rut);
+          setRutEnRevision(
+            (perfil.rutVerificacion as { estado?: string } | undefined)?.estado === "en_revision",
+          );
           setHayOtroCorreo(
             resolverDestinatarioRrhh({ emailContacto: perfil.emailContacto, emailAdmin: perfil.emailAdmin }) !== null,
           );
@@ -180,6 +191,27 @@ export default function EmpresaPerfilPage() {
     setData({ ...data, [e.target.name]: e.target.value });
   };
 
+  const reclamarRut = async () => {
+    setReclamando(true);
+    try {
+      const res = await authFetch("/api/org/rut", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rut: data.rut }),
+      });
+      if (!res.ok) {
+        toast.error(await mensajeDeError(res, "No se pudo enviar el reclamo. Intenta de nuevo."));
+        return;
+      }
+      setRutTomado(false);
+      setRutEnRevision(true);
+      setRutGuardado(data.rut);
+      toast.success("Reclamo enviado. Te escribiremos a tu correo para pedirte el documento del SII.");
+    } finally {
+      setReclamando(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sesion?.organizationId || !puedeEditar) return;
@@ -198,6 +230,30 @@ export default function EmpresaPerfilPage() {
         rutRepresentanteLegal: data.rutRepresentanteLegal.trim() ? formatearRut(data.rutRepresentanteLegal) : "",
       };
       await organizacionRepository.updatePerfil(sesion.organizationId, limpio);
+
+      // El RUT va por el servidor: es único entre empresas y su reclamo se
+      // traspasa en la misma transacción.
+      if (normalizarRut(limpio.rut) !== normalizarRut(rutGuardado)) {
+        const resRut = await authFetch("/api/org/rut", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rut: limpio.rut }),
+        });
+        if (!resRut.ok) {
+          const cuerpo = (await resRut.clone().json().catch(() => ({}))) as { codigo?: string };
+          if (resRut.status === 409 && cuerpo.codigo === "RUT_DUPLICADO") {
+            setRutTomado(true);
+            toast.error("El perfil se guardó, pero ese RUT ya lo tiene otra empresa. Puedes reclamarlo abajo.");
+          } else {
+            const motivo = await mensajeDeError(resRut, "Intenta de nuevo en unos minutos.");
+            toast.error(`El perfil se guardó, pero no se pudo cambiar el RUT: ${motivo}`);
+          }
+          setData({ ...limpio, rut: limpio.rut });
+          return;
+        }
+        setRutGuardado(limpio.rut);
+        setRutTomado(false);
+      }
 
       // El correo de RR.HH. recibe denuncias Ley Karin y solicitudes ARCOP: se
       // guarda por el servidor (solo administración/RR.HH. y con registro), no
@@ -298,8 +354,29 @@ export default function EmpresaPerfilPage() {
                 placeholder="ej. 76.123.456-7"
                 required
                 onBlur={() => setData((d) => ({ ...d, rut: d.rut ? formatearRut(d.rut) : d.rut }))}
+                disabled={rutEnRevision}
                 className="h-10 text-[13px] font-medium"
               />
+              {rutEnRevision && (
+                <p className="mt-1.5 text-[12px]" style={{ color: "var(--status-warning)" }}>
+                  En revisión: otra empresa tenía este RUT registrado. Te escribiremos a tu correo para confirmarlo.
+                </p>
+              )}
+              {rutTomado && !rutEnRevision && (
+                <div className="mt-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                  <p>Ese RUT ya lo tiene otra empresa en OBRA PRO. Si es el de tu empresa, reclámalo y te pediremos un documento del SII.</p>
+                  <B2BButton
+                    type="button"
+                    variant="outline"
+                    tamano="sm"
+                    className="mt-2"
+                    disabled={reclamando}
+                    onClick={() => void reclamarRut()}
+                  >
+                    Reclamar el RUT
+                  </B2BButton>
+                </div>
+              )}
             </div>
             <div className="@xl:col-span-2">
               <label htmlFor="empresa-giro" className={labelClass}>Giro o Actividad Económica</label>

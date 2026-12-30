@@ -75,21 +75,31 @@ service cloud.firestore {
      * contra organizaciones/{orgId}.members (fuente de verdad real).
      */
     function isMiembro(orgId) {
-      return isAuth() && request.auth.token.organizationId == orgId;
+      return isAuth() && correoConfirmado() && request.auth.token.organizationId == orgId;
     }
 
     /**
-     * ¿Es `orgId` un identificador que la aplicación genera para el usuario
-     * autenticado? `org_{uid}` (organización personal) o
-     * `empresa_{uid}_{marca de tiempo}` (cada empresa que crea).
+     * ¿La cuenta confirmó su correo? (30-dic-2026)
+     *
+     * El servidor ya lo exigía (`verificarSesionStaff`, `emailVerificado.ts`) y
+     * la interfaz bloquea el panel, pero Firestore se podía leer y escribir
+     * directo con el token de una cuenta de correo y contraseña sin confirmar.
+     * Misma regla que el servidor:
+     *   · Firebase pone `email_verified` (true/false) en todo token de correo y
+     *     contraseña y de Google: se exige `true`.
+     *   · Google (ya verificado por el proveedor) y las sesiones anónimas (demo,
+     *     invitados por QR, sin correo) no se exigen.
+     *   · Un token sin la clave `email_verified` solo puede ser anónimo o un
+     *     token propio del servidor (portal, que `isAuth()` ya excluye): pasa.
+     * Transición: quien hoy no tiene el correo confirmado ya no puede entrar al
+     * panel (DashboardShell) ni a las rutas del servidor, así que esta regla no
+     * deja fuera a nadie que hoy trabaje. Antes de desplegarla se corre
+     * `scripts/cuentas-sin-verificar.ts` para contarlas.
      */
-    function esIdDeOrganizacionPropia(orgId) {
-      return orgId == 'org_' + request.auth.uid
-        || (orgId.size() > ('empresa_' + request.auth.uid + '_').size()
-            && orgId[0:('empresa_' + request.auth.uid + '_').size()]
-               == 'empresa_' + request.auth.uid + '_');
+    function correoConfirmado() {
+      return request.auth.token.get('email_verified', true) == true
+        || request.auth.token.get('firebase', {}).get('sign_in_provider', '') in ['google.com', 'anonymous'];
     }
-
 
     /**
      * ¿Puede editar? (owner o editor — mismo criterio que puedeEditar() en
@@ -230,10 +240,21 @@ service cloud.firestore {
       // cualquiera podía crear el documento `org_{uid-de-otro}` antes de que la
       // víctima iniciara sesión por primera vez: /api/auth/claims vería una
       // organización existente sin su membresía y le negaría el acceso.
+      //
+      // 30-dic-2026: desde el navegador solo se crea la organización PERSONAL
+      // (`org_{uid}`), sin RUT y sin plan. Las empresas (`empresa_{uid}_…`) se
+      // crean SOLO por `/api/org/crear`, que valida el RUT y su unicidad
+      // (`rut_empresas`) y abre la prueba gratis. Antes el selector de empresas
+      // (`organizacionService.crearEmpresa`) las creaba aquí con cualquier RUT.
       allow create: if isAuth()
-        && esIdDeOrganizacionPropia(orgId)
+        && orgId == 'org_' + request.auth.uid
         && request.resource.data.members.keys().hasOnly([request.auth.uid])
-        && request.resource.data.members[request.auth.uid] == 'owner';
+        && request.resource.data.members[request.auth.uid] == 'owner'
+        && request.resource.data.get('rut', 'N/A') == 'N/A'
+        && !request.resource.data.keys().hasAny([
+          'plan', 'suscripcion', 'billing', 'rutVerificacion', 'rutRetirado',
+          'emailRrhh', 'emailContacto', 'emailAdmin'
+        ]);
 
       // Update: solo owner/editor, y NUNCA tocando el mapa members desde el
       // cliente — la membresía (invitar/unirse/revocar) es exclusivamente
@@ -252,7 +273,11 @@ service cloud.firestore {
         && request.resource.data.members == resource.data.members
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'plan', 'suscripcion', 'billing',
-          'emailRrhh', 'emailContacto', 'emailAdmin'
+          'emailRrhh', 'emailContacto', 'emailAdmin',
+          // 30-dic-2026: el RUT es único entre empresas; se cambia por
+          // `PUT /api/org/rut` (transacción con `rut_empresas`). Su estado de
+          // verificación lo escribe solo el servidor (reclamos de RUT).
+          'rut', 'rutVerificacion', 'rutRetirado'
         ]);
 
       allow delete: if false;
@@ -1508,6 +1533,15 @@ service cloud.firestore {
      * las dos. Solo Admin SDK.
      */
     match /rut_empresas/{id} {
+      allow read, write: if false;
+    }
+
+    /**
+     * reclamos_rut: solicitudes de una empresa que dice ser la dueña de un RUT
+     * ya registrado por otra (30-dic-2026). Las crea `/api/org/crear` o
+     * `/api/org/rut` y las resuelve el operador de la plataforma. Solo Admin SDK.
+     */
+    match /reclamos_rut/{id} {
       allow read, write: if false;
     }
 

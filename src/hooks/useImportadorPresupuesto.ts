@@ -22,9 +22,12 @@
  *     puede volver a correr el importador.
  *   · `avancePct` y los costos incurridos nunca se tocan en un update.
  *   · Las filas ilegibles se reportan con número de fila; no se vuelven cero.
+ *
+ * Archivos (dic-2026): acepta Excel (.xlsx, primera hoja) y CSV. El CSV se
+ * decodifica detectando UTF-8 / Windows-1252 (Excel en Chile guarda en
+ * Windows-1252 y las tildes llegaban rotas). Ver `lib/import/leerArchivoPresupuesto.ts`.
  */
-import { useCallback, useState } from "react";
-import Papa from "papaparse";
+import { useCallback, useRef, useState } from "react";
 import { db } from "@/lib/firebase";
 import {
   collection,
@@ -35,12 +38,15 @@ import {
 } from "firebase/firestore";
 import {
   camposActualizacionPartida,
+  detectarMapeoPresupuesto,
   planearImportacion,
   resumirPlan,
   type MapeoColumnas,
   type PartidaExistente,
+  type FilaCruda,
   type PlanImportacion,
 } from "@/lib/import/planPresupuesto";
+import { leerArchivoPresupuesto } from "@/lib/import/leerArchivoPresupuesto";
 
 export type { MapeoColumnas };
 export type { PlanImportacion } from "@/lib/import/planPresupuesto";
@@ -50,7 +56,8 @@ const COLECCION_SNAPSHOTS = "presupuesto_snapshots";
 /** Firestore admite 500 escrituras por lote; 400 deja margen. */
 const CHUNK_SIZE = 400;
 
-type FilaCruda = Record<string, unknown>;
+/** Filas que muestra la previsualización del mapeo. */
+const FILAS_VISTA_PREVIA = 5;
 
 export function useImportadorPresupuesto(proyectoId: string) {
   const [file, setFile] = useState<File | null>(null);
@@ -63,34 +70,39 @@ export function useImportadorPresupuesto(proyectoId: string) {
   /** Plan calculado en el dry-run. La página lo muestra antes de confirmar. */
   const [plan, setPlan] = useState<PlanImportacion | null>(null);
 
-  const handleFileUpload = useCallback((f: File) => {
-    setFile(f);
+  /**
+   * Filas completas del último archivo leído. Se leen UNA vez al subirlo
+   * (CSV con detección de codificación o Excel .xlsx) y el dry-run y la
+   * importación usan exactamente las mismas filas.
+   */
+  const filasRef = useRef<FilaCruda[] | null>(null);
+  /** Evita que una lectura lenta pise la de un archivo elegido después. */
+  const lecturaRef = useRef(0);
+
+  /**
+   * Lee el archivo (CSV o .xlsx), deja la vista previa y propone el mapeo.
+   * Si el archivo no sirve, rechaza con un `ErrorArchivoPresupuesto` cuyo
+   * mensaje está escrito para el usuario; la página lo muestra.
+   */
+  const handleFileUpload = useCallback(async (f: File): Promise<void> => {
+    const lectura = ++lecturaRef.current;
     setPlan(null);
-    Papa.parse(f, {
-      header: true,
-      skipEmptyLines: true,
-      preview: 5,
-      complete: (results) => {
-        const fields = results.meta.fields ?? [];
-        setRawHeaders(fields);
-        setRawPreview(results.data as FilaCruda[]);
+    const leido = await leerArchivoPresupuesto(f);
+    if (lectura !== lecturaRef.current) return;
 
-        const findField = (keywords: string[]) =>
-          fields.find((field) =>
-            keywords.some((k) => field.toLowerCase().includes(k)),
-          );
-
-        setMapeo({
-          codigo: findField(["codigo", "item", "código"]) ?? "",
-          descripcion:
-            findField(["descrip", "nombre", "partida", "actividad"]) ?? "",
-          unidad: findField(["und", "unidad", "uni"]) ?? "",
-          cantidad: findField(["cant", "metrado"]) ?? "",
-          precioUnitario: findField(["precio", "p.u", "pu", "costo"]) ?? "",
-        });
-      },
-    });
+    filasRef.current = leido.filas;
+    setFile(f);
+    setRawHeaders(leido.encabezados);
+    setRawPreview(leido.filas.slice(0, FILAS_VISTA_PREVIA));
+    setMapeo(detectarMapeoPresupuesto(leido.encabezados));
   }, []);
+
+  const filasDelArchivo = useCallback((): FilaCruda[] => {
+    if (!file || !filasRef.current) {
+      throw new Error("No hay archivo seleccionado");
+    }
+    return filasRef.current;
+  }, [file]);
 
   const mapeoCompleto = useCallback((): MapeoColumnas => {
     const { codigo, descripcion, unidad, cantidad, precioUnitario } = mapeo;
@@ -138,23 +150,14 @@ export function useImportadorPresupuesto(proyectoId: string) {
    * Devuelve el plan para que la interfaz muestre el resumen y los errores.
    */
   const simular = useCallback(async (): Promise<PlanImportacion> => {
-    if (!file) throw new Error("No hay archivo seleccionado");
+    const filas = filasDelArchivo();
     const columnas = mapeoCompleto();
-
-    const filas = await new Promise<FilaCruda[]>((resolve, reject) => {
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        complete: (results) => resolve(results.data as FilaCruda[]),
-        error: (err) => reject(err),
-      });
-    });
 
     const existentes = await leerExistentes();
     const calculado = planearImportacion(filas, columnas, existentes);
     setPlan(calculado);
     return calculado;
-  }, [file, mapeoCompleto, leerExistentes]);
+  }, [filasDelArchivo, mapeoCompleto, leerExistentes]);
 
   /**
    * Aplica el importador.
@@ -165,22 +168,13 @@ export function useImportadorPresupuesto(proyectoId: string) {
    */
   const procesarImportacionFirebase = useCallback(
     async (confirmarRetiros = false): Promise<PlanImportacion> => {
-      if (!file) throw new Error("No hay archivo seleccionado");
+      const filas = filasDelArchivo();
       const columnas = mapeoCompleto();
 
       setIsProcessing(true);
       setProgress(0);
 
       try {
-        const filas = await new Promise<FilaCruda[]>((resolve, reject) => {
-          Papa.parse(file, {
-            header: true,
-            skipEmptyLines: true,
-            complete: (results) => resolve(results.data as FilaCruda[]),
-            error: (err) => reject(err),
-          });
-        });
-
         const existentes = await leerExistentes();
         const calculado = planearImportacion(filas, columnas, existentes);
 
@@ -281,7 +275,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
         setIsProcessing(false);
       }
     },
-    [file, mapeoCompleto, leerExistentes, refPartidas, proyectoId],
+    [filasDelArchivo, mapeoCompleto, leerExistentes, refPartidas, proyectoId],
   );
 
   return {

@@ -695,12 +695,17 @@ function BillingContent() {
   const planEfectivo = (sub?.planEfectivo ?? sub?.plan ?? "free") as Plan;
   const cancelaAlVencer = Boolean(sub?.cancelaAlVencer);
   const enGracia = Boolean(sub?.enGracia);
+  // Prueba gratis (30-dic-2026): no hay nada pagado que cancelar ni renovar;
+  // se ofrece contratar cualquier plan.
+  const enPrueba = sub?.fase === "prueba";
+  const pruebaTerminada = sub?.fase === "prueba_terminada";
   // Pagada y al día: estado activo, o en gracia (el plan aún rige).
   const estadoActivo = planEfectivo !== "free";
   const vencida = planActual !== "free" && planEfectivo === "free";
-  const puedeCancel = estadoActivo && !cancelaAlVencer && !enGracia;
+  const puedeCancel = estadoActivo && !cancelaAlVencer && !enGracia && !enPrueba;
   const puedeRenovar =
     estadoActivo &&
+    !enPrueba &&
     (enGracia ||
       cancelaAlVencer ||
       (typeof sub?.diasParaVencer === "number" && sub.diasParaVencer <= DIAS_PARA_OFRECER_RENOVAR));
@@ -837,7 +842,11 @@ function BillingContent() {
                   className="text-[11px] mt-0.5"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {enGracia
+                  {enPrueba
+                    ? `Prueba gratis hasta el ${formatearFecha(sub.venceEn)}. Contrata un plan antes de esa fecha para seguir operando RR.HH., Finanzas y Abastecimiento.`
+                    : pruebaTerminada
+                      ? `Tu prueba gratis terminó el ${formatearFecha(sub.venceEn)}. Tus datos siguen guardados; contrata un plan para volver a operar los módulos.`
+                      : enGracia
                     ? `Venció el ${formatearFecha(sub.venceEn)}. Renueva${sub.graciaHasta ? ` antes del ${formatearFecha(sub.graciaHasta)}` : " pronto"} para no perder el plan.`
                     : vencida
                       ? `Venció el ${formatearFecha(sub.venceEn)}. Tu cuenta está en plan Gratuito; renueva para recuperar las funciones.`
@@ -865,7 +874,11 @@ function BillingContent() {
                 ) : (
                   <AlertTriangle size={12} aria-hidden />
                 )}
-                {enGracia
+                {enPrueba
+                  ? "Prueba gratis"
+                  : pruebaTerminada
+                    ? "Prueba terminada"
+                    : enGracia
                   ? "En gracia"
                   : cancelaAlVencer && estadoActivo
                     ? "Cancelado al vencer"
@@ -906,8 +919,9 @@ function BillingContent() {
           }}
         >
           {PLANES.map((plan) => {
+            // En prueba gratis el plan "actual" no está contratado: se ofrece pagarlo.
             const esActual =
-              planConocido && plan.id === planEfectivo && estadoActivo;
+              planConocido && plan.id === planEfectivo && estadoActivo && !enPrueba;
             const esEnterprise = plan.id === "enterprise";
             // Plan más barato con el actual vigente: se pide confirmación.
             const esBaja = planConocido && esBajaDePlan(planEfectivo, sub?.fase, plan.id);

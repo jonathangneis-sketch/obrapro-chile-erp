@@ -22,6 +22,13 @@ interface SubscriptionState {
   canUseIA: boolean;
   canExportPdf: boolean;
   maxProyectos: number;
+  /**
+   * Prueba gratis (30-dic-2026). `fase` es la que decide el servidor
+   * (`resolverVigencia`): "prueba" mientras dura y "prueba_terminada" después.
+   */
+  fase: string | null;
+  diasParaVencer: number | null;
+  venceEn: string | null;
   /** Vuelve a pedir el estado (botón "Reintentar"). */
   reintentar: () => void;
 }
@@ -48,6 +55,11 @@ export function useSubscription(): SubscriptionState {
   const { user } = useAuth();
   const [plan, setPlan] = useState<Plan>("free");
   const [ofertaPlanes, setOfertaPlanes] = useState<string | undefined>(undefined);
+  const [vigencia, setVigencia] = useState<{
+    fase: string | null;
+    diasParaVencer: number | null;
+    venceEn: string | null;
+  }>({ fase: null, diasParaVencer: null, venceEn: null });
   const [planConocido, setPlanConocido] = useState(false);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -78,10 +90,18 @@ export function useSubscription(): SubscriptionState {
             planEfectivo?: Plan;
             claimsActualizados?: boolean;
             ofertaPlanes?: string;
+            fase?: string;
+            diasParaVencer?: number | null;
+            venceEn?: string | null;
           };
           if (!activo) return;
           setPlan((json.planEfectivo ?? json.plan ?? "free") as Plan);
           setOfertaPlanes(json.ofertaPlanes);
+          setVigencia({
+            fase: typeof json.fase === "string" ? json.fase : null,
+            diasParaVencer: typeof json.diasParaVencer === "number" ? json.diasParaVencer : null,
+            venceEn: typeof json.venceEn === "string" ? json.venceEn : null,
+          });
           setPlanConocido(true);
           setError(false);
           setLoading(false);
@@ -124,6 +144,9 @@ export function useSubscription(): SubscriptionState {
     canUseIA: planConocido && limits.ia,
     canExportPdf: planConocido && limits.pdfExport,
     maxProyectos: limits.maxProyectos,
+    fase: vigencia.fase,
+    diasParaVencer: vigencia.diasParaVencer,
+    venceEn: vigencia.venceEn,
     reintentar,
   };
 }

@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { CuentaNoLeida } from "@/components/auth/CuentaNoLeida";
+import { AvisoRutTomado } from "@/components/auth/AvisoRutTomado";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import { planConfig, type Plan } from "@/types/billing";
 import { planRecomendado } from "@/lib/domain/billing/planRecomendado";
@@ -101,6 +102,8 @@ export default function OnboardingPage() {
   const [rutEmpresa, setRutEmpresa] = useState("");
   const [aceptaLegal, setAceptaLegal] = useState(false);
   const [loading, setLoading] = useState(false);
+  // El RUT ya lo tiene otra organización: se ofrece reclamarlo (ver AvisoRutTomado).
+  const [rutTomado, setRutTomado] = useState(false);
 
   // Quien ya tiene empresa no vuelve a crear otra desde aquí: antes este
   // asistente se podía abrir por URL y dejaba a la persona en una empresa nueva y
@@ -149,8 +152,11 @@ export default function OnboardingPage() {
     setStep((s) => Math.max(1, s - 1));
   };
 
-  /** `contratar`: abre el pago al terminar. Con `false` parte en el plan gratuito. */
-  const crear = async (contratar: boolean) => {
+  /**
+   * `contratar`: abre el pago al terminar. Con `false` parte con la prueba gratis.
+   * `reclamarRut`: crea la empresa aunque el RUT esté tomado y abre el reclamo.
+   */
+  const crear = async (contratar: boolean, reclamarRut = false) => {
     if (!nombreOrg.trim() || !user) return;
     if (esEmpresa && !esRutValido(rutEmpresa)) {
       toast.error("Revisa el RUT de la empresa: incluye el dígito verificador.");
@@ -181,12 +187,23 @@ export default function OnboardingPage() {
             rut: rutEmpresa,
             aceptaTerminos: true,
             versionTerminos: VERSION_TERMINOS,
+            ...(reclamarRut ? { reclamarRut: true } : {}),
           }),
         });
         const crearData = (await crearRes.json().catch(() => ({}))) as {
           error?: string;
           organizationId?: string;
+          codigo?: string;
+          rutEnRevision?: boolean;
         };
+        if (crearRes.status === 409 && crearData.codigo === "RUT_DUPLICADO") {
+          setRutTomado(true);
+          setLoading(false);
+          return;
+        }
+        if (crearData.rutEnRevision) {
+          toast.info("Tu RUT quedó en revisión. Te escribiremos a tu correo para confirmarlo.");
+        }
         if (!crearRes.ok || !crearData.organizationId) {
           throw new Error(crearData.error ?? "No se pudo crear la empresa.");
         }
@@ -591,7 +608,10 @@ export default function OnboardingPage() {
                       inputMode="text"
                       autoComplete="off"
                       value={rutEmpresa}
-                      onChange={(e) => setRutEmpresa(formatearRut(e.target.value))}
+                      onChange={(e) => {
+                        setRutEmpresa(formatearRut(e.target.value));
+                        setRutTomado(false);
+                      }}
                       placeholder="Ej: 76.543.210-3"
                       required
                       className="w-full h-[52px] bg-[var(--bg-surface)] border border-[var(--border-default)] px-4 font-mono text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--border-subtle)] transition-colors text-sm"
@@ -648,6 +668,16 @@ export default function OnboardingPage() {
                     )}
                   </button>
                 </div>
+                {rutTomado && esEmpresa && (
+                  <AvisoRutTomado
+                    rut={rutEmpresa}
+                    cargando={loading}
+                    onReclamar={() => void crear(false, true)}
+                    onRevisar={() => setRutTomado(false)}
+                    clasePrimaria="min-h-11 bg-[var(--text-primary)] px-4 text-sm font-medium text-[var(--bg-surface)] disabled:opacity-30"
+                    claseSecundaria="min-h-11 border border-[var(--text-primary)] px-4 text-sm font-medium text-[var(--text-primary)] disabled:opacity-30"
+                  />
+                )}
                 {plan.precioCLP > 0 && (
                   <button
                     type="button"
@@ -655,7 +685,7 @@ export default function OnboardingPage() {
                     disabled={loading || !datosCompletos}
                     className="min-h-12 w-full border border-[var(--text-primary)] text-sm font-medium text-[var(--text-primary)] disabled:opacity-30"
                   >
-                    Empezar gratis y decidir después
+                    {esEmpresa ? "Empezar gratis con la prueba completa y decidir después" : "Empezar gratis y decidir después"}
                   </button>
                 )}
               </form>
