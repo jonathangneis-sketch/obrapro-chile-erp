@@ -13,6 +13,7 @@ import {
 } from "@/lib/infrastructure/rateLimiter";
 import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
 import { avisarFalla } from "@/lib/services/avisoFallos";
+import { liberarRutDeOrganizacion } from "@/lib/services/reclamoRut";
 
 /**
  * POST /api/auth/delete-account
@@ -296,6 +297,10 @@ export async function POST(request: NextRequest) {
           eliminadaPor: uid,
           conservaDocumentosLegales: retenidas.map((r) => r.coleccion),
         });
+        // El RUT de una empresa dada de baja queda libre (30-dic-2026). Antes el
+        // reclamo de `rut_empresas` sobrevivía y nadie podía volver a registrar
+        // esa empresa. Solo se borra el reclamo si es de ESTA organización.
+        await liberarRutDeOrganizacion(db, organizationId, orgSnap.data()?.rut);
         datosOrganizacionEliminados = true;
       } else {
         // Organización compartida: no se borran datos de otras personas —

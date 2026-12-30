@@ -10,12 +10,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { checkRateLimit, verifyIdToken, registrarAuditoria, estado } =
+const { checkRateLimit, verifyIdToken, registrarAuditoria, registrarReclamoRut, estado } =
   vi.hoisted(() => ({
     checkRateLimit: vi.fn(),
     verifyIdToken: vi.fn(),
     registrarAuditoria: vi.fn(),
+    registrarReclamoRut: vi.fn(),
     estado: {
+      /** Documentos existentes, por ruta `coleccion/id` (reclamos y organizaciones). */
       reclamos: {} as Record<string, unknown>,
       escrituras: [] as unknown[],
     },
@@ -31,6 +33,11 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => db,
 }));
 vi.mock("@/lib/services/auditLogService", () => ({ registrarAuditoria }));
+vi.mock("@/lib/services/reclamoRut", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/services/reclamoRut")>()),
+  registrarReclamoRut,
+}));
+vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: vi.fn() }));
 
 /** Firestore mínimo con `runTransaction` sobre la colección de reclamos. */
 const db = {
@@ -50,8 +57,8 @@ const db = {
   async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const tx = {
       async get(ref: { __col: string; id: string }) {
-        const exists = Boolean(estado.reclamos[`${ref.__col}/${ref.id}`]);
-        return { exists, id: ref.id };
+        const datos = estado.reclamos[`${ref.__col}/${ref.id}`];
+        return { exists: Boolean(datos), id: ref.id, data: () => datos };
       },
       set(ref: { __col: string; id: string }, data: unknown) {
         estado.escrituras.push({ col: ref.__col, id: ref.id, data });
@@ -84,6 +91,7 @@ beforeEach(() => {
   estado.reclamos = {};
   estado.escrituras = [];
   checkRateLimit.mockResolvedValue({ allowed: true });
+  registrarReclamoRut.mockResolvedValue("reclamo-1");
   verifyIdToken.mockResolvedValue({
     uid: "u1",
     email: "admin@empresa.cl",
@@ -166,6 +174,8 @@ describe("POST /api/org/crear", () => {
     });
     expect(r.status).toBe(409);
     expect(estado.escrituras).toHaveLength(0);
+    const cuerpo = await r.json();
+    expect(cuerpo).toMatchObject({ codigo: "RUT_DUPLICADO", puedeReclamar: true });
   });
 
   it("la misma empresa con distinto formato de RUT también choca", async () => {
@@ -221,5 +231,53 @@ describe("POST /api/org/crear", () => {
     });
     expect(r.status).toBe(429);
     expect(estado.escrituras).toHaveLength(0);
+  });
+
+  it("empresa nueva: abre la prueba gratis del plan Constructora en la misma transacción", async () => {
+    const r = await post({ tipoCuenta: "empresa", nombre: "Constructora SpA", rut: "76.543.210-3" });
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json();
+    const sub = estado.escrituras.find((e) => (e as { col: string }).col === "subscriptions") as {
+      id: string;
+      data: Record<string, unknown>;
+    };
+    expect(sub.id).toBe(cuerpo.organizationId);
+    expect(sub.data).toMatchObject({ plan: "pro", estado: "trialing", origen: "prueba_gratis" });
+    expect(cuerpo.pruebaHasta).toBe(sub.data.venceEn);
+  });
+
+  it("una cuenta personal no recibe prueba", async () => {
+    await post({ tipoCuenta: "personal", nombre: "Ana", rut: "" });
+    expect(estado.escrituras.some((e) => (e as { col: string }).col === "subscriptions")).toBe(false);
+  });
+
+  it("RUT tomado por una organización viva + reclamarRut: crea la empresa SIN tocar el reclamo ajeno y abre el reclamo", async () => {
+    estado.reclamos["rut_empresas/765432103"] = { rut: "76543210-3", organizationId: "empresa_otro_1" };
+    estado.reclamos["organizaciones/empresa_otro_1"] = { members: { otro: "owner" } };
+    const r = await post({ tipoCuenta: "empresa", nombre: "La Real SpA", rut: "76.543.210-3", reclamarRut: true });
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json();
+    expect(cuerpo).toMatchObject({ ok: true, rutEnRevision: true });
+    // El reclamo sigue siendo de la otra organización.
+    expect(estado.reclamos["rut_empresas/765432103"]).toMatchObject({ organizationId: "empresa_otro_1" });
+    expect(estado.escrituras.some((e) => (e as { col: string }).col === "rut_empresas")).toBe(false);
+    expect(registrarReclamoRut).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        rutCanonico: "76543210-3",
+        organizacionReclamante: cuerpo.organizationId,
+        organizacionActual: "empresa_otro_1",
+      }),
+    );
+  });
+
+  it("un reclamo de una organización dada de baja ya no bloquea el RUT", async () => {
+    estado.reclamos["rut_empresas/765432103"] = { rut: "76543210-3", organizationId: "empresa_vieja_1" };
+    estado.reclamos["organizaciones/empresa_vieja_1"] = { members: {}, eliminadaEn: "2026-11-01T00:00:00.000Z" };
+    const r = await post({ tipoCuenta: "empresa", nombre: "Nueva SpA", rut: "76.543.210-3" });
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json();
+    expect(estado.reclamos["rut_empresas/765432103"]).toMatchObject({ organizationId: cuerpo.organizationId });
+    expect(registrarReclamoRut).not.toHaveBeenCalled();
   });
 });

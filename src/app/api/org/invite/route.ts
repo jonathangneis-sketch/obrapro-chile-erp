@@ -28,7 +28,10 @@ import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 
 // ── Zod Schema para Validación ────────────────────────────────────────────────
 import { z } from "zod";
-import { origenPublicoApp, resolverAppOrigin } from "@/lib/utils/appOrigin";
+import {
+  enlaceInvitacion,
+  vencimientoInvitacion,
+} from "@/lib/auth/enlaceInvitacion";
 
 const InviteBodySchema = z
   .object({
@@ -76,8 +79,6 @@ const InviteBodySchema = z
  * (ADMIN/SUPER_ADMIN) para invitar: antes bastaba ser "editor" de tenancy, y
  * un JEFE_TERRENO o un BODEGUERO podía invitar gente con rol ADMIN.
  */
-
-const DIAS_VALIDEZ = 7;
 
 /**
  * POST /api/org/invite
@@ -129,6 +130,7 @@ export async function POST(request: NextRequest) {
     let uid: string;
     let organizationId: string | undefined;
     let rolAplicacionActor: string | undefined;
+    let emailActor: string | undefined;
     try {
       // checkRevoked = true: invitar gente es una operación sensible; una sesión
       // revocada (despido, robo) no debe poder seguir invitando.
@@ -141,6 +143,7 @@ export async function POST(request: NextRequest) {
       uid = decoded.uid;
       organizationId = decoded.organizationId as string | undefined;
       rolAplicacionActor = decoded.rolAplicacion as string | undefined;
+      emailActor = decoded.email;
     } catch {
       return unauthorized("Token de sesión inválido o expirado");
     }
@@ -196,9 +199,7 @@ export async function POST(request: NextRequest) {
 
     // ── 4. Crear la invitación con token UUID y expiración a 7 días ──────
     const token = randomUUID();
-    const expiresAt = new Date(
-      Date.now() + DIAS_VALIDEZ * 24 * 60 * 60 * 1000,
-    ).toISOString();
+    const expiresAt = vencimientoInvitacion();
     const invRef = adminDb().collection("invitaciones").doc();
     await invRef.set({
       id: invRef.id,
@@ -231,12 +232,13 @@ export async function POST(request: NextRequest) {
     // ── 4. Generar link de invitación ────────────────────────────────────
     // Usar NEXT_PUBLIC_APP_URL si está configurado; de lo contrario, derivar
     // desde los headers del request (evita links a localhost en producción).
-    const appUrl = resolverAppOrigin(request) || origenPublicoApp();
-    const link = `${appUrl}/unirse?token=${token}`;
+    const link = enlaceInvitacion(request, token);
 
     // ── 5. Enviar email de invitación (no-fatal) ─────────────────────────
     const emailResult = await sendEmailInvitacion({
       destinatario: email,
+      // Las respuestas del invitado le llegan a quien lo invitó.
+      responderA: emailActor,
       organizacionNombre: (orgData.nombre as string) ?? "Organización",
       link,
       expiresAt,

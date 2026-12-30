@@ -184,13 +184,41 @@ describe("listarWorkspacesDeUsuario", () => {
 });
 
 describe("crearEmpresa", () => {
-  it("crea el workspace con el creador como dueño y los datos opcionales solo si vienen", async () => {
-    const org = await organizacionService.crearEmpresa("u1", { nombre: "Obras Sur", rut: "76.123.456-7", giro: "Construcción" } as never);
-    expect(org.id).toMatch(/^empresa_u1_\d+$/);
-    expect(org).toMatchObject({ tipo: "empresa", nombre: "Obras Sur", members: { u1: "owner" }, creadoPor: "u1", rut: "76.123.456-7", giro: "Construcción" });
-    expect(org).not.toHaveProperty("razonSocial");
-    expect(h.setDoc).toHaveBeenCalledWith({ _path: `organizaciones/${org.id}` }, expect.objectContaining({ _ts: "TS" }));
-    expect(h.cache.has(`obrapro_org_${org.id}`)).toBe(true);
+  it("crea la empresa por el servidor (RUT validado y único), nunca escribiendo Firestore desde el navegador", async () => {
+    h.fb.currentUser = { uid: "u1", getIdToken: async () => "T" };
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true, organizationId: "empresa_u1_1" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const org = await organizacionService.crearEmpresa("u1", { nombre: "Obras Sur", rut: "76.123.456-0", giro: "Construcción" } as never);
+    expect(fetchMock).toHaveBeenCalledWith("/api/org/crear", expect.objectContaining({ method: "POST" }));
+    const cuerpo = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(cuerpo).toMatchObject({ tipoCuenta: "empresa", nombre: "Obras Sur", rut: "76123456-0" });
+    expect(h.setDoc).not.toHaveBeenCalled();
+    expect(org).toMatchObject({ id: "empresa_u1_1", tipo: "empresa", members: { u1: "owner" }, rut: "76123456-0", giro: "Construcción" });
+    expect(h.cache.has("obrapro_org_empresa_u1_1")).toBe(true);
+  });
+
+  it("sin RUT válido no llama al servidor", async () => {
+    h.fb.currentUser = { uid: "u1", getIdToken: async () => "T" };
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(organizacionService.crearEmpresa("u1", { nombre: "Obras Sur" } as never)).rejects.toThrow(/RUT/);
+    await expect(
+      organizacionService.crearEmpresa("u1", { nombre: "Obras Sur", rut: "76.123.456-7" } as never),
+    ).rejects.toThrow(/RUT/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("muestra el motivo del servidor (por ejemplo, RUT ya registrado)", async () => {
+    h.fb.currentUser = { uid: "u1", getIdToken: async () => "T" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: "Ese RUT ya está registrado", codigo: "RUT_DUPLICADO" }), { status: 409 })),
+    );
+    await expect(
+      organizacionService.crearEmpresa("u1", { nombre: "Obras Sur", rut: "76.123.456-0" } as never),
+    ).rejects.toThrow("Ese RUT ya está registrado");
   });
 
   it("en modo demo solo queda en la copia local", async () => {

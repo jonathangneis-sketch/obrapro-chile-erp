@@ -78,8 +78,15 @@ async function montar(): Promise<{ api: () => Api }> {
   await act(async () => {
     createRoot(el).render(createElement(Probe));
   });
+  // El hook lee los bytes del archivo (para detectar la codificación del CSV);
+  // el contenido da igual porque papaparse está simulado arriba.
+  const archivo = {
+    name: "ppto.csv",
+    size: 1,
+    arrayBuffer: async () => new TextEncoder().encode("x").buffer,
+  } as unknown as File;
   await act(async () => {
-    actual.handleFileUpload({ name: "ppto.csv" } as unknown as File);
+    await actual.handleFileUpload(archivo);
   });
   return { api: () => actual };
 }
@@ -113,5 +120,18 @@ describe("useImportadorPresupuesto — snapshot previo a importar", () => {
     });
     expect(h.sets.some((s) => s.ruta.includes("presupuesto_snapshots"))).toBe(false);
     expect(h.sets.filter((s) => s.ruta.startsWith("proyectos/p1/presupuesto_partidas/"))).toHaveLength(2);
+  });
+
+  it("al subir el archivo propone el mapeo de columnas y deja la vista previa", async () => {
+    const { api } = await montar();
+    expect(api().rawHeaders).toEqual(["Codigo", "Descripcion", "Unidad", "Cantidad", "Precio"]);
+    expect(api().mapeo).toEqual({
+      codigo: "Codigo",
+      descripcion: "Descripcion",
+      unidad: "Unidad",
+      cantidad: "Cantidad",
+      precioUnitario: "Precio",
+    });
+    expect(api().rawPreview).toHaveLength(2);
   });
 });

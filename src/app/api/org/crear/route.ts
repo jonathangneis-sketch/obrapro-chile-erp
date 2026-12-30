@@ -18,12 +18,23 @@
  * El documento reclamo es la única fuente de unicidad. Firestore no tiene
  * índices únicos, así que la transacción sobre un id derivado del RUT es la
  * forma real de que dos altas simultáneas no ganen las dos.
+ *
+ * ── 30-dic-2026 ───────────────────────────────────────────────────────────────
+ *  · RUT tomado: con `reclamarRut: true` la empresa que choca con un 409 queda
+ *    creada igual, con el RUT "en revisión", y el equipo de OBRA PRO revisa el
+ *    reclamo (`lib/services/reclamoRut.ts`). Un reclamo de una organización
+ *    dada de baja o sin miembros ya no bloquea el RUT.
+ *  · Prueba gratis: una empresa nueva recibe `subscriptions/{orgId}` en prueba
+ *    del plan Constructora (`lib/billing/pruebaGratis.ts`), en la misma
+ *    transacción. Las cuentas personales no.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { normalizarRut, rutCompacto } from "@/lib/rut";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { reclamoOcupado, registrarReclamoRut } from "@/lib/services/reclamoRut";
+import { suscripcionDePrueba } from "@/lib/billing/pruebaGratis";
 import {
   checkRateLimit,
   getClientIp,
@@ -62,10 +73,14 @@ export async function POST(request: NextRequest) {
 
   let uid: string;
   let email: string | undefined;
+  let emailVerificado = false;
+  let proveedor: string | undefined;
   try {
     const decoded = await adminAuth().verifyIdToken(authHeader.slice(7), true);
     uid = decoded.uid;
     email = decoded.email;
+    emailVerificado = decoded.email_verified === true;
+    proveedor = (decoded.firebase as { sign_in_provider?: string } | undefined)?.sign_in_provider;
     // Una sesión del Portal del Trabajador no puede crear una empresa.
     if (decoded.portal === true) {
       return NextResponse.json(
@@ -150,19 +165,32 @@ export async function POST(request: NextRequest) {
       const reclamoRef = db.collection(COLECCION_RECLAMOS).doc(compacto);
       const orgRef = db.collection("organizaciones").doc(orgId);
       const usuarioRef = db.collection("usuarios").doc(uid);
+      const subRef = db.collection("subscriptions").doc(orgId);
+      const prueba = suscripcionDePrueba(orgId, "empresa");
+      const quiereReclamar = body.reclamarRut === true;
+      // Objeto y no `let`: TypeScript no sigue las asignaciones hechas dentro
+      // de la transacción.
+      const rutEstado: { ocupadoPor: string | null } = { ocupadoPor: null };
 
       try {
         await db.runTransaction(async (tx) => {
-          const reclamo = await tx.get(reclamoRef);
-          if (reclamo.exists) {
+          const lectura = await reclamoOcupado(tx, db, reclamoRef);
+          rutEstado.ocupadoPor = lectura.ocupadoPor;
+          const ocupadoPor = lectura.ocupadoPor;
+          if (ocupadoPor && !quiereReclamar) {
             throw new Error("RUT_DUPLICADO");
           }
-          tx.set(reclamoRef, {
-            rut: rutCanonico,
-            organizationId: orgId,
-            creadoPor: uid,
-            creadoEn: FieldValue.serverTimestamp(),
-          });
+          // Libre (o huérfano de una organización dada de baja): se reclama aquí.
+          // Ocupado y con reclamo pedido: la empresa se crea SIN tocar el
+          // reclamo ajeno; el RUT queda en revisión (registrarReclamoRut).
+          if (!ocupadoPor) {
+            tx.set(reclamoRef, {
+              rut: rutCanonico,
+              organizationId: orgId,
+              creadoPor: uid,
+              creadoEn: FieldValue.serverTimestamp(),
+            });
+          }
           tx.set(orgRef, {
             id: orgId,
             nombre,
@@ -183,19 +211,70 @@ export async function POST(request: NextRequest) {
             creadoEn: new Date().toISOString(),
             ...extrasUsuario,
           });
+          if (prueba) tx.set(subRef, prueba);
         });
       } catch (err) {
-        if (err instanceof Error && err.message === "RUT_DUPLICADO") {
-          return NextResponse.json(
-            {
-              error:
-                "Ya existe una organización registrada con ese RUT. Revisa el RUT y vuelve a intentar; si crees que es un error, escríbenos.",
-            },
-            { status: 409 },
-          );
-        }
-        throw err;
+        if (!(err instanceof Error && err.message === "RUT_DUPLICADO")) throw err;
+        rutEstado.ocupadoPor = rutEstado.ocupadoPor ?? "desconocida";
       }
+      const ocupadoPor = rutEstado.ocupadoPor;
+
+      if (ocupadoPor && !quiereReclamar) {
+        return NextResponse.json(
+          {
+            error:
+              "Ese RUT ya está registrado por otra empresa en OBRA PRO. Si es el RUT de tu empresa, puedes crear tu cuenta igual y reclamarlo: revisaremos los documentos y te lo asignaremos.",
+            codigo: "RUT_DUPLICADO",
+            puedeReclamar: true,
+          },
+          { status: 409 },
+        );
+      }
+
+      if (ocupadoPor && quiereReclamar) {
+        // El equipo responde al correo de la cuenta pidiendo un documento del
+        // SII: eso mismo comprueba que la dirección es real. Se informa si el
+        // correo ya venía confirmado (Google o enlace de verificación).
+        const correoConfirmado = emailVerificado || proveedor === "google.com";
+        await registrarReclamoRut(db, {
+          rutCanonico,
+          organizacionReclamante: orgId,
+          nombreReclamante: nombre,
+          uidReclamante: uid,
+          emailReclamante: email ?? "",
+          organizacionActual: ocupadoPor === "desconocida" ? null : ocupadoPor,
+          ip,
+        });
+        await registrarAuditoria({
+          organizationId: orgId,
+          entidad: "organizacion",
+          entidadId: orgId,
+          accion: "creado",
+          realizadoPor: uid,
+          motivo: tipoCuenta,
+          valorNuevo: { tipoCuenta, rut: rutCanonico, nombre, rutEnRevision: true },
+          ipCliente: ip,
+        });
+        return NextResponse.json({
+          ok: true,
+          organizationId: orgId,
+          rutEnRevision: true,
+          correoConfirmado,
+          pruebaHasta: prueba?.venceEn ?? null,
+        });
+      }
+
+      await registrarAuditoria({
+        organizationId: orgId,
+        entidad: "organizacion",
+        entidadId: orgId,
+        accion: "creado",
+        realizadoPor: uid,
+        motivo: tipoCuenta,
+        valorNuevo: { tipoCuenta, rut: rutCanonico, nombre },
+        ipCliente: ip,
+      });
+      return NextResponse.json({ ok: true, organizationId: orgId, pruebaHasta: prueba?.venceEn ?? null });
     } else {
       // Cuenta personal: sin RUT, sin reclamo, sin transacción.
       await db

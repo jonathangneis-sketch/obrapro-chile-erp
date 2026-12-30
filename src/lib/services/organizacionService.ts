@@ -32,6 +32,7 @@ import {
 import type { RolObrasPro } from "@/types/core";
 import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { normalizarRut } from "@/lib/rut";
 
 const cacheKey = (uid: string) => `obrapro_org_${uid}`;
 
@@ -200,29 +201,59 @@ export const organizacionService = {
 
   /**
    * Crea un nuevo workspace de empresa.
-   * RUT es opcional — no bloquea la creación si no existe.
+   *
+   * 30-dic-2026: antes escribía `organizaciones/{id}` directo desde el navegador
+   * con el RUT opcional y sin validar, saltándose la unicidad del RUT
+   * (`rut_empresas`) que sí aplica el registro. Ahora pasa por la misma ruta
+   * del servidor que el registro (`/api/org/crear`): RUT obligatorio, validado,
+   * único y con la prueba gratis. Las reglas de Firestore ya no dejan crear
+   * empresas desde el cliente.
    */
   async crearEmpresa(uid: string, datos: EmpresaDatos): Promise<Organizacion> {
-    const id = `empresa_${uid}_${Date.now()}`;
+    if (!isFirebaseReady) {
+      // Modo demo: workspace local efímero (no toca Firestore).
+      const id = `empresa_${uid}_${Date.now()}`;
+      const local: Organizacion = {
+        id,
+        tipo: "empresa",
+        nombre: datos.nombre,
+        members: { [uid]: "owner" },
+        creadoEn: new Date().toISOString(),
+        creadoPor: uid,
+      };
+      safeSetItem(cacheKey(id), local);
+      return local;
+    }
+    const rut = normalizarRut(datos.rut);
+    if (!rut) {
+      throw new Error("Escribe un RUT de empresa válido, con dígito verificador.");
+    }
+    const usuario = auth?.currentUser;
+    if (!usuario || usuario.uid !== uid) {
+      throw new Error("Tu sesión no está activa. Vuelve a iniciar sesión.");
+    }
+    const idToken = await usuario.getIdToken();
+    const res = await fetch("/api/org/crear", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ tipoCuenta: "empresa", nombre: datos.razonSocial || datos.nombre, rut }),
+    });
+    const cuerpo = (await res.json().catch(() => ({}))) as { error?: string; organizationId?: string };
+    if (!res.ok || !cuerpo.organizationId) {
+      throw new Error(cuerpo.error ?? "No se pudo crear la empresa. Inténtalo de nuevo.");
+    }
     const org: Organizacion = {
-      id,
+      id: cuerpo.organizationId,
       tipo: "empresa",
       nombre: datos.nombre,
       members: { [uid]: "owner" },
       creadoEn: new Date().toISOString(),
       creadoPor: uid,
-      ...(datos.rut ? { rut: datos.rut } : {}),
+      rut,
       ...(datos.razonSocial ? { razonSocial: datos.razonSocial } : {}),
       ...(datos.giro ? { giro: datos.giro } : {}),
     };
-
-    if (isFirebaseReady) {
-      await setDoc(doc(db, "organizaciones", id), {
-        ...org,
-        _ts: serverTimestamp(),
-      });
-    }
-    safeSetItem(cacheKey(id), org);
+    safeSetItem(cacheKey(org.id), org);
     return org;
   },
 };
