@@ -59,7 +59,6 @@ export default function ProyectosHubPage() {
           seccion="Control de ejecución"
           titulo="Dirección de proyectos"
           descripcion="Hub de operaciones. Administra la ejecución física, avance financiero, gestión documental y calidad de todas las obras en terreno."
-          className="!mb-0"
         />
 
         {errorCarga && (
