@@ -20,6 +20,19 @@ class YaTieneEmpresaError extends Error {
   }
 }
 
+/**
+ * La organización personal (`org_{uid}`) ya existe y tiene a otras personas,
+ * pero quien llama ya no es su dueño: fue expulsado o bajado de rol. Volver a
+ * pasar por el asistente no puede devolverle el rol de dueño.
+ */
+class SinPermisoSobreEmpresaError extends Error {
+  constructor() {
+    super(
+      "Ya no eres dueño de esta empresa en ObraPro. Pide a un administrador que te invite de nuevo.",
+    );
+  }
+}
+
 const ACTORES = ["persona_natural", "empresa"];
 const ROLES_PERFIL = ["disenio", "ejecucion"];
 const VOLUMENES = ["1-2", "3-15", "15+"];
@@ -101,6 +114,16 @@ export async function createWorkspaceAction(
       ? (orgPrevia.data() as Record<string, unknown>)
       : {};
 
+    // El asistente solo puede (re)escribir la organización personal si quien
+    // llama sigue siendo su dueño. Antes, un fundador expulsado (o bajado a
+    // editor) volvía a abrir el asistente y quedaba como "owner" otra vez,
+    // con poder para expulsar a los demás dueños.
+    const miembrosPrevios = (datosPrevios.members as Record<string, string> | undefined) ?? {};
+    const hayOtrosMiembros = Object.keys(miembrosPrevios).some((m) => m !== uid);
+    if (orgPrevia.exists && hayOtrosMiembros && miembrosPrevios[uid] !== "owner") {
+      throw new SinPermisoSobreEmpresaError();
+    }
+
     batch.set(
       orgRef,
       {
@@ -157,7 +180,8 @@ export async function createWorkspaceAction(
 
     return { success: true, orgId };
   } catch (error) {
-    if (error instanceof YaTieneEmpresaError) throw new Error(error.message);
+    if (error instanceof YaTieneEmpresaError || error instanceof SinPermisoSobreEmpresaError)
+      throw new Error(error.message);
     console.error("[createWorkspaceAction] Error al crear workspace:", error);
     throw new Error("Fallo interno al crear el espacio de trabajo.");
   }

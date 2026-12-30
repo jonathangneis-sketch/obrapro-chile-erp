@@ -21,6 +21,7 @@ import {
 } from "@/lib/domain/finanzas/crearEdp";
 import type { Partida } from "@/types/core";
 import { sinUndefined } from "@/lib/utils/firestoreData";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 /**
@@ -137,7 +138,10 @@ async function armadorAvance(
       projectId: proyectoRef.id,
       numeroEdp,
       fechaCorte: solicitud.fechaCorte,
-      fechaEmision: new Date().toISOString(),
+      // Fecha calendario de Chile (YYYY-MM-DD, igual que el EDP manual): con
+      // `toISOString()` (UTC) un EDP creado el 31-ene a las 22:00 quedaba del
+      // 1-feb y su IVA caía en el F29 de febrero.
+      fechaEmision: fechaISOChile(),
       porcentajeRetencion: solicitud.porcentajeRetencionGarantia,
       creadoPor: acceso.uid,
       partidas: partidasSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Partida),

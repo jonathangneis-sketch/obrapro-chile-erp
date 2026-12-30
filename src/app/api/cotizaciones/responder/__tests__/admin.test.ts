@@ -27,6 +27,7 @@ vi.mock("@/lib/repositories/solicitudesRepository", () => {
 });
 
 import { GET, POST } from "../route";
+import { calcularTotalOferta, compararOfertas } from "@/lib/domain/abastecimiento/comparacionOfertas";
 
 const TOKEN = "b".repeat(64);
 const manana = new Date(Date.now() + 86_400_000).toISOString();
@@ -108,6 +109,68 @@ describe("/api/cotizaciones/responder — Admin SDK y token", () => {
   it("ítems nulos en el body no provocan 500", async () => {
     const res = await post({ token: TOKEN, items: [null, { itemSolicitudId: "i1", precioUnitario: 10 }] });
     expect(res.status).toBe(200);
+  });
+
+  it("una línea en $0 queda como no disponible (no cuenta como ítem cotizado)", async () => {
+    m.solicitud.mockResolvedValue({
+      ...solicitud,
+      items: [
+        { id: "i1", descripcion: "Cemento", unidad: "saco", cantidad: 100 },
+        { id: "i2", descripcion: "Fierro 12 mm", unidad: "barra", cantidad: 50 },
+      ],
+    });
+    const res = await post({
+      token: TOKEN,
+      items: [
+        { itemSolicitudId: "i1", precioUnitario: 5000 },
+        { itemSolicitudId: "i2", precioUnitario: 0 },
+      ],
+    });
+    expect(res.status).toBe(200);
+    const oferta = m.registrar.mock.calls[0][2];
+    expect(oferta.items).toHaveLength(2);
+    expect(oferta.items[0]).toMatchObject({ itemSolicitudId: "i1", noDisponible: false });
+    expect(oferta.items[1]).toMatchObject({
+      itemSolicitudId: "i2",
+      noDisponible: true,
+      cantidadOfertada: 0,
+      precioUnitario: 0,
+    });
+    // La comparación la ve como oferta incompleta (no gana por ser "más barata").
+    const evaluada = compararOfertas([{ ...oferta, total: calcularTotalOferta(oferta.items) }])
+      .recomendada;
+    expect(evaluada?.completa).toBe(false);
+    expect(evaluada?.itemsNoDisponibles).toBe(1);
+  });
+
+  it("un ítem pedido que el proveedor no envió también queda como no disponible", async () => {
+    m.solicitud.mockResolvedValue({
+      ...solicitud,
+      items: [
+        { id: "i1", descripcion: "Cemento", unidad: "saco", cantidad: 100 },
+        { id: "i2", descripcion: "Fierro 12 mm", unidad: "barra", cantidad: 50 },
+      ],
+    });
+    expect((await post(cuerpo)).status).toBe(200);
+    const oferta = m.registrar.mock.calls[0][2];
+    expect(oferta.items.find((i: { itemSolicitudId: string }) => i.itemSolicitudId === "i2")).toMatchObject({
+      noDisponible: true,
+    });
+  });
+
+  it("todas las líneas en $0: 400 y no escribe", async () => {
+    const res = await post({ token: TOKEN, items: [{ itemSolicitudId: "i1", precioUnitario: 0 }] });
+    expect(res.status).toBe(400);
+    expect(m.registrar).not.toHaveBeenCalled();
+  });
+
+  it("la cantidad ofertada se topa en la cantidad pedida", async () => {
+    const res = await post({
+      token: TOKEN,
+      items: [{ itemSolicitudId: "i1", precioUnitario: 5000, cantidadDisponible: 1000 }],
+    });
+    expect(res.status).toBe(200);
+    expect(m.registrar.mock.calls[0][2].items[0].cantidadOfertada).toBe(100);
   });
 
   it("GET entrega la vista pública sin datos internos", async () => {

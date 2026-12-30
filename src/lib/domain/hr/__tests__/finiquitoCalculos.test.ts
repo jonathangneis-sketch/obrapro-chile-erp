@@ -13,6 +13,7 @@ import {
   esDiaHabilParaFeriado,
   calcularFiniquitoSugerido,
   causalSugeridaPorContrato,
+  diasHabilesFeriadoProporcional,
 } from "../finiquitoCalculos";
 
 describe("calcularAniosServicioIndemnizables (Art. 163 CT)", () => {
@@ -225,5 +226,37 @@ describe("causalSugeridaPorContrato", () => {
     expect(causalSugeridaPorContrato("indefinido")).toBeUndefined();
     expect(causalSugeridaPorContrato("subcontrato")).toBeUndefined();
     expect(causalSugeridaPorContrato(undefined)).toBeUndefined();
+  });
+});
+
+describe("calcularFiniquitoSugerido — feriado pendiente + proporcional en un solo período", () => {
+  // Término viernes 17-jul-2026. Ingreso 30-may-2025 → último aniversario
+  // 30-may-2026, 48 días antes → 1,25 × 48/30 = 2 días hábiles proporcionales.
+  const termino = new Date(2026, 6, 17);
+  const comun = {
+    sueldoBase: 900_000,
+    fechaIngreso: new Date(2025, 4, 30),
+    fechaTermino: termino,
+    causal: "159_2" as const,
+    valorUF: 41_000,
+  };
+
+  it("2 pendientes + 2 proporcionales desde un viernes son 6 días corridos, no 8", () => {
+    expect(termino.getDay()).toBe(5);
+    expect(diasHabilesFeriadoProporcional(comun.fechaIngreso, termino)).toBeCloseTo(2, 10);
+    // Sáb, dom, lun, mar, mié, jue: 4 hábiles consecutivos ocupan 6 corridos.
+    expect(diasHabilesFeriadoADiasCorridos(4, termino)).toBe(6);
+
+    const r = calcularFiniquitoSugerido({ ...comun, diasFeriadoPendientes: 2 });
+    const valorDiario = 900_000 / 30;
+    expect(r.feriado).toBe(Math.round(valorDiario * 6)); // 180.000
+    // Regresión: antes cada concepto se convertía por separado (4 + 4 = 8 días).
+    expect(r.feriado).toBeLessThan(Math.round(valorDiario * 8));
+    expect(r.total).toBe(r.feriado);
+  });
+
+  it("sin pendientes coincide con el feriado proporcional solo", () => {
+    const r = calcularFiniquitoSugerido(comun);
+    expect(r.feriado).toBe(calcularFeriadoProporcional(900_000, comun.fechaIngreso, termino));
   });
 });

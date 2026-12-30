@@ -27,6 +27,10 @@ vi.mock("firebase/firestore", () => {
   return {
     doc: (_db: unknown, ...p: string[]) => ({ path: p.join("/") }),
     increment: (n: number) => ({ [INC]: n }),
+    getDoc: async (r: { path: string }) => ({
+      exists: () => store.docs.has(r.path),
+      data: () => store.docs.get(r.path),
+    }),
     serverTimestamp: () => "ts",
     collection: () => ({}),
     where: () => ({}),
@@ -140,6 +144,45 @@ describe("compromiso: reparación idempotente del rollup", () => {
     const r2 = await aprobar();
     expect(r2.montoComprometido).toBe(0);
     expect(cc("p1")).toBe(150);
+  });
+});
+
+describe("compromiso: partida borrada del presupuesto", () => {
+  it("omite la partida inexistente (sin asiento fantasma en el Ledger) y aprueba el resto", async () => {
+    store.docs.delete("proyectos/obra1/presupuesto_partidas/p2");
+    const r = await aprobar();
+    expect(r.partidasInexistentes).toEqual(["p2"]);
+    expect(r.advertencias).toHaveLength(1);
+    expect(r.advertencias[0]).toMatch(/ya no existe/);
+    expect(r.montoComprometido).toBe(150);
+    expect(cc("p1")).toBe(150);
+    // El Ledger solo recibe la partida que existe.
+    expect(store.ledger.map((e) => e.partidaId)).toEqual(["p1"]);
+    expect(store.docs.get("ordenes_compra/oc1")?.compromisoAplicado).toBe(true);
+  });
+
+  it("si la partida se borra entre la verificación y la transacción, no aborta con NOT_FOUND", async () => {
+    // Simula el borrado justo después de escribir el Ledger (antes del rollup).
+    const original = store.ledger.push.bind(store.ledger);
+    store.ledger.push = (...e: Array<Record<string, unknown>>) => {
+      const n = original(...e);
+      if (e.some((x) => x.partidaId === "p2")) {
+        store.docs.delete("proyectos/obra1/presupuesto_partidas/p2");
+      }
+      return n;
+    };
+    const r = await aprobar();
+    expect(r.montoComprometido).toBe(150);
+    expect(cc("p1")).toBe(150);
+    expect(store.docs.get("ordenes_compra/oc1")?.compromisoAplicado).toBe(true);
+  });
+
+  it("anular una OC cuya partida se borró no aborta: restaura solo las que existen", async () => {
+    await aprobar();
+    store.docs.delete("proyectos/obra1/presupuesto_partidas/p2");
+    const r = await reversarCompromiso("oc1", "obra1", "org1", "u");
+    expect(r.montoReversado).toBe(150);
+    expect(cc("p1")).toBe(0);
   });
 });
 

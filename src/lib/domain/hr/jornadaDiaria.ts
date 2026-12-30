@@ -17,6 +17,7 @@
  * horas futuras ni anteriores al último marcaje.
  */
 import { resolverJornadaSemanalMaxima } from "./previredIndicadores";
+import { esFeriadoChile } from "@/lib/domain/programacion/calendarioChile";
 
 export interface DatosJornadaTrabajador {
   /** Régimen de la ficha o del contrato. "exenta" = Art. 22 inc. 2°, sin horas extra. */
@@ -27,26 +28,55 @@ export interface DatosJornadaTrabajador {
   distribucionJornada?: string;
 }
 
+function diasDistribucion(t: DatosJornadaTrabajador): 5 | 6 {
+  if (t.distribucionDias === 5 || t.distribucionDias === 6) return t.distribucionDias;
+  return t.distribucionJornada === "lunes_a_viernes" ? 5 : 6;
+}
+
 /**
- * Horas ordinarias de un día para el trabajador, a la fecha indicada.
- * `null` para jornada exenta (no hay límite ni horas extra).
+ * Horas ordinarias de un día hábil de la distribución del trabajador, sin
+ * mirar qué día de la semana es: semana / días pactados. `null` para jornada
+ * exenta. Sirve de referencia para precargar formularios; para separar
+ * ordinarias de extra en una fecha concreta usar `horasOrdinariasDelDia`.
  *
  * Semana = la pactada, con tope en el máximo legal de esa fecha. Días = los
  * pactados; sin dato se asume 6 (lo habitual en obra y lo más protector:
  * el umbral diario más bajo).
  */
-export function horasOrdinariasDelDia(t: DatosJornadaTrabajador, fechaISO: string): number | null {
+export function horasOrdinariasDeReferencia(t: DatosJornadaTrabajador, fechaISO: string): number | null {
   if (t.jornada === "exenta") return null;
   const maxima = resolverJornadaSemanalMaxima(`${fechaISO}T12:00:00Z`);
   const pactadas = t.horasSemanalesPactadas;
   const semana = typeof pactadas === "number" && pactadas > 0 ? Math.min(pactadas, maxima) : maxima;
-  const dias =
-    t.distribucionDias === 5 || t.distribucionDias === 6
-      ? t.distribucionDias
-      : t.distribucionJornada === "lunes_a_viernes"
-        ? 5
-        : 6;
-  return Math.round((semana / dias) * 100) / 100;
+  return Math.round((semana / diasDistribucion(t)) * 100) / 100;
+}
+
+/**
+ * Horas ordinarias de un día para el trabajador, a la fecha indicada.
+ * `null` para jornada exenta (no hay límite ni horas extra).
+ *
+ * Los días fuera de la distribución pactada no tienen jornada ordinaria
+ * (2026-12-30): domingo, sábado en distribución de 5 días y feriados
+ * nacionales devuelven 0, así todo lo trabajado ese día queda como horas
+ * extra (Art. 30 y 32 CT). Antes devolvía semana/días para cualquier fecha:
+ * un trabajador de lunes a viernes que trabajaba el sábado de 08:00 a 14:00
+ * quedaba con 6 h ordinarias y 0 extra.
+ *
+ * Excepción: distribución "turnos" (sistemas excepcionales, Art. 38 CT),
+ * donde el descanso puede caer cualquier día; ahí se mantiene el umbral
+ * de referencia todos los días. Los feriados salen de la tabla nacional
+ * 2026-2027 (`esFeriadoChile`); fuera de esos años solo se miran sábado
+ * y domingo.
+ */
+export function horasOrdinariasDelDia(t: DatosJornadaTrabajador, fechaISO: string): number | null {
+  const referencia = horasOrdinariasDeReferencia(t, fechaISO);
+  if (referencia === null) return null;
+  if (t.distribucionJornada === "turnos") return referencia;
+  const diaSemana = new Date(`${fechaISO}T12:00:00Z`).getUTCDay();
+  if (diaSemana === 0) return 0;
+  if (diaSemana === 6 && diasDistribucion(t) === 5) return 0;
+  if (esFeriadoChile(fechaISO)) return 0;
+  return referencia;
 }
 
 /** Tope de horas extraordinarias por día (Art. 31 CT). */

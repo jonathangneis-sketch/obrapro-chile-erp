@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { assertAccesoProyecto } from "@/lib/auth/assertAccesoProyecto";
 import { validarRUT } from "@/lib/security/rut";
 import {
+  errorTipoFacturaEdp,
   generarBorradorDteDesdeEdp,
   type ReceptorMandanteInput,
   type BorradorDteEdp,
@@ -132,6 +133,10 @@ export async function generarFacturaDesdeEdpAction(
       if (!Number.isFinite(edp.montoNetoCobrado) || edp.montoNetoCobrado <= 0) {
         throw new Error("El estado de pago no tiene un monto neto cobrable mayor que cero.");
       }
+      // El tipo de documento llega del navegador: la factura debe cobrar el
+      // mismo IVA que el EDP, o su total no cuadra con el líquido del EDP.
+      const errorTipo = errorTipoFacturaEdp(edp, afecta);
+      if (errorTipo) throw new Error(errorTipo);
 
       const borrador = generarBorradorDteDesdeEdp({ edp, mandante, afecta });
       const ahora = new Date();

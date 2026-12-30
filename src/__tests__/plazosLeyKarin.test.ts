@@ -13,9 +13,10 @@ import {
  * ejecuta caduca solo y termina desactivado.
  *
  * Fecha ancla del set de pruebas: lunes 1 de junio de 2026.
- * Los meses en el constructor `Date(y, m, d)` son 0-indexados.
+ * Cada día se arma a las 12:00 UTC: el módulo cuenta días calendario de Chile
+ * y ese instante cae en el mismo día en Chile y en cualquier runner.
  */
-const d = (y: number, m: number, dia: number) => new Date(y, m - 1, dia);
+const d = (y: number, m: number, dia: number) => new Date(Date.UTC(y, m - 1, dia, 12));
 
 const LUN_01_JUN = d(2026, 6, 1);
 
@@ -61,8 +62,9 @@ describe("contarDiasHabiles", () => {
   });
 
   it("ignora la hora del día (compara solo fechas)", () => {
-    const denunciaTarde = new Date(2026, 5, 1, 23, 30);
-    const hoyTemprano = new Date(2026, 5, 2, 0, 15);
+    // 23:30 del lun 1 y 00:15 del mar 2 de junio, hora de Chile (UTC-4).
+    const denunciaTarde = new Date("2026-06-01T23:30:00-04:00");
+    const hoyTemprano = new Date("2026-06-02T00:15:00-04:00");
     expect(contarDiasHabiles(denunciaTarde, hoyTemprano)).toBe(1);
   });
 });

@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   /** Si se define, cada organización tiene SU administrador (prueba de aislamiento). */
   adminPorOrg: null as Record<string, string | null> | null,
   consultadas: [] as string[],
+  /** false = el plan de esa organización no incluye Capital Humano. */
+  plan: {} as Record<string, boolean>,
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
@@ -56,6 +58,10 @@ vi.mock("@/lib/services/email/adminOrganizacion", () => ({
 }));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
 vi.mock("@/lib/infrastructure/apiError", () => ({ verificarSecretoCron: () => true }));
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: async (orgId: string) =>
+    h.plan[orgId] === false ? { ok: false, status: 402, error: "plan" } : { ok: true },
+}));
 
 import { GET } from "../route";
 
@@ -77,6 +83,7 @@ beforeEach(() => {
   h.adminCorreo = null;
   h.adminPorOrg = null;
   h.consultadas = [];
+  h.plan = {};
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -212,6 +219,20 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect(h.marcadorSet).not.toHaveBeenCalled();
     expect(h.avisarFalla).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(h.avisarFalla.mock.calls[0])).not.toContain("rrhh@empresa.cl");
+  });
+
+  it("organización sin Capital Humano en su plan: se omite (ni campana ni correo con nombres y RUT)", async () => {
+    h.orgs = [
+      { id: "org-a", data: { emailRrhh: "rrhh@a.cl" } },
+      { id: "org-b", data: { emailRrhh: "rrhh@b.cl" } },
+    ];
+    h.plan["org-a"] = false;
+    const res = await GET({} as never);
+    expect(h.correo).toHaveBeenCalledTimes(1);
+    expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "rrhh@b.cl" });
+    expect(h.notificar).toHaveBeenCalledTimes(1);
+    expect((h.notificar.mock.calls[0] as unknown[])[0]).toMatchObject({ organizationId: "org-b" });
+    expect((await res.json()).organizacionesRevisadas).toBe(1);
   });
 
   it("si no hay alertas urgentes no avisa ni escribe a nadie", async () => {

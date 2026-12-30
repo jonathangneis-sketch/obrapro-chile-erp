@@ -170,6 +170,69 @@ describe("cobrar la factura de un EDP", () => {
   });
 });
 
+describe("abonos parciales por movimiento bancario (conciliación de Tesorería)", () => {
+  const MOV1 = "finanzas_movimientos_bancarios/m1";
+  const MOV2 = "finanzas_movimientos_bancarios/m2";
+  beforeEach(() => {
+    // 60 % + 40 % del líquido esperado (950.000).
+    h.store.set(MOV1, { organizationId: "org1", tipo: "abono", monto: 570_000 });
+    h.store.set(MOV2, { organizationId: "org1", tipo: "abono", monto: 380_000 });
+  });
+
+  it("dos abonos parciales (60 % + 40 %) se acumulan y dejan factura, CxC y EDP pagados", async () => {
+    const r1 = await registrarCobroEdpAction("tok-admin", {
+      origen: "factura", id: "dte_edp_p1_e1", montoCobrado: 570_000, movimientoId: "m1",
+    });
+    expect(r1).toMatchObject({ ok: true, parcial: true, saldoPendiente: 380_000 });
+    expect(ver(FACT).estado).toBe("Pendiente");
+    expect(ver(EDP)).toMatchObject({ estadoPago: "pendiente", montoAbonado: 570_000, movimientosAbonados: ["m1"] });
+
+    const r2 = await registrarCobroEdpAction("tok-admin", {
+      origen: "factura", id: "dte_edp_p1_e1", fechaPago: "2026-12-15", montoCobrado: 380_000, movimientoId: "m2",
+    });
+    expect(r2.ok).toBe(true);
+    expect(r2.parcial).toBeUndefined();
+    expect(ver(FACT)).toMatchObject({ estado: "Pagada", fechaPago: "2026-12-15" });
+    expect(ver(CXC)).toMatchObject({ estadoCobranza: "cobrado" });
+    expect(ver(EDP)).toMatchObject({
+      estadoPago: "pagado",
+      fechaPago: "2026-12-15",
+      montoAbonado: 950_000,
+      movimientosAbonados: ["m1", "m2"],
+    });
+  });
+
+  it("el mismo movimiento conciliado dos veces se cuenta una sola vez", async () => {
+    await registrarCobroEdpAction("tok-admin", {
+      origen: "factura", id: "dte_edp_p1_e1", montoCobrado: 570_000, movimientoId: "m1",
+    });
+    const r = await registrarCobroEdpAction("tok-admin", {
+      origen: "factura", id: "dte_edp_p1_e1", montoCobrado: 570_000, movimientoId: "m1",
+    });
+    expect(r).toMatchObject({ ok: true, parcial: true, saldoPendiente: 380_000 });
+    expect(ver(EDP)).toMatchObject({ estadoPago: "pendiente", montoAbonado: 570_000, movimientosAbonados: ["m1"] });
+    expect(ver(FACT).estado).toBe("Pendiente");
+  });
+
+  it("el abono se lee del movimiento en el servidor, no del monto que manda el navegador", async () => {
+    const r = await registrarCobroEdpAction("tok-admin", {
+      origen: "factura", id: "dte_edp_p1_e1", montoCobrado: 950_000, movimientoId: "m1",
+    });
+    expect(r).toMatchObject({ ok: true, parcial: true, saldoPendiente: 380_000 });
+    expect(ver(FACT).estado).toBe("Pendiente");
+  });
+
+  it("rechaza un movimiento de otra organización o un cargo, sin escribir", async () => {
+    h.store.set(MOV1, { organizationId: "org2", tipo: "abono", monto: 950_000 });
+    h.store.set(MOV2, { organizationId: "org1", tipo: "cargo", monto: 950_000 });
+    const antes = JSON.stringify([...h.store]);
+    expect((await registrarCobroEdpAction("tok-admin", { origen: "factura", id: "dte_edp_p1_e1", movimientoId: "m1" })).ok).toBe(false);
+    expect((await registrarCobroEdpAction("tok-admin", { origen: "factura", id: "dte_edp_p1_e1", movimientoId: "m2" })).ok).toBe(false);
+    expect((await registrarCobroEdpAction("tok-admin", { origen: "factura", id: "dte_edp_p1_e1", movimientoId: "no-existe" })).ok).toBe(false);
+    expect(JSON.stringify([...h.store])).toBe(antes);
+  });
+});
+
 describe("cobrar la cuenta por cobrar de un EDP", () => {
   it("deja la CxC y el EDP cobrados; si ya hay factura vigente también la cierra", async () => {
     const r = await registrarCobroEdpAction("tok-conta", { origen: "cxc", id: "edp_p1_e1", fechaPago: "2026-12-01" });

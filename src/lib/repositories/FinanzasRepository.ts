@@ -460,6 +460,7 @@ export class FinanzasRepository {
     id: string,
     fechaPago?: string,
     montoCobrado?: number,
+    movimientoId?: string,
   ): Promise<ResultadoCobroEdp> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Tu sesión expiró. Vuelve a entrar.");
@@ -468,6 +469,7 @@ export class FinanzasRepository {
       id,
       ...(fechaPago ? { fechaPago } : {}),
       ...(montoCobrado !== undefined ? { montoCobrado } : {}),
+      ...(movimientoId ? { movimientoId } : {}),
     });
     if (!r.ok) throw new Error(r.error || "No se pudo registrar el cobro. Inténtalo de nuevo.");
     return { cobroCompleto: !r.parcial, saldoPendiente: r.saldoPendiente ?? 0 };
@@ -567,7 +569,10 @@ export class FinanzasRepository {
     const coleccion = refTipo === "factura" ? COL_FACT : COL_CXC;
     let resultado: ResultadoCobroEdp = { cobroCompleto: true, saldoPendiente: 0 };
     if (await FinanzasRepository.esCobroDeEdp(coleccion, refId)) {
-      // El abono real del banco decide si el cobro es completo o parcial.
+      // El abono real del banco decide si el cobro es completo o parcial. Se
+      // manda el id del movimiento: el servidor relee su monto y lo ACUMULA con
+      // los abonos anteriores (60 % + 40 % deja el cobro pagado) sin contar dos
+      // veces el mismo movimiento.
       const mov = await getDoc(doc(db, COL_MOVIMIENTOS, movimientoId));
       const abono = mov.exists() ? (mov.data() as { monto?: unknown }).monto : undefined;
       resultado = await FinanzasRepository.cobrarEdpEnServidor(
@@ -575,6 +580,7 @@ export class FinanzasRepository {
         refId,
         undefined,
         typeof abono === "number" ? abono : undefined,
+        movimientoId,
       );
     } else if (refTipo === "factura") {
       await FinanzasRepository.actualizarFactura(refId, { estado: "Pagada" });

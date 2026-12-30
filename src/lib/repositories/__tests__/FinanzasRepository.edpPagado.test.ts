@@ -87,7 +87,12 @@ describe("conciliar un movimiento bancario con el cobro de un EDP", () => {
     h.docs.set("finanzas_movimientos_bancarios/m1", { monto: 400_000 });
     h.accion.mockResolvedValue({ ok: true, parcial: true, saldoPendiente: 550_000 });
     const r = await FinanzasRepository.conciliarMovimiento("m1", "f1", "factura");
-    expect(h.accion).toHaveBeenCalledWith("token-falso", { origen: "factura", id: "f1", montoCobrado: 400_000 });
+    expect(h.accion).toHaveBeenCalledWith("token-falso", {
+      origen: "factura",
+      id: "f1",
+      montoCobrado: 400_000,
+      movimientoId: "m1",
+    });
     expect(r).toEqual({ cobroCompleto: false, saldoPendiente: 550_000 });
     expect(rutasEscritas()).toEqual(["finanzas_movimientos_bancarios/m1"]);
   });

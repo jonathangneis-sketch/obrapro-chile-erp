@@ -20,8 +20,11 @@
  *   lun 09-02 (25 hábiles desde el lun 05-01)
  *   lun 16-02 (30 hábiles)   mar 17-02 (31 hábiles)
  *
- * Se usa `new Date(año, mes, día)` —constructor local— igual que el módulo,
- * para que la zona horaria del runner no desplace ningún día.
+ * Cada día se arma a las 12:00 UTC (09:00 en Chile en verano): el módulo
+ * cuenta días calendario de Chile, y ese instante cae en el mismo día en
+ * Chile y en cualquier runner, sin importar su zona horaria. (Antes se usaba
+ * el constructor local `new Date(año, mes, día)`, que en un runner UTC es el
+ * día anterior en Chile.)
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -38,9 +41,9 @@ import {
 } from "../plazosLeyKarin";
 
 /** Lunes 5 de enero de 2026: fecha de recepción de la denuncia en todos los casos. */
-const DENUNCIA = new Date(2026, 0, 5);
+const DENUNCIA = new Date(Date.UTC(2026, 0, 5, 12));
 
-const f = (mes1: number, dia: number) => new Date(2026, mes1 - 1, dia);
+const f = (mes1: number, dia: number) => new Date(Date.UTC(2026, mes1 - 1, dia, 12));
 
 describe("esDiaHabil", () => {
   it("cuenta de lunes a viernes", () => {
@@ -90,9 +93,27 @@ describe("contarDiasHabiles", () => {
   });
 
   it("ignora la hora del día: compara fechas, no instantes", () => {
-    const denunciaTarde = new Date(2026, 0, 5, 23, 59);
-    const hoyTemprano = new Date(2026, 0, 6, 0, 1);
+    // 23:59 del lun 5 y 00:01 del mar 6, hora de Chile (UTC-3 en enero).
+    const denunciaTarde = new Date("2026-01-05T23:59:00-03:00");
+    const hoyTemprano = new Date("2026-01-06T00:01:00-03:00");
     expect(contarDiasHabiles(denunciaTarde, hoyTemprano)).toBe(1);
+  });
+
+  it("cuenta el día calendario de Chile, no el del servidor en UTC", () => {
+    // Jueves 14-01-2027 22:30 en Chile = viernes 15-01-2027 01:30 UTC.
+    const denuncia = new Date("2027-01-15T01:30:00Z");
+    // Viernes 15 es el primer día hábil (antes se contaba desde el viernes en
+    // UTC y el primer hábil era el lunes 18).
+    expect(contarDiasHabiles(denuncia, new Date(Date.UTC(2027, 0, 15, 12)))).toBe(1);
+    expect(sumarDiasHabiles(denuncia, 3).toISOString().slice(0, 10)).toBe("2027-01-19");
+    const plazo = calcularPlazoLeyKarin(denuncia, "ingresada", new Date(Date.UTC(2027, 0, 18, 12)));
+    expect(plazo.diasHabilesTranscurridos).toBe(2); // vie 15 y lun 18
+  });
+
+  it("acepta el instante pedido 2027-01-14T01:30:00Z (miércoles 22:30 en Chile)", () => {
+    const denuncia = new Date("2027-01-14T01:30:00Z");
+    // En Chile todavía es el miércoles 13: el jueves 14 ya es el primer hábil.
+    expect(contarDiasHabiles(denuncia, new Date(Date.UTC(2027, 0, 14, 12)))).toBe(1);
   });
 });
 
@@ -107,9 +128,9 @@ describe("sumarDiasHabiles", () => {
   });
 
   it("no muta la fecha que recibe", () => {
-    const original = new Date(2026, 0, 5);
+    const original = new Date(Date.UTC(2026, 0, 5, 12));
     sumarDiasHabiles(original, 10);
-    expect(original.getTime()).toBe(new Date(2026, 0, 5).getTime());
+    expect(original.getTime()).toBe(Date.UTC(2026, 0, 5, 12));
   });
 
   it("un feriado corre el vencimiento un día más", () => {
@@ -218,7 +239,7 @@ describe("calcularPlazoLeyKarin — etapas sin plazo del empleador", () => {
     // Aunque hayan pasado meses: el plazo que corre es el del órgano
     // fiscalizador, no el del empleador. Marcarlo vencido sería una alarma
     // falsa sobre una obligación que ya no es suya.
-    const p = calcularPlazoLeyKarin(DENUNCIA, "derivada_dt", new Date(2026, 11, 31));
+    const p = calcularPlazoLeyKarin(DENUNCIA, "derivada_dt", new Date(Date.UTC(2026, 11, 31, 12)));
     expect(p.severidad).toBe("ok");
   });
 

@@ -16,6 +16,9 @@
  * "proximo" (>15 días) se omite del correo para no generar ruido diario;
  * quien quiera ver el cuadro completo usa el panel.
  *
+ * Solo se revisan organizaciones cuyo plan incluye el módulo Capital Humano
+ * (`verificarModuloDelPlan(orgId, "rrhh")`, igual que el cron de cobranza).
+ *
  * ── Correo del responsable ───────────────────────────────────────────────────
  * Lo resuelve `resolverDestinatarioRrhh` (emailRrhh → emailContacto →
  * emailAdmin, ignorando campos vacíos). Si ninguno está cargado, respaldo: el
@@ -50,6 +53,7 @@ import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminR
 import { notificar } from "@/lib/services/notificaciones/notificar";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 import type { Trabajador } from "@/types/rrhh";
 import { origenPublicoApp } from "@/lib/utils/appOrigin";
@@ -139,6 +143,13 @@ async function revisarVencimientos(): Promise<{
 
     let reservado: DocumentoMarcador | null = null;
     try {
+      // Solo organizaciones cuyo plan incluye Capital Humano (2026-12-30):
+      // una que volvió al plan gratuito dejaba de ver el módulo pero seguía
+      // recibiendo a diario el correo con nombres y RUT de su nómina. Mismo
+      // criterio que el cron de cobranza: no cuenta como revisada.
+      const modulo = await verificarModuloDelPlan(orgId, "rrhh");
+      if (!modulo.ok) continue;
+
       // ── 3. Cargar la nómina de la organización ─────────────────────────────
       const trabajadoresSnap = await db
         .collection("trabajadores")

@@ -22,6 +22,13 @@ export interface RegistrarCobroEdpEntrada {
   fechaPago?: string;
   /** Monto abonado según el banco. Si falta, el cobro se da por completo. */
   montoCobrado?: number;
+  /**
+   * Movimiento bancario que se concilia (Tesorería). Con él, el abono se lee
+   * del propio movimiento en el servidor y se ACUMULA en el EDP: dos abonos
+   * parciales (60 % + 40 %) terminan dejando el cobro pagado, y el mismo
+   * movimiento nunca se cuenta dos veces.
+   */
+  movimientoId?: string;
 }
 
 export interface RegistrarCobroEdpResultado {
@@ -37,6 +44,7 @@ export interface RegistrarCobroEdpResultado {
 const NO_ENCONTRADO = "No se encontró el documento de cobro en tu organización.";
 const COL_FACTURAS = "finanzas_facturacion";
 const COL_CXC = "cuentas_por_cobrar";
+const COL_MOVIMIENTOS = "finanzas_movimientos_bancarios";
 
 type Doc = Record<string, unknown>;
 
@@ -55,6 +63,11 @@ type Doc = Record<string, unknown>;
  *   falla, la transacción entera se revierte (nunca quedan en estados
  *   distintos) y el usuario ve el error para reintentar.
  * - Un abono menor al líquido esperado (parcial) no marca nada como pagado.
+ * - Abonos parciales por movimiento bancario: lo ya abonado queda en el EDP
+ *   (`montoAbonado` + `movimientosAbonados`, dentro de la misma transacción) y
+ *   cada abono nuevo se evalúa sumado a lo anterior; cuando el acumulado cubre
+ *   el líquido esperado, se marca pagado igual que un cobro completo. Un
+ *   movimiento ya contado no vuelve a sumar (idempotente).
  */
 export async function registrarCobroEdpAction(
   idToken: string,
@@ -74,6 +87,9 @@ export async function registrarCobroEdpAction(
       (typeof entrada.montoCobrado !== "number" || !Number.isFinite(entrada.montoCobrado) || entrada.montoCobrado < 0)
     ) {
       throw new Error("El monto cobrado no es válido.");
+    }
+    if (entrada.movimientoId !== undefined && !esIdDocumentoSeguro(entrada.movimientoId)) {
+      throw new Error("El identificador del movimiento bancario no es válido.");
     }
 
     const auth = await verificarSesionStaffPorIdToken(idToken, ROLES_COBRO_EDP);
@@ -142,6 +158,44 @@ export async function registrarCobroEdpAction(
       const hermanoPagado = (h: Doc) => (origen === "factura" ? h.estadoCobranza === "cobrado" : h.estado === "Pagada");
       const edpPagado = edp.estadoPago === "pagado";
 
+      // Movimiento bancario conciliado: el abono sale del movimiento (no del
+      // navegador). Se lee aquí, antes de cualquier escritura de la transacción.
+      let abonoMovimiento: number | undefined;
+      if (entrada.movimientoId !== undefined) {
+        const movSnap = await tx.get(db.collection(COL_MOVIMIENTOS).doc(entrada.movimientoId));
+        const mov = movSnap.exists ? (movSnap.data() as Doc) : undefined;
+        if (!mov || mov.organizationId !== sesion.organizationId) {
+          throw new Error("No se encontró el movimiento bancario en tu organización.");
+        }
+        if (mov.tipo === "cargo") throw new Error("El movimiento bancario es un cargo, no un abono.");
+        if (typeof mov.monto !== "number" || !Number.isFinite(mov.monto) || mov.monto < 0) {
+          throw new Error("El monto del movimiento bancario no es válido.");
+        }
+        abonoMovimiento = mov.monto;
+      }
+
+      // Lo ya abonado por movimientos anteriores (vive en el EDP: factura y CxC
+      // del mismo EDP comparten un solo acumulado).
+      const abonadoPrevio =
+        typeof edp.montoAbonado === "number" && Number.isFinite(edp.montoAbonado) ? edp.montoAbonado : 0;
+      const movimientosPrevios = Array.isArray(edp.movimientosAbonados)
+        ? (edp.movimientosAbonados as unknown[]).filter((m): m is string => typeof m === "string")
+        : [];
+      const movimientoYaContado =
+        entrada.movimientoId !== undefined && movimientosPrevios.includes(entrada.movimientoId);
+      const abonoNuevo = movimientoYaContado ? 0 : (abonoMovimiento ?? entrada.montoCobrado);
+      const acumulado =
+        abonoNuevo === undefined
+          ? undefined // sin monto: «marcar como cobrada» = cobro completo
+          : abonadoPrevio + abonoNuevo;
+      // Solo un movimiento bancario deja huella en el acumulado: sin él no hay
+      // con qué impedir que un reintento cuente dos veces el mismo abono.
+      const registraAbono =
+        entrada.movimientoId !== undefined && !movimientoYaContado && acumulado !== undefined;
+      const datosAbono = registraAbono
+        ? { montoAbonado: acumulado, movimientosAbonados: [...movimientosPrevios, entrada.movimientoId] }
+        : {};
+
       // Un cobro ya registrado completo no se vuelve a evaluar contra el abono.
       if (!principalPagado) {
         const esperado = montoEsperadoCobro({
@@ -151,8 +205,9 @@ export async function registrarCobroEdpAction(
           montoRetencionGarantia: principal.montoRetencionGarantia ?? edp.montoRetencionGarantia,
           edpMontoLiquidoAPagar: edp.montoLiquidoAPagar,
         });
-        const evaluacion = evaluarCobro(esperado, entrada.montoCobrado);
+        const evaluacion = evaluarCobro(esperado, acumulado);
         if (!evaluacion.completo) {
+          if (registraAbono) tx.update(edpRef, { ...datosAbono, actualizadoEn: new Date() });
           return { ok: true, parcial: true, saldoPendiente: evaluacion.saldoPendiente };
         }
       }
@@ -181,7 +236,10 @@ export async function registrarCobroEdpAction(
         escribio = true;
       }
       if (!edpPagado) {
-        tx.update(edpRef, { estadoPago: "pagado", fechaPago: fechaEfectiva, actualizadoEn: ahora });
+        tx.update(edpRef, { estadoPago: "pagado", fechaPago: fechaEfectiva, ...datosAbono, actualizadoEn: ahora });
+        escribio = true;
+      } else if (registraAbono) {
+        tx.update(edpRef, { ...datosAbono, actualizadoEn: ahora });
         escribio = true;
       }
       return { ok: true, yaCobrado: !escribio };

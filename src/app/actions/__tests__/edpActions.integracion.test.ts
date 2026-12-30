@@ -591,6 +591,20 @@ describe("EDP desde avance: líneas y montos salen de las partidas de la obra", 
     expect(store.get(`${EDP_COL}/${r.id}`)).toMatchObject({ montoNetoCobrado: 49_200, _ts: "TS" });
   });
 
+  it("la fecha de emisión es la fecha calendario de Chile, no la de UTC (F29 del mes correcto)", async () => {
+    sembrarPartida("pa1");
+    // 31-ene-2027 22:00 en Chile (verano, UTC-3) = 1-feb-2027 01:00 UTC.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-02-01T01:00:00Z"));
+    try {
+      const r = exitoso(await crear(avance()));
+      expect(r.edp.fechaEmision).toBe("2027-01-31");
+      expect(store.get(`${EDP_COL}/${r.id}`)).toMatchObject({ fechaEmision: "2027-01-31" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignora lo que el cliente diga del avance, de las líneas y de los montos", async () => {
     sembrarPartida("pa1");
     const r = exitoso(

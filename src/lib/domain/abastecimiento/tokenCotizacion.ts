@@ -75,6 +75,24 @@ export function calcularFechaExpiracion(diasValidez: number = DIAS_EXPIRACION_DE
 }
 
 /**
+ * Milisegundos de la fecha de expiración, o NaN si no se puede leer. Acepta el
+ * ISO que escribe `calcularFechaExpiracion` y, por robustez, un Timestamp de
+ * Firestore (objeto con `toMillis`) si el documento se escribió a mano.
+ */
+function milisegundosExpiracion(valor: unknown): number {
+  if (typeof valor === "string" && valor.trim()) return new Date(valor).getTime();
+  if (valor instanceof Date) return valor.getTime();
+  if (
+    valor !== null &&
+    typeof valor === "object" &&
+    typeof (valor as { toMillis?: unknown }).toMillis === "function"
+  ) {
+    return Number((valor as { toMillis: () => number }).toMillis());
+  }
+  return Number.NaN;
+}
+
+/**
  * Valida si un token está activo y apto para recibir ofertas.
  */
 export function validarTokenActivo(tokenData: TokenCotizacionProveedor): {
@@ -89,8 +107,11 @@ export function validarTokenActivo(tokenData: TokenCotizacionProveedor): {
   }
 
   const ahora = new Date().getTime();
-  const expira = new Date(tokenData.fechaExpiracion).getTime();
-  if (ahora > expira) {
+  const expira = milisegundosExpiracion(tokenData.fechaExpiracion);
+  // Sin fecha de expiración legible (ausente, mal escrita) el token se trata
+  // como expirado: antes daba NaN, `ahora > NaN` es false y el enlace público
+  // quedaba vigente para siempre (30-dic-2026).
+  if (!Number.isFinite(expira) || ahora > expira) {
     return {
       valido: false,
       motivo: "El enlace de cotización ha expirado. Contacta al emisor de la obra para solicitar una prórroga.",

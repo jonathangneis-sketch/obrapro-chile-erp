@@ -50,7 +50,7 @@ import {
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { crearQRTokenAction } from "@/app/actions/asistenciaActions";
 import type { Trabajador } from "@/types/rrhh";
-import { horasOrdinariasDelDia } from "@/lib/domain/hr/jornadaDiaria";
+import { horasOrdinariasDeReferencia, horasOrdinariasDelDia } from "@/lib/domain/hr/jornadaDiaria";
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
 import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
@@ -97,8 +97,10 @@ interface FilaAsistencia {
 /**
  * Horas ordinarias del día para el trabajador: jornada máxima legal vigente
  * en ESA fecha (Ley 21.561) repartida en sus días pactados — misma regla que
- * el resumen de los marcajes (`horasOrdinariasDelDia`). Jornada exenta: se
- * propone la jornada de referencia, sin horas extra.
+ * el resumen de los marcajes (`horasOrdinariasDelDia`). Domingo, sábado en
+ * distribución de 5 días y feriados proponen 0 ordinarias (lo trabajado va a
+ * horas extra). Jornada exenta: se propone la jornada de referencia, sin
+ * horas extra.
  */
 function horasOrdinariasParaTrabajador(
   t: Trabajador,
@@ -111,7 +113,7 @@ function horasOrdinariasParaTrabajador(
   };
   return (
     horasOrdinariasDelDia(datos, fechaISO) ??
-    horasOrdinariasDelDia({ ...datos, jornada: undefined }, fechaISO) ??
+    horasOrdinariasDeReferencia({ ...datos, jornada: undefined }, fechaISO) ??
     7
   );
 }
