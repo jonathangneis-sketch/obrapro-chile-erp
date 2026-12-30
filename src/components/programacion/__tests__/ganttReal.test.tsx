@@ -181,4 +181,19 @@ describe("Gantt con la librería real", () => {
     // A termina el martes 29; dos días de espera → jueves 31.
     expect(b.terminoEstimado!.toISOString().slice(0, 10)).toBe("2026-12-31");
   });
+
+  it("enlazar una tarea a su partida conserva el nombre y no toca fechas ni dependencias", async () => {
+    await montar(RED);
+    const elegir = (valor: string) =>
+      act(async () => {
+        const e = campo("Partida del presupuesto") as unknown as HTMLSelectElement;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(e, valor);
+        e.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    await act(async () => { g.callEvent("onTaskDblClick", ["B", new MouseEvent("dblclick")]); });
+    await elegir("A");
+    await clic("Guardar");
+    const b = (await guardadas())[1];
+    expect([b.partidaId, b.nombre, b.duracionDias, b.predecesoras]).toEqual(["A", "B", 2, ["A"]]);
+  });
 });

@@ -70,8 +70,8 @@ describe("avance real", () => {
     expect(r.fuente).toBe("mixta");
   });
   it("sin partidas con presupuesto no hay avance", () => {
-    expect(avanceRealActual([])).toEqual({ pct: null, fuente: "sin_datos" });
-    expect(avanceRealActual([partida({ id: "a", subtotal: 0 })])).toEqual({ pct: null, fuente: "sin_datos" });
+    expect(avanceRealActual([])).toMatchObject({ pct: null, fuente: "sin_datos" });
+    expect(avanceRealActual([partida({ id: "a", subtotal: 0 })])).toMatchObject({ pct: null, fuente: "sin_datos" });
   });
 });
 

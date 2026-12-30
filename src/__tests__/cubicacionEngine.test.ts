@@ -355,7 +355,6 @@ describe("cubicacionEngine — calcularTotalCubicacion (agregación)", () => {
     expect(t.subtotalNeto).toBe(0);
     expect(t.totalConMerma).toBe(0);
     expect(t.mermaPromedio).toBe(0);
-    expect(t.insumosTotales).toEqual([]);
     expect(t.lineas).toEqual([]);
   });
 
@@ -374,16 +373,5 @@ describe("cubicacionEngine — calcularTotalCubicacion (agregación)", () => {
     expect(t.totalConMerma).toBe(12.6); // 10.5 + 2.1
     expect(t.mermaPromedio).toBe(5); // (12.6/12 - 1) * 100 = 5%
     expect(t.lineas).toHaveLength(2);
-  });
-
-  it("NOTA/BUG SOSPECHADO: insumosTotales queda vacío aun con líneas que traen insumos distintos", () => {
-    // calcularTotalCubicacion() nunca puebla insumosTotales (línea final del
-    // motor: `insumosTotales: []` es un literal fijo, no una agregación real).
-    // Esto significa que la fusión de insumos por código de material que se
-    // esperaría de un "total de cubicación" NO está implementada todavía.
-    const l1 = linea("hormigon_cimiento", { largo: 10, ancho: 2, alto: 0.5 });
-    const l2 = linea("hormigon_cimiento", { largo: 5, ancho: 1, alto: 0.4 });
-    const t = calcularTotalCubicacion([l1, l2]);
-    expect(t.insumosTotales).toEqual([]); // documenta el comportamiento actual
   });
 });

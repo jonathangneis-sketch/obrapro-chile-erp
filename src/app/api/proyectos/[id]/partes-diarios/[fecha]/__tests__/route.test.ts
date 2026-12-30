@@ -246,6 +246,40 @@ describe("PUT /api/proyectos/[id]/partes-diarios/[fecha]", () => {
   });
 });
 
+describe("PUT sin asistencia (el plan no incluye la dotación)", () => {
+  const RUTA = `proyectos/p_A/partes_diarios/${FECHA_OK}`;
+  const guardada = [
+    { trabajadorId: "t9", nombre: "Eva Nueve", rut: "9-9", cargo: "Jornal", estado: "ausente" },
+  ];
+  const sinAsistencia = () => {
+    const cuerpo: Record<string, unknown> = payloadValido();
+    delete cuerpo.asistencia;
+    return cuerpo;
+  };
+
+  it("conserva la asistencia guardada y actualiza lo demás", async () => {
+    h.db!.docs.set(RUTA, { estado: "borrador", fecha: FECHA_OK, avance: [], asistencia: guardada });
+    expect((await putReq(sinAsistencia())).status).toBe(200);
+    expect(h.db!.docs.get(RUTA)).toMatchObject({
+      asistencia: guardada,
+      clima: { condicion: "Despejado" },
+    });
+  });
+
+  it("en un parte nuevo deja la lista vacía", async () => {
+    expect((await putReq(sinAsistencia())).status).toBe(200);
+    expect(h.db!.docs.get(RUTA)?.asistencia).toEqual([]);
+  });
+
+  it("una lista enviada, aunque sea vacía, sí reemplaza; null no es válido", async () => {
+    h.db!.docs.set(RUTA, { estado: "borrador", fecha: FECHA_OK, avance: [], asistencia: guardada });
+    expect((await putReq(payloadValido({ asistencia: null }))).status).toBe(400);
+    expect(h.db!.docs.get(RUTA)?.asistencia).toEqual(guardada);
+    expect((await putReq(payloadValido({ asistencia: [] }))).status).toBe(200);
+    expect(h.db!.docs.get(RUTA)?.asistencia).toEqual([]);
+  });
+});
+
 describe("GET /api/proyectos/[id]/partes-diarios/[fecha]", () => {
   it("sin sesión responde 401", async () => {
     h.verificarSesionStaff.mockResolvedValue({

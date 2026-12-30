@@ -158,7 +158,7 @@ describe("reporteSemanalFuentesRepository.leer", () => {
     expect(await leer({ organizationId: "org-2" })).toBeNull();
   });
 
-  it("lee partidas, Gantt y curva S con fechas calendario de Chile; descarta puntos basura", async () => {
+  it("lee partidas y Gantt con fechas de Chile; lo programado sale de las tareas enlazadas a partidas", async () => {
     const f = (await leer())!;
     expect(f.proyectoNombre).toBe("Edificio Los Alerces");
     expect(f.partidas.map((p) => [p.id, p.avancePct, p.cantidadEjecutada, p.codigo])).toEqual([
@@ -166,10 +166,10 @@ describe("reporteSemanalFuentesRepository.leer", () => {
       ["pB", undefined, undefined, undefined],
     ]);
     expect(f.tareas).toEqual([{ tareaId: "T1", partidaId: "pA", inicio: "2026-10-05", termino: "2026-10-12", duracionDias: 7, avanceReal: 10 }]);
-    expect(f.curvaProgramada).toEqual([
-      { fecha: "2026-10-04", avancePct: 20 },
-      { fecha: "2026-10-18", avancePct: 45 },
-    ]);
+    // Solo pA tiene tarea; la curva guardada (pesada por días) ya no se usa.
+    expect(f.idsProgramadas).toEqual(["pA"]);
+    expect(f.curvaProgramada[0]).toEqual({ fecha: "2026-10-04", avancePct: 0 });
+    expect(f.curvaProgramada.at(-1)).toEqual({ fecha: "2026-10-12", avancePct: 100 });
   });
 
   it("sin Carta Gantt: tareas null y curva vacía (el reporte lo dirá)", async () => {

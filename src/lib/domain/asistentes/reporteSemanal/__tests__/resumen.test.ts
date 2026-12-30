@@ -40,7 +40,7 @@ describe("resumenPlantilla", () => {
     expect(r.texto).toContain("SPI acumulado 0,84");
     expect(r.texto).toContain("SPI semanal 0,47");
     expect(r.texto).toContain("PPC de la semana fue 75 % (3 de 4 tarjetas comprometidas)");
-    expect(r.texto).toContain("Moldaje de muros (5 días, 65,7 puntos de desvío)");
+    expect(r.texto).toContain("Moldaje de muros (4 días, 60 puntos de desvío)");
     expect(r.texto).toContain("RDI abiertas: 2");
     expect(r.texto).not.toMatch(/NCR abiertas/); // fuente caída: no se informa como 0
   });
@@ -81,7 +81,7 @@ describe("resumenPlantilla", () => {
 describe("validarNumerosEnTexto — casos legítimos", () => {
   it("acepta cifras presentes con coma o punto decimal y con %", () => {
     expect(validarNumerosEnTexto("El avance es 38 % y el programado 45%. SPI 0,84.", permitidos).valido).toBe(true);
-    expect(validarNumerosEnTexto("SPI 0.84 y desvío de 65,7 puntos", permitidos).valido).toBe(true);
+    expect(validarNumerosEnTexto("SPI 0.84 y desvío de 60,0 puntos", permitidos).valido).toBe(true);
   });
   it("acepta fechas cuyas partes están en las cifras", () => {
     expect(validarNumerosEnTexto("Del 12-10-2026 al 18-10-2026, semana 42.", permitidos).valido).toBe(true);

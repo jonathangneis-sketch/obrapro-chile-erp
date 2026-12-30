@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarCifras, calcularPpcSemana, estaAbierta, fechaCorteDe, resumirIncidencias, type EntradaReporte } from "..";
+import { armarCifras, resumenPlantilla, calcularPpcSemana, estaAbierta, fechaCorteDe, resumirIncidencias, type EntradaReporte } from "..";
 import { entradaCompleta, SEMANA } from "./fixtures";
 
 describe("armarCifras — obra con todos los datos", () => {
@@ -35,9 +35,10 @@ describe("armarCifras — obra con todos los datos", () => {
   });
 
   it("partidas más atrasadas con días y puntos de desvío, de mayor a menor", () => {
-    expect(c.partidasAtrasadas.map((p) => p.partidaId)).toEqual(["pB", "pA"]);
-    expect(c.partidasAtrasadas[0]).toMatchObject({ nombre: "Moldaje de muros", codigo: "B.1", planificadoPct: 85.7, realPct: 20, desvioPct: 65.7, diasAtraso: 5 });
-    expect(c.partidasAtrasadas[1]).toMatchObject({ planificadoPct: 65, realPct: 50, desvioPct: 15, diasAtraso: 3 });
+    // Corte: domingo 18-oct. pA lleva 9 de 20 días hábiles (el lunes 12 es feriado) = 45 %, y va en 50 %: no está atrasada.
+    expect(c.partidasAtrasadas.map((p) => p.partidaId)).toEqual(["pB"]);
+    // pB, del 12 al 19: 4 de 5 días hábiles.
+    expect(c.partidasAtrasadas[0]).toMatchObject({ nombre: "Moldaje de muros", codigo: "B.1", planificadoPct: 80, realPct: 20, desvioPct: 60, diasAtraso: 4 });
   });
 
   it("fotos y metrados cuentan solo la semana (lunes–domingo)", () => {
@@ -89,7 +90,7 @@ describe("armarCifras — datos faltantes (no inventa)", () => {
     const e = { ...entradaCompleta(), curvaProgramada: [] };
     const c = armarCifras(e);
     expect(c.faltantes.sinGantt).toBe(true);
-    expect(c.faltantes.avisos[0]).toMatch(/sin curva S|no tiene curva S/);
+    expect(c.faltantes.avisos[0]).toMatch(/no están enlazadas a partidas/);
     expect(c.partidasAtrasadas.length).toBeGreaterThan(0);
   });
 
@@ -234,5 +235,30 @@ describe("piezas sueltas", () => {
     const t = (estado: string) => ({ id: estado, estado, fin: "2026-10-15" });
     expect(calcularPpcSemana([t("TERMINADA"), t("TERMINADA")], SEMANA).ppc).toBe(100);
     expect(calcularPpcSemana([t("EN_CURSO"), t("BLOQUEADA")], SEMANA).ppc).toBe(0);
+  });
+});
+
+describe("armarCifras — partidas fuera de la Carta Gantt", () => {
+  const c = armarCifras({ ...entradaCompleta(), idsProgramadas: ["pA"] });
+
+  it("el avance de la obra no cambia; la brecha, el SPI y la curva comparan solo lo programado", () => {
+    expect(c.indicadores.realAcumulado).toBe(38); // toda la obra, igual que la ficha
+    expect(c.indicadores.realProgramado).toBe(50); // solo pA
+    expect(c.indicadores.brechaAcumulado).toBe(5); // 50 − 45
+    expect(c.indicadores.spiAcumulado).toBe(1.11); // 50 ÷ 45
+    expect(c.curva.find((p) => p.fecha === "2026-10-18")).toMatchObject({ programado: 45, real: 50 });
+    expect(c.faltantes.avisos.join(" ")).toContain("sin tarea en la Carta Gantt");
+  });
+
+  it("el texto separa el avance de la obra del que se compara", () => {
+    expect(resumenPlantilla(c).texto).toContain(
+      "El avance real acumulado es 38 %. En las partidas de la Carta Gantt es 50 % frente a 45 % programado (5 puntos de adelanto, SPI acumulado 1,11).",
+    );
+  });
+
+  it("con todas programadas no aparece la base aparte ni el aviso", () => {
+    const t = armarCifras({ ...entradaCompleta(), idsProgramadas: ["pA", "pB"] });
+    expect(t.indicadores).toEqual(armarCifras(entradaCompleta()).indicadores);
+    expect(t.indicadores).not.toHaveProperty("realProgramado");
   });
 });

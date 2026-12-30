@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ingresosEdpEsperados, montoFlujoFactura } from "../flujoCajaCobros";
 import {
   consolidarCuentasPorCobrar,
   contarCobrosVencidos,
@@ -38,5 +39,28 @@ describe("contarCobrosVencidos", () => {
       })) as never[],
     );
     expect(resumirFilasCobranza(pantalla, HOY).cantidadVencida).toBe(contarCobrosVencidos(facturas, cuentas, HOY));
+  });
+});
+
+describe("retención de garantía en cuentas por cobrar", () => {
+  // EDP N° 1 del recorrido: neto 3.505.500, total 4.171.545, retención 5 % del neto = 175.275.
+  const edp = {
+    id: "c1", edpId: "e1", estadoCobranza: "pendiente", fechaEmisionCxC: "2026-12-30",
+    monto: 3_505_500, montoNeto: 3_505_500, montoTotal: 4_171_545,
+    montoRetencionGarantia: 175_275, montoLiquidoAPagar: 3_996_270,
+  };
+  it("lo exigible es el líquido y calza con el flujo de caja", () => {
+    const fila = cuentaEdpACobranza(edp);
+    expect(fila).toMatchObject({ monto: 3_996_270, retencion: 175_275 });
+    expect(resumirFilasCobranza([fila], HOY).totalPorCobrar).toBe(3_996_270);
+    expect(ingresosEdpEsperados([edp], [])[0]).toMatchObject({ monto: fila.monto, retencion: fila.retencion });
+  });
+  it("la factura del EDP también se cobra por su líquido", () => {
+    const f = { id: "f", tipo: "Emitida", estado: "Pendiente", monto: 4_171_545, montoRetencionGarantia: 175_275, montoLiquidoCobro: 3_996_270 };
+    expect(facturaACobranza(f)).toMatchObject({ monto: montoFlujoFactura(f), retencion: 175_275 });
+  });
+  it("documentos antiguos sin retención cobran el total", () => {
+    expect(cuentaEdpACobranza({ id: "c", montoTotal: 119, monto: 100 })).toMatchObject({ monto: 119, retencion: 0 });
+    expect(facturaACobranza({ id: "f", monto: 119 })).toMatchObject({ monto: 119, retencion: 0 });
   });
 });
