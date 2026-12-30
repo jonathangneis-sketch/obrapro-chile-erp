@@ -13,57 +13,16 @@ import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocume
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
-import { validarRUT } from "@/lib/security/rut";
 import { formatearRut } from "@/lib/utils";
 import { normalizarRut } from "@/lib/rut";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
-import {
-  CAJAS_COMPENSACION,
-  ORGANISMOS_LEY_16744,
-  porcentajeAFraccion,
-} from "@/lib/domain/hr/parametrosLiquidacion";
-import { TASA_MUTUAL_ADICIONAL_TOPE } from "@/lib/domain/hr/previredIndicadores";
+import { CAJAS_COMPENSACION, ORGANISMOS_LEY_16744 } from "@/lib/domain/hr/parametrosLiquidacion";
+import { validarPerfilEmpresa, sinRut } from "@/lib/domain/empresa/validacionPerfil";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
 import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Solo http(s): el logo/sitio se pintan en PDFs y enlaces, no se acepta javascript: ni data:. */
-function esUrlHttp(valor: string): boolean {
-  try {
-    const u = new URL(valor);
-    return u.protocol === "http:" || u.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-/** Devuelve el primer error de validación del perfil, o null si está correcto. */
-function validarPerfil(d: EmpresaPerfil): string | null {
-  if (!d.razonSocial.trim()) return "La razón social es obligatoria.";
-  if (!validarRUT(d.rut)) return "El RUT de la empresa no es válido (revisa el dígito verificador).";
-  // El SII codifica la actividad económica en 6 dígitos (F29 / DTE).
-  if (d.codigoActividadSII.trim() && !/^\d{6}$/.test(d.codigoActividadSII.trim())) {
-    return "El código de actividad económica del SII debe tener 6 dígitos.";
-  }
-  if (d.email.trim() && !EMAIL_REGEX.test(d.email.trim())) return "El correo comercial no es válido.";
-  if (d.emailRrhh.trim() && !EMAIL_REGEX.test(d.emailRrhh.trim())) return "El correo de RR.HH. no es válido.";
-  if (d.website.trim() && !esUrlHttp(d.website.trim())) return "El sitio web debe comenzar con http:// o https://.";
-  if (d.logo.trim() && !esUrlHttp(d.logo.trim())) return "La URL del logo debe comenzar con http:// o https://.";
-  if (d.rutRepresentanteLegal.trim() && !validarRUT(d.rutRepresentanteLegal)) {
-    return "El RUT del representante legal no es válido (revisa el dígito verificador).";
-  }
-  if (d.tasaCotizacionAdicional.trim()) {
-    const f = porcentajeAFraccion(d.tasaCotizacionAdicional);
-    if (f === null || f < 0 || f > TASA_MUTUAL_ADICIONAL_TOPE) {
-      return `La cotización adicional diferenciada debe estar entre 0% y ${(TASA_MUTUAL_ADICIONAL_TOPE * 100).toLocaleString("es-CL")}% (DS 67).`;
-    }
-  }
-  return null;
-}
 
 interface EmpresaPerfil {
   razonSocial: string;
@@ -159,6 +118,9 @@ export default function EmpresaPerfilPage() {
             const v = perfil[campo];
             if (typeof v === "string") next[campo] = v;
           }
+          // La organización personal nace con un marcador sin dígitos en el RUT:
+          // en el formulario se muestra vacío para que no parezca un RUT cargado.
+          if (sinRut(next.rut)) next.rut = "";
           setData(next);
           setEmailRrhhGuardado(next.emailRrhh.trim());
           setRutGuardado(next.rut);
@@ -216,7 +178,10 @@ export default function EmpresaPerfilPage() {
     e.preventDefault();
     if (!sesion?.organizationId || !puedeEditar) return;
 
-    const errorValidacion = validarPerfil(data);
+    // Sin RUT guardado ni escrito se guardan igual los datos de contacto y el
+    // correo de RR.HH. (30-dic-2026): una empresa nueva no debe quedarse sin
+    // avisos de vencimientos por no tener todavía la razón social y el RUT.
+    const { error: errorValidacion, identificacionPendiente } = validarPerfilEmpresa(data, rutGuardado);
     if (errorValidacion) {
       toast.error(errorValidacion);
       return;
@@ -226,7 +191,7 @@ export default function EmpresaPerfilPage() {
     try {
       const limpio: EmpresaPerfil = {
         ...data,
-        rut: formatearRut(data.rut),
+        rut: sinRut(data.rut) ? "" : formatearRut(data.rut),
         rutRepresentanteLegal: data.rutRepresentanteLegal.trim() ? formatearRut(data.rutRepresentanteLegal) : "",
       };
       await organizacionRepository.updatePerfil(sesion.organizationId, limpio);
@@ -275,7 +240,13 @@ export default function EmpresaPerfilPage() {
       }
 
       setData(limpio);
-      toast.success("Perfil actualizado exitosamente");
+      if (identificacionPendiente) {
+        toast.success(
+          "Guardamos los datos de contacto y el correo de RR.HH. Completa la razón social y el RUT para emitir contratos, liquidaciones y documentos.",
+        );
+      } else {
+        toast.success("Perfil actualizado exitosamente");
+      }
     } catch (error) {
       console.error("Error guardando perfil", error);
       toast.error("Error al actualizar el perfil.");
@@ -291,6 +262,10 @@ export default function EmpresaPerfilPage() {
       </div>
     );
   }
+
+  // Razón social y RUT se exigen solo si la empresa ya tiene RUT o se está
+  // escribiendo uno (ver `validarPerfilEmpresa`).
+  const identificacionObligatoria = !sinRut(rutGuardado) || !sinRut(data.rut);
 
   const labelClass = "block mb-2 text-[11px] font-extrabold uppercase tracking-[0.05em] text-[var(--text-secondary)]";
 
@@ -340,7 +315,7 @@ export default function EmpresaPerfilPage() {
                 name="razonSocial"
                 value={data.razonSocial}
                 onChange={handleChange}
-                required
+                required={identificacionObligatoria}
                 className="h-10 text-[13px] font-medium"
               />
             </div>
@@ -352,7 +327,7 @@ export default function EmpresaPerfilPage() {
                 value={data.rut}
                 onChange={handleChange}
                 placeholder="ej. 76.123.456-7"
-                required
+                required={identificacionObligatoria}
                 onBlur={() => setData((d) => ({ ...d, rut: d.rut ? formatearRut(d.rut) : d.rut }))}
                 disabled={rutEnRevision}
                 className="h-10 text-[13px] font-medium"
@@ -378,6 +353,15 @@ export default function EmpresaPerfilPage() {
                 </div>
               )}
             </div>
+            {!identificacionObligatoria && puedeEditar && (
+              <p
+                role="note"
+                className="@xl:col-span-2 -mt-2 text-[12px] text-[var(--text-secondary)]"
+              >
+                Puedes guardar ahora el correo de RR.HH. y los datos de contacto, aunque falten la razón social y el
+                RUT. Los necesitarás para emitir contratos, liquidaciones y documentos.
+              </p>
+            )}
             <div className="@xl:col-span-2">
               <label htmlFor="empresa-giro" className={labelClass}>Giro o Actividad Económica</label>
               <Input

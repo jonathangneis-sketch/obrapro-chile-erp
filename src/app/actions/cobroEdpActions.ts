@@ -1,5 +1,6 @@
 "use server";
 
+import { MENSAJE_EDP_BLOQUEADO_EJEMPLO, esIdObraEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
@@ -98,6 +99,7 @@ export async function registrarCobroEdpAction(
       if (!esIdDocumentoSeguro(projectId) || !esIdDocumentoSeguro(edpId)) {
         throw new Error("Este documento no proviene de un estado de pago.");
       }
+      if (esIdObraEjemplo(projectId)) throw new Error(MENSAJE_EDP_BLOQUEADO_EJEMPLO);
       if (origen === "factura") {
         if (principal.origen !== "edp") throw new Error("Esta factura no proviene de un estado de pago.");
         if (!String(principal.tipo ?? "").toLowerCase().startsWith("emitida")) {

@@ -156,9 +156,11 @@ export function useDashboardData(): DashboardData {
         await DashboardRepository.getDashboardProyectos<DashboardProyectoDoc>(
           organizationId,
         );
-      const vistas = docs.map((d) =>
-        vistaProyecto(d as unknown as Record<string, unknown>),
-      );
+      // La obra de ejemplo (datos ficticios) no entra en cartera, avance ni
+      // conteos del Centro de operaciones: tiene su propia tarjeta.
+      const vistas = docs
+        .map((d) => vistaProyecto(d as unknown as Record<string, unknown>))
+        .filter((v) => !v.esEjemplo);
 
       // UF del día solo si algún proyecto está pactado en UF.
       let valorUF = 0;

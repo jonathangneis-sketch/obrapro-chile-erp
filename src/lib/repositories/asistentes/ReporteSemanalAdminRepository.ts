@@ -11,6 +11,7 @@
  * El aislamiento multi-tenant lo da la ruta (`proyectos/{id}`) más la
  * comprobación `proyecto.organizationId === organizationId` al leer las fuentes.
  */
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { adminDb, adminStorage } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
@@ -430,11 +431,13 @@ export async function listarObrasActivasConIA(): Promise<
       .collection("proyectos")
       .where("organizationId", "==", organizationId)
       .get();
+    // La obra de ejemplo (datos ficticios) no recibe reporte semanal: no
+    // consume cuota de IA ni manda correos.
     const obras = proys.docs
       .filter(
         (p) =>
           faseDeProyecto(p.data() as { estado?: unknown; fase?: unknown }) ===
-          "ejecucion",
+            "ejecucion" && !esProyectoEjemplo({ id: p.id, ...p.data() }),
       )
       .map((p) => ({
         organizationId,

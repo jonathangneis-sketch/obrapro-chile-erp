@@ -18,6 +18,7 @@
  * Esta función es el único lugar donde se interpreta esa variedad.
  */
 
+import { esProyectoEjemplo } from "./obraEjemploId";
 import { aFechaLocal } from "@/lib/utils/fechaChile";
 
 export type FaseProyecto =
@@ -109,6 +110,12 @@ export interface VistaProyecto {
   fechaTermino: string;
   lat: number | null;
   lng: number | null;
+  /**
+   * Obra de ejemplo de la organización (datos ficticios, 30-dic-2026): se
+   * muestra en la lista con su rótulo, pero no entra en cartera, avance ni
+   * reportes. Ver `esProyectoEjemplo`.
+   */
+  esEjemplo: boolean;
 }
 
 type Raw = Record<string, unknown> & { id?: string };
@@ -181,6 +188,7 @@ export function vistaProyecto(raw: Raw): VistaProyecto {
     fechaTermino,
     lat: numero(coords.lat, raw.lat),
     lng: numero(coords.lng, raw.lng),
+    esEjemplo: esProyectoEjemplo(raw),
   };
 }
 

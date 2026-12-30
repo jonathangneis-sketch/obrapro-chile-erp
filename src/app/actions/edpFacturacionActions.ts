@@ -1,5 +1,6 @@
 "use server";
 
+import { MENSAJE_EDP_BLOQUEADO_EJEMPLO, esIdObraEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { assertAccesoProyecto } from "@/lib/auth/assertAccesoProyecto";
 import { validarRUT } from "@/lib/security/rut";
@@ -53,6 +54,8 @@ export async function generarFacturaDesdeEdpAction(
   try {
     if (!idToken) throw new Error("No autorizado: falta token de sesión.");
     if (!projectId || !edpId) throw new Error("Parámetros de proyecto o EDP inválidos.");
+    // Obra de ejemplo: nunca genera documentos tributarios ni movimientos de dinero.
+    if (esIdObraEjemplo(projectId)) throw new Error(MENSAJE_EDP_BLOQUEADO_EJEMPLO);
     if (!mandante?.rut?.trim()) throw new Error("El RUT del mandante es obligatorio.");
     if (!validarRUT(mandante.rut)) {
       throw new Error("El RUT del mandante no es válido (revisa el dígito verificador).");
@@ -220,6 +223,8 @@ export async function devolverRetencionEdpAction(
   try {
     if (!idToken) throw new Error("No autorizado: falta token de sesión.");
     if (!projectId || !edpId) throw new Error("Parámetros de proyecto o EDP inválidos.");
+    // Obra de ejemplo: nunca genera documentos tributarios ni movimientos de dinero.
+    if (esIdObraEjemplo(projectId)) throw new Error(MENSAJE_EDP_BLOQUEADO_EJEMPLO);
     if (!validarFechaDevolucion(fechaDevolucion)) {
       throw new Error("La fecha de devolución no es válida (usa una fecha real YYYY-MM-DD).");
     }

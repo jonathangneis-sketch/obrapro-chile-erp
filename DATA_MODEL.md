@@ -369,6 +369,13 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   `partidaNombre?`, `organizationId`, `creadoPor`, `creadoEn`, `actualizadoEn`. El estado
   (pendiente, vigente, por vencer, vencido) no se guarda: se deriva de las fechas.
 
+**Obra de ejemplo (30-dic-2026):** `proyectos/obra_ejemplo_{organizationId}` con
+`esEjemplo: true` (también en sus `presupuesto_partidas` y su EDP N° 1). La crean y
+borran solo `POST/DELETE /api/projects/ejemplo` (Admin SDK). Es ejemplo solo si
+tiene la marca Y ese id (`esProyectoEjemplo`): así nadie saca una obra real del cupo
+poniéndole la marca. No consume cupo, queda fuera de los indicadores y reportes, y
+las acciones de EDP (flujo, facturación, cobro, devolución de retención) la rechazan.
+
 **Excepción pragmática documentada:** `proyectos/{id}` vive en raíz (no bajo
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no
 paga el costo. Es la segunda raíz de agregado del sistema y la única excepción.
