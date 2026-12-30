@@ -86,6 +86,7 @@ describe("ParteDiarioPdf", () => {
       await pdfParse(await renderToBuffer(<ParteDiarioPdf parte={parte} empresa={empresa} />))
     ).text.replace(/\s+/g, " ");
     expect(texto).not.toContain("2026-10-23T01:15");
-    expect(texto).toContain("22:15");
+    // Día 22 (Chile) y no 23 (UTC); la hora con el formato del producto.
+    expect(texto).toMatch(/Fecha y hora: 22-10-26, 10:15/);
   }, 60_000);
 });

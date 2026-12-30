@@ -83,9 +83,9 @@ async function rutDelDocumento(c: Record<string, unknown>): Promise<string> {
   if (typeof c.trabajadorRut === "string" && c.trabajadorRut) return c.trabajadorRut;
   if (typeof c.trabajadorId !== "string" || !c.trabajadorId) return "";
   const t = await adminDb().collection("trabajadores").doc(c.trabajadorId).get();
-  const datos = t.exists ? (t.data() as Record<string, unknown>) : null;
-  if (!datos || datos.organizationId !== c.organizationId) return "";
-  return typeof datos.rut === "string" ? datos.rut : "";
+  const ficha = t.exists ? (t.data() as Record<string, unknown>) : null;
+  if (!ficha || ficha.organizationId !== c.organizationId) return "";
+  return typeof ficha.rut === "string" ? ficha.rut : "";
 }
 
 async function verificarConCodigoGuardado(

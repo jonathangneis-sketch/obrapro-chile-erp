@@ -39,8 +39,15 @@ const h = vi.hoisted(() => {
   const adminAuth = () => ({
     verifyIdToken: async (t: string) => {
       if (!t || t === "bad") throw new Error("invalid");
-      const [uid, org, role] = t.split("|");
-      return { uid, organizationId: org || undefined, role: role || undefined };
+      // Formato del token de prueba: uid|organización|rol de tenancy|rol de aplicación.
+      // Sin rol de aplicación, un miembro de la empresa es GERENTE_PROYECTO.
+      const [uid, org, role, rolApp] = t.split("|");
+      return {
+        uid,
+        organizationId: org || undefined,
+        role: role || undefined,
+        rolAplicacion: rolApp || (org ? "GERENTE_PROYECTO" : undefined),
+      };
     },
   });
   const getActivePlan = vi.fn();
