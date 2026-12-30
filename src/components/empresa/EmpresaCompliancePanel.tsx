@@ -188,7 +188,7 @@ export function EmpresaCompliancePanel() {
                 <Link
                   key={a.id}
                   href="/dashboard/empresa/documentos"
-                  className="group flex gap-4 p-4 border border-[var(--text-primary)] hover:bg-[var(--text-primary)] transition-colors duration-300"
+                  className="flex gap-4 p-4 border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
                 >
                   <div className="shrink-0 mt-0.5">
                     <AlertTriangle
@@ -198,16 +198,16 @@ export function EmpresaCompliancePanel() {
                           ? "text-[var(--status-error)]"
                           : urgente
                             ? "text-[var(--status-warning)]"
-                            : "text-[var(--text-muted)] group-hover:text-[var(--text-muted)]"
+                            : "text-[var(--text-muted)]"
                       }
                     />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-1">
-                    <p className="text-xs font-mono font-bold text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] truncate">
+                    <p className="text-xs font-mono font-bold text-[var(--text-primary)] truncate">
                       {a.nombre}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] group-hover:border-[var(--bg-surface)] text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] uppercase tracking-widest">
+                      <span className="text-[10px] font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] text-[var(--text-primary)] uppercase tracking-widest">
                         {a.tipo}
                       </span>
                       <span
@@ -216,7 +216,7 @@ export function EmpresaCompliancePanel() {
                             ? "text-[var(--status-error)]"
                             : urgente
                               ? "text-[var(--status-warning)]"
-                              : "text-[var(--text-muted)] group-hover:text-[var(--text-muted)]"
+                              : "text-[var(--text-muted)]"
                         }`}
                       >
                         {vencida
@@ -228,7 +228,7 @@ export function EmpresaCompliancePanel() {
                     </div>
                   </div>
                   <div className="text-right shrink-0 flex items-center">
-                    <ArrowRight size={16} className="text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] transition-colors" />
+                    <ArrowRight size={16} className="text-[var(--text-primary)] transition-colors" />
                   </div>
                 </Link>
               );
@@ -259,19 +259,19 @@ export function EmpresaCompliancePanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between gap-3 p-4 border border-[var(--text-primary)] hover:bg-[var(--text-primary)] group transition-colors duration-300"
+                className="flex items-center justify-between gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
               >
                 <div className="flex min-w-0 flex-col gap-1">
-                  <p className="text-xs font-mono font-bold text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] uppercase tracking-widest">
+                  <p className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">
                     {item.label}
                   </p>
-                  <p className="text-[10px] font-mono text-[var(--text-muted)] group-hover:text-[var(--text-muted)] uppercase tracking-widest">
+                  <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
                     {item.desc}
                   </p>
                 </div>
                 <ArrowRight
                   size={16}
-                  className="shrink-0 text-[var(--text-primary)] group-hover:text-[var(--bg-surface)] transition-colors"
+                  className="shrink-0 text-[var(--text-primary)] transition-colors"
                 />
               </Link>
             ))}
