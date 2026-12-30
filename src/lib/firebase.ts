@@ -150,7 +150,7 @@ export const isFirebaseReady = !!firestoreInstance;
 export const auth = authInstance || ({} as ReturnType<typeof getAuth>);
 export const db = firestoreInstance || ({} as ReturnType<typeof getFirestore>);
 /**
- * App de Firebase inicializada (o `undefined` en Modo Demo). La usa
+ * App de Firebase inicializada (o `undefined` sin configuración). La usa
  * `lib/firebaseStorage.ts`, que exporta `storage`.
  */
 export const firebaseApp = app;

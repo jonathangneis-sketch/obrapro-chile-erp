@@ -31,5 +31,5 @@ if (!instancia && firebaseApp) {
   }
 }
 
-/** Instancia real, o un objeto vacío en Modo Demo (igual que `db` y `auth`). */
+/** Instancia real, o un objeto vacío sin configuración (igual que `db` y `auth`). */
 export const storage = instancia || ({} as FirebaseStorage);

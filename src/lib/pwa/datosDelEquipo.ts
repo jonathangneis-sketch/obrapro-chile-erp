@@ -21,6 +21,7 @@
  * enviar; si no hay señal, `AuthContext.signOut` avisa y pide confirmar.
  */
 
+import { toast } from "sonner";
 import { getQueueLength } from "@/lib/services/offlineQueueService";
 import { leerCambios } from "@/lib/offline/cambiosPendientes";
 
@@ -87,7 +88,7 @@ export async function borrarDatosDelEquipo(): Promise<boolean> {
       import("@/lib/firebase"),
       import("firebase/firestore"),
     ]);
-    if (!isFirebaseReady || !db) return true; // Modo Demo: no hay copia
+    if (!isFirebaseReady || !db) return true; // sin Firebase no hay copia
     // Con señal se da un momento para que salga lo último que quedó en cola.
     if (enLinea()) {
       await conTope(fs.waitForPendingWrites(db).catch(() => undefined), ESPERA_ENVIO_MS);
@@ -102,4 +103,41 @@ export async function borrarDatosDelEquipo(): Promise<boolean> {
     console.warn("[datosDelEquipo] No se pudo borrar la copia local de Firestore:", error);
     return false;
   }
+}
+
+/**
+ * Paso 1 del cierre de sesión. Sin señal y con cambios por enviar, avisa que
+ * se perderían y ofrece «Cerrar igual». Devuelve true si avisó: entonces el
+ * cierre se detiene hasta que la persona confirme.
+ */
+export async function avisarPendientesSinSenal(cerrarIgual: () => void): Promise<boolean> {
+  try {
+    const pendientes = await revisarPendientes();
+    const n = totalPendientes(pendientes);
+    if (!pendientes.sinSenal || n === 0) return false;
+    toast.warning(
+      n === 1
+        ? "Hay 1 cambio que aún no sale de este equipo. Si cierras sesión sin señal, se pierde."
+        : `Hay ${n} cambios que aún no salen de este equipo. Si cierras sesión sin señal, se pierden.`,
+      { duration: 15000, action: { label: "Cerrar igual", onClick: cerrarIgual } },
+    );
+    return true;
+  } catch {
+    return false; // si no se puede revisar, se cierra sesión como siempre
+  }
+}
+
+/**
+ * Paso final del cierre de sesión (después de `signOut` de Firebase): borra la
+ * copia local y recarga la misma dirección. Firestore queda terminado, así que
+ * la app tiene que partir de nuevo; el panel lleva al inicio por sí solo y
+ * páginas como /unirse conservan su enlace de invitación.
+ */
+export async function borrarDatosYRecargar(): Promise<void> {
+  const borrado = await borrarDatosDelEquipo();
+  if (!borrado) {
+    toast.info("Cierra las otras pestañas de ObraPro para borrar los datos guardados en este equipo.");
+  }
+  // Si hubo aviso, se deja leer antes de recargar.
+  window.setTimeout(() => window.location.reload(), borrado ? 0 : 3500);
 }

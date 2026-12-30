@@ -36,7 +36,6 @@ import {
 import { auth, googleProvider, db } from "@/lib/firebase";
 import { organizacionService } from "@/lib/services/organizacionService";
 import { clearOfflineQueue } from "@/lib/services/offlineQueueService";
-import { toast } from "sonner";
 import { clearActiveProject } from "@/lib/utils/storage";
 import { ensureOrgClaim } from "@/lib/auth/claimEmpresa";
 import { orgPersonalId } from "@/types/organizacion";
@@ -85,11 +84,7 @@ interface AuthContextType {
   sincronizarSesionServidor: () => Promise<boolean>;
   signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
-  /**
-   * Cierra sesión y borra del equipo la copia local de datos.
-   * Sin señal y con cambios sin enviar, avisa y no cierra salvo
-   * `aunConPendientes: true` (lo que hace el botón «Cerrar igual» del aviso).
-   */
+  /** Borra la copia local; sin señal y con pendientes avisa (ver lib/pwa/datosDelEquipo.ts). */
   signOut: (opciones?: { aunConPendientes?: boolean }) => Promise<void>;
   clearError: () => void;
 }
@@ -732,29 +727,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async (opciones?: { aunConPendientes?: boolean }) => {
-    // Sin señal, cerrar sesión borra del equipo lo que aún no sale: se avisa
-    // primero. `opciones` puede llegar como evento de clic: solo cuenta `true`.
-    if (opciones?.aunConPendientes !== true) {
-      try {
-        const { revisarPendientes, totalPendientes } = await import("@/lib/pwa/datosDelEquipo");
-        const pendientes = await revisarPendientes();
-        const n = totalPendientes(pendientes);
-        if (pendientes.sinSenal && n > 0) {
-          toast.warning(
-            n === 1
-              ? "Hay 1 cambio que aún no sale de este equipo. Si cierras sesión sin señal, se pierde."
-              : `Hay ${n} cambios que aún no salen de este equipo. Si cierras sesión sin señal, se pierden.`,
-            {
-              duration: 15000,
-              action: { label: "Cerrar igual", onClick: () => void signOut({ aunConPendientes: true }) },
-            },
-          );
-          return;
-        }
-      } catch {
-        // Si no se puede revisar, se cierra sesión como siempre.
-      }
-    }
+    const equipo = await import("@/lib/pwa/datosDelEquipo").catch(() => null);
+    // `opciones` puede llegar como evento de clic: solo cuenta `true`.
+    const cerrarIgual = () => void signOut({ aunConPendientes: true });
+    if (opciones?.aunConPendientes !== true && (await equipo?.avisarPendientesSinSenal(cerrarIgual))) return;
     try {
       if (auth.currentUser) {
         await clearOfflineQueue();
@@ -770,18 +746,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await setSessionCookie(null, { forzar: true });
       if (isFirebaseConfigured) {
         await firebaseSignOut(auth);
-        // Equipo compartido: la copia local de Firestore (todo lo leído) no
-        // queda para el siguiente usuario. Firestore queda terminado, así que
-        // se recarga la app. Ver lib/pwa/datosDelEquipo.ts.
-        const { borrarDatosDelEquipo } = await import("@/lib/pwa/datosDelEquipo");
-        const borrado = await borrarDatosDelEquipo();
-        if (!borrado) {
-          toast.info("Cierra las otras pestañas de ObraPro para borrar los datos guardados en este equipo.");
-        }
-        // Recargar la misma dirección: el panel lleva al inicio por sí solo y
-        // páginas como /unirse conservan su enlace de invitación. Si hubo
-        // aviso, se deja leer antes de recargar.
-        window.setTimeout(() => window.location.reload(), borrado ? 0 : 3500);
+        await equipo?.borrarDatosYRecargar(); // equipo compartido: no deja datos al siguiente
       }
     } catch (err) {
       console.error("[AuthContext] Error al cerrar sesión:", err);
