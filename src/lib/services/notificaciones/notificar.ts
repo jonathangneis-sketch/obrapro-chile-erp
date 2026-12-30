@@ -12,6 +12,7 @@
  * queda una sola notificación.
  */
 import { createHash } from "node:crypto";
+import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { hayCredencialesAdmin } from "@/lib/infrastructure/credencialesAdmin";
 import type { NuevaNotificacion } from "./tipos";
@@ -19,6 +20,22 @@ import type { NuevaNotificacion } from "./tipos";
 export const COLECCION_NOTIFICACIONES = "notificaciones";
 const MAX_TITULO = 120;
 const MAX_CUERPO = 400;
+/**
+ * Días que vive una notificación. Pasado ese plazo Firestore la borra sola si
+ * la política TTL sobre `expiraEn` está encendida (paso del dueño, ver
+ * docs/OPERACION.md). Sin TTL la colección crece sin fin y cada lectura de la
+ * campana cuesta más.
+ */
+export const DIAS_VIDA_NOTIFICACION = 90;
+
+/**
+ * Claves de audiencia en un solo arreglo, para que la campana pida SOLO lo
+ * suyo con `array-contains-any` (antes revisaba hasta 500 documentos por
+ * usuario y por minuto filtrando en memoria).
+ */
+export function clavesAudiencia(roles: readonly string[], uids: readonly string[]): string[] {
+  return [...roles.map((r) => `rol:${r}`), ...uids.map((u) => `uid:${u}`)];
+}
 
 /** 99999999 − AAAAMMDD: los días más nuevos ordenan primero por id. */
 export function prefijoDia(ahora: Date): string {
@@ -73,8 +90,10 @@ export async function notificar(
         enlace: enlaceInterno(n.enlace) ?? null,
         audienciaRoles: roles,
         audienciaUids: uids,
+        audiencia: clavesAudiencia(roles, uids),
         leidaPor: [],
         creadaEn: ahora.toISOString(),
+        expiraEn: Timestamp.fromMillis(ahora.getTime() + DIAS_VIDA_NOTIFICACION * 86_400_000),
       });
     return { creada: true };
   } catch (e) {
