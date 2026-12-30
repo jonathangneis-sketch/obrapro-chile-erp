@@ -442,7 +442,7 @@ export default function FacturacionPage() {
   }
 
   return (
-    <div className="p-4 @md:p-6 @3xl:p-8 @6xl:p-12 flex flex-col gap-8 bg-transparent">
+    <div className="p-4 @md:p-6 @3xl:p-8 flex flex-col gap-8 bg-transparent">
       {/* Header */}
       {/*
             TEXTO CORREGIDO 07-ago-2026: decía "...emitidas (Por Cobrar) y
