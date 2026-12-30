@@ -69,7 +69,8 @@ const securityHeaders = [
       // futuro de `default-src` rompa la PWA sin que nadie entienda por qué.
       "worker-src 'self'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
-      "font-src 'self' https://fonts.gstatic.com",
+      // `data:`: los íconos de la Carta Gantt vienen incrustados en su hoja de estilos.
+      "font-src 'self' data: https://fonts.gstatic.com",
       // Firebase Storage + avatares de Google OAuth (photoURL, dominio variable
       // lh3.googleusercontent.com y similares) + tiles de OpenStreetMap (Leaflet).
       // SEGURIDAD (auditoría 06-ago-2026, H2): antes tenía un wildcard `https:`

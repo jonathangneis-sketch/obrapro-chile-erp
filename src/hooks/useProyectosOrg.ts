@@ -9,11 +9,14 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { vistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 
 export interface ProyectoOpcion {
   id: string;
   nombre: string;
+  /** Mandante de la obra, si la ficha lo tiene. */
+  mandante?: string;
 }
 
 export function useProyectosOrg(): {
@@ -44,6 +47,7 @@ export function useProyectosOrg(): {
             .map((p) => ({
               id: p.id,
               nombre: typeof p.nombre === "string" && p.nombre ? p.nombre : p.id,
+              mandante: vistaProyecto(p as unknown as Record<string, unknown>).cliente || undefined,
             }))
             .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
         );

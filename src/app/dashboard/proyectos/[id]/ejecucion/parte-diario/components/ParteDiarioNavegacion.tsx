@@ -5,7 +5,7 @@
  * el encabezado canónico viva en la página y esta quede bajo 400 líneas.
  */
 
-import type { ElementType } from "react";
+import type { ElementType, ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
@@ -65,7 +65,8 @@ export function ParteDiarioTabs({
             icon={tab.icon}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "flex-1 whitespace-nowrap border-0 border-b-2",
+              // Crece, pero no se encoge: si no cabe, la barra se desliza.
+              "grow shrink-0 whitespace-nowrap border-0 border-b-2",
               activo
                 ? "border-b-[var(--primary)] text-[var(--primary)]"
                 : "border-b-transparent text-[var(--text-secondary)]",
@@ -91,6 +92,15 @@ export function ParteDiarioTabs({
 
 const TRANSICION = { duration: 0.2 };
 
+/** Un parte cerrado es inmutable: se ve, pero sus campos y botones no responden. */
+function SoloLectura({ activa, children }: { activa: boolean; children: ReactNode }) {
+  return (
+    <fieldset disabled={activa} className="m-0 min-w-0 border-0 p-0">
+      {children}
+    </fieldset>
+  );
+}
+
 /** Contenido animado de la pestaña activa. */
 export function ParteDiarioContenido({
   activeTab,
@@ -113,7 +123,9 @@ export function ParteDiarioContenido({
           exit={{ opacity: 0, y: -10 }}
           transition={TRANSICION}
         >
-          <ClimaTab />
+          <SoloLectura activa={cerrado}>
+            <ClimaTab />
+          </SoloLectura>
         </motion.div>
       )}
 
@@ -125,7 +137,9 @@ export function ParteDiarioContenido({
           exit={{ opacity: 0, y: -10 }}
           transition={TRANSICION}
         >
-          <AsistenciaTab />
+          <SoloLectura activa={cerrado}>
+            <AsistenciaTab />
+          </SoloLectura>
         </motion.div>
       )}
 
@@ -137,7 +151,9 @@ export function ParteDiarioContenido({
           exit={{ opacity: 0, y: -10 }}
           transition={TRANSICION}
         >
-          <AvanceTab />
+          <SoloLectura activa={cerrado}>
+            <AvanceTab />
+          </SoloLectura>
         </motion.div>
       )}
 

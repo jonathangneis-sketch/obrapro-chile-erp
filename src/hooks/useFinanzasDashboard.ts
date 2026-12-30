@@ -11,18 +11,21 @@ interface FacturaFinanzasResumen {
   fechaEmision?: string;
   fechaVencimiento?: string;
   edpId?: string;
+  montoLiquidoCobro?: number;
+  montoRetencionGarantia?: number;
 }
 import { useAuth } from "@/contexts/AuthContext";
 import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import { aFechaLocal } from "@/lib/utils/fechaChile";
 import {
   contarCobrosVencidos,
+  facturaACobranza,
   type CuentaEdpCobranza,
 } from "@/lib/domain/finanzas/cxcConsolidada";
 
 export interface FinanzasDashboard {
   ingresosRealesMes: number;
-  /** Cuentas por Cobrar: facturas emitidas aún no pagadas. */
+  /** Cuentas por Cobrar: facturas emitidas aún no pagadas, sin la retención de garantía. */
   pendienteCobro: number;
   /**
    * Cuentas por Pagar: facturas RECIBIDAS aún no pagadas.
@@ -147,7 +150,8 @@ export function useFinanzasDashboard(): FinanzasDashboard {
               }
             } else if (estado === "Pendiente") {
               ingresosTotales += monto;
-              pendienteCobro += monto;
+              // Lo exigible: la retención de garantía se cobra al cierre de la obra.
+              pendienteCobro += facturaACobranza({ ...f, id: "" }).monto;
               facturasPendientesCount++;
             }
           } else if (tipo.toLowerCase().startsWith("recibida")) {

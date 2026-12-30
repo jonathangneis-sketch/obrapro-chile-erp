@@ -747,27 +747,28 @@ input::placeholder, textarea::placeholder { text-transform: none; }
    Cuando el contenido del panel mide menos de 768 px (celular, tablet vertical
    con menú abierto) cada fila de una <table> se dibuja como tarjeta, así se ve
    TODO sin deslizar de lado. TablasAdaptables.tsx copia el encabezado de cada
-   columna a `data-label` de cada celda. Excluir una tabla: data-tabla="matriz".
+   columna a `data-label` de cada celda. Excluir una tabla: data-tabla="matriz"
+   (.htCore es la planilla de Cubicación, que se desliza como una hoja de cálculo).
    Sin @layer a propósito: debe ganarle a min-w-[860px], whitespace-nowrap, etc. */
 @container main (max-width: 767px) {
-  table:not([data-tabla="matriz"]) {
+  table:not([data-tabla="matriz"], .htCore) {
     display: block;
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100%;
   }
-  table:not([data-tabla="matriz"]) > thead {
+  table:not([data-tabla="matriz"], .htCore) > thead {
     /* Cada celda ya lleva su etiqueta (data-label); el encabezado oculto con
        position:absolute seguía ensanchando el contenedor con scroll. */
     display: none;
   }
-  table:not([data-tabla="matriz"]) > tbody,
-  table:not([data-tabla="matriz"]) > tfoot {
+  table:not([data-tabla="matriz"], .htCore) > tbody,
+  table:not([data-tabla="matriz"], .htCore) > tfoot {
     display: block;
     width: 100%;
   }
-  table:not([data-tabla="matriz"]) > tbody > tr,
-  table:not([data-tabla="matriz"]) > tfoot > tr {
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr,
+  table:not([data-tabla="matriz"], .htCore) > tfoot > tr {
     display: block;
     width: 100%;
     margin: 0 0 10px;
@@ -775,8 +776,8 @@ input::placeholder, textarea::placeholder { text-transform: none; }
     border-radius: var(--radius-xl);
     background: var(--bg-surface);
   }
-  table:not([data-tabla="matriz"]) > tbody > tr > :is(td, th),
-  table:not([data-tabla="matriz"]) > tfoot > tr > :is(td, th) {
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr > :is(td, th),
+  table:not([data-tabla="matriz"], .htCore) > tfoot > tr > :is(td, th) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -793,12 +794,12 @@ input::placeholder, textarea::placeholder { text-transform: none; }
     border: 0;
     border-bottom: 1px solid var(--border-subtle);
   }
-  table:not([data-tabla="matriz"]) > tbody > tr > :is(td, th):last-child,
-  table:not([data-tabla="matriz"]) > tfoot > tr > :is(td, th):last-child {
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr > :is(td, th):last-child,
+  table:not([data-tabla="matriz"], .htCore) > tfoot > tr > :is(td, th):last-child {
     border-bottom: 0;
   }
-  table:not([data-tabla="matriz"]) > tbody > tr > [data-label]:not([data-label=""])::before,
-  table:not([data-tabla="matriz"]) > tfoot > tr > [data-label]:not([data-label=""])::before {
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr > [data-label]:not([data-label=""])::before,
+  table:not([data-tabla="matriz"], .htCore) > tfoot > tr > [data-label]:not([data-label=""])::before {
     content: attr(data-label);
     flex: 0 0 38%;
     max-width: 38%;
@@ -809,16 +810,16 @@ input::placeholder, textarea::placeholder { text-transform: none; }
     color: var(--text-muted);
   }
   /* Celdas sin nombre (acciones, íconos) y filas de "sin resultados". */
-  table:not([data-tabla="matriz"]) > tbody > tr > [data-label=""],
-  table:not([data-tabla="matriz"]) > tbody > tr > [data-fila-completa] {
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr > [data-label=""],
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr > [data-fila-completa] {
     justify-content: flex-end;
   }
-  table:not([data-tabla="matriz"]) > tbody > tr > [data-fila-completa] {
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr > [data-fila-completa] {
     justify-content: center;
     text-align: center;
   }
   /* Los hijos que traían ancho fijo para la tabla no deben desbordar la tarjeta. */
-  table:not([data-tabla="matriz"]) td > * {
+  table:not([data-tabla="matriz"], .htCore) td > * {
     max-width: 100%;
   }
 }

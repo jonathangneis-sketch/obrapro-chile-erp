@@ -30,6 +30,7 @@ vi.mock("@/lib/services/prevencionService", () => ({
   },
 }));
 
+import { ErrorConsultaApi } from "@/lib/utils/errorConsultaApi";
 import CharlasAstTab from "../CharlasAstTab";
 import { boton, campo, desmontarTodo, escribir, montarPantalla, texto, tocar } from "./domMinimo";
 
@@ -123,6 +124,22 @@ describe("Charlas y AST", () => {
       dotacionTotal: null,
       externos: [{ nombre: "Externo Uno", empresa: "Sub SpA" }],
     });
+  });
+
+  it("plan sin Capital Humano: lo explica sin decir que falló y deja escribir a mano", async () => {
+    h.listarDotacion.mockRejectedValue(new ErrorConsultaApi("x", 402));
+    h.charlas = [charla];
+    await montar();
+    await tocar("Registrar charla");
+    expect(texto()).toContain("La lista de trabajadores viene con Capital Humano");
+    expect(texto()).not.toContain("No se pudo leer la dotación");
+    // Las personas de registros anteriores siguen disponibles.
+    expect(campo("Ana Uno")).toBeTruthy();
+    await tocar("Externo o subcontrato");
+    await escribir("Nombre del externo 1", "Externo Uno");
+    await llenarCharla();
+    await tocar("Guardar charla");
+    expect(h.guardarCharla.mock.calls[0][1]).toMatchObject({ dotacionTotal: null });
   });
 
   it("muestra lo pendiente de enviar y las faltas de cada charla", async () => {

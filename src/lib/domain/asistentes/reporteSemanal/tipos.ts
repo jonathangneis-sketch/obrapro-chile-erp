@@ -8,6 +8,7 @@
  *    el usuario (y el único conjunto de números que puede citar el resumen) sale
  *    de aquí.
  */
+import type { SemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
 import type { SemanaReporte } from "./semana";
 
 // ── Fuentes ─────────────────────────────────────────────────────────────────
@@ -101,6 +102,13 @@ export interface EntradaReporte {
   /** `null` = no hay Carta Gantt guardada. */
   tareas: TareaGanttFuente[] | null;
   curvaProgramada: PuntoProgramadoFuente[];
+  /**
+   * Partidas que tienen tarea en el Gantt (la base de `curvaProgramada`). El SPI
+   * y la brecha comparan solo esas. Ausente = todas.
+   */
+  idsProgramadas?: string[];
+  /** Días de trabajo por semana del Gantt. Ausente = lunes a viernes. */
+  semanaLaboral?: SemanaLaboral;
   partes: ParteDiarioFuente[];
   /** `null` = no hay plan semanal. */
   tarjetas: TarjetaLeanFuente[] | null;
@@ -123,10 +131,15 @@ export interface Indicadores {
   programadoAcumulado: number | null;
   /** Avance real acumulado al domingo de la semana, 0–100. */
   realAcumulado: number | null;
+  /**
+   * Avance real de las partidas que están en el Gantt. Solo viene si alguna
+   * quedó fuera: es el que se compara con lo programado (brecha y SPI).
+   */
+  realProgramado?: number | null;
   /** Avance programado dentro de la semana (puntos porcentuales). */
   programadoSemana: number | null;
   realSemana: number | null;
-  /** realAcumulado − programadoAcumulado (puntos porcentuales; negativo = atraso). */
+  /** realAcumulado (o realProgramado, si viene) − programadoAcumulado (puntos porcentuales; negativo = atraso). */
   brechaAcumulado: number | null;
   spiSemanal: number | null;
   spiAcumulado: number | null;

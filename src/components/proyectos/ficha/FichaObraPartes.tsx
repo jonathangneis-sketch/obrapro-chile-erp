@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AccesoObra, IconoObra } from "@/lib/proyectos/accesosObra";
-import { rutaAlerta, type AlertaObra, type ResumenCostoObra } from "@/lib/domain/proyectos/fichaObra";
+import { ETIQUETA_BASE_COSTO, rutaAlerta, type AlertaObra, type ResumenCostoObra } from "@/lib/domain/proyectos/fichaObra";
 import { formatMoneda } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { B2BPanel } from "@/components/b2b";
@@ -112,8 +112,13 @@ export function AccesosObra({
 /* ─────────────────────────── Requieren acción ─────────────────────────── */
 
 export function AlertasObra({
-  proyectoId, alertas, cargando,
-}: { proyectoId: string; alertas: AlertaObra[]; cargando: boolean }) {
+  proyectoId, alertas, cargando, vencimientosLaborales,
+}: {
+  proyectoId: string;
+  alertas: AlertaObra[];
+  cargando: boolean;
+  vencimientosLaborales: "cargando" | "leidos" | "sin_leer";
+}) {
   const visibles = alertas.slice(0, 5);
   return (
     <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Requieren acción">
@@ -128,8 +133,12 @@ export function AlertasObra({
           </span>
         )}
       </div>
-      {cargando ? (
+      {cargando || (visibles.length === 0 && vencimientosLaborales === "cargando") ? (
         <p className="p-4 font-mono text-[12px] text-[var(--text-muted)]">Revisando la obra…</p>
+      ) : visibles.length === 0 && vencimientosLaborales === "sin_leer" ? (
+        <p className="p-4 text-[13px] text-[var(--text-secondary)]">
+          Sin alertas en lo revisado. No se revisaron los vencimientos laborales.
+        </p>
       ) : visibles.length === 0 ? (
         <p className="flex items-center gap-2 p-4 text-[13px] text-[var(--text-secondary)]">
           <CheckCircle2 size={16} className="shrink-0 text-[var(--status-success)]" />
@@ -203,7 +212,7 @@ export function CostoObra({
       >
         <Receipt size={18} className="shrink-0 text-[var(--text-primary)]" />
         <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
-          Costo real vs presupuesto
+          Costo real vs costo presupuestado
         </h2>
         <ChevronRight size={16} className="shrink-0 text-[var(--text-muted)]" />
       </Link>
@@ -223,10 +232,10 @@ export function CostoObra({
                 <span className="font-mono text-[22px] font-black text-[var(--text-primary)]">{fmt(costo.usado)}</span>
                 <span className="font-mono text-[12px] text-[var(--text-muted)]">
                   {costo.presupuesto > 0
-                    ? `de ${fmt(costo.presupuesto)} presupuestado${moneda === "UF" ? " (UF convertida a pesos)" : ""}`
+                    ? `de ${fmt(costo.presupuesto)} ${costo.base ? ETIQUETA_BASE_COSTO[costo.base] : "presupuestado"}${moneda === "UF" && costo.base === "meta" ? " (UF convertida a pesos)" : ""}`
                     : costo.notaPresupuesto
                       ? "Presupuesto en UF"
-                      : "Obra sin presupuesto cargado"}
+                      : "Sin meta de costo ni partidas con precio"}
                 </span>
               </div>
               {costo.notaPresupuesto && (

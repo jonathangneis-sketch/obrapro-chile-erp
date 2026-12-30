@@ -10,9 +10,12 @@
  * gestión (no una norma): por defecto 5 %, y se puede pasar otro.
  */
 
+import { formatCLP } from "@/lib/formato";
+
 export const UMBRAL_DESVIACION_POR_DEFECTO = 0.05;
 
-export type EstadoIndice = "en_rango" | "alerta" | "sin_dato";
+/** "parcial": el índice es favorable, pero deja fuera parte del presupuesto; no se afirma «al día». */
+export type EstadoIndice = "en_rango" | "parcial" | "alerta" | "sin_dato";
 
 export interface LecturaIndice {
   valor: number | null;
@@ -35,7 +38,9 @@ function leer(
   nombre: "costo" | "plazo",
   faltante: string,
 ): LecturaIndice {
-  if (valor === null || valor === undefined || !Number.isFinite(valor) || valor <= 0) {
+  // Un SPI de 0 es dato: había obra programada y no se ha hecho nada.
+  const minimoValido = (n: number) => (nombre === "plazo" ? n >= 0 : n > 0);
+  if (valor === null || valor === undefined || !Number.isFinite(valor) || !minimoValido(valor)) {
     return { valor: null, estado: "sin_dato", desviacionPct: null, texto: faltante };
   }
   const desviacionPct = Math.round((valor - 1) * 1000) / 10;
@@ -53,7 +58,17 @@ function leer(
 }
 
 export function leerDesviacionEVM(
-  indices: { cpi: number | null; spi: number | null; sinPresupuesto?: boolean; sinProgramacion?: boolean },
+  indices: {
+    cpi: number | null;
+    spi: number | null;
+    sinPresupuesto?: boolean;
+    sinProgramacion?: boolean;
+    programaSinEnlazar?: boolean;
+    /** Monto de las partidas que no están en el Gantt. */
+    montoSinProgramar?: number;
+    /** null = no se pudo leer el libro de costos (el costo real está incompleto). */
+    costoSinPartida?: number | null;
+  },
   umbral: number = UMBRAL_DESVIACION_POR_DEFECTO,
 ): LecturaEVM {
   const u = Number.isFinite(umbral) && umbral > 0 && umbral < 1 ? umbral : UMBRAL_DESVIACION_POR_DEFECTO;
@@ -61,13 +76,31 @@ export function leerDesviacionEVM(
     indices.sinPresupuesto ? null : indices.cpi,
     u,
     "costo",
-    indices.sinPresupuesto ? "Sin presupuesto cargado" : "Sin costo real registrado",
+    indices.sinPresupuesto
+      ? "Sin presupuesto cargado"
+      : indices.costoSinPartida === null
+        ? "Sin acceso al costo completo de la obra"
+        : "Sin costo real registrado",
   );
   const spi = leer(
     indices.sinProgramacion ? null : indices.spi,
     u,
     "plazo",
-    indices.sinProgramacion ? "Sin Carta Gantt" : "Sin avance programado a la fecha",
+    indices.sinProgramacion
+      ? "Sin Carta Gantt"
+      : indices.programaSinEnlazar
+        ? "Las tareas del Gantt no están enlazadas a partidas"
+        : "Sin avance programado a la fecha",
   );
+  const fuera = indices.montoSinProgramar ?? 0;
+  if (fuera >= 1 && spi.valor !== null) {
+    const nota = `${formatCLP(fuera)} del presupuesto sin programar`;
+    if (spi.estado === "en_rango") {
+      spi.estado = "parcial";
+      spi.texto = `Parcial: ${nota}`;
+    } else {
+      spi.texto = `${spi.texto} · ${nota}`;
+    }
+  }
   return { cpi, spi, hayAlerta: cpi.estado === "alerta" || spi.estado === "alerta" };
 }

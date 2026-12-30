@@ -79,6 +79,8 @@ describe("compararOfertas — criterio ponderado", () => {
 
     expect(resultado.recomendada?.proveedorId).toBe("nuevo");
     expect(resultado.ranking.find((r) => r.proveedorId === "nuevo")?.evaluacionProveedor).toBe(3);
+    expect(resultado.ranking.map((r) => [r.proveedorId, r.sinCalificar])).toContainEqual(["nuevo", true]);
+    expect(resultado.ranking.filter((r) => r.sinCalificar)).toHaveLength(1);
   });
 
   it("respeta pesos personalizados: con plazo dominante gana el más rápido", () => {

@@ -6,6 +6,8 @@ import {
   diasEntre,
   esDiaHabilChile,
   resumirCostoObra,
+  personalDeHoy,
+  presupuestoDeCosto,
   presupuestoParaCosto,
   NOTA_UF_NO_CONFIABLE,
   rutaAlerta,
@@ -58,7 +60,7 @@ const BASE: DatosAlertasObra = {
   rdiAbiertas: 0,
   ncrAbiertas: 0,
   dotacion: 5,
-  presentesHoy: 5,
+  sinRegistroHoy: 0,
   esDiaHabil: true,
   ocPorAprobar: 0,
   diasSinParte: 0,
@@ -87,14 +89,14 @@ describe("alertasDeObra", () => {
   });
 
   it("asistencia y parte diario solo en día hábil y con la obra en ejecución", () => {
-    const d = { ...BASE, presentesHoy: 3, diasSinParte: 4 };
+    const d = { ...BASE, sinRegistroHoy: 2, diasSinParte: 4 };
     expect(alertasDeObra(d).map((x) => x.id)).toEqual(["asistencia", "parte"]);
     expect(alertasDeObra({ ...d, esDiaHabil: false })).toEqual([]);
     expect(alertasDeObra({ ...d, enEjecucion: false })).toEqual([]);
   });
 
   it("si la asistencia no se pudo leer no acusa faltas", () => {
-    expect(alertasDeObra({ ...BASE, presentesHoy: null })).toEqual([]);
+    expect(alertasDeObra({ ...BASE, sinRegistroHoy: null })).toEqual([]);
   });
 
   it("sin ningún parte diario lo dice", () => {
@@ -211,5 +213,53 @@ describe("presupuestoParaCosto (obra en UF)", () => {
     expect(sinFix).toBe(3_800_000);
     const { presupuestoCLP } = presupuestoParaCosto("UF", 100, { uf: 38_000 });
     expect(resumirCostoObra([{ tipo: "INCURRIDO", categoria: "EQUIPOS", montoNeto: 3_800_000 }], presupuestoCLP).usadoPct).toBe(100);
+  });
+});
+
+describe("presupuestoDeCosto", () => {
+  const d = { moneda: "CLP" as const, meta: 0, costoDirecto: 4_240_000, uf: null };
+  it("sin meta compara con el costo directo, no con la venta de $10.000.000", () => {
+    const { presupuestoCLP, base } = presupuestoDeCosto(d);
+    expect(base).toBe("costo_directo");
+    const r = resumirCostoObra([{ tipo: "INCURRIDO", categoria: "MATERIALES", montoNeto: 2_323_106 }], presupuestoCLP);
+    expect(r.usadoPct).toBe(54.8); // 2.323.106 ÷ 4.240.000; contra la venta decía 23,2
+  });
+  it("la meta de costo manda, y en UF se convierte", () => {
+    expect(presupuestoDeCosto({ ...d, meta: 4_000_000 })).toEqual({ presupuestoCLP: 4_000_000, nota: null, base: "meta" });
+    expect(presupuestoDeCosto({ ...d, moneda: "UF", meta: 100, uf: { uf: 40_000 } })).toMatchObject({ presupuestoCLP: 4_000_000, base: "meta" });
+  });
+  it("meta en UF sin UF confiable: usa el costo directo; sin nada, explica por qué no compara", () => {
+    expect(presupuestoDeCosto({ ...d, moneda: "UF", meta: 100 })).toEqual({ presupuestoCLP: 4_240_000, nota: null, base: "costo_directo" });
+    expect(presupuestoDeCosto({ ...d, moneda: "UF", meta: 100, costoDirecto: 0 })).toMatchObject({ presupuestoCLP: 0, base: null, nota: expect.stringContaining("UF") });
+    expect(presupuestoDeCosto({ ...d, costoDirecto: 0 })).toEqual({ presupuestoCLP: 0, nota: null, base: null });
+  });
+  it("los gastos generales no entran en el porcentaje, pero sí en el total", () => {
+    const r = resumirCostoObra(
+      [{ tipo: "INCURRIDO", categoria: "MATERIALES", montoNeto: 400 }, { tipo: "INCURRIDO", categoria: "INDIRECTO", montoNeto: 100 }],
+      1000,
+    );
+    expect(r).toMatchObject({ usado: 500, usadoPct: 40 });
+  });
+});
+
+describe("personalDeHoy", () => {
+  it("cuenta al presente en el parte aunque no haya marcado (antes decía 0/1)", () => {
+    expect(personalDeHoy(["t1"], [], [{ trabajadorId: "t1", estado: "presente" }])).toEqual({ presentes: 1, sinRegistro: 0 });
+  });
+  it("no cuenta dos veces, y ausente o con licencia no es «sin registro»", () => {
+    expect(
+      personalDeHoy(
+        ["a", "b", "c", "d", "e"],
+        ["a", "a", "b", "otra-obra"],
+        [
+          { trabajadorId: "a", estado: "presente" }, { trabajadorId: "b", estado: "ausente" }, // marcó: manda el marcaje
+          { trabajadorId: "c", estado: "licencia" }, { trabajadorId: "d", estado: "sin_registro" },
+        ],
+      ),
+    ).toEqual({ presentes: 2, sinRegistro: 2 });
+  });
+  it("si solo se pudo leer una fuente la usa; sin ninguna, no afirma nada", () => {
+    expect(personalDeHoy(["a"], null, [{ trabajadorId: "a", estado: "presente" }])).toEqual({ presentes: 1, sinRegistro: 0 });
+    expect(personalDeHoy(["a"], null, null)).toBeNull();
   });
 });

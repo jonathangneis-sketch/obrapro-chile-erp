@@ -6,7 +6,8 @@ import { smartSave } from "@/lib/services/offlineQueueService";
 export interface ParteDiarioData {
   operativo?: DatosOperativosRdo;
   paralizacion?: { horasPerdidas: number | null; causa: string | null };
-  asistencia: {
+  /** Ausente al guardar: el servidor conserva la asistencia ya guardada. */
+  asistencia?: {
     trabajadorId: string;
     nombre: string;
     rut: string;

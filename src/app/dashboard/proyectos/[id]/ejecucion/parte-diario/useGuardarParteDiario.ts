@@ -31,6 +31,7 @@ export function useGuardarParteDiario({
   const { user, sesion } = useAuth();
   const {
     trabajadores,
+    dotacionIncluida,
     partidas,
     climaSeleccionado,
     fotos,
@@ -96,13 +97,19 @@ export function useGuardarParteDiario({
         }),
       );
       const payload: ParteDiarioData = {
-        asistencia: trabajadores.map((t) => ({
-          trabajadorId: t.id,
-          nombre: t.nombre,
-          rut: t.rut,
-          cargo: t.cargo,
-          estado: t.estado,
-        })),
+        // Sin la dotación en el plan no se envía asistencia: el servidor deja
+        // intacta la que ya estuviera guardada en este parte.
+        ...(dotacionIncluida
+          ? {
+              asistencia: trabajadores.map((t) => ({
+                trabajadorId: t.id,
+                nombre: t.nombre,
+                rut: t.rut,
+                cargo: t.cargo,
+                estado: t.estado,
+              })),
+            }
+          : {}),
         avance: partidas
           .filter((p) => p.cantidadHoy > 0)
           .map((p) => ({

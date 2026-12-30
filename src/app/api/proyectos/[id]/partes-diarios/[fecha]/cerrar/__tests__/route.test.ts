@@ -87,4 +87,16 @@ describe("POST /api/proyectos/[id]/partes-diarios/[fecha]/cerrar", () => {
     expect(m.db!.docs.get("proyectos/p-1/partes_diarios/2026-12-01")?.estado).toBe("cerrado");
     expect(m.db!.docs.get("proyectos/p-1")?.contadorParteDiario).toBe(6);
   });
+
+  it("la dirección de la obra (objeto `ubicacion`) llega al parte cerrado y al PDF", async () => {
+    m.db!.docs.get("proyectos/p-1")!.ubicacion = {
+      direccion: "Av. Prueba 100",
+      comuna: "Ñuñoa",
+      region: "Metropolitana",
+    };
+    expect((await llamar("p-1", "2026-12-01")).status).toBe(200);
+    const direccion = "Av. Prueba 100, Ñuñoa";
+    expect(m.db!.docs.get("proyectos/p-1/partes_diarios/2026-12-01")?.proyecto).toMatchObject({ direccion });
+    expect(m.renderPdf.mock.calls[0][0].proyecto).toMatchObject({ direccion });
+  });
 });

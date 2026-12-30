@@ -35,4 +35,22 @@ describe("leerDesviacionEVM", () => {
     expect(leerDesviacionEVM({ cpi: 0.93, spi: 1 }, 0).cpi.estado).toBe("alerta");
     expect(UMBRAL_DESVIACION_POR_DEFECTO).toBe(0.05);
   });
+
+  it("SPI favorable con partidas sin programar no dice «al día»; con atraso, sigue en alerta", () => {
+    const r = leerDesviacionEVM({ cpi: 1, spi: 1.1, montoSinProgramar: 400_000 });
+    expect(r.spi).toMatchObject({ estado: "parcial", texto: "Parcial: $400.000 del presupuesto sin programar" });
+    expect(leerDesviacionEVM({ cpi: 1, spi: 0.5, montoSinProgramar: 400_000 }).spi).toMatchObject({
+      estado: "alerta", texto: "Atraso: 50 % bajo lo programado · $400.000 del presupuesto sin programar",
+    });
+  });
+
+  it("SPI 0 es atraso total, no falta de datos", () => {
+    expect(leerDesviacionEVM({ cpi: null, spi: 0 }).spi).toMatchObject({ valor: 0, estado: "alerta" });
+  });
+
+  it("dice por qué no hay índice: Gantt sin enlazar y costo que el rol no puede leer", () => {
+    const r = leerDesviacionEVM({ cpi: null, spi: null, programaSinEnlazar: true, costoSinPartida: null });
+    expect(r.spi.texto).toContain("no están enlazadas");
+    expect(r.cpi.texto).toBe("Sin acceso al costo completo de la obra");
+  });
 });

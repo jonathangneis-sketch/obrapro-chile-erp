@@ -36,6 +36,7 @@ export function CitaBadge({
         <Etiqueta tono={cita.verificada ? "ok" : "alerta"}>{cita.verificada ? "Verificada" : "No verificada"}</Etiqueta>
         <B2BButton
           type="button"
+          variant="ghost"
           onClick={() => setAbierta((v) => !v)}
           aria-expanded={abierta}
           className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
@@ -45,6 +46,7 @@ export function CitaBadge({
         {onVerSegmento ? (
           <B2BButton
             type="button"
+            variant="ghost"
             onClick={() => onVerSegmento(cita.segmento)}
             className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
           >

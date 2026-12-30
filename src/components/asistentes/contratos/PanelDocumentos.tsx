@@ -45,7 +45,7 @@ function FilaSubida({ s, onDescartar }: { s: SubidaEnCurso; onDescartar: (clave:
       <div className="flex min-w-0 items-center justify-between gap-2">
         <p className="min-w-0 break-all text-[13px] font-semibold text-[var(--text-primary)]">{s.nombre}</p>
         {s.estado === "error" || s.estado === "listo" ? (
-          <B2BButton type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]" onClick={() => onDescartar(s.clave)} aria-label={`Quitar aviso de ${s.nombre}`}>
+          <B2BButton type="button" variant="ghost" className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]" onClick={() => onDescartar(s.clave)} aria-label={`Quitar aviso de ${s.nombre}`}>
             <X size={16} aria-hidden />
           </B2BButton>
         ) : null}

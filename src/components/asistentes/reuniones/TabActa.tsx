@@ -163,6 +163,7 @@ function CitaEditor({
         <div className="mt-1">
           <B2BButton
             type="button"
+            variant="ghost"
             className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
             onClick={() => (valor ? setEditando((v) => !v) : (onChange({ segmento: 1, cita: "" }), setEditando(true)))}
             aria-expanded={editando}

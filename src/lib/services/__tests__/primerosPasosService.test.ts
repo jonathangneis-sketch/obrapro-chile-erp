@@ -7,6 +7,7 @@ vi.mock("@/lib/services/presupuestoMaestroService", () => ({ presupuestoMaestroS
 vi.mock("@/lib/services/dotacionClient", () => ({ listarDotacion: vi.fn() }));
 
 import { mensajeModuloNoIncluido } from "@/lib/domain/billing/moduloAcceso";
+import { ErrorConsultaApi } from "@/lib/utils/errorConsultaApi";
 import {
   contarMiembros,
   perfilEmpresaCompleto,
@@ -54,13 +55,27 @@ describe("reunirEstadoPrimerosPasos", () => {
       entrada,
       fuentes({
         contarTrabajadores: async () => {
-          throw new Error(mensajeModuloNoIncluido("rrhh"));
+          throw new ErrorConsultaApi(mensajeModuloNoIncluido("rrhh"), 402);
         },
       }),
     );
     expect(e.rrhhDisponible).toBe(false);
     expect(e.cantidadTrabajadores).toBe(0);
     expect(e.cantidadObras).toBe(2);
+  });
+
+  it("decide por el código HTTP, no por el texto del mensaje", async () => {
+    const con = (status: number, mensaje: string) =>
+      reunirEstadoPrimerosPasos(
+        entrada,
+        fuentes({
+          contarTrabajadores: async () => {
+            throw new ErrorConsultaApi(mensaje, status);
+          },
+        }),
+      );
+    expect((await con(402, "otro texto")).rrhhDisponible).toBe(false);
+    await expect(con(500, mensajeModuloNoIncluido("rrhh"))).rejects.toThrow();
   });
 
   it("cualquier otro error al contar trabajadores sí se propaga (la guía se oculta)", async () => {

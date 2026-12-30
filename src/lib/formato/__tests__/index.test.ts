@@ -45,6 +45,8 @@ describe("formato canónico chileno", () => {
   it("formatea fechas calendario y horas en zona America/Santiago", () => {
     expect(formatFechaCL("2026-10-23")).toBe("23-10-2026");
     expect(formatFechaCL(undefined)).toBe("Sin registro");
+    // Período mensual (liquidación 2026-12): antes salía «30-11-2026».
+    expect(formatFechaCL("2026-12")).toBe("12-2026");
     expect(formatFechaHoraChile(undefined)).toBe("Sin registro");
     expect(formatFechaHoraChile("fecha inválida")).toBe("Sin registro");
   });

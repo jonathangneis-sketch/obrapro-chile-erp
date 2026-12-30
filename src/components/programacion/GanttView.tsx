@@ -363,7 +363,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
           tarea={editando.tarea}
           tareas={tareasActivas}
           nombreDe={nombreDe}
-          avanceDesdePartes={(partidaPorId.get(editando.tarea.partidaId)?.avancePct ?? 0) > 0}
+          partidas={partidas}
           esNueva={editando.esNueva}
           onCerrar={() => setEditando(null)}
           onGuardar={guardarEdicion}

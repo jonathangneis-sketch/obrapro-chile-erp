@@ -329,13 +329,13 @@ export function curvaPlanificada(
 }
 
 /**
- * Curva planificada de un documento guardado de Programación. Si sus tareas
- * alcanzan para recalcular, se recalcula (los guardados antes del 29-dic-2026
- * traen la curva en días corridos); si no, se usa la guardada.
+ * Tareas de un documento guardado de Programación con las fechas recalculadas
+ * (las mismas que muestra el Gantt), o null si no traen lo necesario o tienen
+ * un ciclo de dependencias.
  */
-export function curvaVigente(
-  data: { tareas?: unknown; curvaS?: unknown; semanaLaboral?: unknown } | null | undefined,
-): { fecha: string; avancePct: number }[] {
+export function tareasVigentes(
+  data: { tareas?: unknown; semanaLaboral?: unknown } | null | undefined,
+): NodoGantt[] | null {
   const tareas = (Array.isArray(data?.tareas) ? data.tareas : []) as NodoGantt[];
   const calculable =
     tareas.length > 0 &&
@@ -345,15 +345,27 @@ export function curvaVigente(
         Array.isArray(t.predecesoras) &&
         (t.predecesoras.length > 0 || aISODia(t.inicioEstimado) !== null),
     );
-  if (calculable) {
-    const semana = leerSemanaLaboral(data?.semanaLaboral);
-    const plan = planificarCronograma(tareas, { semana });
-    if (plan.ciclo.length === 0) {
-      return curvaPlanificada(plan.tareas, semana).map((p) => ({
-        fecha: p.fecha.toISOString().slice(0, 10),
-        avancePct: p.avancePct,
-      }));
-    }
+  if (!calculable) return null;
+  const plan = planificarCronograma(tareas, { semana: leerSemanaLaboral(data?.semanaLaboral) });
+  return plan.ciclo.length === 0 ? plan.tareas : null;
+}
+
+/**
+ * Curva planificada de un documento guardado de Programación, pesada por
+ * DURACIÓN (la que muestra la Carta Gantt). Si sus tareas alcanzan para
+ * recalcular, se recalcula (los guardados antes del 29-dic-2026 traen la curva
+ * en días corridos); si no, se usa la guardada. Para comparar contra el valor
+ * ganado (SPI) se usa `calcularBaseProgramada`, que pesa por monto.
+ */
+export function curvaVigente(
+  data: { tareas?: unknown; curvaS?: unknown; semanaLaboral?: unknown } | null | undefined,
+): { fecha: string; avancePct: number }[] {
+  const tareas = tareasVigentes(data);
+  if (tareas) {
+    return curvaPlanificada(tareas, leerSemanaLaboral(data?.semanaLaboral)).map((p) => ({
+      fecha: p.fecha.toISOString().slice(0, 10),
+      avancePct: p.avancePct,
+    }));
   }
   return (Array.isArray(data?.curvaS) ? data.curvaS : []).flatMap((p: { fecha?: unknown; avancePct?: unknown }) => {
     const fecha = aISODia(p?.fecha);

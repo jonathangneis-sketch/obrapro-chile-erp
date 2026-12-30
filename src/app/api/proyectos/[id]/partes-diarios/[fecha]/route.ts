@@ -23,7 +23,8 @@ interface AvancePayload {
 }
 
 interface ParteDiarioPayload {
-  asistencia: Array<Record<string, unknown>>;
+  /** Ausente: quien guarda no ve la dotación (plan); se conserva la guardada. */
+  asistencia?: Array<Record<string, unknown>>;
   avance: AvancePayload[];
   operativo: DatosOperativosRdo;
   paralizacion: { horasPerdidas: number | null; causa: string | null };
@@ -38,9 +39,10 @@ interface ParteDiarioPayload {
 function validarPayload(value: unknown): ParteDiarioPayload | null {
   if (!value || typeof value !== "object") return null;
   const body = value as Record<string, unknown>;
+  const { asistencia } = body;
   if (
-    !Array.isArray(body.asistencia) ||
-    body.asistencia.length > 500 ||
+    (asistencia !== undefined && !Array.isArray(asistencia)) ||
+    (Array.isArray(asistencia) && asistencia.length > 500) ||
     !Array.isArray(body.avance) ||
     body.avance.length > 200 ||
     !body.clima ||
@@ -89,7 +91,8 @@ function validarPayload(value: unknown): ParteDiarioPayload | null {
     return null;
   }
   if (
-    body.asistencia.some((item) => {
+    Array.isArray(asistencia) &&
+    asistencia.some((item) => {
       if (!item || typeof item !== "object") return true;
       const trabajador = item as Record<string, unknown>;
       return (
@@ -185,16 +188,20 @@ function validarPayload(value: unknown): ParteDiarioPayload | null {
   }
 
   return {
-    asistencia: body.asistencia.map((item) => {
-      const a = item as Record<string, unknown>;
-      return {
-        trabajadorId: a.trabajadorId,
-        nombre: a.nombre,
-        rut: a.rut,
-        cargo: a.cargo,
-        estado: a.estado,
-      };
-    }),
+    ...(Array.isArray(asistencia)
+      ? {
+          asistencia: asistencia.map((item) => {
+            const a = item as Record<string, unknown>;
+            return {
+              trabajadorId: a.trabajadorId,
+              nombre: a.nombre,
+              rut: a.rut,
+              cargo: a.cargo,
+              estado: a.estado,
+            };
+          }),
+        }
+      : {}),
     avance,
     operativo,
     paralizacion: {
@@ -392,6 +399,11 @@ export async function PUT(
         parteRef,
         {
           ...payload,
+          // Sin asistencia en el envío nunca se borra la guardada; un parte
+          // nuevo queda con la lista vacía que esperan el cierre y el PDF.
+          asistencia:
+            payload.asistencia ??
+            (Array.isArray(anterior?.asistencia) ? anterior.asistencia : []),
           fecha,
           proyectoId,
           organizationId: sesion.organizationId,

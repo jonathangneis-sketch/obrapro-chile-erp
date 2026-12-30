@@ -36,14 +36,23 @@ export interface CostoCategoria {
   usado: number;
 }
 
+/** Contra qué se compara el costo: la meta de costo de la obra o el costo directo de sus partidas. */
+export type BaseCosto = "meta" | "costo_directo";
+
+export const ETIQUETA_BASE_COSTO: Record<BaseCosto, string> = {
+  meta: "de la meta de costo",
+  costo_directo: "del costo directo presupuestado",
+};
+
 export interface ResumenCostoObra {
+  /** Costo presupuestado (nunca el precio de venta); 0 si la obra no lo tiene. */
   presupuesto: number;
   incurrido: number;
   comprometido: number;
   pagado: number;
   /** incurrido + comprometido (mismo criterio que `getObraCostSummary`). */
   usado: number;
-  /** % del presupuesto usado; null si la obra no tiene presupuesto. */
+  /** % del costo presupuestado ya usado, sin los indirectos; null si no hay contra qué comparar. */
   usadoPct: number | null;
   /** Solo categorías con movimiento, en orden fijo. */
   porCategoria: CostoCategoria[];
@@ -52,6 +61,8 @@ export interface ResumenCostoObra {
    * UF sin UF confiable). Si viene, la pantalla muestra "—" y este texto.
    */
   notaPresupuesto?: string | null;
+  /** De dónde salió `presupuesto`; null si no hay. */
+  base?: BaseCosto | null;
 }
 
 /** UF que entrega `obtenerIndicadoresChile()` (solo lo que se necesita). */
@@ -82,6 +93,24 @@ export function presupuestoParaCosto(
   return { presupuestoCLP: Math.round(presupuesto * uf.uf), nota: null };
 }
 
+/**
+ * Presupuesto de COSTO de la obra. Comparar el gasto con el precio de venta
+ * escondía el sobrecosto: la venta trae gastos generales y utilidad (y a veces
+ * IVA). Manda la meta de costo («costo directo máximo»); sin meta, el costo
+ * directo de las partidas. La meta va en la moneda de la obra; las partidas, en pesos.
+ */
+export function presupuestoDeCosto(d: {
+  moneda: "CLP" | "UF";
+  meta: number;
+  costoDirecto: number;
+  uf: UFDelDia | null;
+}): { presupuestoCLP: number; nota: string | null; base: BaseCosto | null } {
+  const meta = presupuestoParaCosto(d.moneda, d.meta, d.uf);
+  if (meta.presupuestoCLP > 0) return { ...meta, base: "meta" };
+  if (d.costoDirecto > 0) return { presupuestoCLP: d.costoDirecto, nota: null, base: "costo_directo" };
+  return { ...meta, base: null };
+}
+
 export function resumirCostoObra(
   entradas: readonly EntradaCostoObra[],
   presupuesto: number,
@@ -107,6 +136,9 @@ export function resumirCostoObra(
   }
 
   const usado = incurrido + comprometido;
+  // La base es costo directo: los gastos generales no se comparan contra ella.
+  const indirecto = cat.get("INDIRECTO");
+  const usadoDirecto = usado - (indirecto ? indirecto.incurrido + indirecto.comprometido : 0);
   const presupuestoValido = Number.isFinite(presupuesto) && presupuesto > 0 ? presupuesto : 0;
 
   const porCategoria = [...cat.entries()]
@@ -130,9 +162,35 @@ export function resumirCostoObra(
     comprometido,
     pagado,
     usado,
-    usadoPct: presupuestoValido > 0 ? Math.round((usado / presupuestoValido) * 1000) / 10 : null,
+    usadoPct: presupuestoValido > 0 ? Math.round((usadoDirecto / presupuestoValido) * 1000) / 10 : null,
     porCategoria,
   };
+}
+
+/* ───────────────────────── Personal de hoy ───────────────────────── */
+
+/**
+ * Quién está hoy en la obra, del equipo asignado: presente si marcó (QR o reloj)
+ * o si el parte diario lo anota presente. Ausente o con licencia en el parte
+ * también es un registro: no «falta marcar». El marcaje manda sobre el parte.
+ * null = no se pudo leer ninguna de las dos fuentes.
+ */
+export function personalDeHoy(
+  dotacionIds: readonly string[],
+  marcajes: readonly string[] | null,
+  parte: readonly { trabajadorId: string; estado: string }[] | null,
+): { presentes: number; sinRegistro: number } | null {
+  if (marcajes === null && parte === null) return null;
+  const marcaron = new Set(marcajes ?? []);
+  const enParte = new Map((parte ?? []).map((a) => [a.trabajadorId, a.estado]));
+  let presentes = 0;
+  let sinRegistro = 0;
+  for (const id of new Set(dotacionIds)) {
+    const estado = enParte.get(id);
+    if (marcaron.has(id) || estado === "presente") presentes += 1;
+    else if (estado !== "ausente" && estado !== "licencia") sinRegistro += 1;
+  }
+  return { presentes, sinRegistro };
 }
 
 /* ───────────────────────── Requieren acción ───────────────────────── */
@@ -149,7 +207,8 @@ export interface DatosAlertasObra {
   /** Trabajadores activos asignados a la obra. */
   dotacion: number;
   /** Presentes hoy; null si no se pudo leer la asistencia. */
-  presentesHoy: number | null;
+  /** Del equipo asignado, cuántos no tienen marcaje ni figuran en el parte de hoy. null = no se pudo leer. */
+  sinRegistroHoy: number | null;
   esDiaHabil: boolean;
   ocPorAprobar: number;
   /** Días desde el último parte diario; null si nunca hubo uno. */
@@ -229,7 +288,7 @@ export function alertasDeObra(d: DatosAlertasObra): AlertaObra[] {
       id: "costo-adelantado",
       nivel: "atencion",
       titulo: `Costo adelantado al avance`,
-      detalle: `${formatoPct(d.costoPct)} del presupuesto usado con ${formatoPct(d.avancePct)} de avance`,
+      detalle: `${formatoPct(d.costoPct)} del costo presupuestado usado con ${formatoPct(d.avancePct)} de avance`,
       destino: "finanzas",
     });
   }
@@ -296,14 +355,14 @@ export function alertasDeObra(d: DatosAlertasObra): AlertaObra[] {
     });
   }
 
-  if (d.enEjecucion && d.esDiaHabil && d.dotacion > 0 && d.presentesHoy !== null) {
-    const faltan = d.dotacion - d.presentesHoy;
+  if (d.enEjecucion && d.esDiaHabil && d.dotacion > 0 && d.sinRegistroHoy !== null) {
+    const faltan = d.sinRegistroHoy;
     if (faltan > 0) {
       a.push({
         id: "asistencia",
         nivel: "atencion",
-        titulo: `${faltan} trabajador${faltan === 1 ? "" : "es"} sin marca hoy`,
-        detalle: `${d.presentesHoy} de ${d.dotacion} marcaron asistencia`,
+        titulo: `${faltan} trabajador${faltan === 1 ? "" : "es"} sin asistencia registrada hoy`,
+        detalle: `${d.dotacion - faltan} de ${d.dotacion} con marcaje o anotados en el parte diario`,
         destino: "ejecucion/rrhh/asistencia",
       });
     }

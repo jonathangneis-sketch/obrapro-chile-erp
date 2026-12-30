@@ -10,7 +10,7 @@ import { organizacionRepository } from "@/lib/repositories/OrganizacionRepositor
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import { resolverDestinatarioRrhh } from "@/lib/services/email/destinatarioRrhh";
-import { mensajeModuloNoIncluido } from "@/lib/domain/billing/moduloAcceso";
+import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
 import type { EstadoPrimerosPasos } from "@/lib/domain/onboarding/primerosPasos";
 
 type Perfil = Record<string, unknown>;
@@ -53,7 +53,7 @@ export interface EntradaPrimerosPasos {
 
 /**
  * Cuenta trabajadores. Si el plan de la empresa no incluye Capital Humano (el
- * caso de toda empresa nueva en plan gratuito) la API responde con ese motivo:
+ * caso de toda empresa nueva en plan gratuito) la API responde 402:
  * no es una falla, solo significa que el paso no aplica. Cualquier otro error
  * sí se propaga para no mostrar información falsa.
  */
@@ -65,7 +65,7 @@ async function leerTrabajadores(
   try {
     return { cantidad: await fuentes.contarTrabajadores(), disponible: true };
   } catch (err) {
-    if (err instanceof Error && err.message === mensajeModuloNoIncluido("rrhh")) {
+    if (esErrorPorPlan(err)) {
       return { cantidad: 0, disponible: false };
     }
     throw err;

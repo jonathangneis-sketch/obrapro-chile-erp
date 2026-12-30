@@ -75,6 +75,8 @@ export function avanceRealPartida(p: PartidaFuente): {
 /** Presupuesto contratado (BAC) y valor ganado (EV) de las partidas, y de dónde sale el avance. */
 export function avanceRealActual(partidas: PartidaFuente[]): {
   pct: number | null;
+  /** Sin redondear: el SPI se divide con este valor, igual que en la ficha de obra. */
+  exacto: number | null;
   fuente: "avancePct" | "cantidadEjecutada" | "mixta" | "sin_datos";
 } {
   let bac = 0;
@@ -88,9 +90,9 @@ export function avanceRealActual(partidas: PartidaFuente[]): {
     ev += sub * (a.pct / 100);
     if (a.fuente !== "ninguna") fuentes.add(a.fuente);
   }
-  if (bac <= 0) return { pct: null, fuente: "sin_datos" };
+  if (bac <= 0) return { pct: null, exacto: null, fuente: "sin_datos" };
   const fuente = fuentes.size === 0 ? "sin_datos" : fuentes.size === 1 ? (fuentes.has("avancePct") ? "avancePct" : "cantidadEjecutada") : "mixta";
-  return { pct: redondear((ev / bac) * 100, 1), fuente };
+  return { pct: redondear((ev / bac) * 100, 1), exacto: (ev / bac) * 100, fuente };
 }
 
 /**

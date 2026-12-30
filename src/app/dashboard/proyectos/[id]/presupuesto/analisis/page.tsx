@@ -269,7 +269,7 @@ export default function AnalisisPresupuestoPage() {
             <B2BKpi
               etiqueta="Avance ponderado"
               valor={pct(t.avance)}
-              nota={t.cpi !== null ? `CPI ${formatNumeroDecimal(t.cpi, 2)}` : "CPI sin datos"}
+              nota={t.cpi !== null ? `CPI de las partidas ${formatNumeroDecimal(t.cpi, 2)} (sin costos de la obra no asignados)` : "CPI sin datos"}
             />
           </div>
 
