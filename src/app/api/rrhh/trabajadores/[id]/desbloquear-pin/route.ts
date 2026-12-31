@@ -19,6 +19,7 @@ import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 import { AuditLogService } from "@/lib/services/auditLogService";
+import { estadoBloqueoPin, limpiarBloqueoPin } from "@/lib/auth/pinFirma";
 
 export const runtime = "nodejs";
 
@@ -58,8 +59,7 @@ export async function POST(
       return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
     }
 
-    const bloqueadoHasta = typeof data.pinBloqueadoHasta === "number" ? data.pinBloqueadoHasta : 0;
-    const intentos = typeof data.pinIntentosFallidos === "number" ? data.pinIntentosFallidos : 0;
+    const { bloqueadoHasta, intentosFallidos: intentos } = await estadoBloqueoPin(id, data);
     if (bloqueadoHasta <= 0 && intentos <= 0) {
       return NextResponse.json({ ok: true, yaLibre: true });
     }
@@ -90,7 +90,7 @@ export async function POST(
       ipCliente: getClientIp(request),
     });
 
-    await ref.update({ pinIntentosFallidos: 0, pinBloqueadoHasta: 0 });
+    await limpiarBloqueoPin(id);
     return NextResponse.json({ ok: true, yaLibre: false });
   } catch (error) {
     console.error("[api/rrhh/trabajadores/desbloquear-pin] Error:", error);

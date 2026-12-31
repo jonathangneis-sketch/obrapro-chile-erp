@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionPortal }));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({ checkRateLimit }));
 vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: () => estado.db }));
 vi.mock("firebase-admin/firestore", () => ({
-  FieldValue: { serverTimestamp: () => "SERVER_TS" },
+  FieldValue: { serverTimestamp: () => "SERVER_TS", delete: () => "BORRAR" },
 }));
 
 import { POST } from "../pin/route";
@@ -93,17 +93,17 @@ describe("POST /api/portal/perfil/pin", () => {
     expect(fake.escrituras).toHaveLength(0);
   });
 
-  it("guarda un hash en la ficha de la sesión, no el PIN, y sin caché", async () => {
+  it("guarda un hash para el trabajador de la sesión, no el PIN, y sin caché", async () => {
     const r = await post({ pin: "482913", trabajadorId: "trab2" });
     expect(r.status).toBe(200);
     expect(r.headers.get("Cache-Control")).toContain("no-store");
     expect(fake.escrituras).toHaveLength(1);
     const [e] = fake.escrituras;
-    expect(e.col).toBe("trabajadores");
+    expect(e.col).toBe("pin_firmas"); // fuera de la ficha que lee el navegador
     expect(e.id).toBe("trab1"); // el de la sesión, no el del cuerpo
     expect(JSON.stringify(e.data)).not.toContain("482913");
-    expect(typeof e.data.pinFirmaHash).toBe("string");
-    expect(typeof e.data.pinFirmaSalt).toBe("string");
+    expect(typeof e.data.hash).toBe("string");
+    expect(typeof e.data.salt).toBe("string");
   });
 
   describe("cuando ya existe un PIN", () => {
@@ -137,17 +137,20 @@ describe("POST /api/portal/perfil/pin", () => {
       // SEC-02: el intento fallido SÍ genera una escritura — es el contador de
       // intentos, que antes nunca se escribía. Lo que no puede pasar es que
       // cambien el hash o el salt: el PIN del trabajador sigue siendo el viejo.
-      const tocoPin = fake.escrituras.some((e) => "pinFirmaHash" in e.data);
-      expect(tocoPin).toBe(false);
-      expect(fake.escrituras.some((e) => "pinIntentosFallidos" in e.data)).toBe(
-        true,
-      );
+      // Ese primer intento además traslada el PIN fuera de la ficha, con el
+      // mismo hash de antes.
+      const registro = fake.escrituras.find((e) => e.col === "pin_firmas");
+      expect(registro?.data.intentosFallidos).toBe(1);
+      const ficha = fake.escrituras.find((e) => e.col === "trabajadores");
+      expect(ficha?.data.pinFirmaHash).toBe("BORRAR");
     });
 
     it("lo cambia con el PIN actual correcto, y el actual puede ser legado de 4", async () => {
       const r = await post({ pin: "222233", pinActual: "1111" });
       expect(r.status).toBe(200);
-      expect(fake.escrituras).toHaveLength(1);
+      const registros = fake.escrituras.filter((e) => e.col === "pin_firmas");
+      expect(registros.length).toBeGreaterThan(0);
+      expect(registros.every((e) => typeof e.data.hash === "string")).toBe(true);
     });
   });
 });

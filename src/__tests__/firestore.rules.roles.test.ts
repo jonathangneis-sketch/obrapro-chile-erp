@@ -290,6 +290,20 @@ describe("H8 — un cliente no lee dinero ni personal", () => {
   });
 });
 
+describe("PIN de firma del portal", () => {
+  it("ningún navegador lee ni escribe pin_firmas, ni siquiera el dueño o RR.HH.", async () => {
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), "pin_firmas/t1"), { organizationId: A, hash: "h", salt: "s" });
+    });
+    for (const db of [owner(), admin(), rrhh(), contador()]) {
+      await assertFails(getDoc(doc(db, "pin_firmas/t1")));
+      await assertFails(getDocs(query(collection(db, "pin_firmas"), where("organizationId", "==", A))));
+      await assertFails(setDoc(doc(db, "pin_firmas/t2"), { organizationId: A, hash: "x", salt: "y" }));
+      await assertFails(deleteDoc(doc(db, "pin_firmas/t1")));
+    }
+  });
+});
+
 describe("H10 — perfil propio", () => {
   it("no se cambia de empresa ni se borra; las preferencias siguen editables", async () => {
     await testEnv.withSecurityRulesDisabled(async (c) => {
