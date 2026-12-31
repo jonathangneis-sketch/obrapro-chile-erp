@@ -12,6 +12,7 @@ const MINIMOS: Record<string, string> = {
   "@grpc/grpc-js": "1.14.6",
   "node-forge": "1.4.7",
   unzipper: "0.12.5",
+  uuid: "11.1.1",
   "es-toolkit": "1.53.1",
   "postcss-selector-parser": "7.1.8",
   "@isaacs/nonrecursive-glob-match": "1.1.11",
