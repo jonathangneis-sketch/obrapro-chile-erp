@@ -22,6 +22,16 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Seguridad de la base de datos: permisos por rol y PIN de firma protegido (2026-12-31)
+
+- **Terreno y seguridad:** AST cerradas, charlas, checklists, accidentes antiguos y el historial de herramientas ya no se editan ni se borran desde el navegador.
+- **Dinero:** pagos a subcontratistas, gastos, partidas y el certificado F30-1 se escriben según el rol; el visto bueno de Finanzas solo lo da Administración, Gerencia o Contabilidad. Borrar obras: solo administración.
+- **Lectura:** clientes y subcontratistas invitados ya no leen lo financiero ni lo de personal. Las sesiones anónimas (marcaje QR) no escriben desde el navegador.
+- **Archivos:** el lector no sube archivos; del control documental solo borra Administración o Gerencia.
+- **PIN de firma:** el hash sale de la ficha del trabajador a `pin_firmas` (solo servidor). Los PIN existentes siguen funcionando y se trasladan al usarlos.
+- **Portal y correos:** la firma de feriados exige que estén aprobados; el aviso de liquidación exige que trabajador y liquidación coincidan y sean de la empresa.
+- **Publicar:** primero la aplicación y después las reglas (`firestore.rules` y `storage.rules`).
+
 ## [Sin publicar] - Estilo sereno en todo el ERP: menos es más (2026-12-31)
 
 - Menús de módulo (abastecimiento, activos, configuración, empresa, finanzas, perfil, proyectos) como lista agrupada: título gris, filas con ícono, nombre y una línea de apoyo, sin cápsulas (`PremiumModuleCard`).

@@ -194,7 +194,7 @@ describe("POST /api/rrhh/notificar", () => {
     const res = await llamar({
       liquidaciones: [
         { id: "lA", trabajadorId: "tA" },
-        { id: "lA2", trabajadorId: "tA" },
+        { id: "lA2", trabajadorId: "tA2" },
       ],
     });
     const texto = await res.text();
@@ -203,13 +203,16 @@ describe("POST /api/rrhh/notificar", () => {
     expect(JSON.parse(texto).conError).toBeGreaterThanOrEqual(1);
   });
 
-  // HALLAZGO (no corregido aquí): la ruta valida que la LIQUIDACIÓN sea de la organización, pero no
-  // que el `trabajadorId` del body sea el de esa liquidación ni que ese trabajador sea de la misma
-  // organización. Un administrador de orgA puede enviar la liquidación de uno de sus trabajadores
-  // al correo de un trabajador de orgB con solo conocer su id (importe, período y nombre ajeno).
-  it.fails("un trabajador de OTRA organización no recibe correo aunque su id vaya en el body", async () => {
+  it("un trabajador de OTRA organización no recibe correo aunque su id vaya en el body", async () => {
     const res = await llamar({ liquidaciones: [{ id: "lA", trabajadorId: "tB" }] });
-    expect(res.status).toBeLessThan(500);
+    expect(res.status).toBe(200);
+    expect(m.correo).not.toHaveBeenCalled();
+    expect(fake.escriturasEn("liquidaciones_sueldo/lA")).toHaveLength(0);
+  });
+
+  it("la liquidación de un compañero no se envía a otro trabajador de la misma empresa", async () => {
+    const res = await llamar({ liquidaciones: [{ id: "lA2", trabajadorId: "tA" }] });
+    expect((await res.json()).notificados).toBe(0);
     expect(m.correo).not.toHaveBeenCalled();
   });
 });

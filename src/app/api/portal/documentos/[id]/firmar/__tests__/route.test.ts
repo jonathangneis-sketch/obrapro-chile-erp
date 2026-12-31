@@ -106,6 +106,19 @@ describe("POST /api/portal/documentos/[id]/firmar", () => {
     expect(estado.actualizados).toEqual([]);
   });
 
+  it("un feriado solo se firma cuando está aprobado, y una sola vez", async () => {
+    for (const estadoSolicitud of ["Pendiente", "Rechazado", undefined]) {
+      estado.docs["vacaciones/v"] = { organizationId: "orgA", trabajadorId: "trab1", estado: estadoSolicitud };
+      expect((await firmar("v", { tipo: "permiso", pin: "1234" })).status).toBe(409);
+    }
+    expect(estado.actualizados).toEqual([]);
+
+    estado.docs["vacaciones/v"] = { organizationId: "orgA", trabajadorId: "trab1", estado: "Aprobado", aprobadoEn: "2026-12-01" };
+    expect((await firmar("v", { tipo: "permiso", pin: "1234" })).status).toBe(200);
+    expect((await firmar("v", { tipo: "permiso", pin: "1234" })).status).toBe(409);
+    expect(estado.actualizados).toHaveLength(1);
+  });
+
   it("rechaza un tipo de documento desconocido", async () => {
     expect((await firmar("c1", { tipo: "hipoteca", pin: "1234" })).status).toBe(400);
   });
