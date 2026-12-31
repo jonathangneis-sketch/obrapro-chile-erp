@@ -10,6 +10,7 @@
  */
 
 import { getActiveProject } from "@/lib/utils/storage";
+import { versionDelCliente } from "@/lib/pwa/versionApp";
 
 interface ConexionNavegador {
   saveData?: boolean;
@@ -40,7 +41,9 @@ const PREFIJO_MARCA = "obrapro:precalentado:";
 export async function precalentarPantallas(rutas: string[]): Promise<boolean> {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return false;
   if (!conexionPermitePrecalentar()) return false;
-  const marca = PREFIJO_MARCA + rutas.join("|");
+  // Con la versión en la marca, tras publicar otra se vuelven a guardar las
+  // pantallas (el service worker nuevo borró las de la versión anterior).
+  const marca = PREFIJO_MARCA + (versionDelCliente() ?? "") + ":" + rutas.join("|");
   try {
     if (sessionStorage.getItem(marca)) return false;
   } catch {

@@ -64,13 +64,39 @@
  *   · Solo rutas del mismo origen bajo `/dashboard` o `/portal`, a lo más
  *     `MAX_PRECALENTAR`, y nunca una respuesta redirigida (sin sesión el
  *     servidor redirige a /login y no se guarda nada).
+ *
+ * ── Una versión publicada, unas pantallas guardadas (31-dic-2026) ────────────
+ *
+ *   · El archivo se registra como `/sw.js?v=<commit>`: cada despliegue es un
+ *     service worker nuevo para el navegador, y la caché de páginas lleva el
+ *     commit en el nombre, así que al activarse borra el HTML de la versión
+ *     anterior. Antes, con red lenta (más de `ESPERA_RED_MS`), se servía el
+ *     HTML guardado de una versión vieja junto con sus JS, y el usuario veía
+ *     la aplicación de antes sin saberlo.
+ *   · La pestaña abierta carga la versión nueva sola (`lib/pwa/versionApp.ts`).
  */
 
 // Versión: cambiar el número invalida las cachés antiguas al activar.
 const VERSION = "v3";
+/**
+ * Commit publicado, del parámetro `?v=` con que se registró este archivo
+ * (`lib/pwa/registrarServiceWorker.ts`). Las pantallas guardadas son HTML de
+ * UNA versión: con el commit en el nombre de su caché, al activarse el
+ * service worker de otra versión se borran y nadie ve la anterior.
+ * Los estáticos con hash no lo necesitan: su nombre ya cambia con el contenido.
+ */
+function versionPublicada() {
+  try {
+    const v = new URL(self.location.href).searchParams.get("v") || "";
+    return /^[0-9a-f]{7,64}$/i.test(v) ? v.slice(0, 12) : "";
+  } catch {
+    return "";
+  }
+}
+const VERSION_APP = versionPublicada();
 const CACHE_ESTATICO = `obrapro-estatico-${VERSION}`;
 const CACHE_PUBLICO = `obrapro-publico-${VERSION}`;
-const CACHE_PAGINAS = `obrapro-paginas-${VERSION}`;
+const CACHE_PAGINAS = VERSION_APP ? `obrapro-paginas-${VERSION}-${VERSION_APP}` : `obrapro-paginas-${VERSION}`;
 const CACHES_VIGENTES = [CACHE_ESTATICO, CACHE_PUBLICO, CACHE_PAGINAS];
 
 /** Tiempo máximo que una navegación espera la red antes de usar la copia. */

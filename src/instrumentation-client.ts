@@ -63,7 +63,13 @@ export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
  * a mano y no la salida de `@ducanh2912/next-pwa` (que no corre bajo Turbopack).
  */
 import("./lib/pwa/registrarServiceWorker")
-  .then((m) => m.registrarServiceWorker())
+  .then(async (m) => {
+    await m.registrarServiceWorker();
+    // Cuando se publica otra versión, la pestaña la carga sola en el siguiente
+    // cambio de pantalla (ver `lib/pwa/versionApp.ts`).
+    const { vigilarVersionNueva } = await import("./lib/pwa/versionApp");
+    vigilarVersionNueva((version) => void m.renovarServiceWorker(version));
+  })
   .catch(() => {
     // Nunca romper el arranque por la PWA: sin SW la app sigue funcionando
     // como web normal, solo pierde la instalación y el modo sin señal.

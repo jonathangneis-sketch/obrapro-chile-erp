@@ -20,25 +20,70 @@
  * quede en un solo lugar y sea fácil de verificar que sigue presente.
  */
 
+import { versionDelCliente } from "./versionApp";
+
 let registrado = false;
+
+/**
+ * Dirección del service worker con la versión publicada (31-dic-2026).
+ *
+ * El archivo `sw.js` no cambia en cada despliegue, así que el navegador no
+ * tenía cómo saber que había otra versión: seguía usando las pantallas
+ * guardadas con la anterior. Con `?v=<commit>` cada despliegue es un service
+ * worker «nuevo» para el navegador, y al activarse borra lo guardado de la
+ * versión vieja (ver `CACHE_PAGINAS` en `public/sw.js`). Solo se acepta un
+ * commit con forma de commit.
+ */
+export function urlServiceWorker(version: string | null | undefined): string {
+  return version && /^[0-9a-f]{7,64}$/i.test(version)
+    ? `/sw.js?v=${encodeURIComponent(version)}`
+    : "/sw.js";
+}
 
 /** ¿Corre el contexto que soporta service workers? */
 function soportado(): boolean {
   return typeof window !== "undefined" && "serviceWorker" in navigator;
 }
 
-export async function registrarServiceWorker(): Promise<void> {
+export async function registrarServiceWorker(
+  version: string | null = versionDelCliente(),
+): Promise<void> {
   if (!soportado() || registrado) return;
   if (process.env.NODE_ENV !== "production") return;
 
   registrado = true;
 
   try {
-    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    // Si ya hay uno, se deja: cuál versión corresponde lo decide el servidor
+    // (`renovarServiceWorker`), no una pestaña que pudo quedar vieja.
+    const existente = await navigator.serviceWorker.getRegistration("/");
+    if (existente && (existente.active || existente.waiting || existente.installing)) return;
+    await navigator.serviceWorker.register(urlServiceWorker(version), { scope: "/" });
   } catch (error) {
     // Una PWA rota no debe romper la aplicación: se degrada a web normal.
     console.warn("[pwa] No se pudo registrar el service worker:", error);
     registrado = false;
+  }
+}
+
+/**
+ * Deja el service worker en la versión que el servidor dice publicada. Lo
+ * llama `versionApp.ts` en cada revisión: si el que corre es de otra versión,
+ * registra el de la publicada, que lo reemplaza y borra sus pantallas
+ * guardadas. Si ya es el correcto, o sin soporte, no hace nada.
+ */
+export async function renovarServiceWorker(version: string): Promise<void> {
+  if (!soportado() || process.env.NODE_ENV !== "production") return;
+  const url = urlServiceWorker(version);
+  if (url === "/sw.js") return;
+  try {
+    const existente = await navigator.serviceWorker.getRegistration("/");
+    const actual = existente?.installing ?? existente?.waiting ?? existente?.active;
+    if (actual && new URL(actual.scriptURL).search === new URL(url, actual.scriptURL).search) return;
+    await navigator.serviceWorker.register(url, { scope: "/" });
+    registrado = true;
+  } catch (error) {
+    console.warn("[pwa] No se pudo renovar el service worker:", error);
   }
 }
 
