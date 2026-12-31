@@ -1,0 +1,82 @@
+name: Recorrido de todas las pantallas
+
+# Abre cada pantalla del panel (la lista sale de src/app) con una cuenta y datos
+# inventados en los emuladores de Firebase, y deja un informe con capturas.
+# No usa secretos ni toca datos reales. Es un informe, no bloquea uniones.
+#
+# Corre a mano (Actions → «Recorrido de todas las pantallas» → Run workflow)
+# o cuando un PR cambia la prueba o este flujo.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - e2e/emulador/recorrido-pantallas.spec.ts
+      - .github/workflows/recorrido-pantallas.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recorrido-pantallas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recorrido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      SKIP_ENV_VALIDATION: "1"
+      NODE_OPTIONS: "--max-old-space-size=6144"
+      NEXT_PUBLIC_USE_EMULATORS: "1"
+      NEXT_PUBLIC_FIREBASE_API_KEY: fake-api-key
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: estudios-mvp.firebaseapp.com
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: estudios-mvp
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: estudios-mvp.appspot.com
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "0"
+      NEXT_PUBLIC_FIREBASE_APP_ID: emulador
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      FIREBASE_PROJECT_ID: estudios-mvp
+      FIREBASE_CLIENT_EMAIL: PENDIENTE
+      FIREBASE_PRIVATE_KEY: PENDIENTE
+      GCLOUD_PROJECT: estudios-mvp
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      FIREBASE_STORAGE_EMULATOR_HOST: 127.0.0.1:9199
+      CRON_SECRET: ci-cron-secret-falso
+      E2E_EMULADOR: "1"
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Recorrido
+        run: |
+          firebase emulators:exec --only auth,firestore,storage --project estudios-mvp \
+            "node e2e/auditoria/scripts/sembrar-flujos-e2e.mjs && (npm run dev > servidor.log 2>&1 &) && npx --yes wait-on -t 180000 http://localhost:3000/login && npx playwright test --project=emulador recorrido-pantallas --workers=1 --retries=0 --reporter=list"
+      - name: Resumen
+        if: always()
+        run: |
+          cat test-results/recorrido-pantallas/resumen.txt || true
+          tail -n 80 servidor.log || true
+      - name: Subir informe y capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorrido-pantallas
+          path: |
+            test-results/recorrido-pantallas
+            servidor.log
+          retention-days: 7

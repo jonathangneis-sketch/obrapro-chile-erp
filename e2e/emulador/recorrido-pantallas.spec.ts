@@ -1,0 +1,205 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, type Page } from '@playwright/test';
+import { vigilarPagina } from '../support/consola';
+import { PATRON_PANTALLA_ERROR, PATRON_INCONCLUSO } from '../support/panel';
+import { USA_EMULADOR, PROYECTO_ID, iniciarSesionEnPanel } from '../support/emulador';
+
+/**
+ * Recorrido de TODAS las pantallas del panel y del portal contra los emuladores.
+ *
+ * La lista de rutas sale del propio árbol `src/app` (cada `page.tsx`), así que una
+ * pantalla nueva entra sola al recorrido. Para cada una se guarda: adónde terminó
+ * (redirecciones), el título visible, errores de consola, excepciones, respuestas
+ * 5xx, pantallas de error, textos de relleno y una captura de pantalla completa.
+ *
+ * Es un informe, no una barrera: escribe `test-results/recorrido-pantallas/informe.json`
+ * y las capturas, y solo falla si no pudo entrar al panel. Los hallazgos se leen en el
+ * informe (el flujo de GitHub lo sube como artefacto).
+ *
+ * Solo corre con `E2E_EMULADOR=1` (datos inventados, nunca un proyecto real).
+ */
+
+const RAIZ = process.cwd();
+const SALIDA = path.join(RAIZ, 'test-results', 'recorrido-pantallas');
+
+/** Rutas públicas con token o de un solo uso: se prueban en otros archivos. */
+const OMITIR = [/\[token\]/, /\/verificar\//, /\/verificar-registro\//, /^\/portal(\/|$)/, /^\/\(auth\)/];
+
+/** Textos que no deberían llegar nunca a una persona. */
+const PATRON_RELLENO =
+  /lorem ipsum|\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bFIXME\b|placeholder|datos de muestra|mock/;
+
+function rutasDelArbol(): string[] {
+  const app = path.join(RAIZ, 'src', 'app');
+  const encontradas: string[] = [];
+  const recorrer = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name === 'api' || e.name.startsWith('_') || e.name === '__tests__') continue;
+        recorrer(p);
+      } else if (e.name === 'page.tsx') {
+        const rel = path
+          .relative(app, dir)
+          .split(path.sep)
+          .filter((s) => s && !/^\(.*\)$/.test(s))
+          .join('/');
+        encontradas.push(`/${rel}`);
+      }
+    }
+  };
+  recorrer(app);
+  return encontradas.sort();
+}
+
+interface Ids {
+  proyecto: string;
+  trabajador: string;
+}
+
+function concretar(ruta: string, ids: Ids): string | null {
+  if (OMITIR.some((r) => r.test(ruta))) return null;
+  let r = ruta;
+  if (r.startsWith('/dashboard/proyectos/[id]')) r = r.replace('[id]', ids.proyecto);
+  if (r.startsWith('/dashboard/rrhh/trabajadores/[id]')) r = r.replace('[id]', ids.trabajador);
+  // Detalles que necesitan un registro propio (OC, APU, reunión): se omiten si no hay uno sembrado.
+  if (/\[[^\]]+\]/.test(r)) return null;
+  return r;
+}
+
+interface Resultado {
+  ruta: string;
+  url: string;
+  final: string;
+  estadoHttp: number | null;
+  titulo: string;
+  h1: string;
+  largoTexto: number;
+  pantallaError: string | null;
+  inconcluso: string | null;
+  relleno: string[];
+  excepciones: string[];
+  erroresConsola: string[];
+  http5xx: string[];
+  ms: number;
+  captura: string | null;
+  error?: string;
+}
+
+async function esperarContenido(page: Page): Promise<void> {
+  await page.waitForLoadState('load', { timeout: 60_000 }).catch(() => undefined);
+  // Las pantallas leen Firestore en el cliente: se espera a que desaparezcan los esqueletos de carga.
+  await page
+    .waitForFunction(
+      () => !document.querySelector('[aria-busy="true"], [data-esqueleto], .animate-pulse'),
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(() => undefined);
+  await page.waitForTimeout(1_200);
+}
+
+test.describe('Recorrido de todas las pantallas (emulador)', () => {
+  test.skip(!USA_EMULADOR, 'Solo con E2E_EMULADOR=1 y los emuladores de Firebase arriba.');
+  test.setTimeout(4 * 60 * 60 * 1000);
+
+  test('cada pantalla carga, sin errores y con contenido coherente', async ({ page, baseURL }) => {
+    fs.mkdirSync(path.join(SALIDA, 'capturas'), { recursive: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await iniciarSesionEnPanel(page);
+
+    // Obra de ejemplo de la empresa: da datos realistas (partidas, avance, EDP) a la ficha de obra.
+    let obraEjemplo: string | null = null;
+    try {
+      const resp = await page.request.post('/api/projects/ejemplo', {
+        headers: { Origin: baseURL ?? 'http://localhost:3000' },
+      });
+      const cuerpo = (await resp.json().catch(() => ({}))) as { id?: string; proyectoId?: string };
+      obraEjemplo = cuerpo.id ?? cuerpo.proyectoId ?? null;
+      if (!obraEjemplo) {
+        const g = await page.request.get('/api/projects/ejemplo');
+        obraEjemplo = ((await g.json().catch(() => ({}))) as { id?: string }).id ?? null;
+      }
+    } catch {
+      obraEjemplo = null;
+    }
+
+    const vigilante = vigilarPagina(page);
+    const resultados: Resultado[] = [];
+    const rutas = rutasDelArbol();
+    const ids: Ids[] = [{ proyecto: obraEjemplo ?? PROYECTO_ID, trabajador: 'trab-e2e-1' }];
+    if (obraEjemplo && obraEjemplo !== PROYECTO_ID) ids.push({ proyecto: PROYECTO_ID, trabajador: 'trab-e2e-1' });
+
+    const visitas: Array<{ ruta: string; url: string }> = [];
+    for (const ruta of rutas) {
+      const lista = ruta.includes('/proyectos/[id]') ? ids : ids.slice(0, 1);
+      for (const i of lista) {
+        const url = concretar(ruta, i);
+        if (url) visitas.push({ ruta, url });
+      }
+    }
+
+    for (const { ruta, url } of visitas) {
+      vigilante.limpiar();
+      const inicio = Date.now();
+      const nombre = url.replace(/^\//, '').replace(/[^a-zA-Z0-9]+/g, '_') || 'inicio';
+      const r: Resultado = {
+        ruta,
+        url,
+        final: '',
+        estadoHttp: null,
+        titulo: '',
+        h1: '',
+        largoTexto: 0,
+        pantallaError: null,
+        inconcluso: null,
+        relleno: [],
+        excepciones: [],
+        erroresConsola: [],
+        http5xx: [],
+        ms: 0,
+        captura: null,
+      };
+      try {
+        const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+        r.estadoHttp = resp?.status() ?? null;
+        await esperarContenido(page);
+        r.final = new URL(page.url()).pathname;
+        r.titulo = await page.title();
+        r.h1 = ((await page.locator('h1').first().textContent({ timeout: 2_000 }).catch(() => '')) ?? '').trim();
+        const texto = await page.locator('body').innerText({ timeout: 10_000 }).catch(() => '');
+        r.largoTexto = texto.length;
+        r.pantallaError = texto.match(PATRON_PANTALLA_ERROR)?.[0] ?? null;
+        r.inconcluso = texto.match(PATRON_INCONCLUSO)?.[0] ?? null;
+        r.relleno = [...new Set([...texto.matchAll(new RegExp(PATRON_RELLENO, 'g'))].map((m) => m[0]))];
+        const archivo = path.join(SALIDA, 'capturas', `${nombre}.jpg`);
+        await page.screenshot({ path: archivo, fullPage: true, type: 'jpeg', quality: 60 }).catch(() => undefined);
+        r.captura = fs.existsSync(archivo) ? path.relative(SALIDA, archivo) : null;
+      } catch (e) {
+        r.error = e instanceof Error ? e.message.split('\n')[0] : String(e);
+      }
+      r.excepciones = [...vigilante.excepciones];
+      r.erroresConsola = vigilante.errores.slice(0, 8);
+      r.http5xx = [...vigilante.http5xx];
+      r.ms = Date.now() - inicio;
+      resultados.push(r);
+      fs.writeFileSync(path.join(SALIDA, 'informe.json'), JSON.stringify(resultados, null, 2));
+    }
+
+    const conProblema = resultados.filter(
+      (r) => r.error || r.pantallaError || r.inconcluso || r.excepciones.length || r.http5xx.length || (r.estadoHttp ?? 200) >= 400,
+    );
+    const resumen = [
+      `Pantallas visitadas: ${resultados.length}`,
+      `Con algún problema: ${conProblema.length}`,
+      ...conProblema.map(
+        (r) =>
+          `- ${r.url} → ${r.error ?? r.pantallaError ?? r.inconcluso ?? r.excepciones[0] ?? r.http5xx[0] ?? `HTTP ${r.estadoHttp}`}`,
+      ),
+    ].join('\n');
+    fs.writeFileSync(path.join(SALIDA, 'resumen.txt'), resumen);
+    test.info().annotations.push({ type: 'resumen', description: resumen });
+    console.log(resumen);
+  });
+});
