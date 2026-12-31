@@ -2,9 +2,16 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { B2BButton } from "@/components/b2b/B2BButton";
 
 const STORAGE_KEY = "obrapro:cookie-notice-visto";
+
+/**
+ * Pantallas públicas sin sesión: no usan cookies y el aviso taparía el botón de
+ * firmar en el celular del trabajador.
+ */
+const SIN_AVISO = /^\/(firma|verificar-registro)\//;
 
 /**
  * Aviso de cookies — NO es un banner de consentimiento con "Aceptar/Rechazar".
@@ -25,6 +32,7 @@ const STORAGE_KEY = "obrapro:cookie-notice-visto";
  */
 export function CookieNotice() {
   const [visible, setVisible] = useState(false);
+  const ruta = usePathname();
 
   useEffect(() => {
     // Gate deliberado post-montaje: localStorage no existe en el render de
@@ -50,7 +58,7 @@ export function CookieNotice() {
     }
   };
 
-  if (!visible) return null;
+  if (!visible || SIN_AVISO.test(ruta ?? "")) return null;
 
   return (
     <div

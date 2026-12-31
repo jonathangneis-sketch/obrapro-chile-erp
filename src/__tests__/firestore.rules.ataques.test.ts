@@ -1159,3 +1159,26 @@ describe("ROL PARA ESCRIBIR — APU y órdenes de compra (dic-2026)", () => {
     await assertSucceeds(S(conRol("JEFE_TERRENO"), "solicitudes_materiales/s-nueva", { organizationId: A }));
   });
 });
+
+describe("REGISTROS DE PREVENCIÓN FIRMADOS — solo servidor (dic-2026)", () => {
+  // La colección no tiene regla propia: esta prueba falla si alguien la abre.
+  const RUTAS = ["sesiones_firma/s1", "sesiones_firma/s1/firmas/123456785", "sesiones_firma/s1/archivos/sellado-0"];
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const r of RUTAS) await setDoc(doc(ctx.firestore(), r), { organizationId: A, estado: "cerrada" });
+    });
+  });
+
+  it("ni el dueño lee, crea, cambia o borra un registro, una firma o el PDF sellado", async () => {
+    for (const quien of [ID.ownerA(), ID.jefeA(), ID.ownerB()]) {
+      for (const r of RUTAS) {
+        await assertFails(getDoc(doc(quien, r)));
+        await assertFails(updateDoc(doc(quien, r), { estado: "abierta" }));
+        await assertFails(deleteDoc(doc(quien, r)));
+        await assertFails(setDoc(doc(quien, `${r}-nuevo`), { organizationId: A }));
+      }
+      await assertFails(getDocs(query(collection(quien, "sesiones_firma"), where("organizationId", "==", A))));
+      await assertFails(getDocs(collectionGroup(quien, "firmas")));
+    }
+  });
+});
