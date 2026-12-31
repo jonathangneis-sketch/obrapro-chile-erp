@@ -13,6 +13,8 @@
  */
 import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { adminDb, adminStorage } from "@/lib/firebaseAdmin";
+import { accidentesVigentes } from "@/lib/domain/prevencion/accidentes";
+import { listarAccidentes } from "@/lib/services/prevencion/accidentesService";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
 import { leerSemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
@@ -257,18 +259,13 @@ export const reporteSemanalFuentesRepository: PuertoFuentes = {
         leerRaiz("no_conformidades", organizationId, proyectoId),
       ),
       intentar("NCR de obra", () => leerSub(proyectoId, "no_conformidades")),
-      intentar("accidentes", async () => {
-        const s = await pRef.collection("sso_accidentes").limit(1000).get();
-        return s.docs.map((d) => {
-          const x = d.data() as Datos;
-          return {
-            fecha: fechaCalendarioDeGantt(x.fecha),
-            tipo: txt(x.tipo),
-            diasPerdidos: num(x.diasPerdidos),
-            resuelto: x.resuelto === true,
-          };
-        });
-      }),
+      // La misma lista que ve Prevención. Antes se leía una subcolección que
+      // ninguna pantalla escribía, y el reporte decía siempre cero accidentes.
+      intentar("accidentes", async () =>
+        accidentesVigentes(await listarAccidentes(proyectoId, organizationId)).map((a) => ({
+          fecha: a.fecha, tipo: a.tipo, diasPerdidos: a.diasPerdidos, resuelto: a.resuelto,
+        })),
+      ),
     ]);
 
     const partidas: PartidaFuente[] = partidasSnap.docs.map((d) => {

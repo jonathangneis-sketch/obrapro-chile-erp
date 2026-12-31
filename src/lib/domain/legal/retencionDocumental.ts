@@ -38,6 +38,8 @@ export const RETENCION_LEGAL: Readonly<Record<string, string>> = Object.freeze({
     "Instrumento de término de la relación laboral, ratificado ante ministro de fe (Art. 177 Código del Trabajo). El ex trabajador puede requerir copia.",
   sesiones_firma:
     "Registros de prevención firmados por los trabajadores: respaldo documental de la gestión de riesgos (Art. 72 DS N°44).",
+  accidentes_obra:
+    "Accidentes del trabajo, su denuncia y medidas: respaldo documental de la gestión de riesgos (Art. 72 DS N°44).",
   asistencia_diaria:
     "Registro de asistencia y determinación de horas de trabajo (Art. 33 Código del Trabajo; Res. Ex. N°38 de la Dirección del Trabajo).",
   finanzas_facturacion:

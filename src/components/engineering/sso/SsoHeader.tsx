@@ -70,8 +70,7 @@ export default function SsoHeader({
                 className="flex items-center gap-2 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-3 py-2 text-[11px] font-bold text-[var(--status-error)]"
               >
                 <AlertTriangle size={13} aria-hidden />
-                Accidente fatal registrado — activar protocolo de notificación
-                e investigación
+                Accidente fatal registrado: revisa los avisos en Accidentes
               </div>
             ) : undefined
           }

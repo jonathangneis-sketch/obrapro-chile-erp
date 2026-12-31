@@ -44,7 +44,7 @@ export async function conTopePublico(
   return responder(contexto, () => hacer(ip));
 }
 
-async function responder(contexto: string, hacer: () => Promise<Response>): Promise<Response> {
+export async function responder(contexto: string, hacer: () => Promise<Response>): Promise<Response> {
   try {
     return await hacer();
   } catch (err) {

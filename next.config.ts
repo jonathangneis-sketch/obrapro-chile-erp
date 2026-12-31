@@ -129,7 +129,11 @@ const nextConfig: NextConfig = {
   },
   // ExcelJS usa módulos Node.js (stream, path) que no existen en el browser.
   // Este fallback indica a webpack que los ignore en el bundle del cliente.
-  webpack(config, { isServer }) {
+  webpack(config, { isServer, dev }) {
+    // Sin caché en disco al compilar: prepararla subía el pico de memoria de 3,9 a
+    // 5,6 GB (medido el 30-dic-2026) y Vercel, con 8 GB, a veces cortaba la
+    // compilación en frío (out_of_memory). https://nextjs.org/docs/app/guides/memory-usage
+    if (!dev) config.cache = Object.freeze({ type: "memory" });
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

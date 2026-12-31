@@ -21,9 +21,11 @@ import {
   generarMatrizIPER,
   resumirAccidentes,
 } from "@/lib/engines/sso";
-import type { AccidenteRegistro, IPERItem } from "@/lib/engines/sso";
+import type { IPERItem } from "@/lib/engines/sso";
+import { accidentesVigentes } from "@/lib/domain/prevencion/accidentes";
+import { useAccidentesObra } from "@/hooks/useAccidentesObra";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
-import { B2BPanel } from "@/components/b2b";
+import { B2BButton, B2BErrorState, B2BLoadingState, B2BPanel } from "@/components/b2b";
 import IperTab from "@/components/engineering/sso/IperTab";
 import AccidentesTab from "@/components/engineering/sso/AccidentesTab";
 import ChecklistDiarioTab from "@/components/engineering/sso/ChecklistDiarioTab";
@@ -35,9 +37,12 @@ import SsoMemoriaTab from "@/components/engineering/sso/SsoMemoriaTab";
 
 // ── Tipos locales ──────────────────────────────────────────────────────────────
 
-/** Estado persistido del módulo SSO por proyecto (Firestore vía useEstadoHerramienta). */
+/**
+ * Estado persistido del módulo SSO por proyecto (Firestore vía useEstadoHerramienta).
+ * Los accidentes ya no viven aquí: `accidentes_obra`, solo servidor. Los que
+ * quedaron en documentos antiguos se conservan al guardar y el servidor los copia.
+ */
 interface SSOEstado {
-  accidentes: AccidenteRegistro[];
   iperItems: IPERItem[];
   horasHombre: number;
   trabajadores: number;
@@ -45,7 +50,6 @@ interface SSOEstado {
 }
 
 const SSO_ESTADO_INICIAL: SSOEstado = {
-  accidentes: [],
   iperItems: [],
   horasHombre: 0,
   trabajadores: 0,
@@ -65,17 +69,9 @@ export default function SSOPage() {
   const { estado: ssoEstado, setEstado: setSSOEstado } =
     useEstadoHerramienta<SSOEstado>(proyectoId || null, "sso", SSO_ESTADO_INICIAL);
 
-  const { accidentes, iperItems, horasHombre, trabajadores, periodoMeses } =
-    ssoEstado;
+  const { iperItems, horasHombre, trabajadores, periodoMeses } = ssoEstado;
+  const { datos: accidentes, error: errorAccidentes, cargar: recargarAccidentes, poner: ponerAccidente } = useAccidentesObra(proyectoId);
 
-  const setAccidentes = useCallback(
-    (v: SetStateAction<AccidenteRegistro[]>) =>
-      setSSOEstado((p) => ({
-        ...p,
-        accidentes: typeof v === "function" ? v(p.accidentes) : v,
-      })),
-    [setSSOEstado],
-  );
   const setIperItems = useCallback(
     (v: SetStateAction<IPERItem[]>) =>
       setSSOEstado((p) => ({
@@ -109,17 +105,6 @@ export default function SSOPage() {
     [setSSOEstado],
   );
 
-  // ── Nuevo accidente ──────────────────────────────────────────────────────────
-  const [showFormAcc, setShowFormAcc] = useState(false);
-  const [newAcc, setNewAcc] = useState<Omit<AccidenteRegistro, "id">>({
-    fecha: fechaISOChile(),
-    tipo: "leve",
-    diasPerdidos: 0,
-    descripcion: "",
-    area: "",
-    resuelto: false,
-  });
-
   // ── Nuevo IPER ───────────────────────────────────────────────────────────────
   const [showFormIPER, setShowFormIPER] = useState(false);
   const [newIPER, setNewIPER] = useState<Omit<IPERItem, "id">>({
@@ -135,7 +120,7 @@ export default function SSOPage() {
   });
 
   // ── Cálculos (delegados al motor) ────────────────────────────────────────────
-  const resumen = useMemo(() => resumirAccidentes(accidentes), [accidentes]);
+  const resumen = useMemo(() => resumirAccidentes(accidentesVigentes(accidentes?.accidentes ?? [])), [accidentes]);
 
   const tasas = useMemo(
     () =>
@@ -164,36 +149,6 @@ export default function SSOPage() {
   );
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
-  const agregarAccidente = useCallback(() => {
-    if (!newAcc.descripcion.trim()) return;
-    setAccidentes((prev) => [...prev, { ...newAcc, id: `acc-${Date.now()}` }]);
-    setNewAcc({
-      fecha: fechaISOChile(),
-      tipo: "leve",
-      diasPerdidos: 0,
-      descripcion: "",
-      area: "",
-      resuelto: false,
-    });
-    setShowFormAcc(false);
-  }, [newAcc, setAccidentes]);
-
-  const resolverAccidente = useCallback(
-    (id: string) => {
-      setAccidentes((prev) =>
-        prev.map((a) => (a.id === id ? { ...a, resuelto: true } : a)),
-      );
-    },
-    [setAccidentes],
-  );
-
-  const eliminarAccidente = useCallback(
-    (id: string) => {
-      setAccidentes((prev) => prev.filter((a) => a.id !== id));
-    },
-    [setAccidentes],
-  );
-
   const agregarIPER = useCallback(() => {
     if (!newIPER.tarea.trim()) return;
     setIperItems((prev) => [...prev, { ...newIPER, id: `iper-${Date.now()}` }]);
@@ -234,6 +189,10 @@ export default function SSOPage() {
     transition: { duration: 0.18 },
   };
 
+  // Sin la lista no se muestran indicadores: un cero falso es peor que esperar.
+  const usaAccidentes = activeTab === "dashboard" || activeTab === "accidentes" || activeTab === "memoria";
+  const faltanAccidentes = usaAccidentes && !accidentes;
+
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
       <div className="mx-auto max-w-[1400px]">
@@ -257,7 +216,14 @@ export default function SSOPage() {
           <div className="mt-5">
             <AnimatePresence mode="wait">
               <motion.div key={activeTab} {...transicion}>
-                {activeTab === "dashboard" && (
+                {faltanAccidentes && !errorAccidentes && <B2BLoadingState mensaje="Cargando accidentes" />}
+                {faltanAccidentes && errorAccidentes && (
+                  <div className="space-y-3">
+                    <B2BErrorState mensaje={errorAccidentes} />
+                    <B2BButton variant="outline" onClick={() => void recargarAccidentes()}>Reintentar</B2BButton>
+                  </div>
+                )}
+                {activeTab === "dashboard" && accidentes && (
                   <SsoDashboardTab
                     horasHombre={horasHombre}
                     setHorasHombre={setHorasHombre}
@@ -292,20 +258,10 @@ export default function SSOPage() {
                     eliminarIPER={eliminarIPER}
                   />
                 )}
-                {activeTab === "accidentes" && (
-                  <AccidentesTab
-                    accidentes={accidentes}
-                    resumen={resumen}
-                    showFormAcc={showFormAcc}
-                    setShowFormAcc={setShowFormAcc}
-                    newAcc={newAcc}
-                    setNewAcc={setNewAcc}
-                    agregarAccidente={agregarAccidente}
-                    resolverAccidente={resolverAccidente}
-                    eliminarAccidente={eliminarAccidente}
-                  />
+                {activeTab === "accidentes" && accidentes && (
+                  <AccidentesTab proyectoId={proyectoId} datos={accidentes} onGuardado={ponerAccidente} />
                 )}
-                {activeTab === "memoria" && (
+                {activeTab === "memoria" && accidentes && (
                   <SsoMemoriaTab
                     proyectoId={proyectoId}
                     tasas={tasas}
