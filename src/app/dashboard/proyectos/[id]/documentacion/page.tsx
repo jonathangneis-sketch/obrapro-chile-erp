@@ -11,6 +11,8 @@ import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { B2BKpi } from "@/components/b2b/B2BKpi";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { cdeService, type CDEDocumento } from "@/lib/services/cdeService";
+import { useAuth } from "@/contexts/AuthContext";
+import { ROLES_BORRA_DOCUMENTOS } from "@/lib/domain/rbac/permissions";
 import {
   CARPETAS_CDE,
   CARPETA_CDE_POR_DEFECTO,
@@ -31,6 +33,8 @@ const BADGE: Record<EstadoDocumentoCDE, "aprobado" | "pendiente" | "observado"> 
 export default function DocumentacionPage() {
   const params = useParams();
   const proyectoId = (params?.id as string | undefined) ?? "";
+  const { sesion } = useAuth();
+  const puedeBorrar = ROLES_BORRA_DOCUMENTOS.includes(sesion?.rolAplicacion ?? "");
 
   const [carpeta, setCarpeta] = useState<string>(CARPETA_CDE_POR_DEFECTO);
   const [docs, setDocs] = useState<CDEDocumento[]>([]);
@@ -264,13 +268,15 @@ export default function DocumentacionPage() {
                       Volver a pendiente
                     </B2BButton>
                   )}
-                  <B2BButton
-                    tamano="icono"
-                    variant="ghost"
-                    icon={Trash2}
-                    aria-label={`Eliminar ${d.nombre}`}
-                    onClick={() => setDocAEliminar(d)}
-                  />
+                  {puedeBorrar && (
+                    <B2BButton
+                      tamano="icono"
+                      variant="ghost"
+                      icon={Trash2}
+                      aria-label={`Eliminar ${d.nombre}`}
+                      onClick={() => setDocAEliminar(d)}
+                    />
+                  )}
                 </div>
               </B2BPanel>
             </li>

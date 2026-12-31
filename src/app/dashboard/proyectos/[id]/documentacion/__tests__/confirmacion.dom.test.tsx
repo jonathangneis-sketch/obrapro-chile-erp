@@ -12,6 +12,10 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "proy-42" }),
 }));
 
+const sesion = vi.hoisted(() => ({ rolAplicacion: "ADMIN" }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ sesion: { organizationId: "org-1", ...sesion } }),
+}));
 vi.mock("sonner", () => ({
   toast: {
     error: vi.fn(),
@@ -164,5 +168,15 @@ describe("DocumentacionPage — confirmación de eliminación en DOM", () => {
     } finally {
       abrirSpy.mockRestore();
     }
+  });
+
+  it("no ofrece eliminar a quien la regla de Storage rechazaría (jefe de terreno)", async () => {
+    sesion.rolAplicacion = "JEFE_TERRENO";
+    await act(async () => {
+      raiz!.render(<DocumentacionPage />);
+    });
+    expect(document.body.textContent).toContain("plano-estructura.pdf");
+    expect(document.querySelector('[aria-label="Eliminar plano-estructura.pdf"]')).toBeNull();
+    sesion.rolAplicacion = "ADMIN";
   });
 });

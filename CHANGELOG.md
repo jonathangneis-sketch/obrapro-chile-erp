@@ -32,6 +32,15 @@ perdió la trazabilidad.
 - Panel: entra el bloqueo por inactividad (ver «Bloqueo de sesión por inactividad» más abajo), corregido: el primer clic tras suspender el equipo ya no revive una sesión vencida, sin señal no se bloquea por un token vencido, una reautenticación en otra pestaña se reconoce, la cookie de la demo no lo apaga y «Crear contraseña» está también en Mi perfil (antes solo lo veían los administradores).
 - Portal del trabajador: la sesión vence a los 15 minutos sin uso y a las 12 horas de haber entrado (el servidor aplica el mismo máximo). Sin señal, o con marcas por enviar antes de las 12 horas, no se cierra: queda solo Asistencia.
 - Servidor: rutas y acciones rechazan por defecto las sesiones revocadas (`verifyRequestAuth` y `verificarIdToken`); la caché de 60 s es por ingreso, no por persona.
+## [Sin publicar] - Seguridad de la base de datos: permisos por rol y PIN de firma protegido (2026-12-31)
+
+- **Terreno y seguridad:** AST cerradas, charlas, checklists, accidentes antiguos y el historial de herramientas ya no se editan ni se borran desde el navegador.
+- **Dinero:** pagos a subcontratistas, gastos, partidas y el certificado F30-1 se escriben según el rol; el visto bueno de Finanzas solo lo da Administración, Gerencia o Contabilidad. Borrar obras: solo administración.
+- **Lectura:** clientes y subcontratistas invitados ya no leen lo financiero ni lo de personal. Las sesiones anónimas (marcaje QR) no escriben desde el navegador.
+- **Archivos:** el lector no sube archivos; del control documental solo borra Administración o Gerencia.
+- **PIN de firma:** el hash sale de la ficha del trabajador a `pin_firmas` (solo servidor). Los PIN existentes siguen funcionando y se trasladan al usarlos.
+- **Portal y correos:** la firma de feriados exige que estén aprobados; el aviso de liquidación exige que trabajador y liquidación coincidan y sean de la empresa.
+- **Publicar:** primero la aplicación y después las reglas (`firestore.rules` y `storage.rules`).
 
 ## [Sin publicar] - Estilo sereno en todo el ERP: menos es más (2026-12-31)
 

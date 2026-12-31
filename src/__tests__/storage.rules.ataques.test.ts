@@ -176,11 +176,21 @@ describe("ATAQUE S3 — mismo tenant, rol insuficiente", () => {
     await assertFails(up(ID.clienteA(), `proyectos/${PA}/cde/x/atk.pdf`, "application/pdf", pdf));
     await assertFails(del(ID.clienteA(), RA.cde));
   });
-  // POR DISEÑO (SEC-E12): la regla pide solo isMiembro y una prueba existente del repo
-  // ("miembro crea fotos") lo exige; restringirlo a editores es decisión de producto.
-  it.skip("lector sube evidencia de parte diario / recepción (la regla solo pide isMiembro)", async () => {
+  it("lector sube evidencia de parte diario / recepción", async () => {
     await assertFails(up(ID.clienteA(), `obras/${A}/${PA}/parte-diario/2026-12-02/lector.jpg`, "image/jpeg"));
     await assertFails(up(ID.clienteA(), `obras/${A}/${PA}/recepciones/2026-12-02/lector.jpg`, "image/jpeg"));
+  });
+  it("CDE: un editor sin rol de jefatura no borra", async () => {
+    await assertFails(del(ID.jefeA(), RA.cde));
+    await assertFails(del(ID.bodegueroA(), RA.cde));
+  });
+  it("sesión anónima con claims de owner: no sube ni borra", async () => {
+    const s = st("u-qr", { ...claims(A, "owner", "SUPER_ADMIN"), firebase: { sign_in_provider: "anonymous" } });
+    await assertFails(up(s, `obras/${A}/${PA}/parte-diario/2026-12-02/q.jpg`, "image/jpeg"));
+    await assertFails(up(s, `cotizaciones/${A}/c1/q.pdf`, "application/pdf", pdf));
+    await assertFails(up(s, `proyectos/${PA}/cde/x/q.pdf`, "application/pdf", pdf));
+    await assertFails(up(s, "avatars/u-qr_1.png", "image/png"));
+    await assertFails(del(s, RA.cde));
   });
   it("evidencia inmutable: sobrescribir y borrar foto de parte/recepción/observación propias", async () => {
     for (const k of ["parte", "recep", "obs"] as const) {

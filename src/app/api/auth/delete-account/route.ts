@@ -86,6 +86,8 @@ const FLAT_COLLECTIONS_CON_TENANCY = [
   "cotizaciones", "solicitudes_materiales", "recursos", "cphs_registro",
   "cphs_actas", "documentos_empresa", "rrhh_seguridad", "rrhh_lre_exports",
   "finanzas_notas_dte", "sesiones_firma", "accidentes_obra",
+  // Hash del PIN de firma del portal (solo servidor).
+  "pin_firmas",
 ];
 
 const BATCH_SIZE = 400;

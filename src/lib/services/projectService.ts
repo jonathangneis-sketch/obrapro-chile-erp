@@ -1,4 +1,4 @@
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import {
   doc,
   getDoc,
@@ -239,6 +239,8 @@ export const projectService = {
         specialties: Object.keys(snapshot).filter(
           (k) => (snapshot as Record<string, unknown>)[k],
         ),
+        // La regla exige que cada entrada quede firmada por quien la escribe.
+        userId: auth?.currentUser?.uid ?? "",
         timestamp: serverTimestamp(),
       });
 

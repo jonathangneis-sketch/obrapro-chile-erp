@@ -22,6 +22,7 @@ import {
   type B2BBadgeTono,
 } from "@/components/b2b";
 import { useAuth } from "@/contexts/AuthContext";
+import { ROLES_BORRA_DOCUMENTOS } from "@/lib/domain/rbac/permissions";
 import { usePartidasProyecto } from "@/hooks/usePartidasProyecto";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -151,9 +152,11 @@ export function CertificadosEspecialidades({ proyectoId }: { proyectoId: string 
                         <B2BButton tamano="sm" variant="outline" onClick={() => setEditando(c)}>
                           Editar
                         </B2BButton>
-                        <B2BButton tamano="sm" variant="ghost" onClick={() => setPorEliminar(c)}>
-                          Eliminar
-                        </B2BButton>
+                        {(ROLES_BORRA_DOCUMENTOS.includes(sesion?.rolAplicacion ?? "") || c.creadoPor === uid) && (
+                          <B2BButton tamano="sm" variant="ghost" onClick={() => setPorEliminar(c)}>
+                            Eliminar
+                          </B2BButton>
+                        )}
                       </>
                     )}
                   </div>

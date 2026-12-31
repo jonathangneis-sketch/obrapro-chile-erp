@@ -71,7 +71,7 @@ const ID = {
 const SENSIBLES = [
   "liquidaciones_sueldo", "rrhh_periodos_cerrados", "rrhh_lre_exports", "contratos_trabajo",
   "finiquitos", "rrhh_ausencias", "trabajadores", "vacaciones", "rrhh_tratos", "rrhh_produccion",
-  "documentos_empresa", "asistencia_diaria", "finanzas_facturacion", "finanzas_cuentas_bancarias",
+  "documentos_empresa", "asistencia_diaria", "rrhh_seguridad", "finanzas_facturacion", "finanzas_cuentas_bancarias",
   "finanzas_movimientos_bancarios", "finanzas_presupuestos", "cuentas_por_cobrar", "finanzas_notas_dte",
   "crm_clientes", "crm_contratos", "crm_postventa", "crm_propuestas", "crm_oportunidades",
   "legal_auditorias", "legal_contratos", "legal_garantias", "legal_juicios", "legal_normativas",
@@ -82,7 +82,7 @@ const SENSIBLES = [
 const TENANCY_SIMPLE = [
   "apus", "audit_logs", "cotizaciones", "cphs_registro", "cphs_actas", "memoria_tecnica",
   "no_conformidades", "ordenes_compra", "presupuestos", "presupuestos_historial", "proyectos",
-  "quality_checklists", "rdis", "recursos", "resources", "rrhh_seguridad", "sence_capacitaciones",
+  "quality_checklists", "rdis", "recursos", "resources", "sence_capacitaciones",
   "solicitudes_materiales", "subcontratos",
 ];
 const PLANAS = [...SENSIBLES, ...TENANCY_SIMPLE];
@@ -396,7 +396,7 @@ describe("ATAQUE 2 — escalada: rol / plan / orgId / membresías propias", () =
   });
   it("usuarios/{yo}: borrar y recrear con rolAplicacion", async () => {
     const db = me();
-    await D(db, "usuarios/u-admin-a");
+    await assertFails(D(db, "usuarios/u-admin-a"));
     await assertFails(S(db, "usuarios/u-admin-a", { rolAplicacion: "SUPER_ADMIN" }));
   });
   it("usuarios/{yo}: quitar rolAplicacion que tenía (para caer al default)", async () => {

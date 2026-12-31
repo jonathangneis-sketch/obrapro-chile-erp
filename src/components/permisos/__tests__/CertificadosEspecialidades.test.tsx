@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   fallar: null as null | ((e: unknown) => void),
   toast: vi.fn(),
   rolTenancy: "owner",
+  rolApp: "ADMIN",
   user: { uid: "u1" },
 }));
 vi.mock("@/lib/firebase", () => ({ db: {} }));
@@ -35,7 +36,7 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
     user: h.user,
     loading: false,
-    sesion: { organizationId: "org-1", rolAplicacion: "ADMIN", rolTenancy: h.rolTenancy },
+    sesion: { organizationId: "org-1", rolAplicacion: h.rolApp, rolTenancy: h.rolTenancy },
   }),
 }));
 
@@ -56,6 +57,7 @@ beforeEach(async () => {
   h.setDoc.mockReset();
   h.toast.mockReset();
   h.rolTenancy = "owner";
+  h.rolApp = "ADMIN";
   el = document.createElement("div");
   document.body.appendChild(el);
 });
@@ -155,4 +157,25 @@ it("el trámite permite escribir su vencimiento (lo usa el aviso de plazos del i
   });
   await escribir("tramite-t1-vencimiento", "2027-01-05");
   expect(onActualizar).toHaveBeenCalledWith("t1", "fechaVencimiento", "2027-01-05");
+});
+
+describe("borrado de certificados según el rol", () => {
+  const botonEliminar = () =>
+    [...el.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Eliminar");
+  const uno = (creadoPor: string) => ({
+    id: "c1", tipo: "TE1", especialidad: "Eléctrica", creadoPor, creadoEn: "2026-12-01", actualizadoEn: "2026-12-01",
+    proyectoId: "p1", organizationId: "org-1",
+  });
+
+  it.each([
+    ["JEFE_TERRENO", "otro", false],
+    ["JEFE_TERRENO", "u1", true],
+    ["GERENTE_PROYECTO", "otro", true],
+  ])("%s con certificado creado por %s: ofrece eliminar = %s", async (rol, autor, esperado) => {
+    h.rolApp = rol;
+    await montar();
+    act(() => h.emitir!(snap([uno(autor)])));
+    expect(el.textContent).toContain("TE1");
+    expect(botonEliminar() !== undefined).toBe(esperado);
+  });
 });

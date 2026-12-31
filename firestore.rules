@@ -107,7 +107,18 @@ service cloud.firestore {
      * tal como se anuncia en la UI de Equipo ("Lector: Solo visualización").
      */
     function esOwnerOEditor(orgId) {
-      return isMiembro(orgId) && request.auth.token.role in ['owner', 'editor'];
+      return isMiembro(orgId) && request.auth.token.role in ['owner', 'editor']
+        && !esAnonimo();
+    }
+
+    /**
+     * Sesión anónima de Firebase (marcaje QR, demo). El servidor puede darle una
+     * organización propia (`org_{uid}`), pero desde el navegador no crea
+     * empresas ni escribe datos: el marcaje QR va entero por la API.
+     */
+    function esAnonimo() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous';
     }
 
     /**
@@ -138,6 +149,31 @@ service cloud.firestore {
       return isAuth()
         && 'rolAplicacion' in request.auth.token
         && request.auth.token.rolAplicacion in roles;
+    }
+
+    /** Roles que trabajan dentro de la obra (módulo `proyectos`, sin ITO: es solo lectura). */
+    function rolesObra() {
+      return ['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR'];
+    }
+
+    /**
+     * Datos de dinero y de personas: los ven los roles del equipo (incluido ITO,
+     * que revisa la obra). Cliente y Subcontratista no tienen portal y no.
+     */
+    function puedeVerInterno() {
+      return tieneRolAplicacion([
+        'SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR',
+        'RRHH', 'CONTADOR', 'BODEGUERO', 'ITO'
+      ]);
+    }
+
+    /** ¿Cambia alguno de estos campos en esta actualización? */
+    function cambiaAlguno(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(campos);
+    }
+
+    function cambiaSolo(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
     }
 
     /** ¿Es el propio documento del usuario? */
@@ -247,6 +283,7 @@ service cloud.firestore {
       // (`rut_empresas`) y abre la prueba gratis. Antes el selector de empresas
       // (`organizacionService.crearEmpresa`) las creaba aquí con cualquier RUT.
       allow create: if isAuth()
+        && !esAnonimo()
         && orgId == 'org_' + request.auth.uid
         && request.resource.data.members.keys().hasOnly([request.auth.uid])
         && request.resource.data.members[request.auth.uid] == 'owner'
@@ -278,7 +315,11 @@ service cloud.firestore {
           // `PUT /api/org/rut` (transacción con `rut_empresas`). Su estado de
           // verificación lo escribe solo el servidor (reclamos de RUT).
           'rut', 'rutVerificacion', 'rutRetirado'
-        ]);
+        ])
+        // H5: la identidad legal de la empresa (sale en contratos, DTE y
+        // Previred) solo la cambian los administradores.
+        && (!cambiaAlguno(['nombre', 'razonSocial', 'organismoLey16744'])
+          || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']));
 
       allow delete: if false;
 
@@ -441,10 +482,20 @@ service cloud.firestore {
 
       // ── Obra Forecast — Proyecciones de EAC por obra ─────────────────────
       match /obra_forecast/{obraId} {
-        allow read: if isMiembro(orgId);
+        allow read: if isMiembro(orgId) && puedeVerInterno();
         allow create, update: if esOwnerOEditor(orgId)
           && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']);
         allow delete: if false;
+      }
+
+      // ── Proveedores (H6) ─────────────────────────────────────────────────
+      // Ficha comercial y datos de pago. Solo las pantallas de Abastecimiento
+      // los leen y escriben (Contabilidad además puede leerlos para pagar).
+      match /proveedores/{resto=**} {
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'BODEGUERO', 'GERENTE_PROYECTO', 'CONTADOR']);
+        allow write: if esOwnerOEditor(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'BODEGUERO', 'GERENTE_PROYECTO']);
       }
 
       // ── Resto de subcollections de organización (cualquier profundidad) ────
@@ -484,7 +535,9 @@ service cloud.firestore {
             'marcajes_asistencia', 'asistencia_tails', 'resumen_jornada',
             'cost_ledger', 'audit_log', 'audit_log_asistencia',
             // dic-2026 (N-01): vínculos sesión QR -> trabajador; solo el servidor.
-            'qr_vinculos'
+            'qr_vinculos',
+            // Con regla propia por rol (arriba): el comodín no puede reabrirlas.
+            'proveedores', 'obra_forecast'
           ]);
         allow write: if esOwnerOEditor(orgId)
           && !esColeccionSensibleConRol(coleccion)
@@ -494,7 +547,7 @@ service cloud.firestore {
             'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia', 'config',
             'trabajadores', 'partes_diarios', 'suscripcion', 'billing', 'subscriptions', 'miembros',
             // SEC-04 (dic-2026): análisis IA de bases por organización; lo escribe solo el servidor.
-            'analisis_licitaciones',
+            'analisis_licitaciones', 'proveedores',
             // N-01 (dic-2026): `qr_vinculos/{uid}` lo escribe solo el servidor (vinculoQr.ts,
             // Admin SDK) tras verificar el PIN. Si un editor pudiera escribirlo, vincularía
             // una sesión a nombre de otro trabajador y marcaría asistencia sin PIN.
@@ -534,6 +587,12 @@ service cloud.firestore {
 
     // ── QR Tokens (top-level, lookup O(1) por UUID) ───────────────────────────
 
+    // Hash del PIN de firma del Portal del Trabajador: solo el servidor (Admin
+    // SDK). Con 4 a 6 dígitos, leer el hash equivale a adivinar el PIN.
+    match /pin_firmas/{trabajadorId} {
+      allow read, write: if false;
+    }
+
     /**
      * qr_tokens/{token}
      * Lectura PÚBLICA — cualquier persona con el enlace QR puede leer su token.
@@ -564,6 +623,13 @@ service cloud.firestore {
 
     // ── Colecciones de usuarios ───────────────────────────────────────────────
 
+    /** H10: al crear su perfil nadie se anota en una empresa que no es la suya. */
+    function perfilSinOrgAjena(uid) {
+      return !('organizationId' in request.resource.data)
+        || request.resource.data.organizationId == 'org_' + uid
+        || request.resource.data.organizationId == request.auth.token.get('organizationId', '');
+    }
+
     match /usuarios/{uid} {
       // Solo el propio usuario puede leer su perfil. La UI de equipo debe
       // acceder a nombres/avatares a través de campos desnormalizados en los
@@ -575,10 +641,14 @@ service cloud.firestore {
       // todavía lo lee de aquí para miembros anteriores a `roles_miembros`; con
       // `write: isSelf` un editor se hacía ADMIN/RRHH/CONTADOR escribiendo este
       // documento y refrescando su token. Solo lo escribe el servidor (Admin SDK).
-      allow create: if isSelf(uid) && !('rolAplicacion' in request.resource.data);
+      allow create: if isSelf(uid) && !('rolAplicacion' in request.resource.data)
+        && perfilSinOrgAjena(uid);
       allow update: if isSelf(uid)
-        && request.resource.data.get('rolAplicacion', null) == resource.data.get('rolAplicacion', null);
-      allow delete: if isSelf(uid);
+        && request.resource.data.get('rolAplicacion', null) == resource.data.get('rolAplicacion', null)
+        && request.resource.data.get('organizationId', null) == resource.data.get('organizationId', null);
+      // H10: la app nunca borra perfiles desde el navegador (la baja de cuenta
+      // va por el servidor). Borrar y recrear saltaba los dos candados de arriba.
+      allow delete: if false;
     }
 
     /**
@@ -590,10 +660,14 @@ service cloud.firestore {
       // Ídem que /usuarios/{uid} — misma corrección.
       // FIX 27-07-2026: `|| isAuth()` permitía lectura pública de perfiles.
       allow read: if isSelf(uid);
-      allow create: if isSelf(uid) && !('rolAplicacion' in request.resource.data);
+      allow create: if isSelf(uid) && !('rolAplicacion' in request.resource.data)
+        && perfilSinOrgAjena(uid);
       allow update: if isSelf(uid)
-        && request.resource.data.get('rolAplicacion', null) == resource.data.get('rolAplicacion', null);
-      allow delete: if isSelf(uid);
+        && request.resource.data.get('rolAplicacion', null) == resource.data.get('rolAplicacion', null)
+        && request.resource.data.get('organizationId', null) == resource.data.get('organizationId', null);
+      // H10: la app nunca borra perfiles desde el navegador (la baja de cuenta
+      // va por el servidor). Borrar y recrear saltaba los dos candados de arriba.
+      allow delete: if false;
     }
 
     // ── Colecciones raíz con tenancy plana (campo organizationId) ─────────────
@@ -687,7 +761,7 @@ service cloud.firestore {
         // leer las remuneraciones de todos. Vuelven a esColeccionSensibleConRol,
         // junto con contratos, finiquitos y exportaciones del LRE, que también
         // traen sueldos (Ley 21.719: acceso limitado a quien lo necesita).
-        'resources', 'rrhh_seguridad', 'sence_capacitaciones',
+        'resources', 'sence_capacitaciones',
         // Solicitudes de materiales y cotizaciones (ago-2026): mismo tenancy
         // simple que ordenes_compra, con la que forman una sola cadena
         // (solicitud → cotización → OC). Acotarlas por rolAplicacion rompería
@@ -717,6 +791,36 @@ service cloud.firestore {
     }
 
     /**
+     * H2/H3 — `subcontratos`. El servidor confía en `tieneF30_1AlDia` para
+     * aprobar pagos (edpFlujoActions.ts), así que solo lo certifican
+     * administración y finanzas; obra y bodega registran el contrato sin él.
+     */
+    function certificaF30() {
+      return tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'CONTADOR', 'RRHH']);
+    }
+    function altaSubcontratoPermitida(collectionId) {
+      return collectionId != 'subcontratos'
+        || (tieneRolAplicacion(rolesObra().concat(['BODEGUERO']))
+          && (request.resource.data.get('tieneF30_1AlDia', false) != true || certificaF30()));
+    }
+
+    /**
+     * H4 — `proyectos`: el precio del contrato y el estado de la obra solo los
+     * cambia gerencia (mismos roles que PATCH /api/projects/{id}).
+     */
+    function cambioDeObraPermitido(collectionId) {
+      return collectionId != 'proyectos'
+        || !cambiaAlguno(['presupuestoVenta', 'presupuestoTotal', 'presupuesto', 'presupuestoMeta', 'estado'])
+        || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']);
+    }
+
+    /** Borrar obras y subcontratos: solo administradores. */
+    function borradoPlanoPermitido(collectionId) {
+      return !(collectionId in ['proyectos', 'subcontratos'])
+        || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']);
+    }
+
+    /**
      * Colecciones restringidas también por rolAplicacion (no solo tenancy
      * owner/editor) — nómina, finanzas (ago-2026, hallazgo de gobernanza
      * B2B original) y, desde la segunda pasada, CRM/Legal/Empresa/Activos/
@@ -739,6 +843,8 @@ service cloud.firestore {
         // dic-2026 (H7/H8): datos de personal y asistencia restringidos por rol.
         'vacaciones', 'rrhh_tratos', 'rrhh_produccion',
         'documentos_empresa', 'asistencia_diaria',
+        // H4: entrega de EPP y seguridad por trabajador (datos de personas).
+        'rrhh_seguridad',
         'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
         'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
@@ -874,7 +980,7 @@ service cloud.firestore {
         // comparten el círculo de nómina; producción y asistencia diaria incluyen operación de obra.
         : collectionId in ['vacaciones', 'rrhh_tratos', 'documentos_empresa']
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
-        : collectionId in ['rrhh_produccion', 'asistencia_diaria']
+        : collectionId in ['rrhh_produccion', 'asistencia_diaria', 'rrhh_seguridad']
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR', 'GERENTE_PROYECTO', 'JEFE_TERRENO']
         : collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',
@@ -982,10 +1088,13 @@ service cloud.firestore {
         && isAuth()
         && (
           resource == null ||
-          ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
+          // H8: los contratos con subcontratistas no los ve un cliente.
+          ((collectionId != 'subcontratos' || puedeVerInterno())
+            && (('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
+                ('empresaId' in resource.data && isMiembro(resource.data.empresaId))))
         );
       allow list: if esColeccionPlanaConTenancy(collectionId)
+        && (collectionId != 'subcontratos' || puedeVerInterno())
         && (
           ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
@@ -996,6 +1105,9 @@ service cloud.firestore {
         && collectionId != 'proyectos'
         && planHabilitaEscritura(collectionId)
         && rolEscribePlana(collectionId)
+        && altaSubcontratoPermitida(collectionId)
+        // H7: nadie escribe la bitácora a nombre de otra persona.
+        && (collectionId != 'audit_logs' || request.resource.data.get('userId', '') == request.auth.uid)
         && sinOrgsCruzadas(request.resource.data)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
@@ -1013,6 +1125,8 @@ service cloud.firestore {
         // `rrhh_produccion`: un registro ya liquidado no se edita (se pagó).
         && (collectionId != 'rrhh_produccion' || resource.data.get('liquidacionId', null) == null)
         && orgsInmutables()
+        && cambioDeObraPermitido(collectionId)
+        && (collectionId != 'subcontratos' || certificaF30())
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -1030,6 +1144,7 @@ service cloud.firestore {
         // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
         && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
         && !esDocumentoCerrado()
+        && borradoPlanoPermitido(collectionId)
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -1115,7 +1230,7 @@ service cloud.firestore {
     // el cliente podía avanzar `flujoEstado` directo desde la consola, saltándose
     // esas validaciones (pendiente que dejó el PR #4); ninguna pantalla lo usa.
     match /proyectos/{proyectoId}/estados_de_pago/{edpId} {
-      allow read: if isMiembro(orgDelProyecto(proyectoId));
+      allow read: if isMiembro(orgDelProyecto(proyectoId)) && puedeVerInterno();
       allow create: if false; // Solo crearEdpAction (Admin SDK)
       allow update: if false; // Solo avanzarFlujoEdpAction y acciones de facturación/cobro (Admin SDK)
       allow delete: if false; // Nunca se borra un EDP desde el cliente
@@ -1129,11 +1244,41 @@ service cloud.firestore {
     // reiniciar el historial. La exclusión va DENTRO del comodín porque en
     // Firestore las reglas que coinciden se combinan con OR: una regla más
     // específica no restringe a una más general.
+    /** Subcolecciones de obra con datos de dinero o de personas (H8). */
+    function esSubcoleccionInterna(coleccion) {
+      return coleccion in [
+        'presupuesto_partidas', 'presupuesto_snapshots', 'edps', 'gastos', 'aprobaciones_pago',
+        'subcontratos', 'config', 'configuracion', 'herramientas', 'audit_logs',
+        'bodega', 'movimientosBodega', 'movimientos_bodega', 'activos_usos',
+        'asistencia', 'sso_accidentes', 'ast', 'charlas_seguridad', 'checklists_seguridad',
+        'estados_de_pago', 'adicionales'
+      ] || coleccion.matches('asistente_.*');
+    }
+
+    /**
+     * Subcolecciones que escribe solo su regla propia (más abajo) o nadie
+     * desde el navegador. Van fuera del comodín: en Firestore las reglas que
+     * calzan se suman (OR) y el comodín anularía la restricción.
+     *   `sso_accidentes`, `edps`, `subcontratos`: rutas antiguas sin escritor
+     *   en el navegador (los accidentes viven en `accidentes_obra`, los EDP en
+     *   `estados_de_pago` y los subcontratos en la colección `subcontratos`).
+     */
+    function tieneReglaPorRol(coleccion) {
+      return coleccion in [
+        'sso_accidentes', 'edps', 'subcontratos',
+        'ast', 'charlas_seguridad', 'checklists_seguridad', 'certificados_obra',
+        'cde_documentos', 'herramientas', 'audit_logs',
+        'presupuesto_partidas', 'gastos', 'aprobaciones_pago'
+      ];
+    }
+
     match /proyectos/{proyectoId}/{coleccion}/{resto=**} {
       allow read: if coleccion != 'cubicaciones'
         && isMiembro(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-        );
+        )
+        // H8: lo de dinero y personas no lo lee un cliente ni un subcontratista.
+        && (!esSubcoleccionInterna(coleccion) || puedeVerInterno());
       // `recepciones_oc`: registro de cada recepción (guía, foto, rechazos y
       // excedentes). Lo escribe solo procesarRecepcionOCAction (Admin SDK)
       // dentro de la transacción: es la traza de auditoría y no se edita.
@@ -1157,7 +1302,8 @@ service cloud.firestore {
       // (bodeguero, jefe de terreno) podía ajustar el stock desde la consola y
       // saltarse el libro y las validaciones. La lectura sigue abierta a los
       // miembros de la organización.
-      allow create: if coleccion != 'partes_diarios'
+      allow create: if !tieneReglaPorRol(coleccion)
+        && coleccion != 'partes_diarios'
         && coleccion != 'bodega'
         && coleccion != 'movimientosBodega'
         && coleccion != 'recepciones_oc'
@@ -1170,10 +1316,10 @@ service cloud.firestore {
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
-      allow update, delete: if coleccion != 'partes_diarios'
+      allow update, delete: if !tieneReglaPorRol(coleccion)
+        && coleccion != 'partes_diarios'
         && coleccion != 'bodega'
         && coleccion != 'movimientosBodega'
-        && coleccion != 'audit_logs'
         && coleccion != 'snapshots'
         && coleccion != 'recepciones_oc'
         && coleccion != 'adicionales'
@@ -1185,6 +1331,126 @@ service cloud.firestore {
         && esOwnerOEditor(
           get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
         );
+    }
+
+    // ── Reglas por rol de las subcolecciones de obra ─────────────────────────
+    //  H1–H3 (dic-2026): el comodín dejaba a cualquier owner/editor reescribir
+    //  o borrar registros de seguridad, documentos y cifras de la obra.
+    function escribeObra(proyectoId) {
+      return tieneRolAplicacion(rolesObra()) && esOwnerOEditor(orgDelProyecto(proyectoId));
+    }
+    function escribeObraCon(proyectoId, roles) {
+      return tieneRolAplicacion(roles) && esOwnerOEditor(orgDelProyecto(proyectoId));
+    }
+
+    // AST: cerrado = firmado el permiso de trabajo; ya no se reescribe.
+    match /proyectos/{proyectoId}/ast/{astId} {
+      allow create: if escribeObra(proyectoId);
+      allow update: if escribeObra(proyectoId)
+        && resource.data.get('estado', 'borrador') != 'cerrado';
+      allow delete: if false;
+    }
+
+    // Charlas y checklist diario: se corrigen, no se borran.
+    match /proyectos/{proyectoId}/charlas_seguridad/{charlaId} {
+      allow create, update: if escribeObra(proyectoId);
+      allow delete: if false;
+    }
+    match /proyectos/{proyectoId}/checklists_seguridad/{fecha} {
+      allow create, update: if escribeObra(proyectoId);
+      allow delete: if false;
+    }
+
+    // Certificados de especialidades: borra gerencia o quien lo ingresó.
+    match /proyectos/{proyectoId}/certificados_obra/{certificadoId} {
+      allow create: if escribeObra(proyectoId)
+        && request.resource.data.get('creadoPor', '') == request.auth.uid;
+      allow update: if escribeObra(proyectoId)
+        && request.resource.data.get('creadoPor', '') == resource.data.get('creadoPor', request.auth.uid);
+      allow delete: if escribeObra(proyectoId)
+        && (tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO'])
+          || resource.data.get('creadoPor', '') == request.auth.uid);
+    }
+
+    // Documentos de la obra (CDE): desde el navegador solo cambia el estado;
+    // borra solo gerencia (igual que en storage.rules).
+    match /proyectos/{proyectoId}/cde_documentos/{docId} {
+      allow create: if escribeObra(proyectoId);
+      allow update: if escribeObra(proyectoId) && cambiaSolo(['estado']);
+      allow delete: if escribeObraCon(proyectoId, ['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']);
+    }
+
+    // Estado de las herramientas de ingeniería y su historial (solo agregar).
+    // `sso` conserva accidentes antiguos hasta que el servidor los copia a
+    // `accidentes_obra`: desde el navegador no se crean, cambian ni quitan.
+    match /proyectos/{proyectoId}/herramientas/{herramienta} {
+      allow create: if escribeObra(proyectoId)
+        && (herramienta != 'sso' || request.resource.data.get(['data', 'accidentes'], []) == []);
+      allow update: if escribeObra(proyectoId)
+        && (herramienta != 'sso'
+          || request.resource.data.get(['data', 'accidentes'], []) == resource.data.get(['data', 'accidentes'], []));
+      allow delete: if false;
+
+      match /historial/{versionId} {
+        allow create: if escribeObra(proyectoId);
+        allow update, delete: if false;
+      }
+    }
+
+    // H7: bitácora de la obra, solo agregar y a nombre propio.
+    match /proyectos/{proyectoId}/audit_logs/{logId} {
+      allow create: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && request.resource.data.get('userId', '') == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Partidas: la obra las administra; RR.HH., contabilidad y bodega solo
+    // suman sus costos (mano de obra, orden de compra, equipos).
+    match /proyectos/{proyectoId}/presupuesto_partidas/{partidaId} {
+      allow create, delete: if escribeObra(proyectoId);
+      allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && (tieneRolAplicacion(rolesObra())
+          || (tieneRolAplicacion(['CONTADOR', 'RRHH', 'BODEGUERO'])
+            && cambiaSolo([
+              'costoComprometido', 'costoIncurridoManoObra', 'costoIncurridoMateriales',
+              'costoIncurridoEquipos', 'costoIncurridoTotal', 'actualizadoEn', '_ts'
+            ])));
+    }
+
+    // Gastos: la obra los registra como pendientes; corregir o borrar, finanzas.
+    function rolesFinanzasObra() {
+      return ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO'];
+    }
+    match /proyectos/{proyectoId}/gastos/{gastoId} {
+      allow create: if escribeObraCon(proyectoId, rolesObra().concat(['CONTADOR']))
+        && (request.resource.data.get('estadoPago', 'pendiente') == 'pendiente'
+          || tieneRolAplicacion(rolesFinanzasObra()));
+      allow update, delete: if escribeObraCon(proyectoId, rolesFinanzasObra());
+    }
+
+    // Aprobación de pago a subcontratistas: nace «recibido»; terreno y
+    // prevención avanzan sus visaciones; finanzas y pagado, solo finanzas.
+    // Los montos no se editan después de ingresados.
+    function antesDeFinanzas(estado) {
+      return estado in ['recibido', 'vb_terreno', 'vb_prevencion', 'rechazado'];
+    }
+    match /proyectos/{proyectoId}/aprobaciones_pago/{aprobacionId} {
+      allow create: if escribeObraCon(proyectoId, rolesObra().concat(['CONTADOR']))
+        && request.resource.data.get('estadoActual', '') == 'recibido'
+        && !request.resource.data.keys().hasAny(['firmaFinanzas', 'estado', 'fechaAprobacion']);
+      allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && (
+          (tieneRolAplicacion(rolesFinanzasObra())
+            && cambiaSolo([
+              'estadoActual', 'firmaTerreno', 'firmaPrevencion', 'firmaFinanzas',
+              'estado', 'fechaAprobacion', '_ts'
+            ]))
+          || (tieneRolAplicacion(rolesObra())
+            && cambiaSolo(['estadoActual', 'firmaTerreno', 'firmaPrevencion', '_ts'])
+            && antesDeFinanzas(resource.data.get('estadoActual', 'recibido'))
+            && antesDeFinanzas(request.resource.data.get('estadoActual', 'recibido')))
+        );
+      allow delete: if escribeObraCon(proyectoId, ['SUPER_ADMIN', 'ADMIN']);
     }
 
     /**
@@ -1268,7 +1534,7 @@ service cloud.firestore {
     match /proyectos/{proyectoId}/adicionales/{adicionalId} {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-      );
+      ) && puedeVerInterno();
       allow create: if esOwnerOEditor(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
       ) && (

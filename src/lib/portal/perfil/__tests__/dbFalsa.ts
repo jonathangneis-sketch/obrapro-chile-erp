@@ -10,13 +10,14 @@ type Fila = Record<string, unknown>;
 
 export interface Escritura {
   col: string;
-  op: "add" | "update";
+  op: "add" | "set" | "update";
   id?: string;
   data: Fila;
 }
 
 interface RefFalsa<T> {
   get(): Promise<T>;
+  set(data: Fila): Promise<void>;
   update(data: Fila): Promise<void>;
 }
 
@@ -28,12 +29,16 @@ export function dbFalsa(colecciones: Record<string, Record<string, Fila>>) {
     async runTransaction<R>(
       fn: (tx: {
         get<T>(ref: RefFalsa<T>): Promise<T>;
+        set<T>(ref: RefFalsa<T>, data: Fila): void;
         update<T>(ref: RefFalsa<T>, data: Fila): void;
       }) => Promise<R>,
     ): Promise<R> {
       const pendientes: Array<() => Promise<void>> = [];
       const resultado = await fn({
         get: (ref) => ref.get(),
+        set: (ref, data) => {
+          pendientes.push(() => ref.set(data));
+        },
         update: (ref, data) => {
           pendientes.push(() => ref.update(data));
         },
@@ -69,6 +74,9 @@ export function dbFalsa(colecciones: Record<string, Record<string, Fila>>) {
             async get() {
               const d = colecciones[col]?.[id];
               return { exists: Boolean(d), id, data: () => d };
+            },
+            async set(data: Fila) {
+              escrituras.push({ col, op: "set", id, data });
             },
             async update(data: Fila) {
               escrituras.push({ col, op: "update", id, data });
