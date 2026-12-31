@@ -179,8 +179,9 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
       const lista = ruta.includes('/proyectos/[id]') ? ids : ids.slice(0, 1);
       for (const i of lista) {
         const url = concretar(ruta, i);
+        if (!url) continue;
         const pasa = !filtro.length || filtro.some((f) => (f.startsWith('=') ? url === f.slice(1) : url.includes(f)));
-        if (url && pasa) visitas.push({ ruta, url });
+        if (pasa) visitas.push({ ruta, url });
       }
     }
 
