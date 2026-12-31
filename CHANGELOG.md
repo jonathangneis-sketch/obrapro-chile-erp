@@ -22,17 +22,6 @@ perdió la trazabilidad.
 
 ---
 
-## [Sin publicar] - Prevención: registros que la cuadrilla firma con un QR (2026-12-30)
-
-- **Nuevo en Prevención → Firmas:** charla, capacitación, información de riesgos, entrega de EPP, acuse de reglamento y acta de comité. Se crea el registro, se muestra un QR y cada persona lee y firma con el dedo en su teléfono, sin cuenta.
-- **Quién firma:** la dotación de la obra viene marcada; se agregan personas de subcontrato con su RUT. Quien no está en la lista firma igual y queda señalado. Se puede dejar escrito que alguien no quiso firmar.
-- **Cierre:** si falta gente hay que explicar por qué, y sus nombres quedan en el PDF. El PDF se sella con una huella SHA-256 y un QR de verificación pública que muestra los RUT enmascarados. Después nadie puede cambiarlo ni borrarlo, tampoco desde Firestore.
-- **Después del cierre:** cada persona recibe por correo solo su constancia, y el EPP entregado se descuenta de Bodega. Si un correo o el stock fallan, se ve y se reintenta.
-- **Protecciones:** tope de 100 personas fuera de la lista por registro; quien encuentra una firma a su nombre puede avisar que no es suya; si el cierre se corta, se repite o se anula; el PDF adjunto sigue disponible después de cerrar.
-- **Sin despliegues aparte:** no cambia `firestore.rules` ni índices.
-- El movimiento de stock pasó de `bodegaActions.ts` a `bodegaMovimientoStock.ts`, con las mismas reglas, para usarlo en ambos lados.
-- El aviso de cookies no aparece en las pantallas públicas de firma, donde tapaba el botón.
-
 ## [Sin publicar] - Documentos del CDE con enlace de sesión, plan semanal conectado al Gantt y plazo de obra (2026-12-30)
 
 - **Documentos del CDE:** cada archivo guardaba un enlace de descarga permanente; quien lo tuviera podía bajarlo para siempre, aunque ya no fuera de la empresa. Ahora se guarda la ruta y, al abrirlo, `GET /api/proyectos/[id]/cde/[docId]` revisa la sesión y la obra y entrega un enlace firmado de 5 minutos. Los documentos antiguos se abren igual (la ruta sale de su enlace guardado sin pedirlo).
@@ -47,6 +36,17 @@ perdió la trazabilidad.
 - **Componentes:** botón secundario con relleno gris suave sin borde; etiquetas de estado de 12 px sin borde (antes 10 px en mayúsculas); encabezados de tabla en gris sin franja; indicadores con aviso marcan solo el ícono y la nota, sin marco naranja.
 - **Menú lateral:** íconos sueltos sin caja y una línea por sección (sin la descripción debajo); activo con relleno gris e ícono naranja. **Barra superior:** empresa y plan en una línea, sin rótulos ni separadores.
 - **Tema oscuro:** fondo negro y capas #1C1C1E / #2C2C2E; texto secundario más legible.
+
+## [Sin publicar] - Prevención: registros que la cuadrilla firma con un QR (2026-12-30)
+
+- **Nuevo en Prevención → Firmas:** charla, capacitación, información de riesgos, entrega de EPP, acuse de reglamento y acta de comité. Se crea el registro, se muestra un QR y cada persona lee y firma con el dedo en su teléfono, sin cuenta.
+- **Quién firma:** la dotación de la obra viene marcada; se agregan personas de subcontrato con su RUT. Quien no está en la lista firma igual y queda señalado. Se puede dejar escrito que alguien no quiso firmar.
+- **Cierre:** si falta gente hay que explicar por qué, y sus nombres quedan en el PDF. El PDF se sella con una huella SHA-256 y un QR de verificación pública que muestra los RUT enmascarados. Después nadie puede cambiarlo ni borrarlo, tampoco desde Firestore.
+- **Después del cierre:** cada persona recibe por correo solo su constancia, y el EPP entregado se descuenta de Bodega. Si un correo o el stock fallan, se ve y se reintenta.
+- **Protecciones:** tope de 100 personas fuera de la lista por registro; quien encuentra una firma a su nombre puede avisar que no es suya; si el cierre se corta, se repite o se anula; el PDF adjunto sigue disponible después de cerrar.
+- **Sin despliegues aparte:** no cambia `firestore.rules` ni índices.
+- El movimiento de stock pasó de `bodegaActions.ts` a `bodegaMovimientoStock.ts`, con las mismas reglas, para usarlo en ambos lados.
+- El aviso de cookies no aparece en las pantallas públicas de firma, donde tapaba el botón.
 
 ## [Sin publicar] - Google puede mostrar la página en producción (2026-12-30)
 
