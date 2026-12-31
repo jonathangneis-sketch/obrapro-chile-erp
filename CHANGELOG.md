@@ -62,6 +62,17 @@ perdió la trazabilidad.
 - **Menú lateral:** íconos sueltos sin caja y una línea por sección (sin la descripción debajo); activo con relleno gris e ícono naranja. **Barra superior:** empresa y plan en una línea, sin rótulos ni separadores.
 - **Tema oscuro:** fondo negro y capas #1C1C1E / #2C2C2E; texto secundario más legible.
 
+## [Sin publicar] - Accidentes que no se borran y plazo de la DIAT (2026-12-31)
+
+- **No se borran:** antes un botón eliminaba el accidente sin preguntar ni dejar rastro. Ahora se corrige o se anula con un motivo, y el historial guarda quién, cuándo y qué decía antes. Los datos pasaron a `accidentes_obra`, que solo escribe el servidor.
+- **Accidentes anteriores:** se copian solos al abrir Prevención, sin tocar el original.
+- **Plazo de la denuncia:** se pide cuándo se enteró la empresa y se ve cuánto queda de las 24 horas para la DIAT o la DIEP. ObraPro no la envía: se anota que se presentó.
+- **Accidente grave o fatal:** el aviso decía «notificar SEREMI e ISL». Según SUSESO se avisa de inmediato a la Inspección del Trabajo y a la SEREMI de Salud, y se suspende la faena afectada. No aplica al trayecto.
+- **Reporte semanal:** leía los accidentes de un lugar donde ninguna pantalla los guardaba y siempre decía cero. Ahora usa la misma lista.
+- **Quién ve el relato:** administración, RR.HH., gerencia de proyecto y jefatura de terreno. El resto ve solo los totales.
+- **Compilación:** sin caché en disco, el pico de memoria baja de 5,6 a 3,9 GB. Vercel cortaba a veces la compilación por falta de memoria.
+- **Sin despliegues aparte:** no cambia `firestore.rules` ni índices.
+
 ## [Sin publicar] - Prevención: registros que la cuadrilla firma con un QR (2026-12-30)
 
 - **Nuevo en Prevención → Firmas:** charla, capacitación, información de riesgos, entrega de EPP, acuse de reglamento y acta de comité. Se crea el registro, se muestra un QR y cada persona lee y firma con el dedo en su teléfono, sin cuenta.

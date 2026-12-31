@@ -85,7 +85,7 @@ const FLAT_COLLECTIONS_CON_TENANCY = [
   // tiene retención legal (RETENCION_LEGAL) y se informa como conservada.
   "cotizaciones", "solicitudes_materiales", "recursos", "cphs_registro",
   "cphs_actas", "documentos_empresa", "rrhh_seguridad", "rrhh_lre_exports",
-  "finanzas_notas_dte", "sesiones_firma",
+  "finanzas_notas_dte", "sesiones_firma", "accidentes_obra",
 ];
 
 const BATCH_SIZE = 400;

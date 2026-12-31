@@ -333,6 +333,41 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     especialidad: "general",
   },
 
+  // ─── Accidentes del trabajo. Se leyó el Compendio SUSESO el 2026-12-30 (libros
+  // III y IV) y, dentro de él, el art. 71 del DS 101. No el texto completo de la
+  // ley ni del decreto en la BCN; sus fechas tampoco se contrastaron. Por eso «verificar».
+  {
+    id: "ley-16744",
+    tipo: "ley",
+    denominacionOficial: "Establece normas sobre accidentes del trabajo y enfermedades profesionales",
+    numeroAnio: "Ley N°16.744",
+    organismoEmisor: "Ministerio del Trabajo y Previsión Social",
+    fechaPublicacion: "1968-02-01",
+    fechaVigencia: "1968-05-01",
+    estado: "verificar",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.suseso.gob.cl/613/w3-propertyvalue-137143.html",
+    articulosCitados: [
+      { articulo: "Art. 76", uso: "Accidente fatal o grave: suspender la faena afectada e informar de inmediato a la Inspección del Trabajo y a la SEREMI de Salud. No aplica al trayecto ni reemplaza la DIAT." },
+    ],
+    especialidad: "rrhh",
+  },
+  {
+    id: "ds-101-1968",
+    tipo: "decreto",
+    denominacionOficial: "Reglamento para la aplicación de la Ley N°16.744",
+    numeroAnio: "DS N°101/1968",
+    organismoEmisor: "Ministerio del Trabajo y Previsión Social",
+    fechaPublicacion: "1968-06-07",
+    fechaVigencia: "1968-06-07",
+    estado: "verificar",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.suseso.gob.cl/613/w3-propertyvalue-188528.html",
+    articulosCitados: [
+      { articulo: "Art. 71", uso: "Denuncia del accidente (DIAT) en un plazo no superior a 24 horas de conocido." },
+    ],
+    especialidad: "rrhh",
+  },
   // ─── DS 44 (gestión preventiva). Leídos los arts. 1 a 57 en el Diario Oficial el
   // 2026-12-30; faltan los arts. 58 a 72 y las tablas de los arts. 54 y 55. El
   // art. 72 se cita por el Formulario Único de Fiscalización. Por eso «verificar».

@@ -93,6 +93,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
       return fn({
         get: (ref: { get: () => Promise<unknown> }) => ref.get(),
         set: (ref: { set: (d: unknown) => Promise<void> }, d: unknown) => ref.set(d),
+        create: (ref: { create: (d: unknown) => Promise<void> }, d: unknown) => ref.create(d),
       });
     },
   }),
@@ -138,7 +139,9 @@ function sembrar() {
   poner("rdis", "r3", { organizationId: "org-1", proyectoId: "otra-obra", estado: "Abierta" });
   poner("no_conformidades", "n1", { organizationId: "org-1", proyectoId: "obra-1", estado: "pendiente", creadoEn: ts("2026-10-14T15:00:00Z") });
   poner("proyectos/obra-1/no_conformidades", "n2", { estado: "cerrada", fecha: "2026-10-01" });
-  poner("proyectos/obra-1/sso_accidentes", "a1", { fecha: ts("2026-10-15T15:00:00Z"), tipo: "leve", diasPerdidos: 3, resuelto: false });
+  // Uno guardado por la pantalla antigua y uno anulado, que no se cuenta.
+  poner("proyectos/obra-1/herramientas", "sso", { data: { accidentes: [{ id: "acc-1", fecha: "2026-10-15", tipo: "leve", diasPerdidos: 3, descripcion: "Corte", resuelto: false }] } });
+  poner("accidentes_obra", "a2", { organizationId: "org-1", proyectoId: "obra-1", fecha: "2026-10-15", tipo: "grave", diasPerdidos: 9, resuelto: false, anulado: { en: "x", motivo: "x" } });
 }
 
 beforeEach(() => {
@@ -219,7 +222,7 @@ describe("reporteSemanalFuentesRepository.leer", () => {
   it("una fuente que falla cae como «sin datos» (null), no como cero, y no tumba el reporte", async () => {
     fallar.add("rdis");
     fallar.add("proyectos/obra-1/plan_semanal");
-    fallar.add("proyectos/obra-1/sso_accidentes");
+    fallar.add("accidentes_obra");
     const f = (await leer())!;
     expect(f.incidencias.rdi).toBeNull();
     expect(f.incidencias.sso).toBeNull();
