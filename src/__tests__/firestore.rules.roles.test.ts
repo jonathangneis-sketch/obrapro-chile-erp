@@ -328,3 +328,40 @@ describe("Sesiones anónimas", () => {
     await assertFails(setDoc(doc(anonimo(), "organizaciones/org_u-anon/recursos/r"), { a: 1 }));
   });
 });
+
+describe("montos de gastos y aprobaciones de pago: tipo, rango y tamaño", () => {
+  const gasto = {
+    montoNeto: 1000, montoIva: 190, montoTotal: 1190, razonSocial: "Áridos",
+    rutProveedor: "1-9", descripcion: "Grava", estadoPago: "pendiente",
+  };
+  const aprobacion = {
+    estadoActual: "recibido", montoNetoCobrado: 1000, montoIva: 190, montoTotal: 1190,
+    retencionAplicada: 50, montoLiquido: 1140,
+  };
+
+  it("acepta lo que escriben las pantallas", async () => {
+    await assertSucceeds(setDoc(p(jefe(), "gastos/ok"), gasto));
+    await assertSucceeds(setDoc(p(jefe(), "aprobaciones_pago/ok"), aprobacion));
+    // Sin porcentaje de retención la pantalla guarda NaN: sigue pasando.
+    await assertSucceeds(
+      setDoc(p(jefe(), "aprobaciones_pago/sinpct"), { ...aprobacion, retencionAplicada: NaN, montoLiquido: NaN }),
+    );
+  });
+
+  it.each([
+    ["monto como texto", { montoTotal: "1190" }],
+    ["monto NaN", { montoNeto: NaN }],
+    ["monto infinito", { montoTotal: Infinity }],
+    ["monto absurdo", { montoIva: 1e15 }],
+    ["descripción enorme", { descripcion: "x".repeat(5001) }],
+  ])("gastos rechaza %s", async (_caso, cambio) => {
+    await assertFails(setDoc(p(jefe(), "gastos/mal"), { ...gasto, ...cambio }));
+    await assertFails(updateDoc(p(contador(), "gastos/g1"), cambio));
+  });
+
+  it("aprobaciones de pago rechaza montos que no son números válidos", async () => {
+    await assertFails(setDoc(p(jefe(), "aprobaciones_pago/m1"), { ...aprobacion, montoTotal: "1190" }));
+    await assertFails(setDoc(p(jefe(), "aprobaciones_pago/m2"), { ...aprobacion, montoNetoCobrado: Infinity }));
+    await assertFails(setDoc(p(jefe(), "aprobaciones_pago/m3"), { ...aprobacion, montoLiquido: "x" }));
+  });
+});
