@@ -6,7 +6,9 @@ import {
   periodoAMMYYYY,
   filaPrevired105ATexto,
   resolverTipoJornadaPrevired,
-  REFORMA_SIN_CAMPO_EN_LAYOUT,
+  reformaSinDeclararEnArchivo,
+  repartirSalud,
+  resolverMovimientoPersonal,
   type FilaPreviredInput,
 } from "../previredArchivo";
 
@@ -98,15 +100,21 @@ describe("construirFilaPrevired105", () => {
     expect(col[28]).toBe("14580");
   });
 
-  it("ubica el bloque de salud en las columnas 75/77/80 (índices 74/76/79)", () => {
+  it("Fonasa: 7 % en el campo 70 sobre la renta del 64, código 07 y moneda 1; los de Isapre en 0", () => {
     const col = construirFilaPrevired105(inputBase);
-    expect(col[74]).toBe("07");
-    expect(col[76]).toBe("900000");
-    expect(col[79]).toBe("63000");
-    // las columnas intermedias del bloque (FUN, moneda, cotización pactada) no se completan
-    expect(col[75]).toBe("");
-    expect(col[77]).toBe("");
-    expect(col[78]).toBe("");
+    expect([col[63], col[69], col[74], col[77]]).toEqual(["900000", "63000", "07", "1"]);
+    expect([col[76], col[78], col[79], col[80]]).toEqual(["0", "0", "0", "0"]);
+  });
+
+  it("Isapre: 7 % en el campo 80 y lo pactado de más en el 81; el plan (78 y 79) queda por completar", () => {
+    const col = construirFilaPrevired105({ ...inputBase, codigoInstitucionSalud: "", cotizacionSalud: 100_000 });
+    expect([col[76], col[79], col[80]]).toEqual(["900000", "63000", "37000"]);
+    expect([col[69], col[74], col[77], col[78]]).toEqual(["0", "", "", ""]);
+  });
+
+  it("Fonasa con Caja de Compensación: 4,2 % a la caja (90) y 2,8 % a Fonasa (70)", () => {
+    const col = construirFilaPrevired105({ ...inputBase, codigoCCAF: "01" });
+    expect([col[69], col[82], col[83], col[89]]).toEqual(["25200", "01", "900000", "37800"]);
   });
 
   it("ubica el bloque mutual en las columnas 96-98 (índices 95-97)", () => {
@@ -114,6 +122,12 @@ describe("construirFilaPrevired105", () => {
     expect(col[95]).toBe("01");
     expect(col[96]).toBe("900000");
     expect(col[97]).toBe("8370");
+  });
+
+  it("sin mutual (ISL): la cotización de accidentes va en el campo 71 y los de mutual en 0", () => {
+    const col = construirFilaPrevired105({ ...inputBase, codigoMutual: "00" });
+    expect([col[70], col[95], col[96], col[97]]).toEqual(["8370", "00", "0", "0"]);
+    expect(construirFilaPrevired105(inputBase)[70]).toBe("0");
   });
 
   it("ubica el bloque de cesantía en las columnas 100-102 (índices 99-101)", () => {
@@ -140,10 +154,10 @@ describe("construirFilaPrevired105", () => {
     expect(construirFilaPrevired105({ ...inputBase, sexo: "otro" })[5]).toBe("");
   });
 
-  it("tramo 'NO' (sin cargas) deja las columnas de asignación familiar en blanco", () => {
+  it("sin cargas declara el tramo D (sin derecho): el campo 18 es obligatorio", () => {
     const col = construirFilaPrevired105({ ...inputBase, tramoAsignacionFamiliar: "NO", numeroCargas: 0 });
-    expect(col[17]).toBe("");
-    expect(col[18]).toBe("");
+    expect(col[17]).toBe("D");
+    expect(col[18]).toBe("0");
   });
 
   it("código de institución de salud vacío (Isapre sin identificar) se respeta tal cual, no se rellena con un valor inventado", () => {
@@ -162,11 +176,11 @@ describe("construirFilaPrevired105", () => {
     expect(col[9]).toBe("032026");
   });
 
-  it("las columnas 103-104 (RUT/DV pagadora de subsidio, layout v58) quedan en blanco", () => {
+  it("las columnas 103-104 (RUT/DV pagadora de subsidio, layout v58) van sin dato", () => {
     // Antes se escribía ahí la cotización Ley 21.735: el layout oficial
     // reserva esas columnas para el RUT de la entidad pagadora del subsidio.
     const col = construirFilaPrevired105({ ...inputBase });
-    expect(col[102]).toBe("");
+    expect(col[102]).toBe("0");
     expect(col[103]).toBe("");
   });
 });
@@ -205,11 +219,59 @@ describe("Previred layout v101 — campo 93 Tipo de Jornada (Tabla 22)", () => {
     expect(construirFilaPrevired105(inputBase)[92]).toBe("");
   });
 
-  it("no genera campos adivinados: 92, 94 y 95 (reforma) quedan vacíos mientras falte la especificación", () => {
-    expect(REFORMA_SIN_CAMPO_EN_LAYOUT).toBe(true);
-    const col = construirFilaPrevired105({ ...inputBase, tipoJornada: "1" });
-    expect(col[91]).toBe("");
-    expect(col[93]).toBe("");
-    expect(col[94]).toBe("");
+  it("los campos de la reforma van en 28 (sumado), 94 y 95", () => {
+    const col = construirFilaPrevired105({
+      ...inputBase,
+      capitalizacionIndividualEmpleador: 900,
+      expectativaVida: 6_390,
+      rentabilidadProtegida: 8_100,
+    });
+    expect([col[27], col[93], col[94]]).toEqual(["102400", "6390", "8100"]);
+  });
+
+  it("con licencia el campo 92 (RIMA) y el movimiento quedan en blanco; sin licencia, en 0", () => {
+    const con = construirFilaPrevired105({ ...inputBase, faltaRIMA: true, movimiento: null });
+    expect([con[14], con[15], con[16], con[91]]).toEqual(["", "", "", ""]);
+    const sin = construirFilaPrevired105(inputBase);
+    expect([sin[13], sin[14], sin[91]]).toEqual(["00", "0", "0"]);
+  });
+
+  it("un «;» en un nombre no corre las columnas", () => {
+    expect(filaPrevired105ATexto({ ...inputBase, nombres: "Ana; María" }).split(";")).toHaveLength(105);
+  });
+
+  it("solo los períodos de agosto 2025 a julio 2026 quedan sin la reforma en el archivo", () => {
+    expect(["2025-07", "2025-08", "2026-07", "2026-08"].map(reformaSinDeclararEnArchivo)).toEqual([false, true, true, false]);
+  });
+});
+
+describe("repartirSalud", () => {
+  it("la suma siempre es lo descontado, aunque haya redondeos", () => {
+    for (const renta of [333_333, 999_999, 1_719_115]) {
+      const monto = Math.round(renta * 0.07);
+      const s = repartirSalud({ monto, renta, esFonasa: true, conCCAF: true });
+      expect(s.fonasa + s.ccaf).toBe(monto);
+    }
+  });
+});
+
+describe("resolverMovimientoPersonal", () => {
+  const base = { periodo: "2026-12", tipoContrato: "indefinido", fechaIngresoISO: "2024-03-01", diasTrabajados: 30 };
+  it("mes completo: sin movimiento", () => {
+    expect(resolverMovimientoPersonal(base)).toEqual({ movimiento: { codigo: "0" } });
+  });
+  it("ingreso del 16-dic (16 días): código según el contrato", () => {
+    const p = { ...base, fechaIngresoISO: "2026-12-16", diasTrabajados: 16 };
+    expect(resolverMovimientoPersonal(p).movimiento).toEqual({ codigo: "1", desde: "16-12-2026" });
+    expect(resolverMovimientoPersonal({ ...p, tipoContrato: "plazo_fijo" }).movimiento).toEqual({ codigo: "7", desde: "16-12-2026" });
+    expect(resolverMovimientoPersonal({ ...p, tipoContrato: "por_faena" }).movimiento).toBeNull();
+  });
+  it("retiro: código 2 con la fecha en «hasta»", () => {
+    expect(resolverMovimientoPersonal({ ...base, fechaTerminoISO: "2026-12-10", diasTrabajados: 10 }).movimiento).toEqual({ codigo: "2", hasta: "10-12-2026" });
+  });
+  it("licencia, permiso sin goce y días sin explicar no se inventan", () => {
+    expect(resolverMovimientoPersonal({ ...base, diasLicencia: 5, diasTrabajados: 25 }).movimiento).toBeNull();
+    expect(resolverMovimientoPersonal({ ...base, diasSinGoce: 2, diasTrabajados: 28 }).motivo).toContain("movimiento 4");
+    expect(resolverMovimientoPersonal({ ...base, diasTrabajados: 28 }).motivo).toContain("no explican");
   });
 });

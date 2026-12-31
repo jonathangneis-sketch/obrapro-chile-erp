@@ -121,7 +121,7 @@ describe("valores legales verificados contra la fuente oficial (2026-10-22)", ()
 });
 
 describe("registro de vigencia: las fechas reflects la verificacion real", () => {
-  it("los indicadores re-verificados el 2026-12-11 (Previred nov-2026, SP, DT, SII) declaran esa fecha", () => {
+  it("los indicadores releídos el 2026-12-30 (Previred dic-2026, SP, DT, SII, ISL) declaran esa fecha", () => {
     const porClave = Object.fromEntries(
       REGISTRO_VIGENCIA_INDICADORES.map((i) => [i.clave, i.verificadoEl]),
     );
@@ -132,25 +132,21 @@ describe("registro de vigencia: las fechas reflects la verificacion real", () =>
       "reforma_ley_21735",
       "mutual_basica",
       "asignacion_familiar",
-      "cesantia_once_anios",
       "mutual_adicional_tope",
+      "impuesto_unico_tramos",
+      "tasas_afp",
+      "utm_fallback",
       "previred_layout",
     ]) {
-      expect(porClave[clave], clave).toBe("2026-12-11");
+      expect(porClave[clave], clave).toBe("2026-12-30");
     }
-    // El impuesto único no cambió: sigue la verificación del 2026-10-22.
-    expect(porClave["impuesto_unico_tramos"], "impuesto_unico_tramos").toBe(VERIFICADO);
-    // Tasas AFP reconfirmadas el 2026-12-27 contra Previred (remuneraciones
-    // diciembre 2026, a pagar en enero 2027); la UTM de respaldo, el 2026-12-02
-    // contra la tabla UTM-UTA 2026 del SII (UTM de diciembre).
-    expect(porClave["tasas_afp"], "tasas_afp").toBe("2026-12-27");
-    expect(porClave["utm_fallback"], "utm_fallback").toBe("2026-12-11");
+    // No se releyó el 30-dic: conserva su fecha.
+    expect(porClave["cesantia_once_anios"]).toBe("2026-12-11");
   });
 
   it("ninguna fuente del registro esta rota (404) — se comprobo al verificar", () => {
     // La URL del impuesto unico estaba rota (404) y se corrigio el 2026-10-22.
-    // La fuente de la jornada fue reemplazada por el minisitio oficial DT y se
-    // verificó el 2026-10-23. Este test fija las fuentes, no hace peticiones.
+    // La fuente de la jornada es el minisitio oficial de la DT. Este test fija las fuentes, no hace peticiones.
     const porClave = Object.fromEntries(
       REGISTRO_VIGENCIA_INDICADORES.map((i) => [i.clave, i.fuente]),
     );
@@ -160,8 +156,8 @@ describe("registro de vigencia: las fechas reflects la verificacion real", () =>
     expect(porClave.jornada_ley_21561).toBe(
       "https://www.dt.gob.cl/portal/1626/w3-propertyname-2556.html",
     );
-    expect(jornada?.verificadoEl).toBe("2026-10-23");
-    expect(porClave.impuesto_unico_tramos).toContain("impuesto2026.htm");
+    expect(jornada?.verificadoEl).toBe("2026-12-30");
+    expect(porClave.impuesto_unico_tramos).toContain("impuesto2027.htm");
   });
 
   it("el registro no declara ningun indicador vencido a la fecha de hoy", () => {

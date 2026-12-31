@@ -13,15 +13,16 @@
  *   B: sobre $649.039 hasta $947.990  → $13.870
  *   C: sobre $947.990 hasta $1.478.539 → $4.382
  *   D: sobre $1.478.539               → sin derecho
- * Fuentes (consultadas 2026-12-11):
- *  - Previred, indicadores previsionales (rem. noviembre 2026):
+ * Fuentes (consultadas 2026-12-30):
+ *  - Previred, indicadores previsionales (rem. diciembre 2026):
  *    https://www.previred.com/indicadores-previsionales/ (coincide con la
  *    verificación del informe legal del 2026-12-11)
  *  - Ley 21.830: https://www.diariooficial.interior.gob.cl/publicaciones/2026/06/22/44481-B/01/2829298.pdf
  *
- * ⚠ ENERO 2027: la misma ley (art. 6) reajusta los tramos y montos junto con el
- * ingreso mínimo por IPC, por decreto "a más tardar el 15-ene-2027". Ese
- * decreto no existe a la fecha: NO se inventan los montos 2027. Para períodos
+ * ⚠ ENERO 2027: la misma ley (art. 6) sube los TRAMOS de ingreso en la misma
+ * proporción que el ingreso mínimo, por decreto "a más tardar el 15-ene-2027";
+ * el artículo no nombra los montos por carga (texto releído el 2026-12-30). Ese
+ * decreto no existe a la fecha: NO se inventan los tramos 2027. Para períodos
  * desde 2027-01 la función devuelve los valores de 2026 con
  * `estado = "pendiente_decreto"` y el llamador debe mostrarlo. Al publicarse,
  * agregar la fila nueva a `TABLAS_ASIGNACION_FAMILIAR`.

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Download, FileCheck2 } from "lucide-react";
+import { FileCheck2, FileText } from "lucide-react";
 import { Aviso, Boton, ErrorCarga, Esqueleto, Seccion, Tarjeta } from "@/components/portal/ui";
 import { SelectorMes } from "./SelectorMes";
 
@@ -29,14 +29,15 @@ export function SeccionCertificados({
   error,
   onReintentar,
   descargando,
-  onDescargar,
+  onVer,
 }: {
   datos: CertificadosDTO | null;
   cargando: boolean;
   error: string | null;
   onReintentar: () => void;
   descargando: string | null;
-  onDescargar: (clave: string, ruta: string, nombreBase: string) => void;
+  /** Abre el certificado en la vista previa; desde ahí se descarga. */
+  onVer: (clave: string, ruta: string, nombreBase: string, titulo: string) => void;
 }) {
   // La lista llega de la API en cada carga; se compara por contenido para no reiniciar la elección.
   const clavePeriodos = (datos?.cotizaciones.periodos ?? []).join(",");
@@ -67,11 +68,11 @@ export function SeccionCertificados({
                 <Boton
                   className="mt-3 w-full sm:w-auto"
                   variante="secundario"
-                  icono={Download}
+                  icono={FileText}
                   cargando={descargando === "cert-antiguedad"}
-                  onClick={() => onDescargar("cert-antiguedad", "/api/portal/certificados/antiguedad", "Certificado_de_antiguedad")}
+                  onClick={() => onVer("cert-antiguedad", "/api/portal/certificados/antiguedad", "Certificado_de_antiguedad", "Certificado de antigüedad")}
                 >
-                  Descargar certificado
+                  Ver certificado
                 </Boton>
               </>
             ) : (
@@ -105,18 +106,19 @@ export function SeccionCertificados({
                 <Boton
                   className="mt-3 w-full sm:w-auto"
                   variante="secundario"
-                  icono={Download}
+                  icono={FileText}
                   disabled={rangoInvertido || !desde || !hasta}
                   cargando={descargando === "cert-cotizaciones"}
                   onClick={() =>
-                    onDescargar(
+                    onVer(
                       "cert-cotizaciones",
                       `/api/portal/certificados/cotizaciones?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`,
                       `Certificado_de_cotizaciones_${desde}_${hasta}`,
+                      "Certificado de cotizaciones",
                     )
                   }
                 >
-                  Descargar certificado
+                  Ver certificado
                 </Boton>
                 <p className="mt-3 text-[13px] leading-relaxed text-[var(--pt-text-muted)]">
                   Informa lo descontado en tus liquidaciones. Que el pago llegó a cada institución lo acreditan tu AFP, Fonasa o tu Isapre y la AFC.

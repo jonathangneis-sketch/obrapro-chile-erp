@@ -39,7 +39,7 @@ export function AyudaSinMarcar() {
             <Link href="/portal/historial" className="font-semibold text-[var(--pt-text)] underline underline-offset-4">
               historial de asistencia
             </Link>
-            : cada una trae un código de verificación.
+            : ahí queda cada una, con la hora y la obra.
           </p>
         </div>
       </details>

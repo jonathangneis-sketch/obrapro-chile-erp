@@ -30,7 +30,6 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 }));
 
 import { indicadoresEconomicosAdminService } from "../indicadoresEconomicosAdminService";
-import { UTM_VIGENTE } from "@/lib/domain/hr/previredIndicadores";
 
 const ind = (fecha: string, uf: number, utm: number, fuente = "cron") => ({
   fecha,
@@ -105,7 +104,7 @@ describe("getDelPeriodo", () => {
     const r = await indicadoresEconomicosAdminService.getDelPeriodo("2026-10");
     expect(h.lecturas).toHaveLength(16); // el día de corte + 15 hacia atrás
     expect(h.lecturas[15]).toBe("2026-10-16");
-    expect(r).toEqual({ uf: 0, utm: UTM_VIGENTE, fuente: "sin-dato-historico", fechaDato: null, desactualizado: true });
+    expect(r).toEqual({ uf: 0, utm: 72_151 /* SII, octubre 2026 */, fuente: "sin-dato-historico", fechaDato: null, desactualizado: true });
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect((console.warn as unknown as { mock: { calls: string[][] } }).mock.calls[0][0]).toContain("2026-10");
   });

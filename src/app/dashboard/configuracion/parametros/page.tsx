@@ -60,7 +60,8 @@ import type { ParametrosLiquidacionVivos } from "@/lib/domain/hr/parametrosPrevi
 import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
-import { esDatoDesactualizado, formatFechaISO } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import { esDatoDesactualizado } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 const pct = (n: number, dec = 2) => formatPorcentaje(n * 100, dec);
 const clp = (n: number) => `${formatCLPCanonical(Math.round(n))}`;
@@ -144,7 +145,7 @@ export default function ParametrosPage() {
       cancelado = true;
     };
   }, [periodo]);
-  const imm = estadoIMMPeriodo(periodo, vivos?.estado === "exacto");
+  const imm = estadoIMMPeriodo(periodo, vivos?.estado === "exacto", vivos?.immMensual);
   const utmRespaldo = resolverUTMRespaldo(periodo);
   const avisos: AvisoLegal[] =
     vivos === undefined ? [] : avisosParametrosLegales({ periodo, vivos });
@@ -167,7 +168,7 @@ export default function ParametrosPage() {
       valor: imm.estado === "pendiente_decreto" ? `${clp(imm.monto)} (valor anterior)` : clp(vivos?.immMensual ?? IMM_VIGENTE),
       nota:
         imm.estado === "pendiente_decreto"
-          ? "PENDIENTE DE DECRETO: el reajuste de enero 2027 se fija por decreto a más tardar el 15-ene-2027. Cargarlo antes de cerrar la nómina."
+          ? "Valor de enero aún no publicado: el decreto sale a más tardar el 15-01-2027. Mientras tanto se usa el de diciembre."
           : `Ley 21.830 · base del tope de gratificación legal (${GRATIFICACION_TOPE_IMM_MULTIPLICADOR.toLocaleString("es-CL")} IMM al año)`,
     },
     {
@@ -265,7 +266,7 @@ export default function ParametrosPage() {
         </div>
 
         {indicadorHoy &&
-          esDatoDesactualizado(formatFechaISO(new Date()), indicadorHoy.fecha) && (
+          esDatoDesactualizado(fechaISOChile(), indicadorHoy.fecha) && (
             <AvisoIndicadoresRespaldo desactualizadoDesde={indicadorHoy.fecha} />
           )}
 

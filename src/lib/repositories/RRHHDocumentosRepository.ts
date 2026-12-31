@@ -6,6 +6,8 @@ import {
   getDocs,
   setDoc,
   addDoc,
+  deleteField,
+  type WriteBatch,
   updateDoc,
   query,
   where,
@@ -36,6 +38,7 @@ import { fechaISOLocal } from "@/lib/utils/fechaChile";
 
 // ── Trabajadores (colección plana, solo lectura de activos desde acá) ────────
 
+import { cambiosDeFichaPorContrato, type ContratoDelTrabajador } from "@/lib/domain/hr/fichaDesdeContrato";
 import type {
   Trabajador,
   DocumentosTrabajador,
@@ -313,12 +316,30 @@ export class RRHHDocumentosRepository {
     // Sin `sinUndefined`, cualquier campo opcional vacío del formulario
     // (bono de colación, fecha de término de un indefinido…) llegaba como
     // `undefined` y Firestore rechazaba el contrato completo.
-    const docRef = await addDoc(collection(db, "contratos_trabajo"), {
+    const docRef = doc(collection(db, "contratos_trabajo"));
+    const batch = writeBatch(db);
+    batch.set(docRef, {
       ...sinUndefined(data),
       organizationId: orgId,
       creadoEn: serverTimestamp(),
     });
+    const contrato = data as ContratoDelTrabajador;
+    if (contrato.estadoContrato === "vigente") RRHHDocumentosRepository.ponerFichaAlDia(batch, contrato);
+    await batch.commit();
     return docRef.id;
+  }
+
+  /**
+   * Copia a la ficha lo que manda el contrato vigente (tipo, sueldo y término),
+   * en la misma escritura: es lo que leen liquidación, finiquito y Previred.
+   */
+  private static ponerFichaAlDia(batch: WriteBatch, contrato: ContratoDelTrabajador): void {
+    const cambios = cambiosDeFichaPorContrato(contrato);
+    if (!cambios || !contrato.trabajadorId) return;
+    batch.update(doc(db, "trabajadores", contrato.trabajadorId), {
+      ...cambios,
+      ...(cambios.fechaTermino === null ? { fechaTermino: deleteField() } : {}),
+    });
   }
 
   /**
@@ -326,10 +347,15 @@ export class RRHHDocumentosRepository {
    * el trabajador lo ve y lo firma en su portal.
    */
   static async aprobarContratoParaFirma(contratoId: string): Promise<void> {
-    await updateDoc(doc(db, "contratos_trabajo", contratoId), {
+    const ref = doc(db, "contratos_trabajo", contratoId);
+    const snap = await getDoc(ref);
+    const batch = writeBatch(db);
+    batch.update(ref, {
       estadoContrato: "vigente",
       aprobadoParaFirmaEn: serverTimestamp(),
     });
+    if (snap.exists()) RRHHDocumentosRepository.ponerFichaAlDia(batch, snap.data() as ContratoDelTrabajador);
+    await batch.commit();
   }
 
   // ── Finiquitos ───────────────────────────────────────────────────────────

@@ -71,6 +71,12 @@ describe("GET /api/rrhh/liquidaciones/[id]/pdf", () => {
     expect(m.obtenerPdf).toHaveBeenCalledWith("liqX", "org1", "https://app.test");
   });
 
+  it("una empresa que bajó de plan sigue descargando sus liquidaciones", async () => {
+    const { verificarModuloDelPlan } = await import("@/lib/auth/moduloGuard");
+    vi.mocked(verificarModuloDelPlan).mockResolvedValue({ ok: false, status: 402, error: "Plan sin RRHH." });
+    expect((await llamar()).status).toBe(200);
+  });
+
   it("camino feliz: devuelve el PDF con los headers correctos", async () => {
     const res = await llamar();
     expect(res.status).toBe(200);

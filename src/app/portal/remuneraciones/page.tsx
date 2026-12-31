@@ -4,7 +4,8 @@
  * REMUNERACIONES — las liquidaciones de sueldo del trabajador, mes a mes.
  *
  * Cada liquidación muestra el líquido a pagar; al abrirla se ve de dónde sale
- * (haberes y descuentos), se descarga el PDF y, si falta, se firma con el PIN
+ * (haberes y descuentos), se ve el PDF dentro del portal (con «Descargar» en la
+ * vista previa, para quien lo quiera guardar) y, si falta, se firma con el PIN
  * (firma electrónica simple, Ley 19.799). Las fechas pasan por
  * `@/lib/portal/fechas`.
  */
@@ -24,7 +25,7 @@ export default function RemuneracionesPage() {
     "/api/portal/liquidaciones",
     "No pudimos cargar tus liquidaciones. Revisa tu conexión e inténtalo de nuevo.",
   );
-  const { descargando, descargar } = useDescargaPortal(carga.authFetch);
+  const { descargando, ver } = useDescargaPortal(carga.authFetch);
   const { pedirFirma, modal } = useFirmaPortal(carga.authFetch, carga.recargar);
   // Lo que el trabajador abrió o cerró a mano. Sin tocar nada, solo la más reciente va abierta.
   const [manual, setManual] = useState<Record<string, boolean>>({});
@@ -33,6 +34,12 @@ export default function RemuneracionesPage() {
   const grupos = useMemo(() => agruparPorAnio(liquidaciones), [liquidaciones]);
   const porFirmar = useMemo(() => liquidaciones.filter(esperaFirma).length, [liquidaciones]);
   const masReciente = grupos[0]?.liquidaciones[0]?.id;
+
+  const firmar = (liq: LiquidacionPortal) =>
+    pedirFirma({
+      titulo: `liquidación de ${periodoLargo(liq.periodo, liq.periodo)}`,
+      ruta: `/api/portal/liquidaciones/${liq.id}/firmar`,
+    });
 
   if (carga.cargandoSesion) return <CargandoPagina />;
 
@@ -75,13 +82,16 @@ export default function RemuneracionesPage() {
                 liq={liq}
                 abierta={manual[liq.id] ?? liq.id === masReciente}
                 onAlternar={() => setManual((m) => ({ ...m, [liq.id]: !(m[liq.id] ?? liq.id === masReciente) }))}
-                onDescargar={() => void descargar(liq.id, `/api/portal/liquidaciones/${liq.id}/pdf`, `Liquidacion_${liq.periodo}`)}
-                onFirmar={() =>
-                  pedirFirma({
-                    titulo: `liquidación de ${periodoLargo(liq.periodo, liq.periodo)}`,
-                    ruta: `/api/portal/liquidaciones/${liq.id}/firmar`,
-                  })
+                onVer={() =>
+                  void ver(
+                    liq.id,
+                    `/api/portal/liquidaciones/${liq.id}/pdf`,
+                    `Liquidacion_${liq.periodo}`,
+                    `Liquidación de ${periodoLargo(liq.periodo, liq.periodo)}`,
+                    esperaFirma(liq) ? { texto: "Firmar con mi PIN", alPulsar: () => firmar(liq) } : undefined,
+                  )
                 }
+                onFirmar={() => firmar(liq)}
                 descargando={descargando === liq.id}
               />
             ))}

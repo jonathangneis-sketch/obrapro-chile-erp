@@ -388,7 +388,7 @@ export default function OnboardingPage() {
                   ¿En qué etapas participas?
                 </h1>
                 <p className="text-[var(--text-secondary)] text-sm font-medium">
-                  Activaremos solo los módulos que necesitas.
+                  Con esto te recomendamos un plan. Puedes cambiarlo después.
                 </p>
               </div>
               <div className="space-y-3">
@@ -565,9 +565,14 @@ export default function OnboardingPage() {
                   </p>
                   <p className="text-xl font-semibold">{plan.nombre}</p>
                   <p className="text-sm opacity-70 mt-0.5">{planPrecio}</p>
+                  {plan.precioCLP < 0 && (
+                    <p className="mt-2 text-[12px] opacity-80">
+                      Se cotiza con un ejecutivo. Tu espacio parte con el plan gratuito mientras tanto.
+                    </p>
+                  )}
                   {plan.precioCLP > 0 && (
                     <p className="text-[11px] font-bold uppercase tracking-widest opacity-80 mt-3 bg-[var(--bg-base)]/5 inline-block px-2 py-1 ">
-                      Renovación Mensual • Sin amarras
+                      Se paga mes a mes, sin cobro automático
                     </p>
                   )}
                 </div>

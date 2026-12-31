@@ -1,25 +1,31 @@
 "use client";
 
 import React from "react";
-import { ChevronDown, Download, PenLine } from "lucide-react";
+import { ChevronDown, FileText, PenLine } from "lucide-react";
 import { Boton, Cifra, Estado, FilaDato, Lista, Seccion, Tarjeta, pesos } from "@/components/portal/ui";
 import { fechaLarga, periodoLargo } from "@/lib/portal/fechas";
-import { formatearCodigoVerificacion } from "@/lib/domain/hr/liquidacionVerificacion";
 import { esperaFirma, filasDescuentos, filasHaberes, mesTitulo, type LiquidacionPortal } from "@/lib/portal/documentos/liquidaciones";
 
-/** Una liquidación: el líquido a la vista y, al abrirla, de dónde sale. */
+/**
+ * Una liquidación: el líquido a la vista y, al abrirla, de dónde sale.
+ *
+ * El código de verificación ya no se muestra aquí (31-dic-2026): al trabajador
+ * no le dice nada y sirve solo a quien revisa el documento (banco, arrendador),
+ * que lo encuentra en el QR del PDF y en /portal/verificar.
+ */
 export function TarjetaLiquidacion({
   liq,
   abierta,
   onAlternar,
-  onDescargar,
+  onVer,
   onFirmar,
   descargando,
 }: {
   liq: LiquidacionPortal;
   abierta: boolean;
   onAlternar: () => void;
-  onDescargar: () => void;
+  /** Abre el PDF en la vista previa; desde ahí se descarga o se firma. */
+  onVer: () => void;
   onFirmar: () => void;
   descargando: boolean;
 }) {
@@ -89,7 +95,6 @@ export function TarjetaLiquidacion({
             <dl className="divide-y divide-[var(--pt-border-subtle)]">
               <FilaDato etiqueta="Líquido a pagar" valor={pesos(liq.alcanceLiquido)} mono />
               <FilaDato etiqueta="Emitida" valor={liq.emitidaEn ? fechaLarga(liq.emitidaEn) : null} vacio="Sin fecha" />
-              {liq.contenidoHash && <FilaDato etiqueta="Código de verificación" valor={formatearCodigoVerificacion(liq.contenidoHash)} mono />}
             </dl>
           </Lista>
         </div>
@@ -104,12 +109,12 @@ export function TarjetaLiquidacion({
         )}
         {!liq.tienePdf && !firmada && (
           <p className="text-[13px] leading-relaxed text-[var(--pt-text-soft)]">
-            Tu empresa todavía no emite el PDF de esta liquidación. Cuando lo haga podrás descargarlo y firmarlo.
+            Tu empresa todavía no emite el PDF de esta liquidación. Cuando lo haga podrás verlo y firmarlo aquí.
           </p>
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Boton variante="secundario" icono={Download} className="w-full sm:w-auto" disabled={!liq.tienePdf} cargando={descargando} onClick={onDescargar}>
-            Descargar PDF
+          <Boton variante="secundario" icono={FileText} className="w-full sm:w-auto" disabled={!liq.tienePdf} cargando={descargando} onClick={onVer}>
+            Ver liquidación
           </Boton>
           {porFirmar && (
             <Boton icono={PenLine} className="w-full sm:w-auto" onClick={onFirmar}>

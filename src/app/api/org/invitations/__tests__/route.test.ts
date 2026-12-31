@@ -80,7 +80,7 @@ beforeEach(() => {
       rol: "editor",
       rolAplicacion: "JEFE_TERRENO",
       token: "secreto-no-exponer",
-      expiresAt: "2027-01-01T00:00:00.000Z",
+      expiresAt: "2099-01-01T00:00:00.000Z",
     },
     "invitaciones/inv-ajena": {
       organizationId: "org-otra",

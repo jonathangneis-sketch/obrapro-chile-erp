@@ -31,7 +31,7 @@ export default function DocumentosPage() {
   const empresa = useCargaPortal<{ documentos: DocumentoEmpresaDTO[] }>("/api/portal/empresa/documentos", "No pudimos cargar los documentos de tu empresa.");
   const certificados = useCargaPortal<CertificadosDTO>("/api/portal/certificados", "No pudimos cargar tus certificados.");
 
-  const { descargando, descargar } = useDescargaPortal(docs.authFetch);
+  const { descargando, ver } = useDescargaPortal(docs.authFetch);
   const { pedirFirma, modal } = useFirmaPortal(docs.authFetch, docs.recargar);
 
   const secciones = useMemo(() => agruparDocumentos(docs.datos?.documentos ?? []), [docs.datos]);
@@ -53,7 +53,18 @@ export default function DocumentosPage() {
           icono={FileText}
           className="w-full sm:w-auto"
           cargando={descargando === d.clave}
-          onClick={() => void descargar(d.clave, d.rutaArchivo as string, nombreArchivo(d))}
+          onClick={() =>
+            void ver(
+              d.clave,
+              d.rutaArchivo as string,
+              nombreArchivo(d),
+              tituloDocumento(d),
+              // Leer y firmar en el mismo lugar: el botón de firma va al pie de la vista previa.
+              d.estado === "por_firmar" && d.rutaFirma
+                ? { texto: "Firmar con mi PIN", alPulsar: () => pedirFirma({ titulo: tituloDocumento(d), ruta: d.rutaFirma as string }) }
+                : undefined,
+            )
+          }
         >
           {d.estado === "por_firmar" ? "Leer antes de firmar" : "Ver documento"}
         </Boton>
@@ -142,7 +153,7 @@ export default function DocumentosPage() {
         error={certificados.error}
         onReintentar={() => void certificados.recargar()}
         descargando={descargando}
-        onDescargar={(clave, ruta, nombre) => void descargar(clave, ruta, nombre)}
+        onVer={(clave, ruta, nombre, titulo) => void ver(clave, ruta, nombre, titulo)}
       />
 
       {cargado && (
@@ -159,7 +170,7 @@ export default function DocumentosPage() {
         error={empresa.error}
         onReintentar={() => void empresa.recargar()}
         descargando={descargando}
-        onDescargar={(clave, ruta, nombre) => void descargar(clave, ruta, nombre)}
+        onVer={(clave, ruta, nombre, titulo) => void ver(clave, ruta, nombre, titulo)}
       />
 
       {cargado && secciones.feriado.length > 0 && (

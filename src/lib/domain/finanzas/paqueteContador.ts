@@ -131,7 +131,7 @@ export function armarPaqueteContador(entrada: EntradaPaqueteContador): ArchivoPa
   if (!lre) {
     lineas.push(
       `  Motivo: ${entrada.motivoSinLre?.trim() || "no se pudo obtener para este mes."}`,
-      "  Puedes descargarlo en RR.HH. > Fiscalización DT.",
+      "  Se descarga en RR.HH. > Fiscalización DT. Si tu rol no entra a RR.HH., pídelo a tu administrador.",
     );
   }
   lineas.push(

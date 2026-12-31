@@ -15,6 +15,8 @@
  *  - Los montos salen de la liquidación guardada, no de lo que mande el cliente.
  *  - Idempotente: repetir o reliquidar compara contra lo ya registrado y solo
  *    escribe la diferencia (entradas de ajuste con signo, el libro es inmutable).
+ *  - La cuenta por pagar de un borrador lleva `liquidacionBorrador: true`: se
+ *    ve como borrador y no se puede pagar hasta emitir la liquidación.
  *  - Una sola transacción: libro de costos, rollup de la partida, retiro de la
  *    estimación por asistencia y cuentas por pagar quedan juntos o no quedan.
  *  - La liquidación manda: la estimación por asistencia de ese trabajador y mes
@@ -377,17 +379,20 @@ export async function imputarCostoLaboralLiquidacion(params: {
       sueldo: "sin_monto",
       previred: "no_aplica",
     };
+    // Un borrador ya pesa en el costo de la obra, pero su cuenta no se paga hasta emitirlo.
+    const liquidacionBorrador = liq.estado === "borrador";
     for (const o of obligaciones) {
       const existente = o.concepto === "sueldo_liquido" ? facturaSueldo : facturaPrevired;
       let estado: EstadoObligacion;
       if (existente) {
-        const previa = existente.data() as { estado?: string; monto?: number; fechaVencimiento?: string; entidad?: string };
+        const previa = existente.data() as { estado?: string; monto?: number; fechaVencimiento?: string; entidad?: string; liquidacionBorrador?: boolean };
         if (previa.estado !== "Pendiente") {
           estado = "omitida"; // pagada o anulada: re-guardar no la "des-paga"
         } else if (
           previa.monto === o.monto &&
           previa.fechaVencimiento === o.fechaVencimiento &&
-          previa.entidad === o.entidad
+          previa.entidad === o.entidad &&
+          (previa.liquidacionBorrador === true) === liquidacionBorrador
         ) {
           estado = "omitida"; // ya está al día: repetir no escribe nada
         } else {
@@ -395,6 +400,7 @@ export async function imputarCostoLaboralLiquidacion(params: {
             monto: o.monto,
             fechaVencimiento: o.fechaVencimiento,
             entidad: o.entidad,
+            liquidacionBorrador,
             updatedAt: new Date().toISOString(),
           });
           estado = "actualizada";
@@ -405,6 +411,7 @@ export async function imputarCostoLaboralLiquidacion(params: {
           ...resto,
           concepto,
           liquidacionId,
+          liquidacionBorrador,
           organizationId,
           creadoEn: FieldValue.serverTimestamp(),
         });

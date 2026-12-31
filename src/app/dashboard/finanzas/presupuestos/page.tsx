@@ -35,6 +35,7 @@ interface FilaPresupuesto {
    * imputación y el control por partida se degradaría en silencio.
    */
   comprometidoSinImputar: number;
+  ocsEnOtraMoneda: number;
 }
 
 const fmt = (n: number) => formatCLPCanonical(n);
@@ -81,6 +82,7 @@ function PresupuestosModule() {
               incurrido: resumen.gastado,
               comprometido: resumen.comprometidoTotal,
               comprometidoSinImputar: resumen.comprometidoSinImputar,
+              ocsEnOtraMoneda: resumen.ocsEnOtraMoneda,
             };
           }),
         );
@@ -89,7 +91,7 @@ function PresupuestosModule() {
           setFilas(
             rollups.filter(
               (f) =>
-                f.presupuestado > 0 || f.incurrido > 0 || f.comprometido > 0,
+                f.presupuestado > 0 || f.incurrido > 0 || f.comprometido > 0 || f.ocsEnOtraMoneda > 0,
             ),
           );
         }
@@ -248,6 +250,11 @@ function PresupuestosModule() {
                         {f.comprometidoSinImputar > 0 && (
                           <div className="mt-1 inline-flex items-center whitespace-nowrap tabular-nums px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
                             {fmt(f.comprometidoSinImputar)} sin imputar
+                          </div>
+                        )}
+                        {f.ocsEnOtraMoneda > 0 && (
+                          <div className="mt-1 text-[11px] text-[var(--status-warning)]">
+                            Sin contar {f.ocsEnOtraMoneda} OC en UF o dólares
                           </div>
                         )}
                       </td>

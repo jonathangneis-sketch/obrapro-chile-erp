@@ -235,7 +235,8 @@ describe("POST /api/integraciones/dt", () => {
     expect(m.listResumenes).not.toHaveBeenCalled();
   });
 
-  it("libro de asistencia: XML con la cantidad de jornadas", async () => {
+  it("libro de asistencia: XML con el RUT de la ficha, no solo el id interno", async () => {
+    m.getTrabajador.mockResolvedValue({ rut: "12.345.678-5" });
     m.listResumenes.mockResolvedValue([
       {
         trabajadorId: "t1",
@@ -253,6 +254,7 @@ describe("POST /api/integraciones/dt", () => {
     const res = await llamar({ tipo: "libro_asistencia", mes: "2026-10" });
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Libro-Jornadas")).toBe("1");
+    expect(await res.text()).toMatch(/<Rut>12\.?345\.?678-5<\/Rut>/);
     expect(res.headers.get("Content-Disposition")).toContain("DT_LibroAsistencia_2026-10.xml");
   });
 

@@ -85,7 +85,7 @@ export function VistaReporte({
             </B2BButton>
           ) : null}
           <B2BButton variant="outline" className={BOTON} icon={FileDown} disabled={ocupado} onClick={() => void acciones.descargarPdf()}>
-            Descargar PDF
+            Ver PDF
           </B2BButton>
           {habilitadoEnvio ? (
             <B2BButton className={BOTON} icon={Mail} disabled={ocupado || !enviable} onClick={() => setPendiente("enviar")} title={enviable ? undefined : "Marca el reporte como revisado para poder enviarlo"}>

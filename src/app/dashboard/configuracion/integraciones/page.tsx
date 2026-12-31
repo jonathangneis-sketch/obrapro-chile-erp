@@ -221,7 +221,7 @@ const INTEGRACIONES: IntegConfig[] = [
     // finiquito) para descargar y subir a mano. Ver
     // `/dashboard/rrhh/fiscalizacion-dt`.
     descripcion:
-      "Sin conexión en vivo con la DT — no existe API pública para carga automática. ObraPro genera el XML formato Portal DT (contratos y finiquitos, Ley 20.123) para descargar y subir tú mismo en portal.dt.gob.cl.",
+      "Sin conexión en vivo con la DT — no existe API pública para carga automática. ObraPro genera el XML formato Portal DT (contratos y finiquitos, art. 9 bis del Código del Trabajo) para descargar y subir tú mismo en portal.dt.gob.cl.",
     icon: Building2,
     color: "var(--accent)",
     status: "manual_export",

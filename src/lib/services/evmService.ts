@@ -34,7 +34,9 @@ import { leerSemanaLaboral } from "@/lib/domain/programacion/calendarioChile";
 import { programadoEn } from "@/lib/domain/asistentes/reporteSemanal/curvaS";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import { calcularBaseProgramada, curvaSemanal } from "@/lib/domain/programacion/valorPlanificado";
-import { costoDirectoSinPartida } from "@/lib/domain/proyectos/costoDirecto";
+import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { asientosDeGastos, costoDirectoSinPartida, ordenesEnOtraMoneda } from "@/lib/domain/proyectos/costoDirecto";
 import { FirestoreCostLedgerRepository } from "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository";
 
 export interface HitoProximo {
@@ -120,8 +122,13 @@ export const evmService = {
       // Las reglas dejan leer el libro solo a administración, contabilidad y
       // gerente de proyecto. Sin él no se sabe el costo completo: no hay CPI.
       organizationId
-        ? new FirestoreCostLedgerRepository()
-            .list({ obraId: proyectoId, orgId: organizationId, incluirReversas: true })
+        ? Promise.all([
+            new FirestoreCostLedgerRepository().list({ obraId: proyectoId, orgId: organizationId, incluirReversas: true }),
+            // Subcontratos y servicios facturados: no pasan por el libro.
+            new FinanzasRepository().listGastos(proyectoId),
+            getOrdenesCompra(organizationId, { proyectoId }),
+          ])
+            .then(([libro, gastos, ocs]) => [...libro, ...asientosDeGastos(gastos, ordenesEnOtraMoneda(ocs))])
             .catch(() => null)
         : Promise.resolve(null),
     ]);

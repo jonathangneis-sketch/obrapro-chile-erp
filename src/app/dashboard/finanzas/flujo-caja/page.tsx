@@ -1,5 +1,6 @@
 "use client";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
+import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { AvisoCarga } from "@/components/ui/AvisoCarga";
 import { PantallaError } from "@/components/ui/PantallaError";
@@ -173,6 +174,7 @@ function FlujoCajaModule() {
         const [docs, nomina, cuentas] = await Promise.all([
           finanzasApplicationService.listarFacturas(sesion.organizationId),
           obtenerNominaProyectada().catch((e: unknown) => {
+            if (esErrorPorPlan(e)) return null; // no es una falla: el plan no la trae
             console.error("[FlujoCaja] No se pudo obtener la nómina proyectada:", e);
             avisos.push("la nómina proyectada");
             return null;
@@ -867,6 +869,7 @@ function FlujoCajaModule() {
                           }}
                         >
                           {f.entidad}
+                          {f.liquidacionBorrador ? " · liquidación en borrador" : ""}
                           {f.esProyectado && (
                             <span
                               title="Nómina estimada para la proyección: no es una obligación registrada en CxP"

@@ -36,7 +36,7 @@ export function esLiquidacionDeclarable(liq: Pick<LiquidacionSueldo, "estado">):
   return liq.estado !== "borrador";
 }
 
-/** Los seis conceptos que una fila del archivo Previred declara como cotización. */
+/** Los conceptos que una fila del archivo Previred declara como cotización. */
 export interface CotizacionesDeclaradas {
   /** Cargo del trabajador (ya descontado de su líquido). */
   afpTrabajador: number;
@@ -46,6 +46,12 @@ export interface CotizacionesDeclaradas {
   sisEmpleador: number;
   mutualEmpleador: number;
   cesantiaEmpleador: number;
+  /**
+   * Resto de la cotización del empleador de la reforma (Ley 21.735) que declara
+   * la fila: cuenta individual (campo 28), expectativa de vida (94) y rentabilidad
+   * protegida (95). El SIS va aparte, en `sisEmpleador`. 0 si el período no la declara.
+   */
+  reformaSinSISEmpleador: number;
 }
 
 /**
@@ -64,7 +70,8 @@ export function sumarCotizacionesDeclaradas(c: CotizacionesDeclaradas): number {
     c.cesantiaTrabajador +
     c.sisEmpleador +
     c.mutualEmpleador +
-    c.cesantiaEmpleador
+    c.cesantiaEmpleador +
+    c.reformaSinSISEmpleador
   );
 }
 

@@ -27,6 +27,7 @@ import { FranjaKpi, type CeldaKpi } from "@/components/rrhh/hub/HubRrhh";
 import { AccesosObra, AlertasObra, CostoObra, FichaTecnica, ProximosHitosObra } from "@/components/proyectos/ficha/FichaObraPartes";
 import { ACCESOS_MAS_OBRA, ACCESOS_PRINCIPALES_OBRA } from "@/lib/proyectos/accesosObra";
 import { B2BBadge, B2BPanel } from "@/components/b2b";
+import { EditarDatosObra } from "@/components/proyectos/EditarDatosObra";
 import { ControlArchivarProyecto } from "@/components/proyectos/ControlArchivarProyecto";
 import type { FaseProyecto } from "@/lib/domain/proyectos/vistaProyecto";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
@@ -196,6 +197,9 @@ export default function FichaObraPage() {
           <div className="flex flex-wrap items-center gap-2">
             <B2BBadge tono={tonoFase(p.fase)}>{p.etiquetaFase || "Sin estado"}</B2BBadge>
             {p.tipo && <B2BBadge>{p.tipo}</B2BBadge>}
+            {p.fase !== "finalizado" && p.fase !== "historico" && (
+              <EditarDatosObra proyectoId={id} onCambio={() => window.location.reload()} />
+            )}
             <ControlArchivarProyecto
               proyectoId={id}
               archivado={p.fase === "finalizado" || p.fase === "historico"}
