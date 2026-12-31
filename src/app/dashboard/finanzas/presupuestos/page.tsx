@@ -10,6 +10,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
@@ -56,9 +57,10 @@ function PresupuestosModule() {
     let cancelado = false;
     const cargar = async () => {
       try {
-        const proyectos = await projectApplicationService.listByOrganization(
-          claveCarga,
-        );
+        // La obra de ejemplo no es parte del control presupuestario de la empresa.
+        const proyectos = (
+          await projectApplicationService.listByOrganization(claveCarga)
+        ).filter((p) => !esProyectoEjemplo(p));
         const finRepo = finanzasApplicationService;
 
         const rollups = await Promise.all(
