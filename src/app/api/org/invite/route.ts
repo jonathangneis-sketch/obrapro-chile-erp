@@ -1,3 +1,4 @@
+import { limitarInvitacion } from "@/lib/security/limiteUsuario";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
@@ -196,6 +197,9 @@ export async function POST(request: NextRequest) {
         { status: 403 },
       );
     }
+
+    const tope = await limitarInvitacion(organizationId, email);
+    if (tope) return tope;
 
     // ── 4. Crear la invitación con token UUID y expiración a 7 días ──────
     const token = randomUUID();

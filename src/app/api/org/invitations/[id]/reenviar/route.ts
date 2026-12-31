@@ -1,3 +1,4 @@
+import { limitarInvitacion } from "@/lib/security/limiteUsuario";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
@@ -242,6 +243,11 @@ export async function POST(
           { status: 403 },
         );
       }
+    }
+
+    if (accion === "reenviar") {
+      const tope = await limitarInvitacion(organizationId, email);
+      if (tope) return tope;
     }
 
     // ── Renovar vigencia ───────────────────────────────────────────────────

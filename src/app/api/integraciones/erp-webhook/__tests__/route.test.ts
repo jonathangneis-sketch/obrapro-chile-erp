@@ -61,6 +61,8 @@ function documento(ruta: string): unknown {
   };
 }
 
+// El tope por persona se prueba en `limitesPorUsuario.test.ts`; aquí el mismo uid hace muchas llamadas.
+vi.mock("@/lib/security/limiteUsuario", () => ({ limitar: async () => null }));
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ verifyIdToken: m.verifyIdToken }),
   adminDb: () => ({ collection: (nombre: string) => coleccion(nombre) }),

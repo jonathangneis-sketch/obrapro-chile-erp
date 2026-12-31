@@ -132,3 +132,20 @@ describe("POST /api/memorias/gas", () => {
     expect(JSON.stringify(await res.json())).not.toContain("fallo-interno-secreto");
   });
 });
+
+describe("POST /api/memorias/gas — topes", () => {
+  it("rechaza una cubicación desmesurada", async () => {
+    h.verifyIdToken.mockResolvedValue({ uid: "u-largo", organizationId: "org_A" });
+    const res = await POST(postReq({ payload: { ...payloadValido, bomData: Array(1001).fill({}) } }));
+    expect(res.status).toBe(400);
+    expect(h.generate).not.toHaveBeenCalled();
+  });
+
+  it("corta a la misma persona después de 10 en un minuto", async () => {
+    h.verifyIdToken.mockResolvedValue({ uid: "u-insistente", organizationId: "org_A" });
+    const estados: number[] = [];
+    for (let i = 0; i < 11; i++) estados.push((await POST(postReq({ payload: payloadValido }))).status);
+    expect(estados.slice(0, 10).every((s) => s === 200)).toBe(true);
+    expect(estados[10]).toBe(429);
+  });
+});

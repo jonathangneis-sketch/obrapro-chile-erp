@@ -46,3 +46,27 @@ describe("middleware — Redis degradado", () => {
     expect((await pedir("/api/auth/session", "7.7.7.7")).status).not.toBe(429);
   });
 });
+
+describe("middleware — Server Actions", () => {
+  const accion = (ip: string, cabeceras: Record<string, string> = { "next-action": "abc" }) =>
+    middleware(
+      new NextRequest(new URL("/denuncia-karin", "https://obrapro.cl"), {
+        method: "POST",
+        headers: new Headers({ "x-real-ip": ip, ...cabeceras }),
+      }),
+    );
+
+  it("pasan por el límite con su propio cupo", async () => {
+    h.check.mockResolvedValue({ allowed: false, retryAfterSeconds: 5, degraded: false });
+    expect((await accion("6.6.6.6")).status).toBe(429);
+    expect(h.check).toHaveBeenCalledWith("accion:6.6.6.6", "/");
+  });
+
+  it("el uso normal no se corta y un POST sin la cabecera no cuenta", async () => {
+    h.check.mockResolvedValue({ allowed: true, retryAfterSeconds: 0, degraded: false });
+    expect((await accion("5.5.5.5")).status).not.toBe(429);
+    h.check.mockClear();
+    await accion("5.5.5.5", {});
+    expect(h.check).not.toHaveBeenCalled();
+  });
+});

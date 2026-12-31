@@ -11,6 +11,7 @@
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { limitar } from "@/lib/security/limiteUsuario";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { leerArchivo, nombreBucket, respuestaArchivo, rutaDeLaEmpresa, rutaStorageDesdeUrl, type ResultadoArchivo } from "@/lib/portal/documentos/archivos";
 import { esTipoEmpresaPortal } from "@/lib/portal/documentos/empresa";
@@ -26,6 +27,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
+  const tope = await limitar(`portal-pdf:${sesion.uid}`, 30);
+  if (tope) return tope;
 
   if (!esTipoEmpresaPortal(tipo)) return json({ error: "Documento no encontrado." }, 404);
 
