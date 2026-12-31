@@ -145,5 +145,10 @@
       "eslint",
       "vitest related --run"
     ]
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "^1.14.6"
+    }
   }
 }

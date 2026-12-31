@@ -9,6 +9,7 @@ import lock from "../../package-lock.json";
 /** paquete → primera versión sin el aviso. */
 const MINIMOS: Record<string, string> = {
   jspdf: "4.2.1",
+  "@grpc/grpc-js": "1.14.6",
   "node-forge": "1.4.7",
   papaparse: "5.7.1",
   resend: "6.1.2",
