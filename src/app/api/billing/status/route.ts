@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import type { Suscripcion } from "@/types/billing";
 import { getActivePlan } from "@/lib/services/planService";
 import { DIAS_GRACIA_SUSCRIPCION, resolverVigencia } from "@/lib/billing/vigencia";
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
   let organizationId: string;
   let claimsActualizados = false;
   try {
-    const decoded = await adminAuth().verifyIdToken(authHeader.slice(7));
+    const decoded = await verificarIdToken(authHeader.slice(7));
     organizationId =
       (decoded.organizationId as string | undefined) ?? `org_${decoded.uid}`;
     if (decoded.organizationId && decoded.portal !== true) {

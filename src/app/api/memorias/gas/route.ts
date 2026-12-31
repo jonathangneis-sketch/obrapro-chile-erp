@@ -7,7 +7,8 @@
 
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { getPlanWithLimits } from "@/lib/services/planService";
 import {
   GasMemoGenerator,
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let organizationId: string;
 
   try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await verificarIdToken(idToken);
     organizationId =
       (decoded["organizationId"] as string | undefined) ?? `org_${decoded.uid}`;
   } catch {

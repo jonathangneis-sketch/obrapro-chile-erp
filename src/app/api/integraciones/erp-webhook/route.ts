@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { validarUrlSaliente } from "@/lib/security/urlSaliente";
 import { denyIfReadOnly } from "@/lib/auth/apiAuth";
 
@@ -254,7 +255,7 @@ export async function POST(request: NextRequest) {
 
   try {
     if (!idToken) throw new Error("Sin token");
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await verificarIdToken(idToken);
     uid = decoded.uid;
     organizationId = (decoded as Record<string, unknown>)
       .organizationId as string;

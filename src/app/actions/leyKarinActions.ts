@@ -1,6 +1,7 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { FieldValue } from "firebase-admin/firestore";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
 import { randomBytes } from "crypto";
@@ -35,7 +36,7 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
 
   if (idToken) {
     try {
-      const decoded = await adminAuth().verifyIdToken(idToken);
+      const decoded = await verificarIdToken(idToken);
       registradoPor = decoded.uid;
       // El claim manda sobre lo que venga en el body: un denunciante autenticado
       // solo puede denunciar dentro de SU organización.
@@ -157,7 +158,7 @@ export async function updateEstadoDenunciaAction(
   // laboral de CUALQUIER organización, pasando un denunciaId arbitrario.
   //
   // Es el dato más sensible del sistema y estaba completamente abierto.
-  const decoded = await adminAuth().verifyIdToken(idToken);
+  const decoded = await verificarIdToken(idToken);
   if (decoded.portal === true) {
     throw new Error("Esta sección no está disponible para cuentas del portal.");
   }
