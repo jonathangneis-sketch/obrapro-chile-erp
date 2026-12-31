@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Todo a la vista: accesos sin botón «Más» (2026-12-30)
+
+- **Pedido del dueño:** «los botones que dicen Más, mostrar todo ahí mismo para que sepamos dónde está la información, didáctico y práctico, con coherencia».
+- **Hub de RRHH y ficha de obra:** ya no hay botón «Más». Todos los módulos se ven de una vez, ordenados por tema (RRHH: personas y contratos, jornada, sueldos y cotizaciones, cumplimiento legal, equipo; obra: terreno, compras y cobros, oficina técnica, permisos, asistentes), cada uno con una línea que dice qué hay adentro.
+- **Mismo componente en ambos:** `MapaAccesos` (`src/components/ui/MapaAccesos.tsx`); en el celular es una lista agrupada, con más ancho tarjetas en columnas. Los datos (`grupo` y `descripcion`) viven en `src/lib/rrhh/accesos.ts` y `src/lib/proyectos/accesosObra.ts`, con pruebas que exigen tema y descripción en cada acceso.
+
 ## [Sin publicar] - Documentos del CDE con enlace de sesión, plan semanal conectado al Gantt y plazo de obra (2026-12-30)
 
 - **Documentos del CDE:** cada archivo guardaba un enlace de descarga permanente; quien lo tuviera podía bajarlo para siempre, aunque ya no fuera de la empresa. Ahora se guarda la ruta y, al abrirlo, `GET /api/proyectos/[id]/cde/[docId]` revisa la sesión y la obra y entrega un enlace firmado de 5 minutos. Los documentos antiguos se abren igual (la ruta sale de su enlace guardado sin pedirlo).
