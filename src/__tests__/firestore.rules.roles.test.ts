@@ -11,7 +11,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 let testEnv: RulesTestEnvironment;
@@ -183,12 +183,12 @@ describe("H2/H3 — cifras de la obra", () => {
   it("aprobaciones de pago: nacen «recibido», finanzas aprueba y los montos no cambian", async () => {
     await assertSucceeds(setDoc(p(jefe(), "aprobaciones_pago/n1"), { estadoActual: "recibido", montoTotal: 1 }));
     await assertFails(setDoc(p(jefe(), "aprobaciones_pago/n2"), { estadoActual: "vb_finanzas", montoTotal: 1 }));
-    await assertSucceeds(updateDoc(p(jefe(), "aprobaciones_pago/n1"), { estadoActual: "vb_terreno", firmaTerreno: {} }));
+    await assertSucceeds(updateDoc(p(jefe(), "aprobaciones_pago/n1"), { estadoActual: "vb_terreno", firmaTerreno: { uid: "u-jefe", fecha: "2026-12-31" } }));
     await assertFails(updateDoc(p(jefe(), "aprobaciones_pago/ap1"), { estadoActual: "vb_finanzas" }));
     await assertFails(updateDoc(p(jefe(), "aprobaciones_pago/ap2"), { estadoActual: "recibido" }));
     await assertFails(updateDoc(p(owner(), "aprobaciones_pago/ap1"), { montoTotal: 999999 }));
     await assertSucceeds(
-      updateDoc(p(contador(), "aprobaciones_pago/ap1"), { estadoActual: "vb_finanzas", firmaFinanzas: {} }),
+      updateDoc(p(contador(), "aprobaciones_pago/ap1"), { estadoActual: "vb_finanzas", firmaFinanzas: { uid: "u-cont", fecha: "2026-12-31" } }),
     );
     await assertSucceeds(updateDoc(p(gerente(), "aprobaciones_pago/ap2"), { estadoActual: "pagado" }));
     await assertFails(deleteDoc(p(jefe(), "aprobaciones_pago/ap1")));
@@ -363,5 +363,85 @@ describe("montos de gastos y aprobaciones de pago: tipo, rango y tamaño", () =>
     await assertFails(setDoc(p(jefe(), "aprobaciones_pago/m1"), { ...aprobacion, montoTotal: "1190" }));
     await assertFails(setDoc(p(jefe(), "aprobaciones_pago/m2"), { ...aprobacion, montoNetoCobrado: Infinity }));
     await assertFails(setDoc(p(jefe(), "aprobaciones_pago/m3"), { ...aprobacion, montoLiquido: "x" }));
+  });
+});
+
+describe("revisión final antes de publicar", () => {
+  it("F30-1: un valor que no sea false (\"si\", 1) también exige el rol que certifica", async () => {
+    const nuevo = (db: Db, id: string, f30: unknown) =>
+      setDoc(doc(db, `subcontratos/${id}`), { organizationId: A, projectId: PA, tieneF30_1AlDia: f30 });
+    await assertFails(nuevo(jefe(), "t1", "si"));
+    await assertFails(nuevo(bodeguero(), "t2", 1));
+    await assertFails(nuevo(jefe(), "t3", null));
+    await assertSucceeds(nuevo(jefe(), "t4", false));
+    await assertSucceeds(setDoc(doc(jefe(), "subcontratos/t5"), { organizationId: A, projectId: PA }));
+    await assertSucceeds(nuevo(admin(), "t6", true));
+    await assertSucceeds(nuevo(gerente(), "t7", true));
+  });
+
+  it("qr_tokens y comité paritario: solo RR.HH. y administración escriben", async () => {
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, "qr_tokens/q1"), { organizationId: A, proyectoId: PA, activo: true, geocerca: {} });
+      await setDoc(doc(db, "cphs_registro/c1"), { organizationId: A, estado: "vigente" });
+      await setDoc(doc(db, "cphs_actas/a1"), { organizationId: A, cphsId: "c1" });
+    });
+    const qr = { organizationId: A, proyectoId: PA, activo: true, geocerca: { lat: 0 } };
+    for (const [i, db] of [jefe(), bodeguero(), contador(), presup()].entries()) {
+      await assertFails(setDoc(doc(db, `qr_tokens/n${i}`), qr));
+      await assertFails(updateDoc(doc(db, "qr_tokens/q1"), { activo: false }));
+      await assertFails(setDoc(doc(db, `cphs_registro/n${i}`), { organizationId: A }));
+      await assertFails(updateDoc(doc(db, "cphs_registro/c1"), { estado: "cerrado" }));
+      await assertFails(setDoc(doc(db, `cphs_actas/n${i}`), { organizationId: A }));
+      await assertFails(updateDoc(doc(db, "cphs_actas/a1"), { hashActa: "x" }));
+      await assertFails(deleteDoc(doc(db, "cphs_actas/a1")));
+    }
+    for (const [i, db] of [owner(), admin(), rrhh()].entries()) {
+      await assertSucceeds(setDoc(doc(db, `qr_tokens/ok${i}`), qr));
+      await assertSucceeds(updateDoc(doc(db, "qr_tokens/q1"), { activo: false, geocerca: { i } }));
+      await assertSucceeds(setDoc(doc(db, `cphs_registro/ok${i}`), { organizationId: A }));
+      await assertSucceeds(updateDoc(doc(db, "cphs_actas/a1"), { hashActa: `h${i}` }));
+    }
+    // La lectura no cambia.
+    await assertSucceeds(getDoc(doc(jefe(), "qr_tokens/q1")));
+    await assertSucceeds(getDoc(doc(jefe(), "cphs_registro/c1")));
+  });
+
+  it("licitaciones por empresa: seguimiento y análisis solo para quienes llevan licitaciones", async () => {
+    const seg = `organizaciones/${A}/oportunidades_seguimiento/l1`;
+    const ana = `organizaciones/${A}/analisis_licitaciones/l1`;
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), seg), { notasInternas: "x" });
+      await setDoc(doc(c.firestore(), ana), { resumenIA: "x" });
+    });
+    for (const db of [jefe(), bodeguero(), rrhh(), contador(), cliente()]) {
+      await assertFails(getDoc(doc(db, seg)));
+      await assertFails(getDoc(doc(db, ana)));
+      await assertFails(updateDoc(doc(db, seg), { notasInternas: "y" }));
+      await assertFails(getDocs(collection(db, `organizaciones/${A}/oportunidades_seguimiento`)));
+    }
+    for (const db of [owner(), admin(), gerente(), presup()]) {
+      await assertSucceeds(getDoc(doc(db, seg)));
+      await assertSucceeds(getDoc(doc(db, ana)));
+      await assertSucceeds(updateDoc(doc(db, seg), { notasInternas: "y" }));
+      await assertFails(updateDoc(doc(db, ana), { resumenIA: "envenenado" }));
+    }
+  });
+
+  it("aprobaciones de pago: nadie firma a nombre de otra persona", async () => {
+    const ap1 = (db: Db) => p(db, "aprobaciones_pago/ap1");
+    const firma = (uid: string) => ({ uid, fecha: "2026-12-31" });
+    await assertFails(updateDoc(ap1(jefe()), { estadoActual: "vb_terreno", firmaTerreno: firma("u-gp") }));
+    await assertFails(updateDoc(ap1(jefe()), { estadoActual: "vb_terreno", firmaTerreno: {} }));
+    await assertFails(updateDoc(ap1(jefe()), { estadoActual: "vb_prevencion", firmaPrevencion: firma("u-otro") }));
+    await assertFails(updateDoc(ap1(contador()), { estadoActual: "vb_finanzas", firmaFinanzas: firma("u-owner") }));
+    await assertSucceeds(updateDoc(ap1(jefe()), { estadoActual: "vb_terreno", firmaTerreno: firma("u-jefe") }));
+    await assertSucceeds(updateDoc(ap1(contador()), { estadoActual: "vb_finanzas", firmaFinanzas: firma("u-cont") }));
+    // La firma de otro que ya estaba no estorba para avanzar ni se puede borrar.
+    await assertSucceeds(updateDoc(ap1(gerente()), { estadoActual: "pagado" }));
+    await assertFails(updateDoc(ap1(owner()), { firmaTerreno: deleteField() }));
+    const nueva = { estadoActual: "recibido", montoTotal: 1 };
+    await assertFails(setDoc(p(jefe(), "aprobaciones_pago/f1"), { ...nueva, firmaTerreno: firma("u-gp") }));
+    await assertSucceeds(setDoc(p(jefe(), "aprobaciones_pago/f2"), nueva));
   });
 });

@@ -304,6 +304,14 @@ describe("usuario autorizado", () => {
     expect(store.has(CXC)).toBe(false);
   });
 
+  it.each(["si", 1, "false", {}])("un F30-1 que no es exactamente true (%j) no aprueba", async (valor) => {
+    sembrarEdp({ subcontratoId: "s9" });
+    store.set("subcontratos/s9", { organizationId: "org1", tieneF30_1AlDia: valor });
+    const r = await avanzarFlujoEdpAction("tok-admin", "p1", "e1", "aprobado_mandante");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/F30-1/);
+  });
+
   it("una ficha de subcontratista de otra organización no sirve para aprobar", async () => {
     sembrarEdp({ subcontratoId: "s9" });
     store.set("subcontratos/s9", { organizationId: "org2", tieneF30_1AlDia: true });

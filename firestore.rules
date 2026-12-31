@@ -156,6 +156,11 @@ service cloud.firestore {
       return ['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR'];
     }
 
+    /** Roles que escriben en Recursos Humanos (espejo de PERMISSIONS.rrhh). */
+    function rolesRrhhEscritura() {
+      return ['SUPER_ADMIN', 'ADMIN', 'RRHH'];
+    }
+
     /**
      * Datos de dinero y de personas: los ven los roles del equipo (incluido ITO,
      * que revisa la obra). Cliente y Subcontratista no tienen portal y no.
@@ -498,6 +503,23 @@ service cloud.firestore {
           && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'BODEGUERO', 'GERENTE_PROYECTO']);
       }
 
+      // ── Seguimiento y análisis de licitaciones de la empresa ─────────────
+      // Notas internas, estudio de la oferta, garantías y pagos. Mismos roles
+      // que exigen las acciones de servidor (PERMISSIONS.licitaciones). Las
+      // pantallas leen y escriben por el servidor. El análisis IA lo escribe
+      // solo el servidor (SEC-04).
+      match /oportunidades_seguimiento/{resto=**} {
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'PRESUPUESTADOR']);
+        allow write: if esOwnerOEditor(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'PRESUPUESTADOR']);
+      }
+      match /analisis_licitaciones/{resto=**} {
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'PRESUPUESTADOR']);
+        allow write: if false; // Solo Admin SDK (/api/licitaciones/analizar-bases)
+      }
+
       // ── Resto de subcollections de organización (cualquier profundidad) ────
       //  Ej: organizaciones/{orgId}/proyectos/{projectId}/programacion_tareas/{id},
       //  organizaciones/{orgId}/recursos/{id}.
@@ -537,7 +559,8 @@ service cloud.firestore {
             // dic-2026 (N-01): vínculos sesión QR -> trabajador; solo el servidor.
             'qr_vinculos',
             // Con regla propia por rol (arriba): el comodín no puede reabrirlas.
-            'proveedores', 'obra_forecast'
+            'proveedores', 'obra_forecast',
+            'oportunidades_seguimiento', 'analisis_licitaciones'
           ]);
         allow write: if esOwnerOEditor(orgId)
           && !esColeccionSensibleConRol(coleccion)
@@ -547,7 +570,7 @@ service cloud.firestore {
             'cost_ledger', 'obra_forecast', 'integraciones', 'uso_ia', 'config',
             'trabajadores', 'partes_diarios', 'suscripcion', 'billing', 'subscriptions', 'miembros',
             // SEC-04 (dic-2026): análisis IA de bases por organización; lo escribe solo el servidor.
-            'analisis_licitaciones', 'proveedores',
+            'analisis_licitaciones', 'proveedores', 'oportunidades_seguimiento',
             // N-01 (dic-2026): `qr_vinculos/{uid}` lo escribe solo el servidor (vinculoQr.ts,
             // Admin SDK) tras verificar el PIN. Si un editor pudiera escribirlo, vincularía
             // una sesión a nombre de otro trabajador y marcaría asistencia sin PIN.
@@ -595,7 +618,8 @@ service cloud.firestore {
      * qr_tokens/{token}
      * Lectura PÚBLICA — cualquier persona con el enlace QR puede leer su token.
      * El token es un UUID v4 (128 bits de entropía), imposible de adivinar.
-     * Solo owner/editor puede crear o revocar tokens (via update activo=false).
+     * Solo RR.HH. y administración (owner/editor) pueden crear o revocar tokens
+     * (via update activo=false): mismos roles que `crearQRTokenAction`.
      * NUNCA se borran — solo se desactivan (trazabilidad legal).
      */
     match /qr_tokens/{token} {
@@ -612,8 +636,10 @@ service cloud.firestore {
        */
       allow read: if isMiembro(resource.data.organizationId);
       allow create: if esOwnerOEditor(request.resource.data.organizationId)
+        && tieneRolAplicacion(rolesRrhhEscritura())
         && request.resource.data.keys().hasAll(['organizationId', 'proyectoId', 'activo', 'geocerca']);
       allow update: if esOwnerOEditor(resource.data.organizationId)
+        && tieneRolAplicacion(rolesRrhhEscritura())
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['activo', 'creadoEn', 'creadoPor', 'geocerca', 'proyectoNombre']);
       allow delete: if false;
@@ -785,6 +811,9 @@ service cloud.firestore {
         ? tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'JEFE_TERRENO', 'PRESUPUESTADOR'])
         : collectionId == 'ordenes_compra'
         ? tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'BODEGUERO', 'GERENTE_PROYECTO'])
+        // Comité Paritario: mismos roles que las acciones de servidor.
+        : collectionId in ['cphs_registro', 'cphs_actas']
+        ? tieneRolAplicacion(rolesRrhhEscritura())
         : true;
     }
 
@@ -799,7 +828,9 @@ service cloud.firestore {
     function altaSubcontratoPermitida(collectionId) {
       return collectionId != 'subcontratos'
         || (tieneRolAplicacion(rolesObra().concat(['BODEGUERO']))
-          && (request.resource.data.get('tieneF30_1AlDia', false) != true || certificaF30()));
+          // Cualquier valor distinto de «ausente» o `false` (true, "si", 1…)
+          // cuenta como certificar.
+          && (request.resource.data.get('tieneF30_1AlDia', false) == false || certificaF30()));
     }
 
     /**
@@ -1455,10 +1486,22 @@ service cloud.firestore {
     function antesDeFinanzas(estado) {
       return estado in ['recibido', 'vb_terreno', 'vb_prevencion', 'rechazado'];
     }
+    // Cada quien firma solo a su nombre: la firma que se escribe (o se cambia)
+    // lleva el uid de la sesión; una ya puesta no se toca ni se quita.
+    function firmaPropiaAlCrear(campo) {
+      return !(campo in request.resource.data)
+        || request.resource.data[campo].get('uid', '') == request.auth.uid;
+    }
+    function firmaPropiaAlCambiar(campo) {
+      return !cambiaAlguno([campo])
+        || request.resource.data.get(campo, {}).get('uid', '') == request.auth.uid;
+    }
     match /proyectos/{proyectoId}/aprobaciones_pago/{aprobacionId} {
       allow create: if escribeObraCon(proyectoId, rolesObra().concat(['CONTADOR']))
         && request.resource.data.get('estadoActual', '') == 'recibido'
         && !request.resource.data.keys().hasAny(['firmaFinanzas', 'estado', 'fechaAprobacion'])
+        && firmaPropiaAlCrear('firmaTerreno')
+        && firmaPropiaAlCrear('firmaPrevencion')
         && montoValido(request.resource.data, 'montoNetoCobrado')
         && montoValido(request.resource.data, 'montoIva')
         && montoValido(request.resource.data, 'montoTotal')
@@ -1467,6 +1510,9 @@ service cloud.firestore {
         && request.resource.data.get('retencionAplicada', 0) is number
         && request.resource.data.get('montoLiquido', 0) is number;
       allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
+        && firmaPropiaAlCambiar('firmaTerreno')
+        && firmaPropiaAlCambiar('firmaPrevencion')
+        && firmaPropiaAlCambiar('firmaFinanzas')
         && (
           (tieneRolAplicacion(rolesFinanzasObra())
             && cambiaSolo([
