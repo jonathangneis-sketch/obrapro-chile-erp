@@ -141,7 +141,8 @@ function buildMarcajeHash(
 }
 
 export async function POST(req: Request) {
-  const authResult = await verifyRequestAuth(req);
+  // Único flujo que admite sesión anónima (el trabajador que escanea el QR).
+  const authResult = await verifyRequestAuth(req, { permitirAnonimo: true });
   if (authResult.error !== null) return authResult.error;
   const { uid, organizationId: claimOrgId, role, rolAplicacion, payload } = authResult;
 
