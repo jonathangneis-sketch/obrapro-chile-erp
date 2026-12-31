@@ -8,7 +8,7 @@
  * banco los cambia Recursos Humanos (la pantalla lo dice y a quién pedirlo).
  *
  * La firma de los documentos del portal es una firma electrónica SIMPLE
- * (Ley 19.799): identidad por sesión + PIN de 4 dígitos, con registro de quién,
+ * (Ley 19.799): identidad por sesión + PIN de 6 dígitos, con registro de quién,
  * qué y cuándo. No exige el certificado de un prestador acreditado, por eso
  * en pantalla nunca se la presenta con un nombre más fuerte que «simple».
  */
