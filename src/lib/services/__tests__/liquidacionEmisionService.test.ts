@@ -149,6 +149,7 @@ describe("liquidacionEmisionService.emitirYNotificar", () => {
     });
     expect(m.registrarEmision).toHaveBeenCalledWith(
       "liq1",
+      "org1",
       expect.objectContaining({ estado: "emitida", pdfHash: "h1", pdfPresentacion: "pres-nueva" }),
     );
     expect(m.registrarNotificacion).toHaveBeenCalledWith("liq1", expect.any(String));
@@ -166,6 +167,7 @@ describe("liquidacionEmisionService.emitirYNotificar", () => {
     await liquidacionEmisionService.emitirYNotificar(input());
     expect(m.registrarEmision).toHaveBeenCalledWith(
       "liq1",
+      "org1",
       expect.objectContaining({ estado: "pagada" }),
     );
   });

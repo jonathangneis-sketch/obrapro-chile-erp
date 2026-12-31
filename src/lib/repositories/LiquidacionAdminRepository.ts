@@ -24,7 +24,9 @@ import type {
   EnvioCorreoLiquidacion,
   LiquidacionSueldo,
 } from "@/lib/domain/hr/remuneracionesTypes";
+import type { ContratoDelTrabajador } from "@/lib/domain/hr/fichaDesdeContrato";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import type { Trabajador } from "@/types/rrhh";
 import type { Organizacion } from "@/types/organizacion";
 
@@ -36,6 +38,18 @@ const CONTRATOS_TRABAJO = "contratos_trabajo";
 /** Búsqueda de fichas por RUT: tamaño de página y techo anti-abuso. */
 const LOTE_FICHAS_POR_RUT = 300;
 const MAX_FICHAS_POR_RUT = 3000;
+
+/** Cuentas por pagar (sueldo y Previred) que nacieron de una liquidación. */
+function cuentasDeLaLiquidacion(
+  db: ReturnType<typeof adminDb>,
+  organizationId: string,
+  liquidacionId: string,
+) {
+  return db
+    .collection("finanzas_facturacion")
+    .where("organizationId", "==", organizationId)
+    .where("liquidacionId", "==", liquidacionId);
+}
 
 export interface DatosOrganizacion {
   id: string;
@@ -105,6 +119,7 @@ export class LiquidacionAdminRepository {
    */
   async registrarEmision(
     id: string,
+    organizationId: string,
     datos: {
       pdfStoragePath: string;
       pdfHash: string;
@@ -124,7 +139,15 @@ export class LiquidacionAdminRepository {
     };
     if (datos.pdfPresentacion) payload.pdfPresentacion = datos.pdfPresentacion;
     if (datos.notificadaEn) payload.notificadaEn = datos.notificadaEn;
-    await adminDb().collection(LIQUIDACIONES).doc(id).update(payload);
+    // Sus cuentas por pagar dejan de ser «borrador» en la misma escritura.
+    const db = adminDb();
+    const cuentas = await cuentasDeLaLiquidacion(db, organizationId, id).get();
+    const lote = db.batch();
+    lote.update(db.collection(LIQUIDACIONES).doc(id), payload);
+    for (const c of cuentas.docs) {
+      if (c.data().liquidacionBorrador === true) lote.update(c.ref, { liquidacionBorrador: false });
+    }
+    await lote.commit();
   }
 
   /**
@@ -147,6 +170,8 @@ export class LiquidacionAdminRepository {
   /**
    * Transición emitida -> pagada, condicional dentro de una transacción para
    * que un doble clic no pise la fecha original ni se pague algo no emitido.
+   * La cuenta por pagar del sueldo queda pagada en la misma transacción: antes
+   * seguía «Pendiente» en Finanzas y el flujo de caja volvía a contarla.
    */
   async marcarPagada(
     id: string,
@@ -173,7 +198,18 @@ export class LiquidacionAdminRepository {
           motivo: "no_pagable" as const,
           detalle: motivo,
         };
+      const cuentas = await tx.get(cuentasDeLaLiquidacion(db, organizationId, id));
       tx.update(ref, { estado: "pagada", pagadaEn });
+      for (const c of cuentas.docs) {
+        const cuenta = c.data();
+        if (cuenta.concepto !== "sueldo_liquido" || cuenta.estado !== "Pendiente") continue;
+        tx.update(c.ref, {
+          estado: "Pagada",
+          fechaPago: fechaISOChile(new Date(pagadaEn)),
+          liquidacionBorrador: false,
+          updatedAt: pagadaEn,
+        });
+      }
       return { ok: true as const };
     });
   }
@@ -467,42 +503,17 @@ export class LiquidacionAdminRepository {
   }
 
   /**
-   * Cuenta cuántos contratos históricos tiene registrado cada trabajador de
-   * la organización (`contratos_trabajo`, uno por cada alta/renovación —
-   * `RRHHDocumentosRepository.crearContrato` agrega un documento nuevo por
-   * cada renovación, nunca sobrescribe el anterior).
-   *
-   * Alimenta `alertasDeTrabajador`'s `contratosPrevios`: hasta esta
-   * auditoría (2026-09-30) los tres consumidores en producción
-   * (`/api/rrhh/vencimientos`, `/api/cron/vencimientos-rrhh`,
-   * `vencimientos/page.tsx`) llamaban a `calcularVencimientosNomina` sin
-   * pasarlo, así que quedaba fijo en 0 vía el parámetro hardcodeado en el
-   * propio servicio — la alerta legal de "segunda renovación de plazo fijo
-   * se vuelve indefinido de pleno derecho" (Art. 159 N°4 CT), aunque estaba
-   * bien calculada y probada, nunca podía dispararse en la práctica.
-   *
-   * Una sola consulta para toda la nómina, mismo patrón que
-   * `diasFeriadoUsadosPorOrganizacion`, para evitar el N+1 de consultar por
-   * trabajador desde el cron diario.
+   * Contratos históricos de la organización (`contratos_trabajo`: uno por cada
+   * alta o renovación). Alimentan las alertas de vencimiento: término pactado,
+   * segunda renovación (Art. 159 N°4 CT) y contrato firmado (Art. 9 CT). Una
+   * sola consulta para toda la nómina.
    */
-  async contratosPreviosPorOrganizacion(
-    organizationId: string,
-  ): Promise<Map<string, number>> {
+  async contratosPorOrganizacion(organizationId: string): Promise<ContratoDelTrabajador[]> {
     const snap = await adminDb()
       .collection(CONTRATOS_TRABAJO)
       .where("organizationId", "==", organizationId)
       .get();
-
-    const porTrabajador = new Map<string, number>();
-    for (const doc of snap.docs) {
-      const trabajadorId = doc.data().trabajadorId as string | undefined;
-      if (!trabajadorId) continue;
-      porTrabajador.set(
-        trabajadorId,
-        (porTrabajador.get(trabajadorId) ?? 0) + 1,
-      );
-    }
-    return porTrabajador;
+    return snap.docs.map((d) => d.data() as ContratoDelTrabajador);
   }
 
   /**

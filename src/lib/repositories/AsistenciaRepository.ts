@@ -520,7 +520,10 @@ export class AsistenciaRepository {
       Fecha: m.fechaISO,
       Hora:
         m.timestamp instanceof Timestamp
-          ? m.timestamp.toDate().toLocaleTimeString("es-CL", {
+          ? // Hora de Chile en 24 h, no la del computador que exporta.
+            m.timestamp.toDate().toLocaleTimeString("es-CL", {
+              timeZone: "America/Santiago",
+              hour12: false,
               hour: "2-digit",
               minute: "2-digit",
             })
@@ -538,7 +541,7 @@ export class AsistenciaRepository {
         m.dentroGeocerca === null ? "N/A" : m.dentroGeocerca ? "SÍ" : "NO",
       Estado: m.estado,
       "RUT Obra": rutObra ?? "—",
-      "Hash SHA-256": m.hash.slice(0, 16) + "...",
+      "Hash SHA-256": m.hash, // completo: cortado no permite verificar la cadena
     }));
   }
 }

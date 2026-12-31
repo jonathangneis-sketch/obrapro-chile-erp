@@ -65,19 +65,21 @@ export interface NormaLegal {
 }
 
 export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
-  // ─── 1. DS 92/1983 (Minería / SEC) ──────────────────────────────────────────
+  // ─── 1. DS 92/1983 (Economía) ──────────────────────────────────────────
   {
     id: "ds-92-1983",
     tipo: "decreto",
     denominacionOficial:
       "Reglamento de Instaladores Eléctricos y de Electricistas de Recintos de Espectáculos Públicos",
     numeroAnio: "DS N°92/1983",
-    organismoEmisor: "Ministerio de Minería / SEC",
-    fechaPublicacion: "1983-11-22",
-    fechaVigencia: "1983-11-22",
+    organismoEmisor: "Ministerio de Economía, Fomento y Reconstrucción",
+    // Ficha BCN publicada por la SEC (leída el 2026-12-30): publicado el
+    // 30-06-1983. Antes figuraba 1983-11-22 y «Ministerio de Minería», sin fuente.
+    fechaPublicacion: "1983-06-30",
+    fechaVigencia: "1983-06-30",
     estado: "vigente",
-    ultimaVerificacion: "2026-11-01",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=12140",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.sec.cl/sitioweb/transparencia_activa/julio2010/Decreto_92.pdf",
     articulosCitados: [
       {
         articulo: "Art. 6°",
@@ -89,7 +91,7 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       },
       {
         articulo: "Art. 8°",
-        uso: "Requisitos de titulación profesional o técnica exigidos para la obtención de licencias clases A, B, C y D.",
+        uso: "Licencias para la mantención y supervigilancia eléctrica de recintos de espectáculos públicos, según el tipo de instalación.",
       },
     ],
     especialidad: "electrica",
@@ -104,10 +106,12 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     numeroAnio: "DS N°8/2019",
     organismoEmisor: "Ministerio de Energía",
     fechaPublicacion: "2020-03-05",
-    fechaVigencia: "2021-07-12",
+    // Art. 23: rige desde su publicación. Los pliegos RIC, seis meses después de
+    // la suya (art. 24): por eso la ficha RIC tiene otra fecha.
+    fechaVigencia: "2020-03-05",
     estado: "vigente",
-    ultimaVerificacion: "2026-11-01",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1143003",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1143069",
     articulosCitados: [
       {
         articulo: "Art. 8°",
@@ -163,12 +167,16 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     fechaPublicacion: "2026-06-22",
     fechaVigencia: "2026-05-01",
     estado: "vigente",
-    ultimaVerificacion: "2026-11-01",
+    ultimaVerificacion: "2026-12-30",
     urlFuenteOficial: "https://www.diariooficial.interior.gob.cl/publicaciones/2026/06/22/44481-B/01/2829298.pdf",
     articulosCitados: [
       {
         articulo: "Art. 1°",
         uso: "Ingreso mínimo mensual de $553.553 con efecto retroactivo desde el 1 de mayo de 2026 (ley publicada el 22 de junio de 2026; base de cálculo de gratificación legal art. 50 Código del Trabajo).",
+      },
+      {
+        articulo: "Arts. 1°, 6° y 7°",
+        uso: "Desde el 1-ene-2027 suben por IPC el ingreso mínimo y los tramos de la asignación familiar (decreto a más tardar el 15-ene-2027); en junio de 2027 se debe enviar un proyecto de ley con otro reajuste desde el 1-jul-2027.",
       },
     ],
     especialidad: "rrhh",
@@ -184,7 +192,7 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     id: "ley-21735",
     tipo: "ley",
     denominacionOficial:
-      "Reforma al Sistema de Pensiones y creación del Fondo Previsional de Seguridad Social",
+      "Crea un nuevo sistema mixto de pensiones y un seguro social en el pilar contributivo (reforma de pensiones)",
     numeroAnio: "Ley N°21.735",
     organismoEmisor: "Ministerio del Trabajo y Previsión Social",
     // D.O. 26-03-2025 según el historial de modificaciones del texto de la Ley
@@ -195,8 +203,8 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     // agosto de 2025 (1 %); desde agosto de 2026 es 3,5 % (incluye el SIS).
     fechaVigencia: "2025-08-01",
     estado: "vigente",
-    ultimaVerificacion: "2026-12-11",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1210000",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.spensiones.cl/portal/institucional/594/articles-16483_recurso_1.pdf",
     articulosCitados: [
       {
         articulo: "Cotización de cargo empleador",
@@ -220,14 +228,14 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     id: "ley-21561",
     tipo: "ley",
     denominacionOficial:
-      "Modifica el Código del Trabajo con el objeto de reducir la jornada laboral ordinaria a 40 horas semanales",
+      "Modifica el Código del Trabajo con el objeto de reducir la jornada laboral",
     numeroAnio: "Ley N°21.561",
     organismoEmisor: "Ministerio del Trabajo y Previsión Social",
     fechaPublicacion: "2023-04-26",
     fechaVigencia: "2024-04-26",
     estado: "vigente",
-    ultimaVerificacion: "2026-11-01",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1191060",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.diariooficial.interior.gob.cl/publicaciones/2023/04/26/43536/01/2306561.pdf",
     articulosCitados: [
       {
         articulo: "Art. 22",
@@ -248,7 +256,7 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     denominacionOficial:
       "Regula la protección y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales",
     numeroAnio: "Ley N°21.719",
-    organismoEmisor: "Ministerio de Hacienda",
+    organismoEmisor: "Ministerio Secretaría General de la Presidencia",
     // Publicada en el D.O. el 13-12-2024 (así la fecha el enlace de la ficha BCN y la
     // síntesis del 11-12-2026); antes figuraba 2024-09-12 sin fuente.
     fechaPublicacion: "2024-12-13",
@@ -259,13 +267,39 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     // https://www.diariooficial.interior.gob.cl/publicaciones/2026/11/23/44606/01/2907953.pdf
     fechaVigencia: "2027-10-15",
     estado: "por_entrar_en_vigencia",
-    // 11-12-2026: leído el texto de la Ley 21.855 en el Diario Oficial.
-    ultimaVerificacion: "2026-12-11",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=1206120",
+    // 30-12-2026: releídas la Ley 21.719 y la Ley 21.855 en el Diario Oficial.
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf",
     articulosCitados: [
       {
         articulo: "Título II y III",
         uso: "Principios de minimización, exactitud, conservación restringida y derechos ARCOP (acceso, rectificación, cancelación, oposición).",
+      },
+    ],
+    especialidad: "general",
+  },
+
+  // ─── 7a. Ley 21.131 (Pago a treinta días) ────────────────────────────────────
+  {
+    id: "ley-21131",
+    tipo: "ley",
+    denominacionOficial: "Establece pago a treinta días (modifica la Ley 19.983)",
+    numeroAnio: "Ley N°21.131",
+    organismoEmisor: "Ministerio de Economía, Fomento y Turismo",
+    fechaPublicacion: "2019-01-16",
+    fechaVigencia: "2019-05-16",
+    estado: "vigente",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial:
+      "https://registrodeacuerdos.economia.gob.cl/docs/LEY-21131_16-ENE-2019.pdf",
+    articulosCitados: [
+      {
+        articulo: "Ley 19.983, arts. 2°, 2° bis y 2° ter",
+        uso: "Pago a 30 días corridos desde la recepción de la factura, interés corriente por mora y comisión fija del 1 % del saldo.",
+      },
+      {
+        articulo: "Ley 19.983, art. 2° quáter",
+        uso: "Pago de los organismos públicos: 30 días corridos desde la recepción de la factura (hasta 60 con motivo fundado), previa recepción conforme.",
       },
     ],
     especialidad: "general",
@@ -331,7 +365,8 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
     fechaVigencia: "2003-01-28",
     estado: "verificar",
     ultimaVerificacion: "2026-11-01",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+    // El enlace anterior (idNorma=207436) es el del Código del Trabajo.
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=207101",
     articulosCitados: [
       {
         articulo: "Título V",
@@ -347,11 +382,14 @@ export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
       "Reglamento de Instalaciones Interiores y Medidores de Gas",
     numeroAnio: "DS N°66/2007",
     organismoEmisor: "Ministerio de Economía, Fomento y Reconstrucción / SEC",
-    fechaPublicacion: "2007-11-13",
-    fechaVigencia: "2008-05-13",
+    // Ficha BCN publicada por la SEC (leída el 2026-12-30): publicado el
+    // 19-07-2007; inicio de vigencia de esa versión, 02-08-2008. Antes figuraba
+    // 2007-11-13 / 2008-05-13 sin fuente y un idNorma equivocado.
+    fechaPublicacion: "2007-07-19",
+    fechaVigencia: "2008-08-02",
     estado: "vigente",
     ultimaVerificacion: "2026-11-06",
-    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=266555",
+    urlFuenteOficial: "https://www.bcn.cl/leychile/navegar?idNorma=263058",
     articulosCitados: [
       {
         articulo: "Título III y IV",

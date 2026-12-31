@@ -448,11 +448,22 @@ export function simularPuntaje(
 }
 
 /**
+ * Comisión fija por recuperación de pagos: 1 % del saldo insoluto (Ley 19.983,
+ * art. 2 ter, agregado por la Ley 21.131, D.O. 16-01-2019;
+ * https://registrodeacuerdos.economia.gob.cl/docs/LEY-21131_16-ENE-2019.pdf,
+ * consulta 2026-12-30). Antes la carta de reclamo cobraba 1 UF por factura y
+ * citaba «Ley 21.634, art. 27»; la ley fija un porcentaje del saldo, no 1 UF.
+ */
+export function comisionRecuperacionPago(saldoInsoluto: number, dias: number): number {
+  return dias > 30 && saldoInsoluto > 0 ? Math.round(saldoInsoluto * 0.01) : 0;
+}
+
+/**
  * Días transcurridos desde la recepción conforme e interés moratorio estimado.
  *
  * Antes `intereses` = (días-30) * (tasa/30) * 100 + 38.000: no dependía del monto
  * de la factura y sumaba una UF fija, que luego la UI volvía a sumar como
- * "Comisión 1 UF" (doble conteo). Ahora el interés es simple sobre el monto:
+ * comisión (doble conteo). Ahora el interés es simple sobre el monto:
  * monto * (tasa mensual / 30) * días de mora. La comisión se calcula aparte.
  */
 export function calcularDiasPago(
@@ -465,7 +476,9 @@ export function calcularDiasPago(
 } {
   const faltan = diasHastaFecha(fechaRecepcionConforme);
   const dias = faltan === null ? 0 : -faltan;
-  const TASA_MENSUAL_CMF = 0.018; // 1.8% mensual referencia
+  // Referencia fija, SIN verificar: la ley manda aplicar el interés corriente que
+  // publica la CMF. Las pantallas deben mostrarla como estimación.
+  const TASA_MENSUAL_CMF = 0.018;
   const diasMora = Math.max(0, dias - 30);
   const intereses =
     diasMora > 0 && monto > 0

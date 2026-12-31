@@ -33,13 +33,12 @@ vi.mock("firebase/firestore", () => {
     }),
     serverTimestamp: () => "ts",
     collection: () => ({}),
-    where: () => ({}),
-    query: () => ({}),
-    getDocs: async () => ({
-      empty: store.ledger.length === 0,
-      size: store.ledger.length,
-      docs: store.ledger.map((e) => ({ data: () => e })),
-    }),
+    where: (campo: string, _op: string, valor: unknown) => [campo, valor],
+    query: (_col: unknown, ...filtros: Array<[string, unknown]>) => filtros,
+    getDocs: async (filtros: Array<[string, unknown]>) => {
+      const filas = store.ledger.filter((e) => filtros.every(([c, v]) => e[c] === v));
+      return { empty: filas.length === 0, size: filas.length, docs: filas.map((e) => ({ data: () => e })) };
+    },
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) => {
       const writes: Array<[string, Record<string, unknown>]> = [];
       const tx = {
@@ -79,16 +78,19 @@ vi.mock("@/lib/finance/application/CostLedgerApplicationService", () => ({
         store.ledger.push({
           id: `e-${p.ocId}-${imp.partidaId}`,
           origenId: p.ocId,
+          origenTipo: "OC",
+          tipo: "COMPROMETIDO",
           partidaId: imp.partidaId,
           monto: imp.monto,
         });
         return { status: "CREATED" };
       });
     }
-    async reverseEntry(p: { entryId: string }) {
+    async reverseEntry(p: { entryId: string; monto?: number }) {
       const e = store.ledger.find((x) => x.id === p.entryId)!;
       if (e.reversada) return { status: "ERROR" };
       e.reversada = true;
+      e.montoReversado = p.monto ?? e.monto;
       return { status: "CREATED" };
     }
   },
@@ -180,7 +182,7 @@ describe("compromiso: partida borrada del presupuesto", () => {
   it("anular una OC cuya partida se borró no aborta: restaura solo las que existen", async () => {
     await aprobar();
     store.docs.delete("proyectos/obra1/presupuesto_partidas/p2");
-    const r = await reversarCompromiso("oc1", "obra1", "org1", "u");
+    const r = await reversarCompromiso("oc1", "OC-1", "obra1", "org1", "u");
     expect(r.montoReversado).toBe(150);
     expect(cc("p1")).toBe(0);
   });
@@ -190,15 +192,15 @@ describe("reversa: reparación idempotente del rollup", () => {
   it("fallo del batch en la reversa: reintento deja el rollup exacto", async () => {
     await aprobar();
     store.failTx = 1;
-    await expect(reversarCompromiso("oc1", "obra1", "org1", "u")).rejects.toThrow();
+    await expect(reversarCompromiso("oc1", "OC-1", "obra1", "org1", "u")).rejects.toThrow();
     expect(cc("p1")).toBe(150); // rollup intacto, ledger ya reversado
 
-    const r = await reversarCompromiso("oc1", "obra1", "org1", "u");
+    const r = await reversarCompromiso("oc1", "OC-1", "obra1", "org1", "u");
     expect(r.montoReversado).toBe(300);
     expect(cc("p1")).toBe(0);
     expect(cc("p2")).toBe(0);
 
-    const r2 = await reversarCompromiso("oc1", "obra1", "org1", "u");
+    const r2 = await reversarCompromiso("oc1", "OC-1", "obra1", "org1", "u");
     expect(r2.montoReversado).toBe(0);
     expect(cc("p1")).toBe(0);
   });
@@ -206,7 +208,27 @@ describe("reversa: reparación idempotente del rollup", () => {
   it("si el compromiso nunca se aplicó al rollup, no resta", async () => {
     store.failTx = 1;
     await expect(aprobar()).rejects.toThrow();
-    await reversarCompromiso("oc1", "obra1", "org1", "u");
+    await reversarCompromiso("oc1", "OC-1", "obra1", "org1", "u");
     expect(cc("p1")).toBe(0);
+  });
+
+  it("con recepción parcial devuelve solo el saldo: el comprometido queda en cero, no negativo", async () => {
+    await aprobar();
+    // Llegaron 60 de p1 y todo p2 (150): la recepción ya los liberó.
+    for (const [partidaId, monto] of [["p1", 60], ["p2", 150]] as const) {
+      store.ledger.push({ id: `r-${partidaId}`, obraId: "obra1", origenTipo: "RECEPCION", origenNumero: "OC-1", tipo: "COMPROMETIDO", partidaId, monto });
+      const ruta = `proyectos/obra1/presupuesto_partidas/${partidaId}`;
+      store.docs.set(ruta, { costoComprometido: 150 - monto });
+    }
+    // Recepción de otra OC: no cuenta.
+    store.ledger.push({ id: "r-otra", obraId: "obra1", origenTipo: "RECEPCION", origenNumero: "OC-2", tipo: "COMPROMETIDO", partidaId: "p1", monto: 999 });
+
+    const r = await reversarCompromiso("oc1", "OC-1", "obra1", "org1", "u");
+
+    expect(r).toEqual({ revertidas: 1, montoReversado: 90 });
+    expect(cc("p1")).toBe(0);
+    expect(cc("p2")).toBe(0);
+    expect(store.ledger.find((e) => e.id === "e-oc1-p1")?.montoReversado).toBe(90);
+    expect(store.ledger.find((e) => e.id === "e-oc1-p2")?.reversada).toBeUndefined();
   });
 });

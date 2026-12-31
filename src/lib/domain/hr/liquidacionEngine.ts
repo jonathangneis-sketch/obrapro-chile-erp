@@ -270,7 +270,7 @@ export function calcularLiquidacionCompleta(
   const totalNoImponible = sumarHaberesNoImponibles(itemsHaberesNoImponibles);
   const totalHaberes = totalImponible + totalNoImponible;
 
-  const { topeImponibleUF, topeCesantiaUF } = resolverTopesPrevisionales(input);
+  const { topeImponibleUF, topeCesantiaUF } = resolverTopesPrevisionales(input, input.periodo);
   const baseCotizableAFP = aplicarTopeImponible(
     totalImponible,
     topeImponibleUF,

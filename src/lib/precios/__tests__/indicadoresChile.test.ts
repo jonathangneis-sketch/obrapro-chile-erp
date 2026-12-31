@@ -104,9 +104,9 @@ describe("obtenerIndicadoresChile", () => {
     fetchMock.mockRejectedValue(new Error("red caída"));
     const r = await obtenerIndicadoresChile();
     expect(r.desactualizado).toBe(true);
-    expect(r.uf).toBe(37_900);
+    expect(r.uf).toBe(41_678.5);
     expect(r.fechaActualizacion).not.toBe(HOY);
-    expect(r.fechaActualizacion).toBe("2026-08-01");
+    expect(r.fechaActualizacion).toBe("2026-12-31");
     expect(r.fuente).toMatch(/referencia/i);
   });
 
@@ -115,6 +115,6 @@ describe("obtenerIndicadoresChile", () => {
     fetchMock.mockResolvedValue({ ok: false, status: 503 } as Response);
     const r = await obtenerIndicadoresChile();
     expect(r.desactualizado).toBe(true);
-    expect(r.uf).toBe(37_900);
+    expect(r.uf).toBe(41_678.5);
   });
 });

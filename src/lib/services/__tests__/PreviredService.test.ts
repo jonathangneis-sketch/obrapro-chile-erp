@@ -81,11 +81,12 @@ describe("PreviredService.generarArchivoCSV", () => {
     }
   });
 
-  it("genera una fila de 105 columnas por trabajador y suma las seis cotizaciones", async () => {
+  it("genera una fila de 105 columnas por trabajador y suma las cotizaciones, con la reforma", async () => {
     const r = await PreviredService.generarArchivoCSV("o", "2026-10", fuente([liq()]), UF);
     expect(r.csv.split(";")).toHaveLength(105);
     // AFP 100.000 + salud 70.000 + cesantía trab. 6.000 + SIS 15.000 + mutual 9.500 + cesantía emp. 24.000
-    expect(r.totalCotizacionesPrevisionales).toBe(224_500);
+    // + reforma sin SIS: 1.000 + (25.000 − 15.000) + 9.000 = 20.000
+    expect(r.totalCotizacionesPrevisionales).toBe(244_500);
   });
 
   it("una fila por liquidación, separadas por CRLF", async () => {
@@ -97,7 +98,7 @@ describe("PreviredService.generarArchivoCSV", () => {
     );
     expect(r.cantidadTrabajadores).toBe(2);
     expect(r.csv.split("\r\n")).toHaveLength(2);
-    expect(r.totalCotizacionesPrevisionales).toBe(449_000);
+    expect(r.totalCotizacionesPrevisionales).toBe(489_000);
   });
 
   it("aplica el tope imponible (90 UF) a la renta declarada de AFP", async () => {

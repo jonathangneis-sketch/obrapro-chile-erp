@@ -87,7 +87,7 @@ export function calcularPrimerosPasos(
     {
       id: "equipo",
       titulo: "Invita a tu equipo",
-      descripcion: "Suma a administradores, jefes de obra y contadores con el rol que les corresponde.",
+      descripcion: "Suma a cada persona con su rol. Los usuarios internos dependen de tu plan; los invitados de solo lectura (mandante, ITO) no ocupan cupo.",
       href: "/dashboard/configuracion/equipo",
       hecho: cantidadSegura(e.cantidadMiembrosEquipo) > 1,
       bloqueado: false,

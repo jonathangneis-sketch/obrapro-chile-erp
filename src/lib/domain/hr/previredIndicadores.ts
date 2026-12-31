@@ -50,7 +50,7 @@ export interface TasaAFP {
  * noviembre 2026): las siete coinciden con las de esta tabla. Reconfirmar
  * mensualmente — la comisión de cada AFP puede cambiar.
  *
- * Reconfirmadas de nuevo el 2026-12-27 para cotizaciones a pagar en enero
+ * Reconfirmadas de nuevo el 2026-12-30 para cotizaciones a pagar en enero
  * 2027 (remuneraciones diciembre 2026): las siete siguen iguales.
  */
 // ── Códigos Previred CORREGIDOS (auditoría 2026-08-21) ─────────────────────
@@ -111,17 +111,61 @@ export interface TopesPrevisionales {
 }
 
 /**
+ * Topes por período de remuneración. La Superintendencia de Pensiones publica
+ * cada enero un tope PROVISORIO (rige las remuneraciones de enero) y en febrero
+ * el DEFINITIVO (rige desde las de febrero). Fuentes, consultadas 2026-12-30:
+ *  - Enero 2026, 89,9 y 135,1 UF (comunicado del 9-ene-2026, "carácter provisional"):
+ *    https://www.spensiones.cl/portal/institucional/594/w3-article-16885.html
+ *  - Desde febrero 2026, 90,0 y 135,2 UF (comunicado del 10-feb-2026):
+ *    https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html
+ * 2027: a la fecha NO está publicado. Al publicarse, agregar la fila
+ * `{ desdePeriodo: "2027-01", ... }` y en febrero la definitiva: eso apaga el
+ * aviso `topes_pendientes` solo.
+ */
+export const TOPES_POR_PERIODO: readonly ({ desdePeriodo: string } & TopesPrevisionales)[] = [
+  { desdePeriodo: "2026-01", topeImponibleUF: 89.9, topeCesantiaUF: 135.1 },
+  {
+    desdePeriodo: "2026-02",
+    topeImponibleUF: TOPE_IMPONIBLE_UF,
+    topeCesantiaUF: TOPE_IMPONIBLE_CESANTIA_UF,
+  },
+];
+
+/** Primer período cuyos topes nuevos aún no se publican (Superintendencia de Pensiones, enero de cada año). */
+export const TOPES_PENDIENTES_DESDE = "2027-01";
+
+/** Fila de `TOPES_POR_PERIODO` que rige un período; `null` si es anterior a la primera (no verificado). */
+export function filaTopesDelPeriodo(
+  periodo: string,
+): ({ desdePeriodo: string } & TopesPrevisionales) | null {
+  const filas = TOPES_POR_PERIODO.filter((t) => periodo >= t.desdePeriodo);
+  return filas.length === 0
+    ? null
+    : filas.reduce((a, b) => (b.desdePeriodo > a.desdePeriodo ? b : a));
+}
+
+/** true si el período ya tiene topes nuevos por ley y el código todavía usa los del año anterior. */
+export function topesPendientesDePublicar(periodo: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(periodo) || periodo < TOPES_PENDIENTES_DESDE) return false;
+  const fila = filaTopesDelPeriodo(periodo);
+  return !fila || fila.desdePeriodo < TOPES_PENDIENTES_DESDE;
+}
+
+/**
  * ÚNICA fuente de topes para liquidación, archivo Previred, resumen
  * previsional, pantalla previred-mutual y costo empleador. Recibe los
  * parámetros "vivos" del período (`parametrosParaLiquidacion`, versión por
- * vigencia) y cae a las constantes del código solo si no hay versión.
+ * vigencia) y cae a la tabla del código (la fila del `periodo`; sin período,
+ * los topes vigentes) solo si no hay versión.
  */
 export function resolverTopesPrevisionales(
   vivos?: Partial<TopesPrevisionales> | null,
+  periodo?: string,
 ): TopesPrevisionales {
+  const fila = periodo ? filaTopesDelPeriodo(periodo) : null;
   return {
-    topeImponibleUF: vivos?.topeImponibleUF ?? TOPE_IMPONIBLE_UF,
-    topeCesantiaUF: vivos?.topeCesantiaUF ?? TOPE_IMPONIBLE_CESANTIA_UF,
+    topeImponibleUF: vivos?.topeImponibleUF ?? fila?.topeImponibleUF ?? TOPE_IMPONIBLE_UF,
+    topeCesantiaUF: vivos?.topeCesantiaUF ?? fila?.topeCesantiaUF ?? TOPE_IMPONIBLE_CESANTIA_UF,
   };
 }
 
@@ -522,7 +566,8 @@ export function calcularGratificacionLegal(
 }
 
 // ---------------------------------------------------------------------------
-// Impuesto Único de Segunda Categoría (Art. 42 y 43 LIR) - Tabla Agosto 2026
+// Impuesto Único de Segunda Categoría (Art. 42 y 43 LIR). Tramos en UTM: los
+// mismos en las tablas del SII de diciembre 2026 y enero 2027 (consulta 2026-12-30)
 // ---------------------------------------------------------------------------
 
 /**
@@ -553,14 +598,25 @@ export const UTM_VIGENTE = 72_802;
 
 /**
  * UTM publicada por el SII, por mes. Solo valores OFICIALES ya publicados:
- *  - 2026-12: $72.802 — https://www.sii.cl/valores_y_fechas/utm/utm2026.htm (consulta 2026-12-02)
+ *  - 2026 completo — https://www.sii.cl/valores_y_fechas/utm/utm2026.htm (consulta 2026-12-30)
  *  - 2027-01: $73.239 (UTA $878.868) — https://www.sii.cl/valores_y_fechas/utm/utm2027.htm
- *    (consulta 2026-12-11; el SII ya la publica; el resto de 2027 está en blanco).
+ *    (consulta 2026-12-30; el resto de 2027 está en blanco).
  * Agregar cada mes nuevo AQUÍ cuando el SII lo publique. Un período sin fila
  * propia devuelve el último valor conocido con `exacto: false` — nunca en
  * silencio: el motor lo avisa.
  */
 export const UTM_POR_PERIODO: readonly { desdePeriodo: string; valor: number }[] = [
+  { desdePeriodo: "2026-01", valor: 69_751 },
+  { desdePeriodo: "2026-02", valor: 69_611 },
+  { desdePeriodo: "2026-03", valor: 69_889 },
+  { desdePeriodo: "2026-04", valor: 69_889 },
+  { desdePeriodo: "2026-05", valor: 70_588 },
+  { desdePeriodo: "2026-06", valor: 71_506 },
+  { desdePeriodo: "2026-07", valor: 71_649 },
+  { desdePeriodo: "2026-08", valor: 71_649 },
+  { desdePeriodo: "2026-09", valor: 71_721 },
+  { desdePeriodo: "2026-10", valor: 72_151 },
+  { desdePeriodo: "2026-11", valor: 72_440 },
   { desdePeriodo: "2026-12", valor: 72_802 },
   { desdePeriodo: "2027-01", valor: 73_239 },
 ];

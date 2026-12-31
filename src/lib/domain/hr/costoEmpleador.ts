@@ -123,7 +123,7 @@ export function calcularCostoEmpleador(input: InputCostoEmpleador): CostoEmplead
   // todo sueldo sobre el tope (~90 UF). Si el llamador no pasa `valorUF` no
   // hay con qué convertir el tope a pesos y se mantiene el comportamiento
   // anterior, sin topar.
-  const topes = resolverTopesPrevisionales(input);
+  const topes = resolverTopesPrevisionales(input, input.periodo);
   const baseTopeadaPrevisional =
     input.valorUF && input.valorUF > 0
       ? aplicarTopeImponible(totalImponible, topes.topeImponibleUF, input.valorUF)

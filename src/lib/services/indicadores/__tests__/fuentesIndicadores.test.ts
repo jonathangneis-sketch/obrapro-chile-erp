@@ -47,6 +47,23 @@ describe("obtenerIndicadorConRespaldo", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it("1 de enero y mindicador todavía en diciembre: no guarda la UTM ni la UF viejas, usa las del SII", async () => {
+    const utmSii = "<table><tr><th>Enero</th><td>73.239</td><td>878.868</td></tr></table>";
+    const ufSii = "<h2>Enero</h2><table><tr><th>1</th><td>41.686,55</td><th>2</th><td>41.694,59</td></tr></table>";
+    const f = vi.fn(async (url: string) => {
+      if (url.includes("sii.cl")) return new Response(url.includes("/utm/") ? utmSii : ufSii);
+      if (/\/2027$/.test(url)) return json({ serie: [] });
+      return json({
+        serie: url.endsWith("/utm")
+          ? [{ fecha: "2026-12-01T03:00:00.000Z", valor: 72_802 }]
+          : [{ fecha: "2026-12-31T03:00:00.000Z", valor: 41_678.5 }],
+      });
+    });
+    const deps = { fetchFn: f as never, esperar: sinEspera };
+    expect((await obtenerIndicadorConRespaldo("utm", "2027-01-01", deps)).valor).toBe(73_239);
+    expect((await obtenerIndicadorConRespaldo("uf", "2027-01-01", deps)).valor).toBe(41_686.55);
+  });
+
   it("fuente 1 cae (3 intentos) y la fuente 2 responde", async () => {
     const urls: string[] = [];
     const f = vi.fn(async (url: string) => {

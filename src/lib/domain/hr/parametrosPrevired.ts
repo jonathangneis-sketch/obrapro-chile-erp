@@ -22,6 +22,9 @@
  * humana; para eso existe la vigilancia normativa (`vigilanciaNormativa.ts`).
  */
 
+import { filaTopesDelPeriodo } from "./previredIndicadores";
+import { resolverIMMPeriodo } from "./parametrosLiquidacion";
+
 export interface TasaAfpLeida {
   /** Misma clave que `TASAS_AFP_VIGENTES` (minúsculas, sin tildes). */
   clave: string;
@@ -563,10 +566,17 @@ export function parametrosParaLiquidacion(
 ): ParametrosLiquidacionVivos | null {
   const { version, estado } = resolverVersionParametros(periodo, versiones);
   if (!version || estado === "sin_dato") return null;
+  // Una versión ARRASTRADA de otro mes no puede tapar un valor más nuevo ya
+  // cargado en el código (p. ej. el ingreso mínimo de enero, cargado al salir el
+  // decreto, contra la versión de diciembre: ganaba diciembre, en silencio).
+  // El ingreso mínimo nunca baja, así que manda el mayor de los dos.
+  const filaTopes = estado === "arrastrado" ? filaTopesDelPeriodo(periodo) : null;
+  const topesDelCodigo =
+    filaTopes && filaTopes.desdePeriodo > version.periodo ? filaTopes : null;
   return {
-    immMensual: version.rentaMinima,
-    topeImponibleUF: version.topeAfpUF,
-    topeCesantiaUF: version.topeCesantiaUF,
+    immMensual: Math.max(version.rentaMinima, resolverIMMPeriodo(periodo)),
+    topeImponibleUF: topesDelCodigo?.topeImponibleUF ?? version.topeAfpUF,
+    topeCesantiaUF: topesDelCodigo?.topeCesantiaUF ?? version.topeCesantiaUF,
     tasaTrabajadorPorAfp: Object.fromEntries(
       version.tasasAfp.map((t) => [t.clave, t.tasaTrabajador]),
     ),
