@@ -1,4 +1,5 @@
 "use client";
+import { urlImagenQR } from "@/lib/utils/qrImagen";
 import { listarFichasCompletas } from "@/lib/services/dotacionClient";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { formatFechaConOpciones } from "@/lib/formato";
@@ -98,7 +99,7 @@ function buildQRUrl(token: string) {
 }
 
 function buildQRImageUrl(token: string) {
-  return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(buildQRUrl(token))}&bgcolor=111827&color=e2e8f0&format=png&margin=16`;
+  return urlImagenQR(buildQRUrl(token), { tamano: 280, margen: 16 });
 }
 
 function tipoColor(tipo: TipoMarcaje): string {
