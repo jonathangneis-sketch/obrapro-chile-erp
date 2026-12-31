@@ -61,9 +61,9 @@ test.describe('Liquidación de sueldo: emisión y PDF desde RR.HH. (emulador)', 
     await expect(fila.getByText('Sin emitir')).toBeVisible();
     await expect(fila.getByText('Borrador', { exact: true })).toBeVisible();
 
-    // Antes de emitir no existe documento oficial: la descarga está deshabilitada.
-    const descargar = fila.locator('button').filter({ has: page.locator('svg.lucide-download') });
-    await expect(descargar).toBeDisabled();
+    // Antes de emitir no existe documento oficial: el botón para verlo está deshabilitado.
+    const ver = fila.locator('button').filter({ has: page.locator('svg.lucide-eye') });
+    await expect(ver).toBeDisabled();
 
     // Emitir. El trabajador no tiene correo: se emite igual y se avisa con claridad.
     await fila.getByRole('button', { name: /Emitir y enviar/ }).click();
@@ -73,10 +73,16 @@ test.describe('Liquidación de sueldo: emisión y PDF desde RR.HH. (emulador)', 
 
     await expect(fila.getByText('Emitida', { exact: true })).toBeVisible({ timeout: 45_000 });
     await expect(fila.getByRole('button', { name: /Reenviar/ })).toBeVisible();
-    await expect(descargar).toBeEnabled();
+    await expect(ver).toBeEnabled();
 
-    // Descargar el PDF oficial.
-    const [descarga] = await Promise.all([page.waitForEvent('download', { timeout: 90_000 }), descargar.click()]);
+    // Se abre la vista previa y desde ahí se descarga el PDF oficial.
+    await ver.click();
+    const visor = page.getByRole('dialog');
+    await expect(visor).toBeVisible({ timeout: 90_000 });
+    const [descarga] = await Promise.all([
+      page.waitForEvent('download', { timeout: 90_000 }),
+      visor.getByRole('button', { name: 'Descargar' }).click(),
+    ]);
     expect(descarga.suggestedFilename()).toBe(`Liquidacion_${periodo}_${rut}.pdf`);
     const ruta = await descarga.path();
     expect(ruta, 'La descarga no dejó archivo en disco').toBeTruthy();
