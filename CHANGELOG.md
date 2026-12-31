@@ -62,6 +62,17 @@ perdió la trazabilidad.
 - **Menú lateral:** íconos sueltos sin caja y una línea por sección (sin la descripción debajo); activo con relleno gris e ícono naranja. **Barra superior:** empresa y plan en una línea, sin rótulos ni separadores.
 - **Tema oscuro:** fondo negro y capas #1C1C1E / #2C2C2E; texto secundario más legible.
 
+## [Sin publicar] - Prevención: registros que la cuadrilla firma con un QR (2026-12-30)
+
+- **Nuevo en Prevención → Firmas:** charla, capacitación, información de riesgos, entrega de EPP, acuse de reglamento y acta de comité. Se crea el registro, se muestra un QR y cada persona lee y firma con el dedo en su teléfono, sin cuenta.
+- **Quién firma:** la dotación de la obra viene marcada; se agregan personas de subcontrato con su RUT. Quien no está en la lista firma igual y queda señalado. Se puede dejar escrito que alguien no quiso firmar.
+- **Cierre:** si falta gente hay que explicar por qué, y sus nombres quedan en el PDF. El PDF se sella con una huella SHA-256 y un QR de verificación pública que muestra los RUT enmascarados. Después nadie puede cambiarlo ni borrarlo, tampoco desde Firestore.
+- **Después del cierre:** cada persona recibe por correo solo su constancia, y el EPP entregado se descuenta de Bodega. Si un correo o el stock fallan, se ve y se reintenta.
+- **Protecciones:** tope de 100 personas fuera de la lista por registro; quien encuentra una firma a su nombre puede avisar que no es suya; si el cierre se corta, se repite o se anula; el PDF adjunto sigue disponible después de cerrar.
+- **Sin despliegues aparte:** no cambia `firestore.rules` ni índices.
+- El movimiento de stock pasó de `bodegaActions.ts` a `bodegaMovimientoStock.ts`, con las mismas reglas, para usarlo en ambos lados.
+- El aviso de cookies no aparece en las pantallas públicas de firma, donde tapaba el botón.
+
 ## [Sin publicar] - Google puede mostrar la página en producción (2026-12-30)
 
 - `src/middleware.ts` reconocía producción solo por el dominio `obrapro.cl`; con la app en `obrapro-chile.vercel.app` agregaba `X-Robots-Tag: noindex` a todas las respuestas, así que Google no mostraba la landing aunque `layout.tsx` y `robots.ts` ya lo permitían. Ahora usa `VERCEL_ENV === "production"` (o el dominio). Las vistas previas y el entorno local siguen con noindex y con la contraseña de staging si está configurada. Cambio en archivo protegido, autorizado por el dueño.
