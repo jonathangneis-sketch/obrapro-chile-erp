@@ -668,8 +668,13 @@ function FlujoCajaModule() {
               marginTop: "6px",
             }}
           >
-            {pendientesAPagar.filter((f) => f.dias >= 0 && f.dias <= 30).length}{" "}
-            facturas recibidas pendientes
+            {/* La nómina estimada no es una factura: se cuenta aparte, abajo. */}
+            {(() => {
+              const n = pendientesAPagar.filter(
+                (f) => !f.esProyectado && f.dias >= 0 && f.dias <= 30,
+              ).length;
+              return `${n} ${n === 1 ? "factura recibida pendiente" : "facturas recibidas pendientes"}`;
+            })()}
           </p>
           <p
             style={{
