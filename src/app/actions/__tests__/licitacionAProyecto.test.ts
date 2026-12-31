@@ -109,6 +109,9 @@ describe("licitación adjudicada -> proyecto", () => {
     expect(b.success).toBe(true);
     expect(idDe(b)).toBe(idDe(a));
     expect(proyectosDe(m.db!, "org-1")).toHaveLength(1);
+    // Al crearlo dice que el precio es el del mandante, no el de nuestra oferta.
+    expect(a.success && a.avisos.join(" ")).toContain("monto estimado por el mandante");
+    expect(b.success && b.avisos).toEqual([]);
   });
 
   it("respeta el límite de proyectos del plan gratuito", async () => {

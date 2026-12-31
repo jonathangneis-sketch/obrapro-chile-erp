@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { calcularDiasPago } from "@/lib/stores/useLicitacionesStore";
+import { calcularDiasPago, comisionRecuperacionPago } from "@/lib/stores/useLicitacionesStore";
 
 describe("calcularDiasPago", () => {
   beforeEach(() => {
@@ -34,5 +34,16 @@ describe("calcularDiasPago", () => {
     const r = calcularDiasPago("no-es-fecha", 500_000);
     expect(r.dias).toBe(0);
     expect(r.intereses).toBe(0);
+  });
+});
+
+describe("comisión por recuperación de pagos (Ley 19.983 art. 2 ter)", () => {
+  it("es el 1 % del saldo desde el día 31, no 1 UF", () => {
+    expect(comisionRecuperacionPago(10_000_000, 31)).toBe(100_000);
+    expect(comisionRecuperacionPago(1_234_567, 45)).toBe(12_346); // 12.345,67
+  });
+  it("en plazo o sin saldo no hay comisión", () => {
+    expect(comisionRecuperacionPago(10_000_000, 30)).toBe(0);
+    expect(comisionRecuperacionPago(0, 60)).toBe(0);
   });
 });

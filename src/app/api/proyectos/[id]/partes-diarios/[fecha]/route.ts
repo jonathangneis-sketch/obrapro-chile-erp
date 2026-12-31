@@ -6,6 +6,7 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import {
   calcularAvancePctDesdeMetrado,
   calcularDeltasAvanceParteDiario,
+  cantidadEjecutadaBase,
 } from "@/lib/domain/obra/avanceParteDiario";
 import { fechaHoyChile } from "@/lib/domain/hr/asistenciaHoy";
 import {
@@ -392,10 +393,8 @@ export async function PUT(
       }
       const nuevasCantidades = snapshotsPartidas.map((snap, index) => {
         if (!snap.exists) return 0;
-        const actual = snap.data()?.cantidadEjecutada;
-        const base =
-          typeof actual === "number" && Number.isFinite(actual) ? actual : 0;
-        return base + deltas[index].delta;
+        // Con avance puesto a mano y sin cantidad, parte de su equivalente: nunca de cero.
+        return cantidadEjecutadaBase(snap.data() ?? {}) + deltas[index].delta;
       });
       const indiceNegativo = nuevasCantidades.findIndex(
         (cantidad) => cantidad < -1e-9,

@@ -3,6 +3,7 @@
 import { MENSAJE_EDP_BLOQUEADO_EJEMPLO, esIdObraEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { assertAccesoProyecto } from "@/lib/auth/assertAccesoProyecto";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { validarRUT } from "@/lib/security/rut";
 import {
   errorTipoFacturaEdp,
@@ -67,6 +68,9 @@ export async function generarFacturaDesdeEdpAction(
     if (sesion.role === "lector") {
       throw new Error("No autorizado: tu rol es de solo lectura.");
     }
+    // La factura vive en Finanzas: mismo candado de plan que las demás rutas de facturación.
+    const modulo = await verificarModuloDelPlan(sesion.organizationId, "finanzas");
+    if (!modulo.ok) throw new Error(modulo.error);
     const db = adminDb();
 
     const edpRef = db

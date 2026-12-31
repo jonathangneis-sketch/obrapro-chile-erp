@@ -42,7 +42,7 @@ vi.mock("@/lib/infrastructure/apiError", () => ({
   tooManyRequests: () => new Response("{}", { status: 429 }),
 }));
 vi.mock("@/lib/services/planService", () => ({
-  getActivePlan: vi.fn().mockResolvedValue("starter"),
+  getActivePlan: vi.fn().mockResolvedValue("pro"),
 }));
 vi.mock("@/lib/auth/rolesOrg", async (original) => ({
   ...(await original<typeof import("@/lib/auth/rolesOrg")>()),
@@ -55,6 +55,7 @@ vi.mock("@/lib/repositories/RolesMiembrosAdminRepository", () => ({
   registrarRolAplicacionSiFalta: m.registrarSiFalta,
 }));
 
+import { getActivePlan } from "@/lib/services/planService";
 import { POST } from "../route";
 
 const FUTURO = new Date(Date.now() + 86_400_000).toISOString();
@@ -112,6 +113,14 @@ describe("POST /api/org/join — invitación atada al correo (SEC-02)", () => {
     const org = (await m.db!.db.doc("organizaciones/org-1").get()).data();
     expect((org?.members as Record<string, string>)["uid-2"]).toBe("editor");
     expect(m.setCustomUserClaims).toHaveBeenCalledTimes(1);
+  });
+
+  it("si la empresa bajó de plan y ya no tiene cupo, no entra y la invitación sigue pendiente", async () => {
+    vi.mocked(getActivePlan).mockResolvedValueOnce("free");
+    const res = await post();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("usuarios de su plan");
+    expect(await estadoInv()).toBe("pendiente");
   });
 
   it("compara sin importar mayúsculas ni espacios", async () => {

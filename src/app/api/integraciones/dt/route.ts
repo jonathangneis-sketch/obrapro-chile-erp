@@ -35,6 +35,7 @@ import {
   type FilaAsistenciaDT,
 } from "@/lib/domain/hr/dtXml";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { rutDeFicha } from "@/lib/rut";
 import type { ContratoTrabajo } from "@/types/rrhh";
 
 export const runtime = "nodejs";
@@ -133,8 +134,12 @@ export async function POST(req: NextRequest) {
           { status: 413 },
         );
       }
+      const ids = [...new Set(resumenes.map((r) => r.trabajadorId))];
+      const fichas = await Promise.all(ids.map((id) => liquidacionAdminRepository.getTrabajador(id, orgId)));
+      const rutPorId = new Map(ids.map((id, i) => [id, rutDeFicha(fichas[i]?.rut, id)]));
       const filas: FilaAsistenciaDT[] = resumenes.map((r) => ({
         trabajadorId: r.trabajadorId,
+        trabajadorRut: rutPorId.get(r.trabajadorId) ?? "",
         trabajadorNombre: r.trabajadorNombre,
         fecha: r.fecha,
         entrada: horaChile(r.entrada),

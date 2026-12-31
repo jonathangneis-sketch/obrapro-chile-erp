@@ -38,11 +38,8 @@ export async function GET(
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok)
     return NextResponse.json({ error: auth.error }, { status: auth.status });
-  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
-  const accesoModulo = await verificarModuloDelPlan(auth.sesion.organizationId, "rrhh");
-  if (!accesoModulo.ok) {
-    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
-  }
+  // Leer y descargar no se bloquea por plan (moduloAcceso.ts, firestore.rules): una
+  // empresa que bajó de plan sigue obligada a mostrar sus documentos laborales.
 
   try {
     const snap = await adminDb().collection("cartas_aviso_162").doc(id).get();
