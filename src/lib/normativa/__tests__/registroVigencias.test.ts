@@ -80,9 +80,11 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
 
   it("las normas no contrastadas exhaustivamente contra BCN quedan como 'verificar'", () => {
     const reporte = verificarRegistro("2026-11-06");
-    expect(reporte.resumen.verificar).toBe(5);
+    expect(reporte.resumen.verificar).toBe(6);
 
     const pendientesIds = reporte.pendientesVerificacion.map((n) => n.id);
+    // DS 44: leído en el formulario oficial de fiscalización, no artículo por artículo.
+    expect(pendientesIds).toContain("ds-44-2024");
     expect(pendientesIds).toContain("ridaa-ds-50-2002");
     expect(pendientesIds).toContain("nch-1079-2008");
     expect(pendientesIds).toContain("nch-2485-2000");
