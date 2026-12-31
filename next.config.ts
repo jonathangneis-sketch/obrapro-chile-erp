@@ -134,6 +134,10 @@ const nextConfig: NextConfig = {
     // 5,6 GB (medido el 30-dic-2026) y Vercel, con 8 GB, a veces cortaba la
     // compilación en frío (out_of_memory). https://nextjs.org/docs/app/guides/memory-usage
     if (!dev) config.cache = Object.freeze({ type: "memory" });
+    // `unzipper` 0.12 (lo usa ExcelJS) pide `@aws-sdk/client-s3` dentro de una
+    // función para leer zips desde S3, que aquí nadie llama; sin esto webpack
+    // corta la compilación porque el paquete no está instalado.
+    config.resolve.alias = { ...config.resolve.alias, "@aws-sdk/client-s3": false };
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

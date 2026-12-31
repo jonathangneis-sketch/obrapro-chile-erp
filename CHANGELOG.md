@@ -30,7 +30,7 @@ perdió la trazabilidad.
 - Resend 4 → 6.51 (arrastraba `html-to-text`/`domutils` vulnerables).
 - firebase: `@grpc/grpc-js` forzado a 1.14 (override). No se sube a firebase 13: su Firestore exige Node 24.
 - Transitivas al día: `parse5`, `es-toolkit`, `postcss-selector-parser`, `semver`, `minimatch`.
-- ExcelJS: `unzipper` forzado a 0.12.5 (override). `npm audit` sugiere bajar a ExcelJS 3.4: no se hace.
+- ExcelJS: `unzipper` forzado a 0.12.5 (override). `npm audit` sugiere bajar a ExcelJS 3.4: no se hace. Webpack ignora el `@aws-sdk/client-s3` que unzipper pide solo para leer desde S3 (`next.config.ts`).
 - `uuid` 11.1.1 forzado donde lo traen exceljs y la cadena de firebase-admin (evita subir firebase-admin a 14).
 - Se quita `puppeteer` (solo lo usaba `scripts/debug-browser.cjs`, que entraba con una cookie de invitado que ya no existe). `ws` 8.23.4.
 - jsdom 26 → 29.1.1 (`parse5` con aviso).
