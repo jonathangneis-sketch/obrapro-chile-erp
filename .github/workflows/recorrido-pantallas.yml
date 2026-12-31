@@ -9,6 +9,11 @@ name: Recorrido de todas las pantallas
 
 on:
   workflow_dispatch:
+    inputs:
+      rutas:
+        description: 'Solo estas rutas (coincidencia parcial, separadas por coma). Vacío = todas.'
+        required: false
+        default: ''
   pull_request:
     paths:
       - e2e/emulador/recorrido-pantallas.spec.ts
@@ -45,6 +50,9 @@ jobs:
       FIREBASE_STORAGE_EMULATOR_HOST: 127.0.0.1:9199
       CRON_SECRET: ci-cron-secret-falso
       E2E_EMULADOR: "1"
+      RECORRIDO_RUTAS: ${{ github.event.inputs.rutas || 'parte-diario,asistentes/expediente,ejecucion/expediente-dom,ia/bi,configuracion/usuarios,configuracion/seguridad,finanzas/presupuestos,finanzas/flujo-caja,trabajadores/importar,unirse,abastecimiento/bodega,=/dashboard/abastecimiento/oc,=/dashboard/reportes,abastecimiento/subcontratos,rrhh/vencimientos,proy-e2e-1/resumen,proyectos/mapa,=/dashboard/activos,=/dashboard/proyectos,=/dashboard' }}
+      RECORRIDO_DOBLE: '1'
+      RECORRIDO_LARGO: '2500'
       E2E_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4

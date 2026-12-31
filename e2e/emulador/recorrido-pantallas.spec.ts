@@ -168,12 +168,19 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
     const ids: Ids[] = [{ proyecto: obraEjemplo ?? PROYECTO_ID, trabajador: 'trab-e2e-1' }];
     if (obraEjemplo && obraEjemplo !== PROYECTO_ID) ids.push({ proyecto: PROYECTO_ID, trabajador: 'trab-e2e-1' });
 
+    // RECORRIDO_RUTAS="parte-diario,=/dashboard/proyectos" limita el recorrido (parcial, o exacta con «=»).
+    const filtro = (process.env.RECORRIDO_RUTAS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    // RECORRIDO_DOBLE=1 abre cada pantalla dos veces y anota la segunda: así no cuenta la
+    // primera compilación de `next dev` ni la de su destino cuando redirige.
+    const doble = process.env.RECORRIDO_DOBLE === '1';
+    const largoExtracto = Number(process.env.RECORRIDO_LARGO ?? 900);
     const visitas: Array<{ ruta: string; url: string }> = [];
     for (const ruta of rutas) {
       const lista = ruta.includes('/proyectos/[id]') ? ids : ids.slice(0, 1);
       for (const i of lista) {
         const url = concretar(ruta, i);
-        if (url) visitas.push({ ruta, url });
+        const pasa = !filtro.length || filtro.some((f) => (f.startsWith('=') ? url === f.slice(1) : url.includes(f)));
+        if (url && pasa) visitas.push({ ruta, url });
       }
     }
 
@@ -200,6 +207,11 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
         extracto: '',
       };
       try {
+        if (doble) {
+          await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 }).catch(() => esperarServidor(page));
+          await esperarContenido(page);
+          vigilante.limpiar();
+        }
         let resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 }).catch(async (e: unknown) => {
           if (!FALLA_DE_SERVIDOR.test(String(e))) throw e;
           await esperarServidor(page);
@@ -227,7 +239,7 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
             return copia.textContent ?? '';
           })
           .catch(() => texto);
-        r.extracto = contenido.replace(/\s+/g, ' ').trim().slice(0, 900);
+        r.extracto = contenido.replace(/\s+/g, ' ').trim().slice(0, largoExtracto);
         r.relleno = [...new Set([...texto.matchAll(new RegExp(PATRON_RELLENO, 'g'))].map((m) => m[0]))];
         const archivo = path.join(SALIDA, 'capturas', `${nombre}.jpg`);
         await page.screenshot({ path: archivo, fullPage: true, type: 'jpeg', quality: 60 }).catch(() => undefined);
