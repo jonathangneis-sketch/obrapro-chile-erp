@@ -421,6 +421,11 @@ El plan efectivo de una organización sale siempre de aquí, en el servidor
 - `sesiones_firma/{id}/firmas/{rut}` y `firmas/no-{rut}`: firma o negativa. El RUT
   como id impide la firma duplicada. Solo `copia` cambia después.
 - `sesiones_firma/{id}/archivos/{documento|sellado}-{n}`: PDF en partes de 900 kB.
+- `accidentes_obra/{id}`: accidentes de una obra (`AccidenteObra` en
+  `@/lib/domain/prevencion/accidentes`), con `organizationId` y `proyectoId`. No se
+  borra: se corrige o se anula y todo queda en `historial`. Los `ant-…` son copias
+  de los que estaban en `proyectos/{id}/herramientas/sso` (`data.accidentes`), que
+  no se modifica. Lo lee también el reporte semanal.
 
 ### Facturación electrónica (DTE), solo Admin SDK
 
@@ -511,9 +516,8 @@ El plan efectivo de una organización sale siempre de aquí, en el servidor
   `ubicacion`, `fotoUrl`, `estado` (`abierta|en_proceso|resuelta|cerrada`),
   `prioridad` (`baja|media|alta|critica`), `asignadoA`, `creadoPor`, `creadoEn`,
   `resueltoPor`, `resueltoEn`.
-- `proyectos/{id}/sso_accidentes/{autoId}`: registro de accidentes (SSO). Escribe
-  el cliente vía `ssoRepository` (con `proyectoId` y `creadoEn`); lo lee también
-  el servidor (`ReporteSemanalAdminRepository`) para el reporte del domingo.
+- `proyectos/{id}/sso_accidentes/{autoId}`: sin uso. Ninguna pantalla la escribía;
+  los accidentes viven en `accidentes_obra`.
 - `proyectos/{id}/plan_semanal/{tarjetaId}`: tarjetas Lean (`TarjetaLean`), ya
   descritas en el Asistente 01. Las crean `leanService` (cliente) y
   `lookaheadService` (servidor, id determinístico).

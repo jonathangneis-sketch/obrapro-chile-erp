@@ -1160,9 +1160,9 @@ describe("ROL PARA ESCRIBIR — APU y órdenes de compra (dic-2026)", () => {
   });
 });
 
-describe("REGISTROS DE PREVENCIÓN FIRMADOS — solo servidor (dic-2026)", () => {
+describe("REGISTROS DE PREVENCIÓN FIRMADOS Y ACCIDENTES — solo servidor (dic-2026)", () => {
   // La colección no tiene regla propia: esta prueba falla si alguien la abre.
-  const RUTAS = ["sesiones_firma/s1", "sesiones_firma/s1/firmas/123456785", "sesiones_firma/s1/archivos/sellado-0"];
+  const RUTAS = ["sesiones_firma/s1", "sesiones_firma/s1/firmas/123456785", "sesiones_firma/s1/archivos/sellado-0", "accidentes_obra/a1"];
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       for (const r of RUTAS) await setDoc(doc(ctx.firestore(), r), { organizationId: A, estado: "cerrada" });
