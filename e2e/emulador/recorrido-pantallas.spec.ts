@@ -3,7 +3,7 @@ import path from 'node:path';
 import { test, type Page } from '@playwright/test';
 import { vigilarPagina } from '../support/consola';
 import { PATRON_PANTALLA_ERROR, PATRON_INCONCLUSO } from '../support/panel';
-import { USA_EMULADOR, PROYECTO_ID, iniciarSesionEnPanel } from '../support/emulador';
+import { USA_EMULADOR, PROYECTO_ID, DUENO, iniciarSesionEnPanel, idTokenEmulador } from '../support/emulador';
 
 /**
  * Recorrido de TODAS las pantallas del panel y del portal contra los emuladores.
@@ -106,8 +106,24 @@ function formatear(r: Resultado): string {
     .join('\n');
 }
 
+/** `next dev` puede caerse por memoria y volver a levantarse: se espera hasta que responda. */
+async function esperarServidor(page: Page): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    const ok = await page.request
+      .get('/privacidad', { timeout: 10_000 })
+      .then((r) => r.ok())
+      .catch(() => false);
+    if (ok) return;
+    await page.waitForTimeout(5_000);
+  }
+}
+
+const FALLA_DE_SERVIDOR = /ERR_CONNECTION_(REFUSED|RESET)|ERR_EMPTY_RESPONSE|interrupted by another navigation|chrome-error/;
+
 async function esperarContenido(page: Page): Promise<void> {
   await page.waitForLoadState('load', { timeout: 60_000 }).catch(() => undefined);
+  // Las redirecciones de cliente y la compilación del destino en `next dev` terminan aquí.
+  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
   // Las pantallas leen Firestore en el cliente: se espera a que desaparezcan los esqueletos de carga.
   await page
     .waitForFunction(
@@ -131,13 +147,14 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
     // Obra de ejemplo de la empresa: da datos realistas (partidas, avance, EDP) a la ficha de obra.
     let obraEjemplo: string | null = null;
     try {
-      const resp = await page.request.post('/api/projects/ejemplo', {
-        headers: { Origin: baseURL ?? 'http://localhost:3000' },
-      });
+      const token = await idTokenEmulador(DUENO.email, DUENO.clave);
+      const cabeceras = { Origin: baseURL ?? 'http://localhost:3000', Authorization: `Bearer ${token}` };
+      const resp = await page.request.post('/api/projects/ejemplo', { headers: cabeceras });
+      console.log(`Obra de ejemplo: HTTP ${resp.status()}`);
       const cuerpo = (await resp.json().catch(() => ({}))) as { id?: string; proyectoId?: string };
       obraEjemplo = cuerpo.id ?? cuerpo.proyectoId ?? null;
       if (!obraEjemplo) {
-        const g = await page.request.get('/api/projects/ejemplo');
+        const g = await page.request.get('/api/projects/ejemplo', { headers: cabeceras });
         obraEjemplo = ((await g.json().catch(() => ({}))) as { id?: string }).id ?? null;
       }
     } catch {
@@ -182,7 +199,16 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
         extracto: '',
       };
       try {
-        const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+        let resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 }).catch(async (e: unknown) => {
+          if (!FALLA_DE_SERVIDOR.test(String(e))) throw e;
+          await esperarServidor(page);
+          return page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+        });
+        if (new URL(page.url()).pathname === '/login' && !url.startsWith('/login')) {
+          // La sesión se perdió (p. ej. el servidor se reinició): se vuelve a entrar y se repite.
+          await iniciarSesionEnPanel(page);
+          resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+        }
         r.estadoHttp = resp?.status() ?? null;
         await esperarContenido(page);
         r.final = new URL(page.url()).pathname;
@@ -192,12 +218,15 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
         r.largoTexto = texto.length;
         r.pantallaError = texto.match(PATRON_PANTALLA_ERROR)?.[0] ?? null;
         r.inconcluso = texto.match(PATRON_INCONCLUSO)?.[0] ?? null;
+        // Texto del contenido sin el menú lateral ni la barra superior.
         const contenido = await page
-          .locator('main')
-          .first()
-          .innerText({ timeout: 3_000 })
+          .evaluate(() => {
+            const copia = document.body.cloneNode(true) as HTMLElement;
+            copia.querySelectorAll('nav, aside, header, script, style, [role="navigation"]').forEach((n) => n.remove());
+            return copia.textContent ?? '';
+          })
           .catch(() => texto);
-        r.extracto = contenido.replace(/\s+/g, ' ').trim().slice(0, 700);
+        r.extracto = contenido.replace(/\s+/g, ' ').trim().slice(0, 900);
         r.relleno = [...new Set([...texto.matchAll(new RegExp(PATRON_RELLENO, 'g'))].map((m) => m[0]))];
         const archivo = path.join(SALIDA, 'capturas', `${nombre}.jpg`);
         await page.screenshot({ path: archivo, fullPage: true, type: 'jpeg', quality: 60 }).catch(() => undefined);
