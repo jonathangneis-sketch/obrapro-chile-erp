@@ -11,6 +11,9 @@ const MINIMOS: Record<string, string> = {
   jspdf: "4.2.1",
   "@grpc/grpc-js": "1.14.6",
   "node-forge": "1.4.7",
+  "es-toolkit": "1.53.1",
+  "postcss-selector-parser": "7.1.8",
+  "@isaacs/nonrecursive-glob-match": "1.1.11",
   papaparse: "5.7.1",
   resend: "6.1.2",
 };

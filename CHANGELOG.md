@@ -29,6 +29,7 @@ perdió la trazabilidad.
 - papaparse 5.7.2 (lectura de CSV).
 - Resend 4 → 6.51 (arrastraba `html-to-text`/`domutils` vulnerables).
 - firebase: `@grpc/grpc-js` forzado a 1.14 (override). No se sube a firebase 13: su Firestore exige Node 24.
+- Transitivas al día: `parse5`, `es-toolkit`, `postcss-selector-parser`, `semver`, `minimatch`.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 
