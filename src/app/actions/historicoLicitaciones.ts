@@ -1,6 +1,6 @@
 "use server";
 
-import { adminAuth } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import type { LicitacionHistorica } from "@/lib/domain/licitaciones/estudio/mercado";
 import type { EstadoIngesta } from "@/lib/services/historicoLicitacionesService";
 
@@ -17,7 +17,7 @@ type SesionHistorico =
 
 async function sesionHistoricoDe(idToken: string, escritura = false): Promise<SesionHistorico> {
   if (!idToken) return { ok: false, error: "No autorizado: falta token de autenticación." };
-  const t = await adminAuth().verifyIdToken(idToken);
+  const t = await verificarIdToken(idToken);
   if (t.portal === true) {
     return { ok: false, error: "Esta sección no está disponible para cuentas del portal." };
   }

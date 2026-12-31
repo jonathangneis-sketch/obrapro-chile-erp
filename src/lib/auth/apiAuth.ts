@@ -20,6 +20,7 @@ import { NextResponse } from "next/server";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import type { JWTPayload } from "jose";
 import { PERMISSIONS, esRolValido } from "@/lib/domain/rbac/permissions";
+import { hayCredencialesAdmin } from "@/lib/infrastructure/credencialesAdmin";
 
 // ── Singleton JWKS — se reutiliza entre invocaciones (cache HTTP interno de jose) ──
 const FIREBASE_JWKS_URL =
@@ -64,8 +65,8 @@ export interface OpcionesVerifyRequestAuth {
   /**
    * SEC-07: además de la firma, consulta si la sesión fue REVOCADA (despido,
    * robo de equipo) con la caché de 60 s de `verificarTokenConRevocacion`.
-   * Por defecto se omite (esta función solo valida la firma, sin red a Google);
-   * actívalo en las rutas sensibles o que gastan dinero (IA, etc.).
+   * Se comprueba siempre que el servidor tenga credenciales Admin; sin ellas
+   * (pruebas, desarrollo local) no se puede consultar y vale la firma.
    */
   comprobarRevocacion?: boolean;
 }
@@ -147,8 +148,8 @@ export async function verifyRequestAuth(
       };
     }
 
-    if (opciones.comprobarRevocacion) {
-      // Import dinámico: solo las rutas que lo piden cargan el Admin SDK aquí.
+    if (opciones.comprobarRevocacion ?? hayCredencialesAdmin()) {
+      // Import dinámico: sin credenciales no se carga el Admin SDK aquí.
       const { verificarTokenConRevocacion } = await import(
         "@/lib/auth/verificacionRevocada"
       );

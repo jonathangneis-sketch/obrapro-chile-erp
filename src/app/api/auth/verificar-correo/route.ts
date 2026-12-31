@@ -17,6 +17,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { esTokenDePortal } from "@/lib/auth/verifySession";
 import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
 import { enviarPorResend, puedeEntregarATodos, remitente } from "@/lib/services/email/transporteResend";
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
 
   let uid: string;
   try {
-    const decoded = await adminAuth().verifyIdToken(header.slice(7).trim());
+    const decoded = await verificarIdToken(header.slice(7).trim());
     // Las cuentas del Portal del Trabajador no verifican correo por aquí.
     if (esTokenDePortal(decoded)) {
       return NextResponse.json({ error: "Esta cuenta no usa verificación de correo." }, { status: 403 });

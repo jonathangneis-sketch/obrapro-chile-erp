@@ -1,7 +1,8 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { esSesionAnonima } from "@/lib/auth/emailVerificado";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
 import { quitarAnalisisIAGlobal } from "@/lib/domain/licitaciones/analisisBasesOrg";
@@ -38,7 +39,7 @@ import type { RolObrasPro } from "@/types/core";
 export async function getLicitaciones(idToken: string) {
   try {
     if (!idToken) return { success: false, data: [] };
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true || esSesionAnonima(decodedToken)) {
       return { success: false, data: [] };
     }
@@ -61,7 +62,7 @@ export async function sincronizarMercadoPublico(idToken: string) {
     if (!idToken) {
       return { success: false, error: "No autorizado: falta token de autenticación." };
     }
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true) {
       return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
     }

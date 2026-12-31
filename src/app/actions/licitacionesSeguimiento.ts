@@ -1,6 +1,7 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { sinUndefined } from "@/lib/utils/firestoreData";
 import type { 
   EtapaLicitacion, 
@@ -47,7 +48,7 @@ export interface SeguimientoLicitacion {
 export async function getSeguimientos(idToken: string) {
   try {
     if (!idToken) return { success: false, data: {} };
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true) {
       return { success: false, data: {} };
     }
@@ -98,7 +99,7 @@ export interface AnalisisBasesOrg {
 export async function getAnalisisBases(idToken: string) {
   try {
     if (!idToken) return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true) {
       return { success: false, data: {} as Record<string, AnalisisBasesOrg> };
     }
@@ -168,7 +169,7 @@ export async function upsertSeguimiento({
     if (!idToken) {
       return { success: false, error: "No autorizado: falta token de autenticación." };
     }
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true) {
       return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
     }

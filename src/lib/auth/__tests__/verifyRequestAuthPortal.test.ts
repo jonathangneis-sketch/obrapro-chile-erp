@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "proyecto-x";
   delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  vi.unstubAllEnvs();
 });
 
 describe("verifyRequestAuth — cuentas del portal", () => {
@@ -41,10 +42,19 @@ describe("verifyRequestAuth — cuentas del portal", () => {
   });
 });
 
-describe("verifyRequestAuth — revocación opcional (SEC-07)", () => {
+describe("verifyRequestAuth — revocación (SEC-07)", () => {
   const staff = { payload: { sub: "u1", organizationId: "o1", role: "editor" } };
 
-  it("por defecto NO consulta la revocación (solo valida la firma)", async () => {
+  it("con credenciales Admin la consulta por defecto y rechaza una sesión revocada", async () => {
+    vi.stubEnv("FIREBASE_PRIVATE_KEY", "clave-de-prueba");
+    vi.stubEnv("FIREBASE_CLIENT_EMAIL", "admin@prueba.test");
+    m.jwtVerify.mockResolvedValue(staff);
+    m.revocado.mockRejectedValue(new Error("auth/id-token-revoked"));
+    const r = await verifyRequestAuth(req());
+    expect(r.error?.status).toBe(401);
+  });
+
+  it("sin credenciales Admin solo valida la firma", async () => {
     m.jwtVerify.mockResolvedValue(staff);
     await verifyRequestAuth(req());
     expect(m.revocado).not.toHaveBeenCalled();

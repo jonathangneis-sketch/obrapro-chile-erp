@@ -1,6 +1,7 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { FieldValue } from "firebase-admin/firestore";
 import type { CPHSRegistro, CPHSActa } from "@/types/rrhh/compliance";
 import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
@@ -23,7 +24,7 @@ import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerific
 
 async function resolverOrgId(idToken: string, escritura = false): Promise<string> {
   if (!idToken) throw new Error("No autorizado: falta token de autenticación.");
-  const decodedToken = await adminAuth().verifyIdToken(idToken);
+  const decodedToken = await verificarIdToken(idToken);
   if (decodedToken.portal === true) {
     throw new Error("Esta sección no está disponible para cuentas del portal.");
   }

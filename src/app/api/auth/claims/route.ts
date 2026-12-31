@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { getActivePlan } from "@/lib/services/planService";
 import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
 import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
     // 1. Verificar el token y obtener el uid real (no se confía en el cliente).
     let uid: string;
     try {
-      const decoded = await adminAuth().verifyIdToken(idToken);
+      const decoded = await verificarIdToken(idToken);
 
       /**
        * ⚠ CORREGIDO 28-ago-2026 — el agujero más grave de la frontera entre

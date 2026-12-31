@@ -7,8 +7,9 @@
 
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { getPlanWithLimits } from "@/lib/services/planService";
 import {
   GasMemoGenerator,
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let organizationId: string;
 
   try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await verificarIdToken(idToken);
     const invitado = denyIfAnonimo(decoded);
     if (invitado) return invitado;
     organizationId =
