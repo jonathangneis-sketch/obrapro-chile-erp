@@ -36,7 +36,7 @@ let handlers: Record<string, Handler>;
 let almacen: Map<string, CacheFalsa>;
 let fetchFalso: (u: string) => Promise<Response>;
 
-function cargarSW(esperaMs = 40) {
+function cargarSW(esperaMs = 40, href?: string) {
   handlers = {};
   almacen = new Map();
   const caches = {
@@ -55,7 +55,7 @@ function cargarSW(esperaMs = 40) {
     },
   };
   const self = {
-    location: { origin: ORIGEN },
+    location: { origin: ORIGEN, href },
     addEventListener: (t: string, h: Handler) => (handlers[t] = h),
     skipWaiting: async () => undefined,
     clients: { claim: async () => undefined, matchAll: async () => [] },
@@ -114,6 +114,24 @@ describe("service worker (public/sw.js)", () => {
     almacen.set("obrapro-paginas-v3", new CacheFalsa());
     await despachar("activate");
     expect([...almacen.keys()]).toEqual(["obrapro-paginas-v3"]);
+  });
+
+  it("registrado con ?v=<commit>: guarda las pantallas en una caché de esa versión y borra la de la anterior", async () => {
+    cargarSW(40, `${ORIGEN}/sw.js?v=bbbbbbbbbbbb1234`);
+    almacen.set("obrapro-paginas-v3", new CacheFalsa());
+    almacen.set("obrapro-paginas-v3-aaaaaaaaaaaa", new CacheFalsa());
+    almacen.set("obrapro-estatico-v3", new CacheFalsa());
+    await despachar("activate");
+    expect([...almacen.keys()].sort()).toEqual(["obrapro-estatico-v3"]);
+    await despachar("fetch", nav("/dashboard"));
+    expect(almacen.has("obrapro-paginas-v3-bbbbbbbbbbbb")).toBe(true);
+  });
+
+  it("un ?v= que no es un commit se ignora: usa la caché de siempre", async () => {
+    cargarSW(40, `${ORIGEN}/sw.js?v=../../x`);
+    await despachar("fetch", nav("/dashboard"));
+    expect(almacen.has("obrapro-paginas-v3")).toBe(true);
+    expect([...almacen.keys()].some((k) => k.includes(".."))).toBe(false);
   });
 
   it("sin red y sin copia: sirve offline.html", async () => {
