@@ -147,5 +147,17 @@ describe("POST /api/resources", () => {
     );
     expect(res.status).toBe(201);
   });
-});
 
+  it("solo llegan los campos de la lista blanca", async () => {
+    await POST(
+      new Request("http://localhost/api/resources", {
+        method: "POST",
+        body: JSON.stringify({ descripcion: "Cemento", categoria: "MATERIAL", precioBase: 1, activo: false, codigo: "X", inyectado: 1 }),
+      }),
+    );
+    const pasado = m.createResource.mock.calls[0][0] as Record<string, unknown>;
+    expect(pasado).not.toHaveProperty("inyectado");
+    expect(pasado).not.toHaveProperty("codigo");
+    expect(pasado).not.toHaveProperty("activo");
+  });
+});

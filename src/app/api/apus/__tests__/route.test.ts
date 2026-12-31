@@ -206,3 +206,20 @@ describe("POST /api/apus — rol", () => {
     expect((await crear()).status).toBe(403);
   });
 });
+
+describe("POST /api/apus — lista blanca", () => {
+  it("no guarda campos que no sean editables", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/apus", {
+        method: "POST",
+        body: JSON.stringify({ descripcion: "Muro", inyectado: "x", creadoPor: "otro", costoDirecto: 999 }),
+      }),
+    );
+    expect(res.status).toBe(201);
+    const guardado = m.db!.escrituras.find((e) => e.ruta.startsWith("apus/"))!.data!;
+    expect(guardado.descripcion).toBe("Muro");
+    expect(guardado).not.toHaveProperty("inyectado");
+    expect(guardado).not.toHaveProperty("creadoPor");
+    expect(guardado.costoDirecto).not.toBe(999);
+  });
+});

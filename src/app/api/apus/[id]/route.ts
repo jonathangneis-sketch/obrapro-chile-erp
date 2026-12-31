@@ -13,31 +13,8 @@ import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
 import { validarEntradaApu } from "@/lib/domain/apu/validarEntradaApu";
+import { CAMPOS_EDITABLES_APU } from "@/lib/domain/apu/camposEditables";
 import type { APU } from "@/types/apu";
-
-/**
- * Campos que el cliente puede editar en un APU. Quedan fuera `id`,
- * `organizationId`, `creadoEn`, `actualizadoEn` (los pone el servidor) y
- * `costoDirecto` / `recursosIds` (los recalcula el servidor desde `detalles`).
- */
-const CAMPOS_EDITABLES_APU = [
-  "codigo",
-  "version",
-  "estado",
-  "descripcion",
-  "unidad",
-  "codigoClasificacion",
-  "rendimientoDiario",
-  "unidadRendimiento",
-  "duracion",
-  "leyesSocialesPct",
-  "dependencies",
-  "predecesoras",
-  "sucesoras",
-  "cuadrillaSugerida",
-  "tipoActividad",
-  "detalles",
-] as const;
 
 const apuService = new APUService();
 

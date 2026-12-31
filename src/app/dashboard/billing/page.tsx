@@ -263,6 +263,7 @@ function CancelModal({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Comentario adicional (opcional)…"
+              maxLength={2000}
               aria-label="Comentario adicional sobre la cancelación (opcional)"
               rows={2}
               className="w-full text-[12px] px-3 py-2.5 outline-none foco-visible resize-none mt-2 transition-colors"

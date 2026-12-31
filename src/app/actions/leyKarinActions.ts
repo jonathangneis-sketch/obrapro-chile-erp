@@ -75,6 +75,16 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
     ? data.testigos.filter((t): t is string => typeof t === "string").map((t) => t.trim().slice(0, 200)).filter(Boolean).slice(0, 20)
     : [];
 
+  // El canal es público y el id de la empresa viene de la URL: sin esta
+  // comprobación se creaban denuncias huérfanas en empresas inventadas.
+  const idValido = typeof organizacionId === "string" && organizacionId.length <= 128 && !organizacionId.includes("/");
+  const empresa = idValido
+    ? await adminDb().collection("organizaciones").doc(organizacionId).get()
+    : null;
+  if (!empresa?.exists) {
+    throw new Error("No se puede registrar la denuncia: la organización de destino no existe.");
+  }
+
   const denunciaRef = await adminDb().collection("denuncias_karin").add({
     organizacionId,
     // Campo de tenencia con la grafía estándar del resto del sistema.
