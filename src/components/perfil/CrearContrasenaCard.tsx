@@ -94,7 +94,7 @@ export function CrearContrasenaCard() {
   return (
     <form
       onSubmit={guardar}
-      className="rounded-lg border p-5 space-y-4"
+      className="border p-5 space-y-4"
       style={{ borderColor: "var(--border-default)", background: "var(--bg-surface)" }}
       aria-labelledby="titulo-crear-contrasena"
     >

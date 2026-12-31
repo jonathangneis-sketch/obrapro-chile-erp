@@ -72,7 +72,7 @@ export function PantallaBloqueo({
         }}
       >
         <div
-          className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl"
+          className="mb-6 flex h-16 w-16 items-center justify-center"
           style={{ background: "var(--text-primary)" }}
         >
           <Lock className="text-[var(--bg-surface)]" size={26} strokeWidth={2} />

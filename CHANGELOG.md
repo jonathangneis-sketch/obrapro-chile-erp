@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Sesiones que caducan (2026-12-31)
+
+- Panel: entra el bloqueo por inactividad (ver «Bloqueo de sesión por inactividad» más abajo), corregido: el primer clic tras suspender el equipo ya no revive una sesión vencida, sin señal no se bloquea por un token vencido, una reautenticación en otra pestaña se reconoce, la cookie de la demo no lo apaga y «Crear contraseña» está también en Mi perfil (antes solo lo veían los administradores).
+- Portal del trabajador: la sesión vence a los 15 minutos sin uso y a las 12 horas de haber entrado (el servidor aplica el mismo máximo). Sin señal, o con marcas por enviar antes de las 12 horas, no se cierra: queda solo Asistencia.
+- Servidor: rutas y acciones rechazan por defecto las sesiones revocadas (`verifyRequestAuth` y `verificarIdToken`); la caché de 60 s es por ingreso, no por persona.
+
 ## [Sin publicar] - Estilo sereno en todo el ERP: menos es más (2026-12-31)
 
 - Menús de módulo (abastecimiento, activos, configuración, empresa, finanzas, perfil, proyectos) como lista agrupada: título gris, filas con ícono, nombre y una línea de apoyo, sin cápsulas (`PremiumModuleCard`).
@@ -239,7 +245,7 @@ Cifras y normas leídas en su fuente oficial el 30-12-2026 (las URL están junto
 ## [Sin publicar] - Bloqueo de sesión por inactividad (2026-12-30)
 
 - **En computador:** tras 30 minutos sin uso, y como máximo cada 12 horas, el panel se bloquea completo y pide la contraseña de la misma cuenta. No cierra la sesión ni borra lo pendiente de sincronizar. En celular no se aplica: en obra sin señal no se podría abrir.
-- **Cuentas que entran con Google:** el bloqueo se activa recién cuando crean su contraseña en Configuración → Seguridad.
+- **Cuentas que entran con Google:** el bloqueo se activa recién cuando crean su contraseña en Mi perfil o en Configuración → Seguridad.
 
 ## [Sin publicar] - Registro: cuidar los datos de quien ya tiene cuenta (2026-12-28)
 
