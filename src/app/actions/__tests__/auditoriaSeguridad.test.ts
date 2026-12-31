@@ -119,7 +119,7 @@ import {
   pasarAEjecucionE2E,
   sincronizarMercadoPublico,
 } from "../licitaciones";
-import { getSeguimientos, upsertSeguimiento } from "../licitacionesSeguimiento";
+import { getAnalisisBases, getSeguimientos, upsertSeguimiento } from "../licitacionesSeguimiento";
 import { createWorkspaceAction } from "../onboardingActions";
 import { updateUserProfileAction } from "../profileActions";
 import {
@@ -232,6 +232,37 @@ describe("auditoría Server Actions — aislamiento de cuentas del Portal del Tr
     expect(mocks.syncMercadoPublico).not.toHaveBeenCalled();
     expect(mocks.ingestarTanda).not.toHaveBeenCalled();
     expect(mocks.registrarCambioPrecio).not.toHaveBeenCalled();
+  });
+});
+
+describe("auditoría Server Actions — licitaciones no admite sesiones anónimas", () => {
+  it("una sesión de invitado no lee, sincroniza, adjudica ni guarda", async () => {
+    const anonimo = {
+      uid: "u-anon",
+      organizationId: "org_u-anon",
+      role: "owner",
+      rolAplicacion: "SUPER_ADMIN",
+      firebase: { sign_in_provider: "anonymous" },
+    };
+    mocks.verifyIdToken.mockResolvedValue(anonimo);
+    mocks.verificarRevocado.mockResolvedValue(anonimo);
+
+    expect((await getLicitaciones("tok")).success).toBe(false);
+    expect((await sincronizarMercadoPublico("tok")).success).toBe(false);
+    const ejec = await pasarAEjecucionE2E({ idToken: "tok", licitacionId: "lic-1", objeto: "Obra", monto: 1000 });
+    expect(ejec.success).toBe(false);
+    expect((await obtenerHistoricoMercado("tok")).success).toBe(false);
+    expect((await ingestarHistoricoMercado("tok")).success).toBe(false);
+    expect((await getSeguimientos("tok")).success).toBe(false);
+    expect((await getAnalisisBases("tok")).success).toBe(false);
+    const up = await upsertSeguimiento({ idToken: "tok", licitacionId: "lic-1", datos: { notasInternas: "x" } });
+    expect(up.success).toBe(false);
+
+    expect(mocks.syncMercadoPublico).not.toHaveBeenCalled();
+    expect(mocks.ingestarTanda).not.toHaveBeenCalled();
+    expect(mocks.runTransaction).not.toHaveBeenCalled();
+    expect(mocks.docSet).not.toHaveBeenCalled();
+    expect(mocks.colGet).not.toHaveBeenCalled();
   });
 });
 

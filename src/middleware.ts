@@ -173,12 +173,16 @@ export async function middleware(request: NextRequest) {
 
   // 2. Rate limiting — rutas API, /login y Server Actions.
   // Las acciones de servidor son un POST a la URL de la página con la cabecera
-  // `next-action`: sin esto quedaban fuera del límite. Llevan su propio cupo
+  // `next-action` o como formulario `multipart/form-data` (Next las ejecuta sin
+  // esa cabecera): sin esto quedaban fuera del límite. Llevan su propio cupo
   // (el de páginas, 300/min) para no gastar el de /api ni el de navegar.
   const isApiOrLogin =
     pathname.startsWith("/api") || pathname.startsWith("/login");
   const isServerAction =
-    !isApiOrLogin && request.method === "POST" && request.headers.has("next-action");
+    !isApiOrLogin &&
+    request.method === "POST" &&
+    (request.headers.has("next-action") ||
+      !!request.headers.get("content-type")?.startsWith("multipart/form-data"));
   if (isApiOrLogin || isServerAction) {
     const limitKey = isServerAction ? `accion:${ip}` : ip;
     const limitPath = isServerAction ? "/" : pathname;

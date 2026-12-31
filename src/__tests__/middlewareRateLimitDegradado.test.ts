@@ -69,4 +69,11 @@ describe("middleware — Server Actions", () => {
     await accion("5.5.5.5", {});
     expect(h.check).not.toHaveBeenCalled();
   });
+
+  it("un formulario multipart sin la cabecera también es una acción y cuenta", async () => {
+    h.check.mockResolvedValue({ allowed: false, retryAfterSeconds: 5, degraded: false });
+    const res = await accion("4.4.4.4", { "content-type": "multipart/form-data; boundary=x" });
+    expect(res.status).toBe(429);
+    expect(h.check).toHaveBeenCalledWith("accion:4.4.4.4", "/");
+  });
 });
