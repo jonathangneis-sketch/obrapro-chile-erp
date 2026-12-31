@@ -10,6 +10,7 @@ import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
 import type { ConfigReporte, ReporteSemanalDoc } from "@/lib/domain/asistentes/reporteSemanal";
 import type { EstadoAsistente } from "@/lib/ai/asistentes/tipos";
 import type { ReporteConIntegridad, ResumenListaReporte } from "@/lib/services/asistentes/reporteSemanalService";
+import { abrirDocumento } from "@/lib/documentos/visorDocumento";
 
 export class ErrorApi extends Error {
   constructor(
@@ -62,15 +63,13 @@ export function crearCliente(proyectoId: string) {
     async abrirPdf(clave: string): Promise<void> {
       const res = await authFetch(`${BASE}/pdf?${q}&clave=${encodeURIComponent(clave)}`);
       if (!res.ok) throw new ErrorApi(await mensajeDeError(res, "No se pudo generar el PDF."), res.status);
-      const url = URL.createObjectURL(await res.blob());
-      const w = window.open(url, "_blank", "noopener");
-      if (!w) {
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Reporte_semanal_${clave}.pdf`;
-        a.click();
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const blob = await res.blob();
+      // Vista previa dentro de ObraPro; «Descargar» está en el visor.
+      abrirDocumento({
+        blob: blob.type ? blob : new Blob([blob], { type: "application/pdf" }),
+        nombreArchivo: `Reporte_semanal_${clave}.pdf`,
+        titulo: `Reporte semanal ${clave}`,
+      });
     },
   };
 }

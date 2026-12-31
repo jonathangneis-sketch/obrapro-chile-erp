@@ -22,6 +22,17 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Ver los documentos antes de bajarlos y portal del trabajador sin códigos que no entiende (2026-12-31)
+
+**Para quién:** trabajadores en el portal, RR.HH. y quien genere un PDF en el panel.
+
+- **Vista previa:** liquidaciones, contratos, anexos, finiquitos, certificados y documentos de la empresa se abren dentro de ObraPro. «Descargar» queda en el mismo visor. Funciona en Chrome de Android y en Safari de iPhone, que no muestran PDF dentro de la página (pdf.js, versión «legacy», cargado solo al abrir el primer documento). Visor único dentro de `B2BModal`, montado en el layout raíz: `src/components/documentos/VisorDocumento.tsx` y `src/lib/documentos/visorDocumento.ts`.
+- **Leer y firmar en el mismo lugar:** si el documento espera firma, «Firmar con mi PIN» va al pie de la vista previa.
+- **Panel:** `descargarPdf()` abre la vista previa (certificados, costos y cotizaciones por obra, lookahead); también la liquidación y el finiquito oficiales de RR.HH. y el reporte semanal.
+- **Código de verificación:** sale de la tarjeta de liquidación del portal y del aviso al marcar asistencia. En el historial queda plegado como «Comprobante por si reclamas tus horas», con una frase en simple.
+- **Dependencia nueva:** `pdfjs-dist` 6.5.
+- Pruebas: almacén del visor, visor (respaldo si pdf.js no puede, cerrar, acción de firma) y tarjeta de liquidación.
+
 ## [Sin publicar] - Todo a la vista: accesos sin botón «Más» (2026-12-30)
 
 - **Pedido del dueño:** «los botones que dicen Más, mostrar todo ahí mismo para que sepamos dónde está la información, didáctico y práctico, con coherencia».

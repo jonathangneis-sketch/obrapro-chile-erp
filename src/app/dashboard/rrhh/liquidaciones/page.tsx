@@ -84,7 +84,7 @@ import {
   FileText,
   CheckCircle2,
   DollarSign,
-  Download,
+  Eye,
   Upload,
   Filter,
   AlertTriangle,
@@ -98,6 +98,7 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { abrirDocumento } from "@/lib/documentos/visorDocumento";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const hrRepo = new HRRepository();
@@ -639,7 +640,7 @@ function LiquidacionesInner() {
     }
   }, [user]);
 
-  /** Descarga el PDF OFICIAL archivado — el mismo que recibió el trabajador. */
+  /** Abre el PDF OFICIAL archivado — el mismo que recibió el trabajador. */
   const handleExport = useCallback(
     async (liq: LiquidacionSueldo) => {
       setExporting(liq.id);
@@ -656,14 +657,12 @@ function LiquidacionesInner() {
         }
 
         const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        // Se ve primero; «Descargar» está en la vista previa.
+        abrirDocumento({
+          blob: blob.type ? blob : new Blob([blob], { type: "application/pdf" }),
+          nombreArchivo: `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`,
+          titulo: `Liquidación ${liq.periodo} · ${liq.trabajadorNombre || liq.trabajadorRut}`,
+        });
       } catch (error) {
         toast.error(
           error instanceof Error
@@ -1986,12 +1985,17 @@ function LiquidacionesInner() {
                           }
                           title={
                             item.pdfStoragePath
-                              ? "Descargar el PDF oficial"
+                              ? "Ver el PDF oficial"
+                              : "Aún no emitida: no existe documento oficial"
+                          }
+                          aria-label={
+                            item.pdfStoragePath
+                              ? `Ver el PDF oficial de ${item.trabajadorNombre || item.trabajadorRut}`
                               : "Aún no emitida: no existe documento oficial"
                           }
                           className="p-2 rounded-lg hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 text-[var(--text-muted)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         >
-                          <Download size={16} />
+                          <Eye size={16} />
                         </button>
                       </div>
                     </td>

@@ -22,14 +22,15 @@ export function SeccionEmpresa({
   error,
   onReintentar,
   descargando,
-  onDescargar,
+  onVer,
 }: {
   documentos: DocumentoEmpresaDTO[] | null;
   cargando: boolean;
   error: string | null;
   onReintentar: () => void;
   descargando: string | null;
-  onDescargar: (clave: string, ruta: string, nombreBase: string) => void;
+  /** Abre el documento en la vista previa; desde ahí se descarga. */
+  onVer: (clave: string, ruta: string, nombreBase: string, titulo: string) => void;
 }) {
   return (
     <Seccion titulo="De la empresa">
@@ -60,7 +61,7 @@ export function SeccionEmpresa({
                   icono={FileText}
                   className="w-full sm:w-auto"
                   cargando={descargando === `empresa-${d.tipo}`}
-                  onClick={() => onDescargar(`empresa-${d.tipo}`, d.rutaArchivo, d.tipo === "mutual" ? "Poliza_mutual" : "Reglamento_interno")}
+                  onClick={() => onVer(`empresa-${d.tipo}`, d.rutaArchivo, d.tipo === "mutual" ? "Poliza_mutual" : "Reglamento_interno", d.titulo)}
                 >
                   Ver documento
                 </Boton>

@@ -29,7 +29,6 @@ import { hora, claveDia } from "@/lib/portal/fechas";
 import { guardarMarcaOffline } from "@/lib/portal/colaOffline";
 import { useSincronizadorOffline } from "@/hooks/useSincronizadorOffline";
 import {
-  codigoLegible,
   ETIQUETA_MARCA,
   normalizarMarca,
   type MarcaVista,
@@ -118,7 +117,7 @@ export function MarcarAsistencia({
   opciones: TipoMarca[];
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
   trabajadorId?: string | null;
-  /** Se llama con la marca ya registrada (con su código de verificación). */
+  /** Se llama con la marca ya registrada (con su comprobante). */
   onMarcada: (marca: MarcaVista | null) => void;
   onMarcasSincronizadas?: (cantidad: number) => void;
 }) {
@@ -589,13 +588,9 @@ export function MarcaRegistrada({ marca }: { marca: MarcaVista }) {
         tono="alerta"
         titulo={`Guardado en celular: ${ETIQUETA_MARCA[marca.tipo as TipoMarca]?.toLowerCase() ?? "marca"} a las ${hora(marca.timestamp)}`}
       >
-        Tu marcaje se guardó en tu dispositivo sin señal de internet (código
-        local{" "}
-        <span className="font-mono font-semibold text-[var(--pt-text)]">
-          {codigoLegible(marca.codigo)}
-        </span>
-        ). Se sincronizará automáticamente con Recursos Humanos al volver la
-        señal.
+        Tu marca quedó guardada en el celular porque no hay señal. Se envía
+        sola a Recursos Humanos cuando vuelva internet; no tienes que hacer
+        nada más.
       </Aviso>
     );
   }
@@ -605,12 +600,8 @@ export function MarcaRegistrada({ marca }: { marca: MarcaVista }) {
       tono="ok"
       titulo={`Listo: ${ETIQUETA_MARCA[marca.tipo as TipoMarca]?.toLowerCase() ?? "marca"} a las ${hora(marca.timestamp)}`}
     >
-      Tu código de verificación es{" "}
-      <span className="font-mono font-semibold text-[var(--pt-text)]">
-        {codigoLegible(marca.codigo)}
-      </span>
-      {marca.obra ? <> · {marca.obra}</> : null}. Lo ves siempre en tu
-      historial.
+      Tu marca quedó registrada{marca.obra ? <> en {marca.obra}</> : null}.
+      La puedes revisar cuando quieras en tu historial.
     </Aviso>
   );
 }
