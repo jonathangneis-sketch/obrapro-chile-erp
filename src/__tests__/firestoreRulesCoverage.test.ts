@@ -73,6 +73,7 @@ const CON_REGLA_PROPIA = new Set([
   "rrhh_produccion",
   "documentos_empresa",
   "asistencia_diaria",
+  "rrhh_seguridad",
   // Segunda pasada RBAC (ago-2026): CRM, Legal/DOM/ITO, Empresa, Activos y
   // Configuración — mismo mecanismo, ver rolesPermitidos() en firestore.rules.
   "crm_clientes",

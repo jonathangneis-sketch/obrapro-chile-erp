@@ -29,6 +29,8 @@ export default defineConfig({
       "src/__tests__/firestore.rules.ataques.test.ts",
       // N-01 / N-03 (dic-2026): qr_vinculos solo servidor y correos de RR.HH. solo por API.
       "src/__tests__/firestore.rules.seguridad-contactos.test.ts",
+      // Permisos por rol dentro de la empresa (H1–H10).
+      "src/__tests__/firestore.rules.roles.test.ts",
     ],
     fileParallelism: false,
     globals: true,

@@ -876,9 +876,9 @@ describe("ObraPro Firestore Security Rules", () => {
       col = "asistente_contratos",
     ) => ctx.collection("proyectos").doc(id).collection(col).doc("r1");
 
-    it("PERMITE leer a cualquier miembro de la organización dueña del proyecto", async () => {
+    it("PERMITE leer a los roles del equipo; RECHAZA a un cliente (H8)", async () => {
       await seedProyecto();
-      await assertSucceeds(ref(ctxLectorA()).get());
+      await assertFails(ref(ctxLectorA()).get());
       await assertSucceeds(ref(ctxEditorA()).get());
     });
 
@@ -956,7 +956,11 @@ describe("ObraPro Firestore Security Rules", () => {
           .doc("p1")
           .set({ razonSocial: "Áridos SpA", estado: "activo" });
       });
-      const ref = ctxLectorA()
+      // H6: los proveedores los leen abastecimiento y finanzas, no un cliente.
+      await assertFails(
+        ctxLectorA().collection("organizaciones").doc(ORG_A).collection("proveedores").get(),
+      );
+      const ref = ctxEditorA()
         .collection("organizaciones")
         .doc(ORG_A)
         .collection("proveedores");
@@ -2461,8 +2465,14 @@ describe("Estados de pago solo se crean desde el servidor", () => {
     );
   });
 
-  it("los miembros leen los EDP; otra organización no", async () => {
-    await assertSucceeds(edps(ctxLectorA()).doc("edp-1").get());
+  it("el equipo lee los EDP; un lector CLIENTE y otra organización no", async () => {
+    await assertSucceeds(edps(ctxEditorA()).doc("edp-1").get());
+    await assertSucceeds(
+      edps(testEnv.authenticatedContext("ito", { organizationId: ORG_A, role: "lector", rolAplicacion: "ITO" }).firestore())
+        .doc("edp-1")
+        .get(),
+    );
+    await assertFails(edps(ctxLectorA()).doc("edp-1").get());
     await assertFails(
       edps(testEnv.authenticatedContext("otro", { organizationId: ORG_B, role: "editor" }).firestore())
         .doc("edp-1")
@@ -2706,7 +2716,10 @@ describe("organizaciones/{org}/config: credenciales del webhook del ERP solo par
         .set({ nombre: "Ferretería" });
     });
     await assertSucceeds(
-      ctxLectorA().collection("organizaciones").doc(ORG_A).collection("proveedores").doc("p1").get(),
+      ctxEditorA().collection("organizaciones").doc(ORG_A).collection("proveedores").doc("p1").get(),
+    );
+    await assertSucceeds(
+      ctxLectorA().collection("organizaciones").doc(ORG_A).collection("recursos").doc("r1").get(),
     );
   });
 });
