@@ -9,7 +9,7 @@ vi.mock("@/lib/services/offlineQueueService", () => ({
 vi.mock("@/lib/offline/cambiosPendientes", () => ({ leerCambios: () => ({ porEnviar: m.porEnviar }) }));
 vi.mock("sonner", () => ({ toast: { warning: m.aviso, info: vi.fn() } }));
 
-import { avisarPendientesSinSenal } from "./datosDelEquipo";
+import { avisarPendientesSinSenal } from "../datosDelEquipo";
 
 beforeEach(() => {
   vi.clearAllMocks();

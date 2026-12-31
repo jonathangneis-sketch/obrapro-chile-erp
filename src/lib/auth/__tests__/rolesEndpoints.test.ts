@@ -74,6 +74,8 @@ async function puede(cargar: () => Promise<unknown>, metodo: string, rol: RolObr
 
 const IA = ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "PRESUPUESTADOR"];
 const PROYECTOS = [...IA, "JEFE_TERRENO"];
+// El catálogo de recursos lo mantiene también el bodeguero.
+const CATALOGO = [...PROYECTOS, "BODEGUERO"];
 
 const CASOS: Array<[string, () => Promise<unknown>, string, string[]]> = [
   ["ai", () => import("@/app/api/ai/route"), "POST", IA],
@@ -81,8 +83,8 @@ const CASOS: Array<[string, () => Promise<unknown>, string, string[]]> = [
   ["gemini/chat", () => import("@/app/api/gemini/chat/route"), "POST", IA],
   ["ia/copilot", () => import("@/app/api/ia/copilot/route"), "POST", IA],
   ["copiloto", () => import("@/app/api/copiloto/route"), "POST", PROYECTOS],
-  ["resources POST", () => import("@/app/api/resources/route"), "POST", PROYECTOS],
-  ["resources PUT", () => import("@/app/api/resources/[id]/route"), "PUT", PROYECTOS],
+  ["resources POST", () => import("@/app/api/resources/route"), "POST", CATALOGO],
+  ["resources PUT", () => import("@/app/api/resources/[id]/route"), "PUT", CATALOGO],
   ["webhooks/n8n", () => import("@/app/api/webhooks/n8n/route"), "POST", PROYECTOS],
   ["erp-webhook", () => import("@/app/api/integraciones/erp-webhook/route"), "POST",
     ["SUPER_ADMIN", "ADMIN", "CONTADOR", "GERENTE_PROYECTO"]],

@@ -16,7 +16,7 @@ vi.mock("@/hooks/useAuthToken", () => ({ useAuthToken: () => token }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/catalogo", useRouter: () => ({}) }));
 
-import CatalogoRecursosPage from "./page";
+import CatalogoRecursosPage from "../page";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let raiz: Root;
@@ -47,7 +47,7 @@ describe("catálogo de recursos según rol", () => {
     for (const boton of await montar(rol)) expect(boton.disabled).toBe(false);
   });
 
-  it.each([["CONTADOR"], ["RRHH"], ["ITO"], ["ADMIN", "lector"]])("%s solo consulta", async (rol, tenancy) => {
+  it.each<[string, string?]>([["CONTADOR"], ["RRHH"], ["ITO"], ["ADMIN", "lector"]])("%s solo consulta", async (rol, tenancy) => {
     for (const boton of await montar(rol, tenancy)) expect(boton.disabled).toBe(true);
   });
 });

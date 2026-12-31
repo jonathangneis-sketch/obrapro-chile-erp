@@ -177,7 +177,7 @@ describe("POST /api/resources — quién mantiene el catálogo", () => {
     expect((await crear("BODEGUERO")).status).toBe(201);
   });
 
-  it.each([["RRHH"], ["CONTADOR"], ["ITO"], ["BODEGUERO", "lector"]])("%s %s no crea", async (rol, role) => {
+  it.each<[string, string?]>([["RRHH"], ["CONTADOR"], ["ITO"], ["BODEGUERO", "lector"]])("%s %s no crea", async (rol, role) => {
     expect((await crear(rol, role)).status).toBe(403);
     expect(m.createResource).not.toHaveBeenCalled();
   });
