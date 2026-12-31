@@ -37,6 +37,7 @@ perdió la trazabilidad.
 - Vitest 3 → 4.1 y Vite 5 → 7.3 (avisos críticos de las herramientas de prueba). Ahora los hilos se limitan con `--maxWorkers`, no con `poolOptions`; la cobertura declara `include` para seguir contando archivos sin pruebas.
 - Limpieza: fuera 8 hooks que ninguna pantalla importaba (incluido el viejo simulador de plan `usePlanLimits`).
 - Limpieza: componentes `ui/label|select|table`, tokens de estilo, 2 stores y tipos sin uso.
+- Limpieza: servicios, repositorios y librerías sin uso (entre ellos `HealthCheckService`, `ssoService`, repos antiguos y los esquemas SQL); fuera la variable `N8N_SYNC_WEBHOOK`, que ya nadie leía.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 

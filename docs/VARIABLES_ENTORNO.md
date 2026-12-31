@@ -112,7 +112,6 @@ Nota sobre `FLOW_BASE_URL`: si falta, `flowService.ts` cae al sandbox (`https://
 
 | Variable | Obligatoria | Se lee en |
 |---|---|---|
-| `N8N_SYNC_WEBHOOK` | no | `src/lib/infrastructure/sync-engine.ts` |
 | `N8N_WEBHOOK_URL` | no | `src/app/api/webhooks/n8n/route.ts` |
 | `NEXT_PUBLIC_APP_URL` | no | `src/middleware.ts (+9)` |
 | `NEXT_PUBLIC_SENTRY_DSN` | no | `src/instrumentation.ts (+1)` |
