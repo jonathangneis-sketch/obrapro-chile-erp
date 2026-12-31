@@ -81,6 +81,7 @@ describe("xmlLibroAsistencia", () => {
       filas: [
         {
           trabajadorId: "11111111-1",
+          trabajadorRut: "12.345.678-5",
           trabajadorNombre: "Ana O'Brien",
           fecha: "2026-09-01",
           entrada: "08:00",

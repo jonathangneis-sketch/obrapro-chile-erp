@@ -93,7 +93,7 @@ export default function PlanSemanalPage() {
     return () => {
       cancelado = true;
     };
-  }, [projectId, sesion?.organizationId]);
+  }, [projectId]);
 
   useEffect(() => {
     const usuario = user;

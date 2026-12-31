@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { asientosDeGastos, ordenesEnOtraMoneda } from "@/lib/domain/proyectos/costoDirecto";
+import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { listarDotacion } from "@/lib/services/dotacionClient";
@@ -132,7 +134,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
       const str = (k: string) => (typeof r[k] === "string" && r[k] ? (r[k] as string) : undefined);
       const contacto = r.contacto as { telefono?: string } | undefined;
 
-      const [partidasRaw, ncrs, trabajadores, marcajes, asistenciaParte, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta] =
+      const [partidasRaw, ncrs, trabajadores, marcajes, asistenciaParte, entradas, ocs, ultimoParte, garantiasRaw, ingenieriaMeta, gastos] =
         await Promise.allSettled([
           presupuestoMaestroService.listPartidas(id),
           DashboardRepository.leerNoConformidadesDeObra<{ proyectoId?: string; estado?: string }>(orgId, id),
@@ -144,6 +146,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
           obtenerFechaUltimoParteDiario(id),
           legalRepository.listGarantias<{ proyectoId?: string; estado?: string; fechaVencimiento?: string }>(orgId),
           IngenieriaRepository.getMetadataProyecto(orgId, id),
+          new FinanzasRepository().listGastos(id),
         ]);
 
       const val = <T,>(x: PromiseSettledResult<T>): T | null => (x.status === "fulfilled" ? x.value : null);
@@ -218,7 +221,14 @@ export function useFichaObra(id: string | undefined): FichaObra {
         cargando: false,
         proyecto,
         plazo: plazoDeObra(proyecto.fechaInicio, proyecto.fechaTermino, fechaHoyChile()),
-        costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto, base: baseCosto } : null,
+        costo:
+          entradas.status === "fulfilled" && gastos.status === "fulfilled"
+            ? {
+                ...resumirCostoObra([...entradas.value, ...asientosDeGastos(gastos.value, ordenesEnOtraMoneda(val(ocs) ?? []))], presupuestoCLP),
+                notaPresupuesto,
+                base: baseCosto,
+              }
+            : null,
         dotacion: deLaObra.length,
         dotacionDisponible: trabajadores.status === "fulfilled",
         presentesHoy: personal?.presentes ?? null,

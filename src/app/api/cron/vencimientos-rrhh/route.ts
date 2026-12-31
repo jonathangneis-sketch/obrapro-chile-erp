@@ -54,6 +54,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { calcularVencimientosNomina } from "@/lib/services/vencimientosRRHHService";
 import { resolverDestinatarioRrhhConRespaldo } from "@/lib/services/email/destinatarioRrhhConRespaldo";
 import { notificarVencimientosEmpleador } from "@/lib/services/email/rrhhNotificaciones";
+import { conDatosDelContrato, contarContratos } from "@/lib/domain/hr/fichaDesdeContrato";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { notificar } from "@/lib/services/notificaciones/notificar";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
@@ -184,16 +185,16 @@ async function revisarVencimientos(presupuestoMs: number): Promise<{
       // a cualquiera que sí haya tomado vacaciones aprobadas. El de contratos
       // previos alimenta la de segunda renovación (Art. 159 N°4) — antes de
       // esta auditoría (2026-09-30) el cron no lo pasaba, dejándola muerta.
-      const [diasUsadosPorTrabajador, contratosPreviosPorTrabajador] =
+      const [diasUsadosPorTrabajador, contratos] =
         await Promise.all([
           liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(orgId),
-          liquidacionAdminRepository.contratosPreviosPorOrganizacion(orgId),
+          liquidacionAdminRepository.contratosPorOrganizacion(orgId),
         ]);
       const todasLasAlertas = calcularVencimientosNomina(
-        trabajadores,
+        conDatosDelContrato(trabajadores, contratos),
         new Date(),
         diasUsadosPorTrabajador,
-        contratosPreviosPorTrabajador,
+        contarContratos(contratos),
       );
       const alertasUrgentes = todasLasAlertas.filter((a) =>
         NIVELES_QUE_NOTIFICAN.has(a.nivel),

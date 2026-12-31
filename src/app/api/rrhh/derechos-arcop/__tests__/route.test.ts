@@ -79,10 +79,9 @@ describe("GET /api/rrhh/derechos-arcop", () => {
     }
   });
 
-  it("módulo RRHH fuera del plan: 402", async () => {
+  it("sin RR.HH. en el plan igual se ven las solicitudes: el plazo legal sigue corriendo", async () => {
     m.modulo.mockResolvedValue({ ok: false, status: 402, error: "Plan sin RRHH." });
-    expect((await llamar()).status).toBe(402);
-    expect(m.get).not.toHaveBeenCalled();
+    expect((await llamar()).status).toBe(200);
   });
 
   it("filtra por la organización del token, no por parámetros del cliente", async () => {

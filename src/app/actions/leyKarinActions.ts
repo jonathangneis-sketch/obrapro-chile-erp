@@ -6,6 +6,7 @@ import type { DenunciaKarin } from "@/types/rrhh/compliance";
 import { randomBytes } from "crypto";
 import { estadoPublicoKarin } from "@/lib/domain/hr/plazosLeyKarin";
 import { headers } from "next/headers";
+import { avisarCasoLegalEnCampana } from "@/lib/services/notificaciones/avisoCasoLegal";
 import { avisarDenunciaKarinARrhh } from "@/lib/services/email/avisoDenunciaKarin";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
@@ -73,7 +74,7 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
     ? data.testigos.filter((t): t is string => typeof t === "string").map((t) => t.trim().slice(0, 200)).filter(Boolean).slice(0, 20)
     : [];
 
-  await adminDb().collection("denuncias_karin").add({
+  const denunciaRef = await adminDb().collection("denuncias_karin").add({
     organizacionId,
     // Campo de tenencia con la grafía estándar del resto del sistema.
     organizationId: organizacionId,
@@ -99,6 +100,13 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
   } catch {
     appOrigin = resolverAppOrigin(null);
   }
+  // Campana y correo: por el canal público solo salía el correo, y si fallaba la
+  // empresa no se enteraba mientras corría el plazo legal.
+  await avisarCasoLegalEnCampana({
+    caso: "ley_karin",
+    organizationId: organizacionId,
+    registroId: denunciaRef.id,
+  });
   await avisarDenunciaKarinARrhh({
     organizationId: organizacionId,
     tipo: data.tipo as string,

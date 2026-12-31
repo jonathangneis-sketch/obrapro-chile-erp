@@ -53,13 +53,15 @@ import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSobrepagadas";
+import { AvisoTerminadosSinLiquidar } from "@/components/rrhh/AvisoTerminadosSinLiquidar";
+import { terminadosSinLiquidar } from "@/lib/domain/hr/terminadosSinLiquidar";
 import { AvisoHorasExtraSinCalcular } from "@/components/rrhh/AvisoHorasExtraSinCalcular";
 import { trabajadoresConHorasExtra } from "@/lib/services/horasExtraPeriodoService";
 import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
@@ -84,7 +86,7 @@ import {
   FileText,
   CheckCircle2,
   DollarSign,
-  Download,
+  Eye,
   Upload,
   Filter,
   AlertTriangle,
@@ -98,6 +100,7 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
+import { abrirDocumento } from "@/lib/documentos/visorDocumento";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
 const hrRepo = new HRRepository();
@@ -639,7 +642,7 @@ function LiquidacionesInner() {
     }
   }, [user]);
 
-  /** Descarga el PDF OFICIAL archivado — el mismo que recibió el trabajador. */
+  /** Abre el PDF OFICIAL archivado — el mismo que recibió el trabajador. */
   const handleExport = useCallback(
     async (liq: LiquidacionSueldo) => {
       setExporting(liq.id);
@@ -656,14 +659,12 @@ function LiquidacionesInner() {
         }
 
         const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        // Se ve primero; «Descargar» está en la vista previa.
+        abrirDocumento({
+          blob: blob.type ? blob : new Blob([blob], { type: "application/pdf" }),
+          nombreArchivo: `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`,
+          titulo: `Liquidación ${liq.periodo} · ${liq.trabajadorNombre || liq.trabajadorRut}`,
+        });
       } catch (error) {
         toast.error(
           error instanceof Error
@@ -1280,7 +1281,9 @@ function LiquidacionesInner() {
             trabajador: t.nombre,
             motivo:
               params.diasVigentes <= 0
-                ? "sin días de contrato vigente en el período"
+                ? t.fechaTerminoISO && t.fechaTerminoISO < `${filtroPeriodo}-01`
+                  ? `su contrato terminó el ${formatFechaCL(t.fechaTerminoISO)}: registra la renovación o su finiquito`
+                  : "sin días de contrato vigente en el período"
                 : params.ausencias.diasLicencia > 0
                   ? "licencia médica todo el mes: el subsidio lo paga la entidad de salud, no corresponde liquidación"
                   : "permiso sin goce todo el mes: no hay días que remunerar",
@@ -1744,6 +1747,16 @@ function LiquidacionesInner() {
         resumen={auditarHorasExtraPeriodo(liquidacionesEnFiltro)}
       />
 
+      {!loading && (
+        <AvisoTerminadosSinLiquidar
+          trabajadores={terminadosSinLiquidar(
+            trabajadores,
+            new Set(liquidacionesEnFiltro.map((l) => l.trabajadorId)),
+            filtroPeriodo,
+          )}
+        />
+      )}
+
       {/* FILTROS NAV BAR */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center">
         <div className="flex flex-wrap items-center gap-3 w-full @5xl:w-auto">
@@ -1986,12 +1999,17 @@ function LiquidacionesInner() {
                           }
                           title={
                             item.pdfStoragePath
-                              ? "Descargar el PDF oficial"
+                              ? "Ver el PDF oficial"
+                              : "Aún no emitida: no existe documento oficial"
+                          }
+                          aria-label={
+                            item.pdfStoragePath
+                              ? `Ver el PDF oficial de ${item.trabajadorNombre || item.trabajadorRut}`
                               : "Aún no emitida: no existe documento oficial"
                           }
                           className="p-2 rounded-lg hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 text-[var(--text-muted)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         >
-                          <Download size={16} />
+                          <Eye size={16} />
                         </button>
                       </div>
                     </td>

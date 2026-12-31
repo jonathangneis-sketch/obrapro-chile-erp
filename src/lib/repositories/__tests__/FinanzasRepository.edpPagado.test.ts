@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown> | undefined>(),
   updateDoc: vi.fn(),
   accion: vi.fn(),
+  pagarNomina: vi.fn(),
   token: "token-falso" as string | undefined,
 }));
 
@@ -17,6 +18,7 @@ vi.mock("../../firebase", () => ({
   auth: { get currentUser() { return h.token ? { getIdToken: async () => h.token } : null; } },
 }));
 vi.mock("@/app/actions/cobroEdpActions", () => ({ registrarCobroEdpAction: h.accion }));
+vi.mock("@/app/actions/pagoNominaActions", () => ({ pagarCuentaNominaAction: h.pagarNomina }));
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, ...partes: string[]) => ({ _path: partes.join("/") }),
   getDoc: async (ref: { _path: string }) => {
@@ -78,6 +80,16 @@ describe("cobrar la factura o la CxC de un EDP pasa por el servidor", () => {
     h.token = undefined;
     await expect(FinanzasRepository.actualizarFactura("f1", { estado: "Pagada" })).rejects.toThrow(/sesión/);
     expect(h.accion).not.toHaveBeenCalled();
+  });
+});
+
+describe("pagar la cuenta de una liquidación pasa por el servidor", () => {
+  it("si está en borrador lanza el motivo y el navegador no escribe; conciliar tampoco la paga", async () => {
+    h.docs.set("finanzas_facturacion/n1", { origen: "nomina", liquidacionId: "t1_2026-11" });
+    h.pagarNomina.mockResolvedValue({ ok: false, error: "La liquidación está en borrador." });
+    await expect(FinanzasRepository.actualizarFactura("n1", { estado: "Pagada" })).rejects.toThrow("borrador");
+    await expect(FinanzasRepository.conciliarMovimiento("m1", "n1", "factura")).rejects.toThrow("borrador");
+    expect(rutasEscritas()).toEqual([]);
   });
 });
 

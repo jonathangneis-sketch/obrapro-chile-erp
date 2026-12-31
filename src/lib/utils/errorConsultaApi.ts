@@ -20,3 +20,8 @@ export class ErrorConsultaApi extends Error {
 export function esErrorPorPlan(error: unknown): boolean {
   return error instanceof ErrorConsultaApi && error.status === 402;
 }
+
+/** ¿La API respondió 403, o sea, el rol de la persona no puede ver ese dato? Tampoco es una falla. */
+export function esErrorPorRol(error: unknown): boolean {
+  return error instanceof ErrorConsultaApi && error.status === 403;
+}

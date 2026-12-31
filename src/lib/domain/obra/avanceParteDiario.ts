@@ -82,6 +82,22 @@ export interface AcumuladoPartida {
 }
 
 /**
+ * Cantidad ejecutada que ya tiene la partida antes de sumarle un parte.
+ *
+ * Una partida con avance puesto a mano (o importado) solo trae `avancePct`.
+ * Partir de cero borraba ese avance con el primer parte (40 % pasaba a 5 %) y
+ * los estados de pago dejaban de cobrarlo: se parte de su equivalente físico,
+ * el mismo «acumulado» que ve quien llena el parte.
+ */
+export function cantidadEjecutadaBase(partida: Partial<AcumuladoPartida>): number {
+  const { cantidadEjecutada, metradoEjecutado, avancePct, cantidad } = partida;
+  if (Number.isFinite(cantidadEjecutada)) return cantidadEjecutada as number;
+  if (Number.isFinite(metradoEjecutado)) return metradoEjecutado as number;
+  if (!Number.isFinite(avancePct) || !Number.isFinite(cantidad)) return 0;
+  return (Math.min(100, Math.max(0, avancePct as number)) / 100) * (cantidad as number);
+}
+
+/**
  * Lo ejecutado en la partida SIN contar el parte que se está viendo.
  *
  * `cantidadEjecutada` ya trae sumado lo de TODOS los partes guardados, sean
@@ -96,10 +112,8 @@ export function acumuladoDeOtrosPartes(
   partida: AcumuladoPartida,
   guardadoEnEsteParte: number,
 ): number {
-  if (partida.cantidadEjecutada !== undefined) {
-    return Math.max(0, partida.cantidadEjecutada - guardadoEnEsteParte);
-  }
-  return (
-    partida.metradoEjecutado ?? ((partida.avancePct || 0) / 100) * partida.cantidad
-  );
+  const base = cantidadEjecutadaBase(partida);
+  return Number.isFinite(partida.cantidadEjecutada)
+    ? Math.max(0, base - guardadoEnEsteParte)
+    : base;
 }

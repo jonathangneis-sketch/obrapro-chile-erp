@@ -55,7 +55,7 @@ vi.mock("@/lib/services/vencimientosRRHHService", () => ({
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
   liquidacionAdminRepository: {
     diasFeriadoUsadosPorOrganizacion: async () => ({}),
-    contratosPreviosPorOrganizacion: async () => ({}),
+    contratosPorOrganizacion: async () => [],
   },
 }));
 vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: h.notificar }));

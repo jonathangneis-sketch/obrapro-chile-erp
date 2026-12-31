@@ -7,7 +7,6 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { verificarSesionStaff, verificarSesionPortal, ROLES_NOMINA } from "@/lib/auth/apiSession";
 import { leerPdfTolerante } from "@/lib/services/pdf/storageTolerante";
 import { generarYSubirComprobanteFeriado } from "@/lib/services/pdf/comprobanteFeriadoPdfService";
@@ -44,11 +43,8 @@ export async function GET(
     return NextResponse.json({ error: "No autenticado." }, { status: 401 });
   }
 
-  // Candado de PLAN (no de rol): el módulo RRHH debe estar contratado.
-  const accesoModulo = await verificarModuloDelPlan(organizationId, "rrhh");
-  if (!accesoModulo.ok) {
-    return NextResponse.json({ error: accesoModulo.error }, { status: accesoModulo.status });
-  }
+  // Leer y descargar no se bloquea por plan (moduloAcceso.ts, firestore.rules): una
+  // empresa que bajó de plan sigue obligada a mostrar sus documentos laborales.
 
   try {
     const snap = await adminDb().collection("vacaciones").doc(id).get();

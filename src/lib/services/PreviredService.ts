@@ -17,6 +17,7 @@ import {
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   aplicarTopeImponible,
   resolverTopesPrevisionales,
+  calcularAporteReformaEmpleador,
   type TopesPrevisionales,
   CODIGO_FONASA_PREVIRED,
 } from "@/lib/domain/hr/previredIndicadores";
@@ -24,11 +25,14 @@ import {
   construirFilaPrevired105,
   resolverTipoJornadaPrevired,
   splitRutPrevired,
-  REFORMA_SIN_CAMPO_EN_LAYOUT,
+  resolverMovimientoPersonal,
+  reformaSinDeclararEnArchivo,
+  CODIGOS_CCAF_PREVIRED,
+  PERIODO_CAMPOS_V101,
   type FilaPreviredInput,
 } from "@/lib/domain/hr/previredArchivo";
 import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
-import { evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
+import { aniosCompletosEntre, evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 
 /**
  * OBRAPRO CHILE — Generador REAL del archivo Previred (105 columnas).
@@ -83,6 +87,13 @@ import { evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/doma
  * las 105 columnas no sabe —ni necesita saber— de dónde vinieron los datos, lo
  * que además lo deja testeable con un doble en memoria.
  */
+/** Un trabajador cuya fila no se puede completar con los datos del sistema. */
+export interface TrabajadorIncompletoPrevired {
+  nombre: string;
+  rut: string;
+  motivos: string[];
+}
+
 /** Lo que devuelve `generarArchivoCSV`: el archivo y el total real que declara. */
 export interface ResultadoArchivoPrevired {
   csv: string;
@@ -94,6 +105,8 @@ export interface ResultadoArchivoPrevired {
    * reforma que el archivo no declara). Vacío si no hay nada.
    */
   advertencias: string[];
+  /** Filas incompletas, con lo que falta en cada una. Si hay alguna, el archivo NO está listo para subir. */
+  incompletos: TrabajadorIncompletoPrevired[];
 }
 
 export interface FuenteDatosPrevired {
@@ -101,6 +114,8 @@ export interface FuenteDatosPrevired {
   listTrabajadores(orgId: string): Promise<Trabajador[]>;
   listContratos<T>(orgId: string): Promise<T[]>;
   listProyectos(orgId: string): Promise<{ id: string; [k: string]: unknown }[]>;
+  /** Caja de Compensación del perfil de la empresa (`cajaCompensacion`), si tiene. */
+  getCajaCompensacion?(orgId: string): Promise<string | undefined>;
 }
 
 export class PreviredService {
@@ -128,7 +143,7 @@ export class PreviredService {
     topesVivos?: Partial<TopesPrevisionales> | null,
   ): Promise<ResultadoArchivoPrevired> {
     // Mismos topes del período que usa la liquidación (D07-02).
-    const topes = resolverTopesPrevisionales(topesVivos);
+    const topes = resolverTopesPrevisionales(topesVivos, periodo);
     const todasDelPeriodo = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
 
     /**
@@ -179,11 +194,14 @@ export class PreviredService {
       );
     }
 
-    const [trabajadores, contratos, proyectos] = await Promise.all([
+    const [trabajadores, contratos, proyectos, caja] = await Promise.all([
       fuente.listTrabajadores(orgId),
       fuente.listContratos<ContratoTrabajo>(orgId),
       fuente.listProyectos(orgId),
+      fuente.getCajaCompensacion?.(orgId) ?? Promise.resolve(undefined),
     ]);
+    const codigoCCAF = caja ? CODIGOS_CCAF_PREVIRED[caja] : undefined;
+    const usaV101 = periodo >= PERIODO_CAMPOS_V101;
 
     const trabajadorPorId = new Map(trabajadores.map((t) => [t.id, t]));
     const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
@@ -205,6 +223,8 @@ export class PreviredService {
     const trabajadoresSinAFPReconocida: string[] = [];
     const sinTipoJornada: string[] = [];
     const sinFechaIngresoIndefinido: string[] = [];
+    const incompletos: TrabajadorIncompletoPrevired[] = [];
+    let conMutual = false;
     const filas: string[] = [];
     // Se acumula con los MISMOS montos que ya se escriben en cada fila del
     // archivo — nunca un recálculo aparte — para que el total que llega a
@@ -293,7 +313,58 @@ export class PreviredService {
               cumpleOnceAnios: cesantia11?.estado === "aplica",
             }),
         );
+      // Reforma (Ley 21.735): el snapshot de la liquidación manda. El SIS (campo
+      // 29) es parte del seguro social; lo que queda es la expectativa de vida.
+      const reforma =
+        liq.costoEmpleador?.reformaPrevisional ??
+        calcularAporteReformaEmpleador(baseCotizableAFP, liq.periodo);
+      const capitalizacionIndividualEmpleador = usaV101 ? reforma.capitalizacionIndividual : 0;
+      const rentabilidadProtegida = usaV101 ? reforma.rentabilidadProtegida : 0;
+      const expectativaVida = usaV101 ? Math.max(0, reforma.seguroSocial - montoSIS) : 0;
+
+      const motivos: string[] = [];
+      const diasLicencia = liq.diasLicencia ?? 0;
+      if (diasLicencia > 0) {
+        motivos.push(
+          `${diasLicencia} día(s) de licencia médica: falta la renta del mes anterior a la licencia (RIMA, campo 92), el ` +
+            "movimiento con sus fechas (15 a 17) y la entidad pagadora (103 y 104). El SIS (29) y la expectativa de vida (94) " +
+            "van calculados solo por los días trabajados",
+        );
+      }
+      const mov = resolverMovimientoPersonal({
+        periodo: liq.periodo,
+        tipoContrato: liq.tipoContrato,
+        fechaIngresoISO,
+        fechaTerminoISO: fechaIngresoISODeTimestamp(trabajador?.fechaTermino),
+        diasTrabajados: liq.diasTrabajados ?? 30,
+        diasLicencia,
+        diasSinGoce: liq.diasPermisoSinGoce,
+      });
+      if (mov.motivo) motivos.push(mov.motivo);
+      if (codigoInstitucionSalud === "") {
+        motivos.push("Isapre: falta cuál es (75), el FUN (76) y el plan pactado (78 y 79)");
+      }
+      const cargas = trabajador?.asignacionFamiliar;
+      if (cargas && ["A", "B", "C"].includes(cargas.tramo) && cargas.numeroCargas > 0) {
+        motivos.push("tiene cargas familiares: falta el monto de la asignación (22 y 73, o 91 con caja)");
+      }
+      const nacimiento = fechaIngresoISODeTimestamp(trabajador?.fechaNacimiento);
+      if (nacimiento && (aniosCompletosEntre(nacimiento, `${liq.periodo}-01`) ?? 0) >= 65) {
+        motivos.push("tiene 65 años o más: revisa el tipo de trabajador (campo 12) y si le corresponde el SIS");
+      }
+      if (trabajador?.trabajoPesado) motivos.push("trabajo pesado: faltan el puesto, la tasa y la cotización (37 a 39)");
+      if (!trabajador?.sexo || trabajador.sexo === "otro") motivos.push("falta el sexo (campo 6)");
+      if (!trabajador?.mutual) motivos.push("falta la mutual en la ficha: se declaró al ISL (71)");
+      if (liq.afiliadaCCAF && !codigoCCAF) {
+        motivos.push("la liquidación indica Caja de Compensación, pero el perfil de la empresa no dice cuál (83, 84 y 90)");
+      }
+      if (codigoMutual !== "00") conMutual = true;
+
       const tipoJornada = resolverTipoJornadaPrevired(contrato?.jornadaTipo);
+      if (!tipoJornada) motivos.push("falta el tipo de jornada en el contrato (campo 93)");
+      if (usaV101 && motivos.length > 0) {
+        incompletos.push({ nombre: liq.trabajadorNombre, rut: liq.trabajadorRut, motivos });
+      }
       if (!tipoJornada) sinTipoJornada.push(liq.trabajadorRut || liq.trabajadorId);
 
       const filaInput: FilaPreviredInput = {
@@ -328,6 +399,12 @@ export class PreviredService {
         cotizacionCesantiaTrabajador: liq.descuentoSeguroCesantia,
         cotizacionCesantiaEmpleador: montoCesantiaEmpleador,
         centroCostosObra,
+        capitalizacionIndividualEmpleador,
+        expectativaVida,
+        rentabilidadProtegida,
+        movimiento: mov.movimiento,
+        codigoCCAF,
+        faltaRIMA: diasLicencia > 0,
       };
 
       filas.push(construirFilaPrevired105(filaInput).join(";"));
@@ -338,6 +415,7 @@ export class PreviredService {
         sisEmpleador: filaInput.cotizacionSIS,
         mutualEmpleador: filaInput.cotizacionMutual,
         cesantiaEmpleador: filaInput.cotizacionCesantiaEmpleador,
+        reformaSinSISEmpleador: capitalizacionIndividualEmpleador + expectativaVida + rentabilidadProtegida,
       });
     }
 
@@ -358,12 +436,29 @@ export class PreviredService {
     // En el formato 105 de Previred no hay cabecera: solo datos, una fila
     // por trabajador, separadas por CRLF.
     const advertencias: string[] = [];
-    if (REFORMA_SIN_CAMPO_EN_LAYOUT && periodo >= "2025-08") {
+    if (reformaSinDeclararEnArchivo(periodo)) {
       advertencias.push(
-        "Este archivo NO declara los campos 92, 94 y 95 de la v101 de Previred (cotización del empleador de la " +
-          "reforma previsional, Ley 21.735): declara de menos. Calcula y declara esa cotización aparte hasta que el " +
-          "generador se actualice con el instructivo oficial.",
+        "Este archivo no declara la cotización del empleador de la reforma previsional (1 % de agosto 2025 a julio 2026, " +
+          "Ley 21.735): declárala aparte en Previred.",
       );
+    }
+    if (usaV101) {
+      const enArchivo = new Set(liquidaciones.map((l) => l.trabajadorId));
+      const ausentes = trabajadores.filter((t) => {
+        const ingreso = fechaIngresoISODeTimestamp(t.fechaIngreso);
+        return (t.estado === "activo" || t.estado === "licencia") && !enArchivo.has(t.id) && (!ingreso || ingreso.slice(0, 7) <= periodo);
+      });
+      if (ausentes.length > 0) {
+        advertencias.push(
+          `${ausentes.length} trabajador(es) sin liquidación en ${periodo} no están en el archivo. Si alguno estuvo todo el mes con ` +
+            "licencia médica, igual hay que declararlo (SIS y expectativa de vida sobre la renta del mes anterior).",
+        );
+      }
+      if (conMutual) {
+        advertencias.push(
+          "El código de sucursal de la mutual (campo 99) va en 0: el sistema no lo tiene. Revísalo en Previred, «Datos del Empleador».",
+        );
+      }
     }
     if (periodoSisPosteriorAVerificado(periodo)) {
       advertencias.push(
@@ -371,7 +466,7 @@ export class PreviredService {
           `${SIS_VERIFICADO_HASTA}. Compárala con los indicadores de Previred antes de subir el archivo.`,
       );
     }
-    if (sinTipoJornada.length > 0) {
+    if (!usaV101 && sinTipoJornada.length > 0) {
       advertencias.push(
         `El campo 93 (tipo de jornada, obligatorio en la v101) quedó en blanco para ${sinTipoJornada.length} trabajador(es) ` +
           "sin contrato con jornada registrada: complétalo antes de subir el archivo.",
@@ -389,6 +484,7 @@ export class PreviredService {
       totalCotizacionesPrevisionales,
       cantidadTrabajadores: filas.length,
       advertencias,
+      incompletos,
     };
   }
 

@@ -34,9 +34,12 @@ import {
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   TASA_MUTUAL_ADICIONAL_TOPE,
   SIS_VERIFICADO_HASTA,
+  TOPES_PENDIENTES_DESDE,
   getTasaSIS,
   periodoSisPosteriorAVerificado,
   resolverJornadaSemanalMaxima,
+  resolverTopesPrevisionales,
+  topesPendientesDePublicar,
 } from "./previredIndicadores";
 import { periodoARangoMs } from "./contratoVigente";
 import type { ItemLiquidacion } from "./itemsLiquidacion";
@@ -177,10 +180,14 @@ export function resolverIMMPeriodo(periodo: string | undefined): number {
  * el ingreso mínimo se reajusta por la variación acumulada del IPC entre el
  * 1-may y el 31-dic-2026, fijada por decreto "a más tardar el 15-ene-2027".
  * Fuentes: https://www.diariooficial.interior.gob.cl/publicaciones/2026/06/22/44481-B/01/2829298.pdf
- * y https://www.dt.gob.cl/portal/1628/w3-article-60141.html (consulta 2026-12-11:
+ * y https://www.dt.gob.cl/portal/1628/w3-article-60141.html (consulta 2026-12-30:
  * el decreto no existía). Al publicarse: agregar `{ desde: "2027-01", monto }`
  * a `HISTORIAL_IMM` (esto apaga el aviso solo) y subir `IMM_VIGENTE` cuando
- * corresponda.
+ * corresponda. Si nadie lo carga, el aviso se apaga cuando Previred publica las
+ * remuneraciones de enero con el monto nuevo (cron de parámetros legales).
+ *
+ * Julio 2027: la misma ley (art. 7) obliga a enviar en junio un proyecto de
+ * ley con otro reajuste desde el 1-jul-2027. No es ley todavía: no se registra.
  */
 export const REAJUSTES_IMM_PENDIENTES: readonly {
   desde: string;
@@ -204,30 +211,50 @@ export interface EstadoIMMPeriodo {
   aviso?: string;
 }
 
+const MESES_NOMBRE = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
+/** "2027-01" → "enero de 2027". */
+function nombrePeriodo(periodo: string): string {
+  const [anio, mes] = periodo.split("-").map(Number);
+  return `${MESES_NOMBRE[mes - 1] ?? periodo} de ${anio}`;
+}
+
+/** "2027-01-15" → "15-01-2027". */
+const fechaCorta = (iso: string) => iso.split("-").reverse().join("-");
+
 /**
  * IMM del período con su estado. `parametroVivoExacto` indica que Previred
  * (cron de parámetros vivos) ya tiene una versión EXACTA de ese mes: se toma
- * como cargado aunque `HISTORIAL_IMM` no tenga la fila.
+ * como cargado aunque `HISTORIAL_IMM` no tenga la fila. Si además se informa
+ * el monto que trae esa versión (`montoVivo`), tiene que ser MAYOR que el
+ * anterior: una página de enero que todavía muestra el monto de diciembre no
+ * es el reajuste (la ley lo manda subir) y el aviso debe seguir encendido.
  */
 export function estadoIMMPeriodo(
   periodo: string | undefined,
   parametroVivoExacto = false,
+  montoVivo?: number,
 ): EstadoIMMPeriodo {
-  const monto = resolverIMMPeriodo(periodo);
+  const montoTabla = resolverIMMPeriodo(periodo);
+  const vivoReajustado = montoVivo === undefined ? parametroVivoExacto : montoVivo > montoTabla;
+  const monto = montoVivo !== undefined && montoVivo > montoTabla ? montoVivo : montoTabla;
   if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) return { monto, estado: "cargado" };
   for (const r of REAJUSTES_IMM_PENDIENTES) {
     if (periodo < r.desde) continue;
     const cargado =
-      parametroVivoExacto || HISTORIAL_IMM.some((t) => t.desde >= r.desde && periodo >= t.desde);
+      vivoReajustado || HISTORIAL_IMM.some((t) => t.desde >= r.desde && periodo >= t.desde);
     if (!cargado) {
       return {
         monto,
         estado: "pendiente_decreto",
         aviso:
-          `Ingreso mínimo de ${periodo} pendiente de decreto (cargar antes del ${r.cargarAntes}). ` +
-          `Se usa $${monto.toLocaleString("es-CL")} (valor anterior): el tope de la gratificación legal ` +
-          "(4,75 IMM) puede quedar bajo. " +
-          r.descripcion,
+          `Valor del ingreso mínimo de ${nombrePeriodo(r.desde)} aún no publicado: el decreto debe salir a más tardar el ` +
+          `${fechaCorta(r.cargarAntes)} y rige desde el día 1 de ese mes. Mientras tanto se usa $${monto.toLocaleString("es-CL")}, ` +
+          "el anterior: la gratificación legal con tope (4,75 ingresos mínimos al año) puede quedar baja. Espera el " +
+          "decreto antes de emitir, o recalcula los borradores cuando salga.",
       };
     }
   }
@@ -239,13 +266,13 @@ export type SeveridadAvisoLegal = "bloqueante" | "advertencia" | "info";
 export interface AvisoLegal {
   codigo:
     | "imm_pendiente_decreto"
+    | "topes_pendientes"
     | "parametros_arrastrados"
     | "parametros_sin_dato"
     | "utm_arrastrada"
     | "cesantia_sin_fecha_ingreso"
     | "reforma_sin_verificar"
-    | "sis_sin_verificar"
-    | "previred_layout_incompleto";
+    | "sis_sin_verificar";
   severidad: SeveridadAvisoLegal;
   texto: string;
 }
@@ -261,15 +288,30 @@ export function avisosParametrosLegales(params: {
   vivos?: {
     estado: "exacto" | "arrastrado";
     periodoFuente: string;
+    /** Renta mínima que trae esa versión: sin reajuste no apaga el aviso de enero. */
+    immMensual?: number;
   } | null;
 }): AvisoLegal[] {
   const { periodo, vivos } = params;
   const avisos: AvisoLegal[] = [];
   if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) return avisos;
 
-  const imm = estadoIMMPeriodo(periodo, vivos?.estado === "exacto");
+  const imm = estadoIMMPeriodo(periodo, vivos?.estado === "exacto", vivos?.immMensual);
   if (imm.estado === "pendiente_decreto" && imm.aviso) {
     avisos.push({ codigo: "imm_pendiente_decreto", severidad: "bloqueante", texto: imm.aviso });
+  }
+  const vivoTraeTopesNuevos = !!vivos && vivos.periodoFuente >= TOPES_PENDIENTES_DESDE;
+  if (!vivoTraeTopesNuevos && topesPendientesDePublicar(periodo)) {
+    const t = resolverTopesPrevisionales(null, periodo);
+    const uf = (n: number) => n.toLocaleString("es-CL", { minimumFractionDigits: 1 });
+    avisos.push({
+      codigo: "topes_pendientes",
+      severidad: "advertencia",
+      texto:
+        `Topes imponibles de ${TOPES_PENDIENTES_DESDE.slice(0, 4)} aún no publicados: la Superintendencia de Pensiones los informa en ` +
+        `enero (provisorios) y en febrero (definitivos). Mientras tanto se usan los del año anterior: ${uf(t.topeImponibleUF)} UF en ` +
+        `AFP y salud y ${uf(t.topeCesantiaUF)} UF en cesantía. Solo cambia a quienes ganan sobre el tope.`,
+    });
   }
   if (vivos && vivos.estado === "arrastrado") {
     avisos.push({

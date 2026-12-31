@@ -12,11 +12,12 @@ import Link from "next/link";
 import {
   AlertTriangle, BookOpenCheck, Calculator, CalendarDays, CalendarRange,
   CheckCircle2, ChevronDown, ChevronRight, ClipboardCheck, Clock, FileStack,
-  FolderOpen, HardHat, Handshake, Landmark, Layers, LayoutGrid, Package,
+  FolderOpen, HardHat, Handshake, Landmark, Layers, Package,
   Receipt, Ruler, ShieldAlert, ShoppingCart, Sparkles, Stamp, Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { AccesoObra, IconoObra } from "@/lib/proyectos/accesosObra";
+import { GRUPOS_OBRA, type AccesoObra, type IconoObra } from "@/lib/proyectos/accesosObra";
+import { MapaAccesos, type GrupoMapa } from "@/components/ui/MapaAccesos";
 import { ETIQUETA_BASE_COSTO, rutaAlerta, type AlertaObra, type ResumenCostoObra } from "@/lib/domain/proyectos/fichaObra";
 import { formatMoneda } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
@@ -47,65 +48,32 @@ const ICONOS: Record<IconoObra, LucideIcon> = {
   ia: Sparkles,
 };
 
-const CLASE_BALDOSA =
-  "group flex min-h-[96px] min-w-0 flex-col justify-between gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-card transition-colors hover:border-[var(--border-strong)] active:bg-[var(--bg-subtle)]";
+/* ─────────────────────────── Accesos (todos a la vista) ─────────────────────────── */
 
-function Baldosa({ icono: Icono, etiqueta }: { icono: LucideIcon; etiqueta: string }) {
-  return (
-    <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
-        <Icono size={20} strokeWidth={1.75} />
-      </span>
-      <span lang="es" className="block hyphens-auto font-sans text-[13px] font-semibold leading-tight tracking-tight text-[var(--text-primary)] [overflow-wrap:normal]">
-        {etiqueta}
-      </span>
-    </>
-  );
-}
-
-/* ─────────────────────────── Accesos de terreno ─────────────────────────── */
-
+/**
+ * Todos los módulos de la obra a la vista, por tema, cada uno con una línea que
+ * dice qué hay adentro. Antes ocho baldosas y un botón «Más» escondía el resto.
+ * Lo de terreno va primero.
+ */
 export function AccesosObra({
   proyectoId, principales, mas,
 }: { proyectoId: string; principales: AccesoObra[]; mas: AccesoObra[] }) {
-  const [verMas, setVerMas] = React.useState(false);
   const base = `/dashboard/proyectos/${proyectoId}`;
+  const todos = [...principales, ...mas];
+  const grupos: GrupoMapa[] = GRUPOS_OBRA.map((g) => ({
+    id: `obra-${g.id}`,
+    titulo: g.titulo,
+    accesos: todos
+      .filter((a) => a.grupo === g.id)
+      .map((a) => ({ href: `${base}/${a.ruta}`, etiqueta: a.etiqueta, descripcion: a.descripcion, icono: ICONOS[a.icono] })),
+  }));
   return (
-    <section aria-label="Accesos de la obra">
-      <h2 className="mb-3 flex items-center gap-2 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
-        <LayoutGrid size={16} /> En terreno
-      </h2>
-      <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-5 @2xl:gap-3 @6xl:grid-cols-9">
-        {principales.map((a) => (
-          <Link key={a.ruta} href={`${base}/${a.ruta}`} className={CLASE_BALDOSA}>
-            <Baldosa icono={ICONOS[a.icono]} etiqueta={a.etiqueta} />
-          </Link>
-        ))}
-        <button
-          type="button"
-          onClick={() => setVerMas((v) => !v)}
-          aria-expanded={verMas}
-          aria-controls="obra-mas-modulos"
-          className={`${CLASE_BALDOSA} text-left`}
-        >
-          <Baldosa icono={verMas ? ChevronDown : LayoutGrid} etiqueta={verMas ? "Menos" : "Más"} />
-        </button>
-      </div>
-      {verMas && (
-        <div id="obra-mas-modulos" className="mt-3 border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
-          <h3 className="mb-3 font-mono text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-            Oficina técnica y administración
-          </h3>
-          <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-5 @2xl:gap-3 @6xl:grid-cols-7">
-            {mas.map((a) => (
-              <Link key={a.ruta} href={`${base}/${a.ruta}`} className={CLASE_BALDOSA}>
-                <Baldosa icono={ICONOS[a.icono]} etiqueta={a.etiqueta} />
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
+    <MapaAccesos
+      etiquetaSeccion="Accesos de la obra"
+      titulo="Todo lo de la obra"
+      descripcion="Cada módulo con lo que encuentras adentro."
+      grupos={grupos}
+    />
   );
 }
 
@@ -256,11 +224,10 @@ export function CostoObra({
                   </div>
                 </>
               )}
-              <dl className="mt-3 grid grid-cols-1 @sm:grid-cols-3 gap-2 font-mono text-[11px]">
+              <dl className="mt-3 grid grid-cols-1 @sm:grid-cols-2 gap-2 font-mono text-[11px]">
                 {[
                   ["Gastado", costo.incurrido],
                   ["Comprometido", costo.comprometido],
-                  ["Pagado", costo.pagado],
                 ].map(([k, v]) => (
                   <div key={k as string} className="min-w-0 border border-[var(--border-default)] p-2">
                     <dt className="uppercase tracking-wider text-[var(--text-muted)]">{k}</dt>

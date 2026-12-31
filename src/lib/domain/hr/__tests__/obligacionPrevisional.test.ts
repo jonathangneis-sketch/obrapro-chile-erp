@@ -24,7 +24,7 @@ describe("esLiquidacionDeclarable", () => {
 });
 
 describe("sumarCotizacionesDeclaradas", () => {
-  it("suma los seis conceptos, trabajador y empleador", () => {
+  it("suma los conceptos del trabajador y del empleador", () => {
     expect(
       sumarCotizacionesDeclaradas({
         afpTrabajador: 100_000,
@@ -33,6 +33,7 @@ describe("sumarCotizacionesDeclaradas", () => {
         sisEmpleador: 15_000,
         mutualEmpleador: 9_000,
         cesantiaEmpleador: 14_000,
+        reformaSinSISEmpleador: 0,
       }),
     ).toBe(194_000);
   });
@@ -47,6 +48,7 @@ describe("sumarCotizacionesDeclaradas", () => {
       sisEmpleador: 0,
       mutualEmpleador: 0,
       cesantiaEmpleador: 0,
+        reformaSinSISEmpleador: 0,
     });
     const completo = sumarCotizacionesDeclaradas({
       afpTrabajador: 100_000,
@@ -55,9 +57,25 @@ describe("sumarCotizacionesDeclaradas", () => {
       sisEmpleador: 15_000,
       mutualEmpleador: 9_000,
       cesantiaEmpleador: 14_000,
+        reformaSinSISEmpleador: 0,
     });
     expect(completo).toBeGreaterThan(soloTrabajador);
     expect(completo - soloTrabajador).toBe(38_000);
+  });
+
+  it("incluye la reforma previsional (Ley 21.735) que declara el archivo", () => {
+    // Base $1.000.000, SIS 1,79 %: 1.000 + 7.100 + 9.000 = 17.100 por sobre los 194.000.
+    expect(
+      sumarCotizacionesDeclaradas({
+        afpTrabajador: 100_000,
+        saludTrabajador: 50_000,
+        cesantiaTrabajador: 6_000,
+        sisEmpleador: 15_000,
+        mutualEmpleador: 9_000,
+        cesantiaEmpleador: 14_000,
+        reformaSinSISEmpleador: 17_100,
+      }),
+    ).toBe(211_100);
   });
 
   it("devuelve 0 cuando no hay nada que declarar", () => {
@@ -69,6 +87,7 @@ describe("sumarCotizacionesDeclaradas", () => {
         sisEmpleador: 0,
         mutualEmpleador: 0,
         cesantiaEmpleador: 0,
+        reformaSinSISEmpleador: 0,
       }),
     ).toBe(0);
   });

@@ -105,7 +105,15 @@ export async function consultarMindicador(
   }
   if (!res.ok) throw new Error(`mindicador.cl: ${codigo} → HTTP ${res.status}`);
   const json = (await res.json()) as RespuestaMindicador;
-  const valor = valorVigente(json.serie, fecha);
+  // La UTM es mensual y la UF, diaria. Si la serie todavía no trae la del mes (o
+  // del día) pedido, no se toma la anterior: se guardaría como OFICIAL y el 1 de
+  // enero la nómina calcularía con la UTM de diciembre sin que nadie lo viera. Se
+  // pasa a la serie anual y al SII, que tienen el mismo criterio.
+  const largo = codigo === "utm" ? 7 : codigo === "uf" ? 10 : 0;
+  const serie = json.serie?.filter(
+    (e) => typeof e?.fecha === "string" && e.fecha.slice(0, largo) === fecha.slice(0, largo),
+  );
+  const valor = valorVigente(serie, fecha);
   if (valor === null) throw new Error(`mindicador.cl: sin valor de ${codigo} a ${fecha}`);
   return valor;
 }

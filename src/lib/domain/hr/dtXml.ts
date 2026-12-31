@@ -113,12 +113,14 @@ ${bloqueEmpresa(params.empresa)}
     <FechaInicio>${escapeXml(c.fechaInicio)}</FechaInicio>${elementoOpcional("FechaTermino", c.fechaTermino)}
     <SueldoBase>${sueldo}</SueldoBase>${elementoOpcional("Jornada", c.jornada)}${elementoOpcional("HorasSemanales", c.horasSemanales)}
   </Contrato>${bloqueFiniquito}
-  <!-- Generado por ObraPro Chile - Cumplimiento Ley 20.123 -->
+  <!-- Generado por ObraPro Chile - Registro electronico laboral, art. 9 bis del Codigo del Trabajo -->
 </DocumentoDT>`;
 }
 
 export interface FilaAsistenciaDT {
   trabajadorId: string;
+  /** RUT de la ficha; vacío si la ficha no lo tiene. El id interno no identifica a nadie ante la DT. */
+  trabajadorRut: string;
   trabajadorNombre: string;
   /** YYYY-MM-DD */
   fecha: string;
@@ -148,6 +150,7 @@ export function xmlLibroAsistencia(params: {
     .map(
       (f) => `      <Jornada fecha="${escapeXml(f.fecha)}" estado="${escapeXml(f.estadoJornada)}">
         <TrabajadorId>${escapeXml(f.trabajadorId)}</TrabajadorId>
+        <Rut>${escapeXml(f.trabajadorRut)}</Rut>
         <Nombre>${escapeXml(f.trabajadorNombre)}</Nombre>
         <Entrada>${escapeXml(f.entrada)}</Entrada>
         <Salida>${escapeXml(f.salida)}</Salida>

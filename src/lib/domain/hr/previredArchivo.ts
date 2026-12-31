@@ -47,44 +47,34 @@
  * Separador" (105 campos, https://www.previred.com/documents/FormatosArchivos/FormatoLargoVariablePorSeparador.pdf,
  * leído el 2026-12-11). La posición de los campos que este archivo ya llena
  * (1-13, 18-19, 26-29, 75, 77, 80, 96-102, 105) coincide con la v101. Lo que
- * agrega la v101 son los campos 92 a 95 (Ley 21.735):
- *   92 Renta imponible mes anterior a la licencia (RIMA) — solo para
- *      expectativa de vida de trabajadores con licencia médica
- *   93 Tipo de jornada (Tabla N°22: 1 = completa, 2 = parcial) — OBLIGATORIO
- *   94 Cotización expectativa de vida, cargo del empleador
- *   95 Cotización rentabilidad protegida, cargo del empleador, "pagada solo por
- *      días trabajados"
- * Implementado: SOLO el campo 93, a partir del tipo de jornada del contrato.
- * NO implementados, a propósito (no hay especificación pública verificable que
- * permita calcularlos sin adivinar):
- *   - 94 y 95: el PDF dice "tasa de 0,9 %" para el 94, mientras Previred
- *     publica hoy expectativa de vida 0,71 % y rentabilidad protegida 0,90 %;
- *     el PDF no dice dónde se declara la cuenta individual (0,1 %) ni si el SIS
- *     sigue en el campo 29 desde ago-2026, ni cómo se prorratea por licencia.
- *   - 92: depende de datos de licencia médica por trabajador que el sistema no
- *     entrega a este generador.
- * Pendiente: obtener de Previred el instructivo/archivo de prueba v101 y el
- * criterio de cada campo ANTES del plazo de pago de las remuneraciones de
- * diciembre (13-ene-2027). Ver `REFORMA_SIN_CAMPO_EN_LAYOUT`.
+ * agrega la v101 son los campos 92 a 95 (Ley 21.735).
  *
- * ── Columnas que SÍ se llenan con datos reales del sistema ──────────────
- *   1-5   RUT, DV, apellidos, nombres
- *   6     Sexo (Trabajador.sexo)
- *   7     Nacionalidad (heurística sobre Trabajador.nacionalidad — ver abajo)
- *   8     Tipo de pago (ContratoTrabajo.codigoPrevired — ver nota abajo)
- *   9-10  Período (desde/hasta), derivado del período de la liquidación
- *   11    Régimen previsional ("AFP" fijo — ver supuesto abajo)
- *   12    Tipo trabajador (activo/pensionado — ver gap abajo)
- *   13    Días trabajados REALES del período (LiquidacionSueldo.diasTrabajados)
- *   18-19 Tramo y N° cargas de asignación familiar (Trabajador.asignacionFamiliar)
- *   26-29 AFP: código, renta imponible, cotización obligatoria, SIS
- *   75,77,79 Salud: código institución (solo Fonasa — ver gap), renta imponible, cotización
- *   93    Tipo de jornada (ContratoTrabajo.jornadaTipo; ver `resolverTipoJornadaPrevired`)
- *   96-98 Mutual: código, renta imponible, cotización
- *   100-102 Seguro de cesantía: renta imponible, aporte trabajador, aporte empleador
- *   105   Centro de costos / obra (RUT de obra o código interno del proyecto)
+ * ── Campos completados el 2026-12-30 (remuneraciones desde agosto 2026) ──
+ * Fuentes abiertas ese día:
+ *   [F] Formato v101 (nov-2026): https://www.previred.com/documents/FormatosArchivos/FormatoLargoVariablePorSeparador.pdf
+ *   [P] Láminas: https://www.previred.com/wp-content/uploads/2026/07/PPT-Cambios-Reforma-Agosto-2026.pdf
+ *   [W] Webinar: https://www.previred.com/wp-content/uploads/2026/07/Webinar_REFORMA-ETAPA-2_-Empresa.pdf
+ *  - Ningún campo se omite: numéricos que no aplican en 0, alfanuméricos en blanco [F].
+ *  - 14 tipo de línea "00", 15 movimiento, 18 tramo (D sin derecho): obligatorios [F].
+ *  - 28 = 10 % + comisión AFP + 0,1 % de la cuenta individual, cargo empleador [P][W].
+ *  - 29 SIS: "seguirá siendo informado en el campo 29" [W].
+ *  - 94 expectativa de vida: con el SIS "debe ser de un 2,5 %" [P]. Se calcula
+ *    como seguro social 2,5 % − SIS 1,79 % (indicador Previred 11-dic-2026) = 0,71 %.
+ *    Ojo: [F] dice "Cotización 0.9%" y [P]/[W] no dan la fórmula. Queda por confirmar
+ *    con Previred antes de presentar el archivo.
+ *  - 95 rentabilidad protegida: 0,9 % desde agosto 2026, solo por días trabajados [P][W].
+ *  - Salud [F]: Fonasa va en 64 (renta) y 70 (7 %), con 75 = 07 y 78 = 1; Isapre, en
+ *    77, 80 (7 %) y 81 (lo pactado sobre el 7 %). Antes todo iba en 77 y 80.
+ *  - Con Caja de Compensación, el 7 % Fonasa se reparte: 70 = Fonasa, 83/84/90 = caja.
+ *  - Sin mutual (código 00) la cotización de accidentes va al ISL en el campo 71, no en 98.
  *
- * ── Columnas/supuestos que NO están verificados o son gaps de datos ─────
+ * NO se inventa (el archivo lo marca por trabajador como incompleto):
+ *  - Licencia médica: 92 (RIMA), 15 a 17, 103/104 y la parte de 29 y 94 sobre la RIMA.
+ *  - Isapre: 75 (cuál es), 76 (FUN), 78 y 79 (el formato del plan en UF es ambiguo en [F]).
+ *  - Cargas familiares: 22, 73 y 91; la liquidación no calcula la asignación.
+ *  - Trabajo pesado: 37 a 39. Sucursal de la mutual: 99.
+ *
+ * ── Supuestos y datos que el sistema no tiene ───────────────────────────
  *   - Columna 7 (nacionalidad): el sistema guarda `Trabajador.nacionalidad`
  *     como texto libre, no un booleano chileno/extranjero. Se usa una
  *     heurística (contiene "chile" → "0", si no "1", si no hay dato → "0"
@@ -102,17 +92,12 @@
  *     campo de estado previsional (pensionado / activo mayor de 65), así que
  *     un trabajador pensionado que siga cotizando quedaría mal declarado
  *     hasta que se agregue ese dato.
- *   - Columna 75 (código institución de salud): `Trabajador.prevision` solo
- *     distingue "isapre" | "fonasa" (binario), sin capturar CUÁL Isapre. Para
- *     Fonasa el código es cierto ("07"); para Isapre queda en blanco a
- *     propósito (mejor blanco que adivinar mal una de las 8 Isapres
- *     posibles) — hay que completarlo a mano antes de cargar el archivo.
- *   - Las restantes ~80 columnas (APV, afiliado voluntario, movimientos de
- *     personal, trabajo pesado, subsidios, CCAF, etc.) quedan en blanco: el
- *     sistema no captura esos datos hoy. Blanco es el valor correcto para
- *     "no aplica" en este formato (a diferencia de completar con datos
- *     inventados).
+ *   - Remuneraciones ANTERIORES a agosto 2026: la fila se arma igual que antes
+ *     (`filaAnteriorAAgosto2026`), con sus vacíos conocidos.
  */
+
+import { TASA_CCAF_DESDE_SALUD_FONASA, TASA_SALUD_LEGAL, CODIGO_FONASA_PREVIRED } from "./previredIndicadores";
+import { diasRemunerablesEnPeriodo } from "./parametrosLiquidacion";
 
 export type SexoTrabajador = "masculino" | "femenino" | "otro";
 export type TramoAsignacionFamiliar = "A" | "B" | "C" | "D" | "NO";
@@ -156,8 +141,18 @@ export interface FilaPreviredInput {
   rentaImponibleCesantia: number;
   cotizacionCesantiaTrabajador: number;
   cotizacionCesantiaEmpleador: number;
-  // Campos 92, 94 y 95 de la v101 (Ley 21.735) NO se generan: ver
-  // `REFORMA_SIN_CAMPO_EN_LAYOUT` y el encabezado de este archivo.
+  /** Campo 28 (se suma a la del trabajador): 0,1 % cuenta individual, cargo empleador. */
+  capitalizacionIndividualEmpleador?: number;
+  /** Campo 94: expectativa de vida (seguro social − SIS). */
+  expectativaVida?: number;
+  /** Campo 95: rentabilidad protegida. */
+  rentabilidadProtegida?: number;
+  /** Campos 15 a 17. `null` = hubo un movimiento que el sistema no puede describir: van en blanco. */
+  movimiento?: MovimientoPersonal | null;
+  /** Campo 83 (Tabla 18). "00" o ausente = sin Caja de Compensación. */
+  codigoCCAF?: string;
+  /** true si hubo licencia médica: el campo 92 (RIMA) queda en blanco, no en 0. */
+  faltaRIMA?: boolean;
   /** Columna 105 — RUT de obra o código interno del proyecto/faena. */
   centroCostosObra?: string;
 }
@@ -206,16 +201,196 @@ export function resolverTipoJornadaPrevired(
   return "";
 }
 
+/** Movimiento de personal del mes (Tabla 7 de la v101). Fechas "dd-mm-aaaa". */
+export interface MovimientoPersonal {
+  codigo: "0" | "1" | "2" | "7";
+  desde?: string;
+  hasta?: string;
+}
+
+const aFechaPrevired = (iso: string) => iso.slice(0, 10).split("-").reverse().join("-");
+
+/**
+ * Movimiento del mes a partir de lo que el sistema sabe: sin movimiento (0),
+ * contratación indefinida (1) o a plazo fijo (7) y retiro (2). Devuelve
+ * `movimiento: null` y el motivo cuando hay algo que no se puede describir con
+ * certeza (licencia, permiso sin goce, contrato por obra, ingreso y retiro en
+ * el mismo mes, o días que faltan sin explicación).
+ */
+export function resolverMovimientoPersonal(p: {
+  periodo: string;
+  tipoContrato: string;
+  fechaIngresoISO?: string;
+  fechaTerminoISO?: string;
+  diasTrabajados: number;
+  diasLicencia?: number;
+  diasSinGoce?: number;
+}): { movimiento: MovimientoPersonal | null; motivo?: string } {
+  const enPeriodo = (iso?: string) => !!iso && iso.slice(0, 7) === p.periodo;
+  if ((p.diasLicencia ?? 0) > 0) return { movimiento: null }; // el motivo lo da la licencia
+  if ((p.diasSinGoce ?? 0) > 0) {
+    return { movimiento: null, motivo: "permiso sin goce: falta el movimiento 4 con sus fechas (campos 15 a 17)" };
+  }
+  const ingreso = enPeriodo(p.fechaIngresoISO);
+  const retiro = enPeriodo(p.fechaTerminoISO);
+  if (ingreso && retiro) {
+    return { movimiento: null, motivo: "ingresó y terminó en el mismo mes: requiere dos líneas de movimiento" };
+  }
+  if (p.diasTrabajados < diasRemunerablesEnPeriodo(p.periodo, p.fechaIngresoISO, p.fechaTerminoISO)) {
+    return { movimiento: null, motivo: "tiene días sin trabajar que no explican una licencia ni un permiso registrado (campo 15)" };
+  }
+  if (retiro) return { movimiento: { codigo: "2", hasta: aFechaPrevired(p.fechaTerminoISO as string) } };
+  if (ingreso) {
+    const desde = aFechaPrevired(p.fechaIngresoISO as string);
+    if (p.tipoContrato === "indefinido") return { movimiento: { codigo: "1", desde } };
+    if (p.tipoContrato === "plazo_fijo") return { movimiento: { codigo: "7", desde } };
+    return { movimiento: null, motivo: "ingresó este mes con contrato por obra: Previred solo tiene código para indefinido (1) y plazo fijo (7)" };
+  }
+  return { movimiento: { codigo: "0" } };
+}
+
+/** Código Previred (Tabla 18) de la caja guardada en el perfil de la empresa. */
+export const CODIGOS_CCAF_PREVIRED: Readonly<Record<string, string>> = {
+  los_andes: "01",
+  la_araucana: "02",
+  los_heroes: "03",
+  "18_septiembre": "04",
+};
+
 const MAX_COLUMNAS_PREVIRED = 105;
+/** Campos alfanuméricos (X) de la v101: si no aplican van en blanco. El resto es numérico y va en 0. */
+const CAMPOS_ALFANUMERICOS: ReadonlySet<number> = new Set([
+  2, 3, 4, 5, 6, 11, 14, 16, 17, 18, 25, 35, 36, 37, 41, 46, 51, 52, 53, 54, 56, 57, 76, 104, 105,
+]);
+/** Valores «no aplica» que no son un simple 0 (códigos y tasas con largo fijo). */
+const NO_APLICA: Readonly<Record<number, string>> = {
+  26: "00", 32: "00,00", 34: "00", 38: "00,00", 40: "000", 45: "000", 58: "00", 61: "00",
+  62: "0000", 63: "00,00", 67: "0000", 68: "00,00", 83: "00", 96: "00",
+};
+/** Texto sin «;» (es el separador del archivo) ni espacios sobrantes. */
+const texto = (v: string | undefined, largo: number) =>
+  (v || "").replace(/;/g, " ").replace(/\s+/g, " ").trim().substring(0, largo).trim();
 const redondear = (n: number | undefined) => String(Math.max(0, Math.round(n || 0)));
+
+/** Primer período con los campos completos de la v101 (etapa 2 de la reforma, Ley 21.735). */
+export const PERIODO_CAMPOS_V101 = "2026-08";
+
+export interface RepartoSalud {
+  fonasa: number;
+  ccaf: number;
+  isapreObligatoria: number;
+  isapreAdicional: number;
+}
+
+/** Reparte lo descontado por salud entre los campos 70, 90, 80 y 81. La suma es siempre el descuento. */
+export function repartirSalud(p: { monto: number; renta: number; esFonasa: boolean; conCCAF: boolean }): RepartoSalud {
+  const monto = Math.max(0, Math.round(p.monto || 0));
+  if (p.esFonasa) {
+    const ccaf = p.conCCAF ? Math.min(monto, Math.round(p.renta * TASA_CCAF_DESDE_SALUD_FONASA)) : 0;
+    return { fonasa: monto - ccaf, ccaf, isapreObligatoria: 0, isapreAdicional: 0 };
+  }
+  const obligatoria = Math.min(monto, Math.round(p.renta * TASA_SALUD_LEGAL));
+  return { fonasa: 0, ccaf: 0, isapreObligatoria: obligatoria, isapreAdicional: monto - obligatoria };
+}
 
 /**
  * Arma una fila de 105 columnas (array, no el string final) a partir de
- * datos YA resueltos por el llamador — función pura, sin I/O. Los índices de
- * columna están documentados 1-based en los comentarios (columna N → índice
- * N-1) para poder cotejarlos directo contra el instructivo oficial.
+ * datos YA resueltos por el llamador — función pura, sin I/O. Desde las
+ * remuneraciones de agosto 2026 usa el formato v101 completo; antes, la fila de
+ * siempre (`filaAnteriorAAgosto2026`).
  */
 export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
+  if (input.periodo < PERIODO_CAMPOS_V101) return filaAnteriorAAgosto2026(input);
+
+  const f = Array.from({ length: MAX_COLUMNAS_PREVIRED + 1 }, (_, n) =>
+    NO_APLICA[n] ?? (CAMPOS_ALFANUMERICOS.has(n) ? "" : "0"),
+  );
+  const { rutLimpio, dv } = splitRutPrevired(input.rut);
+  const mov = input.movimiento === undefined ? ({ codigo: "0" } as MovimientoPersonal) : input.movimiento;
+  const esFonasa = input.codigoInstitucionSalud === CODIGO_FONASA_PREVIRED;
+  const codigoCCAF = input.codigoCCAF && input.codigoCCAF !== "00" ? input.codigoCCAF : "";
+  const salud = repartirSalud({
+    monto: input.cotizacionSalud,
+    renta: input.rentaImponibleSalud,
+    esFonasa,
+    conCCAF: codigoCCAF !== "",
+  });
+  const codigoMutual = input.codigoMutual || "00";
+  const sinMutual = codigoMutual === "00";
+
+  // Aquí `f[n]` es el campo N° n del instructivo (base 1).
+  f[1] = rutLimpio;
+  f[2] = dv;
+  f[3] = texto(input.apellidoPaterno, 30);
+  f[4] = texto(input.apellidoMaterno, 30);
+  f[5] = texto(input.nombres, 30);
+  f[6] = input.sexo === "masculino" ? "M" : input.sexo === "femenino" ? "F" : "";
+  f[7] = resolverCodigoNacionalidad(input.nacionalidad);
+  f[8] = (input.tipoPagoCodigo?.trim() || "01").padStart(2, "0").slice(0, 2);
+  f[9] = periodoAMMYYYY(input.periodo);
+  f[10] = f[9];
+  f[11] = "AFP";
+  f[12] = "0"; // activo, no pensionado (ver supuestos)
+  f[13] = String(Math.max(0, Math.min(30, Math.round(input.diasTrabajados || 0))));
+  f[14] = "00"; // línea principal
+  f[15] = mov ? mov.codigo : "";
+  f[16] = mov?.desde ?? "";
+  f[17] = mov?.hasta ?? "";
+  const tramo = input.tramoAsignacionFamiliar;
+  f[18] = !tramo || tramo === "NO" ? "D" : tramo;
+  f[19] = f[18] === "D" ? "0" : redondear(input.numeroCargas);
+
+  f[26] = input.codigoAFP || "00";
+  f[27] = redondear(input.rentaImponibleAFP);
+  f[28] = redondear(input.cotizacionAFP + (input.capitalizacionIndividualEmpleador ?? 0));
+  f[29] = redondear(input.cotizacionSIS);
+
+  if (esFonasa || sinMutual) f[64] = redondear(input.rentaImponibleSalud); // renta para Fonasa e ISL
+  f[70] = redondear(salud.fonasa);
+  f[71] = sinMutual ? redondear(input.cotizacionMutual) : "0";
+
+  f[75] = input.codigoInstitucionSalud || "";
+  if (esFonasa) {
+    f[78] = "1"; // «Si código Institución de Salud = 07, Moneda plan pactado = 1»
+  } else {
+    f[77] = redondear(input.rentaImponibleSalud);
+    f[78] = "";
+    f[79] = "";
+    f[80] = redondear(salud.isapreObligatoria);
+    f[81] = redondear(salud.isapreAdicional);
+  }
+  if (codigoCCAF) {
+    f[83] = codigoCCAF;
+    f[84] = redondear(input.rentaImponibleSalud);
+    f[90] = redondear(salud.ccaf);
+  }
+
+  if (input.faltaRIMA) f[92] = "";
+  f[93] = input.tipoJornada || "";
+  f[94] = redondear(input.expectativaVida);
+  f[95] = redondear(input.rentabilidadProtegida);
+
+  f[96] = codigoMutual;
+  if (!sinMutual) {
+    f[97] = redondear(input.rentaImponibleMutual);
+    f[98] = redondear(input.cotizacionMutual);
+  }
+  f[100] = redondear(input.rentaImponibleCesantia);
+  f[101] = redondear(input.cotizacionCesantiaTrabajador);
+  f[102] = redondear(input.cotizacionCesantiaEmpleador);
+  f[105] = texto(input.centroCostosObra, 20);
+
+  return f.slice(1);
+}
+
+/** Campos de la fila que son cotizaciones a pagar (28, 29, 70, 71, 80, 81, 90, 94, 95, 98, 101, 102). */
+export const CAMPOS_COTIZACION_V101 = [28, 29, 70, 71, 80, 81, 90, 94, 95, 98, 101, 102] as const;
+
+/**
+ * Fila de las remuneraciones anteriores a agosto 2026, sin cambios: no llena los
+ * campos de la reforma (1 % desde agosto 2025) ni reparte la salud por institución.
+ */
+function filaAnteriorAAgosto2026(input: FilaPreviredInput): string[] {
   const col = new Array(MAX_COLUMNAS_PREVIRED).fill("");
   const { rutLimpio, dv } = splitRutPrevired(input.rut);
   const periodoMMYYYY = periodoAMMYYYY(input.periodo);
@@ -270,18 +445,13 @@ export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
 }
 
 /**
- * La v101 del layout (noviembre 2026) SÍ tiene campos para la reforma
- * previsional (92, 94 y 95), pero este generador todavía no los llena: no hay
- * una especificación pública que diga con certeza la tasa del campo 94 (el PDF
- * dice 0,9 %, Previred publica 0,71 %), dónde va la cuenta individual (0,1 %)
- * ni cómo se prorratea por licencia. Mientras sea `true`, el archivo declara de
- * MENOS la cotización del empleador de la reforma y la pantalla debe advertirlo
- * y mostrar el monto a declarar aparte. Pasar a `false` solo cuando 92/94/95
- * estén implementados contra el instructivo y probados con el archivo de
- * prueba de Previred.
- * Revisado 2026-12-11 contra la v101 (campos 1-105).
+ * true si el archivo de ese período NO declara la cotización del empleador de la
+ * reforma: remuneraciones de agosto 2025 a julio 2026 (1 %), cuya fila no cambió.
+ * Desde agosto 2026 va completa en los campos 28, 29, 94 y 95.
  */
-export const REFORMA_SIN_CAMPO_EN_LAYOUT = true;
+export function reformaSinDeclararEnArchivo(periodo: string): boolean {
+  return periodo >= "2025-08" && periodo < PERIODO_CAMPOS_V101;
+}
 
 /** Arma la línea de texto (columnas unidas por ";") de una fila Previred. */
 export function filaPrevired105ATexto(input: FilaPreviredInput): string {

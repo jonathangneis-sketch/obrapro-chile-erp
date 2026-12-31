@@ -63,6 +63,9 @@ export const PERMISSIONS: Record<string, RolObrasPro[]> = {
   ],
 };
 
+/** Quién emite documentos al SII: lo exige `/api/integraciones/sii-dte` y lo usa la pantalla. */
+export const ROLES_EMISION_DTE: readonly RolObrasPro[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR"];
+
 /**
  * Módulos del panel abiertos a cualquier miembro autenticado: son de la cuenta
  * propia o de consulta general, no de un área de negocio.

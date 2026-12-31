@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ACCESOS_MAS_RRHH, ACCESOS_PRINCIPALES_RRHH, resumirProximos } from "./accesos";
+import { ACCESOS_MAS_RRHH, ACCESOS_PRINCIPALES_RRHH, GRUPOS_RRHH, resumirProximos } from "./accesos";
 
 const BASE = join(process.cwd(), "src", "app", "dashboard", "rrhh");
 const pagina = (href: string) =>
@@ -23,7 +23,7 @@ function rutasReales(dir = BASE, prefijo = "/dashboard/rrhh"): string[] {
 describe("accesos del Centro de Operaciones de RRHH", () => {
   const todos = [...ACCESOS_PRINCIPALES_RRHH, ...ACCESOS_MAS_RRHH];
 
-  it("hay 11 accesos principales (el 12.º botón es «Más»)", () => {
+  it("hay 11 accesos principales (todos a la vista, sin botón «Más»)", () => {
     expect(ACCESOS_PRINCIPALES_RRHH).toHaveLength(11);
   });
 
@@ -40,6 +40,14 @@ describe("accesos del Centro de Operaciones de RRHH", () => {
     const alcanzables = new Set(todos.map((a) => a.href));
     const huerfanas = rutasReales().filter((r) => !r.endsWith("/nuevo") && !alcanzables.has(r));
     expect(huerfanas).toEqual([]);
+  });
+
+  it("cada acceso tiene tema y una descripción de lo que hay adentro, y cada tema tiene accesos", () => {
+    for (const a of todos) {
+      expect(GRUPOS_RRHH.some((g) => g.id === a.grupo), a.href).toBe(true);
+      expect(a.descripcion.trim().length, a.href).toBeGreaterThan(10);
+    }
+    for (const g of GRUPOS_RRHH) expect(todos.some((a) => a.grupo === g.id), g.id).toBe(true);
   });
 
   it("resumirProximos separa contratos de otros documentos y ignora lo urgente", () => {

@@ -4,6 +4,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import { CookieNotice } from "@/components/ui/CookieNotice";
+import { VisorDocumentoGlobal } from "@/components/documentos/VisorDocumento";
 import { Toaster } from "sonner";
 import { MovimientoCalmado } from "@/components/ui/MovimientoCalmado";
 import "@/app/globals.css";
@@ -260,6 +261,9 @@ export default function RootLayout({
           </ThemeBootstrap>
         </AuthProvider>
         <CookieNotice />
+        {/* Vista previa de documentos: liquidaciones, contratos, certificados… se ven
+            antes de bajarlos (31-dic-2026). Ver src/lib/documentos/visorDocumento.ts. */}
+        <VisorDocumentoGlobal />
         {/* Avisos calmados (30-dic-2026): sin fondos saturados (richColors),
             a lo más tres a la vez y, en el celular, sobre la barra inferior
             en vez de taparla. */}

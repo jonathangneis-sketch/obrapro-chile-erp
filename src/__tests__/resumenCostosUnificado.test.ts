@@ -90,6 +90,23 @@ describe("calcularResumenCostos — fuente única de costo de obra", () => {
       expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(0);
     });
 
+    it("al anular el saldo de una OC, lo ya recibido sin partida sigue siendo costo", () => {
+      const r = calcularResumenCostos([], [
+        { estado: "ANULADA", items: [{ cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 4 }] },
+      ]);
+      expect(r.comprometidoTotal).toBe(0);
+      expect(r.gastado).toBe(4000);
+    });
+
+    it("una OC de UF 500 no son $500: queda fuera y se informa; su factura en pesos sí cuenta", () => {
+      const r = calcularResumenCostos(
+        [],
+        [{ id: "oc-uf", moneda: "UF", estado: "APROBADA", items: [{ partidaId: "p1", cantidad: 1, precioUnitario: 500 }] }],
+        [{ montoNeto: 20_000_000, ocId: "oc-uf" }],
+      );
+      expect(r).toMatchObject({ comprometidoTotal: 0, ocsEnOtraMoneda: 1, gastado: 20_000_000 });
+    });
+
     it("separa lo imputado de lo que no tiene partida", () => {
       const ocs: OrdenCompraCostos[] = [
         {

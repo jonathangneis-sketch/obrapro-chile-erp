@@ -6,7 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Finiquito } from "@/types/rrhh";
-import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, CheckCircle2, Mail } from "lucide-react";
+import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Eye, CheckCircle2, Mail } from "lucide-react";
+import { abrirDocumento } from "@/lib/documentos/visorDocumento";
 import { motion } from "framer-motion";
 import { B2BPanel, B2BButton } from "@/components/b2b";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
@@ -18,22 +19,21 @@ import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 
 /**
- * Descarga el PDF oficial del finiquito desde el servidor.
+ * Abre el PDF oficial del finiquito en la vista previa (con «Descargar» ahí).
  *
  * El endpoint `/api/rrhh/finiquitos/[id]/pdf` genera el documento con
  * @react-pdf/renderer en Node, lo archiva en Firebase Storage y lo devuelve
  * via streaming autenticado. Nunca se genera nada en el navegador.
  */
-async function descargarFiniquitoPDF(finiquitoId: string, rut: string): Promise<void> {
+async function verFiniquitoPDF(finiquitoId: string, rut: string, nombre: string): Promise<void> {
   const res = await authFetch(`/api/rrhh/finiquitos/${encodeURIComponent(finiquitoId)}/pdf`);
   if (!res.ok) throw new Error(await mensajeDeError(res, `Error ${res.status}`));
   const blob = await res.blob();
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href     = url;
-  a.download = `Finiquito_${rut}.pdf`;
-  a.click();
-  URL.revokeObjectURL(url);
+  abrirDocumento({
+    blob: blob.type ? blob : new Blob([blob], { type: "application/pdf" }),
+    nombreArchivo: `Finiquito_${rut}.pdf`,
+    titulo: `Finiquito · ${nombre}`,
+  });
 }
 
 /**
@@ -278,20 +278,22 @@ function FiniquitosModule() {
                           onClick={async () => {
                             const t = trabajadoresMap[f.trabajadorId];
                             setDescargando(f.id);
-                            const p = descargarFiniquitoPDF(f.id, t?.rut ?? f.trabajadorRut ?? f.trabajadorId);
+                            const rut = t?.rut ?? f.trabajadorRut ?? f.trabajadorId;
+                            const p = verFiniquitoPDF(f.id, rut, nombreMostrar || rut);
                             toast.promise(p, {
                               loading: "Generando documento oficial...",
-                              success: "PDF descargado y archivado",
+                              success: "Documento listo y archivado",
                               error: (e: Error) => mensajeErrorUsuario(e, "No se pudo generar el documento."),
                             });
                             p.catch(() => undefined).finally(() => setDescargando(null));
                           }}
-                          title="Descargar PDF oficial (generado en el servidor)"
+                          title="Ver el PDF oficial (generado en el servidor)"
+                          aria-label="Ver el PDF oficial del finiquito"
                           className="p-1.5 rounded-md hover:bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] transition-colors disabled:opacity-50 disabled:cursor-wait"
                         >
                           {descargando === f.id
                             ? <Loader2 size={16} className="animate-spin" />
-                            : <Download size={16} />}
+                            : <Eye size={16} />}
                         </button>
 
                         {!(f.firmado || f.firmadaEn) && (

@@ -52,7 +52,7 @@ function codigoSeguro(e: unknown): string {
 
 export async function avisarCasoLegalEnCampana(p: {
   caso: CasoLegalPortal;
-  /** Siempre de la sesión verificada del portal, nunca del cuerpo de la petición. */
+  /** De la sesión verificada; en el canal público anónimo, la empresa del enlace. */
   organizationId: string;
   registroId: string;
 }): Promise<void> {

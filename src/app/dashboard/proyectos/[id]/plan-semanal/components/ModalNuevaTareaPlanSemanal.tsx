@@ -101,7 +101,11 @@ export function ModalNuevaTareaPlanSemanal({
         <B2BField
           id="nueva-tarea-gantt"
           label="Vincular a tarea del Gantt (opcional)"
-          help="Si la vinculación queda vacía, la tarjeta no sincroniza avance al cronograma."
+          help={
+            tareasGantt.length === 0
+              ? "Esta obra no tiene tareas en Programación todavía."
+              : "Sirve para cruzarla en el Lookahead. El avance de la Carta Gantt sale del parte diario, no de esta tarjeta."
+          }
         >
           <B2BSelect
             value={form.tareaGanttId}

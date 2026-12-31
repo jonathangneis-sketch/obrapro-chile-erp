@@ -181,13 +181,18 @@ export class CostLedgerEntry {
 
   /**
    * Crea la entrada de reversa compensatoria para una entrada original.
-   * La reversa tiene signo=-1 y origenTipo=REVERSA.
+   * La reversa tiene signo=-1 y origenTipo=REVERSA. `monto` permite reversar
+   * solo una parte; nunca más que la entrada original.
    */
   static createReversa(
     original: CostLedgerEntry,
     reversadoPor: string,
     newId: string,
+    monto?: number,
   ): CostLedgerEntry {
+    if (monto !== undefined && monto > original.monto.amount) {
+      throw new Error('CostLedgerEntry: la reversa no puede superar el monto original');
+    }
     return new CostLedgerEntry({
       id: newId,
       orgId: original.orgId,
@@ -195,7 +200,7 @@ export class CostLedgerEntry {
       partidaId: original.partidaId,
       tipo: original.tipo,
       categoria: original.categoria,
-      monto: original.monto,
+      monto: monto === undefined ? original.monto : new Money(monto, original.monto.currency),
       signo: -1,
       origenTipo: CostEntryOriginType.REVERSA,
       origenId: original.id,

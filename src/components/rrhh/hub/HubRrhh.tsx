@@ -15,12 +15,13 @@ import React from "react";
 import Link from "next/link";
 import {
   AlertTriangle, Award, BarChart3, CalendarClock, CalendarDays, CheckCircle2,
-  ChevronDown, ChevronRight, Clock, Cake, FileSignature, FileText, FolderOpen,
+  ChevronRight, Clock, Cake, FileSignature, FileText, FolderOpen,
   GraduationCap, HardHat, HeartPulse, LayoutGrid, Landmark, ScanLine, Stethoscope,
   ScrollText, ShieldAlert, ShieldCheck, Umbrella, Users, ArrowRightLeft,
   Banknote, Gavel, Handshake, type LucideIcon,
 } from "lucide-react";
-import type { AccesoRrhh, IconoRrhh } from "@/lib/rrhh/accesos";
+import { GRUPOS_RRHH, type AccesoRrhh, type IconoRrhh } from "@/lib/rrhh/accesos";
+import { MapaAccesos, type GrupoMapa } from "@/components/ui/MapaAccesos";
 import { MENSAJE_SIN_PLAN_RRHH, type VencimientosRRHH } from "@/hooks/useVencimientosRRHH";
 
 const ICONOS: Record<IconoRrhh, LucideIcon> = {
@@ -187,75 +188,32 @@ export function PanelRequierenAccion({ datos }: { datos: VencimientosRRHH }) {
   );
 }
 
-/* ─────────────────── Accesos directos ─────────────────── */
+/* ─────────────────── Accesos (todos a la vista) ─────────────────── */
 
-function Baldosa({ a, icono: Icono, nota }: { a?: AccesoRrhh; icono?: LucideIcon; nota?: string }) {
-  const Ico = Icono ?? ICONOS[a!.icono];
-  return (
-    <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
-        <Ico size={20} strokeWidth={1.75} />
-      </span>
-      <span className="min-w-0 w-full">
-        <span className="block hyphens-auto font-sans text-[13px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">
-          {a?.etiqueta ?? "Más"}
-        </span>
-        {nota && (
-          <span className="mt-0.5 hidden @3xl:block font-mono text-[10.5px] text-[var(--text-muted)]">
-            {nota}
-          </span>
-        )}
-      </span>
-    </>
-  );
-}
-
-const CLASE_BALDOSA =
-  "group flex min-h-[104px] min-w-0 flex-col justify-between gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 shadow-card transition-colors hover:border-[var(--border-strong)] active:bg-[var(--bg-subtle)]";
-
+/**
+ * Todos los módulos de RRHH a la vista, por tema, cada uno con una línea que
+ * dice qué hay adentro. Antes once baldosas y un botón «Más» escondía el resto.
+ * Los principales van primero dentro de su tema.
+ */
 export function GrillaAccesosRrhh({
   principales,
   mas,
 }: { principales: AccesoRrhh[]; mas: AccesoRrhh[] }) {
-  const [verMas, setVerMas] = React.useState(false);
+  const todos = [...principales, ...mas];
+  const grupos: GrupoMapa[] = GRUPOS_RRHH.map((g) => ({
+    id: `rrhh-${g.id}`,
+    titulo: g.titulo,
+    accesos: todos
+      .filter((a) => a.grupo === g.id)
+      .map((a) => ({ href: a.href, etiqueta: a.etiqueta, descripcion: a.descripcion, icono: ICONOS[a.icono], nota: a.nota })),
+  }));
   return (
-    <section aria-label="Accesos directos">
-      <h2 className="mb-3 flex items-center gap-2 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
-        <LayoutGrid size={16} /> Accesos directos
-      </h2>
-      {/* 2 por fila en 320 px, 3 en celular ancho, 4 en tablet, 6 en escritorio. */}
-      <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-4 @7xl:grid-cols-6 @2xl:gap-3">
-        {principales.map((a) => (
-          <Link key={a.href} href={a.href} className={CLASE_BALDOSA}>
-            <Baldosa a={a} nota={a.nota} />
-          </Link>
-        ))}
-        <button
-          type="button"
-          onClick={() => setVerMas((v) => !v)}
-          aria-expanded={verMas}
-          aria-controls="rrhh-mas-modulos"
-          className={`${CLASE_BALDOSA} text-left`}
-        >
-          <Baldosa icono={verMas ? ChevronDown : LayoutGrid} />
-        </button>
-      </div>
-
-      {verMas && (
-        <div id="rrhh-mas-modulos" className="mt-3 border border-[var(--border-default)] p-3 bg-[var(--bg-base)]">
-          <h3 className="mb-3 font-mono text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-            Más módulos
-          </h3>
-          <div className="grid grid-cols-2 @sm:grid-cols-3 gap-2 @2xl:grid-cols-4 @7xl:grid-cols-6 @2xl:gap-3">
-            {mas.map((a) => (
-              <Link key={a.href} href={a.href} className={CLASE_BALDOSA}>
-                <Baldosa a={a} nota={a.nota} />
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
+    <MapaAccesos
+      etiquetaSeccion="Accesos de RRHH"
+      titulo="Todo lo de RRHH"
+      descripcion="Cada módulo con lo que encuentras adentro."
+      grupos={grupos}
+    />
   );
 }
 

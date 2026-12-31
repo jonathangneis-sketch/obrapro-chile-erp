@@ -22,6 +22,23 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Ver los documentos antes de bajarlos y portal del trabajador sin códigos que no entiende (2026-12-31)
+
+**Para quién:** trabajadores en el portal, RR.HH. y quien genere un PDF en el panel.
+
+- **Vista previa:** liquidaciones, contratos, anexos, finiquitos, certificados y documentos de la empresa se abren dentro de ObraPro. «Descargar» queda en el mismo visor. Funciona en Chrome de Android y en Safari de iPhone, que no muestran PDF dentro de la página (pdf.js, versión «legacy», cargado solo al abrir el primer documento). Visor único dentro de `B2BModal`, montado en el layout raíz: `src/components/documentos/VisorDocumento.tsx` y `src/lib/documentos/visorDocumento.ts`.
+- **Leer y firmar en el mismo lugar:** si el documento espera firma, «Firmar con mi PIN» va al pie de la vista previa.
+- **Panel:** `descargarPdf()` abre la vista previa (certificados, costos y cotizaciones por obra, lookahead); también la liquidación y el finiquito oficiales de RR.HH. y el reporte semanal.
+- **Código de verificación:** sale de la tarjeta de liquidación del portal y del aviso al marcar asistencia. En el historial queda plegado como «Comprobante por si reclamas tus horas», con una frase en simple.
+- **Dependencia nueva:** `pdfjs-dist` 6.5.
+- Pruebas: almacén del visor, visor (respaldo si pdf.js no puede, cerrar, acción de firma) y tarjeta de liquidación.
+
+## [Sin publicar] - Todo a la vista: accesos sin botón «Más» (2026-12-30)
+
+- **Pedido del dueño:** «los botones que dicen Más, mostrar todo ahí mismo para que sepamos dónde está la información, didáctico y práctico, con coherencia».
+- **Hub de RRHH y ficha de obra:** ya no hay botón «Más». Todos los módulos se ven de una vez, ordenados por tema (RRHH: personas y contratos, jornada, sueldos y cotizaciones, cumplimiento legal, equipo; obra: terreno, compras y cobros, oficina técnica, permisos, asistentes), cada uno con una línea que dice qué hay adentro.
+- **Mismo componente en ambos:** `MapaAccesos` (`src/components/ui/MapaAccesos.tsx`); en el celular es una lista agrupada, con más ancho tarjetas en columnas. Los datos (`grupo` y `descripcion`) viven en `src/lib/rrhh/accesos.ts` y `src/lib/proyectos/accesosObra.ts`, con pruebas que exigen tema y descripción en cada acceso.
+
 ## [Sin publicar] - Documentos del CDE con enlace de sesión, plan semanal conectado al Gantt y plazo de obra (2026-12-30)
 
 - **Documentos del CDE:** cada archivo guardaba un enlace de descarga permanente; quien lo tuviera podía bajarlo para siempre, aunque ya no fuera de la empresa. Ahora se guarda la ruta y, al abrirlo, `GET /api/proyectos/[id]/cde/[docId]` revisa la sesión y la obra y entrega un enlace firmado de 5 minutos. Los documentos antiguos se abren igual (la ruta sale de su enlace guardado sin pedirlo).
@@ -84,6 +101,46 @@ perdió la trazabilidad.
 - **Sin duplicados en los resúmenes del cron** (vencimientos de RR.HH., plazos legales, cobranza, suscripción): clave de idempotencia por día.
 - **Correo y avisos**: el administrador de una empresa ya no ve la configuración interna de la plataforma ni errores crudos del proveedor; eso queda para `OPERADORES_PLATAFORMA`.
 - Sin reglas nuevas que desplegar: las colecciones nuevas quedan cerradas por la regla final de `firestore.rules`.
+
+## [Sin publicar] - Procesos coherentes paso a paso (2026-12-30)
+
+- **Avance de partidas:** el primer parte diario suma al avance puesto a mano. Antes una partida en 40 % bajaba a 5 % y el estado de pago cobraba de menos. Lo ya facturado no cambia.
+- **Parte diario por rol:** ITO y presupuesto ya pueden abrirlo; antes decía «No se pudo cargar». La asistencia explica que su rol no ve la lista de trabajadores, y quien es de solo lectura no ve botones de guardar. Bodega sigue sin entrar a esta sección, con su aviso.
+- **Sueldos por pagar:** la cuenta de una liquidación en borrador se ve como «Borrador» y no se paga hasta emitirla. Pagar en RR.HH. salda la cuenta en Finanzas y al revés; antes quedaba pendiente y se contaba dos veces. El costo de la obra se mantiene igual.
+- **Plan contratado:** la nómina proyectada y crear la factura desde un estado de pago ahora verifican que el plan incluya Finanzas.
+- **Órdenes de compra recibidas en parte:** no se pueden anular, y la reversa del compromiso devuelve solo el saldo pendiente. Antes, anular una OC de $10 millones con $4 millones recibidos dejaba el comprometido en -$4 millones y mostraba plata disponible que no existía.
+- **Contrato y ficha dicen lo mismo:** al quedar vigente un contrato, la ficha toma su tipo, sueldo y fecha de término. Un plazo fijo por vencer ahora avisa; antes no salía ninguna alerta. Firmar en el portal apaga la alerta de contrato sin escriturar. El anexo avisa que la ficha se corrige aparte.
+- **Cierre de nómina:** avisa quién terminó en el mes y no tiene su última liquidación; antes esos días no llegaban a Previred ni al Libro de Remuneraciones. **Finiquito masivo:** usa la misma UF que el individual, así el mismo trabajador no sale con dos montos.
+- **Finiquitos en Finanzas:** al crear un finiquito, su total queda en Cuentas por pagar y en el flujo de caja. Antes no aparecía en ninguna pantalla de dinero.
+- **Plan vencido:** se siguen viendo y descargando liquidaciones, finiquitos, contratos, anexos, cartas de aviso, comprobantes de vacaciones, denuncias Ley Karin y solicitudes de datos personales. Crear o modificar sigue exigiendo el plan.
+- **Asistencia para la Dirección del Trabajo:** el libro en XML lleva el RUT de cada trabajador, y el CSV sale en hora de Chile de 24 horas con el código de verificación completo.
+- **Roles:** una cuenta antigua sin rol guardado ya no ve botones de administrador que el servidor le negaba. «Emitir DTE» aparece solo para quien puede emitir.
+- **Cupo de usuarios:** también se revisa al aceptar la invitación; si no hay lugar, la invitación sigue disponible. **Registro:** los textos dicen lo que pasa de verdad (sin activación automática de módulos, sin cobro automático, plan Empresa con cotización).
+- **F29:** con IVA a favor ahora se ve igual lo que hay que pagar (PPM y retenciones), y se avisa el impuesto único retenido a los trabajadores, que no está sumado. En la obra queda como referencia, sin una tasa de PPM inventada y con la tasa de honorarios del año.
+- **Costo real de la obra:** la ficha y el CPI ahora suman los subcontratos, servicios y fletes facturados sin orden de compra. Una obra con 45 de materiales y 35 de subcontratos decía 45 % usado; dice 80 %. Sale «Pagado», que siempre marcaba cero.
+- **Plan semanal:** «Vincular a tarea del Gantt» ahora muestra las tareas de Programación; antes la lista salía siempre vacía. La ayuda aclara que el avance sale del parte diario.
+- **Ficha de obra:** nuevo botón «Editar datos» para corregir nombre, mandante, estado, inicio, plazo, precio del contrato sin IVA y meta de costo. Una obra que venía de una licitación quedaba «Sin fechas» para siempre.
+- **Ley Karin:** una denuncia por el canal público también avisa en la campana; antes, si el correo fallaba, la empresa no se enteraba.
+- **Licitación ganada:** al crear la obra se avisa que el precio es el estimado por el mandante y dónde poner el de tu oferta.
+- **Órdenes de compra en UF o dólares:** el presupuesto ya no las suma como si fueran pesos; dice cuántas quedaron sin contar. La factura en pesos de esas compras ahora sí llega al costo de la obra.
+
+## [Sin publicar] - Normativa: paso a enero 2027 (2026-12-30)
+
+Cifras y normas leídas en su fuente oficial el 30-12-2026 (las URL están junto a cada valor en el código).
+
+- **Enero 2027 no usa valores de diciembre en silencio**: si el 1 de enero aún no está el dato del día, la UTM es la de enero ($73.239, SII) y no la de diciembre; el cron ya no guarda como oficial la UTM o la UF anteriores cuando mindicador.cl va atrasado (pasa al SII); desde las 21:00 del 31 de diciembre «hoy» sigue siendo el 31 en Chile. Las liquidaciones de diciembre dan lo mismo.
+- **Valores aún no publicados, con aviso claro**: ingreso mínimo de enero (decreto a más tardar el 15-01-2027; mientras tanto $553.553) y topes imponibles 2027 (mientras tanto 90 y 135,2 UF). El aviso no se apaga si la página de Previred de enero todavía trae el monto de diciembre, y se ve también en Previred / Mutual.
+- **Un valor viejo no tapa a uno nuevo**: al cargar el ingreso mínimo o los topes nuevos en el código, la versión de Previred del mes anterior ya no los reemplaza.
+- **Historial por período**: UTM de los doce meses de 2026 y tope provisorio de enero 2026 (89,9 y 135,1 UF). Las leyes sociales del APU usan el ingreso mínimo del período.
+- **Previred v101 completo desde agosto 2026**: el archivo declara la cotización del empleador de la reforma (0,1 % en el campo 28, expectativa de vida en el 94 y rentabilidad protegida en el 95); ya no hay que declararla aparte. También corrige campos que iban vacíos o mal: tipo de línea, movimiento, tramo, Fonasa (64 y 70), Isapre (80 y 81), Caja de Compensación (83, 84 y 90), ISL (71) y los que no aplican, ahora en 0. El total calza al peso con la liquidación y con la cuenta por pagar.
+- **Archivo Previred incompleto, dicho por trabajador**: con licencia médica (falta la RIMA), Isapre, cargas, trabajo pesado o 65 años o más, la pantalla lista qué falta y el archivo se llama `_INCOMPLETO`. Los períodos anteriores a agosto 2026 no cambian.
+- **Aviso por correo de valores legales por actualizar**: el cron de parámetros legales avisa el día del cambio y cada lunes hasta que se carguen.
+- **Finiquito masivo**: el tope de 90 UF usa la UF del último día del mes anterior al pago (Dirección del Trabajo), igual que el individual; antes usaba la del mes de término.
+- **Cobro a organismos públicos**: la carta de reclamo citaba «Ley 21.634, art. 27» y cobraba 1 UF por factura. La ley (19.983, modificada por la 21.131) fija una comisión del 1 % del saldo y 30 días desde la recepción de la factura.
+- **Citas corregidas**: pago de cotizaciones, art. 22 de la Ley 17.322 (no el 19); registro de contratos en la DT, art. 9 bis del Código del Trabajo (no la Ley 20.123).
+- **Registro de normas**: enlaces, fechas y organismos errados del DS 92, DS 8, DS 66, RIDAA (apuntaba al Código del Trabajo) y Leyes 21.561, 21.719 y 21.735; se agrega la Ley 21.131.
+- Los valores de emergencia de UF y UTM (37.900 y 66.000, rotulados «agosto 2026» sin serlo) son ahora los del 31-12-2026.
+- **Desde el 15 de enero `npm test` falla a propósito** hasta cargar el ingreso mínimo, los tramos de asignación familiar y los topes de enero.
 
 ## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
 

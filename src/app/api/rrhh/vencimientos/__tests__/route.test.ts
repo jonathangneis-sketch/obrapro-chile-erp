@@ -20,7 +20,7 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
   liquidacionAdminRepository: {
     diasFeriadoUsadosPorOrganizacion: async () => ({}),
-    contratosPreviosPorOrganizacion: async () => ({}),
+    contratosPorOrganizacion: async () => [],
   },
 }));
 
