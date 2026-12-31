@@ -22,13 +22,6 @@ perdió la trazabilidad.
 
 ---
 
-## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
-
-- Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
-- Cada plan muestra una sola métrica y la landing publica adicionales con precio (se contratan con un ejecutivo; el checkout no los cobra).
-- Los invitados de solo lectura (ITO, mandante, subcontratista) ya no ocupan cupo de usuarios, y Constructora no tiene tope de usuarios internos.
-- Constructora trae 5 obras activas para contratos nuevos; quien ya pagaba Pro conserva proyectos ilimitados (campo `ofertaPlanes` en la suscripción). Detalle en `docs/precios/planes-2026-12-30.md`.
-
 ## [Sin publicar] - Cubicación, parte diario y compras en terreno (2026-12-30)
 
 - **Cubicación:** la planilla no se veía y podía congelar la pantalla al cambiar la partida o el nombre. Ahora se ve completa, también en el celular, y deshacer un borrado de filas repone los datos en el total.
@@ -61,6 +54,13 @@ perdió la trazabilidad.
 - **Correo de «nuevo inicio de sesión»:** uno por equipo nuevo, no dos.
 - **Menores:** período de la liquidación sin desfase, campo Sexo legible, textos grises sobre fondo oscuro o gris, íconos de la Carta Gantt (`data:` solo en `font-src`).
 
+## [Sin publicar] - Planes con una métrica cada uno (2026-12-30)
+
+- Planes renombrados sin cambiar sus IDs: «Estudio» pasa a Profesional OGUC y «Pro» a Constructora; Enterprise pasa a Empresa. Precios base sin cambio.
+- Cada plan muestra una sola métrica y la landing publica adicionales con precio (se contratan con un ejecutivo; el checkout no los cobra).
+- Los invitados de solo lectura (ITO, mandante, subcontratista) ya no ocupan cupo de usuarios, y Constructora no tiene tope de usuarios internos.
+- Constructora trae 5 obras activas para contratos nuevos; quien ya pagaba Pro conserva proyectos ilimitados (campo `ofertaPlanes` en la suscripción). Detalle en `docs/precios/planes-2026-12-30.md`.
+
 ## [Sin publicar] - Portada con pantallas reales y Gantt más legible (2026-12-29)
 
 - **Portada:** muestra la Gantt, el control de costos y el portal con capturas reales de una obra de ejemplo, siempre rotuladas. Salen la ficha de texto, la franja de módulos y la sección de acceso anticipado, que repetían lo mismo; el aviso de acceso anticipado queda en el cierre.
@@ -85,6 +85,11 @@ perdió la trazabilidad.
 ## [Sin publicar] - Cuentas antiguas: el rol se renueva solo al entrar (2026-12-28)
 
 - **Dueños sin permisos en su propia empresa:** las cuentas creadas antes de los roles por módulo nunca recibían su rol, y se les negaba nómina, finanzas y CRM. Con el control de APU publicado este mismo día, tampoco podían editar APU. Ahora se corrige solo al entrar.
+
+## [Sin publicar] - Bloqueo de sesión por inactividad (2026-12-30)
+
+- **En computador:** tras 30 minutos sin uso, y como máximo cada 12 horas, el panel se bloquea completo y pide la contraseña de la misma cuenta. No cierra la sesión ni borra lo pendiente de sincronizar. En celular no se aplica: en obra sin señal no se podría abrir.
+- **Cuentas que entran con Google:** el bloqueo se activa recién cuando crean su contraseña en Configuración → Seguridad.
 
 ## [Sin publicar] - Registro: cuidar los datos de quien ya tiene cuenta (2026-12-28)
 
