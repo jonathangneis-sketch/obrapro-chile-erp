@@ -65,6 +65,28 @@ export interface NormaLegal {
 }
 
 export const REGISTRO_NORMAS_VIGENTES: readonly NormaLegal[] = [
+  // ─── DS 44 (gestión preventiva). Leídos los arts. 1 a 57 en el Diario Oficial el
+  // 2026-12-30; faltan los arts. 58 a 72 y las tablas de los arts. 54 y 55. El
+  // art. 72 se cita por el Formulario Único de Fiscalización. Por eso «verificar».
+  {
+    id: "ds-44-2024",
+    tipo: "decreto",
+    denominacionOficial: "Reglamento sobre gestión preventiva de los riesgos laborales para un entorno de trabajo seguro y saludable",
+    numeroAnio: "DS N°44/2024",
+    organismoEmisor: "Ministerio del Trabajo y Previsión Social",
+    fechaPublicacion: "2024-07-27",
+    fechaVigencia: "2025-02-01",
+    estado: "verificar",
+    ultimaVerificacion: "2026-12-30",
+    urlFuenteOficial: "https://www.diariooficial.interior.gob.cl/publicaciones/2024/07/27/43910/01/2523218.pdf",
+    articulosCitados: [
+      { articulo: "Art. 13", uso: "Capacitación de al menos 1 hora sobre uso y mantención de EPP, reforzada cada año, con cada ingreso y al cambiar el tipo de EPP; se registran asistentes, relatores y evaluación." },
+      { articulo: "Art. 15", uso: "Información de riesgos antes de iniciar labores y ante cambios de proceso, tecnología, materiales o sustancias." },
+      { articulo: "Art. 16", uso: "Capacitación de al menos 8 horas, con periodicidad que no exceda dos años." },
+      { articulo: "Art. 72", uso: "Registro y respaldo documental de la gestión de riesgos." },
+    ],
+    especialidad: "rrhh",
+  },
   // ─── 1. DS 92/1983 (Minería / SEC) ──────────────────────────────────────────
   {
     id: "ds-92-1983",
