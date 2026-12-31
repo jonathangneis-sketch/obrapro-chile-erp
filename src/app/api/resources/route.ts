@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
 import {
   verifyRequestAuth,
-  denyIfSinEscritura,
+  denyIfSinEscrituraRecursos,
   withOrganizationId,
 } from "@/lib/auth/apiAuth";
 import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
   const invitado = denyIfAnonimo(auth.payload);
   if (invitado) return invitado;
 
-  const forbidden = denyIfSinEscritura(auth, "proyectos");
+  const forbidden = denyIfSinEscrituraRecursos(auth);
   if (forbidden) return forbidden;
 
   const ip = getClientIp(req);

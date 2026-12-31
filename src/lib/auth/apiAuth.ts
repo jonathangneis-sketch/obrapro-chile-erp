@@ -277,6 +277,17 @@ export function denyIfSinEscritura(
       );
 }
 
+/**
+ * Catálogo de recursos: lo escriben los roles de Proyectos y también el
+ * bodeguero, que mantiene los materiales. Espejo de la pantalla del catálogo.
+ */
+export function denyIfSinEscrituraRecursos(
+  auth: { role?: string; rolAplicacion?: string; organizationId?: string },
+): NextResponse | null {
+  if (auth.rolAplicacion === "BODEGUERO") return denyIfReadOnly(auth.role);
+  return denyIfSinEscritura(auth, "proyectos");
+}
+
 // ── Normalización de tenancy (tenantId legado → organizationId canónico) ───────────
 
 /**

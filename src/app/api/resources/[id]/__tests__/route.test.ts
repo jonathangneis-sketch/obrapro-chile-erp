@@ -81,3 +81,14 @@ describe("PUT /api/resources/[id] — lista blanca de campos", () => {
   });
 });
 
+describe("PUT /api/resources/[id] — bodeguero", () => {
+  it.each([{ action: "activate" }, { action: "deactivate" }, { precioBase: 10 }])("sigue pudiendo: %j", async (body) => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "BODEGUERO" });
+    expect((await llamar(body)).status).toBe(200);
+  });
+
+  it("contabilidad no modifica el catálogo", async () => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "CONTADOR" });
+    expect((await llamar({ precioBase: 10 })).status).toBe(403);
+  });
+});
