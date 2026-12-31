@@ -135,14 +135,14 @@ function KpiCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group relative flex flex-col justify-between overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)] transition-colors duration-300 shadow-sm hover:shadow-md cursor-default"
+      className="group relative flex flex-col justify-between overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-card cursor-default"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] truncate">
           {title}
         </h3>
         <div
-          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-transform duration-300 group-hover:scale-110 ${colorClass}`}
+          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border border-transparent ${colorClass}`}
         >
           <Icon size={14} strokeWidth={2} />
         </div>
@@ -734,35 +734,35 @@ export default function LicitacionesEstudiosPage() {
           value={enEstudio}
           sub="Requieren atención técnica"
           icon={Target}
-          colorClass="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]"
+          colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
         />
         <KpiCard
           title="Monto Pipeline"
           value={fmtMillones(montoEnPipeline)}
           sub="Proyección bruta estimada"
           icon={TrendingUp}
-          colorClass="bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
+          colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
         />
         <KpiCard
           title="Garantías Activas"
           value={fmtMillones(garantiasComprometidas)}
           sub="Capital inmovilizado (Seriedad)"
           icon={ShieldCheck}
-          colorClass="bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]"
+          colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
         />
         <KpiCard
           title="Adjudicaciones"
           value={adjudicadas}
           sub="Transaccionados a ejecución"
           icon={Award}
-          colorClass="bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]"
+          colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
         />
         <KpiCard
           title="Tasa de Éxito"
           value={tasaAdj === null ? "—" : `${tasaAdj}%`}
           sub={`${adjudicadas} ganadas / ${adjudicadas + perdidas} con resultado`}
           icon={BarChart2}
-          colorClass="bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-[var(--primary)] border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
+          colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
         />
         <KpiCard
           title="En Cobranza"
@@ -833,7 +833,7 @@ export default function LicitacionesEstudiosPage() {
             onClick={() => setShowFilters(!showFilters)}
             className={`flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-colors ${
               showFilters
-                ? "bg-[var(--primary)] text-[var(--bg-surface)] border-[var(--primary)]"
+                ? "bg-[var(--bg-relleno)] text-[var(--text-primary)] border-transparent"
                 : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
             }`}
           >

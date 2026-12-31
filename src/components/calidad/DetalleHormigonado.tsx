@@ -230,7 +230,7 @@ function EditorProbeta({
   };
 
   return (
-    <B2BPanel relleno="compacto" className="border-[var(--text-primary)]">
+    <B2BPanel relleno="compacto" className="">
       <div className="grid gap-4 @md:grid-cols-2">
         <B2BField id="pr-cod" label="Código" required error={errores.codigo}>
           <B2BInput {...campo("codigo")} />

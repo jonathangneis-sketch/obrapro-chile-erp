@@ -239,13 +239,7 @@ export default function FinanzasHubPage() {
           </div>
 
           {/* Alerts Panel (Right Column) */}
-          <div
-            className="@6xl:col-span-1 overflow-hidden min-w-0"
-            style={{
-              border: "1px solid var(--border-default)",
-              background: "var(--bg-surface)",
-            }}
-          >
+          <div className="@6xl:col-span-1 min-w-0">
             <FinanzasAlertsPanel />
           </div>
         </div>

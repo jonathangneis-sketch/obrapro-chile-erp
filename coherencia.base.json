@@ -1,7 +1,7 @@
 {
-  "coloresHexEnTsx": 54,
+  "coloresHexEnTsx": 51,
   "coloresTailwindEstaticos": 0,
-  "clasesRounded": 1075,
+  "clasesRounded": 1074,
   "sombrasArbitrarias": 0,
   "transitionAll": 0,
   "paginasDashboardSinEncabezado": 19,
@@ -16,14 +16,14 @@
   "fechasConToLocaleDateString": 0,
   "pantallasConMarcadoresDemo": 0,
   "textoProveedorIaEnUi": 0,
-  "marcadoresDeProduccion": 132,
+  "marcadoresDeProduccion": 131,
   "importacionesFirestoreEnUi": 0,
   "modalesHechosAMano": 6,
-  "botonesCrudos": 470,
+  "botonesCrudos": 459,
   "panelesConRellenoSuelto": 0,
   "textoBajo95px": 0,
   "cuadriculasSinColapsoMovil": 2,
   "errorTecnicoEnPantalla": 0,
-  "tarjetasAMano": 273,
-  "alarmasQueLaten": 0
+  "alarmasQueLaten": 0,
+  "tarjetasAMano": 267
 }

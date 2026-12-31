@@ -364,12 +364,10 @@ export default function ActivosHubPage() {
         {/* ── ROW 4: Gráficos (Brutalist Executive Style) ── */}
         <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
           {/* Gráfico 1: Estado Operativo de la Flota */}
-          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-col min-h-[350px] min-w-0">
-            <div className="flex items-center gap-3 mb-8 border-b border-[var(--text-primary)] pb-4">
-              <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
-                <TrendingUp size={20} aria-hidden />
-              </div>
-              <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
+          <B2BPanel relleno="amplio" className="flex flex-col min-h-[350px] min-w-0">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="shrink-0 text-[var(--text-secondary)]"><TrendingUp size={20} aria-hidden /></span>
+              <h3 className="text-[17px] font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
                 Estado Operativo de la Flota
               </h3>
             </div>
@@ -438,13 +436,11 @@ export default function ActivosHubPage() {
           </B2BPanel>
 
           {/* Gráfico 2: Composición por Tipo de Maquinaria */}
-          <B2BPanel relleno="amplio" className="border-[var(--text-primary)] flex flex-col @6xl:flex-row items-center gap-8 min-h-[350px] min-w-0">
-            <div className="w-full @6xl:w-1/3 flex flex-col gap-6 min-w-0">
-              <div className="flex items-center gap-3 border-b border-[var(--text-primary)] pb-4">
-                <div className="w-10 h-10 shrink-0 bg-[var(--bg-base)] border border-[var(--text-primary)] flex items-center justify-center text-[var(--text-primary)]">
-                  <PieChartIcon size={20} aria-hidden />
-                </div>
-                <h3 className="text-lg font-mono font-black text-[var(--text-primary)] tracking-tight uppercase min-w-0 break-words">
+          <B2BPanel relleno="amplio" className="flex flex-col gap-6 min-h-[350px] min-w-0">
+            <div className="w-full flex flex-col gap-4 min-w-0">
+              <div className="flex items-center gap-3">
+                <span className="shrink-0 text-[var(--text-secondary)]"><PieChartIcon size={20} aria-hidden /></span>
+                <h3 className="text-[17px] font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
                   Composición por Categoría
                 </h3>
               </div>
@@ -472,7 +468,7 @@ export default function ActivosHubPage() {
                 )}
               </div>
             </div>
-            <div className="h-64 w-full @6xl:w-2/3 min-w-0">
+            <div className="h-64 w-full min-w-0">
               {loading ? (
                 <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
                   Cargando…
