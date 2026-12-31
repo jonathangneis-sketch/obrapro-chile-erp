@@ -22,6 +22,14 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Seguridad: revisión final (2026-12-31)
+
+- Permisos en la base de datos más estrictos para subcontratos, códigos QR de asistencia, comité paritario, seguimiento de licitaciones y visaciones de pago. Requiere publicar `firestore.rules` después de la aplicación.
+- Previred y LRE: un «;» o un salto de línea escrito en un texto ya no corre las columnas.
+- Límite de uso también para formularios enviados a las páginas; licitaciones exige cuenta registrada.
+- Pantalla bloqueada: se puede «Cerrar sesión». Antes de cerrar, se avisa si hay cambios que no se pudieron enviar.
+- Catálogo de recursos: el bodeguero sigue creando y editando; quien no tiene permiso ve las acciones deshabilitadas.
+
 ## [Sin publicar] - Seguridad: dependencias con fallas conocidas y limpieza (2026-12-31)
 
 - jsPDF 3 → 4.2.1 (aviso crítico) y jspdf-autotable 5.0.9. `dependenciasSeguras.test.ts` vigila las versiones mínimas en `package-lock.json`.
@@ -54,7 +62,7 @@ perdió la trazabilidad.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 
-- Las cuentas de prueba de `scripts/` ya no traen contraseña escrita: se leen de `TEST_ACCOUNTS_PASSWORD` y `DEMO_USER_PASSWORD`. Las anteriores siguen en el historial de Git: hay que cambiarlas o borrar esas cuentas.
+- Los scripts de desarrollo leen sus claves de variables de entorno (`TEST_ACCOUNTS_PASSWORD` y `DEMO_USER_PASSWORD`).
 - Una sesión anónima ya no puede crear organizaciones, pedir claims ni la cookie del panel, invitar, ni usar las rutas de personal. El marcaje por QR sigue igual.
 - Escritura por rol (antes solo se excluía «lector»): parte diario según Control de Obra, rutas de IA según su módulo, recursos y n8n (Proyectos), webhook ERP (Finanzas), análisis de bases (Licitaciones), QR de asistencia y comité paritario (RR.HH.).
 ## [Sin publicar] - Sesiones que caducan (2026-12-31)
