@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
 import { adminAuth } from "@/lib/firebaseAdmin";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   COOKIE_DISPOSITIVO,
   FORMATO_DISPOSITIVO,
@@ -71,6 +72,10 @@ export async function POST(request: NextRequest) {
         { status: 403 },
       );
     }
+
+    // Una sesión anónima (marcaje por QR) no abre el panel.
+    const invitado = denyIfAnonimo(claims);
+    if (invitado) return invitado;
 
     const response = NextResponse.json({ ok: true });
     response.cookies.set("__session", idToken, {

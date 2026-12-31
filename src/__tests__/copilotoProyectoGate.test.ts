@@ -12,12 +12,13 @@ const h = vi.hoisted(() => ({
   organizationId: "org_A" as string | undefined,
 }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
   verifyRequestAuth: async () => ({
     uid: "u1",
     organizationId: h.organizationId,
     role: "owner",
-    rolAplicacion: "owner",
+    rolAplicacion: "SUPER_ADMIN",
     payload: {},
     error: null,
   }),

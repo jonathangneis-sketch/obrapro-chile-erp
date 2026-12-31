@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
-import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -36,7 +37,9 @@ export async function PUT(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
-  const forbidden = denyIfReadOnly(auth.role);
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
+  const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
   const rl = await checkRateLimit(

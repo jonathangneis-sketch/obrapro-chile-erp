@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura, verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -119,9 +120,16 @@ Indica para cada documento:
 };
 
 export async function POST(req: NextRequest) {
-  // 1. Autenticación — cualquier usuario autenticado puede usar el copiloto.
+  // 1. Autenticación y rol.
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
+  // Mismo criterio de rol que los asistentes: solo lectura no genera y el
+  // módulo «ia» de PERMISSIONS decide quién lo usa.
+  if (denyIfSinEscritura(auth, "ia")) {
+    return NextResponse.json({ error: "No tienes permiso para usar este asistente." }, { status: 403 });
+  }
 
   // 2. Rate limiting — 20 req/min por usuario (el copiloto consume tokens de Anthropic).
   const ip = getClientIp(req);

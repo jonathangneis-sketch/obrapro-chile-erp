@@ -31,6 +31,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { normalizarRut, rutCompacto } from "@/lib/rut";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { reclamoOcupado, registrarReclamoRut } from "@/lib/services/reclamoRut";
@@ -81,6 +82,9 @@ export async function POST(request: NextRequest) {
     email = decoded.email;
     emailVerificado = decoded.email_verified === true;
     proveedor = (decoded.firebase as { sign_in_provider?: string } | undefined)?.sign_in_provider;
+    // Ni una sesión anónima: cualquiera la abre sin dejar identidad.
+    const invitado = denyIfAnonimo(decoded);
+    if (invitado) return invitado;
     // Una sesión del Portal del Trabajador no puede crear una empresa.
     if (decoded.portal === true) {
       return NextResponse.json(

@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
 import {
   verifyRequestAuth,
-  denyIfReadOnly,
+  denyIfSinEscritura,
   withOrganizationId,
 } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -26,6 +27,8 @@ type NuevoRecursoPayload = Omit<
 export async function GET(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
 
   const ip = getClientIp(req);
   const rl = await checkRateLimit(
@@ -61,8 +64,10 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
 
-  const forbidden = denyIfReadOnly(auth.role);
+  const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
 
   const ip = getClientIp(req);

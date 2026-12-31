@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { extraerPaginasPdf } from "@/lib/ai/asistentes/documentos";
 import {
   checkRateLimit,
@@ -56,8 +57,10 @@ export async function POST(req: Request) {
   // Gasta cuota de IA: una sesión revocada no debe poder seguir usándola.
   const auth = await verifyRequestAuth(req, { comprobarRevocacion: true });
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
 
-  const forbidden = denyIfReadOnly(auth.role);
+  const forbidden = denyIfSinEscritura(auth, "licitaciones");
   if (forbidden) return forbidden;
 
   // ── Rate limiting ────────────────────────────────────────────────────────

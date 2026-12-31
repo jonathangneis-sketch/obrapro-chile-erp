@@ -404,6 +404,7 @@ describe("auditoría Server Actions — saneamiento y errores sin filtrar e.mess
       uid: "u1",
       organizationId: "org_1",
       role: "editor",
+      rolAplicacion: "RRHH",
     });
 
     await expect(

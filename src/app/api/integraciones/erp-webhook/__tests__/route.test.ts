@@ -139,7 +139,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", m.fetchMock);
   m.fetchMock.mockResolvedValue(new Response("ok", { status: 200 }));
-  m.verifyIdToken.mockResolvedValue({ uid: "u", organizationId: "o1", role: "editor" });
+  m.verifyIdToken.mockResolvedValue({ uid: "u", organizationId: "o1", role: "editor", rolAplicacion: "CONTADOR" });
 });
 
 /** Cuerpo JSON que recibió el ERP en la primera llamada a `fetch`. */

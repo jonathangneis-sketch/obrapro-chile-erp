@@ -39,6 +39,7 @@ beforeEach(() => {
     uid: "u1",
     organizationId: "org-1",
     role: "editor",
+    rolAplicacion: "ADMIN",
   });
   m.listActive.mockResolvedValue([]);
   m.listInactive.mockResolvedValue([]);

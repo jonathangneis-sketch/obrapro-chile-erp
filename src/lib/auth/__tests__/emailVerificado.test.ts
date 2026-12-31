@@ -2,11 +2,12 @@
  * Exigencia de correo verificado (Parte C, punto 2).
  *
  * La regla que se fija: se exige correo verificado a las cuentas con correo y
- * contraseña; NO a Google (ya viene verificado), ni a anónimos/demo, ni al
- * Portal del Trabajador (identidad aparte).
+ * contraseña; NO a Google (ya viene verificado) ni al Portal del Trabajador
+ * (identidad aparte). Las sesiones anónimas se rechazan.
  */
 import { describe, expect, it } from "vitest";
 import {
+  MENSAJE_SESION_ANONIMA,
   debeExigirEmailVerificado,
   emailVerificado,
   motivoEmailNoVerificado,
@@ -44,12 +45,10 @@ describe("debeExigirEmailVerificado", () => {
     ).toBe(false);
   });
 
-  it("NO exige a anónimos ni demo", () => {
-    expect(
-      debeExigirEmailVerificado({
-        firebase: { sign_in_provider: "anonymous" },
-      }),
-    ).toBe(false);
+  it("una sesión anónima ya no queda exenta: se rechaza con su propio motivo", () => {
+    const anonimo = { firebase: { sign_in_provider: "anonymous" } };
+    expect(debeExigirEmailVerificado(anonimo)).toBe(true);
+    expect(motivoEmailNoVerificado(anonimo)).toBe(MENSAJE_SESION_ANONIMA);
   });
 
   it("NO exige al Portal del Trabajador", () => {

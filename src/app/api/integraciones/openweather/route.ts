@@ -16,6 +16,7 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { adminDb } from "@/lib/firebaseAdmin";
 
 const WEATHER_LIMIT = { windowMs: 10 * 60_000, max: 20 };
@@ -74,6 +75,8 @@ export interface WeatherResult {
 export async function GET(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`weather:${ip}`, WEATHER_LIMIT);

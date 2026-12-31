@@ -3,15 +3,13 @@ import * as dotenv from 'dotenv';
 import * as path from 'path';
 import { Plan } from '../src/types/billing';
 import { FieldValue } from 'firebase-admin/firestore';
-import { modoEscritura } from './_guardia';
+import { claveDeEntorno, modoEscritura } from './_guardia';
 
 // Cargar variables de entorno (incluyendo credenciales de Firebase Admin)
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 
 const db = adminDb();
 const auth = adminAuth();
-
-const TEST_PASSWORD = 'ObraPro2026!';
 
 const ACCOUNTS = [
   { email: 'gratis@obrapro.cl', name: 'Usuario Gratis', plan: 'free' as Plan },
@@ -21,13 +19,14 @@ const ACCOUNTS = [
 ];
 
 async function seedAccounts() {
-  // ⚠ Crea cuentas con una CLAVE CONOCIDA (TEST_PASSWORD) y planes de pago sin cobrar.
+  // ⚠ Crea cuentas con la clave de TEST_ACCOUNTS_PASSWORD y planes de pago sin cobrar.
   // Pensado para el emulador local. Contra un proyecto real exige --apply + CONFIRMAR_PROYECTO.
   const { aplicar } = modoEscritura('crear cuentas de prueba con clave conocida y planes gratis');
   if (!aplicar) {
     console.log('Cuentas que se crearían:', ACCOUNTS.map((a) => `${a.email} (${a.plan})`).join(', '));
     return;
   }
+  const claveCuentas = claveDeEntorno('TEST_ACCOUNTS_PASSWORD');
   console.log('🚀 Iniciando creación de cuentas de prueba...');
 
   for (const account of ACCOUNTS) {
@@ -40,13 +39,13 @@ async function seedAccounts() {
       const existingUser = await auth.getUserByEmail(account.email);
       uid = existingUser.uid;
       // Actualizar password por si acaso
-      await auth.updateUser(uid, { password: TEST_PASSWORD });
+      await auth.updateUser(uid, { password: claveCuentas });
       console.log(`- Usuario recuperado en Auth (uid: ${uid})`);
     } catch (err: any) {
       if (err.code === 'auth/user-not-found') {
         const newUser = await auth.createUser({
           email: account.email,
-          password: TEST_PASSWORD,
+          password: claveCuentas,
           displayName: account.name,
           emailVerified: true,
         });

@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { esSesionAnonima } from "@/lib/auth/emailVerificado";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
 import { quitarAnalisisIAGlobal } from "@/lib/domain/licitaciones/analisisBasesOrg";
@@ -38,7 +39,7 @@ export async function getLicitaciones(idToken: string) {
   try {
     if (!idToken) return { success: false, data: [] };
     const decodedToken = await adminAuth().verifyIdToken(idToken);
-    if (decodedToken.portal === true) {
+    if (decodedToken.portal === true || esSesionAnonima(decodedToken)) {
       return { success: false, data: [] };
     }
     // Catálogo compartido con caché breve (EST-10): ver catalogoLicitaciones.ts.

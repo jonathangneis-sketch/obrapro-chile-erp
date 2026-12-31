@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { leerCuerpoJson, MENSAJE_CUERPO_NO_JSON } from "@/lib/infrastructure/leerCuerpoJson";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura, verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -31,6 +32,13 @@ export async function POST(req: Request) {
   // ── Auth ─────────────────────────────────────────────────────────────────────
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
+  // Mismo criterio de rol que los asistentes: solo lectura no genera y el
+  // módulo «ia» de PERMISSIONS decide quién lo usa.
+  if (denyIfSinEscritura(auth, "ia")) {
+    return NextResponse.json({ error: "No tienes permiso para usar este asistente." }, { status: 403 });
+  }
 
   // Consulta de pago por uso (cuota de Gemini): solo cuentas con organización.
   // Una sesión anónima (modo invitado) o sin organización no tiene plan ni

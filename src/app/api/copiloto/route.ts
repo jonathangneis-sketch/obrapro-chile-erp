@@ -32,7 +32,8 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 // 🔐 Verificación criptográfica real del JWT de Firebase (reemplaza hasValidSession)
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura, verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   modelosCandidatos,
   debeProbarOtroModelo,
@@ -692,6 +693,13 @@ export async function POST(req: NextRequest) {
   // 🔐 Verificación criptográfica JWT (Google JWKS) — no cookie-presence check
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
+  // Mismo criterio de rol que los asistentes: solo lectura no genera y el
+  // módulo «proyectos» de PERMISSIONS decide quién lo usa.
+  if (denyIfSinEscritura(authResult, "proyectos")) {
+    return Response.json({ error: "No tienes permiso para usar este asistente." }, { status: 403 });
+  }
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`copiloto:${ip}`, COPILOTO_RATE_LIMIT);

@@ -18,7 +18,8 @@ vi.mock("@google/generative-ai", () => ({
   },
 }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
   verifyRequestAuth: h.verifyRequestAuth,
 }));
 
@@ -56,7 +57,7 @@ beforeEach(() => {
     uid: "u1",
     organizationId: "org_A",
     role: "editor",
-    rolAplicacion: "JEFE_TERRENO",
+    rolAplicacion: "PRESUPUESTADOR",
     payload: {},
     error: null,
   });

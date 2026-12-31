@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
+import { claveDeEntorno } from './_guardia';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 
@@ -19,7 +20,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 const BASE_URL = 'http://localhost:3000';
-const PASSWORD = 'ObraPro2026!';
+const PASSWORD = claveDeEntorno('TEST_ACCOUNTS_PASSWORD');
 
 async function createProject(idToken: string, index: number): Promise<{ success: boolean; data?: any; error?: any }> {
   const res = await fetch(`${BASE_URL}/api/projects`, {

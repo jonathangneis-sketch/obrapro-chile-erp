@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 import { orgPersonalId } from "@/types/organizacion";
 
 interface OnboardingPayload {
@@ -61,6 +62,9 @@ export async function createWorkspaceAction(
     // 1. Verificar el token y extraer UID de forma segura en el servidor (con verificación de revocación)
     const decodedToken = await adminAuth().verifyIdToken(idToken, true);
     const uid = decodedToken.uid;
+    if (esSesionAnonima(decodedToken)) {
+      throw new Error(MENSAJE_SESION_ANONIMA);
+    }
     if (decodedToken.portal === true) {
       throw new Error("Esta sección no está disponible para cuentas del portal.");
     }

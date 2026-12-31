@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   extraerRadarPreciosInsumo,
   type RadarPreciosInsumo,
@@ -42,6 +43,8 @@ export async function GET(req: NextRequest) {
   try {
     const auth = await verifyRequestAuth(req);
     if (auth.error !== null) return auth.error;
+    const invitado = denyIfAnonimo(auth.payload);
+    if (invitado) return invitado;
 
     // Sin claim de organización (usuario legacy) no se consulta: un filtro
     // `== undefined` no es un filtro de tenant válido.

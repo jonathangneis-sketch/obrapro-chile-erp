@@ -61,3 +61,18 @@ export function modoEscritura(descripcion: string): ModoEscritura {
   console.log("  Modo: ESCRITURA REAL\n");
   return { aplicar: true, dryRun: false, proyecto };
 }
+
+/**
+ * Contraseña de una cuenta de prueba, desde el entorno (o `.env.local`). El
+ * repositorio es público: ninguna clave va escrita en el código.
+ */
+export function claveDeEntorno(variable: string): string {
+  const clave = process.env[variable];
+  if (!clave) {
+    throw new Error(
+      `Falta la variable de entorno ${variable} (contraseña de la cuenta de prueba). ` +
+        "Defínela en .env.local o en la terminal antes de correr este script; no la escribas en el código.",
+    );
+  }
+  return clave;
+}

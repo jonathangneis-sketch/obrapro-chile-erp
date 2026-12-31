@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { getActivePlan } from "@/lib/services/planService";
 import { resolverRolAplicacion } from "@/lib/auth/rolesOrg";
 import { getRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdminRepository";
@@ -84,6 +85,11 @@ export async function POST(request: NextRequest) {
           { status: 403 },
         );
       }
+
+      // Una sesión anónima no toma identidad de empresa: sin esto, la rama de
+      // bootstrap de más abajo la nombraba `owner` de `org_{uid}`.
+      const invitado = denyIfAnonimo(decoded);
+      if (invitado) return invitado;
 
       uid = decoded.uid;
     } catch (e) {

@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { apuAdminRepository } from "@/lib/repositories/APUAdminRepository";
 import { APU } from "@/types/apu";
 import { verifyRequestAuth, denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -19,6 +20,8 @@ const apuService = new APUService();
 export async function GET(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
   const ip = getClientIp(req);
   const rl = await checkRateLimit(
     `apus:${auth.uid}:${ip}`,
@@ -45,6 +48,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
   const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   const ip = getClientIp(req);

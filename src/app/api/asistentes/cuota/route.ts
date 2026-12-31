@@ -13,6 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
@@ -22,7 +23,9 @@ export const runtime = "nodejs";
 
 const RATE_LIMIT_CUOTA = { maxRequests: 30, windowMs: 60_000 } as const;
 
-export const GET = withAuth(async (req, { uid, organizationId }) => {
+export const GET = withAuth(async (req, { uid, organizationId, payload }) => {
+  const invitado = denyIfAnonimo(payload);
+  if (invitado) return invitado;
   const lim = await checkRateLimit(
     `asistentes-cuota:${uid}:${getClientIp(req)}`,
     RATE_LIMIT_CUOTA,

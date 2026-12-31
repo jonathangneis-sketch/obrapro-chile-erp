@@ -8,9 +8,9 @@ const m = vi.hoisted(() => ({
   deactivate: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
   verifyRequestAuth: m.auth,
-  denyIfReadOnly: () => null,
 }));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit: async () => ({ allowed: true }),
@@ -35,7 +35,7 @@ const llamar = (body: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org1", role: "editor" });
+  m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "ADMIN" });
   m.getResource.mockResolvedValue({ id: "r1", organizationId: "org1" });
   m.updateResource.mockResolvedValue(undefined);
 });

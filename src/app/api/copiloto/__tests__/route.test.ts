@@ -11,7 +11,8 @@ const h = vi.hoisted(() => ({
   db: null as DbMemoria | null,
 }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
   verifyRequestAuth: h.verifyRequestAuth,
 }));
 vi.mock("@/lib/security/rateLimit", () => ({

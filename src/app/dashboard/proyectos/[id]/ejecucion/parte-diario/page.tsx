@@ -28,14 +28,18 @@ import {
 import { asistenciaDelParte, leerDotacionParte } from "./dotacionParte";
 import { partidasDelParte } from "./partidasParte";
 import { resolverFotoParteDiario } from "@/lib/services/storageService";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useGuardarParteDiario } from "./useGuardarParteDiario";
 
 export default function ParteDiarioPage() {
   const params = useParams();
   const id = params?.id as string;
   const { user, sesion } = useAuth();
-  // Mandante e ITO entran a mirar: el servidor rechaza su guardado (403).
-  const soloLectura = sesion?.rolTenancy === "lector";
+  const { canWrite } = usePermissions();
+  // Quien no escribe en control de obra entra a mirar: el servidor rechaza su
+  // guardado (403). Sin rol de aplicación aún, decide el rol de la empresa.
+  const soloLectura =
+    sesion?.rolTenancy === "lector" || (!!sesion?.rolAplicacion && !canWrite("control_obra"));
 
   const [activeTab, setActiveTab] = useState<ParteDiarioTab>("clima");
   const [loading, setLoading] = useState(true);

@@ -3,6 +3,8 @@
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { CPHSRegistro, CPHSActa } from "@/types/rrhh/compliance";
+import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 
 /**
  * ⚠ CORREGIDO 2026-09-16 — auditoría de seguridad: las 4 funciones de este
@@ -25,10 +27,25 @@ async function resolverOrgId(idToken: string, escritura = false): Promise<string
   if (decodedToken.portal === true) {
     throw new Error("Esta sección no está disponible para cuentas del portal.");
   }
+  if (esSesionAnonima(decodedToken)) throw new Error(MENSAJE_SESION_ANONIMA);
   const orgId = decodedToken.organizationId as string | undefined;
   if (!orgId) throw new Error("Tu cuenta no tiene una organización activa.");
   if (escritura && decodedToken.role === "lector") {
     throw new Error("No autorizado: tu rol es de solo lectura.");
+  }
+  // El comité paritario es de Recursos Humanos: mismos roles que la pantalla.
+  if (
+    escritura &&
+    denyIfSinEscritura(
+      {
+        role: decodedToken.role as string | undefined,
+        rolAplicacion: decodedToken.rolAplicacion as string | undefined,
+        organizationId: orgId,
+      },
+      "rrhh",
+    )
+  ) {
+    throw new Error("No autorizado: tu rol no puede modificar el comité paritario.");
   }
   return orgId;
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 
 interface ProfilePayload {
   displayName?: string;
@@ -31,6 +32,9 @@ export async function updateUserProfileAction(
     const decodedToken = await adminAuth().verifyIdToken(idToken);
     if (decodedToken.portal === true) {
       throw new Error("Esta sección no está disponible para cuentas del portal.");
+    }
+    if (esSesionAnonima(decodedToken)) {
+      throw new Error(MENSAJE_SESION_ANONIMA);
     }
     const uid = decodedToken.uid;
 

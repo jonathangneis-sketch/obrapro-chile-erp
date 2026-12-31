@@ -22,6 +22,12 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
+
+- Las cuentas de prueba de `scripts/` ya no traen contraseña escrita: se leen de `TEST_ACCOUNTS_PASSWORD` y `DEMO_USER_PASSWORD`. Las anteriores siguen en el historial de Git: hay que cambiarlas o borrar esas cuentas.
+- Una sesión anónima ya no puede crear organizaciones, pedir claims ni la cookie del panel, invitar, ni usar las rutas de personal. El marcaje por QR sigue igual.
+- Escritura por rol (antes solo se excluía «lector»): parte diario según Control de Obra, rutas de IA según su módulo, recursos y n8n (Proyectos), webhook ERP (Finanzas), análisis de bases (Licitaciones), QR de asistencia y comité paritario (RR.HH.).
+
 ## [Sin publicar] - Estilo sereno en todo el ERP: menos es más (2026-12-31)
 
 - Menús de módulo (abastecimiento, activos, configuración, empresa, finanzas, perfil, proyectos) como lista agrupada: título gris, filas con ícono, nombre y una línea de apoyo, sin cápsulas (`PremiumModuleCard`).

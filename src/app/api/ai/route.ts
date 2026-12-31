@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura, verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   rateLimiter,
   getClientIp,
@@ -39,6 +40,13 @@ const MAX_PAYLOAD_CHARS = 4_000;
 export async function POST(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
+  // Mismo criterio de rol que los asistentes: solo lectura no genera y el
+  // módulo «ia» de PERMISSIONS decide quién lo usa.
+  if (denyIfSinEscritura(auth, "ia")) {
+    return NextResponse.json({ error: "No tienes permiso para usar este asistente." }, { status: 403 });
+  }
 
   const ip = getClientIp(req);
   const rateLimit = await rateLimiter.checkLimit(

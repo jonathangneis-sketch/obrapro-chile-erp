@@ -21,11 +21,14 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 
 export async function GET(req: NextRequest) {
   // 1. Verificación criptográfica JWT
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
 
   // 2. Rate limiting por IP
   const ip = getClientIP(req);

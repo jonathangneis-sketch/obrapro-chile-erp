@@ -3,6 +3,7 @@ import { APUService } from "@/lib/services/APUService";
 import { apuAdminRepository } from "@/lib/repositories/APUAdminRepository";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth, denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -46,6 +47,8 @@ export async function GET(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
   const ip = getClientIp(req);
   const rl = await checkRateLimit(
     `apus:${auth.uid}:${ip}`,
@@ -79,6 +82,8 @@ export async function PUT(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
   const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
@@ -171,6 +176,8 @@ export async function DELETE(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
   const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
