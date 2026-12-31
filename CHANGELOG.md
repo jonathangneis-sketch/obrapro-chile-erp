@@ -22,6 +22,10 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Seguridad: dependencias con fallas conocidas y limpieza (2026-12-31)
+
+- jsPDF 3 → 4.2.1 (aviso crítico) y jspdf-autotable 5.0.9. `dependenciasSeguras.test.ts` vigila las versiones mínimas en `package-lock.json`.
+
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 
 - Las cuentas de prueba de `scripts/` ya no traen contraseña escrita: se leen de `TEST_ACCOUNTS_PASSWORD` y `DEMO_USER_PASSWORD`. Las anteriores siguen en el historial de Git: hay que cambiarlas o borrar esas cuentas.
