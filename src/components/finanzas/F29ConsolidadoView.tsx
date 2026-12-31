@@ -10,6 +10,8 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
+import { getRetencionHonorariosTasa } from "@/lib/kernel/constants/tributario";
+import { formatPorcentaje } from "@/lib/formato";
 import { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
 import {
   TrendingDown,
@@ -179,7 +181,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
   const [mesCorte, setMesCorte] = useState<string>(
     fechaISOChile().slice(0, 7),
   );
-  const [tasaPPM, setTasaPPM] = useState<number>(1.5);
+  const [tasaPPM, setTasaPPM] = useState<number>(0);
   const [remanente, setRemanente] = useState<number>(0);
 
   const repo = finanzasApplicationService;
@@ -268,6 +270,11 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </p>
       </div>
 
+      <p className="mb-4 text-[12px] text-[var(--text-secondary)]">
+        Es solo esta obra, como referencia. El F29 que se declara es el de la empresa, en Finanzas, Impuestos (F29): suma
+        las demás obras, las facturas y las notas de crédito.
+      </p>
+
       {/* Selector de período */}
       <div style={sty.header}>
         <div style={sty.periodBar}>
@@ -338,7 +345,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                     marginTop: "0.25rem",
                   }}
                 >
-                  Pago Provisional Mensual sobre Ventas Netas.
+                  Pago Provisional Mensual sobre ventas netas. Escribe la tasa de tu empresa: cambia cada año según sus ventas.
                 </p>
               </div>
               <div>
@@ -511,7 +518,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                   </div>
                   <div style={sty.calcRow}>
                     <span style={{ color: "var(--text-secondary)" }}>
-                      Retenciones Honorarios (15.25% · Ley 21.133, 2026)
+                      Retenciones Honorarios ({formatPorcentaje(getRetencionHonorariosTasa(new Date(`${mesCorte}-01`)) * 100, 2)} · Ley 21.133)
                     </span>
                     <span
                       style={{
@@ -527,7 +534,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                 <div style={sty.totalBox}>
                   <div style={{ minWidth: 0, maxWidth: "100%" }}>
                     <div style={{ ...sty.label, marginBottom: "0.25rem" }}>
-                      Total a Pagar (SII)
+                      Lo que esta obra aporta al F29
                     </div>
                     <div
                       style={{

@@ -12,7 +12,7 @@
  *  2. Libro de Asistencia Electrónico — Art. 33 CT / Dictamen 2927/58
  *     XML con hash de inmutabilidad SHA-256.
  *
- *  3. XML de Contratos de Trabajo — Registro DT (Ley 20.123)
+ *  3. XML de Contratos de Trabajo — Registro DT (Art. 9 bis CT)
  *
  *  4. XML de Finiquitos — Ratificación DT
  *     Referencia: dt.gob.cl/portal/1626/w3-article-117245.html

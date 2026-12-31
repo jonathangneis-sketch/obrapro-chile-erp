@@ -50,13 +50,14 @@ export function AsistenciaTab() {
   const {
     trabajadores,
     dotacionIncluida,
+    motivoSinDotacion,
     setEstadoTrabajador,
     marcarTodosPresente,
   } = useParteDiarioStore();
   const [busqueda, setBusqueda] = useState("");
   const [expandido, setExpandido] = useState<string | null>(null);
 
-  if (!dotacionIncluida) return <AsistenciaSinPlan guardada={trabajadores} />;
+  if (!dotacionIncluida) return <AsistenciaSinPlan guardada={trabajadores} motivo={motivoSinDotacion} />;
 
   const totales = {
     sin_registro: trabajadores.filter((t) => t.estado === "sin_registro")

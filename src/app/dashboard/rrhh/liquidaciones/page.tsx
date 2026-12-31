@@ -53,13 +53,15 @@ import { conTasaVigente, type ParametrosLiquidacionVivos } from "@/lib/domain/hr
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSobrepagadas";
+import { AvisoTerminadosSinLiquidar } from "@/components/rrhh/AvisoTerminadosSinLiquidar";
+import { terminadosSinLiquidar } from "@/lib/domain/hr/terminadosSinLiquidar";
 import { AvisoHorasExtraSinCalcular } from "@/components/rrhh/AvisoHorasExtraSinCalcular";
 import { trabajadoresConHorasExtra } from "@/lib/services/horasExtraPeriodoService";
 import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal } from "@/lib/utils/fechaChile";
+import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import { fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
 import { motivoNoPagable } from "@/lib/domain/hr/liquidacionPago";
@@ -1280,7 +1282,9 @@ function LiquidacionesInner() {
             trabajador: t.nombre,
             motivo:
               params.diasVigentes <= 0
-                ? "sin días de contrato vigente en el período"
+                ? t.fechaTerminoISO && t.fechaTerminoISO < `${filtroPeriodo}-01`
+                  ? `su contrato terminó el ${formatFechaCL(t.fechaTerminoISO)}: registra la renovación o su finiquito`
+                  : "sin días de contrato vigente en el período"
                 : params.ausencias.diasLicencia > 0
                   ? "licencia médica todo el mes: el subsidio lo paga la entidad de salud, no corresponde liquidación"
                   : "permiso sin goce todo el mes: no hay días que remunerar",
@@ -1743,6 +1747,16 @@ function LiquidacionesInner() {
       <AvisoHorasExtraSobrepagadas
         resumen={auditarHorasExtraPeriodo(liquidacionesEnFiltro)}
       />
+
+      {!loading && (
+        <AvisoTerminadosSinLiquidar
+          trabajadores={terminadosSinLiquidar(
+            trabajadores,
+            new Set(liquidacionesEnFiltro.map((l) => l.trabajadorId)),
+            filtroPeriodo,
+          )}
+        />
+      )}
 
       {/* FILTROS NAV BAR */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center">

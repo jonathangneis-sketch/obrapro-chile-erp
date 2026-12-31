@@ -1,4 +1,5 @@
 "use client";
+import { ordenesEnOtraMoneda } from "@/lib/domain/proyectos/costoDirecto";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 /**
@@ -55,7 +56,10 @@ export interface ItemOCCostos {
 
 /** OC en la forma mínima que necesita el cálculo. */
 export interface OrdenCompraCostos {
+  id?: string;
   estado: string;
+  /** Sin dato = pesos. */
+  moneda?: string;
   items: ItemOCCostos[];
 }
 
@@ -73,6 +77,8 @@ export interface ResumenCostos {
   comprometidoImputado: number;
   /** Comprometido de ítems de OC SIN partidaId — dinero real, sin imputar. */
   comprometidoSinImputar: number;
+  /** OC vigentes en UF o dólares: no guardan tipo de cambio y quedan fuera de los montos. */
+  ocsEnOtraMoneda: number;
   /** Total comprometido. Alias histórico: `comprometido`. */
   comprometidoTotal: number;
   /** @deprecated Usar `comprometidoTotal`. Se mantiene por compatibilidad. */
@@ -170,12 +176,22 @@ export function calcularResumenCostos(
   let comprometidoImputado = 0;
   let comprometidoSinImputar = 0;
 
+  // UF 500 sumadas como $500 escondían la compra; se cuentan aparte y se avisa.
+  const enOtraMoneda = ordenesEnOtraMoneda(ocs ?? []);
+  let ocsEnOtraMoneda = 0;
+
   if (ocs) {
     for (const oc of ocs) {
-      if (!ESTADOS_QUE_COMPROMETEN.includes(oc.estado)) continue;
+      if ((oc.moneda ?? "CLP") !== "CLP") {
+        if (ESTADOS_QUE_COMPROMETEN.includes(oc.estado)) ocsEnOtraMoneda++;
+        continue;
+      }
+      // Anular el saldo de una OC no deshace lo que ya llegó: eso sigue siendo costo.
+      const anulada = oc.estado === "ANULADA";
+      if (!anulada && !ESTADOS_QUE_COMPROMETEN.includes(oc.estado)) continue;
       for (const item of oc.items ?? []) {
         const recibido = item.cantidadRecibidaAcumulada ?? 0;
-        const pendiente = Math.max(0, item.cantidad - recibido);
+        const pendiente = anulada ? 0 : Math.max(0, item.cantidad - recibido);
         const compromiso = valorNeto(
           pendiente,
           item.precioUnitario,
@@ -200,7 +216,7 @@ export function calcularResumenCostos(
 
   if (gastos) {
     for (const g of gastos) {
-      if (g.ocId) continue; // ya contabilizado vía consumo de bodega
+      if (g.ocId && !enOtraMoneda.has(g.ocId)) continue; // ya contabilizado vía consumo de bodega
       gastado += g.montoNeto ?? 0;
     }
   }
@@ -216,6 +232,7 @@ export function calcularResumenCostos(
     presupuestado,
     comprometidoImputado,
     comprometidoSinImputar,
+    ocsEnOtraMoneda,
     comprometidoTotal,
     comprometido: comprometidoTotal,
     gastado,

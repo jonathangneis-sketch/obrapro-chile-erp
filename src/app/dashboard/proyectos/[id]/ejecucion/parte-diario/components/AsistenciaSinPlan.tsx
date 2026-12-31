@@ -8,12 +8,23 @@ export const LABEL_FULL: Record<EstadoAsistencia, string> = {
   licencia: "Licencia",
 };
 
-/** El plan no trae la dotación: se explica y se muestra lo guardado, sin editar. */
-export function AsistenciaSinPlan({ guardada }: { guardada: TrabajadorParteDiario[] }) {
+const AVISO_DOTACION_SIN_ROL =
+  "Tu rol no ve la lista de trabajadores: la asistencia la registran el jefe de terreno, el gerente de proyecto o RR.HH.";
+
+/** El plan o el rol no traen la dotación: se explica y se muestra lo guardado, sin editar. */
+export function AsistenciaSinPlan({
+  guardada,
+  motivo = "plan",
+}: {
+  guardada: TrabajadorParteDiario[];
+  motivo?: "plan" | "rol";
+}) {
   return (
     <div className="space-y-3 text-sm text-[var(--text-secondary)]">
       <p role="status">
-        {AVISO_DOTACION_SIN_PLAN} El resto del parte se llena y se guarda igual.
+        {motivo === "rol"
+          ? AVISO_DOTACION_SIN_ROL
+          : `${AVISO_DOTACION_SIN_PLAN} El resto del parte se llena y se guarda igual.`}
       </p>
       {guardada.length > 0 && (
         <>

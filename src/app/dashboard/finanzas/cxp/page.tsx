@@ -43,6 +43,8 @@ interface FacturaRecibida {
   /** Presente cuando la fila la generó el puente nómina → finanzas (ej. cotizaciones Previred), no un tercero. */
   origen?: string;
   periodo?: string;
+  /** La liquidación de origen sigue en borrador: se ve, pero no se paga hasta emitirla. */
+  liquidacionBorrador?: boolean;
   ocId?: string;
   ocNumero?: string;
 }
@@ -95,6 +97,7 @@ function CxpModule() {
             estado: f.estado,
             origen: f.origen,
             periodo: f.periodo,
+            liquidacionBorrador: f.liquidacionBorrador,
             ocId: f.ocId,
             ocNumero: f.ocNumero,
           })),
@@ -332,11 +335,16 @@ function CxpModule() {
                                 : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                           }`}
                         >
-                          {f.estado}
+                          {f.estado === "Pendiente" && f.liquidacionBorrador ? "Borrador" : f.estado}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        {f.estado === "Pendiente" && (
+                        {f.estado === "Pendiente" && f.liquidacionBorrador && (
+                          <span className="text-[11px] text-[var(--text-secondary)]">
+                            Se paga al emitir la liquidación
+                          </span>
+                        )}
+                        {f.estado === "Pendiente" && !f.liquidacionBorrador && (
                           <button
                             onClick={() => marcarPagada(f)}
                             disabled={pagando === f.id}

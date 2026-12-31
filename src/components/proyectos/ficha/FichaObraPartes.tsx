@@ -256,11 +256,10 @@ export function CostoObra({
                   </div>
                 </>
               )}
-              <dl className="mt-3 grid grid-cols-1 @sm:grid-cols-3 gap-2 font-mono text-[11px]">
+              <dl className="mt-3 grid grid-cols-1 @sm:grid-cols-2 gap-2 font-mono text-[11px]">
                 {[
                   ["Gastado", costo.incurrido],
                   ["Comprometido", costo.comprometido],
-                  ["Pagado", costo.pagado],
                 ].map(([k, v]) => (
                   <div key={k as string} className="min-w-0 border border-[var(--border-default)] p-2">
                     <dt className="uppercase tracking-wider text-[var(--text-muted)]">{k}</dt>

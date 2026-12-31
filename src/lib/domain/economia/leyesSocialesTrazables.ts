@@ -13,7 +13,6 @@
  */
 import {
   GRATIFICACION_TOPE_IMM_MULTIPLICADOR,
-  IMM_VIGENTE,
   TASA_CESANTIA_EMPLEADOR_INDEFINIDO,
   TASA_CESANTIA_EMPLEADOR_PLAZO_FIJO,
   TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
@@ -22,6 +21,7 @@ import {
   getTramoReformaPrevisional,
   periodoActualYYYYMM,
 } from "@/lib/domain/hr/previredIndicadores";
+import { resolverIMMPeriodo } from "@/lib/domain/hr/parametrosLiquidacion";
 import { ESCALA_LEY_21122 } from "@/lib/domain/hr/finiquitoCalculos";
 
 export type ContratoLS = "obra" | "indefinido";
@@ -59,13 +59,14 @@ export const MUTUAL_ADICIONAL_REFERENCIAL = TASA_MUTUAL_ADICIONAL_CONSTRUCCION_R
 /** Mínimo legal como fracción del sueldo base. `null` si el sueldo no sirve para calcular. */
 export function calcularLeyesSocialesLegales(e: EntradaLeyesSociales): LeyesSocialesLegales | null {
   if (!Number.isFinite(e.sueldoBase) || e.sueldoBase <= 0) return null;
-  const imm = e.imm ?? IMM_VIGENTE;
+  const periodo = e.periodo ?? periodoActualYYYYMM();
+  const imm = e.imm ?? resolverIMMPeriodo(periodo);
   const topeMensual = (GRATIFICACION_TOPE_IMM_MULTIPLICADOR * imm) / 12;
   const gratificacion = Math.min(0.25, topeMensual / e.sueldoBase);
   // Las cotizaciones, el feriado y el término se calculan sobre sueldo + gratificación.
   const base = 1 + gratificacion;
 
-  const tramo = getTramoReformaPrevisional(e.periodo ?? periodoActualYYYYMM());
+  const tramo = getTramoReformaPrevisional(periodo);
   const seguroSocial = tramo
     ? tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial
     : 0;

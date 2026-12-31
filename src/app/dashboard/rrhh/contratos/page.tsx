@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { useRouter } from "next/navigation";
+import { conDatosDelContrato, contratoFirmado } from "@/lib/domain/hr/fichaDesdeContrato";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import {
@@ -61,7 +62,7 @@ export default function ContratosPage() {
       ).catch(() => [] as ContratoTrabajo[]),
     ])
       .then(([res, cs]) => {
-        setTrabajadores(res);
+        setTrabajadores(conDatosDelContrato(res, cs));
         setContratos(cs);
       })
       .catch((err) => {
@@ -115,7 +116,7 @@ export default function ContratosPage() {
 
   // 1. Escrituración pendiente (Art. 9 CT). Cuenta como escriturado: un PDF
   // adjunto en la ficha, la atestación de firma en papel del alta, o un
-  // contrato del módulo firmado o ya vigente. Antes solo se miraba el PDF
+  // contrato del módulo firmado (aprobarlo para firma no basta). Antes solo se miraba el PDF
   // adjunto: un contrato firmado en el portal seguía marcado como infracción.
   const contratosPorTrabajador = new Map<string, ContratoTrabajo[]>();
   for (const c of contratos) {
@@ -123,15 +124,13 @@ export default function ContratosPage() {
     lista.push(c);
     contratosPorTrabajador.set(c.trabajadorId, lista);
   }
-  const contratoFormalizado = (c: ContratoTrabajo) =>
-    c.firmado || Boolean(c.firmadaEn) || c.estadoContrato !== "borrador";
   const onboardingPendientes = trabajadores
     .filter((t) => {
       const docUrl =
         (t as Trabajador & { documentos?: { contratoUrl?: string } }).documentos
           ?.contratoUrl || t.urlContratoAdjunto;
       if (docUrl || t.contratoFirmado) return false;
-      return !(contratosPorTrabajador.get(t.id) ?? []).some(contratoFormalizado);
+      return !(contratosPorTrabajador.get(t.id) ?? []).some(contratoFirmado);
     })
     .map((t) => {
       // Art. 9 CT: 15 días; 5 si es por obra/faena o dura menos de 30 días.
