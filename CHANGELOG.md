@@ -62,6 +62,7 @@ perdió la trazabilidad.
 - **Accidente grave o fatal:** el aviso decía «notificar SEREMI e ISL». Según SUSESO se avisa de inmediato a la Inspección del Trabajo y a la SEREMI de Salud, y se suspende la faena afectada. No aplica al trayecto.
 - **Reporte semanal:** leía los accidentes de un lugar donde ninguna pantalla los guardaba y siempre decía cero. Ahora usa la misma lista.
 - **Quién ve el relato:** administración, RR.HH., gerencia de proyecto y jefatura de terreno. El resto ve solo los totales.
+- **Compilación:** sin caché en disco, el pico de memoria baja de 5,6 a 3,9 GB. Vercel cortaba a veces la compilación por falta de memoria.
 - **Sin despliegues aparte:** no cambia `firestore.rules` ni índices.
 
 ## [Sin publicar] - Prevención: registros que la cuadrilla firma con un QR (2026-12-30)
