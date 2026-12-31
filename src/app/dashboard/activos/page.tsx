@@ -233,6 +233,11 @@ export default function ActivosHubPage() {
                 <div className="text-xs font-mono font-bold text-[var(--text-muted)]">
                   Cargando…
                 </div>
+              ) : totalEquipos === 0 ? (
+                // Sin equipos no hay disponibilidad que medir: dato neutro, no «100 %».
+                <div className="text-xs font-mono font-bold text-[var(--text-muted)]">
+                  Sin registro
+                </div>
               ) : enTaller > 0 ? (
                 <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
                   <AlertTriangle size={14} aria-hidden /> {enTaller} en taller (
@@ -240,7 +245,7 @@ export default function ActivosHubPage() {
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
-                  <CheckCircle2 size={14} aria-hidden /> 100% Operativo
+                  <CheckCircle2 size={14} aria-hidden /> {disponibilidadPct}% operativo
                 </div>
               )}
             </div>
