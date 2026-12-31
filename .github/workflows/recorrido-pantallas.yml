@@ -4,8 +4,9 @@ name: Recorrido de todas las pantallas
 # inventados en los emuladores de Firebase, y deja un informe con capturas.
 # No usa secretos ni toca datos reales. Es un informe, no bloquea uniones.
 #
-# Corre a mano (Actions → «Recorrido de todas las pantallas» → Run workflow)
-# o cuando un PR cambia la prueba o este flujo.
+# Corre solo a mano (Actions → «Recorrido de todas las pantallas» → Run workflow):
+# la vuelta completa tarda cerca de una hora y gasta minutos de GitHub Actions.
+# En «rutas» se puede limitar a algunas pantallas (cada una se abre dos veces).
 
 on:
   workflow_dispatch:
@@ -14,10 +15,6 @@ on:
         description: 'Solo estas rutas (coincidencia parcial, separadas por coma). Vacío = todas.'
         required: false
         default: ''
-  pull_request:
-    paths:
-      - e2e/emulador/recorrido-pantallas.spec.ts
-      - .github/workflows/recorrido-pantallas.yml
 
 permissions:
   contents: read
@@ -50,9 +47,8 @@ jobs:
       FIREBASE_STORAGE_EMULATOR_HOST: 127.0.0.1:9199
       CRON_SECRET: ci-cron-secret-falso
       E2E_EMULADOR: "1"
-      RECORRIDO_RUTAS: ${{ github.event.inputs.rutas || 'parte-diario,asistentes/expediente,ejecucion/expediente-dom,ia/bi,configuracion/usuarios,configuracion/seguridad,finanzas/presupuestos,finanzas/flujo-caja,trabajadores/importar,unirse,abastecimiento/bodega,=/dashboard/abastecimiento/oc,=/dashboard/reportes,abastecimiento/subcontratos,rrhh/vencimientos,proy-e2e-1/resumen,proyectos/mapa,=/dashboard/activos,=/dashboard/proyectos,=/dashboard' }}
-      RECORRIDO_DOBLE: '1'
-      RECORRIDO_LARGO: '2500'
+      RECORRIDO_RUTAS: ${{ github.event.inputs.rutas }}
+      RECORRIDO_DOBLE: ${{ github.event.inputs.rutas != '' && '1' || '' }}
       E2E_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
