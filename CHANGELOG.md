@@ -26,6 +26,7 @@ perdió la trazabilidad.
 
 - jsPDF 3 → 4.2.1 (aviso crítico) y jspdf-autotable 5.0.9. `dependenciasSeguras.test.ts` vigila las versiones mínimas en `package-lock.json`.
 - node-forge 1.7.0 (firma de facturas; verificación de certificados).
+- papaparse 5.7.2 (lectura de CSV).
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 

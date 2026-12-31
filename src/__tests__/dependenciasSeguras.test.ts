@@ -10,6 +10,7 @@ import lock from "../../package-lock.json";
 const MINIMOS: Record<string, string> = {
   jspdf: "4.2.1",
   "node-forge": "1.4.7",
+  papaparse: "5.7.1",
 };
 
 function menorQue(a: string, b: string): boolean {
