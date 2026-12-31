@@ -29,6 +29,8 @@
 import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
 import { esOrganizacionDePrueba } from "@/lib/org/organizacionPrueba";
 import { NextRequest, NextResponse } from "next/server";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { recorrerOrganizaciones } from "@/lib/services/recorrerOrganizaciones";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
 import { avisarFalla } from "@/lib/services/avisoFallos";
@@ -81,7 +83,7 @@ export async function GET(req: NextRequest) {
       presupuestoMs: presupuestoDeCron(maxDuration, 30_000),
       descripcion: "vigilancia de plazos legales (Ley Karin y ARCOP)",
     },
-    () => revisarPlazos(),
+    () => revisarPlazos(presupuestoDeCron(maxDuration, 30_000) - 20_000),
   );
   if (r.estado !== "ok") {
     return NextResponse.json(
@@ -105,13 +107,12 @@ export async function GET(req: NextRequest) {
   });
 }
 
-async function revisarPlazos() {
+async function revisarPlazos(presupuestoMs: number) {
   const db = adminDb();
   const appOrigin = origenPublicoApp();
   const hoy = new Date();
   const dia = hoy.toISOString().slice(0, 10);
 
-  const orgsSnap = await db.collection("organizaciones").get();
   let organizacionesRevisadas = 0;
   let correosEnviados = 0;
   let sinAlertas = 0;
@@ -119,10 +120,12 @@ async function revisarPlazos() {
   let sinDestinatario = 0;
   const errores: string[] = [];
 
-  for (const orgDoc of orgsSnap.docs) {
+  // Por tandas y retomando donde quedó la corrida anterior del día
+  // (ver recorrerOrganizaciones).
+  const revisarOrganizacion = async (orgDoc: QueryDocumentSnapshot<DocumentData>): Promise<void> => {
     const orgId = orgDoc.id;
     // Empresas de prueba en la base real: no generan avisos ni correos.
-    if (esOrganizacionDePrueba(orgId, orgDoc.data())) continue;
+    if (esOrganizacionDePrueba(orgId, orgDoc.data())) return;
     const org = orgDoc.data();
     let reservado: DocumentoMarcador | null = null;
     try {
@@ -131,7 +134,7 @@ async function revisarPlazos() {
       // bandeja, así que tampoco se le escribe (2026-12-30). Mismo criterio
       // que el cron de cobranza: no cuenta como revisada.
       const modulo = await verificarModuloDelPlan(orgId, "rrhh");
-      if (!modulo.ok) continue;
+      if (!modulo.ok) return;
 
       const items: ItemPlazoLegal[] = [];
 
@@ -180,7 +183,7 @@ async function revisarPlazos() {
       organizacionesRevisadas++;
       if (items.length === 0) {
         sinAlertas++;
-        continue;
+        return;
       }
       items.sort((a, b) => (a.severidad === b.severidad ? 0 : a.severidad === "vencido" ? -1 : 1));
 
@@ -212,13 +215,13 @@ async function revisarPlazos() {
           // ni a una falla real del cron.
           claveExtra: orgId,
         });
-        continue;
+        return;
       }
 
       // Se reserva ANTES de enviar: dos corridas simultáneas no duplican el correo.
       if (!(await reservarMarcadorCron(marcador, { organizationId: orgId, dia }))) {
         yaAvisadas++;
-        continue;
+        return;
       }
       reservado = marcador;
 
@@ -240,7 +243,14 @@ async function revisarPlazos() {
       if (reservado) await liberarMarcadorCron(reservado);
       errores.push(`org ${orgId}: ${String(err)}`);
     }
-  }
+  };
 
-  return { organizacionesRevisadas, correosEnviados, sinAlertas, yaAvisadas, sinDestinatario, errores };
+  const recorrido = await recorrerOrganizaciones({
+    origen: "plazos-legales",
+    dia: dia,
+    presupuestoMs,
+    procesar: revisarOrganizacion,
+  });
+
+  return { organizacionesRevisadas, correosEnviados, sinAlertas, yaAvisadas, sinDestinatario, errores, terminado: recorrido.terminado };
 }
