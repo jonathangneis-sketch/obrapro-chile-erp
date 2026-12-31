@@ -39,7 +39,7 @@ perdió la trazabilidad.
 - Limpieza: componentes `ui/label|select|table`, tokens de estilo, 2 stores y tipos sin uso.
 - Limpieza: servicios, repositorios y librerías sin uso (entre ellos `HealthCheckService`, `ssoService`, repos antiguos y los esquemas SQL); fuera la variable `N8N_SYNC_WEBHOOK`, que ya nadie leía.
 - Limpieza: andamiaje de entidades financieras que nunca se conectó (el Cost Ledger vivo no cambia).
-- Paquetes sin uso fuera: `@dnd-kit/*`, `react-hook-form` y `@hookform/resolvers`, cinco de `@opentelemetry/*`, `ai`, `pdfmake`, `glob`.
+- Paquetes sin uso fuera: `@dnd-kit/*`, `react-hook-form` y `@hookform/resolvers`, `ai`, `pdfmake`, `glob`.
 - Paquetes de desarrollo sin uso fuera: Testing Library, `@eslint/eslintrc`, `@vitejs/plugin-react`, `@types/jszip|uuid`.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
