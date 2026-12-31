@@ -65,18 +65,19 @@ jobs:
       - name: Recorrido
         run: |
           firebase emulators:exec --only auth,firestore,storage --project estudios-mvp \
-            "node e2e/auditoria/scripts/sembrar-flujos-e2e.mjs && (npm run dev > servidor.log 2>&1 &) && npx --yes wait-on -t 180000 http://localhost:3000/login && npx playwright test --project=emulador recorrido-pantallas --workers=1 --retries=0 --reporter=list"
+            "node e2e/auditoria/scripts/sembrar-flujos-e2e.mjs && (npm run dev > servidor.log 2>&1 &) && npx --yes wait-on -t 180000 http-get://localhost:3000/privacidad && npx playwright test --project=emulador recorrido-pantallas --workers=1 --retries=0 --reporter=list"
       - name: Resumen
         if: always()
         run: |
           cat test-results/recorrido-pantallas/resumen.txt || true
-          tail -n 80 servidor.log || true
+          echo '================ SERVIDOR ================'
+          grep -E ' (GET|POST) .* (4|5)[0-9]{2} in |Error|error' servidor.log | tail -n 200 || true
       - name: Subir informe y capturas
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: recorrido-pantallas
           path: |
-            test-results/recorrido-pantallas
+            test-results
             servidor.log
           retention-days: 7

@@ -84,7 +84,26 @@ interface Resultado {
   http5xx: string[];
   ms: number;
   captura: string | null;
+  /** Comienzo del texto visible del contenido (sin el menú), para leer el informe sin capturas. */
+  extracto: string;
   error?: string;
+}
+
+function formatear(r: Resultado): string {
+  return [
+    `### ${r.url}${r.final && r.final !== r.url ? ` → ${r.final}` : ''} (${r.ms} ms, HTTP ${r.estadoHttp ?? '-'})`,
+    `h1: ${r.h1 || '(sin h1)'} | título: ${r.titulo}`,
+    r.error ? `ERROR: ${r.error}` : '',
+    r.pantallaError ? `PANTALLA DE ERROR: ${r.pantallaError}` : '',
+    r.inconcluso ? `INCONCLUSO: ${r.inconcluso}` : '',
+    r.relleno.length ? `RELLENO: ${r.relleno.join(', ')}` : '',
+    r.excepciones.length ? `EXCEPCIONES: ${r.excepciones.slice(0, 3).join(' || ')}` : '',
+    r.http5xx.length ? `5XX: ${r.http5xx.slice(0, 3).join(' || ')}` : '',
+    r.erroresConsola.length ? `CONSOLA: ${r.erroresConsola.slice(0, 3).map((m) => m.slice(0, 220)).join(' || ')}` : '',
+    `texto: ${r.extracto}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 async function esperarContenido(page: Page): Promise<void> {
@@ -160,6 +179,7 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
         http5xx: [],
         ms: 0,
         captura: null,
+        extracto: '',
       };
       try {
         const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
@@ -172,6 +192,12 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
         r.largoTexto = texto.length;
         r.pantallaError = texto.match(PATRON_PANTALLA_ERROR)?.[0] ?? null;
         r.inconcluso = texto.match(PATRON_INCONCLUSO)?.[0] ?? null;
+        const contenido = await page
+          .locator('main')
+          .first()
+          .innerText({ timeout: 3_000 })
+          .catch(() => texto);
+        r.extracto = contenido.replace(/\s+/g, ' ').trim().slice(0, 700);
         r.relleno = [...new Set([...texto.matchAll(new RegExp(PATRON_RELLENO, 'g'))].map((m) => m[0]))];
         const archivo = path.join(SALIDA, 'capturas', `${nombre}.jpg`);
         await page.screenshot({ path: archivo, fullPage: true, type: 'jpeg', quality: 60 }).catch(() => undefined);
@@ -184,6 +210,7 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
       r.http5xx = [...vigilante.http5xx];
       r.ms = Date.now() - inicio;
       resultados.push(r);
+      console.log(`\n${formatear(r)}`);
       fs.writeFileSync(path.join(SALIDA, 'informe.json'), JSON.stringify(resultados, null, 2));
     }
 
@@ -199,6 +226,8 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
       ),
     ].join('\n');
     fs.writeFileSync(path.join(SALIDA, 'resumen.txt'), resumen);
+    const detalle = resultados.map(formatear).join('\n\n');
+    fs.writeFileSync(path.join(SALIDA, 'detalle.txt'), detalle);
     test.info().annotations.push({ type: 'resumen', description: resumen });
     console.log(resumen);
   });
