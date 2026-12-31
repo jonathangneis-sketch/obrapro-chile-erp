@@ -30,6 +30,7 @@
 import type { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { requiereCambioClave } from "@/lib/portal/clave";
+import { PORTAL_SESION_MAXIMA_MS } from "@/lib/portal/sesionPortal";
 import { motivoEmailNoVerificado } from "@/lib/auth/emailVerificado";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import type { RolObrasPro } from "@/types/core";
@@ -233,7 +234,9 @@ export async function verificarSesionStaffPorIdToken(
  *
  * Exige los tres claims (`portal`, `portalOrgId`, `trabajadorId`). Si falta
  * cualquiera, se rechaza: un token a medio construir no debe dar acceso
- * parcial a documentos de remuneraciones.
+ * parcial a documentos de remuneraciones. La sesión dura como máximo 12 horas
+ * desde que se escribió la contraseña (`auth_time`), aunque el navegador siga
+ * renovando el token.
  */
 export async function verificarSesionPortal(
   req: NextRequest | Request,
@@ -249,6 +252,13 @@ export async function verificarSesionPortal(
     decoded = await verificarTokenConRevocacion(idToken);
   } catch {
     return { ok: false, status: 401, error: "Sesión inválida o expirada." };
+  }
+
+  if (
+    typeof decoded.auth_time === "number" &&
+    Date.now() - decoded.auth_time * 1000 > PORTAL_SESION_MAXIMA_MS
+  ) {
+    return { ok: false, status: 401, error: "Tu sesión expiró. Vuelve a entrar." };
   }
 
   let esPortal = decoded.portal === true;
