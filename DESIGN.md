@@ -42,6 +42,9 @@ Pedido del dueño: «pantallas antiestrés, todo estilo Apple». Es un diseño p
 - **Tablas tranquilas.** Encabezados en gris y peso medio, sin franja de color; filas separadas por una línea fina.
 - **Menú y barra superior simples.** Ícono suelto sin caja y una sola línea por sección; la sección activa con relleno gris e ícono naranja. Arriba, el nombre de la empresa y el plan en una línea, sin rótulos ni separadores.
 - **Todo a la vista.** Ningún botón «Más» esconde módulos: el hub de RRHH y la ficha de obra muestran todos sus accesos con `MapaAccesos` (`src/components/ui`), ordenados por tema y con una línea que dice qué hay adentro. En el celular es una lista agrupada; con más ancho, tarjetas en columnas. Un área nueva con muchos accesos usa el mismo componente.
+- **Menos es más.** Cada pantalla cubre lo que se necesita sin repetir: una cifra aparece una sola vez (si los indicadores de arriba ya la muestran, un panel lateral no la repite), sin «accesos rápidos» que dupliquen el menú del módulo. Lo esencial queda a la vista y lo secundario a un toque, en una lista ordenada.
+- **Menús de módulo como lista agrupada.** `PremiumModuleCard` dibuja el título del grupo en gris sobre una lista blanca con filas de ícono, nombre y una línea de apoyo (el `badge`), separadas por una línea fina. Sin cápsulas ni íconos en cajas de color.
+- **Pestañas en segmento.** `TabsList`/`TabsTrigger` (`src/components/ui/tabs.tsx`) y los cambios de vista hechos a mano: carril gris (`--bg-relleno`) y la pestaña elegida en blanco con sombra leve. El naranja no rellena pestañas, filtros ni avatares; un filtro elegido va en tinta.
 - **Oscuro de verdad.** `graphite` parte en negro (#000) y sube por capas (#1C1C1E, #2C2C2E).
 
 ## Componentes

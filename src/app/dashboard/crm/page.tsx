@@ -279,16 +279,16 @@ export default function ComercialHubPage() {
           acciones={
           <>
             {/* Vista toggle */}
-            <div className="hidden @md:flex border border-[var(--text-primary)]">
+            <div className="hidden @md:flex rounded-lg bg-[var(--bg-relleno)] p-0.5">
               {(["tabla", "pipeline"] as Vista[]).map((v) => (
                 <button
                   key={v}
                   onClick={() => setVista(v)}
                   className={cn(
-                    "px-4 py-2 text-[10px] font-mono font-black uppercase tracking-widest transition-colors",
+                    "min-h-9 rounded-md px-4 text-[13px] font-medium transition-colors",
                     vista === v
-                      ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
-                      : "bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-base)]",
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                   )}
                 >
                   {v === "tabla" ? "Lista" : "Pipeline"}

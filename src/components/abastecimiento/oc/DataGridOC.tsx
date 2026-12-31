@@ -30,8 +30,8 @@ export function DataGridOC({ ordenes, loading, onSelectOC, nombresProyecto }: Pr
   if (!ordenes || ordenes.length === 0) {
     return (
       <div className="py-16 text-center border-2 border-dashed border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)]">
-        <div className="w-16 h-16 mx-auto mb-4 bg-[var(--primary-muted)] text-[var(--primary)] rounded-full flex items-center justify-center">
-          <Clock size={32} />
+        <div className="w-14 h-14 mx-auto mb-4 bg-[var(--bg-relleno)] text-[var(--text-muted)] rounded-full flex items-center justify-center">
+          <Clock size={26} aria-hidden />
         </div>
         <h3 className="text-lg font-bold text-[var(--text-primary)]">No hay órdenes de compra</h3>
         <p className="text-[var(--text-secondary)] mt-1 max-w-sm mx-auto">

@@ -97,57 +97,57 @@ export default function APUMaestroPage() {
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4 gap-4">
         {/* KPI Cards */}
         <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-full bg-[var(--bg-relleno)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
             <Box size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-black text-[var(--text-primary)]">
+            <p className="text-2xl font-bold text-[var(--text-primary)]">
               {stats.materiales}
             </p>
-            <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
               Materiales
             </p>
           </div>
         </B2BPanel>
         <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-full bg-[var(--bg-relleno)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
             <Hammer size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-black text-[var(--text-primary)]">
+            <p className="text-2xl font-bold text-[var(--text-primary)]">
               {stats.manoObra}
             </p>
-            <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
               Mano de Obra
             </p>
           </div>
         </B2BPanel>
         <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-full bg-[var(--bg-relleno)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
             <Truck size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-black text-[var(--text-primary)]">
+            <p className="text-2xl font-bold text-[var(--text-primary)]">
               {stats.equipos}
             </p>
-            <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
               Equipos/Maq.
             </p>
           </div>
         </B2BPanel>
-        <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 shadow-sm flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-info)_20%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0">
+        <B2BPanel relleno="normal" className="flex items-center gap-4 min-w-0">
+          <div className="w-11 h-11 rounded-full bg-[var(--bg-relleno)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
             <LayoutGrid size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-black text-[var(--status-info)]">
+            <p className="text-2xl font-bold text-[var(--text-primary)]">
               {stats.apusActivos}
             </p>
-            <p className="text-[11px] font-bold text-[color-mix(in_srgb,var(--status-info)_70%,transparent)] uppercase tracking-wider">
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
               APUs Ensamblados
             </p>
           </div>
-        </div>
+        </B2BPanel>
       </div>
 
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @6xl:grid-cols-2 gap-8">

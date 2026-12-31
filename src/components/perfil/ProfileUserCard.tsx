@@ -116,13 +116,13 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
     <div className="flex flex-col items-center justify-center w-full h-full relative group p-4">
       {/* Avatar Container */}
       <div 
-        className="relative w-[120px] h-[120px] rounded-full mb-6 border-[4px] border-[var(--bg-surface)] shadow-xl overflow-hidden cursor-pointer group-hover:border-[var(--primary)] transition-colors bg-[var(--bg-surface)]"
+        className="relative w-[120px] h-[120px] rounded-full mb-6 overflow-hidden cursor-pointer shadow-card bg-[var(--bg-surface)]"
         onClick={handleUploadClick}
       >
         {avatarUrl ? (
           <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full bg-[var(--primary)] flex items-center justify-center text-[var(--bg-surface)] text-4xl font-black tracking-tighter">
+          <div className="w-full h-full bg-[var(--bg-relleno)] flex items-center justify-center text-[var(--text-secondary)] text-4xl font-semibold">
             {initials}
           </div>
         )}

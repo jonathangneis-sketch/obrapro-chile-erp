@@ -21,6 +21,7 @@ import type { Resource, ResourceCategory } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { B2BButton } from "@/components/b2b/B2BButton";
 import ResourceTable from "@/components/catalogo/ResourceTable";
 import ResourceModal from "@/components/catalogo/ResourceModal";
 
@@ -180,14 +181,15 @@ export default function CatalogoRecursosPage() {
               >
                 <RotateCcw size={14} aria-hidden />
               </button>
-              <button
+              <B2BButton
+                variant="primary"
+                tamano="sm"
                 onClick={handleNew}
                 disabled={esperandoSesion}
-                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold text-[var(--bg-surface)] bg-[var(--primary)] hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 <Plus size={14} strokeWidth={2.5} aria-hidden />
-                Nuevo Recurso
-              </button>
+                Nuevo recurso
+              </B2BButton>
             </>
           }
         />
@@ -249,7 +251,7 @@ export default function CatalogoRecursosPage() {
               </option>
             ))}
           </select>
-          <div className="flex rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-0.5">
+          <div className="flex rounded-lg bg-[var(--bg-relleno)] p-0.5">
             {STATUS_FILTROS.map((s) => (
               <button
                 key={s}
@@ -257,7 +259,7 @@ export default function CatalogoRecursosPage() {
                 onClick={() => setStatus(s)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
                   status === s
-                    ? "bg-[var(--primary)] text-[var(--bg-surface)]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >

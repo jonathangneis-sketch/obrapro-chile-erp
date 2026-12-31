@@ -70,7 +70,7 @@ export function PanelImpacto({ penalidades, impacto, datosContrato, documentos, 
       )}
 
       {impacto && impacto.exposicionMaximaPorUnidad.length > 0 && (
-        <B2BPanel relleno="normal" className="space-y-2 border-[var(--text-primary)]">
+        <B2BPanel relleno="normal" className="space-y-2">
           <p className={etiqueta}>Exposición máxima por topes (referencial)</p>
           <p className="break-words font-mono text-2xl font-black tabular-nums text-[var(--text-primary)]">
             {impacto.exposicionMaximaPorUnidad.map((u) => formatearMonto(u.monto, u.unidad)).join("  +  ")}
