@@ -3,13 +3,16 @@
 /**
  * Pantalla de bloqueo por inactividad. Oculta el panel y pide la contraseña de
  * la MISMA cuenta. No ofrece entrar con Google (en un equipo compartido anularía
- * la protección) ni cerrar sesión (borraría la cola de trabajo sin subir).
+ * la protección). «Cerrar sesión» es la salida para otra persona en el mismo
+ * equipo: `signOut` avisa antes de perder cambios sin enviar.
  */
 import React, { useState } from "react";
 import { Lock } from "lucide-react";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { mensajeErrorDesbloqueo } from "@/lib/auth/bloqueoSesion";
+import { useAuth } from "@/contexts/AuthContext";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 export function PantallaBloqueo({
   email,
@@ -20,6 +23,7 @@ export function PantallaBloqueo({
   motivo: "bloqueado_inactividad" | "bloqueado_tope";
   onDesbloquear: (contrasena: string) => Promise<void>;
 }) {
+  const { signOut } = useAuth();
   const [contrasena, setContrasena] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -128,6 +132,9 @@ export function PantallaBloqueo({
         {recuperacion && (
           <p className="text-[12px] text-[var(--text-muted)] mt-4">{recuperacion}</p>
         )}
+        <B2BButton type="button" variant="outline" className="w-full mt-6" onClick={() => void signOut()}>
+          Cerrar sesión
+        </B2BButton>
       </form>
     </main>
   );

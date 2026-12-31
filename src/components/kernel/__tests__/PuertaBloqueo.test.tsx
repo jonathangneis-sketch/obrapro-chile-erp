@@ -24,7 +24,8 @@ vi.mock("firebase/auth", () => ({
   sendPasswordResetEmail: vi.fn(),
 }));
 vi.mock("@/lib/firebase", () => ({ get auth() { return { currentUser: usuario }; } }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: usuario, sincronizarSesionServidor: vi.fn() }) }));
+const cerrarSesion = vi.fn();
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: usuario, sincronizarSesionServidor: vi.fn(), signOut: cerrarSesion }) }));
 vi.mock("@/lib/services/offlineQueueService", () => ({ processOfflineQueue: () => subirCola() }));
 let cookie: string | undefined;
 vi.mock("../DashboardShell", () => ({ LoadingScreen: () => <p>Cargando…</p>, getClientCookie: () => cookie }));
@@ -56,6 +57,19 @@ describe("PuertaBloqueo", () => {
     await montar();
     expect(texto()).toContain("Sesión bloqueada");
     expect(texto()).not.toContain("Edificio Norte");
+  });
+
+  it("bloqueada permite cerrar sesión (equipo compartido), sin entrar con Google", async () => {
+    authTime = AHORA - 31 * 60;
+    await montar();
+    const boton = [...document.querySelectorAll("button")].find((b) => b.textContent === "Cerrar sesión");
+    expect(boton?.getAttribute("type")).toBe("button");
+    await act(async () => { boton!.click(); });
+    expect(cerrarSesion).toHaveBeenCalledTimes(1);
+    // Sin argumentos: signOut avisa si hay cambios por enviar.
+    expect(cerrarSesion.mock.calls[0]).toEqual([]);
+    expect(reautenticar).not.toHaveBeenCalled();
+    expect(texto()).not.toContain("Google");
   });
 
   it("con la contraseña correcta vuelve el panel y se sube lo que quedó en cola", async () => {

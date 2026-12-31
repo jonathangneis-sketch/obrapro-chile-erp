@@ -18,11 +18,12 @@
  *
  * Borrar la copia también borra las escrituras que no alcanzaron a salir. Por
  * eso, antes de cerrar sesión, `revisarPendientes` mira si queda algo por
- * enviar; si no hay señal, `AuthContext.signOut` avisa y pide confirmar.
+ * enviar; si no hay señal, `AuthContext.signOut` avisa y pide confirmar. Con
+ * señal se sube primero la cola y, si algo no se pudo enviar, también avisa.
  */
 
 import { toast } from "sonner";
-import { getQueueLength } from "@/lib/services/offlineQueueService";
+import { getQueueLength, processOfflineQueue } from "@/lib/services/offlineQueueService";
 import { leerCambios } from "@/lib/offline/cambiosPendientes";
 
 /** Con señal, cuánto se espera a que Firestore envíe lo pendiente al salir. */
@@ -106,21 +107,30 @@ export async function borrarDatosDelEquipo(): Promise<boolean> {
 }
 
 /**
- * Paso 1 del cierre de sesión. Sin señal y con cambios por enviar, avisa que
- * se perderían y ofrece «Cerrar igual». Devuelve true si avisó: entonces el
- * cierre se detiene hasta que la persona confirme.
+ * Paso 1 del cierre de sesión. Si quedan cambios que se perderían (sin señal,
+ * o con señal pero sin poder enviarlos), avisa y ofrece «Cerrar igual».
+ * Devuelve true si avisó: entonces el cierre se detiene hasta que la persona
+ * confirme.
  */
 export async function avisarPendientesSinSenal(cerrarIgual: () => void): Promise<boolean> {
   try {
-    const pendientes = await revisarPendientes();
-    const n = totalPendientes(pendientes);
-    if (!pendientes.sinSenal || n === 0) return false;
-    toast.warning(
-      n === 1
+    let pendientes = await revisarPendientes();
+    if (!pendientes.sinSenal) {
+      if (pendientes.enCola === 0) return false;
+      await conTope(processOfflineQueue().catch(() => undefined), ESPERA_ENVIO_MS);
+      pendientes = await revisarPendientes();
+    }
+    // Con señal, lo de Firestore sale solo: solo cuenta lo que quedó en la cola.
+    const n = pendientes.sinSenal ? totalPendientes(pendientes) : pendientes.enCola;
+    if (n === 0) return false;
+    const mensaje = pendientes.sinSenal
+      ? n === 1
         ? "Hay 1 cambio que aún no sale de este equipo. Si cierras sesión sin señal, se pierde."
-        : `Hay ${n} cambios que aún no salen de este equipo. Si cierras sesión sin señal, se pierden.`,
-      { duration: 15000, action: { label: "Cerrar igual", onClick: cerrarIgual } },
-    );
+        : `Hay ${n} cambios que aún no salen de este equipo. Si cierras sesión sin señal, se pierden.`
+      : n === 1
+        ? "Hay 1 cambio que no se pudo enviar. Si cierras sesión, se pierde."
+        : `Hay ${n} cambios que no se pudieron enviar. Si cierras sesión, se pierden.`;
+    toast.warning(mensaje, { duration: 15000, action: { label: "Cerrar igual", onClick: cerrarIgual } });
     return true;
   } catch {
     return false; // si no se puede revisar, se cierra sesión como siempre
