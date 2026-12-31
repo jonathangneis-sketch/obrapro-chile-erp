@@ -371,7 +371,7 @@ export default function PasoCalculoElectrico({
               : undefined
           }
         >
-          <B2BInput aria-label="Por declarar"
+          <B2BInput aria-label="Corriente de cortocircuito del empalme en kA"
             inputMode="decimal"
             placeholder="Por declarar"
             value={iccEmpalmeKA}

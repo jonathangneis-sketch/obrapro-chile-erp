@@ -640,7 +640,7 @@ export default function ProveedoresPage() {
             style={{ display: "flex", flexDirection: "column", gap: 14 }}
           >
             <Field label="Razón Social *" error={errors.razonSocial}>
-              <input aria-label="Empresa S.A."
+              <input aria-label="Razón social"
                 value={form.razonSocial}
                 onChange={(e) => set("razonSocial", e.target.value)}
                 placeholder="Empresa S.A."
@@ -668,7 +668,7 @@ export default function ProveedoresPage() {
                 />
               </Field>
               <Field label="Giro *" error={errors.giro}>
-                <input aria-label="Comercio al por mayor"
+                <input aria-label="Giro"
                   value={form.giro}
                   onChange={(e) => set("giro", e.target.value)}
                   placeholder="Comercio al por mayor"
@@ -758,7 +758,7 @@ export default function ProveedoresPage() {
                 }}
               >
                 <Field label="Nombre *" error={errors.contactoNombre}>
-                  <input aria-label="Juan Pérez"
+                  <input aria-label="Nombre del contacto"
                     value={form.contactoNombre}
                     onChange={(e) => set("contactoNombre", e.target.value)}
                     placeholder="Juan Pérez"
@@ -766,7 +766,7 @@ export default function ProveedoresPage() {
                   />
                 </Field>
                 <Field label="Email *" error={errors.contactoEmail}>
-                  <input aria-label="juan@empresa.cl"
+                  <input aria-label="Correo del contacto"
                     type="email"
                     value={form.contactoEmail}
                     onChange={(e) => set("contactoEmail", e.target.value)}
@@ -783,7 +783,7 @@ export default function ProveedoresPage() {
                   />
                 </Field>
                 <Field label="Comuna">
-                  <input aria-label="Santiago"
+                  <input aria-label="Comuna"
                     value={form.direccionComuna}
                     onChange={(e) => set("direccionComuna", e.target.value)}
                     placeholder="Santiago"
