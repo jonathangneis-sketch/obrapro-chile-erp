@@ -96,7 +96,7 @@
  *     (`filaAnteriorAAgosto2026`), con sus vacíos conocidos.
  */
 
-import { neutralizarFormula } from "@/lib/export/celdaSegura";
+import { neutralizarFormula, sinSeparadores } from "@/lib/export/celdaSegura";
 import { TASA_CCAF_DESDE_SALUD_FONASA, TASA_SALUD_LEGAL, CODIGO_FONASA_PREVIRED } from "./previredIndicadores";
 import { diasRemunerablesEnPeriodo } from "./parametrosLiquidacion";
 
@@ -381,7 +381,7 @@ export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
   f[102] = redondear(input.cotizacionCesantiaEmpleador);
   f[105] = texto(input.centroCostosObra, 20);
 
-  return f.slice(1);
+  return f.slice(1).map((v) => sinSeparadores(v));
 }
 
 /** Campos de la fila que son cotizaciones a pagar (28, 29, 70, 71, 80, 81, 90, 94, 95, 98, 101, 102). */
@@ -442,7 +442,7 @@ function filaAnteriorAAgosto2026(input: FilaPreviredInput): string[] {
 
   col[104] = (input.centroCostosObra || "").substring(0, 20); // 105. Centro de Costos / Obra
 
-  return col;
+  return col.map((v: string) => sinSeparadores(v));
 }
 
 /**

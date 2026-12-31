@@ -15,3 +15,12 @@ export function neutralizarFormula<T>(valor: T): T | string {
   if (valor === "-" || valor === "+" || ES_MONTO.test(valor)) return valor;
   return `'${valor}`;
 }
+
+/**
+ * Para archivos separados por «;» SIN comillas (Previred, LRE): un «;» o un
+ * salto de línea dentro de un texto corre las columnas o agrega filas. Se
+ * cambian por un espacio; los números no se tocan.
+ */
+export function sinSeparadores<T>(valor: T): T | string {
+  return typeof valor === "string" ? valor.replace(/[;\r\n]+/g, " ") : valor;
+}
