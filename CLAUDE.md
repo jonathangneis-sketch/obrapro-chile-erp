@@ -226,6 +226,13 @@ Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 
   `maxDuration`. Las fallas parciales se informan con `avisarFalla`
   (`src/lib/services/avisoFallos.ts`): una alerta por origen y día y correo a
   `ALERTAS_EMAIL`. Ningún cron responde 500 sin avisar.
+- **Un cron que recorre todas las organizaciones usa `recorrerOrganizaciones`**
+  (`src/lib/services/recorrerOrganizaciones.ts`, 31-dic-2026): páginas de 200,
+  8 a la vez, y el avance del día en `cron_estado/{origen}`; una segunda entrada
+  diaria en `vercel.json` sigue donde quedó la primera (Hobby solo permite una
+  corrida al día por entrada). Nunca `collection("organizaciones").get()` entero.
+  Avisos de configuración que afectan a muchas organizaciones van en UN
+  `avisarFalla` resumen por corrida, no uno por organización.
 - Proveedor: si están `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` (opcionales
   `SMTP_PORT`, 465 por defecto, y `SMTP_FROM`), todo sale por SMTP
   (`transporteSmtp.ts`; pensado para Gmail con contraseña de aplicación, sin

@@ -42,6 +42,13 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   }),
 }));
 vi.mock("@/lib/infrastructure/apiError", () => ({ verificarSecretoCron: () => h.autorizado }));
+// El recorrido por tandas se prueba en su propio archivo.
+vi.mock("@/lib/services/recorrerOrganizaciones", () => ({
+  recorrerOrganizaciones: async ({ procesar }: { procesar: (o: unknown) => Promise<void> }) => {
+    await procesar({ id: "org-a", data: () => h.org });
+    return { procesadas: 1, conError: 0, terminado: true, yaTerminado: false };
+  },
+}));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
 vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: h.notificar }));
 vi.mock("@/lib/services/email/plazosLegales", () => ({ notificarPlazosLegales: h.correo }));
