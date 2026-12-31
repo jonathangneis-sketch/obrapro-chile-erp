@@ -309,3 +309,17 @@ describe("SEC-01 · marcaje por QR con sesión anónima", () => {
     expect(dbState.marcajes).toHaveLength(0);
   });
 });
+
+describe("validación de entrada del marcaje", () => {
+  it.each([
+    ["latitud fuera de rango", { geolocalizacion: { lat: 123, lng: 0, precision: 5 } }],
+    ["latitud como texto", { geolocalizacion: { lat: "-33", lng: -70, precision: 5 } }],
+    ["trabajador con barra", { trabajadorId: "trab_1/otra/cosa" }],
+    ["qr con barra", { qrToken: "a/b/c" }],
+  ])("rechaza %s con 400 y no escribe nada", async (_caso, cambio) => {
+    const res = await POST(req({ ...BASE, trabajadorId: "trab_1", pin: "1234", ...cambio }));
+    expect(res.status).toBe(400);
+    expect(dbState.marcajes).toHaveLength(0);
+    expect(dbState.transacciones).toBe(0);
+  });
+});

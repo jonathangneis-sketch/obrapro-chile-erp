@@ -1,3 +1,4 @@
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import type { LibroResumen } from "@/types/finanzas";
 
 const ETIQUETA_TIPO: Record<string, string> = {
@@ -9,7 +10,7 @@ const ETIQUETA_TIPO: Record<string, string> = {
 
 /** Escapa un valor para CSV (RFC 4180): comillas dobles y separadores. */
 function celda(v: string | number): string {
-  const t = String(v);
+  const t = String(neutralizarFormula(v));
   return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 

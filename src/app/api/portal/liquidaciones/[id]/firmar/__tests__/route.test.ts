@@ -69,6 +69,14 @@ describe("POST /api/portal/liquidaciones/[id]/firmar", () => {
     expect(m.get).not.toHaveBeenCalled();
   });
 
+  it("PIN de 4 dígitos: no firma y avisa a la pantalla que hay que cambiarlo", async () => {
+    m.pin.mockResolvedValue({ ok: false, status: 409, error: "cámbialo", pinDebeCambiar: true });
+    const res = await llamar();
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ pinDebeCambiar: true });
+    expect(m.firmar).not.toHaveBeenCalled();
+  });
+
   it("verifica el PIN del trabajador de la sesión, no uno enviado por el cliente", async () => {
     await llamar({ pin: "1234", trabajadorId: "99999999-9" });
     expect(m.pin).toHaveBeenCalledWith("11111111-1", "1234");

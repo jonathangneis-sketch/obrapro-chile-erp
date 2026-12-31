@@ -197,6 +197,11 @@ describe("POST /api/asistencia/marcar: método qr_scan", () => {
     expect(marcajes()).toHaveLength(0);
   });
 
+  it("un PIN antiguo de 4 dígitos sigue marcando asistencia", async () => {
+    expect((await llamar(qr())).status).toBe(200);
+    expect(m.pin).toHaveBeenCalledWith(expect.any(String), "1234", { admitirPinCorto: true });
+  });
+
   it("sin PIN y sin vínculo: 401 pinRequerido", async () => {
     const res = await llamar(qr({ pin: undefined }));
     expect(res.status).toBe(401);

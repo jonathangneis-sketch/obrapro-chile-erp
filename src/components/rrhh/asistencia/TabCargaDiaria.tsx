@@ -20,6 +20,7 @@
  *   Tailwind fijos.
  */
 
+import { urlImagenQR } from "@/lib/utils/qrImagen";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -162,7 +163,7 @@ export default function TabCargaDiaria() {
       ? `${window.location.origin}/marca-asistencia/${tok}`
       : `/marca-asistencia/${tok}`;
   const buildQRImg = (tok: string) =>
-    `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(buildQRUrl(tok))}&bgcolor=111827&color=e2e8f0&format=png&margin=12`;
+    urlImagenQR(buildQRUrl(tok), { tamano: 220, margen: 12 });
 
   // Cargar QR existente cuando hay proyecto activo
   useEffect(() => {

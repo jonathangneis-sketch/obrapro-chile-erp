@@ -14,6 +14,7 @@
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { limitar } from "@/lib/security/limiteUsuario";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { leerArchivo, nombreBucket, respuestaArchivo, rutaDeLaEmpresa, rutaStorageDesdeUrl } from "@/lib/portal/documentos/archivos";
 import { json } from "@/lib/portal/documentos/respuesta";
@@ -33,6 +34,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
+  const tope = await limitar(`portal-pdf:${sesion.uid}`, 30);
+  if (tope) return tope;
 
   const tipo = request.nextUrl.searchParams.get("tipo") ?? "";
 

@@ -11,23 +11,8 @@ import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
 import { validarEntradaRecurso } from "@/lib/domain/apu/validarEntradaApu";
+import { CAMPOS_EDITABLES_RECURSO } from "@/lib/domain/apu/camposEditables";
 import type { Resource } from "@/types/apu";
-
-/**
- * Campos que el cliente puede editar en un recurso. Quedan fuera `id`,
- * `organizationId`, `codigo` (lo asigna el servidor), `activo` (solo vía
- * `action`) y `actualizadoEn`.
- */
-const CAMPOS_EDITABLES_RECURSO = [
-  "descripcion",
-  "categoria",
-  "unidad",
-  "precioBase",
-  "moneda",
-  "codigoClasificacion",
-  "proveedor",
-  "observaciones",
-] as const;
 
 const resourceService = new ResourceService();
 

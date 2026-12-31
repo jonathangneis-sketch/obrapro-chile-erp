@@ -41,6 +41,16 @@ perdió la trazabilidad.
 - Limpieza: andamiaje de entidades financieras que nunca se conectó (el Cost Ledger vivo no cambia).
 - Paquetes sin uso fuera: `@dnd-kit/*`, `react-hook-form` y `@hookform/resolvers`, `ai`, `pdfmake`, `glob`.
 - Paquetes de desarrollo sin uso fuera: Testing Library, `@eslint/eslintrc`, `@vitejs/plugin-react`, `@types/jszip|uuid`.
+## [Sin publicar] - Seguridad: claves de terceros, validación, límites, cabeceras y PIN (2026-12-31)
+
+- Las claves de integraciones (OpenWeather, Google Maps, Mercado Público, WhatsApp) se guardan cifradas y solo por el servidor; la pantalla muestra la clave enmascarada. Requiere `INTEGRACIONES_SECRET_KEY`. Publicar primero la aplicación y después `firestore.rules`.
+- Las sesiones anónimas se rechazan por defecto en las rutas; solo entran al marcaje por QR.
+- Creación de APU y recursos con lista blanca de campos; más validación en Ley Karin, marcaje y cancelación de plan; montos de gastos y aprobaciones de pago con tipo y rango en las reglas.
+- Límite de uso en acciones de servidor, invitaciones, memorias, PDF del portal y webhook ERP.
+- El QR de asistencia se genera en el equipo (antes pasaba por un tercero y la CSP lo bloqueaba). La CSP ya no incluye unpkg.com y suma `frame-ancestors 'none'`.
+- Los CSV neutralizan los textos que Excel ejecutaría como fórmula.
+- `.env.example` completo y `.vercelignore` nuevo.
+- Un PIN de 4 dígitos sigue marcando asistencia, pero para firmar hay que cambiarlo por uno de 6.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 

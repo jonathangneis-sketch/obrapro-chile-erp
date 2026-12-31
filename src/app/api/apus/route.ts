@@ -14,6 +14,8 @@ import { orgPersonalId } from "@/types/organizacion";
 import { APUService } from "@/lib/services/APUService";
 import { validarEntradaApu } from "@/lib/domain/apu/validarEntradaApu";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
+import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
+import { CAMPOS_EDITABLES_APU } from "@/lib/domain/apu/camposEditables";
 
 const apuService = new APUService();
 
@@ -68,12 +70,14 @@ export async function POST(req: Request) {
   const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
-    const body = await req.json();
+    const recibido = await req.json();
     // Números inválidos darían NaN en el costo: se rechazan antes de guardar.
-    const validacion = validarEntradaApu(body);
+    const validacion = validarEntradaApu(recibido);
     if (!validacion.ok) {
       return NextResponse.json({ error: validacion.error }, { status: 400 });
     }
+    // Lista blanca, como en PUT: nada más del cliente llega a la base.
+    const body = soloCamposPermitidos(recibido, CAMPOS_EDITABLES_APU) as Partial<APU>;
     const apuId = crypto.randomUUID();
     const apuData = {
       ...body,

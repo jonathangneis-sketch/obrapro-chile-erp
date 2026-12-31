@@ -30,7 +30,7 @@
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
-import { tienePinFirma } from "@/lib/auth/pinFirma";
+import { estadoPinFirma } from "@/lib/auth/pinFirma";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
 import { cargoLabel } from "@/lib/shared/trabajador";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
@@ -63,14 +63,15 @@ export async function GET(request: NextRequest) {
 
     // El hash/salt del PIN de Firma nunca sale de acá — solo si existe o no,
     // para que el front sepa si mostrar "Configurar PIN" o "Cambiar PIN".
-    const pinConfigurado = await tienePinFirma(sesion.trabajadorId, trabajador);
+    const pin = await estadoPinFirma(sesion.trabajadorId, trabajador);
 
     const claveOrg = claveOrganismo(organizacion?.organismoLey16744);
     const caja = CAJAS_COMPENSACION.find((c) => c.valor === (organizacion?.cajaCompensacion ?? "").trim());
 
     return json({
       ok: true,
-      pinConfigurado,
+      pinConfigurado: pin.configurado,
+      pinDebeCambiar: pin.debeCambiar,
       trabajador: {
         nombres: trabajador.nombres,
         apellidos: trabajador.apellidos,

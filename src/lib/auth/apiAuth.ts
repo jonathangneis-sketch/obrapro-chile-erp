@@ -16,6 +16,7 @@
  */
 
 import { verificarTokenEdge } from "@/lib/auth/verifySession";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 import { NextResponse } from "next/server";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import type { JWTPayload } from "jose";
@@ -69,6 +70,12 @@ export interface OpcionesVerifyRequestAuth {
    * (pruebas, desarrollo local) no se puede consultar y vale la firma.
    */
   comprobarRevocacion?: boolean;
+  /**
+   * Las sesiones ANÓNIMAS (las abre cualquiera con la clave pública de
+   * Firebase) se rechazan por defecto. Solo el marcaje por QR
+   * (`/api/asistencia/marcar`) las admite, y prueba la identidad con el PIN.
+   */
+  permitirAnonimo?: boolean;
 }
 
 /**
@@ -143,6 +150,17 @@ export async function verifyRequestAuth(
         payload: null,
         error: NextResponse.json(
           { error: "Esta sección no está disponible para cuentas del portal." },
+          { status: 403 },
+        ),
+      };
+    }
+
+    if (!opciones.permitirAnonimo && esSesionAnonima(payload)) {
+      return {
+        uid: null,
+        payload: null,
+        error: NextResponse.json(
+          { error: MENSAJE_SESION_ANONIMA },
           { status: 403 },
         ),
       };

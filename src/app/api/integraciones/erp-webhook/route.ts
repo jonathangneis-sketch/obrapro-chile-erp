@@ -1,3 +1,4 @@
+import { limitar } from "@/lib/security/limiteUsuario";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarIdToken } from "@/lib/auth/verificarIdToken";
@@ -276,6 +277,9 @@ export async function POST(request: NextRequest) {
     denyIfAnonimo(claims) ??
     denyIfSinEscritura({ role: rolTenancy, rolAplicacion, organizationId }, "finanzas");
   if (sinPermiso) return sinPermiso;
+
+  const tope = await limitar(`erp-webhook:${uid}`, 20);
+  if (tope) return tope;
 
   // 2. Parsear body: del cliente solo se toma QUÉ estado de pago es. El resto
   //    de lo que mande dentro de `edp` se descarta (ver cabecera del archivo).

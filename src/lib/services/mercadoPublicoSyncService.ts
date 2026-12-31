@@ -10,6 +10,7 @@
  * - Human-in-the-loop en red flags críticos: generamos alerta sin auto-aprobar
  */
 
+import { leerSecretoIntegracion } from "@/lib/services/integraciones/secretosIntegracion";
 import { ErrorCircuitoAbierto, fetchConTimeout } from "@/lib/infrastructure/fetchConTimeout";
 import { adminDb } from "@/lib/firebaseAdmin";
 import type { Oportunidad, EtapaLicitacion } from "@/lib/stores/useLicitacionesStore";
@@ -336,16 +337,8 @@ export async function getTicketForOrg(organizacionId?: string): Promise<string |
   // 1. Config de la organización (el cliente lo configuró en Integraciones)
   if (organizacionId) {
     try {
-      const db = adminDb();
-      const snap = await db
-        .collection("organizaciones")
-        .doc(organizacionId)
-        .collection("integraciones")
-        .doc("mercado-publico")
-        .get();
-
-      const ticket = snap.data()?.ticket;
-      if (ticket && typeof ticket === "string" && ticket.length > 10) {
+      const ticket = await leerSecretoIntegracion(organizacionId, "mercado-publico", "ticket");
+      if (ticket && ticket.length > 10) {
         return ticket;
       }
     } catch (err) {

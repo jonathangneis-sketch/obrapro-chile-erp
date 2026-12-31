@@ -17,6 +17,7 @@
  * confíe en un control que nadie está ejerciendo.
  */
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useMemo, useState } from "react";
@@ -177,7 +178,7 @@ export default function GuiasDespachoPage() {
       m.observacion ?? "",
     ]);
     const csv = [encabezados, ...filas]
-      .map((fila) => fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"))
+      .map((fila) => fila.map((v) => `"${String(neutralizarFormula(v)).replace(/"/g, '""')}"`).join(";"))
       .join("\r\n");
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

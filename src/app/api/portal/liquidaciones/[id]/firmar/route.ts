@@ -60,7 +60,7 @@ export async function POST(
     const verificacionPin = await verificarPinFirma(sesion.trabajadorId, body?.pin);
     if (!verificacionPin.ok) {
       return NextResponse.json(
-        { error: verificacionPin.error, pinNoConfigurado: verificacionPin.pinNoConfigurado },
+        { error: verificacionPin.error, pinNoConfigurado: verificacionPin.pinNoConfigurado, pinDebeCambiar: verificacionPin.pinDebeCambiar },
         { status: verificacionPin.status },
       );
     }

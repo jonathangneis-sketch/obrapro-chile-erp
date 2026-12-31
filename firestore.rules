@@ -572,16 +572,14 @@ service cloud.firestore {
       }
 
       /**
-       * integraciones — API keys y tokens de terceros (SII, Mercado Público,
-       * Flow, etc.) guardados por la pantalla Configuración → Integraciones.
-       * Antes los leía cualquier miembro (incluido un lector) por el catch-all
-       * de arriba. Ahora solo owner/editor con rol de aplicación ADMIN o
-       * SUPER_ADMIN; los servicios de servidor usan Admin SDK y no pasan por
-       * estas reglas.
+       * integraciones — API keys y tokens de terceros. SOLO SERVIDOR: la
+       * pantalla Configuración → Integraciones va por `/api/integraciones/config`
+       * y `/api/integraciones/proveedor-dte` (Admin SDK, no pasa por aquí), que
+       * guardan las claves cifradas y nunca las devuelven. Desde el navegador
+       * no las lee ni escribe nadie, tampoco un administrador.
        */
       match /integraciones/{integId} {
-        allow read, write: if esOwnerOEditor(orgId)
-          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']);
+        allow read, write: if false;
       }
     }
 
@@ -1421,11 +1419,34 @@ service cloud.firestore {
     function rolesFinanzasObra() {
       return ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO'];
     }
+    // Montos: número, dentro de un rango razonable (NaN e infinito quedan
+    // fuera). El único escritor del navegador es ControlGastosView.
+    function montoValido(d, campo) {
+      return !(campo in d)
+        || (d[campo] is number && d[campo] >= -10000000000000 && d[campo] <= 10000000000000);
+    }
+    function textoValido(d, campo, maximo) {
+      return !(campo in d) || (d[campo] is string && d[campo].size() <= maximo);
+    }
+    function gastoValido(d) {
+      return montoValido(d, 'montoNeto') && montoValido(d, 'montoIva')
+        && montoValido(d, 'montoTotal') && montoValido(d, 'otrosImpuestos')
+        && textoValido(d, 'razonSocial', 500) && textoValido(d, 'rutProveedor', 50)
+        && textoValido(d, 'descripcion', 5000);
+    }
     match /proyectos/{proyectoId}/gastos/{gastoId} {
       allow create: if escribeObraCon(proyectoId, rolesObra().concat(['CONTADOR']))
+        && gastoValido(request.resource.data)
         && (request.resource.data.get('estadoPago', 'pendiente') == 'pendiente'
           || tieneRolAplicacion(rolesFinanzasObra()));
-      allow update, delete: if escribeObraCon(proyectoId, rolesFinanzasObra());
+      // Solo se revisa si cambian esos campos: un gasto antiguo se puede pagar.
+      allow update: if escribeObraCon(proyectoId, rolesFinanzasObra())
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'montoNeto', 'montoIva', 'montoTotal', 'otrosImpuestos',
+              'razonSocial', 'rutProveedor', 'descripcion'
+            ])
+          || gastoValido(request.resource.data));
+      allow delete: if escribeObraCon(proyectoId, rolesFinanzasObra());
     }
 
     // Aprobación de pago a subcontratistas: nace «recibido»; terreno y
@@ -1437,7 +1458,14 @@ service cloud.firestore {
     match /proyectos/{proyectoId}/aprobaciones_pago/{aprobacionId} {
       allow create: if escribeObraCon(proyectoId, rolesObra().concat(['CONTADOR']))
         && request.resource.data.get('estadoActual', '') == 'recibido'
-        && !request.resource.data.keys().hasAny(['firmaFinanzas', 'estado', 'fechaAprobacion']);
+        && !request.resource.data.keys().hasAny(['firmaFinanzas', 'estado', 'fechaAprobacion'])
+        && montoValido(request.resource.data, 'montoNetoCobrado')
+        && montoValido(request.resource.data, 'montoIva')
+        && montoValido(request.resource.data, 'montoTotal')
+        // Retención y líquido salen del % del subcontratista, que puede faltar
+        // (quedan NaN): solo se exige que sean números.
+        && request.resource.data.get('retencionAplicada', 0) is number
+        && request.resource.data.get('montoLiquido', 0) is number;
       allow update: if esOwnerOEditor(orgDelProyecto(proyectoId))
         && (
           (tieneRolAplicacion(rolesFinanzasObra())

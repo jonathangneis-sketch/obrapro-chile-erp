@@ -24,6 +24,7 @@
  * que no se pierda al exportarlo.
  */
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import {
   CATALOGO_DATOS,
   ORDEN_CATEGORIAS,
@@ -245,7 +246,7 @@ export function detectarFaltantes(responsable: ResponsableRat): string[] {
 
 /** Escapa una celda CSV y la entrecomilla. */
 function celda(valor: string | number | boolean | null | undefined): string {
-  const texto = valor === null || valor === undefined ? "" : String(valor);
+  const texto = valor === null || valor === undefined ? "" : String(neutralizarFormula(valor));
   return `"${texto.replace(/"/g, '""')}"`;
 }
 

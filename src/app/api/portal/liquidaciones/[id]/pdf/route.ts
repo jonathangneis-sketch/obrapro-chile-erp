@@ -12,6 +12,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { limitar } from "@/lib/security/limiteUsuario";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { liquidacionEmisionService } from "@/lib/services/liquidacionEmisionService";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
@@ -27,6 +28,8 @@ export async function GET(
   if (!auth.ok)
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
+  const tope = await limitar(`portal-pdf:${sesion.uid}`, 30);
+  if (tope) return tope;
 
   try {
     const liq = await liquidacionAdminRepository.getLiquidacion(
