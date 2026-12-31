@@ -446,3 +446,39 @@ export function ncAbierta(estado: string | undefined): boolean {
     estado === "abierta" || estado === "ABIERTA" || estado === "pendiente" || estado === "Pendiente"
   );
 }
+
+export interface PlazoObra {
+  /** "Día 34 de 180" o "Parte en 5 día(s)". */
+  texto: string;
+  /** % del plazo consumido; null sin fecha de término. */
+  pct: number | null;
+  /** Días a la fecha de término (negativo = vencido); null sin fecha. */
+  diasRestantes: number | null;
+}
+
+/**
+ * Avance del plazo de la obra. El plazo cuenta el día de inicio y el de
+ * término (inicio 1-mar y término 3-mar son 3 días): el día de inicio es
+ * «Día 1» y el de término es «Día N de N». Antes el total se contaba sin el
+ * último día y la obra llegaba a «N de N» un día antes de terminar.
+ */
+export function plazoDeObra(
+  fechaInicio: string | undefined,
+  fechaTermino: string | undefined,
+  hoy: string,
+): PlazoObra | null {
+  if (!fechaInicio) return null;
+  const transcurridos = diasEntre(fechaInicio, hoy);
+  const diasRestantes = fechaTermino ? diasEntre(hoy, fechaTermino) : null;
+  if (transcurridos < 0) {
+    return { texto: `Parte en ${Math.abs(transcurridos)} día(s)`, pct: 0, diasRestantes };
+  }
+  if (!fechaTermino) return { texto: `Día ${transcurridos + 1}`, pct: null, diasRestantes };
+  const totales = diasEntre(fechaInicio, fechaTermino) + 1;
+  if (totales <= 0) return { texto: `Día ${transcurridos + 1}`, pct: null, diasRestantes };
+  return {
+    texto: `Día ${Math.min(transcurridos + 1, totales)} de ${totales}`,
+    pct: Math.min(100, Math.round(((transcurridos + 1) / totales) * 100)),
+    diasRestantes,
+  };
+}

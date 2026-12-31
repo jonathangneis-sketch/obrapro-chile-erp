@@ -26,6 +26,7 @@
  * `cron_cobranza/{orgId}_{AAAA-MM-DD}`, escrito solo tras un envío exitoso.
  */
 import { confirmarMarcadorCron, liberarMarcadorCron, reservarMarcadorCron, type DocumentoMarcador } from "@/lib/services/cronMarcador";
+import { esOrganizacionDePrueba } from "@/lib/org/organizacionPrueba";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
@@ -101,6 +102,8 @@ async function revisarCobranza() {
 
   for (const orgDoc of orgsSnap.docs) {
     const orgId = orgDoc.id;
+    // Empresas de prueba en la base real: no generan avisos ni correos.
+    if (esOrganizacionDePrueba(orgId, orgDoc.data())) continue;
     const orgData = orgDoc.data();
     let reservado: DocumentoMarcador | null = null;
     try {

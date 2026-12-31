@@ -10,6 +10,7 @@ import {
 import { db } from "../firebase";
 import { TarjetaLean, EstadoTarjetaLean } from "@/types/leanTypes";
 import { actualizarAvanceReal } from "./programacionService";
+import { actualizarAvanceEnProgramacion } from "./lean/avanceProgramacion";
 
 // ── CRUD TARJETAS LEAN ───────────────────────────────────────────────────────
 
@@ -127,7 +128,7 @@ export async function sincronizarGantt(
 
   if (snap.empty) {
     // Si no hay tarjetas, el avance desde Lean es 0.
-    await actualizarAvanceReal(proyectoId, tareaGanttId, 0);
+    await empujarAvance(proyectoId, tareaGanttId, 0);
     return;
   }
 
@@ -149,5 +150,18 @@ export async function sincronizarGantt(
   if (promedioAvance > 100) promedioAvance = 100;
 
   // Empujar a la capa Ejecutiva (Gantt)
-  await actualizarAvanceReal(proyectoId, tareaGanttId, promedioAvance);
+  await empujarAvance(proyectoId, tareaGanttId, promedioAvance);
+}
+
+/**
+ * El avance va a la carta Gantt de Programación; solo si la tarea no está ahí
+ * (obras antiguas) se escribe en la colección `cronograma`.
+ */
+async function empujarAvance(
+  proyectoId: string,
+  tareaGanttId: string,
+  avance: number,
+): Promise<void> {
+  const enProgramacion = await actualizarAvanceEnProgramacion(proyectoId, tareaGanttId, avance);
+  if (!enProgramacion) await actualizarAvanceReal(proyectoId, tareaGanttId, avance);
 }

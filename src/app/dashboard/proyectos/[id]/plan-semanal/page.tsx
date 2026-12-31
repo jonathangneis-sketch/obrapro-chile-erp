@@ -16,7 +16,7 @@ import {
   getTarjetasLean,
   moverTarjetaLean,
 } from "@/lib/services/leanService";
-import { ProgramacionRepository } from "@/lib/repositories/ProgramacionRepo";
+import { tareasParaVincular } from "@/lib/services/lean/avanceProgramacion";
 import {
   avanceParaEstado,
   calcularResumenPlanSemanal,
@@ -79,18 +79,12 @@ export default function PlanSemanalPage() {
     if (!projectId) return;
     let cancelado = false;
 
-    ProgramacionRepository.getTareas(
-      sesion?.organizationId ?? "",
-      projectId,
-    )
+    // Las tareas salen de la carta Gantt de Programación (o, en obras
+    // antiguas, de la colección `cronograma`).
+    tareasParaVincular(sesion?.organizationId ?? "", projectId)
       .then((tareas) => {
         if (cancelado) return;
-        setTareasGantt(
-          tareas.map((tarea) => ({
-            id: tarea.id,
-            nombre: tarea.nombre ?? tarea.id,
-          })),
-        );
+        setTareasGantt(tareas);
       })
       .catch((error) => {
         console.error("Error cargando tareas de Gantt", error);

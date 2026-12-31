@@ -235,6 +235,21 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect((await res.json()).organizacionesRevisadas).toBe(1);
   });
 
+  it("las empresas de prueba (conocidas o con esPrueba) se saltan: ni campana ni correo", async () => {
+    h.orgs = [
+      { id: "demo-org-001", data: { emailRrhh: "demo@a.cl" } },
+      { id: "org-prueba", data: { emailRrhh: "x@a.cl", esPrueba: true } },
+      { id: "org-b", data: { emailRrhh: "rrhh@b.cl" } },
+    ];
+    const res = await GET({} as never);
+    expect(h.correo).toHaveBeenCalledTimes(1);
+    expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "rrhh@b.cl" });
+    expect(h.notificar).toHaveBeenCalledTimes(1);
+    expect((h.notificar.mock.calls[0] as unknown[])[0]).toMatchObject({ organizationId: "org-b" });
+    expect(h.avisarFalla).not.toHaveBeenCalled();
+    expect((await res.json()).organizacionesRevisadas).toBe(1);
+  });
+
   it("si no hay alertas urgentes no avisa ni escribe a nadie", async () => {
     h.alertas = [alerta("proximo")];
     await GET({} as never);
