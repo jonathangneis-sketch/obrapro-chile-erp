@@ -35,6 +35,9 @@ export default defineConfig({
     ],
     coverage: {
       provider: "v8",
+      // Vitest 4 solo cuenta lo que las pruebas cargan salvo que se le diga: sin
+      // esto el porcentaje dejaría de ver los archivos sin ninguna prueba.
+      include: ["src/**/*.{ts,tsx}"],
       reporter: ["text", "lcov"],
       // Umbral tipo trinquete: es la cobertura REAL medida al activar el
       // proveedor v8 (6-nov-2026: 13,03 % de líneas, 397 archivos / 4.608

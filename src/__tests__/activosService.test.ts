@@ -7,9 +7,12 @@ const store: Record<string, Record<string, Doc>> = {};
 
 vi.mock("@/lib/finance/application/CostLedgerApplicationService", () => {
   return {
-    CostLedgerApplicationService: vi.fn().mockImplementation(() => ({
-      recordActualCost: vi.fn().mockResolvedValue({ status: "CREATED", idempotencyKey: "test-key" })
-    }))
+    // `function` y no flecha: el servicio hace `new`, y Vitest 4 construye con la implementación.
+    CostLedgerApplicationService: vi.fn().mockImplementation(function () {
+      return {
+        recordActualCost: vi.fn().mockResolvedValue({ status: "CREATED", idempotencyKey: "test-key" }),
+      };
+    }),
   };
 });
 vi.mock("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository", () => {

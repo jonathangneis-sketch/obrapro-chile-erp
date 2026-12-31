@@ -127,7 +127,7 @@
     "@types/pdfmake": "^0.3.3",
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^5.0.1",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
@@ -135,9 +135,9 @@
     "lint-staged": "^17.6.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "^5.4.21",
+    "vite": "^7.3.8",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

@@ -34,6 +34,7 @@ perdió la trazabilidad.
 - `uuid` 11.1.1 forzado donde lo traen exceljs y la cadena de firebase-admin (evita subir firebase-admin a 14).
 - Se quita `puppeteer` (solo lo usaba `scripts/debug-browser.cjs`, que entraba con una cookie de invitado que ya no existe). `ws` 8.23.4.
 - jsdom 26 → 29.1.1 (`parse5` con aviso).
+- Vitest 3 → 4.1 y Vite 5 → 7.3 (avisos críticos de las herramientas de prueba). Ahora los hilos se limitan con `--maxWorkers`, no con `poolOptions`; la cobertura declara `include` para seguir contando archivos sin pruebas.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 

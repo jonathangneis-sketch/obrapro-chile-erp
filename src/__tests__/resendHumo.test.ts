@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Resend } from "resend";
 
 const responder = (cuerpo: unknown, status = 200) =>
-  vi.fn(async (_url: string, _opciones: RequestInit) =>
+  vi.fn<(url: string, opciones: RequestInit) => Promise<Response>>(async () =>
     new Response(JSON.stringify(cuerpo), {
       status,
       headers: { "content-type": "application/json" },

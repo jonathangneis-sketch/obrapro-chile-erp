@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   limite: vi.fn(),
   modulo: vi.fn(),
-  gets: { trabajadores: vi.fn(), liquidaciones_sueldo: vi.fn() } as Record<string, ReturnType<typeof vi.fn>>,
+  gets: { trabajadores: vi.fn(), liquidaciones_sueldo: vi.fn() } as Record<string, ReturnType<typeof vi.fn<() => unknown>>>,
   donde: vi.fn(),
 }));
 
