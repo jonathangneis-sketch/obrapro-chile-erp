@@ -22,6 +22,14 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Estilo sereno en todo el ERP: menos es más (2026-12-31)
+
+- Menús de módulo (abastecimiento, activos, configuración, empresa, finanzas, perfil, proyectos) como lista agrupada: título gris, filas con ícono, nombre y una línea de apoyo, sin cápsulas (`PremiumModuleCard`).
+- Finanzas: el panel lateral pasa a «Vencimientos próximos», sin repetir las cifras de arriba ni los accesos del menú; solo los vencidos o por vencer en 3 días llevan aviso.
+- Pestañas y cambios de vista en segmento gris con la elegida en blanco (`tabs.tsx`, CRM, catálogo); filtros elegidos en tinta (APU por capítulo, Filtros de licitaciones).
+- Sin naranja ni color de relleno decorativo: avatar del perfil, indicadores de APU, estado vacío de órdenes de compra y KPI de licitaciones en gris neutro (solo «En cobranza» queda en rojo si hay vencidas).
+- Abastecimiento y activos: los títulos de los gráficos ya no se parten letra por letra en pantallas medianas.
+- Catálogo de recursos: «Nuevo recurso» con el botón canónico.
 ## [Sin publicar] - Ver los documentos antes de bajarlos y portal del trabajador sin códigos que no entiende (2026-12-31)
 
 **Para quién:** trabajadores en el portal, RR.HH. y quien genere un PDF en el panel.

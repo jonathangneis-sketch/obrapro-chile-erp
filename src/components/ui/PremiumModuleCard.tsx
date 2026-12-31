@@ -5,10 +5,21 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Grupo de accesos de un hub (Finanzas, Abastecimiento, Configuración, Empresa,
+ * Proyectos, Activos, Perfil).
+ *
+ * Estilo sereno (30-dic-2026), el mismo lenguaje que `MapaAccesos`: el nombre
+ * del grupo va arriba en gris, y debajo una tarjeta blanca con una fila por
+ * acceso separadas por líneas finas, como los ajustes de un teléfono. La
+ * etiqueta (`badge`) ya no es una cápsula en mayúsculas: se lee como una línea
+ * corta bajo el nombre que dice de qué trata. Menos ruido, misma información.
+ */
 export interface ModuleLinkItem {
   icon?: React.ReactNode;
   label: string;
   href?: string;
+  /** Pista corta de qué trata el acceso; se muestra bajo el nombre. */
   badge?: string;
   onClick?: () => void;
   disabled?: boolean;
@@ -18,149 +29,78 @@ export interface ModuleLinkItem {
 export interface PremiumModuleCardProps {
   title: string;
   icon?: React.ReactNode;
-  themeColor?: string; // Mantengo prop para compatibilidad, pero uso diseño unificado
+  /** Se conserva por compatibilidad; el diseño es uno solo. */
+  themeColor?: string;
   links: ModuleLinkItem[];
 }
 
-export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps) {
+const CLASE_FILA =
+  "group/link flex min-h-14 items-center gap-3 px-4 py-3 text-[var(--text-primary)] transition-colors duration-200";
+
+function Contenido({ link }: { link: ModuleLinkItem }) {
+  return (
+    <>
+      {link.icon && <span className="flex w-5 shrink-0 justify-center text-[var(--text-secondary)]">{link.icon}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-medium leading-snug" title={link.label}>
+          {link.label}
+        </span>
+        {link.badge && (
+          <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-[var(--text-muted)]">{link.badge}</span>
+        )}
+      </span>
+    </>
+  );
+}
+
+export function PremiumModuleCard({ title, links }: PremiumModuleCardProps) {
   // Una tarjeta sin enlaces (p. ej. todos ocultos por rol) no se dibuja vacía.
   if (links.length === 0) return null;
   return (
-    <div 
-      className="flex flex-col h-full group/card transition-colors duration-300"
-      style={{ 
-        background: "var(--bg-base)",
-        border: "1px solid var(--border-default)" 
-      }}
-    >
-      {/* Header Brutalista */}
-      <div 
-        className="p-4 flex items-center gap-3 transition-colors duration-300"
-        style={{
-          borderBottom: "1px solid var(--border-default)",
-          background: "var(--bg-elevated)"
-        }}
-      >
-        {icon && (
-          <div 
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-            style={{
-              border: "1px solid var(--border-default)",
-              background: "var(--bg-base)",
-              color: "var(--text-primary)"
-            }}
-          >
-            {icon}
-          </div>
-        )}
-        <h2 
-          className="text-sm font-mono font-bold tracking-widest uppercase leading-none truncate flex-1"
-          style={{ color: "var(--text-primary)" }}
-        >
-          {title}
-        </h2>
-      </div>
-
-      {/* Cuerpo / Enlaces */}
-      <div className="flex flex-col flex-grow" style={{ background: "var(--bg-base)" }}>
+    <section className="flex h-full flex-col" aria-label={title}>
+      <h2 className="mb-2 px-1 text-[13px] font-semibold text-[var(--text-muted)]">{title}</h2>
+      <ul className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl bg-[var(--bg-surface)] shadow-card">
         {links.map((link, i) => {
-          const commonClasses = "group/link flex items-center justify-between p-4 transition-colors duration-200 cursor-pointer border-b last:border-b-0";
-          
-          const InnerContent = (
-            <>
-              <div className="flex items-center gap-4 min-w-0 flex-1">
-                {link.icon && (
-                  <span className="transition-colors duration-200 shrink-0" style={{ color: "inherit" }}>
-                    {link.icon}
-                  </span>
-                )}
-                <span className="text-[13px] font-mono font-bold uppercase tracking-tight transition-colors duration-200 truncate" style={{ color: "inherit" }} title={link.label}>
-                  {link.label}
-                </span>
-              </div>
-  
-              <div className="flex items-center gap-3 shrink-0 ml-2">
-                {link.badge && (
-                  <span 
-                    className="px-2 py-0.5 text-[10.5px] font-mono font-black uppercase tracking-widest transition-colors duration-200 group-hover/link:bg-[var(--primary)] group-hover/link:border-[var(--primary)] group-hover/link:text-[var(--bg-surface)] shrink-0"
-                    style={{
-                      background: "var(--bg-elevated)",
-                      border: "1px solid var(--border-default)",
-                      color: "var(--text-primary)"
-                    }}
-                  >
-                    {link.badge}
-                  </span>
-                )}
-                
-                <div className="transition-colors duration-200 shrink-0" style={{ color: "inherit" }}>
-                  <ChevronRight size={16} strokeWidth={2.5} />
-                </div>
-              </div>
-            </>
-          );
-
           if (link.disabled) {
             return (
-              <div
-                key={i}
-                title={link.disabledReason ?? "Todavía no disponible"}
-                aria-disabled="true"
-                className={cn(commonClasses, "opacity-60 cursor-not-allowed")}
-                style={{ 
-                  borderColor: "var(--border-default)",
-                  color: "var(--text-primary)"
-                }}
-              >
-                {link.icon && (
-                  <span className="mr-4" style={{ color: "var(--text-primary)" }}>
-                    {link.icon}
-                  </span>
-                )}
-                <span className="flex-1 text-[13px] font-mono font-bold uppercase tracking-tight" style={{ color: "var(--text-primary)" }}>
-                  {link.label}
-                </span>
-              </div>
+              <li key={i}>
+                <div
+                  title={link.disabledReason ?? "Todavía no disponible"}
+                  aria-disabled="true"
+                  className={cn(CLASE_FILA, "cursor-not-allowed opacity-60")}
+                >
+                  <Contenido link={link} />
+                </div>
+              </li>
             );
           }
-
+          const flecha = (
+            <ChevronRight size={16} strokeWidth={2} aria-hidden className="shrink-0 text-[var(--text-muted)] transition-transform group-hover/link:translate-x-0.5" />
+          );
           if (link.href && !link.onClick) {
             return (
-              <Link 
-                key={i} 
-                href={link.href} 
-                className={cn(
-                  commonClasses, 
-                  "hover:!bg-[var(--text-primary)] hover:!text-[var(--bg-surface)]"
-                )}
-                style={{ 
-                  borderColor: "var(--border-default)",
-                  color: "var(--text-primary)"
-                }}
-              >
-                {InnerContent}
-              </Link>
+              <li key={i}>
+                <Link href={link.href} className={cn(CLASE_FILA, "hover:bg-[var(--bg-subtle)]")}>
+                  <Contenido link={link} />
+                  {flecha}
+                </Link>
+              </li>
             );
           }
-
           return (
-            <div 
-              key={i} 
-              className={cn(
-                commonClasses, 
-                "hover:!bg-[var(--text-primary)] hover:!text-[var(--bg-surface)]"
-              )} 
-              onClick={link.onClick}
-              style={{ 
-                borderColor: "var(--border-default)",
-                color: "var(--text-primary)"
-              }}
-            >
-              {InnerContent}
-            </div>
+            <li key={i}>
+              <button
+                type="button"
+                onClick={link.onClick}
+                className={cn(CLASE_FILA, "w-full text-left hover:bg-[var(--bg-subtle)]")}
+              >
+                <Contenido link={link} />
+                {flecha}
+              </button>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

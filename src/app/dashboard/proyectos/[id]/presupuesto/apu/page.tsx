@@ -464,7 +464,7 @@ export default function APUPage() {
               className={cn(
                 "px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider border transition-colors",
                 !capituloFiltro
-                  ? "bg-[var(--primary)] text-[var(--text-inverse)] border-[var(--primary)]"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]"
                   : "text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]"
               )}
             >
@@ -480,7 +480,7 @@ export default function APUPage() {
                   className={cn(
                     "px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider border transition-colors",
                     active
-                      ? "bg-[var(--primary)] text-[var(--text-inverse)] border-[var(--primary)]"
+                      ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]"
                       : "text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]"
                   )}
                 >
