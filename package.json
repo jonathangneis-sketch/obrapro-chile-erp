@@ -55,7 +55,7 @@
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.0",
     "@xmldom/xmldom": "^0.8.14",
-    "ai": "^6.0.182",
+    "ai": "^7.1.21",
     "axios": "^1.19.0",
     "body-parser": "^2.3.0",
     "browser-image-compression": "^2.0.2",
