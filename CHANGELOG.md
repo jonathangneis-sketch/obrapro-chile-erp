@@ -35,6 +35,7 @@ perdió la trazabilidad.
 - Se quita `puppeteer` (solo lo usaba `scripts/debug-browser.cjs`, que entraba con una cookie de invitado que ya no existe). `ws` 8.23.4.
 - jsdom 26 → 29.1.1 (`parse5` con aviso).
 - Vitest 3 → 4.1 y Vite 5 → 7.3 (avisos críticos de las herramientas de prueba). Ahora los hilos se limitan con `--maxWorkers`, no con `poolOptions`; la cobertura declara `include` para seguir contando archivos sin pruebas.
+- Limpieza: fuera 8 hooks que ninguna pantalla importaba (incluido el viejo simulador de plan `usePlanLimits`).
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 

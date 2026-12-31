@@ -3,7 +3,7 @@
  *
  * Fachada unificada que genera la memoria con @react-pdf/renderer
  * (`MemoriaElectricaPdfDocument.tsx`) manteniendo la interfaz de llamada
- * sincrónica para hooks y componentes (`useElectricalPdf.ts`, `MemoriaElectrica.tsx`).
+ * sincrónica para componentes (`MemoriaElectrica.tsx`).
  */
 import React, { type ReactElement } from "react";
 import type {
