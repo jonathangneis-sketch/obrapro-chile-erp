@@ -11,7 +11,6 @@ import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
-import { configuracionRepository } from "@/lib/repositories/ConfiguracionRepository";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2,
@@ -1090,7 +1089,6 @@ export default function IntegracionesPage() {
       if (!sesion?.organizationId || isAnonymous) {
         throw new Error("No se pudo identificar tu organización.");
       }
-      const orgId = sesion.organizationId;
       if (id === PROVEEDOR_DTE_ID) {
         // La API key se envía UNA vez al servidor, que la cifra y la guarda con Admin SDK.
         const idToken = await auth.currentUser?.getIdToken();
@@ -1113,10 +1111,18 @@ export default function IntegracionesPage() {
         setSavedConfigs((c) => ({ ...c, [id]: true }));
         return;
       }
-      await configuracionRepository.saveIntegracion(orgId, id, {
-        ...values,
-        updatedAt: new Date().toISOString(),
+      // Las claves se envían al servidor, que las cifra; el navegador no escribe en la base.
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) throw new Error("Sesión no válida. Vuelve a iniciar sesión.");
+      const res = await fetch("/api/integraciones/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ id, values }),
       });
+      if (!res.ok) {
+        const d = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(d?.error ?? "No se pudo guardar la configuración.");
+      }
       setSavedConfigs((c) => ({ ...c, [id]: true }));
     },
     [sesion?.organizationId, isAnonymous],
@@ -1127,11 +1133,16 @@ export default function IntegracionesPage() {
     const loadIntegraciones = async () => {
       if (!sesion?.organizationId || isAnonymous) return;
       try {
-        const snap = await configuracionRepository.listIntegraciones(
-          sesion.organizationId,
-        );
+        const idToken = await auth.currentUser?.getIdToken();
+        if (!idToken) return;
+        const res = await fetch("/api/integraciones/config", {
+          headers: { Authorization: `Bearer ${idToken}` },
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const { integraciones } = (await res.json()) as { integraciones: { id: string }[] };
         const configs: Record<string, boolean> = {};
-        snap.forEach((doc) => {
+        integraciones.forEach((doc) => {
           configs[doc.id] = true;
         });
         setSavedConfigs(configs);

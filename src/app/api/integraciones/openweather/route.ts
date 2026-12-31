@@ -17,7 +17,7 @@ import {
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
-import { adminDb } from "@/lib/firebaseAdmin";
+import { leerSecretoIntegracion } from "@/lib/services/integraciones/secretosIntegracion";
 
 const WEATHER_LIMIT = { windowMs: 10 * 60_000, max: 20 };
 
@@ -95,13 +95,7 @@ export async function GET(req: NextRequest) {
   let apiKey: string | undefined;
   if (authResult.organizationId) {
     try {
-      const snap = await adminDb()
-        .collection("organizaciones")
-        .doc(authResult.organizationId)
-        .collection("integraciones")
-        .doc("openweather")
-        .get();
-      apiKey = (snap.data()?.apiKey as string | undefined)?.trim() || undefined;
+      apiKey = await leerSecretoIntegracion(authResult.organizationId, "openweather", "apiKey");
     } catch (err) {
       console.error("[/api/integraciones/openweather] Firestore:", err);
     }

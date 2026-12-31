@@ -572,16 +572,14 @@ service cloud.firestore {
       }
 
       /**
-       * integraciones — API keys y tokens de terceros (SII, Mercado Público,
-       * Flow, etc.) guardados por la pantalla Configuración → Integraciones.
-       * Antes los leía cualquier miembro (incluido un lector) por el catch-all
-       * de arriba. Ahora solo owner/editor con rol de aplicación ADMIN o
-       * SUPER_ADMIN; los servicios de servidor usan Admin SDK y no pasan por
-       * estas reglas.
+       * integraciones — API keys y tokens de terceros. SOLO SERVIDOR: la
+       * pantalla Configuración → Integraciones va por `/api/integraciones/config`
+       * y `/api/integraciones/proveedor-dte` (Admin SDK, no pasa por aquí), que
+       * guardan las claves cifradas y nunca las devuelven. Desde el navegador
+       * no las lee ni escribe nadie, tampoco un administrador.
        */
       match /integraciones/{integId} {
-        allow read, write: if esOwnerOEditor(orgId)
-          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']);
+        allow read, write: if false;
       }
     }
 
