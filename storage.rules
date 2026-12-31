@@ -41,11 +41,19 @@ service firebase.storage {
     }
 
     /**
+     * Sesión anónima (la que usa la marcación QR). No sube ni borra archivos:
+     * ese flujo pasa por la API.
+     */
+    function esAnonimo() {
+      return request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    /**
      * ¿Puede editar en la organización? (owner o editor — mismo criterio que
      * esOwnerOEditor() en firestore.rules). Excluye al rol `lector`.
      */
     function esOwnerOEditor(orgId) {
-      return isMiembro(orgId) && request.auth.token.role in ['owner', 'editor'];
+      return isMiembro(orgId) && !esAnonimo() && request.auth.token.role in ['owner', 'editor'];
     }
 
     /**
@@ -91,6 +99,7 @@ service firebase.storage {
      */
     function esEditorDelProyecto(proyectoId) {
       return isAuth()
+        && !esAnonimo()
         && request.auth.token.role in ['owner', 'editor']
         && proyectoEsDeMiOrg(proyectoId);
     }
@@ -155,9 +164,9 @@ service firebase.storage {
     // {empresaId} aquí ES el organizationId real (mismo valor, igual que en firestore.rules).
     match /obras/{empresaId}/{proyectoId}/parte-diario/{date}/{fileName} {
       allow read: if isMiembro(empresaId);
-      allow create: if resource == null && isMiembro(empresaId) && isValidImage();
+      allow create: if resource == null && esOwnerOEditor(empresaId) && isValidImage();
       // Los PDF definitivos los escribe el Admin SDK al cerrar el parte. Un
-      // cliente miembro solo puede crear fotos; no puede reemplazar ni borrar
+      // owner/editor solo puede crear fotos; no puede reemplazar ni borrar
       // evidencia archivada ni imágenes ya vinculadas a un parte.
       allow update, delete: if false;
     }
@@ -167,7 +176,7 @@ service firebase.storage {
     // Mismo criterio que el parte diario: solo crear (evidencia), nunca reemplazar ni borrar.
     match /obras/{empresaId}/{proyectoId}/recepciones/{date}/{fileName} {
       allow read: if isMiembro(empresaId);
-      allow create: if resource == null && isMiembro(empresaId) && isValidImage();
+      allow create: if resource == null && esOwnerOEditor(empresaId) && isValidImage();
       allow update, delete: if false;
     }
 
@@ -195,8 +204,8 @@ service firebase.storage {
     //     evalúa una resubida como `create`, igual que en las rutas de arriba).
     //   · Nunca se actualiza: cdeService sube cada archivo con un id nuevo
     //     (`${uuid}_${nombre}`), no existe "reemplazar".
-    //   · Borrado: solo owner/editor (el lector antes podía borrar el blob y
-    //     dejar la metadata de Firestore apuntando a la nada).
+    //   · Borrado: solo owner/editor con rol SUPER_ADMIN, ADMIN o
+    //     GERENTE_PROYECTO, igual que `cde_documentos` en firestore.rules.
     match /proyectos/{proyectoId}/cde/{folderId}/{fileName} {
       allow read: if esMiembroDelProyecto(proyectoId);
       allow create: if resource == null
@@ -204,7 +213,8 @@ service firebase.storage {
         && tipoCDEPermitido()
         && esEditorDelProyecto(proyectoId);
       allow update: if false;
-      allow delete: if esEditorDelProyecto(proyectoId);
+      allow delete: if tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO'])
+        && esEditorDelProyecto(proyectoId);
     }
 
     // Avatares de perfil — avatars/{uid}_{timestamp}
@@ -215,6 +225,7 @@ service firebase.storage {
       allow get: if true;
       allow list: if false;
       allow write: if isAuth()
+        && !esAnonimo()
         && fileName.matches(request.auth.uid + '_.*')
         && isValidImage();
     }

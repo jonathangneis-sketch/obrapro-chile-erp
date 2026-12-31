@@ -5,6 +5,9 @@ import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { ROLES_CERTIFICA_F30 } from "@/lib/domain/rbac/permissions";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { Subcontrato, EspecialidadSubcontrato } from "@/types/subcontratos";
 import {
@@ -279,6 +282,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
 
   const { sesion, user } = useAuth();
   const repo = new SubcontratoRepository();
+  const certificaF30 = ROLES_CERTIFICA_F30.includes(sesion?.rolAplicacion ?? "");
 
   async function loadData() {
     if (!sesion?.organizationId) return;
@@ -324,6 +328,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
       await loadData();
     } catch (error: unknown) {
       console.error(error);
+      toast.error(mensajeErrorUsuario(error, "No se pudo guardar el subcontrato."));
     } finally {
       setSaving(false);
     }
@@ -711,6 +716,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                     <input
                       type="checkbox"
                       checked={form.tieneF30_1AlDia}
+                      disabled={!certificaF30}
+                      title={certificaF30 ? undefined : "El F30-1 lo certifica Administración, Gerencia de Proyecto, Contabilidad o RRHH."}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,

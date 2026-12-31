@@ -25,8 +25,10 @@ const ORG_B = "org-beta";
 const PROY = "proy-cde";
 const PROY_SIN_ORG = "proy-sin-org";
 
-const ctx = (uid: string, role: string, organizationId: string) =>
-  testEnv.authenticatedContext(uid, { organizationId, role }).storage();
+const ctx = (uid: string, role: string, organizationId: string, rolAplicacion?: string) =>
+  testEnv
+    .authenticatedContext(uid, { organizationId, role, ...(rolAplicacion ? { rolAplicacion } : {}) })
+    .storage();
 const editorA = () => ctx("editor-a", "editor", ORG_A);
 const ownerA = () => ctx("owner-a", "owner", ORG_A);
 const lectorA = () => ctx("lector-a", "lector", ORG_A);
@@ -176,9 +178,16 @@ describe("Storage CDE — lectura, reemplazo y borrado", () => {
     await assertFails(subir(ownerA(), "existente.pdf", "application/pdf"));
   });
 
-  it("el editor borra; el lector y otra organización no", async () => {
-    await assertFails(deleteObject(ref(lectorA(), ruta("existente.pdf"))));
-    await assertFails(deleteObject(ref(editorB(), ruta("existente.pdf"))));
-    await assertSucceeds(deleteObject(ref(editorA(), ruta("existente.pdf"))));
+  it.each(["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO"])("%s borra", async (rol) => {
+    await assertSucceeds(deleteObject(ref(ctx("jefatura", "editor", ORG_A, rol), ruta("existente.pdf"))));
+  });
+
+  it("no borran: otros roles de edición, lector, sesión sin rol ni otra organización", async () => {
+    for (const rol of ["JEFE_TERRENO", "PRESUPUESTADOR", "BODEGUERO"]) {
+      await assertFails(deleteObject(ref(ctx("u", "editor", ORG_A, rol), ruta("existente.pdf"))));
+    }
+    await assertFails(deleteObject(ref(editorA(), ruta("existente.pdf"))));
+    await assertFails(deleteObject(ref(ctx("l", "lector", ORG_A, "ADMIN"), ruta("existente.pdf"))));
+    await assertFails(deleteObject(ref(ctx("b", "editor", ORG_B, "ADMIN"), ruta("existente.pdf"))));
   });
 });

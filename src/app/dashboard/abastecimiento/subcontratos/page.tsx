@@ -14,6 +14,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { ROLES_CERTIFICA_F30 } from "@/lib/domain/rbac/permissions";
 import { toast } from "sonner";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { Subcontrato } from "@/types/subcontratos";
@@ -54,6 +55,7 @@ const fmt = formatCLP;
 
 export default function SubcontratosPage() {
   const { sesion, user } = useAuth();
+  const certificaF30 = ROLES_CERTIFICA_F30.includes(sesion?.rolAplicacion ?? "");
   const [searchTerm, setSearchTerm] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -775,6 +777,8 @@ export default function SubcontratosPage() {
                 <input
                   type="checkbox"
                   checked={form.tieneF30_1AlDia}
+                  disabled={!certificaF30}
+                  title={certificaF30 ? undefined : "El F30-1 lo certifica Administración, Gerencia de Proyecto, Contabilidad o RRHH."}
                   onChange={(e) => setForm({ ...form, tieneF30_1AlDia: e.target.checked })}
                 />
                 F30-1 al día (Cumplimiento Laboral — leyes sociales pagadas)
