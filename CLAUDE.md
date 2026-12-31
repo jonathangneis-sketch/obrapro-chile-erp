@@ -248,7 +248,7 @@ Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 
   una audiencia por rol (`{ roles: [...] }`) o por uid, con una `claveUnica`
   que evita duplicados del día. Se leen por `GET /api/notificaciones` y las
   marca leídas `POST` (por usuario). El navegador las hidrata en
-  `NotificationContext` (cada 60 s y al volver a la pestaña). Nunca escribir ni
+  `NotificationContext` (cada 3 min solo con la pestaña a la vista, y al volver a ella). La bandeja pide a Firestore solo lo del usuario con `audiencia array-contains-any` (`rol:X`, `uid:Y`; índice compuesto en `firestore.indexes.json`) y cada aviso lleva `expiraEn` (90 días) para la política TTL. Nunca escribir ni
   leer `notificaciones` desde el cliente: las reglas la cierran. Eventos hoy
   cableados: `vencimientos_rrhh` (cron).
 
