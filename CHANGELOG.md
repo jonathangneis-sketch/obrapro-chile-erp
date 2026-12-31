@@ -28,6 +28,12 @@ perdió la trazabilidad.
 - **Hub de RRHH y ficha de obra:** ya no hay botón «Más». Todos los módulos se ven de una vez, ordenados por tema (RRHH: personas y contratos, jornada, sueldos y cotizaciones, cumplimiento legal, equipo; obra: terreno, compras y cobros, oficina técnica, permisos, asistentes), cada uno con una línea que dice qué hay adentro.
 - **Mismo componente en ambos:** `MapaAccesos` (`src/components/ui/MapaAccesos.tsx`); en el celular es una lista agrupada, con más ancho tarjetas en columnas. Los datos (`grupo` y `descripcion`) viven en `src/lib/rrhh/accesos.ts` y `src/lib/proyectos/accesosObra.ts`, con pruebas que exigen tema y descripción en cada acceso.
 
+## [Sin publicar] - Documentos del CDE con enlace de sesión, plan semanal conectado al Gantt y plazo de obra (2026-12-30)
+
+- **Documentos del CDE:** cada archivo guardaba un enlace de descarga permanente; quien lo tuviera podía bajarlo para siempre, aunque ya no fuera de la empresa. Ahora se guarda la ruta y, al abrirlo, `GET /api/proyectos/[id]/cde/[docId]` revisa la sesión y la obra y entrega un enlace firmado de 5 minutos. Los documentos antiguos se abren igual (la ruta sale de su enlace guardado sin pedirlo).
+- **Plan semanal ↔ carta Gantt:** las tarjetas se vinculaban a la colección `cronograma`, que la pantalla Programación no usa, y el avance nunca llegaba a la carta. Ahora las tareas salen del Gantt de Programación (o de `cronograma` en obras antiguas) y el promedio de las tarjetas se escribe en el avance de esa tarea con control de versión.
+- **Ficha de obra:** el «Día X de N» contaba un día menos; ahora el plazo cuenta el primer y el último día (`plazoDeObra`).
+
 ## [Sin publicar] - Estilo sereno: pantallas más tranquilas y ordenadas (2026-12-30)
 
 - **Pedido del dueño:** «que las pantallas sean antiestrés, todo estilo Apple». Diseño propio inspirado en ese orden; reglas en `DESIGN.md` («Estilo sereno»).
@@ -36,6 +42,15 @@ perdió la trazabilidad.
 - **Componentes:** botón secundario con relleno gris suave sin borde; etiquetas de estado de 12 px sin borde (antes 10 px en mayúsculas); encabezados de tabla en gris sin franja; indicadores con aviso marcan solo el ícono y la nota, sin marco naranja.
 - **Menú lateral:** íconos sueltos sin caja y una línea por sección (sin la descripción debajo); activo con relleno gris e ícono naranja. **Barra superior:** empresa y plan en una línea, sin rótulos ni separadores.
 - **Tema oscuro:** fondo negro y capas #1C1C1E / #2C2C2E; texto secundario más legible.
+
+## [Sin publicar] - Google puede mostrar la página en producción (2026-12-30)
+
+- `src/middleware.ts` reconocía producción solo por el dominio `obrapro.cl`; con la app en `obrapro-chile.vercel.app` agregaba `X-Robots-Tag: noindex` a todas las respuestas, así que Google no mostraba la landing aunque `layout.tsx` y `robots.ts` ya lo permitían. Ahora usa `VERCEL_ENV === "production"` (o el dominio). Las vistas previas y el entorno local siguen con noindex y con la contraseña de staging si está configurada. Cambio en archivo protegido, autorizado por el dueño.
+
+## [Sin publicar] - Empresas de prueba fuera de las tareas programadas (2026-12-30)
+
+- Las tareas programadas de vencimientos de RR.HH., plazos legales, cobranza y garantías saltan las empresas de prueba que viven en la base real (la del script de datos de ejemplo y la cuenta «Test Empresa», listadas en `config/organizacionesPrueba.json`) y cualquier empresa con `esPrueba: true` (`lib/org/organizacionPrueba.ts`). Dejan de llenar los registros de producción con avisos y fallas de correo. No se borra ningún dato.
+- `seed-demo.ts` marca la empresa que crea con `esPrueba: true`.
 
 ## [Sin publicar] - Errores ocultos: asistencia, QR de documentos, parte diario y permisos (2026-12-30)
 

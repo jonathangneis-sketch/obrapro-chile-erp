@@ -17,6 +17,14 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
 
 export const TTL_CACHE_LICITACIONES_MS = 60_000;
+/**
+ * Tope de licitaciones que se leen por carga: las de cierre más reciente.
+ * El catálogo crece todos los días con la sincronización y nada lo poda; leerlo
+ * entero en cada instancia del servidor cada minuto costaba decenas de millones
+ * de lecturas al día con miles de empresas. Las que no tienen fecha de cierre
+ * quedan fuera (no se pueden postular).
+ */
+export const MAX_LICITACIONES_CATALOGO = 1000;
 
 let cache: { hasta: number; docs: Oportunidad[] } | null = null;
 let lecturaEnCurso: Promise<Oportunidad[]> | null = null;
@@ -31,7 +39,11 @@ export async function leerCatalogoLicitaciones(): Promise<Oportunidad[]> {
   if (cache && Date.now() < cache.hasta) return [...cache.docs];
   if (!lecturaEnCurso) {
     lecturaEnCurso = (async () => {
-      const snapshot = await adminDb().collection("licitaciones").get();
+      const snapshot = await adminDb()
+        .collection("licitaciones")
+        .orderBy("fechaCierre", "desc")
+        .limit(MAX_LICITACIONES_CATALOGO)
+        .get();
       // Excluye las licitaciones ficticias que la antigua sincronización sin
       // ticket escribía con `_isDemoData: true`: nunca se muestran como reales.
       const docs = snapshot.docs

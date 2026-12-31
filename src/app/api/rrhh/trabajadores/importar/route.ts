@@ -202,6 +202,19 @@ export async function POST(req: Request) {
    */
   const proyectoId = body.proyectoId?.trim() || null;
 
+  // Si se eligió una obra, tiene que ser de esta organización. Antes se
+  // guardaba cualquier id: RR.HH. podía dejar a sus trabajadores asignados a
+  // una obra de otra empresa.
+  if (proyectoId) {
+    const obra = await db.collection("proyectos").doc(proyectoId).get();
+    if (!obra.exists || (obra.data() as { organizationId?: unknown } | undefined)?.organizationId !== organizationId) {
+      return NextResponse.json(
+        { error: "La obra elegida no existe o no es de tu empresa. Elige otra o deja la obra en blanco." },
+        { status: 422 },
+      );
+    }
+  }
+
   // ── Escritura por lotes ───────────────────────────────────────────────────
   const creados: string[] = [];
   let conflictos = 0;

@@ -67,6 +67,8 @@ const organizacion = {
   members: { [OWNER_UID]: "owner" },
   creadoEn: NOW_ISO,
   creadoPor: OWNER_UID,
+  // Datos ficticios: las tareas programadas la saltan (ver lib/org/organizacionPrueba.ts).
+  esPrueba: true,
 };
 
 // ── 2. Proyectos ─────────────────────────────────────────────────────────────

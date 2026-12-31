@@ -53,7 +53,8 @@ import {
 import type { NotificacionDto } from "@/lib/services/notificaciones/tipos";
 
 const PREFIJO_SERVIDOR = "srv:";
-const CADA_MS = 60_000;
+/** Cada 3 minutos, solo con la pestaña a la vista (los avisos nacen de tareas diarias). */
+const CADA_MS = 180_000;
 
 export type NotificationType = "info" | "warning" | "success" | "error";
 
@@ -178,7 +179,12 @@ export function NotificationProvider({
     };
     traerRef.current = traer;
     void traer();
-    const intervalo = setInterval(() => void traer(), CADA_MS);
+    // Una pestaña oculta no pregunta: con miles de usuarios con el panel
+    // abierto todo el día, preguntar en segundo plano era la mayor parte de
+    // las lecturas de Firestore. Al volver a la pestaña se actualiza al tiro.
+    const intervalo = setInterval(() => {
+      if (document.visibilityState === "visible") void traer();
+    }, CADA_MS);
     const alVolver = () => {
       if (document.visibilityState === "visible") void traer();
     };

@@ -12,6 +12,19 @@ const h = vi.hoisted(() => ({
   getDownloadURL: vi.fn(),
   onSnapshot: vi.fn(),
   where: vi.fn((c: string, op: string, v: string) => ({ c, op, v })),
+  authFetch: vi.fn(),
+}));
+
+vi.mock("@/lib/utils/authFetch", () => ({
+  authFetch: h.authFetch,
+  mensajeDeError: async (res: Response, porDefecto: string) => {
+    try {
+      const j = (await res.json()) as { error?: string };
+      return j?.error || porDefecto;
+    } catch {
+      return porDefecto;
+    }
+  },
 }));
 
 vi.mock("@/lib/firebase", () => ({
@@ -83,8 +96,12 @@ describe("uploadDocument", () => {
       tipo: "PDF",
       estado: "Pendiente",
       tamanio: "1.5 MB",
-      storageUrl: "https://dl/plano.pdf",
+      storagePath: expect.stringMatching(/^proyectos\/p1\/cde\/carpeta1\/[^/]+_plano\.pdf$/),
     });
+    // Ya no se guarda una URL de descarga con token permanente.
+    expect(r).not.toHaveProperty("storageUrl");
+    expect(h.getDownloadURL).not.toHaveBeenCalled();
+    expect(r.storagePath).toBe(`proyectos/p1/cde/carpeta1/${r.id}_plano.pdf`);
     expect(r.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(h.setDoc).toHaveBeenCalledWith({ _path: `proyectos/p1/cde_documentos/${r.id}` }, r);
   });
@@ -188,5 +205,25 @@ describe("deleteDocument", () => {
     await cdeService.deleteDocument("p1", "d1", "x", "c");
     expect(h.deleteObject).not.toHaveBeenCalled();
     expect(h.deleteDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe("enlaceDescarga", () => {
+  it("pide el enlace firmado a la API con la sesión", async () => {
+    h.authFetch.mockResolvedValue(new Response(JSON.stringify({ url: "https://firmada" }), { status: 200 }));
+    await expect(cdeService.enlaceDescarga("p 1", "d/1")).resolves.toBe("https://firmada");
+    expect(h.authFetch).toHaveBeenCalledWith("/api/proyectos/p%201/cde/d%2F1");
+  });
+
+  it("si la API responde error, lanza su mensaje", async () => {
+    h.authFetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: "Documento no encontrado." }), { status: 404 }),
+    );
+    await expect(cdeService.enlaceDescarga("p1", "d1")).rejects.toThrow("Documento no encontrado.");
+  });
+
+  it("si la respuesta no trae enlace, lanza un mensaje claro", async () => {
+    h.authFetch.mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
+    await expect(cdeService.enlaceDescarga("p1", "d1")).rejects.toThrow("No se pudo abrir el documento.");
   });
 });
