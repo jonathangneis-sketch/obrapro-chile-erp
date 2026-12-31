@@ -19,6 +19,7 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import {
+  authTimeGuardado,
   claveActividad,
   debeRegistrarActividad,
   estadoBloqueo,
@@ -28,7 +29,9 @@ import {
 
 export type EstadoPantalla = "cargando" | EstadoBloqueo;
 
-const EVENTOS_ACTIVIDAD = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+// «wheel» y no «scroll»: solo gestos de la persona (el scroll también lo hace el
+// código). En captura, para ver los de paneles internos y los que se detienen.
+const EVENTOS_ACTIVIDAD = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
 const INTERVALO_REVISION_MS = 15 * 1000;
 
 function leerActividad(uid: string): number | null {
@@ -50,6 +53,14 @@ function escribirActividad(uid: string, ahoraMs: number): void {
   }
 }
 
+/** `auth_time` del token; sin señal se usa el guardado y, si no hay, 0 (bloquea). */
+function leerAuthTime(usuario: User): Promise<number> {
+  return usuario
+    .getIdTokenResult()
+    .then((r) => Number(r.claims.auth_time))
+    .catch(() => authTimeGuardado(usuario) ?? 0);
+}
+
 export function useBloqueoSesion(opciones: {
   user: User | null;
   activo: boolean;
@@ -58,10 +69,19 @@ export function useBloqueoSesion(opciones: {
   const { user, activo, alDesbloquear } = opciones;
   const uid = user?.uid ?? null;
   const aplica =
-    activo && !!user && tieneContrasena(user.providerData.map((p) => p.providerId));
+    activo && !!user && tieneContrasena(user.providerData?.map((p) => p.providerId) ?? []);
 
   const [ahora, setAhora] = useState(() => Date.now());
-  const [authTimeSeg, setAuthTimeSeg] = useState<number | null>(null);
+  const [authTime, setAuthTime] = useState<{ uid: string; seg: number } | null>(null);
+  const authTimeSeg = authTime && authTime.uid === uid ? authTime.seg : null;
+  const authTimeRef = useRef<number | null>(null);
+
+  // `auth_time` solo avanza (al reautenticar): una lectura atrasada no lo retrocede.
+  const anotarAuthTime = useCallback((de: string, seg: number) => {
+    setAuthTime((previo) =>
+      previo?.uid === de && previo.seg >= seg ? previo : { uid: de, seg },
+    );
+  }, []);
 
   // Estado en ref para que los escuchadores de actividad lean el valor actual
   // sin volver a suscribirse en cada cambio.
@@ -70,37 +90,24 @@ export function useBloqueoSesion(opciones: {
   // auth_time del token firmado por Google (no un dato del navegador).
   useEffect(() => {
     if (!aplica || !user) return;
-    let cancelado = false;
-    user
-      .getIdTokenResult()
-      .then((r) => {
-        if (!cancelado) setAuthTimeSeg(Number(r.claims.auth_time));
-      })
-      .catch(() => {
-        // Sin token legible se bloquea (fallo seguro) en vez de quedar cargando.
-        if (!cancelado) setAuthTimeSeg(0);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, [aplica, user]);
+    void leerAuthTime(user).then((seg) => anotarAuthTime(user.uid, seg));
+  }, [aplica, user, anotarAuthTime]);
 
   // Revisión periódica, al volver a la pestaña y cuando otra pestaña cambia la actividad.
   useEffect(() => {
     if (!aplica || !uid) return;
-    const revisar = () => setAhora(Date.now());
+    const revisar = () => {
+      setAhora(Date.now());
+      // Otra pestaña pudo reautenticar: releer para no bloquear con un dato viejo.
+      const actual = auth?.currentUser;
+      if (actual?.uid === uid) void leerAuthTime(actual).then((seg) => anotarAuthTime(uid, seg));
+    };
     const intervalo = window.setInterval(revisar, INTERVALO_REVISION_MS);
     const alVolver = () => {
       if (document.visibilityState === "visible") revisar();
     };
     const alStorage = (e: StorageEvent) => {
-      if (e.key !== claveActividad(uid)) return;
-      // Otra pestaña desbloqueó: releer auth_time para no quedar bloqueada por un dato viejo.
-      auth?.currentUser
-        ?.getIdTokenResult()
-        .then((r) => setAuthTimeSeg(Number(r.claims.auth_time)))
-        .catch(() => undefined);
-      revisar();
+      if (e.key === claveActividad(uid)) revisar();
     };
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("focus", revisar);
@@ -111,7 +118,7 @@ export function useBloqueoSesion(opciones: {
       window.removeEventListener("focus", revisar);
       window.removeEventListener("storage", alStorage);
     };
-  }, [aplica, uid]);
+  }, [aplica, uid, anotarAuthTime]);
 
   // Actividad humana: solo cuenta mientras la pantalla está ABIERTA.
   // Si estuviera bloqueada, mover el mouse no debe desbloquear nada.
@@ -120,15 +127,27 @@ export function useBloqueoSesion(opciones: {
     const registrar = () => {
       if (estadoRef.current !== "abierto") return;
       const ahoraMs = Date.now();
-      if (debeRegistrarActividad(leerActividad(uid), ahoraMs)) {
+      const previa = leerActividad(uid);
+      // Tras suspender el equipo, el primer clic llega antes que la revisión
+      // periódica: si el plazo ya venció, se bloquea en vez de contar como uso.
+      const vigente = estadoBloqueo({
+        ahoraMs,
+        ultimaActividadMs: previa,
+        authTimeSeg: authTimeRef.current,
+      });
+      if (vigente !== "abierto") {
+        setAhora(ahoraMs);
+        return;
+      }
+      if (debeRegistrarActividad(previa, ahoraMs)) {
         escribirActividad(uid, ahoraMs);
       }
     };
     EVENTOS_ACTIVIDAD.forEach((ev) =>
-      window.addEventListener(ev, registrar, { passive: true }),
+      window.addEventListener(ev, registrar, { passive: true, capture: true }),
     );
     return () => {
-      EVENTOS_ACTIVIDAD.forEach((ev) => window.removeEventListener(ev, registrar));
+      EVENTOS_ACTIVIDAD.forEach((ev) => window.removeEventListener(ev, registrar, { capture: true }));
     };
   }, [aplica, uid]);
 
@@ -145,7 +164,8 @@ export function useBloqueoSesion(opciones: {
   }
   useEffect(() => {
     estadoRef.current = estado;
-  }, [estado]);
+    authTimeRef.current = authTimeSeg;
+  }, [estado, authTimeSeg]);
 
   const desbloquear = useCallback(
     async (contrasena: string) => {
@@ -161,13 +181,13 @@ export function useBloqueoSesion(opciones: {
       );
       // Token nuevo: auth_time pasa a ser ahora, así que reinicia el tope de 12 h.
       const resultado = await actual.getIdTokenResult(true);
-      setAuthTimeSeg(Number(resultado.claims.auth_time));
+      anotarAuthTime(actual.uid, Number(resultado.claims.auth_time));
       const ahoraMs = Date.now();
       escribirActividad(actual.uid, ahoraMs);
       setAhora(ahoraMs);
       await alDesbloquear?.();
     },
-    [alDesbloquear],
+    [alDesbloquear, anotarAuthTime],
   );
 
   return { estado, desbloquear };

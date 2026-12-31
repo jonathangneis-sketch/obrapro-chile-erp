@@ -20,7 +20,7 @@ import RecorridoIntro from "./RecorridoIntro";
 import { AvisoConexion } from "./AvisoConexion";
 
 /** Lee una cookie del lado del cliente */
-export function getClientCookie(name: string): string | undefined {
+function getClientCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
   return document.cookie
     .split("; ")

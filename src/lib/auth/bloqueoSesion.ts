@@ -50,7 +50,10 @@ const TOLERANCIA_RELOJ_MS = 5 * 60 * 1000;
  * - Sin actividad guardada (p. ej. sesión anterior a esta versión) se usa
  *   `auth_time` como punto de partida.
  */
-export function estadoBloqueo(entrada: EntradaEstadoBloqueo): EstadoBloqueo {
+export function estadoBloqueo(
+  entrada: EntradaEstadoBloqueo,
+  limites: { idleMs: number; topeMs: number } = { idleMs: IDLE_MS, topeMs: TOPE_REAUTENTICACION_MS },
+): EstadoBloqueo {
   const { ahoraMs, ultimaActividadMs, authTimeSeg } = entrada;
 
   if (!Number.isFinite(ahoraMs)) return "bloqueado_inactividad";
@@ -63,7 +66,7 @@ export function estadoBloqueo(entrada: EntradaEstadoBloqueo): EstadoBloqueo {
     return "bloqueado_tope";
   }
   const authTimeMs = authTimeSeg * 1000;
-  if (ahoraMs - authTimeMs >= TOPE_REAUTENTICACION_MS) return "bloqueado_tope";
+  if (ahoraMs - authTimeMs >= limites.topeMs) return "bloqueado_tope";
 
   const actividadValida =
     typeof ultimaActividadMs === "number" &&
@@ -74,8 +77,28 @@ export function estadoBloqueo(entrada: EntradaEstadoBloqueo): EstadoBloqueo {
     ? Math.max(ultimaActividadMs, authTimeMs)
     : authTimeMs;
 
-  if (ahoraMs - referencia >= IDLE_MS) return "bloqueado_inactividad";
+  if (ahoraMs - referencia >= limites.idleMs) return "bloqueado_inactividad";
   return "abierto";
+}
+
+/**
+ * `auth_time` leído del token que Firebase ya tiene guardado en el equipo, sin
+ * ir a la red. Sin señal y con el token vencido, `getIdTokenResult()` falla: sin
+ * esta lectura se bloqueaba a quien acababa de usar el equipo y, sin red, no
+ * podía desbloquear.
+ */
+export function authTimeGuardado(usuario: unknown): number | null {
+  try {
+    const guardado = (usuario as { toJSON?: () => unknown } | null)?.toJSON?.() as
+      | { stsTokenManager?: { accessToken?: string } }
+      | undefined;
+    const cuerpo = guardado?.stsTokenManager?.accessToken?.split(".")[1];
+    if (!cuerpo) return null;
+    const claims = JSON.parse(atob(cuerpo.replace(/-/g, "+").replace(/_/g, "/"))) as { auth_time?: unknown };
+    return typeof claims.auth_time === "number" ? claims.auth_time : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Si la última actividad grabada es antigua, conviene grabar una nueva. */

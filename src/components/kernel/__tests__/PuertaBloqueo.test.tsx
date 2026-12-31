@@ -11,6 +11,10 @@ const usuario = {
   email: "persona@empresa.test",
   providerData: [{ providerId: "password" }],
   getIdTokenResult: vi.fn(async () => ({ claims: { auth_time: authTime } })),
+  // Lo que Firebase deja guardado en el equipo (se lee sin red).
+  toJSON: () => ({
+    stsTokenManager: { accessToken: `x.${btoa(JSON.stringify({ auth_time: authTime }))}.x` },
+  }),
 };
 const reautenticar = vi.fn();
 const subirCola = vi.fn(async () => ({ synced: 0 }));
@@ -22,7 +26,8 @@ vi.mock("firebase/auth", () => ({
 vi.mock("@/lib/firebase", () => ({ get auth() { return { currentUser: usuario }; } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: usuario, sincronizarSesionServidor: vi.fn() }) }));
 vi.mock("@/lib/services/offlineQueueService", () => ({ processOfflineQueue: () => subirCola() }));
-vi.mock("../DashboardShell", () => ({ LoadingScreen: () => <p>Cargando…</p>, getClientCookie: () => undefined }));
+let cookie: string | undefined;
+vi.mock("../DashboardShell", () => ({ LoadingScreen: () => <p>Cargando…</p>, getClientCookie: () => cookie }));
 
 import { PuertaBloqueo } from "../PuertaBloqueo";
 
@@ -37,7 +42,7 @@ const montar = async (tactil = false) => {
 };
 const texto = () => document.body.textContent ?? "";
 
-beforeEach(() => { localStorage.clear(); authTime = AHORA; reautenticar.mockReset(); subirCola.mockClear(); });
+beforeEach(() => { localStorage.clear(); cookie = undefined; authTime = AHORA; reautenticar.mockReset(); subirCola.mockClear(); usuario.getIdTokenResult.mockImplementation(async () => ({ claims: { auth_time: authTime } })); });
 afterEach(() => { act(() => raiz.unmount()); document.body.innerHTML = ""; vi.unstubAllGlobals(); });
 
 describe("PuertaBloqueo", () => {
@@ -79,6 +84,38 @@ describe("PuertaBloqueo", () => {
     await act(async () => { document.querySelector<HTMLButtonElement>("button[type=submit]")!.click(); });
     expect(texto()).toContain("La contraseña no es correcta.");
     expect(texto()).not.toContain("Edificio Norte");
+  });
+
+  it("sin señal y con el token vencido no bloquea a quien acaba de usar el equipo", async () => {
+    usuario.getIdTokenResult.mockRejectedValue(new Error("auth/network-request-failed"));
+    await montar();
+    expect(texto()).toBe("Menú de Edificio Norte");
+  });
+
+  it("tras suspender el equipo, el primer clic bloquea en vez de contar como uso", async () => {
+    await montar();
+    const despues = Date.now() + 31 * 60 * 1000;
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(despues);
+    await act(async () => { window.dispatchEvent(new Event("pointerdown")); });
+    expect(texto()).toContain("Sesión bloqueada");
+    expect(localStorage.getItem("bloqueo:u1:ultimaActividad")).toBeNull();
+    reloj.mockRestore();
+  });
+
+  it("si otra pestaña reautenticó, se abre al volver a esta", async () => {
+    authTime = AHORA - 13 * 60 * 60;
+    await montar();
+    expect(texto()).toContain("Sesión bloqueada");
+    authTime = Math.floor(Date.now() / 1000);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(texto()).toBe("Menú de Edificio Norte");
+  });
+
+  it("la cookie de la demo que quedó en el navegador no apaga el bloqueo", async () => {
+    cookie = "true";
+    authTime = AHORA - 31 * 60;
+    await montar();
+    expect(texto()).toContain("Sesión bloqueada");
   });
 
   it("en celular o tablet no bloquea", async () => {

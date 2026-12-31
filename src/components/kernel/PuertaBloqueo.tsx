@@ -15,7 +15,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBloqueoSesion } from "@/hooks/useBloqueoSesion";
 import { processOfflineQueue } from "@/lib/services/offlineQueueService";
-import { LoadingScreen, getClientCookie } from "./DashboardShell";
+import { LoadingScreen } from "./DashboardShell";
 import { PantallaBloqueo } from "./PantallaBloqueo";
 
 /** Equipo táctil sin mouse: celular o tablet. */
@@ -25,7 +25,6 @@ function esEquipoTactil(): boolean {
 
 export function PuertaBloqueo({ children }: { children: ReactNode }) {
   const { user, sincronizarSesionServidor } = useAuth();
-  const [esInvitado] = useState(() => getClientCookie("guest_session") === "true");
   const [tactil] = useState(esEquipoTactil);
 
   const alDesbloquear = useCallback(async () => {
@@ -34,7 +33,7 @@ export function PuertaBloqueo({ children }: { children: ReactNode }) {
     if (navigator.onLine) await processOfflineQueue();
   }, [sincronizarSesionServidor]);
 
-  const { estado, desbloquear } = useBloqueoSesion({ user, activo: !esInvitado && !tactil, alDesbloquear });
+  const { estado, desbloquear } = useBloqueoSesion({ user, activo: !tactil, alDesbloquear });
 
   if (estado === "cargando") return <LoadingScreen />;
   if (estado !== "abierto") {
