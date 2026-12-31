@@ -96,6 +96,7 @@
  *     (`filaAnteriorAAgosto2026`), con sus vacíos conocidos.
  */
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { TASA_CCAF_DESDE_SALUD_FONASA, TASA_SALUD_LEGAL, CODIGO_FONASA_PREVIRED } from "./previredIndicadores";
 import { diasRemunerablesEnPeriodo } from "./parametrosLiquidacion";
 
@@ -455,5 +456,5 @@ export function reformaSinDeclararEnArchivo(periodo: string): boolean {
 
 /** Arma la línea de texto (columnas unidas por ";") de una fila Previred. */
 export function filaPrevired105ATexto(input: FilaPreviredInput): string {
-  return construirFilaPrevired105(input).join(";");
+  return construirFilaPrevired105(input).map(neutralizarFormula).join(";");
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect } from "react";
 import {
@@ -168,7 +169,7 @@ export default function PerfilPage() {
     
     const csvContent = [
       headers.join(","),
-      ...rows.map(e => e.map(f => `"${String(f).replace(/"/g, '""')}"`).join(","))
+      ...rows.map(e => e.map(f => `"${String(neutralizarFormula(f)).replace(/"/g, '""')}"`).join(","))
     ].join("\n");
 
     // BOM para que Excel abra las tildes en UTF-8.

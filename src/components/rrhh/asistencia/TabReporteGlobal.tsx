@@ -1,4 +1,5 @@
 "use client";
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { urlImagenQR } from "@/lib/utils/qrImagen";
 import { listarFichasCompletas } from "@/lib/services/dotacionClient";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
@@ -115,7 +116,7 @@ function arrayToCSV(rows: Record<string, string>[]): string {
   return [
     headers.join(";"),
     ...rows.map((r) =>
-      headers.map((h) => `"${(r[h] ?? "").replace(/"/g, '""')}"`).join(";"),
+      headers.map((h) => `"${String(neutralizarFormula(r[h] ?? "")).replace(/"/g, '""')}"`).join(";"),
     ),
   ].join("\n");
 }

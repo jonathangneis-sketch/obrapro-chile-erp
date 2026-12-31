@@ -26,6 +26,7 @@
  * SERVER-ONLY: no importar desde componentes cliente.
  */
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { resolverJornadaSemanalMaxima } from "@/lib/domain/hr/previredIndicadores";
 import type { Trabajador } from "@/types/rrhh";
@@ -306,7 +307,9 @@ export function generarLRE(
         fila.afp,
         fila.prevision,
         periodo,
-      ].join(";"),
+      ]
+        .map(neutralizarFormula)
+        .join(";"),
     );
   }
 
