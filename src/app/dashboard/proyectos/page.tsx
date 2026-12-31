@@ -9,7 +9,6 @@ import {
   Archive,
   CheckCircle,
   HardHat,
-  AlertTriangle,
   ClipboardList,
   KanbanSquare,
 } from "lucide-react";
@@ -17,6 +16,7 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import { Proyecto } from "@/lib/domain/proyectos/models";
 import { faseDeProyecto } from "@/lib/domain/proyectos/vistaProyecto";
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function ProyectosHubPage() {
@@ -43,11 +43,13 @@ export default function ProyectosHubPage() {
     };
   }, []);
 
-  const fases = proyectos.map((p) => faseDeProyecto(p));
+  // La obra de ejemplo no cuenta en los indicadores (igual que en el
+  // Centro de operaciones, el portafolio y los reportes).
+  const fases = proyectos
+    .filter((p) => !esProyectoEjemplo(p))
+    .map((p) => faseDeProyecto(p));
   const activasCount = fases.filter((f) => f === "ejecucion").length;
   const recepcionCount = fases.filter((f) => f === "recepcion").length;
-  // KPI de ejemplo para operaciones reales (alertas, retrasos, etc.)
-  const alertasCount = 0; // Podría venir de inspecciones o atrasos
 
   const cifra = (n: number) => (cargando || errorCarga ? "—" : String(n));
 
@@ -72,7 +74,7 @@ export default function ProyectosHubPage() {
         )}
 
         {/* ── ROW 2: Métricas (KPIs) ── */}
-        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
           {/* Obras Activas */}
           <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-colors duration-300 hover:border-[var(--border-strong)] shadow-sm">
             <div className="flex items-center justify-between">
@@ -86,23 +88,6 @@ export default function ProyectosHubPage() {
             </div>
             <div className="text-4xl font-black text-[var(--text-primary)] tracking-tight">
               {cifra(activasCount)}
-            </div>
-          </div>
-
-          {/* Alertas Críticas (Reemplaza a En Estudio) */}
-          <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] p-6 rounded-xl flex flex-col justify-between gap-4 transition-colors duration-300 hover:border-[var(--border-strong)] shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-2">
-                <AlertTriangle size={14} /> Alertas de Terreno
-              </span>
-            </div>
-            <div className="flex items-end gap-3">
-              <div className="text-4xl font-black text-[var(--text-primary)] tracking-tight">
-                {cifra(alertasCount)}
-              </div>
-              <div className="text-[12px] font-medium text-[var(--text-muted)] mb-1 pb-0.5">
-                RDI sin respuesta
-              </div>
             </div>
           </div>
 

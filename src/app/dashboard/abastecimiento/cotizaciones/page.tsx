@@ -653,7 +653,7 @@ function ModalRegistrarOferta({
               />
             </Field>
             <Field label="Condiciones de pago *">
-              <input aria-label="30 días"
+              <input aria-label="Condiciones de pago"
                 value={condiciones}
                 onChange={(e) => setCondiciones(e.target.value)}
                 placeholder="30 días"

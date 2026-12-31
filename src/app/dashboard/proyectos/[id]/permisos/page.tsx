@@ -225,8 +225,8 @@ export default function PermisosPage() {
             : "Permisos y normativa"
         }
         icono={ShieldCheck}
-        titulo="Expediente DOM"
-        descripcion="Control normativo centralizado Ley 20.016"
+        titulo="Permisos y trámites"
+        descripcion="Permisos, certificados y trámites de la obra ante la DOM y otros organismos"
         acciones={
           <B2BButton
             icon={Plus}

@@ -123,7 +123,7 @@ export function PanelCorreo({
             etiqueta="Destinatarios"
             ayuda="Separados por coma. Se sugieren los asistentes con correo que asistieron."
           >
-            <input aria-label="nombre@empresa.cl"
+            <input aria-label="Destinatarios"
               className={INPUT}
               value={destinatarios}
               onChange={(e) => setDestinatarios(e.target.value)}

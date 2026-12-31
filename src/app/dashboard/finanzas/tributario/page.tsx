@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import { impuestoUnicoRetenido } from "@/lib/domain/finanzas/impuestoUnicoRetenido";
 import { HRRepository } from "@/lib/repositories/HRRepository";
@@ -52,9 +53,10 @@ function TributarioModule() {
     setLoading(true);
     try {
       const finRepo = finanzasApplicationService;
-      const proyectos = await projectApplicationService.listByOrganization(
-        organizationId,
-      );
+      // La obra de ejemplo no tiene documentos tributarios: no entra al consolidado.
+      const proyectos = (
+        await projectApplicationService.listByOrganization(organizationId)
+      ).filter((p) => !esProyectoEjemplo(p));
       setProyectosCount(proyectos.length);
 
       const [gastosPorProyecto, edpsPorProyecto] = await Promise.all([
