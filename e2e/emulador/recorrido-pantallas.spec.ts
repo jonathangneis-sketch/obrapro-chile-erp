@@ -155,7 +155,8 @@ test.describe('Recorrido de todas las pantallas (emulador)', () => {
       obraEjemplo = cuerpo.id ?? cuerpo.proyectoId ?? null;
       if (!obraEjemplo) {
         const g = await page.request.get('/api/projects/ejemplo', { headers: cabeceras });
-        obraEjemplo = ((await g.json().catch(() => ({}))) as { id?: string }).id ?? null;
+        const estado = (await g.json().catch(() => ({}))) as { id?: string; existe?: boolean };
+        obraEjemplo = estado.existe ? (estado.id ?? null) : null;
       }
     } catch {
       obraEjemplo = null;
