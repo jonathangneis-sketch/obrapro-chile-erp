@@ -10,6 +10,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
+import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { libroToCsv } from "@/lib/domain/finanzas/libroCsv";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, LibroResumen } from "@/types/finanzas";
@@ -47,9 +48,10 @@ function LibrosModule() {
     }
     try {
       const repo = finanzasApplicationService;
-      const proyectos = await projectApplicationService.listByOrganization(
-        organizationId,
-      );
+      // La obra de ejemplo no tiene documentos tributarios: no entra al consolidado.
+      const proyectos = (
+        await projectApplicationService.listByOrganization(organizationId)
+      ).filter((p) => !esProyectoEjemplo(p));
       const [g, e] = await Promise.all([
         Promise.all(proyectos.map((p) => repo.listGastos(p.id))),
         Promise.all(proyectos.map((p) => repo.listEstadosDePago(p.id))),
