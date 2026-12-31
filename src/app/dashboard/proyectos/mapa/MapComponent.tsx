@@ -5,13 +5,18 @@ import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
-// Fix leafet default icon issue in React
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })
-  ._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
-  iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
-  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
+// Marcador propio, dibujado con CSS: antes se cargaban los íconos de Leaflet
+// desde cdnjs, pero la política de seguridad (CSP, img-src) bloquea ese
+// dominio y las obras quedaban en el mapa sin marcador visible.
+const MARCADOR_OBRA = L.divIcon({
+  className: "",
+  html:
+    '<span style="display:block;width:18px;height:18px;border-radius:9999px;' +
+    "background:var(--ink);border:3px solid var(--bg-surface);" +
+    'box-shadow:0 1px 3px rgba(0,0,0,.35)"></span>',
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+  popupAnchor: [0, -10],
 });
 
 export interface Proyecto {
@@ -42,7 +47,7 @@ export default function MapComponent({ proyectos }: { proyectos: Proyecto[] }) {
       {proyectos
         .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
         .map((p) => (
-          <Marker key={p.id} position={[p.lat, p.lng]}>
+          <Marker key={p.id} position={[p.lat, p.lng]} icon={MARCADOR_OBRA}>
             <Popup>
               <strong>{p.nombre}</strong>
               <br />
