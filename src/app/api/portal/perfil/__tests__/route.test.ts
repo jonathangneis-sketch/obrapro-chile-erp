@@ -42,7 +42,6 @@ const FICHA = {
   apellidos: "Soto",
   rut: "12.345.678-5",
   cargoId: "CAPATAZ",
-  organizationId: "orgA",
   estado: "activo",
   tipoContrato: "indefinido",
   afp: "capital",
