@@ -32,8 +32,9 @@ describe("ingreso mínimo pendiente de decreto (Ley 21.830)", () => {
     const e = estadoIMMPeriodo("2027-01");
     expect(e.estado).toBe("pendiente_decreto");
     expect(e.monto).toBe(resolverIMMPeriodo("2026-12"));
-    expect(e.aviso).toContain("2027-01");
-    expect(e.aviso).toContain("2027-01-15");
+    expect(e.aviso).toContain("enero de 2027 aún no publicado");
+    expect(e.aviso).toContain("15-01-2027");
+    expect(e.aviso).toContain("$553.553");
     expect(estadoIMMPeriodo("2027-08").estado).toBe("pendiente_decreto");
   });
 
@@ -99,9 +100,9 @@ describe("UTM de respaldo por período (SII)", () => {
   });
 
   it("antes de la primera fila usa la primera y marca arrastrada", () => {
-    const r = resolverUTMRespaldo("2026-01");
+    const r = resolverUTMRespaldo("2025-12");
     expect(r.exacto).toBe(false);
-    expect(r.valor).toBe(72_802);
+    expect(r.periodoFuente).toBe("2026-01");
   });
 });
 

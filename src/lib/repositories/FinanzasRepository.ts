@@ -1,5 +1,6 @@
 import { db, auth } from "../firebase";
 import { registrarCobroEdpAction } from "@/app/actions/cobroEdpActions";
+import { pagarCuentaNominaAction } from "@/app/actions/pagoNominaActions";
 import {
   collection,
   doc,
@@ -44,7 +45,7 @@ export interface FacturaFinanzas extends CamposDTE {
    *     documento tributario: no entra al Libro de Compras ni da crédito fiscal
    *     hasta que se registre la factura real del proveedor, que la reemplaza.
    *   - `"nomina"`: obligación generada por una liquidación (sueldo líquido,
-   *     Previred). Es una cuenta por pagar, no una compra con IVA: jamás entra
+   *     Previred) o un finiquito. Es una cuenta por pagar, no una compra con IVA: jamás entra
    *     al Libro de Compras ni al crédito fiscal.
    *   - `"edp"`: borrador de factura de VENTA creado desde un EDP aprobado
    *     (`edpFacturacionActions.ts`). Aún no es un DTE emitido: `estadoDTE`
@@ -61,8 +62,10 @@ export interface FacturaFinanzas extends CamposDTE {
    * actualiza la CxP en vez de crear otra.
    */
   liquidacionId?: string;
+  /** La liquidación sigue en borrador: la cuenta se muestra, pero no se paga hasta emitirla. */
+  liquidacionBorrador?: boolean;
   /** Qué obligación de la liquidación representa esta fila. */
-  concepto?: "sueldo_liquido" | "previred_liquidacion";
+  concepto?: "sueldo_liquido" | "previred_liquidacion" | "finiquito";
   /**
    * Fecha ISO (YYYY-MM-DD) en que se registró el pago efectivo. Se estampa al
    * marcar la factura como "Pagada" (ver `FinanzasApplicationService`); ausente
@@ -417,10 +420,31 @@ export class FinanzasRepository {
       }
       return;
     }
+    // Pagar un sueldo: el servidor comprueba que la liquidación esté emitida y
+    // deja cuenta y liquidación pagadas juntas.
+    if (data.estado === "Pagada" && (await FinanzasRepository.esCuentaDeNomina(id))) {
+      await FinanzasRepository.pagarNominaEnServidor(id, data.fechaPago);
+      return;
+    }
     await updateDoc(doc(db, COL_FACT, id), {
       ...data,
       updatedAt: new Date().toISOString(),
     });
+  }
+
+  /** ¿La cuenta por pagar nació de una liquidación de sueldo? */
+  private static async esCuentaDeNomina(id: string): Promise<boolean> {
+    const snap = await getDoc(doc(db, COL_FACT, id));
+    if (!snap.exists()) return false;
+    const d = snap.data() as Partial<FacturaFinanzas>;
+    return d.origen === "nomina" && typeof d.liquidacionId === "string" && d.liquidacionId !== "";
+  }
+
+  private static async pagarNominaEnServidor(id: string, fechaPago?: string): Promise<void> {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Tu sesión expiró. Vuelve a entrar.");
+    const r = await pagarCuentaNominaAction(idToken, id, fechaPago);
+    if (!r.ok) throw new Error(r.error);
   }
 
   /** Actualiza una cuenta por cobrar (EDP) */

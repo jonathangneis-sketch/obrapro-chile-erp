@@ -91,11 +91,9 @@ describe("GET /api/rrhh/ley-karin", () => {
     expect((await llamar()).status).toBe(403);
   });
 
-  it("módulo RRHH fuera del plan: responde el estado del guard", async () => {
+  it("sin RR.HH. en el plan igual se ven las denuncias: el plazo legal sigue corriendo", async () => {
     m.modulo.mockResolvedValue({ ok: false, status: 402, error: "Plan sin RRHH." });
-    expect((await llamar()).status).toBe(402);
-    expect(m.modulo).toHaveBeenCalledWith("org1", "rrhh");
-    expect(m.get).not.toHaveBeenCalled();
+    expect((await llamar()).status).toBe(200);
   });
 
   it("filtra por la organización del token (ignora parámetros del cliente)", async () => {

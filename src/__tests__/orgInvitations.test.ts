@@ -315,6 +315,13 @@ describe("POST /api/org/invitations/revoke", () => {
 
 // ── POST /api/org/join ───────────────────────────────────────────────────────
 describe("POST /api/org/join", () => {
+  // Con cupo en el plan (sin suscripción sería el gratuito, de un usuario).
+  beforeEach(() => {
+    h.store.subscriptions = {
+      org_A: { plan: "pro", estado: "active", venceEn: new Date(Date.now() + 30 * 86_400_000).toISOString() },
+    } as never;
+  });
+
   it("acepta una invitación válida: agrega miembro, setea claim y marca aceptada", async () => {
     const res = await joinOrg(
       postReq("/api/org/join", {

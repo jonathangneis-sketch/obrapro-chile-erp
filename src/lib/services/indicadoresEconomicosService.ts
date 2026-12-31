@@ -27,6 +27,7 @@
 
 import { db, isFirebaseReady } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { resolverUTMRespaldo } from "@/lib/domain/hr/previredIndicadores";
 import {
   conCamposInformativos,
@@ -137,9 +138,13 @@ export const indicadoresEconomicosService = {
     return null;
   },
 
-  /** Indicador de hoy (con el mismo retroceso de resiliencia que getDelDia). */
+  /**
+   * Indicador de hoy en hora de CHILE (con el mismo retroceso de resiliencia que
+   * getDelDia). Con la fecha UTC, desde las 21:00 del 31 de diciembre se tomaba
+   * el dato guardado por adelantado para el 1 de enero (UF y UTM del mes siguiente).
+   */
   async getHoy(): Promise<IndicadorDiarioChile | null> {
-    return this.getDelDia(formatFechaISO(new Date()));
+    return this.getDelDia(fechaISOChile());
   },
 
   /**
@@ -153,17 +158,22 @@ export const indicadoresEconomicosService = {
   async getDelPeriodo(
     periodo: string,
   ): Promise<IndicadorDelPeriodo | null> {
-    const ultimoDia = ultimoDiaDelPeriodo(periodo);
-    const hoy = new Date();
-    const fechaCorte = formatFechaISO(ultimoDia > hoy ? hoy : ultimoDia);
+    const ultimoDia = formatFechaISO(ultimoDiaDelPeriodo(periodo));
+    const hoy = fechaISOChile();
+    const fechaCorte = ultimoDia > hoy ? hoy : ultimoDia;
     const indicador = await this.getDelDia(fechaCorte);
     if (!indicador) return null;
+    // El dato puede ser de otro mes (el 1 de enero, si aún no se guardó el del
+    // día, se retrocede al 31 de diciembre). La UF de la víspera sirve con
+    // aviso; la UTM no: es mensual, y la de diciembre calcula mal el impuesto de
+    // enero. Se usa la que el SII publicó para el período.
+    const deOtroMes = (indicador.fecha ?? "").slice(0, 7) !== periodo;
     return {
       uf: indicador.uf,
-      utm: indicador.utm,
+      utm: deOtroMes ? resolverUTMRespaldo(periodo).valor : indicador.utm,
       fuente: indicador.fuente,
       fechaDato: indicador.fecha ?? null,
-      desactualizado: esDatoDesactualizado(fechaCorte, indicador.fecha),
+      desactualizado: deOtroMes || esDatoDesactualizado(fechaCorte, indicador.fecha),
     };
   },
 

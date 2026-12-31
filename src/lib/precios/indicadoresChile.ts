@@ -17,9 +17,9 @@
 import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 import {
   esDatoDesactualizado,
-  formatFechaISO,
   numeroOCero,
 } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 
 export interface IndicadoresChile {
   uf: number; // Unidad de Fomento (CLPs)
@@ -37,15 +37,21 @@ export interface IndicadoresChile {
   desactualizado?: boolean;
 }
 
-/** Valores referenciales de agosto 2026, último recurso si todo lo demás falla. */
+/**
+ * Último recurso si todo lo demás falla. UF del 31-12-2026
+ * (https://www.previred.com/indicadores-previsionales/) y UTM de diciembre 2026
+ * (https://www.sii.cl/valores_y_fechas/utm/utm2026.htm), consulta 2026-12-30.
+ * Antes decía «agosto 2026» con UF 37.900 y UTM 66.000, que no eran las de
+ * agosto (la UTM fue 71.649). Dólar, euro e IPC: 0 = sin dato, no se inventan.
+ */
 const REFERENCIA: Omit<IndicadoresChile, "desactualizado"> = {
-  uf: 37900,
-  utm: 66000,
-  usd: 940,
-  eur: 1050,
-  ipc: 0.4,
-  fechaActualizacion: "2026-08-01",
-  fuente: "Valores de referencia (agosto 2026), sin conexión a los indicadores",
+  uf: 41678.5,
+  utm: 72802,
+  usd: 0,
+  eur: 0,
+  ipc: 0,
+  fechaActualizacion: "2026-12-31",
+  fuente: "Valores de referencia (31-12-2026), sin conexión a los indicadores",
 };
 
 const CACHE_KEY = "obrapro_indicadores_chile";
@@ -106,7 +112,7 @@ async function desdeHistorialPropio(): Promise<IndicadoresChile | null> {
       ipc: numeroOCero(ind.ipc),
       fechaActualizacion: ind.fecha,
       fuente: ind.fuente,
-      desactualizado: esDatoDesactualizado(formatFechaISO(new Date()), ind.fecha),
+      desactualizado: esDatoDesactualizado(fechaISOChile(), ind.fecha),
     };
   } catch (error) {
     console.warn("[Indicadores] No se pudo leer el historial propio.", error);
@@ -138,7 +144,7 @@ async function desdeMindicador(): Promise<IndicadoresChile | null> {
     usd: valor(usd),
     eur: valor(eur),
     ipc: valor(ipc),
-    fechaActualizacion: formatFechaISO(new Date()),
+    fechaActualizacion: fechaISOChile(),
     fuente: "mindicador.cl (Banco Central de Chile)",
     desactualizado: false,
   };

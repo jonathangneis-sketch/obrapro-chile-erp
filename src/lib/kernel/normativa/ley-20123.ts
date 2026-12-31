@@ -3,7 +3,7 @@
  * "Regula el Trabajo en Régimen de Subcontratación"
  *
  * Fuente: Ley 20.123 (D.O. 16-oct-2006) · Ministerio del Trabajo.
- * Ref: https://www.bcn.cl/leychile/navegar?idNorma=255141
+ * Ref: https://www.dt.gob.cl/legislacion/1624/w3-article-94057.html (consulta 2026-12-30)
  * Complementa: Código del Trabajo, Arts. 183-A y siguientes (subcontratación).
  *
  * REGLA: Todo plazo o % de retención legal vive aquí.

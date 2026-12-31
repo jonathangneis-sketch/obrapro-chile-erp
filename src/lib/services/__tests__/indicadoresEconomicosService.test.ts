@@ -25,7 +25,6 @@ import {
   esIndicadorDeRespaldo,
   FUENTE_RESPALDO_LOCAL,
 } from "../indicadoresEconomicosService";
-import { UTM_VIGENTE } from "@/lib/domain/hr/previredIndicadores";
 
 const ind = (fecha: string, uf: number, utm = 69_000) => ({ fecha, uf, utm, usd: 0, eur: 0, ipc: 0, fuente: "cron", actualizadoEn: "x" });
 
@@ -121,7 +120,7 @@ describe("getDelPeriodoOFallback", () => {
   it("sin dato NO inventa la UF (0, para que el cálculo se bloquee) y marca el respaldo", async () => {
     const r = await indicadoresEconomicosService.getDelPeriodoOFallback("2026-10");
     expect(r.uf).toBe(0);
-    expect(r.utm).toBe(UTM_VIGENTE);
+    expect(r.utm).toBe(72_151 /* SII, octubre 2026 */);
     expect(esIndicadorDeRespaldo(r.fuente)).toBe(true);
     expect(console.warn).toHaveBeenCalled();
   });
@@ -159,5 +158,42 @@ describe("último valor conocido marcado como desactualizado", () => {
     const r = await indicadoresEconomicosService.getDelPeriodoOFallback("2026-11");
     expect(r).toMatchObject({ uf: 0, fechaDato: null, desactualizado: true });
     expect(esIndicadorDeRespaldo(r.fuente)).toBe(true);
+  });
+});
+
+describe("cambio de año en hora de Chile", () => {
+  const dic31 = ind("2026-12-31", 41_678.5, 72_802);
+  const ene1 = ind("2027-01-01", 41_686.55, 73_239);
+
+  it("22:00 del 31-dic en Chile (ya es 1-ene en UTC): hoy sigue siendo el 31, no se adelanta enero", async () => {
+    vi.setSystemTime(new Date("2027-01-01T01:00:00Z"));
+    docs.set("2026-12-31", dic31);
+    docs.set("2027-01-01", ene1); // guardado por adelantado por el cron
+    expect((await indicadoresEconomicosService.getHoy())?.utm).toBe(72_802);
+    expect(await indicadoresEconomicosService.getDelPeriodo("2026-12")).toMatchObject({ uf: 41_678.5, utm: 72_802, desactualizado: false });
+  });
+
+  it("00:30 del 1-ene en Chile con el día ya guardado: UF y UTM de enero", async () => {
+    vi.setSystemTime(new Date("2027-01-01T03:30:00Z"));
+    docs.set("2026-12-31", dic31);
+    docs.set("2027-01-01", ene1);
+    expect(await indicadoresEconomicosService.getDelPeriodo("2027-01")).toMatchObject({ uf: 41_686.55, utm: 73_239, desactualizado: false });
+  });
+
+  it("00:30 del 1-ene SIN el día guardado: UF de la víspera con aviso, pero la UTM es la de enero", async () => {
+    vi.setSystemTime(new Date("2027-01-01T03:30:00Z"));
+    docs.set("2026-12-31", dic31);
+    expect(await indicadoresEconomicosService.getDelPeriodo("2027-01")).toMatchObject({
+      uf: 41_678.5,
+      utm: 73_239,
+      fechaDato: "2026-12-31",
+      desactualizado: true,
+    });
+  });
+
+  it("liquidar enero desde diciembre también avisa y usa la UTM de enero", async () => {
+    vi.setSystemTime(new Date("2026-12-30T15:00:00Z"));
+    docs.set("2026-12-30", ind("2026-12-30", 41_670, 72_802));
+    expect(await indicadoresEconomicosService.getDelPeriodo("2027-01")).toMatchObject({ utm: 73_239, desactualizado: true });
   });
 });

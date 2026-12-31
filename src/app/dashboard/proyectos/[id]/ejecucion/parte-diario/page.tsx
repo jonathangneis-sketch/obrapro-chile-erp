@@ -34,6 +34,8 @@ export default function ParteDiarioPage() {
   const params = useParams();
   const id = params?.id as string;
   const { user, sesion } = useAuth();
+  // Mandante e ITO entran a mirar: el servidor rechaza su guardado (403).
+  const soloLectura = sesion?.rolTenancy === "lector";
 
   const [activeTab, setActiveTab] = useState<ParteDiarioTab>("clima");
   const [loading, setLoading] = useState(true);
@@ -80,10 +82,10 @@ export default function ParteDiarioPage() {
         setLoading(true);
         setErrorCarga(false);
         setCerrado(false);
-        // 1. Dotación. Si el plan no la incluye, el parte abre igual.
+        // 1. Dotación. Si el plan o el rol no la incluyen, el parte abre igual.
         const dotacion = await leerDotacionParte(id);
         if (!vigente) return;
-        hidratarTrabajadores(dotacion.trabajadores, dotacion.incluida);
+        hidratarTrabajadores(dotacion.trabajadores, dotacion.incluida, dotacion.motivo);
 
         // 2. Cargar Partidas
         const partidasData = await presupuestoMaestroService.listPartidas(id);
@@ -252,6 +254,11 @@ export default function ParteDiarioPage() {
         seccion="Obra"
         titulo="Parte diario de obra"
         acciones={
+          soloLectura ? (
+            <span className="text-[12px] text-[var(--text-secondary)]">
+              Solo lectura: tu rol revisa el parte, no lo llena.
+            </span>
+          ) : (
           <div className="flex flex-wrap gap-2">
             <B2BButton
               type="button"
@@ -279,6 +286,7 @@ export default function ParteDiarioPage() {
               </B2BButton>
             )}
           </div>
+          )
         }
       >
         <div className="mt-2 flex flex-col gap-1 text-[var(--text-secondary)]">

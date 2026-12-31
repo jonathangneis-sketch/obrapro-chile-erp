@@ -314,11 +314,14 @@ export async function procesarAprobacionCascade(
 }
 
 /**
- * Reversa el compromiso financiero de una OC anulada.
- * Crea entradas negativas en el Ledger y restaura el rollup legacy.
+ * Reversa el compromiso financiero de una OC anulada: entradas negativas en el
+ * Ledger y rollup legacy. Solo se devuelve el SALDO: lo ya recibido lo liberó
+ * la recepción (COMPROMETIDO -1). Devolver el total dejaba el comprometido en
+ * negativo (OC de $10M con $4M recibidos → -$4M) e inflaba lo disponible.
  */
 export async function reversarCompromiso(
   ocId: string,
+  ocNumero: string,
   proyectoId: string,
   orgId: string,
   reversadoPor: string,
@@ -357,13 +360,31 @@ export async function reversarCompromiso(
     return { revertidas: 0, montoReversado: 0 };
   }
 
+  // Lo que las recepciones de esta OC ya liberaron, por partida.
+  const recepciones = await getDocs(
+    query(
+      collection(db, "organizaciones", orgId, "cost_ledger"),
+      where("obraId", "==", proyectoId),
+      where("origenTipo", "==", CostEntryOriginType.RECEPCION),
+      where("origenNumero", "==", ocNumero),
+      where("tipo", "==", CostEntryType.COMPROMETIDO),
+    ),
+  );
+  const liberado = new Map<string, number>();
+  for (const d of recepciones.docs) {
+    const r = d.data() as { partidaId?: string; monto: number };
+    if (r.partidaId) liberado.set(r.partidaId, (liberado.get(r.partidaId) ?? 0) + r.monto);
+  }
+
   // PASO 1: reversas en el Ledger (idempotentes: una entrada ya reversada
   // devuelve ERROR/DEDUPLICATED y se ignora; el reintento continúa).
   const entradas = snap.docs
     .map((d) => d.data() as { id: string; partidaId?: string; monto: number })
-    .filter((e) => !!e.id);
+    .filter((e) => !!e.id)
+    .map((e) => ({ ...e, monto: Math.max(0, e.monto - (liberado.get(e.partidaId ?? "") ?? 0)) }))
+    .filter((e) => e.monto > 0);
   for (const e of entradas) {
-    await appService.reverseEntry({ orgId, entryId: e.id, reversadoPor });
+    await appService.reverseEntry({ orgId, entryId: e.id, reversadoPor, monto: e.monto });
   }
 
   // PASO 2: rollup legacy en UNA transacción guardada por marca en la OC.
@@ -415,7 +436,7 @@ export async function reversarCompromiso(
   });
 
   return {
-    revertidas: snap.size,
+    revertidas: entradas.length,
     montoReversado,
   };
 }

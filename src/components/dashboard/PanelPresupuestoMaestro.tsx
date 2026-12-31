@@ -1408,6 +1408,11 @@ export function PanelPresupuestoMaestro({
           <p className="text-[9.5px] text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">
             Excl. Incurrido
           </p>
+          {resumenCostos.ocsEnOtraMoneda > 0 && (
+            <p className="text-[11px] text-[var(--status-warning)] mt-1">
+              Sin contar {resumenCostos.ocsEnOtraMoneda} OC en UF o dólares
+            </p>
+          )}
         </div>
 
         <div

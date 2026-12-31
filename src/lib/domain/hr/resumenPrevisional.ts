@@ -48,7 +48,7 @@ export interface FilaPrevisional {
   sisEnReforma: number;
   /**
    * Cotización del empleador de la reforma previsional (Ley 21.735): se
-   * declara en el mismo archivo (columnas 103-104) y se paga en Previred.
+   * declara en el mismo archivo (campos 28, 29, 94 y 95) y se paga en Previred.
    */
   reforma: number;
   /** AFP + salud + cesantía del trabajador (lo descontado en la liquidación). */
@@ -62,10 +62,10 @@ export function filasPrevisionalesDesdeLiquidaciones(
   valorUF: number | null,
   topesVivos?: Partial<TopesPrevisionales> | null,
 ): FilaPrevisional[] {
-  const topes = resolverTopesPrevisionales(topesVivos);
   return liquidaciones
     .filter(esLiquidacionDeclarable)
     .map((liq) => {
+      const topes = resolverTopesPrevisionales(topesVivos, liq.periodo);
       const tasaAdicional = liq.tasaMutualAdicional ?? TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL;
       const baseAFP = valorUF
         ? aplicarTopeImponible(liq.totalImponible, topes.topeImponibleUF, valorUF)

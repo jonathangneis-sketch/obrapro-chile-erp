@@ -19,6 +19,9 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "TS" } }));
 
+const campana = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/services/notificaciones/avisoCasoLegal", () => ({ avisarCasoLegalEnCampana: campana }));
+
 import { consultarEstadoPublicoAction, createDenunciaAction } from "../leyKarinActions";
 
 const datos = { organizacionId: "o1", tipo: "acoso_laboral", descripcion: "hechos", anonima: true } as never;
@@ -32,6 +35,8 @@ describe("createDenunciaAction — rate limit", () => {
   it("registra cuando está dentro del tope", async () => {
     rl.mockResolvedValue({ allowed: true });
     expect(await createDenunciaAction(null, datos)).toMatch(/^KARIN-/);
+    // La empresa se entera en la campana aunque el correo falle.
+    expect(campana).toHaveBeenCalledWith({ caso: "ley_karin", organizationId: "o1", registroId: "d" });
   });
 });
 

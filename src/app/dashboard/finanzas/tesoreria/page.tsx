@@ -521,7 +521,7 @@ function TesoreriaModule() {
 
       // Conciliar contra facturas pendientes (por id: dos facturas distintas
       // del mismo monto deben poder conciliarse con dos líneas distintas).
-      const pendientes = facturas.filter((f) => f.estado === "Pendiente");
+      const pendientes = facturas.filter((f) => f.estado === "Pendiente" && !f.liquidacionBorrador);
       const matched: MatchResult[] = [];
       const facturasUsadas = new Set<string>();
 
@@ -1133,7 +1133,7 @@ function TesoreriaModule() {
                                     : "var(--text-muted)",
                             }}
                           >
-                            {f.estado}
+                            {f.estado === "Pendiente" && f.liquidacionBorrador ? "Borrador" : f.estado}
                           </span>
                         </td>
                         {/* Monto */}

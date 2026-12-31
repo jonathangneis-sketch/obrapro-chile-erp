@@ -35,6 +35,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { toast } from "sonner";
 import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
+import { registrarCuentaFiniquito } from "@/lib/services/cuentaFiniquitoClient";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
@@ -42,6 +43,7 @@ import type { Trabajador, Finiquito } from "@/types/rrhh";
 import {
   calcularFiniquitoSugerido,
   causalSugeridaPorContrato,
+  fechaUFTopeFiniquito,
   CAUSAL_FINIQUITO_LABELS,
   type CausalFiniquito,
   type FiniquitoSugerido,
@@ -51,9 +53,9 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
-import { esDatoDesactualizado, formatFechaISO } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import { esDatoDesactualizado } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
+import { fechaISOChile, fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 
 const fmt = formatCLP;
 
@@ -106,13 +108,14 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       });
   }, [isOpen, organizationId]);
 
-  // UF del período de término, no la de "hoy" al abrir el modal — mismo
-  // motivo que en FiniquitoFormModal (auditoría 2026-09-16). Mientras no se
-  // elija fecha, usa la UF de hoy como valor de partida.
+  // UF del tope de 90 UF: la del último día del mes ANTERIOR AL PAGO (DT,
+  // https://dt.gob.cl/portal/1628/w3-article-60604.html, consulta 2026-12-30),
+  // igual que FiniquitoFormModal. Se asume que se paga hoy. Antes usaba la UF del
+  // mes de término y el mismo trabajador daba otro monto que en el individual.
   useEffect(() => {
     if (!isOpen) return;
     let cancelado = false;
-    const periodo = fechaTermino ? fechaTermino.slice(0, 7) : null;
+    const periodo = fechaUFTopeFiniquito(fechaISOChile())?.slice(0, 7) ?? null;
     const promesa = periodo
       ? indicadoresEconomicosService.getDelPeriodoOFallback(periodo)
       : indicadoresEconomicosService.getHoy();
@@ -130,7 +133,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
               ? ind.desactualizado
                 ? ind.fechaDato
                 : null
-              : esDatoDesactualizado(formatFechaISO(new Date()), ind.fecha)
+              : esDatoDesactualizado(fechaISOChile(), ind.fecha)
                 ? ind.fecha
                 : null,
         );
@@ -139,7 +142,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     return () => {
       cancelado = true;
     };
-  }, [isOpen, fechaTermino]);
+  }, [isOpen]);
 
   // Al elegir la obra, carga su dotación activa. La causal se sugiere SOLO cuando el tipo de contrato la
   // determina (faena → 159 N°5, plazo fijo → 159 N°4); un indefinido queda sin causal y sin marcar: hay que elegirla.
@@ -233,6 +236,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     // completo por un solo error (mismo criterio que `handleCerrarNomina` en
     // liquidaciones/page.tsx).
     let ok = 0;
+    const sinCuenta: string[] = [];
     let fallidos = 0;
     for (const t of seleccionados) {
       try {
@@ -261,7 +265,8 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           fechaIngresoSnapshot: fechaISOLocal(t.fechaIngreso.toDate()),
           valorUFSnapshot: valorUF,
         };
-        await rrhhDocumentosApplicationService.crearFiniquito(organizationId, t.id, data);
+        const finiquitoId = await rrhhDocumentosApplicationService.crearFiniquito(organizationId, t.id, data);
+        if (await registrarCuentaFiniquito(finiquitoId)) sinCuenta.push(`${t.nombres} ${t.apellidos}`.trim());
         setResultados((prev) => ({ ...prev, [t.id]: { status: "ok" } }));
         ok++;
       } catch (err) {
@@ -275,6 +280,9 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     }
 
     setGenerando(false);
+    if (sinCuenta.length > 0) {
+      toast.warning(`Estos finiquitos no llegaron a Finanzas: ${sinCuenta.join(", ")}. Regístralos a mano en Cuentas por pagar.`, { duration: 10000 });
+    }
     if (fallidos === 0) {
       toast.success(`${ok} finiquitos generados. Los trabajadores quedaron marcados como inactivos.`);
     } else if (ok > 0) {
@@ -327,7 +335,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         )}
         {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
           <AvisoIndicadoresRespaldo
-            periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
+            periodo={fechaUFTopeFiniquito(fechaISOChile())?.slice(0, 7) ?? null}
             desactualizadoDesde={
               indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde
             }

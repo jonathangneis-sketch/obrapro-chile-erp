@@ -144,7 +144,9 @@ export default function AnexoContratoModal({
       if (ventana) ventana.location.href = url;
       else window.open(url, "_blank");
 
-      toast.success("Anexo generado correctamente.");
+      toast.success(
+        "Anexo generado. Cuando ambas partes lo firmen, actualiza la ficha del trabajador: la liquidación usa el sueldo y el tipo de contrato de la ficha.",
+      );
       onClose();
     } catch (error) {
       ventana?.close();
@@ -401,7 +403,8 @@ export default function AnexoContratoModal({
 
         <p className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-base)] rounded-lg px-3 py-2">
           Art. 5° inc. 3° CT — toda modificación contractual debe constar por
-          escrito y ser firmada por ambas partes dentro de 5 días hábiles.
+          escrito y ser firmada por ambas partes dentro de 5 días hábiles. El anexo no cambia
+          la ficha: si modifica el sueldo o el plazo, corrígelos ahí también.
         </p>
       </form>
     </B2BModal>

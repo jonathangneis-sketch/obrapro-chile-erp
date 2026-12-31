@@ -194,7 +194,7 @@ export const liquidacionEmisionService = {
     const nuevoEstado: LiquidacionSueldo["estado"] =
       liq.estado === "pagada" ? "pagada" : "emitida";
 
-    await liquidacionAdminRepository.registrarEmision(liq.id, {
+    await liquidacionAdminRepository.registrarEmision(liq.id, organizationId, {
       pdfStoragePath: pdf.storagePath,
       pdfHash: pdf.pdfHash,
       contenidoHash: pdf.contenidoHash,

@@ -22,6 +22,7 @@ export const ETIQUETA_CATEGORIA_COSTO: Record<string, string> = {
   MATERIALES: "Materiales",
   SUBCONTRATO: "Subcontratos",
   EQUIPOS: "Equipos",
+  OTRO: "Otros gastos",
   INDIRECTO: "Indirectos",
 };
 

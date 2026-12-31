@@ -10,6 +10,14 @@ vi.mock("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository
   FirestoreCostLedgerRepository: class { list = (...a: unknown[]) => listarAsientos(...a); },
 }));
 
+const listarGastos = vi.fn();
+vi.mock("@/lib/repositories/FinanzasRepository", () => ({
+  FinanzasRepository: class { listGastos = (...a: unknown[]) => listarGastos(...a); },
+}));
+
+const listarOcs = vi.fn();
+vi.mock("@/lib/repositories/abastecimientoRepository", () => ({ getOrdenesCompra: (...a: unknown[]) => listarOcs(...a) }));
+
 import { Timestamp } from "firebase/firestore";
 import { evmService } from "../evmService";
 
@@ -23,6 +31,8 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
   cargar.mockResolvedValue({ estado: null });
   listarAsientos.mockResolvedValue([]);
+  listarGastos.mockResolvedValue([]);
+  listarOcs.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -54,6 +64,21 @@ describe("evmService.calcularKpis", () => {
     expect(k.eac).toBe(1250); // 1000 / 0,8
     expect(k.desviacionCostoTermino).toBe(-250);
     expect(k.margenProyectadoPct).toBe(-25); // (1 - 1/0,8) * 100
+  });
+
+  it("un subcontrato facturado baja el CPI; la factura de una OC no se cuenta dos veces", async () => {
+    listPartidas.mockResolvedValue([partida("a", 1000, 50, 250)]);
+    listarGastos.mockResolvedValue([
+      { categoria: "subcontratos", montoNeto: 250 },
+      { categoria: "materiales", montoNeto: 250, ocId: "oc1" },
+      { categoria: "gastos_generales", montoNeto: 999 },
+    ]);
+    const k = await evmService.calcularKpis("p1", "org1");
+    expect(k.costoReal).toBe(500); // antes 250 → CPI 2, «bajo presupuesto»
+    expect(k.cpi).toBe(1);
+
+    listarGastos.mockRejectedValue(new Error("sin red"));
+    expect((await evmService.calcularKpis("p1", "org1")).cpi).toBeNull(); // costo incompleto: no se muestra
   });
 
   it("sin costo incurrido no hay CPI ni proyección (no se divide por cero)", async () => {

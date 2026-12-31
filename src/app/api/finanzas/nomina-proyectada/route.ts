@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import {
   proyectarNominaMensual,
   type LiquidacionParaNomina,
@@ -46,6 +47,8 @@ export async function GET(request: NextRequest) {
   const auth = await verificarSesionStaff(request, ROLES_NOMINA_PROYECTADA);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
+  const modulo = await verificarModuloDelPlan(sesion.organizationId, "finanzas");
+  if (!modulo.ok) return NextResponse.json({ error: modulo.error }, { status: modulo.status });
 
   const limite = await checkRateLimit(`nomina-proy:${sesion.uid}`, LIMITE);
   if (!limite.allowed) {

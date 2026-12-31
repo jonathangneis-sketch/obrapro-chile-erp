@@ -12,7 +12,6 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
-import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { adminDb } from "@/lib/firebaseAdmin";
 import {
   calcularPlazoArcop,
@@ -55,16 +54,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
 
-  const accesoModulo = await verificarModuloDelPlan(
-    sesion.organizationId,
-    "rrhh",
-  );
-  if (!accesoModulo.ok) {
-    return NextResponse.json(
-      { error: accesoModulo.error },
-      { status: accesoModulo.status },
-    );
-  }
+  // Leer y descargar no se bloquea por plan (moduloAcceso.ts, firestore.rules): una
+  // empresa que bajó de plan sigue obligada a mostrar sus documentos laborales.
 
   try {
     const snap = await adminDb()

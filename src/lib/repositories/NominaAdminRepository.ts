@@ -87,6 +87,13 @@ export class NominaAdminRepository {
       .get();
     return snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as ProjectRecord);
   }
+
+  /** Caja de Compensación del perfil de la empresa; `undefined` si no está afiliada. */
+  async getCajaCompensacion(organizationId: string): Promise<string | undefined> {
+    const snap = await adminDb().collection("organizaciones").doc(organizationId).get();
+    const caja: unknown = snap.data()?.cajaCompensacion;
+    return typeof caja === "string" && caja.trim() ? caja.trim() : undefined;
+  }
 }
 
 export const nominaAdminRepository = new NominaAdminRepository();

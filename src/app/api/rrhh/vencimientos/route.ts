@@ -8,6 +8,7 @@ import {
   resumirVencimientos,
   calcularCumpleanosNomina,
 } from "@/lib/services/vencimientosRRHHService";
+import { conDatosDelContrato, contarContratos } from "@/lib/domain/hr/fichaDesdeContrato";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 
 /**
@@ -76,15 +77,15 @@ export async function GET(req: NextRequest) {
     // contratos históricos — antes de esta auditoría (2026-09-30) siempre
     // se pasaba 0, dejando esa alerta legal muerta pese a estar bien
     // calculada y probada.
-    const [diasUsadosPorTrabajador, contratosPreviosPorTrabajador] = await Promise.all([
+    const [diasUsadosPorTrabajador, contratos] = await Promise.all([
       liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(organizationId),
-      liquidacionAdminRepository.contratosPreviosPorOrganizacion(organizationId),
+      liquidacionAdminRepository.contratosPorOrganizacion(organizationId),
     ]);
     const alertas = calcularVencimientosNomina(
-      trabajadores,
+      conDatosDelContrato(trabajadores, contratos),
       new Date(),
       diasUsadosPorTrabajador,
-      contratosPreviosPorTrabajador,
+      contarContratos(contratos),
     );
     const resumen = resumirVencimientos(alertas);
     const cumpleanos = calcularCumpleanosNomina(trabajadores);

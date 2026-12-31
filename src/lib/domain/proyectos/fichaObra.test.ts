@@ -1,3 +1,4 @@
+import { asientosDeGastos } from "./costoDirecto";
 import { describe, it, expect } from "vitest";
 import {
   alertasDeObra,
@@ -262,6 +263,24 @@ describe("personalDeHoy", () => {
   it("si solo se pudo leer una fuente la usa; sin ninguna, no afirma nada", () => {
     expect(personalDeHoy(["a"], null, [{ trabajadorId: "a", estado: "presente" }])).toEqual({ presentes: 1, sinRegistro: 0 });
     expect(personalDeHoy(["a"], null, null)).toBeNull();
+  });
+});
+
+describe("costo de la ficha con facturas sin orden de compra", () => {
+  it("suma subcontratos y servicios facturados, no lo que ya entró por bodega", () => {
+    const r = resumirCostoObra(
+      [
+        { tipo: "INCURRIDO", categoria: "MATERIALES", montoNeto: 45 },
+        ...asientosDeGastos([
+          { categoria: "subcontratos", montoNeto: 35 },
+          { categoria: "materiales", montoNeto: 45, ocId: "oc1" },
+        ]),
+      ],
+      100,
+    );
+    expect(r.incurrido).toBe(80);
+    expect(r.usadoPct).toBe(80);
+    expect(r.porCategoria.map((c) => c.categoria)).toContain("SUBCONTRATO");
   });
 });
 
