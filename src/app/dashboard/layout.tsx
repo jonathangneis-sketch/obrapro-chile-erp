@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import Sidebar from "@/components/kernel/Sidebar";
 import { DashboardShell } from "@/components/kernel/DashboardShell";
+import { PuertaBloqueo } from "@/components/kernel/PuertaBloqueo";
 import CommandCenter from "@/components/kernel/CommandCenter";
 import { ProjectProvider } from "@/contexts/ProjectContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
@@ -30,6 +31,7 @@ export default function DashboardLayout({
 }) {
   return (
     <ToastProvider>
+      <PuertaBloqueo>
       <NotificationProvider>
         <WorkspaceProvider>
           <SubscriptionProvider>
@@ -79,6 +81,7 @@ export default function DashboardLayout({
           </SubscriptionProvider>
         </WorkspaceProvider>
       </NotificationProvider>
+      </PuertaBloqueo>
     </ToastProvider>
   );
 }

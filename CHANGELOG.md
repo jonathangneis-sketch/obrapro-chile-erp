@@ -236,6 +236,11 @@ Cifras y normas leídas en su fuente oficial el 30-12-2026 (las URL están junto
 
 - **Dueños sin permisos en su propia empresa:** las cuentas creadas antes de los roles por módulo nunca recibían su rol, y se les negaba nómina, finanzas y CRM. Con el control de APU publicado este mismo día, tampoco podían editar APU. Ahora se corrige solo al entrar.
 
+## [Sin publicar] - Bloqueo de sesión por inactividad (2026-12-30)
+
+- **En computador:** tras 30 minutos sin uso, y como máximo cada 12 horas, el panel se bloquea completo y pide la contraseña de la misma cuenta. No cierra la sesión ni borra lo pendiente de sincronizar. En celular no se aplica: en obra sin señal no se podría abrir.
+- **Cuentas que entran con Google:** el bloqueo se activa recién cuando crean su contraseña en Configuración → Seguridad.
+
 ## [Sin publicar] - Registro: cuidar los datos de quien ya tiene cuenta (2026-12-28)
 
 - **Registros de terreno:** unirse a otra empresa, o usar otra cuenta desde la invitación, espera a que se envíe lo pendiente. Antes se podía perder.
