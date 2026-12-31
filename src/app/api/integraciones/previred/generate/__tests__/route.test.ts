@@ -53,6 +53,20 @@ describe("POST /api/integraciones/previred/generate", () => {
     expect(m.avisar).not.toHaveBeenCalled();
   });
 
+  it("con filas incompletas lo dice en el nombre y, si se pide JSON, por trabajador", async () => {
+    const incompletos = [{ nombre: "Ana", rut: "1-9", motivos: ["falta la RIMA"] }];
+    m.generar.mockResolvedValue({ csv: "a;b", totalCotizacionesPrevisionales: 1000, cantidadTrabajadores: 1, advertencias: ["x"], incompletos });
+    expect((await llamar()).headers.get("Content-Disposition")).toContain("previred_105_202610_INCOMPLETO.txt");
+    const res = await POST(
+      new NextRequest("http://x/api/integraciones/previred/generate", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: JSON.stringify({ periodo: "2026-10" }),
+      }),
+    );
+    expect(await res.json()).toEqual({ csv: "a;b", nombreArchivo: "previred_105_202610_INCOMPLETO.txt", total: 1000, advertencias: ["x"], incompletos });
+  });
+
   it("si no se puede registrar la obligación en Finanzas: entrega el archivo Y avisa", async () => {
     m.registrar.mockRejectedValueOnce(new Error("firestore caído"));
     const res = await llamar();

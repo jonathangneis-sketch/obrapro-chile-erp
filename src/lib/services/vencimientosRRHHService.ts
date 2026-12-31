@@ -13,7 +13,7 @@ import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
  * ACTUALIZADO 2026-09-03: Se agregaron tres tipos de alerta legales:
  *  - escrituracion_contrato: Art. 9 CT (15 o 5 dias habiles para escriturar,
  *    segun el tipo de contrato)
- *  - cotizaciones_mes: Art. 19 Ley 17.322 (vencen dia 13 del mes siguiente)
+ *  - cotizaciones_mes: Art. 22 Ley 17.322 (vencen dia 13 del mes siguiente)
  *  - feriado_acumulado: Art. 70 CT (mas de 2 periodos sin usar)
  * Y se agrego el parametro `contratosPrevios` para detectar segunda renovacion.
  *
@@ -48,7 +48,7 @@ export type TipoVencimiento =
   | "epp_pendiente"
   /** Art. 9 CT: el empleador tiene 15 (o 5) dias habiles para escriturar el contrato. */
   | "escrituracion_contrato"
-  /** Art. 19 Ley 17.322: cotizaciones previsionales vencen el dia 13 del mes siguiente. */
+  /** Art. 22 Ley 17.322: cotizaciones previsionales vencen el dia 13 del mes siguiente. */
   | "cotizaciones_mes"
   /** Art. 70 CT: feriado acumulado por mas de dos periodos seguidos es infraccion. */
   | "feriado_acumulado";
@@ -94,6 +94,9 @@ function iso(d: Date): string {
   return d.toISOString().split("T")[0];
 }
 
+/** Ficha con lo que aporta su contrato (ver `conDatosDelContrato`). */
+type TrabajadorConContrato = Trabajador & { contratoEscriturado?: boolean };
+
 /**
  * Calcula las alertas de UN trabajador.
  *
@@ -108,7 +111,7 @@ function iso(d: Date): string {
  *   (cron, API de badge y panel) lo calculan desde la coleccion `vacaciones`.
  */
 export function alertasDeTrabajador(
-  t: Trabajador,
+  t: TrabajadorConContrato,
   hoy: Date = new Date(),
   contratosPrevios: number = 0,
   diasFeriadoUsados: number = 0,
@@ -170,12 +173,12 @@ export function alertasDeTrabajador(
   }
 
   // 1c. Escrituracion del contrato (Art. 9 CT).
-  // Senal real: el PDF adjunto, no el checkbox `contratoFirmado` del alta
+  // Senal real: el PDF adjunto o un contrato firmado en el portal, no el checkbox `contratoFirmado` del alta
   // (una atestacion administrativa de un solo uso, nunca vuelto a verificar).
   // No se apaga con el tiempo: mientras no exista el documento, la
   // infraccion sigue vigente y `conFecha` ya la deja "vencida" (dias
   // negativos) indefinidamente, igual que cualquier otro vencimiento.
-  if (!t.documentos?.contratoUrl && !t.urlContratoAdjunto) {
+  if (!t.documentos?.contratoUrl && !t.urlContratoAdjunto && !t.contratoEscriturado) {
     const fechaIngreso = toDate(t.fechaIngreso);
     if (fechaIngreso) {
       // Art. 9 CT: el plazo general es 15 dias habiles. Se reduce a 5 dias
@@ -270,7 +273,9 @@ export function alertasDeTrabajador(
     });
   }
 
-  // 7. Cotizaciones mes anterior (Art. 19 Ley 17.322).
+  // 7. Cotizaciones mes anterior (Art. 22 Ley 17.322: día 10, o 13 si se declara
+  // y paga por medio electrónico; https://www.suseso.gob.cl/613/w3-propertyvalue-136134.html,
+  // consulta 2026-12-30). Antes citaba el «Art. 19», que es el del D.L. 3.500.
   // Vencen el dia 13. Alerta entre dia 10 y 12 (antes del vencimiento).
   // El dia 13 ya es el dia de pago; pasado el 13 la mora es del empleador
   // y la resolucion es pagar lo antes posible (no una alerta diaria).
@@ -290,7 +295,7 @@ export function alertasDeTrabajador(
       diasRestantes: 13 - diaHoy,
       nivel: diaHoy >= 12 ? "critico" : "urgente",
       accionSugerida:
-        "Pagar cotizaciones en Previred antes del dia 13 (Art. 19 Ley 17.322). Mora devenga interes penal.",
+        "Pagar cotizaciones en Previred antes del dia 13 (Art. 22 Ley 17.322). Mora devenga interes penal.",
     });
   }
 
@@ -350,7 +355,7 @@ const ORDEN_NIVEL: Record<NivelVencimiento, number> = {
  *   el default para no romper el test que llama sin este parametro.
  */
 export function calcularVencimientosNomina(
-  trabajadores: Trabajador[],
+  trabajadores: TrabajadorConContrato[],
   hoy: Date = new Date(),
   diasFeriadoUsadosPorTrabajador?: Map<string, number>,
   contratosPreviosPorTrabajador?: Map<string, number>,

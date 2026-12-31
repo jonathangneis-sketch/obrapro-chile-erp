@@ -14,6 +14,7 @@ import {
   FileText,
   ListChecks,
   Megaphone,
+  PenLine,
   ShieldAlert,
   TriangleAlert,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 export type SSOTab =
   | "dashboard"
   | "checklist"
+  | "firmas"
   | "charlas"
   | "iper"
   | "accidentes"
@@ -35,6 +37,7 @@ const TABS: {
 }[] = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
   { id: "checklist", label: "Checklist diario", icon: ListChecks },
+  { id: "firmas", label: "Firmas", icon: PenLine },
   { id: "charlas", label: "Charlas y AST", icon: Megaphone },
   { id: "iper", label: "Matriz IPER", icon: ClipboardList },
   { id: "accidentes", label: "Accidentes", icon: TriangleAlert },

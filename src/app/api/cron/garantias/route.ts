@@ -26,6 +26,8 @@
  * `claveUnica` por organización y día: si el cron corre dos veces queda un aviso.
  */
 import { NextRequest, NextResponse } from "next/server";
+import type { DocumentData, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { recorrerOrganizaciones } from "@/lib/services/recorrerOrganizaciones";
 import { esOrganizacionDePrueba } from "@/lib/org/organizacionPrueba";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSecretoCron } from "@/lib/infrastructure/apiError";
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
       presupuestoMs: presupuestoDeCron(maxDuration, 30_000),
       descripcion: "revisión de garantías por vencer",
     },
-    () => revisarGarantias(),
+    () => revisarGarantias(presupuestoDeCron(maxDuration, 30_000) - 20_000),
   );
   if (r.estado !== "ok") {
     return NextResponse.json(
@@ -81,19 +83,20 @@ export async function GET(req: NextRequest) {
   });
 }
 
-async function revisarGarantias() {
+async function revisarGarantias(presupuestoMs: number) {
   const db = adminDb();
   const hoy = fechaISOChile();
-  const orgsSnap = await db.collection("organizaciones").get();
 
   let organizacionesRevisadas = 0;
   let conAvisos = 0;
   const errores: string[] = [];
 
-  for (const orgDoc of orgsSnap.docs) {
+  // Por tandas y retomando donde quedó la corrida anterior del día
+  // (ver recorrerOrganizaciones).
+  const revisarOrganizacion = async (orgDoc: QueryDocumentSnapshot<DocumentData>): Promise<void> => {
     const orgId = orgDoc.id;
     // Empresas de prueba en la base real: no generan avisos ni correos.
-    if (esOrganizacionDePrueba(orgId, orgDoc.data())) continue;
+    if (esOrganizacionDePrueba(orgId, orgDoc.data())) return;
     try {
       // Dos fuentes: las garantías de licitación (donde la pantalla de Licitaciones
       // las guarda) y la colección legal `legal_garantias`.
@@ -116,7 +119,7 @@ async function revisarGarantias() {
         ],
         hoy,
       );
-      if (resumen.total === 0) continue;
+      if (resumen.total === 0) return;
       conAvisos++;
 
       const partes: string[] = [];
@@ -137,7 +140,14 @@ async function revisarGarantias() {
     } catch (err) {
       errores.push(`org ${orgId}: ${sinCorreos(String(err))}`);
     }
-  }
+  };
 
-  return { organizacionesRevisadas, conAvisos, errores };
+  const recorrido = await recorrerOrganizaciones({
+    origen: "garantias",
+    dia: hoy,
+    presupuestoMs,
+    procesar: revisarOrganizacion,
+  });
+
+  return { organizacionesRevisadas, conAvisos, errores, terminado: recorrido.terminado };
 }

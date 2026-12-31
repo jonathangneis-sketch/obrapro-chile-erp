@@ -50,6 +50,10 @@ vi.mock("@/lib/firebaseAdmin", () => ({
 vi.mock("@/lib/auth/assertAccesoProyecto", () => ({
   assertAccesoProyecto: h.assertAccesoProyecto,
 }));
+// Empresa con Finanzas en el plan; el candado de plan se prueba en edpFacturacionPlan.test.ts.
+vi.mock("@/lib/auth/moduloGuard", () => ({
+  verificarModuloDelPlan: async () => ({ ok: true }),
+}));
 
 import { generarFacturaDesdeEdpAction } from "../edpFacturacionActions";
 

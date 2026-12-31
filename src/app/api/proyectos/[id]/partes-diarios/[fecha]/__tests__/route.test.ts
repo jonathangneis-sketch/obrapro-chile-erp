@@ -225,6 +225,31 @@ describe("PUT /api/proyectos/[id]/partes-diarios/[fecha]", () => {
     expect(h.db!.escrituras).toHaveLength(0);
   });
 
+  it("con avance manual de 40 % y sin cantidad, el primer parte suma: 45 %, no 5 %", async () => {
+    h.db!.docs.set("proyectos/p_A/presupuesto_partidas/part1", {
+      cantidad: 200,
+      avancePct: 40,
+      cantidadFacturada: 30,
+    });
+
+    const res = await putReq(payloadValido());
+
+    expect(res.status).toBe(200);
+    // 40 % de 200 = 80, más 10 del día. Lo ya facturado en estados de pago no se toca.
+    expect(h.db!.docs.get("proyectos/p_A/presupuesto_partidas/part1")).toMatchObject({
+      cantidadEjecutada: 90,
+      avancePct: 45,
+      cantidadFacturada: 30,
+    });
+
+    // Corregir el mismo parte a cero vuelve al avance manual, no a cero.
+    await putReq(payloadValido({ avance: [{ partidaId: "part1", nombre: "Excavación", unidad: "m3", cantidadHoy: 0 }] }));
+    expect(h.db!.docs.get("proyectos/p_A/presupuesto_partidas/part1")).toMatchObject({
+      cantidadEjecutada: 80,
+      avancePct: 40,
+    });
+  });
+
   it("partida borrada del presupuesto: si el parte le quitaba avance, se guarda sin recrearla", async () => {
     h.db!.docs.set(`proyectos/p_A/partes_diarios/${FECHA_OK}`, {
       estado: "borrador",

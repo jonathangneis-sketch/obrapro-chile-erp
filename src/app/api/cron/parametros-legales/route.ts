@@ -41,6 +41,8 @@ import {
   guardarVersionPrevired,
   leerVersionesPrevired,
 } from "@/lib/services/parametrosLegalesAdminService";
+import { indicadoresPorRevisar } from "@/lib/domain/hr/vigenciaIndicadores";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { avisarFalla } from "@/lib/services/avisoFallos";
 import { ejecutarCronVigilado, presupuestoDeCron } from "@/lib/services/cronVigilado";
 
@@ -63,10 +65,39 @@ async function alertar(titulo: string, detalle: string[], ahora: string): Promis
   await avisarFalla({ origen: "previred", titulo, detalle, fuente: PIE_AVISO }, ahora);
 }
 
+/**
+ * Aviso (correo a ALERTAS_EMAIL) de los valores legales que toca releer en su
+ * fuente: el día en que cambian por calendario y después cada lunes hasta que
+ * se actualicen. Así el dueño se entera por el producto y no solo porque
+ * `vigenciaIndicadores.test.ts` frena la publicación. Nunca tumba el cron.
+ */
+async function avisarValoresPorRevisar(ahora: Date): Promise<void> {
+  try {
+    const hoy = fechaISOChile(ahora);
+    const pendientes = indicadoresPorRevisar(ahora);
+    const esLunes = new Date(`${hoy}T12:00:00Z`).getUTCDay() === 1;
+    if (pendientes.length === 0 || !(esLunes || pendientes.some((p) => p.cambiaPorCalendarioEl === hoy))) return;
+    await avisarFalla(
+      {
+        origen: "previred",
+        titulo: `Valores legales por actualizar: ${pendientes.length}`,
+        detalle: pendientes.map((p) => `${p.descripcion}. Fuente: ${p.fuente}`),
+        gravedad: "aviso",
+        fuente: "Hasta actualizarlos, el sistema usa los últimos conocidos y la publicación de versiones queda frenada.",
+        claveExtra: "vigencia",
+      },
+      ahora.toISOString(),
+    );
+  } catch (e) {
+    console.error("[parametros-legales] no se pudo avisar de los valores por revisar", e);
+  }
+}
+
 export async function GET(req: NextRequest) {
   if (!verificarSecretoCron(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
+  await avisarValoresPorRevisar(new Date());
   // Vigilado: una excepción inesperada (Firestore caído, un bug) o quedarse sin
   // tiempo también avisan, no solo las lecturas rechazadas.
   const r = await ejecutarCronVigilado(

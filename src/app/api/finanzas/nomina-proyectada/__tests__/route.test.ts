@@ -4,11 +4,13 @@ import { NextRequest } from "next/server";
 const m = vi.hoisted(() => ({
   sesion: vi.fn(),
   limite: vi.fn(),
+  modulo: vi.fn(),
   gets: { trabajadores: vi.fn(), liquidaciones_sueldo: vi.fn() } as Record<string, ReturnType<typeof vi.fn>>,
   donde: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionStaff: m.sesion }));
+vi.mock("@/lib/auth/moduloGuard", () => ({ verificarModuloDelPlan: m.modulo }));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({ checkRateLimit: m.limite }));
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   m.sesion.mockResolvedValue({ ok: true, sesion: { uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "GERENTE_PROYECTO" } });
   m.limite.mockResolvedValue({ allowed: true });
+  m.modulo.mockResolvedValue({ ok: true });
   m.gets.trabajadores.mockResolvedValue({
     docs: [
       { id: "a", data: () => ({ sueldoBase: 800000, nombres: "Ana" }) },
@@ -52,6 +55,14 @@ describe("GET /api/finanzas/nomina-proyectada", () => {
     expect(roles).toEqual(expect.arrayContaining(["SUPER_ADMIN", "ADMIN", "RRHH", "CONTADOR", "GERENTE_PROYECTO"]));
     expect(roles).not.toContain("JEFE_TERRENO");
     expect(roles).not.toContain("BODEGUERO");
+  });
+
+  it("sin Finanzas en el plan responde 402 y no lee sueldos", async () => {
+    m.modulo.mockResolvedValue({ ok: false, status: 402, error: "Finanzas no está incluido en el plan actual." });
+    const res = await llamar();
+    expect(res.status).toBe(402);
+    expect(m.modulo).toHaveBeenCalledWith("org1", "finanzas");
+    expect(m.gets.trabajadores).not.toHaveBeenCalled();
   });
 
   it("sin permiso: no lee nada", async () => {

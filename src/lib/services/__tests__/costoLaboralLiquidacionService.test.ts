@@ -368,4 +368,20 @@ describe("documentos antiguos", () => {
     expect(ledger()).toHaveLength(1);
     expect(partida("p1", "A").costoIncurridoTotal).toBe(COSTO_EMPRESA);
   });
+
+  it("borrador: registra costo y rotula la cuenta; al emitir quita el rótulo sin duplicar", async () => {
+    seedObra();
+    store.set("liquidaciones_sueldo/t1_2026-11", liqBase());
+    const imputar = () => imputarCostoLaboralLiquidacion({ organizationId: ORG, liquidacionId: "t1_2026-11", actorUid: "u1" });
+    await imputar();
+    expect(netoLedger()).toBe(COSTO_EMPRESA);
+    expect(facturas()).toHaveLength(2);
+    expect(facturas().every((f) => f.liquidacionBorrador === true)).toBe(true);
+
+    store.set("liquidaciones_sueldo/t1_2026-11", liqBase({ estado: "emitida" }));
+    await imputar();
+    expect(facturas()).toHaveLength(2);
+    expect(facturas().every((f) => f.liquidacionBorrador === false)).toBe(true);
+    expect(netoLedger()).toBe(COSTO_EMPRESA);
+  });
 });

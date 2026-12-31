@@ -41,6 +41,7 @@ import { ensureOrgClaim } from "@/lib/auth/claimEmpresa";
 import { orgPersonalId } from "@/types/organizacion";
 import type { SesionActiva } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
+import { DEFAULT_POR_TENANCY } from "@/lib/auth/rolesOrg";
 import { esRolValido } from "@/lib/domain/rbac/permissions";
 import { errorRequiereMfa } from "@/lib/auth/mfaTotp";
 import { esSesionInvitada, PREFIJO_UID_INVITADO } from "@/lib/auth/sesionInvitada";
@@ -318,10 +319,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         `se usa el derivado de la tenencia ("${rolTenancy}").`,
                     );
                   }
-                  // Fallback para usuarios sin rolAplicacion en Firestore
-                  if (rolTenancy === "owner") return "SUPER_ADMIN";
-                  if (rolTenancy === "editor") return "ADMIN";
-                  return "CLIENTE";
+                  // Sin rolAplicacion: el mismo rol que le da el servidor. Aquí el editor
+                  // salía ADMIN y veía botones que el servidor le negaba.
+                  return DEFAULT_POR_TENANCY[rolTenancy];
                 };
 
                 if (userDoc.exists() && userDoc.data()?.organizationId) {

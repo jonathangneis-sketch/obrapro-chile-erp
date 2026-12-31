@@ -10,6 +10,8 @@ import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
+import { impuestoUnicoRetenido } from "@/lib/domain/finanzas/impuestoUnicoRetenido";
+import { HRRepository } from "@/lib/repositories/HRRepository";
 import { fechaISOLocal } from "@/lib/utils/fechaChile";
 import type { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
 import {
@@ -38,6 +40,8 @@ function TributarioModule() {
   const [tasaPPM, setTasaPPM] = useState("");
   const [remanente, setRemanente] = useState("0");
   const [resumen, setResumen] = useState<F29Resumen | null>(null);
+  /** Retenido en las liquidaciones del mes; null = el rol no puede leerlas o falló la carga. */
+  const [impuestoUnico, setImpuestoUnico] = useState<number | null>(null);
   const [calculando, setCalculando] = useState(false);
 
   // Agrega Gastos y EDPs de TODOS los proyectos de la organización — ambos
@@ -109,6 +113,12 @@ function TributarioModule() {
           edps,
         ),
       ]);
+      setImpuestoUnico(
+        await new HRRepository()
+          .listLiquidacionesPorPeriodo(organizationId, mesCorte)
+          .then(impuestoUnicoRetenido)
+          .catch(() => null),
+      );
       const totalIvaDebito = libroVentas.totalIva;
       const totalIvaCredito = libroCompras.totalIva;
       const totalPPM = libroVentas.totalNeto * (tasa / 100);
@@ -269,22 +279,24 @@ function TributarioModule() {
             </div>
             <div className="flex flex-col justify-center items-center min-w-0 bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 @md:p-6">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2 text-center">
-                {resumen.ivaAPagar < 0
-                  ? "Remanente Próximo Mes"
-                  : "Impuesto Total a Pagar"}
+                Impuesto a pagar
               </p>
               <p
-                className={`text-2xl @md:text-4xl font-black font-sora tracking-tight whitespace-nowrap tabular-nums max-w-full truncate ${resumen.ivaAPagar < 0 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}
+                className="text-2xl @md:text-4xl font-black font-sora tracking-tight whitespace-nowrap tabular-nums max-w-full truncate text-[var(--text-primary)]"
               >
-                {fmt(
-                  resumen.ivaAPagar < 0
-                    ? Math.abs(resumen.ivaAPagar)
-                    : resumen.impuestoTotalDeterminado,
-                )}
+                {fmt(resumen.impuestoTotalDeterminado)}
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mt-2 text-center">
-                Posición IVA: {fmt(resumen.ivaAPagar)}{" "}
-                {resumen.ivaAPagar < 0 ? "(a favor)" : "(a pagar)"}
+                {resumen.ivaAPagar < 0
+                  ? `IVA a favor (remanente para el próximo mes): ${fmt(Math.abs(resumen.ivaAPagar))}. El PPM y las retenciones se pagan igual.`
+                  : `De eso, IVA: ${fmt(resumen.ivaAPagar)}`}
+              </p>
+              <p className="text-[12px] text-[var(--text-secondary)] mt-3 text-center">
+                {impuestoUnico === null
+                  ? "Falta sumar el impuesto único retenido a los trabajadores: tu rol no ve las liquidaciones o no se pudieron leer."
+                  : impuestoUnico > 0
+                    ? `Falta sumar el impuesto único retenido a los trabajadores: ${fmt(impuestoUnico)} en las liquidaciones emitidas de este período. Se declara en el F29 del mes en que pagaste esos sueldos.`
+                    : "Sin impuesto único retenido en las liquidaciones emitidas de este período."}
               </p>
             </div>
           </div>

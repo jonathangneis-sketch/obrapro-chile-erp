@@ -6,6 +6,11 @@ import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  conDatosDelContrato,
+  contarContratos,
+  type ContratoDelTrabajador,
+} from "@/lib/domain/hr/fichaDesdeContrato";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import {
   calcularVencimientosNomina,
@@ -125,12 +130,12 @@ export default function VencimientosPage() {
       // conteo real de contratos históricos — antes de esta auditoría
       // (2026-09-30) esta página no lo pasaba, dejando esa alerta legal
       // muerta pese a estar bien calculada y probada.
-      rrhhDocumentosApplicationService.listContratos<{ trabajadorId?: string }>(orgId),
+      rrhhDocumentosApplicationService.listContratos<ContratoDelTrabajador>(orgId),
     ])
       .then(([listaTrabajadores, solicitudes, contratos]) => {
         if (cancelado) return;
         setErrorCarga(null);
-        setTrabajadores(listaTrabajadores);
+        setTrabajadores(conDatosDelContrato(listaTrabajadores, contratos));
         const porTrabajador = new Map<string, number>();
         for (const s of solicitudes) {
           if (s.estado !== "Aprobado" || !s.trabajadorId) continue;
@@ -142,12 +147,7 @@ export default function VencimientosPage() {
         }
         setDiasUsadosPorTrabajador(porTrabajador);
 
-        const contratosPorTrabajador = new Map<string, number>();
-        for (const c of contratos) {
-          if (!c.trabajadorId) continue;
-          contratosPorTrabajador.set(c.trabajadorId, (contratosPorTrabajador.get(c.trabajadorId) ?? 0) + 1);
-        }
-        setContratosPreviosPorTrabajador(contratosPorTrabajador);
+        setContratosPreviosPorTrabajador(contarContratos(contratos));
       })
       .catch((err) => {
         if (cancelado) return;

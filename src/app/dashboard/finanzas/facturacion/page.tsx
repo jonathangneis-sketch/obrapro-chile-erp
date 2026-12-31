@@ -42,6 +42,7 @@ import {
 } from "@/lib/utils/fechaChile";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton, B2BConfirmModal } from "@/components/b2b";
+import { ROLES_EMISION_DTE } from "@/lib/domain/rbac/permissions";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 
@@ -75,7 +76,10 @@ export default function FacturacionPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [emitirDteAutomatico, setEmitirDteAutomatico] = useState(false);
-  const [dteDisponible, setDteDisponible] = useState(false);
+  const [proveedorDte, setProveedorDte] = useState(false);
+  // El servidor solo deja emitir a estos roles: a los demás no se les ofrece el botón.
+  const rolEmiteDte = !!sesion?.rolAplicacion && ROLES_EMISION_DTE.includes(sesion.rolAplicacion);
+  const dteDisponible = proveedorDte && rolEmiteDte;
   const [dteAmbiente, setDteAmbiente] = useState<
     "sandbox" | "produccion" | undefined
   >();
@@ -150,11 +154,11 @@ export default function FacturacionPage() {
         if (!token || cancelado) return;
         const est = await consultarProveedorDTE(token);
         if (!cancelado) {
-          setDteDisponible(est.configurado);
+          setProveedorDte(est.configurado);
           setDteAmbiente(est.ambiente);
         }
       } catch {
-        if (!cancelado) setDteDisponible(false);
+        if (!cancelado) setProveedorDte(false);
       }
     })();
     return () => {
@@ -793,6 +797,8 @@ export default function FacturacionPage() {
                       <span className="text-[11px] text-[var(--text-muted)]">
                         {dteDisponible
                           ? `Tu proveedor certificado genera, timbra y envía el DTE al SII${dteAmbiente === "sandbox" ? " (ambiente de pruebas)" : ""}.`
+                          : proveedorDte
+                            ? "Con tu rol puedes registrar la factura; la emisión al SII la hace un administrador o contabilidad."
                           : "Requiere configurar tu proveedor de facturación en Configuración → Integraciones. Mientras tanto emite el documento con tu proveedor y regístralo aquí."}
                       </span>
                     </div>
@@ -1007,7 +1013,7 @@ export default function FacturacionPage() {
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" && (
                             <span className="px-2.5 py-1 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] rounded-md text-[10px] font-bold uppercase tracking-wider">
-                              Pendiente
+                              {item.liquidacionBorrador ? "Borrador" : "Pendiente"}
                             </span>
                           )}
                           {item.estado === "Pagada" && (
@@ -1039,14 +1045,20 @@ export default function FacturacionPage() {
                                     Emitir DTE
                                   </B2BButton>
                                 )}
-                              <button
-                                onClick={() => updateEstado(item, "Pagada")}
-                                className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
-                              >
-                                {contieneTexto(item.tipo, "emitida")
-                                  ? "Cobrada"
-                                  : "Pagada"}
-                              </button>
+                              {item.liquidacionBorrador ? (
+                                <span className="text-[11px] text-[var(--text-secondary)]">
+                                  Se paga al emitir la liquidación
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => updateEstado(item, "Pagada")}
+                                  className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
+                                >
+                                  {contieneTexto(item.tipo, "emitida")
+                                    ? "Cobrada"
+                                    : "Pagada"}
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setFacturaAAnular(item)}

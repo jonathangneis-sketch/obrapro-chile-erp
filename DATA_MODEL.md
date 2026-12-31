@@ -412,6 +412,16 @@ El plan efectivo de una organización sale siempre de aquí, en el servidor
   `flowToken`, `estado`, `creadoEn` y, al procesar, `flowStatus`, `procesadoEn`,
   `motivo` (p. ej. `monto_o_orden_no_coincide`).
 
+### Registros de prevención con firma por QR, solo Admin SDK
+
+- `sesiones_firma/{id}`: actividad que firma una cuadrilla (`SesionFirma` en
+  `@/lib/domain/prevencion/firma/tipos`). `estado`: `abierta` → `cerrando` →
+  `cerrada`, o `anulada`. `token` es la llave del QR; `cierre` guarda faltantes,
+  huella y PDF. Nunca se edita ni se borra.
+- `sesiones_firma/{id}/firmas/{rut}` y `firmas/no-{rut}`: firma o negativa. El RUT
+  como id impide la firma duplicada. Solo `copia` cambia después.
+- `sesiones_firma/{id}/archivos/{documento|sellado}-{n}`: PDF en partes de 900 kB.
+
 ### Facturación electrónica (DTE), solo Admin SDK
 
 - `invoices/{autoId}` (raíz): la lee y escribe `FinanceRepository`

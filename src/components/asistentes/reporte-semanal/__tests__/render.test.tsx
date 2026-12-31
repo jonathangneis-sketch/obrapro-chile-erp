@@ -107,7 +107,7 @@ describe("VistaReporte", () => {
     const b = html(reporte());
     expect(b).toContain("Marcar revisado");
     expect(b).not.toContain("Emitir");
-    expect(b).toContain("Descargar PDF");
+    expect(b).toContain("Ver PDF");
     const r = html(reporte({ estado: "revisado" }));
     expect(r).toContain("Volver a borrador");
     expect(r).toContain("Emitir");

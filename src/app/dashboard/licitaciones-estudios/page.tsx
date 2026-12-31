@@ -769,7 +769,7 @@ export default function LicitacionesEstudiosPage() {
           value={fmtMillones(enCobranza)}
           sub={
             pagosVencidos > 0
-              ? `⚠ ${pagosVencidos} vencido(s) — Ley 21.634`
+              ? `⚠ ${pagosVencidos} vencido(s) — Ley 19.983`
               : "Facturas pendientes de pago"
           }
           icon={CreditCard}
@@ -1549,7 +1549,7 @@ export default function LicitacionesEstudiosPage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════
-          VISTA 4: COBRANZA 30 DÍAS (Ley 21.634)
+          VISTA 4: COBRANZA 30 DÍAS (Ley 19.983)
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "cobranza" && (
         <div className="space-y-4 max-w-4xl">
@@ -1560,12 +1560,12 @@ export default function LicitacionesEstudiosPage() {
             />
             <div>
               <p className="font-black text-[var(--status-info)]">
-                Ley 21.634 — Tracker de Pago a 30 Días Corridos
+                Ley 19.983 — Seguimiento de pago a 30 días corridos
               </p>
               <p className="text-sm text-[var(--status-info)] mt-1">
-                El Estado debe pagar dentro de 30 días desde la recepción
-                conforme. El incumplimiento genera intereses (tasa CMF) + 1 UF
-                de comisión por factura vencida.
+                El Estado debe pagar dentro de 30 días corridos desde que recibe
+                la factura, previa recepción conforme. La mora genera interés
+                corriente y una comisión del 1 % del saldo.
               </p>
             </div>
           </div>

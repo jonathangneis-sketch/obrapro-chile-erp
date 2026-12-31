@@ -226,6 +226,13 @@ Historia: el 8-nov-2026 se midió el panel completo (150 pantallas) en 360, 768 
   `maxDuration`. Las fallas parciales se informan con `avisarFalla`
   (`src/lib/services/avisoFallos.ts`): una alerta por origen y día y correo a
   `ALERTAS_EMAIL`. Ningún cron responde 500 sin avisar.
+- **Un cron que recorre todas las organizaciones usa `recorrerOrganizaciones`**
+  (`src/lib/services/recorrerOrganizaciones.ts`, 31-dic-2026): páginas de 200,
+  8 a la vez, y el avance del día en `cron_estado/{origen}`; una segunda entrada
+  diaria en `vercel.json` sigue donde quedó la primera (Hobby solo permite una
+  corrida al día por entrada). Nunca `collection("organizaciones").get()` entero.
+  Avisos de configuración que afectan a muchas organizaciones van en UN
+  `avisarFalla` resumen por corrida, no uno por organización.
 - Proveedor: si están `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` (opcionales
   `SMTP_PORT`, 465 por defecto, y `SMTP_FROM`), todo sale por SMTP
   (`transporteSmtp.ts`; pensado para Gmail con contraseña de aplicación, sin
@@ -261,6 +268,7 @@ Tabla generada del registro (25-nov-2026): id | denominación | versión | organ
 | `ds-92-1983` | Reglamento de Instaladores Eléctricos y de Electricistas de Recintos de Espectáculos Públicos | DS N°92/1983 | Ministerio de Minería / SEC | vigente | 2026-11-01 | — |
 | `ds-8-2019` | Reglamento de Seguridad de las Instalaciones de Consumo de Energía Eléctrica | DS N°8/2019 | Ministerio de Energía | vigente | 2026-11-01 | — |
 | `ric-01-19` | Pliegos Técnicos Normativos RIC N°01 a RIC N°19 (Reglamento de Seguridad de Instalaciones de Consumo) | Res. Exenta N°33.877/2020 | Superintendencia de Electricidad y Combustibles (SEC) | vigente | 2026-11-01 | — |
+| `ds-44-2024` | Reglamento sobre gestión preventiva de los riesgos laborales | DS N°44/2024 | Ministerio del Trabajo y Previsión Social | verificar | 2026-12-30 | — |
 | `ley-21830` | Reajuste del Ingreso Mínimo Mensual, asignaciones familiar y maternal, y subsidio familiar | Ley N°21.830 | Ministerio del Trabajo y Previsión Social | vigente | 2026-11-01 | 2027-01-01: Reajuste por IPC mayo-diciembre 2026; decreto a más tardar el 15-01-2027. |
 | `ley-21735` | Reforma al Sistema de Pensiones y creación del Fondo Previsional de Seguridad Social | Ley N°21.735 | Ministerio del Trabajo y Previsión Social | vigente | 2026-12-11 | 2027-08-01: Sube la cotización del empleador de 3,5% a 4,25% (rem. de agosto 2027); luego cada agosto hasta 8,5% en 2033. |
 | `ley-21561` | Modifica el Código del Trabajo con el objeto de reducir la jornada laboral ordinaria a 40 horas semanales | Ley N°21.561 | Ministerio del Trabajo y Previsión Social | vigente | 2026-11-01 | 2028-04-26: La jornada ordinaria baja de 42 a 40 horas semanales. |
@@ -375,6 +383,17 @@ ver su `LEEME.md`). Reglas que no se negocian:
 - Las colecciones `asistente_*` y `organizaciones/{id}/uso_ia` se escriben solo desde el servidor (Admin SDK).
 - La cuota mensual se consume justo antes de llamar al modelo y se devuelve si falla.
 - Sin marca de IA en la interfaz; el modelo se configura con `GEMINI_MODEL`.
+
+### Registros de prevención con firma por QR (dic-2026)
+
+Colección raíz `sesiones_firma/{id}` (+ `firmas`, `archivos`), sin regla propia a
+propósito: el cierre por defecto la deja solo para el servidor. No se negocia:
+
+- No existe ruta para editar ni borrar un registro. Un error se anula, con motivo.
+- El QR nunca entrega la lista de la cuadrilla; confirma a UNA persona por su RUT.
+- `textoSellado` define la huella: un campo nuevo del registro se agrega ahí con
+  una `version` nueva, porque cambia la verificación de lo ya sellado.
+- El texto que se acepta al firmar se versiona (`VERSION_CONSENTIMIENTO`).
 
 ### TypeScript
 

@@ -28,6 +28,7 @@ import IperTab from "@/components/engineering/sso/IperTab";
 import AccidentesTab from "@/components/engineering/sso/AccidentesTab";
 import ChecklistDiarioTab from "@/components/engineering/sso/ChecklistDiarioTab";
 import CharlasAstTab from "@/components/engineering/sso/CharlasAstTab";
+import FirmasTab from "@/components/prevencion/FirmasTab";
 import SsoHeader, { type SSOTab } from "@/components/engineering/sso/SsoHeader";
 import SsoDashboardTab from "@/components/engineering/sso/SsoDashboardTab";
 import SsoMemoriaTab from "@/components/engineering/sso/SsoMemoriaTab";
@@ -273,6 +274,7 @@ export default function SSOPage() {
                 {activeTab === "checklist" && (
                   <ChecklistDiarioTab proyectoId={proyectoId} />
                 )}
+                {activeTab === "firmas" && <FirmasTab proyectoId={proyectoId} />}
                 {activeTab === "charlas" && (
                   <CharlasAstTab proyectoId={proyectoId} iperItems={iperItems} />
                 )}

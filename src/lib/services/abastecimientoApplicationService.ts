@@ -140,6 +140,7 @@ export class AbastecimientoApplicationService {
     if (nuevoEstado === "ANULADA" && oc.compromisoAplicado) {
       await reversarCompromiso(
         oc.id,
+        oc.numero,
         oc.proyectoId,
         oc.organizationId,
         aprobadorUid,

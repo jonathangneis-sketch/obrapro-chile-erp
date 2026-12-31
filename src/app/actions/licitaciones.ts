@@ -244,7 +244,12 @@ export async function pasarAEjecucionE2E({
       yaExistia: r.yaExistia,
       clienteId: r.clienteId,
       clienteCreado: r.clienteCreado,
-      avisos: r.avisos,
+      avisos: r.yaExistia
+        ? r.avisos
+        : [
+            ...r.avisos,
+            "El precio quedó en el monto estimado por el mandante. En la ficha, usa «Editar datos» para poner el de tu oferta (sin IVA), el inicio y el plazo.",
+          ],
     };
   } catch (error) {
     console.error("[E2E] Fallo en Transacción:", error);

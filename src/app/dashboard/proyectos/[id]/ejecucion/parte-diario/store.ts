@@ -64,16 +64,18 @@ export interface NovedadItem {
 interface ParteDiarioStore {
   trabajadores: TrabajadorParteDiario[];
   /**
-   * false: el plan no incluye la dotación. `trabajadores` trae solo lo que ya
+   * false: esta persona no recibe la dotación (por plan o por rol). `trabajadores` trae solo lo que ya
    * estaba guardado, se muestra sin editar y el guardado no lo envía.
    */
   dotacionIncluida: boolean;
+  motivoSinDotacion?: "plan" | "rol";
   partidas: PartidaAvance[];
 
   // Hidratación desde Firestore
   hidratarTrabajadores: (
     trabajadores: TrabajadorParteDiario[],
     dotacionIncluida?: boolean,
+    motivoSinDotacion?: "plan" | "rol",
   ) => void;
   hidratarPartidas: (partidas: PartidaAvance[]) => void;
   hidratarParte: (parte: {
@@ -130,8 +132,8 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
   partidas: [],
 
   // Hidratación
-  hidratarTrabajadores: (t, dotacionIncluida = true) =>
-    set({ trabajadores: t, dotacionIncluida }),
+  hidratarTrabajadores: (t, dotacionIncluida = true, motivoSinDotacion) =>
+    set({ trabajadores: t, dotacionIncluida, motivoSinDotacion }),
   hidratarPartidas: (p) => set({ partidas: p }),
   hidratarParte: (parte) =>
     set({
@@ -206,6 +208,7 @@ export const useParteDiarioStore = create<ParteDiarioStore>((set) => ({
     set({
       trabajadores: [],
       dotacionIncluida: true,
+      motivoSinDotacion: undefined,
       partidas: [],
       climaSeleccionado: null,
       fotos: [],

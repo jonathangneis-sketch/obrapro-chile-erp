@@ -3,6 +3,7 @@
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { cambiosDeFichaPorContrato } from "@/lib/domain/hr/fichaDesdeContrato";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { fechaCL } from "@/lib/shared/trabajador";
@@ -93,6 +94,9 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
     try {
       await rrhhDocumentosApplicationService.aprobarContratoParaFirma(c.id);
       toast.success("Contrato aprobado: el trabajador ya puede verlo y firmarlo en su portal.");
+      if (!cambiosDeFichaPorContrato(c)) {
+        toast.warning("Este contrato parte más adelante: ese día actualiza el sueldo y el tipo de contrato en la ficha, que es lo que usa la liquidación.");
+      }
       recargar();
     } catch (error) {
       toast.error(mensajeErrorUsuario(error, "No se pudo aprobar el contrato."));

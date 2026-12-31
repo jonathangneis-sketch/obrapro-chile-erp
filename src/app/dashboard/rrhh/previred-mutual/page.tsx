@@ -40,15 +40,17 @@ import {
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
 import { evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
-import { REFORMA_SIN_CAMPO_EN_LAYOUT } from "@/lib/domain/hr/previredArchivo";
+import { avisosParametrosLegales, type AvisoLegal } from "@/lib/domain/hr/parametrosLiquidacion";
+import { reformaSinDeclararEnArchivo } from "@/lib/domain/hr/previredArchivo";
 import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
+import { RevisionArchivoPrevired } from "@/components/rrhh/RevisionArchivoPrevired";
 import {
   indicadoresEconomicosService,
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { parametrosLegalesService } from "@/lib/services/parametrosLegalesService";
-import { PreviredService } from "@/lib/services/PreviredService";
+import { PreviredService, type ResultadoArchivoPrevired } from "@/lib/services/PreviredService";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 interface TrabajadorDetalle {
@@ -100,6 +102,9 @@ export default function PreviredMutualPage() {
   const [fuente, setFuente] = useState<"liquidaciones" | "estimacion">("estimacion");
   /** Activos del período sin liquidación emitida: no entran al archivo Previred. */
   const [sinLiquidar, setSinLiquidar] = useState<string[]>([]);
+  /** Lo que falta en el último archivo descargado. */
+  const [revision, setRevision] = useState<Pick<ResultadoArchivoPrevired, "incompletos" | "advertencias"> | null>(null);
+  const [avisosPeriodo, setAvisosPeriodo] = useState<AvisoLegal[]>([]);
   const [detalles, setDetalles] = useState<TrabajadorDetalle[]>([]);
   const [summary, setSummary] = useState<PreviredSummary | null>(null);
   const [valorUF, setValorUF] = useState<number | null>(null);
@@ -136,6 +141,7 @@ export default function PreviredMutualPage() {
   useEffect(() => {
     let cancelado = false;
     setValorUF(null);
+    setRevision(null);
     indicadoresEconomicosService
       .getDelPeriodoOFallback(periodo)
       .then((ind) => {
@@ -177,7 +183,9 @@ export default function PreviredMutualPage() {
         ]);
         if (cancelado) return;
         // Mismos topes vivos del período que usa la liquidación (D07-02).
-        const topes = resolverTopesPrevisionales(parametrosVivos);
+        const topes = resolverTopesPrevisionales(parametrosVivos, periodo);
+        // Topes o tasas del período sin publicar (p. ej. enero 2027): se avisa aquí también.
+        setAvisosPeriodo(avisosParametrosLegales({ periodo, vivos: parametrosVivos }));
 
         // Fuente real: las liquidaciones emitidas del período, la misma que usa
         // el archivo Previred. Sin ninguna, se estima desde la ficha y el
@@ -311,7 +319,7 @@ export default function PreviredMutualPage() {
       // La organización sale del token verificado en el servidor; no se envía en el body.
       const res = await authFetch(`/api/integraciones/previred/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ periodo }),
       });
 
@@ -327,10 +335,13 @@ export default function PreviredMutualPage() {
         throw new Error(motivo || "Error al generar archivo Previred");
       }
 
-      const txtContent = await res.text();
+      const archivo = (await res.json()) as Pick<ResultadoArchivoPrevired, "csv" | "incompletos" | "advertencias"> & {
+        nombreArchivo: string;
+      };
+      setRevision({ incompletos: archivo.incompletos, advertencias: archivo.advertencias });
 
       // Generar Blob
-      const blob = new Blob([txtContent], {
+      const blob = new Blob([archivo.csv], {
         type: "text/plain;charset=utf-8;",
       });
       const url = URL.createObjectURL(blob);
@@ -338,16 +349,20 @@ export default function PreviredMutualPage() {
       link.href = url;
       link.setAttribute(
         "download",
-        `previred_105_${periodo.replace("-", "")}.txt`,
+        archivo.nombreArchivo,
       );
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.warning(
-        "Revisa el archivo antes de subirlo: la columna 75 (institución de salud) queda en blanco para trabajadores Isapre — el sistema hoy solo distingue Fonasa/Isapre, no cuál Isapre. Complétala a mano antes de cargarlo a Previred.",
-        { duration: 10000 },
-      );
+      if (archivo.incompletos.length > 0) {
+        toast.warning(
+          `El archivo está incompleto: faltan datos de ${archivo.incompletos.length} trabajador(es). Mira el detalle arriba antes de subirlo.`,
+          { duration: 10000 },
+        );
+      } else {
+        toast.success("Archivo generado. Valídalo en Previred antes de pagar.");
+      }
     } catch (err) {
       console.error(err);
       toast.error(
@@ -376,17 +391,9 @@ export default function PreviredMutualPage() {
           desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
         />
       )}
-      {REFORMA_SIN_CAMPO_EN_LAYOUT && (
-        <AvisosLegales
-          avisos={[
-            {
-              codigo: "previred_layout_incompleto",
-              severidad: "advertencia",
-              texto:
-                "El archivo sigue el layout v101 de Previred (nov-2026) pero NO declara los campos 92, 94 y 95 (cotización del empleador de la reforma previsional, Ley 21.735): declara de menos. Calcula y declara esa cotización aparte, y prueba el archivo con Previred antes del plazo de pago (13 de cada mes, electrónico).",
-            },
-          ]}
-        />
+      <AvisosLegales avisos={avisosPeriodo} />
+      {revision && (revision.incompletos.length > 0 || revision.advertencias.length > 0) && (
+        <RevisionArchivoPrevired incompletos={revision.incompletos} advertencias={revision.advertencias} />
       )}
       <EncabezadoPagina
         seccion="Recursos humanos"
@@ -444,14 +451,13 @@ export default function PreviredMutualPage() {
                 Montos tomados de las liquidaciones emitidas del período.
               </strong>{" "}
               Son las mismas cifras que declara el archivo Previred (los borradores no se incluyen).
-              {summary && summary.totalReforma > 0 && (
+              {summary && summary.totalReforma > 0 && reformaSinDeclararEnArchivo(periodo) && (
                 <span className="mt-2 block">
                   <strong style={{ color: "var(--status-warning)" }}>
-                    El archivo no incluye la cotización del empleador de la reforma previsional (Ley 21.735):{" "}
-                    {formatCLP(summary.totalReforma)} en este período.
+                    El archivo de este período no incluye la cotización del empleador de la reforma previsional
+                    (Ley 21.735): {formatCLP(summary.totalReforma)}.
                   </strong>{" "}
-                  El formato de 105 columnas que genera ObraPro (Previred v58, abril 2022) es anterior a la ley y no
-                  tiene campo para ella. Decláralo directamente en Previred al cargar el archivo.
+                  Decláralo directamente en Previred. Desde las remuneraciones de agosto 2026 sí va en el archivo.
                 </span>
               )}
             </>

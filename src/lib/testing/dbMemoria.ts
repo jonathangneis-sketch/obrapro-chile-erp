@@ -182,6 +182,14 @@ export function crearDbMemoria(inicial: Record<string, Fila> = {}) {
     async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
       const tx = {
         get: async (r: { path?: string; get: () => Promise<unknown> }) => r.get(),
+        create: (r: { path: string }, data: Fila) => {
+          if (docs.has(r.path)) {
+            const err = new Error(`ALREADY_EXISTS: ${r.path}`) as Error & { code: number };
+            err.code = 6;
+            throw err;
+          }
+          escribir(r.path, data, false, "set");
+        },
         set: (r: { path: string }, data: Fila, opciones?: { merge?: boolean }) =>
           escribir(refDeRuta(r), data, opciones?.merge === true, "set"),
         update: (r: { path: string }, data: Fila) => {

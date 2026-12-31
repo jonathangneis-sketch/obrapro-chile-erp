@@ -145,11 +145,24 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Un archivo con filas por completar no se presenta como listo: lo dice el
+    // nombre y, a la pantalla (que pide JSON), qué le falta a cada trabajador.
+    const incompletos = resultado.incompletos ?? [];
+    const nombreArchivo = `previred_105_${periodo.replace("-", "")}${incompletos.length > 0 ? "_INCOMPLETO" : ""}.txt`;
+    if (req.headers.get("accept")?.includes("application/json")) {
+      return NextResponse.json({
+        csv: resultado.csv,
+        nombreArchivo,
+        total: resultado.totalCotizacionesPrevisionales,
+        advertencias: resultado.advertencias ?? [],
+        incompletos,
+      });
+    }
     return new NextResponse(resultado.csv, {
       status: 200,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
-        "Content-Disposition": `attachment; filename="previred_105_${periodo.replace("-", "")}.txt"`,
+        "Content-Disposition": `attachment; filename="${nombreArchivo}"`,
       },
     });
   } catch (error) {

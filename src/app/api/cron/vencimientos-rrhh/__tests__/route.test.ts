@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   consultadas: [] as string[],
   /** false = el plan de esa organización no incluye Capital Humano. */
   plan: {} as Record<string, boolean>,
+  /** Lo que informa el recorrido por tandas (false = el tiempo no alcanzó). */
+  terminado: true,
 }));
 
 vi.mock("@/lib/firebaseAdmin", () => ({
@@ -39,13 +41,21 @@ vi.mock("@/lib/firebaseAdmin", () => ({
     }),
   }),
 }));
+// El recorrido por tandas se prueba en su propio archivo; aquí basta con que
+// entregue las organizaciones en orden.
+vi.mock("@/lib/services/recorrerOrganizaciones", () => ({
+  recorrerOrganizaciones: async ({ procesar }: { procesar: (o: unknown) => Promise<void> }) => {
+    for (const o of h.orgs) await procesar({ id: o.id, data: () => o.data });
+    return { procesadas: h.orgs.length, conError: 0, terminado: h.terminado, yaTerminado: false };
+  },
+}));
 vi.mock("@/lib/services/vencimientosRRHHService", () => ({
   calcularVencimientosNomina: () => h.alertas,
 }));
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({
   liquidacionAdminRepository: {
     diasFeriadoUsadosPorOrganizacion: async () => ({}),
-    contratosPreviosPorOrganizacion: async () => ({}),
+    contratosPorOrganizacion: async () => [],
   },
 }));
 vi.mock("@/lib/services/notificaciones/notificar", () => ({ notificar: h.notificar }));
@@ -84,6 +94,7 @@ beforeEach(() => {
   h.adminPorOrg = null;
   h.consultadas = [];
   h.plan = {};
+  h.terminado = true;
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -110,10 +121,10 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect(resumen.sinCorreo).toBe(1);
     expect(resumen.conRespaldoAdmin).toBe(0);
     expect(resumen.orgsSinCorreoRrhh).toEqual(["org-a"]);
-    // A4: ya no es solo un log: avisa al sistema, una vez por organización y día.
+    // A4: ya no es solo un log: avisa al sistema, con UN aviso resumen por corrida.
     expect(h.avisarFalla).toHaveBeenCalledTimes(1);
     expect(h.avisarFalla.mock.calls[0]).toEqual([
-      expect.objectContaining({ origen: "vencimientos-rrhh", claveExtra: "org-a", gravedad: "aviso" }),
+      expect.objectContaining({ origen: "vencimientos-rrhh", claveExtra: "sin-destino", gravedad: "aviso" }),
     ]);
   });
 
@@ -179,8 +190,11 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     // Solo la A tiene a quién escribirle: el correo de la A no se usa para la B.
     expect(h.correo).toHaveBeenCalledTimes(1);
     expect((h.correo.mock.calls[0] as unknown[])[0]).toMatchObject({ destinatario: "admin-a@a.cl" });
-    const titulos = h.avisarFalla.mock.calls.map((c) => (c as unknown as [{ titulo: string }])[0].titulo);
-    expect(titulos.some((t) => t.includes("nadie a quien escribir"))).toBe(true);
+    const avisos = h.avisarFalla.mock.calls.map((c) => (c as unknown as [{ titulo: string; detalle: string[] }])[0]);
+    const sinDestino = avisos.find((a) => a.titulo.includes("con vencimientos urgentes"));
+    expect(sinDestino).toBeDefined();
+    expect(sinDestino!.detalle.join(" ")).toContain("org-b");
+    expect(sinDestino!.detalle.join(" ")).not.toContain("org-a");
   });
 
   it("con correo de RR.HH. no usa el respaldo ni lo anota en el resumen", async () => {
@@ -204,7 +218,6 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect(falla.titulo).toContain("Falta correo de RR.HH.");
     const texto = [falla.titulo, ...falla.detalle].join(" | ");
     expect(texto).toContain("org-a");
-    expect(texto).toContain("3 alerta(s) urgente(s) (1 vencido(s), 1 crítico(s))");
     expect(texto).not.toMatch(/Ana|1-9|@/);
   });
 
@@ -248,6 +261,23 @@ describe("GET /api/cron/vencimientos-rrhh", () => {
     expect((h.notificar.mock.calls[0] as unknown[])[0]).toMatchObject({ organizationId: "org-b" });
     expect(h.avisarFalla).not.toHaveBeenCalled();
     expect((await res.json()).organizacionesRevisadas).toBe(1);
+  });
+
+  it("muchas organizaciones sin correo: un solo aviso resumen, no uno por organización", async () => {
+    h.orgs = Array.from({ length: 30 }, (_, i) => ({ id: `org-${i}`, data: { nombre: `E${i}` } }));
+    await GET({} as never);
+    expect(h.notificar).toHaveBeenCalledTimes(30);
+    expect(h.avisarFalla).toHaveBeenCalledTimes(1);
+    const falla = (h.avisarFalla.mock.calls[0] as unknown[])[0] as { titulo: string; detalle: string[] };
+    expect(falla.titulo).toContain("30 organización(es)");
+    expect(falla.detalle.join(" ")).toContain("y 10 más");
+  });
+
+  it("si el tiempo no alcanzó lo informa, para que la próxima corrida del día siga", async () => {
+    h.terminado = false;
+    const res = await GET({} as never);
+    expect(res.status).toBe(200);
+    expect((await res.json()).terminado).toBe(false);
   });
 
   it("si no hay alertas urgentes no avisa ni escribe a nadie", async () => {

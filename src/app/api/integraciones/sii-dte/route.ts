@@ -22,6 +22,7 @@ import { z } from "zod";
 import { checkRateLimitAsync, rateLimitHeaders, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
 import { rateLimitedResponse, badRequestResponse } from "@/lib/security/apiAuth";
 import { denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { ROLES_EMISION_DTE } from "@/lib/domain/rbac/permissions";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { emitirDTEReal, type SolicitudEmision } from "@/lib/services/sii/dteProvider";
@@ -30,9 +31,6 @@ import { respuestaDeErrorDte } from "@/lib/services/sii/errorHttp";
 export const runtime = "nodejs";
 /** Emitir implica firmar y enviar al SII: el proveedor puede tardar. */
 export const maxDuration = 60;
-
-/** Quién puede emitir documentos tributarios (mismo criterio que `/api/v1/finance/invoices`). */
-const ROLES_EMISION_DTE = ["SUPER_ADMIN", "ADMIN", "CONTADOR"] as const;
 
 const fechaISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida (AAAA-MM-DD).");
 

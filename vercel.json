@@ -36,6 +36,18 @@
     {
       "path": "/api/cron/garantias",
       "schedule": "50 11 * * 1-5"
+    },
+    {
+      "path": "/api/cron/vencimientos-rrhh",
+      "schedule": "0 13 * * 1-5"
+    },
+    {
+      "path": "/api/cron/plazos-legales",
+      "schedule": "15 13 * * 1-5"
+    },
+    {
+      "path": "/api/cron/garantias",
+      "schedule": "50 13 * * 1-5"
     }
   ]
 }

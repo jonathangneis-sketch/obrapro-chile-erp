@@ -10,7 +10,10 @@ const m = vi.hoisted(() => ({
   filtros: [] as unknown[][],
   /** UF de referencia que la consulta (ya filtrada) entregó. */
   ufEntregada: [] as number[],
+  /** Valores legales por releer; vacío salvo en las pruebas de ese aviso (no depende del día en que corre la suite). */
+  porRevisar: [] as { descripcion: string; fuente: string; cambiaPorCalendarioEl?: string }[],
 }));
+vi.mock("@/lib/domain/hr/vigenciaIndicadores", () => ({ indicadoresPorRevisar: () => m.porRevisar }));
 
 // La colección de indicadores trae un día FUTURO (anticipado) con una UF distinta: la ruta debe
 // filtrar `fecha <= hoy` y ordenar por fecha. Sin el `where` este mock no tiene `orderBy` y falla.
@@ -74,6 +77,7 @@ function fuente(html: string, status = 200) {
 beforeEach(() => {
   vi.clearAllMocks();
   m.versiones = [];
+  m.porRevisar = [];
   m.filtros.length = 0;
   m.ufEntregada.length = 0;
   process.env.CRON_SECRET = "secreto";
@@ -280,5 +284,40 @@ describe("GET /api/cron/parametros-legales", () => {
       expect(detalle).toContain("renta mínima imponible (dependientes e independientes)");
       expect(detalle.some((l) => l.startsWith("diagnóstico «tasas AFP»"))).toBe(true);
     });
+  });
+});
+
+describe("aviso de valores legales por actualizar", () => {
+  const imm = { descripcion: "Ingreso mínimo", fuente: "https://www.dt.gob.cl", cambiaPorCalendarioEl: "2027-01-15" };
+  const correr = async (iso: string) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(iso));
+    fuente(HTML);
+    const res = await GET(req());
+    vi.useRealTimers();
+    return res;
+  };
+
+  it("avisa el día del cambio (viernes 15-ene) y los lunes siguientes, no todos los días", async () => {
+    m.porRevisar = [imm];
+    expect((await correr("2027-01-15T12:30:00Z")).status).toBe(200);
+    expect(m.aviso).toHaveBeenCalledTimes(1);
+    expect((m.aviso.mock.calls[0] as unknown[])[0]).toMatchObject({
+      gravedad: "aviso",
+      claveExtra: "vigencia",
+      detalle: ["Ingreso mínimo. Fuente: https://www.dt.gob.cl"],
+    });
+    await correr("2027-01-16T12:30:00Z");
+    expect(m.aviso).toHaveBeenCalledTimes(1);
+    await correr("2027-01-18T12:30:00Z");
+    expect(m.aviso).toHaveBeenCalledTimes(2);
+  });
+
+  it("sin valores vencidos no avisa, tampoco un lunes; y si el aviso falla el cron sigue", async () => {
+    await correr("2027-01-18T12:30:00Z");
+    expect(m.aviso).not.toHaveBeenCalled();
+    m.porRevisar = [imm];
+    m.aviso.mockRejectedValueOnce(new Error("correo caído"));
+    expect((await correr("2027-01-25T12:30:00Z")).status).toBe(200);
   });
 });

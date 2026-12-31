@@ -155,6 +155,33 @@ describe("Parte diario con un plan sin Capital Humano", () => {
     expect(parte().avance).toMatchObject([{ partidaId: "part1", cantidadHoy: 7 }]);
   });
 
+  it("con un rol sin dotación (403) también abre, y dice que es por el rol", async () => {
+    h.db!.docs.set(RUTA_PARTE, parteGuardado());
+    servidor(responde(403));
+    await montarPantalla(<ParteDiarioPage />);
+    expect(texto()).toContain("Guardar borrador");
+    expect(texto()).not.toContain("No se pudo cargar el parte");
+
+    await tocar("Asistencia");
+    await vi.waitFor(() => expect(texto()).toContain("Tu rol no ve la lista de trabajadores"));
+    expect(texto()).toContain("Ana Uno");
+    expect(texto()).not.toContain("tu plan no incluye");
+  });
+
+  it("ITO y mandante (solo lectura) lo ven sin botones para guardar ni cerrar", async () => {
+    const sesion = h.auth.sesion as { rolTenancy?: string };
+    sesion.rolTenancy = "lector";
+    try {
+      servidor(responde(403));
+      await montarPantalla(<ParteDiarioPage />);
+      expect(texto()).toContain("Solo lectura");
+      expect(texto()).not.toContain("Guardar borrador");
+      expect(texto()).not.toContain("Cerrar y emitir PDF");
+    } finally {
+      delete sesion.rolTenancy;
+    }
+  });
+
   it("un parte nuevo se guarda con la lista de asistencia vacía", async () => {
     servidor(responde(402));
     await montarPantalla(<ParteDiarioPage />);
@@ -165,7 +192,7 @@ describe("Parte diario con un plan sin Capital Humano", () => {
 });
 
 describe("Cualquier otro error sigue bloqueando", () => {
-  it.each([401, 403, 429, 500])("HTTP %i no abre el formulario", async (status) => {
+  it.each([401, 429, 500])("HTTP %i no abre el formulario", async (status) => {
     // Mismo texto que el 402: la decisión no puede depender del mensaje.
     servidor(responde(status, "Capital Humano no está incluido en el plan actual"));
     await montarPantalla(<ParteDiarioPage />);

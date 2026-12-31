@@ -6,6 +6,7 @@ import { B2BModal } from "@/components/b2b/B2BModal";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { registrarCuentaFiniquito } from "@/lib/services/cuentaFiniquitoClient";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador, Finiquito } from "@/types/rrhh";
 import { timestampDesdeFecha } from "@/lib/utils/firestoreTimestamp";
@@ -22,7 +23,7 @@ import {
   esIndicadorDeRespaldo,
 } from "@/lib/services/indicadoresEconomicosService";
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
-import { esDatoDesactualizado, formatFechaISO } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+import { esDatoDesactualizado } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { fechaISOLocal, fechaISOChile, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
 
@@ -125,7 +126,7 @@ export default function FiniquitoFormModal({
               ? ind.desactualizado
                 ? ind.fechaDato
                 : null
-              : esDatoDesactualizado(formatFechaISO(new Date()), ind.fecha)
+              : esDatoDesactualizado(fechaISOChile(), ind.fecha)
                 ? ind.fecha
                 : null,
         );
@@ -318,11 +319,15 @@ export default function FiniquitoFormModal({
             }
           : {}),
       };
-      await rrhhDocumentosApplicationService.crearFiniquito(
+      const finiquitoId = await rrhhDocumentosApplicationService.crearFiniquito(
         organizationId,
         trabajadorId,
         data,
       );
+      const fallaCuenta = await registrarCuentaFiniquito(finiquitoId);
+      if (fallaCuenta) {
+        toast.warning(`El finiquito quedó guardado, pero no llegó a Finanzas: ${fallaCuenta} Regístralo a mano en Cuentas por pagar.`, { duration: 10000 });
+      }
       toast.success(
         `Finiquito de ${trabajador?.nombres} ${trabajador?.apellidos} calculado. El trabajador quedó marcado como inactivo.`,
       );

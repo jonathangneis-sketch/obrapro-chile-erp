@@ -2,19 +2,24 @@ import { rutDeFicha } from "@/lib/rut";
 import { estadoAsistenciaRegistrada } from "@/lib/domain/obra/estadoAsistenciaParteDiario";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import type { ParteDiarioData } from "@/lib/services/parteDiarioService";
-import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
+import { esErrorPorPlan, esErrorPorRol } from "@/lib/utils/errorConsultaApi";
 import type { TrabajadorParteDiario } from "./store";
 
+export type MotivoSinDotacion = "plan" | "rol";
+
 export interface DotacionParte {
-  /** false: el plan de la empresa no incluye la dotación (402). */
+  /** false: esta persona no recibe la dotación, por su plan (402) o por su rol (403). */
   incluida: boolean;
+  /** Por qué no la recibe. */
+  motivo?: MotivoSinDotacion;
   trabajadores: TrabajadorParteDiario[];
 }
 
 /**
  * Dotación de la obra para el parte. El parte es una función de obra y abre con
- * cualquier plan: solo el 402 deja la asistencia fuera. Todo otro error se
- * propaga y la página no abre, porque a ciegas podría pisar lo guardado.
+ * cualquier plan y para todo rol que entra a la obra (ITO y presupuesto también
+ * lo leen, según firestore.rules): el 402 y el 403 solo dejan la asistencia
+ * fuera. Todo otro error se propaga y la página no abre, porque a ciegas podría pisar lo guardado.
  *
  * Va por el servidor: el jefe de terreno no lee la ficha completa (sueldo,
  * banco) desde Firestore; recibe solo nombre, cargo y RUT.
@@ -33,13 +38,14 @@ export async function leerDotacionParte(proyectoId: string): Promise<DotacionPar
       })),
     };
   } catch (error) {
-    if (!esErrorPorPlan(error)) throw error;
-    return { incluida: false, trabajadores: [] };
+    if (esErrorPorPlan(error)) return { incluida: false, motivo: "plan", trabajadores: [] };
+    if (esErrorPorRol(error)) return { incluida: false, motivo: "rol", trabajadores: [] };
+    throw error;
   }
 }
 
 /**
- * Filas de asistencia al abrir un parte ya guardado. Sin dotación en el plan se
+ * Filas de asistencia al abrir un parte ya guardado. Sin dotación (plan o rol) se
  * muestran las que quedaron guardadas (solo lectura: el guardado no las envía).
  * Con dotación, se suma a quienes estaban guardados y ya no están en la obra.
  */

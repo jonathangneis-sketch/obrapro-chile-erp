@@ -102,6 +102,8 @@ export interface ReverseEntryParams {
   orgId: string;
   entryId: string;
   reversadoPor: string;
+  /** Monto a reversar si es solo una parte (saldo de una OC). Por defecto, todo. */
+  monto?: number;
   razon?: string;
 }
 
@@ -306,7 +308,12 @@ export class CostLedgerApplicationService {
       };
     }
 
-    const reversaEntry = CostLedgerEntry.createReversa(original, params.reversadoPor, crypto.randomUUID());
+    const reversaEntry = CostLedgerEntry.createReversa(
+      original,
+      params.reversadoPor,
+      crypto.randomUUID(),
+      params.monto,
+    );
     const saved = await this.repo.save(reversaEntry);
 
     if (saved) {

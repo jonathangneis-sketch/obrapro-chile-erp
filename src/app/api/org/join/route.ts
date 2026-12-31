@@ -11,6 +11,8 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { handleApiError, tooManyRequests } from "@/lib/infrastructure/apiError";
 import { getActivePlan } from "@/lib/services/planService";
 import { normalizarRolesInvitacion } from "@/lib/auth/rolesOrg";
+import { contarCupoOcupado } from "@/lib/auth/cupoEquipo";
+import { planLimits } from "@/types/billing";
 import {
   emailVerificado,
   motivoEmailNoVerificado,
@@ -213,6 +215,20 @@ export async function POST(request: NextRequest) {
           { status: 403 },
         );
       }
+    }
+
+    // El cupo se miraba solo al invitar: las invitaciones enviadas con un plan
+    // mayor se aceptaban igual después de bajar de plan. Un invitado de solo
+    // lectura no ocupa cupo (misma cuenta que la pantalla de Equipo).
+    const maxUsuarios = planLimits(await getActivePlan(organizationId)).maxUsuarios;
+    if (rolTenancy !== "lector" && contarCupoOcupado(Object.values(miembrosActuales), []) >= maxUsuarios) {
+      return NextResponse.json(
+        {
+          error:
+            "Esta empresa ya completó los usuarios de su plan. Pide a su administrador que libere un cupo o cambie de plan; tu invitación sigue disponible.",
+        },
+        { status: 403 },
+      );
     }
 
     // El perfil pasará a describir la empresa nueva: se guarda antes el rol de la actual.

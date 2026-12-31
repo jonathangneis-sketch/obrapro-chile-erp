@@ -25,9 +25,9 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
     }
   });
 
-  it("verifica las 9 normas vigentes al 2026-11-06", () => {
+  it("verifica las 10 normas vigentes al 2026-11-06", () => {
     const reporte = verificarRegistro("2026-11-06");
-    expect(reporte.resumen.vigentes).toBe(9);
+    expect(reporte.resumen.vigentes).toBe(10);
 
     const vigentesIds = reporte.vigentesAlDia.map((n) => n.id);
     expect(vigentesIds).toEqual([
@@ -37,12 +37,26 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
       "ley-21830",
       "ley-21735",
       "ley-21561",
+      "ley-21131",
       // Cotejadas el 06-11-2026: OGUC 4.1.10 (DS N°15 V. y U.), DS 66 (con
       // su modificación D. N°13/2026) y NCh 853:2021 (D.Ex. N°40 V. y U. 2025).
       "oguc-ds-47-1992",
       "ds-66-2007",
       "nch-853-2021",
     ]);
+  });
+
+  it("ningún enlace ni fecha del registro vuelve a los datos errados corregidos el 2026-12-30", () => {
+    const mapa = new Map(REGISTRO_NORMAS_VIGENTES.map((n) => [n.id, n]));
+    // idNorma=207436 es el Código del Trabajo, no el RIDAA.
+    expect(mapa.get("ridaa-ds-50-2002")?.urlFuenteOficial).not.toContain("207436");
+    // Ficha BCN del DS 92 (SEC): publicado el 30-06-1983 por Economía.
+    expect(mapa.get("ds-92-1983")).toMatchObject({ fechaPublicacion: "1983-06-30" });
+    // Ficha BCN del DS 66 (SEC): publicado el 19-07-2007, idNorma 263058.
+    expect(mapa.get("ds-66-2007")).toMatchObject({ fechaPublicacion: "2007-07-19" });
+    expect(mapa.get("ds-66-2007")?.urlFuenteOficial).toContain("263058");
+    // DS 8/2019 art. 23: rige desde su publicación.
+    expect(mapa.get("ds-8-2019")).toMatchObject({ fechaPublicacion: "2020-03-05", fechaVigencia: "2020-03-05" });
   });
 
   it("NCh 853:2007 figura como reemplazada por NCh 853:2021", () => {
@@ -66,9 +80,11 @@ describe("Registro de vigencias y trazabilidad de normas legales", () => {
 
   it("las normas no contrastadas exhaustivamente contra BCN quedan como 'verificar'", () => {
     const reporte = verificarRegistro("2026-11-06");
-    expect(reporte.resumen.verificar).toBe(5);
+    expect(reporte.resumen.verificar).toBe(6);
 
     const pendientesIds = reporte.pendientesVerificacion.map((n) => n.id);
+    // DS 44: leído en el formulario oficial de fiscalización, no artículo por artículo.
+    expect(pendientesIds).toContain("ds-44-2024");
     expect(pendientesIds).toContain("ridaa-ds-50-2002");
     expect(pendientesIds).toContain("nch-1079-2008");
     expect(pendientesIds).toContain("nch-2485-2000");

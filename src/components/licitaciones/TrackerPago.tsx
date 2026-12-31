@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Banknote,
@@ -13,11 +13,11 @@ import {
 import {
   useLicitacionesStore,
   calcularDiasPago,
+  comisionRecuperacionPago,
   type PagoTracking,
 } from "@/lib/stores/useLicitacionesStore";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
 import { B2BButton } from "@/components/b2b/B2BButton";
 
@@ -27,9 +27,6 @@ interface TrackerPagoProps {
 }
 
 const fmtM = (n: number) => formatCLP(n);
-
-/** Respaldo solo si no se pueden leer los indicadores del día. */
-const UF_VALOR_RESPALDO = 38000;
 
 function SemaforoPago({ dias }: { dias: number }) {
   if (dias < 0) return null;
@@ -78,35 +75,16 @@ function PagoCard({
   const { updatePago } = useLicitacionesStore();
   const [showReclamo, setShowReclamo] = useState(false);
 
-  // Valor UF del día (la comisión es 1 UF); con respaldo si el servicio falla.
-  const [valorUF, setValorUF] = useState(UF_VALOR_RESPALDO);
-  const [ufReferencial, setUfReferencial] = useState(false);
-  useEffect(() => {
-    let vivo = true;
-    obtenerIndicadoresChile()
-      .then((ind) => {
-        if (!vivo) return;
-        if (ind.uf > 0) setValorUF(ind.uf);
-        setUfReferencial(Boolean(ind.desactualizado));
-      })
-      .catch(() => {
-        if (vivo) setUfReferencial(true);
-      });
-    return () => {
-      vivo = false;
-    };
-  }, []);
-
   const diasInfo = pago.fechaRecepcionConforme
     ? calcularDiasPago(pago.fechaRecepcionConforme, pago.monto)
     : null;
 
   const interesesCalc = diasInfo ? diasInfo.intereses : 0;
-  const comisionUF = diasInfo && diasInfo.dias > 30 ? Math.round(valorUF) : 0;
-  const totalReclamar = interesesCalc + comisionUF;
+  const comision = diasInfo ? comisionRecuperacionPago(pago.monto, diasInfo.dias) : 0;
+  const totalReclamar = interesesCalc + comision;
 
   const textoReclamo = `Estimados señores:
-Por medio del presente escrito, en virtud de lo dispuesto en la Ley N° 21.634 (Ley de Compras Públicas Modernizada), vengo en formalizar reclamo por mora en el pago de la Factura N° ${pago.facturaNumero || "[N°]"}.
+Por medio del presente escrito, en virtud de lo dispuesto en la Ley N° 19.983, artículos 2 bis, 2 ter y 2 quáter (Ley N° 21.131, pago a treinta días), y en el artículo 133 del Reglamento de la Ley N° 19.886, vengo en formalizar reclamo por mora en el pago de la Factura N° ${pago.facturaNumero || "[N°]"}.
 
 ANTECEDENTES:
 - Contrato / OC origen licitación: ${opId}
@@ -115,9 +93,9 @@ ANTECEDENTES:
 - Fecha límite de pago (30 días corridos): ${pago.fechaLimitePago || "[fecha]"}
 - Días de mora a la fecha: ${diasInfo ? Math.max(0, diasInfo.dias - 30) : 0} días
 
-COBROS ADICIONALES (Ley 21.634, art. 27):
-- Intereses moratorios (Tasa CMF): ${fmtM(interesesCalc)}
-- Comisión por factura vencida (1 UF): ${fmtM(comisionUF)}
+COBROS ADICIONALES (Ley 19.983, arts. 2 bis y 2 ter):
+- Interés corriente por mora (estimado; se ajusta a la tasa que publica la CMF): ${fmtM(interesesCalc)}
+- Comisión fija por recuperación de pagos (1 % del saldo): ${fmtM(comision)}
 - TOTAL A COBRAR ADICIONAL: ${fmtM(totalReclamar)}
 
 Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, caso contrario se procederá a interponer el reclamo formal ante ChileCompra (www.mercadopublico.cl).`;
@@ -183,20 +161,17 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
         <div className="border-t border-[var(--border-subtle)] p-5 space-y-4">
           <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 space-y-3">
             <p className="text-xs font-black text-[var(--status-error)] uppercase flex items-center gap-2">
-              <AlertTriangle size={14} /> Pago Vencido — Ley 21.634 Art. 27
+              <AlertTriangle size={14} /> Pago vencido — Ley 19.983 (pago a 30 días)
             </p>
             <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 text-center">
               {[
                 { label: "Mora", value: `${diasInfo.dias - 30} días`, color: "text-[var(--status-error)]" },
-                { label: "Intereses CMF", value: fmtM(interesesCalc), color: "text-[var(--status-error)]" },
-                { label: "Comisión 1 UF", value: fmtM(comisionUF), color: "text-[var(--status-error)]" },
+                { label: "Interés estimado", value: fmtM(interesesCalc), color: "text-[var(--status-error)]" },
+                { label: "Comisión 1 %", value: fmtM(comision), color: "text-[var(--status-error)]" },
               ].map((f) => (
                 <div key={f.label} className="min-w-0">
                   <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">{f.label}</p>
                   <p className={`break-words text-sm font-black font-mono ${f.color}`}>{f.value}</p>
-                  {f.label === "Comisión 1 UF" && ufReferencial && (
-                    <p className="text-[10px] text-[var(--text-muted)]">(UF referencial)</p>
-                  )}
                 </div>
               ))}
             </div>
@@ -353,7 +328,7 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
           </p>
           {pagosVencidos > 0 && (
             <p className="text-[10px] font-bold text-[var(--status-error)] mt-1 flex items-center gap-1">
-              <AlertTriangle size={10} /> {pagosVencidos} pago(s) vencido(s) — Ley 21.634
+              <AlertTriangle size={10} /> {pagosVencidos} pago(s) vencido(s) — Ley 19.983
             </p>
           )}
         </div>
@@ -364,11 +339,13 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
         <FileText size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" />
         <div>
           <p className="text-xs font-black text-[var(--status-info)]">
-            Ley 21.634 — Pago a 30 días corridos
+            Ley 19.983 (Ley 21.131) — Pago a 30 días corridos
           </p>
           <p className="text-[11px] text-[var(--status-info)] mt-1 leading-relaxed">
-            El Estado debe pagar dentro de 30 días corridos desde la recepción conforme del bien o servicio.
-            El incumplimiento genera intereses (tasa CMF) + comisión de 1 UF por factura.
+            El Estado debe pagar dentro de 30 días corridos desde que recibe la factura, previa recepción conforme.
+            Si las bases lo fundan, el plazo puede llegar a 60 días. La mora genera interés corriente y una comisión
+            del 1 % del saldo. Aquí los días se cuentan desde la fecha que ingresas: si la factura llegó después
+            de la recepción conforme, usa la fecha de la factura.
           </p>
         </div>
       </div>

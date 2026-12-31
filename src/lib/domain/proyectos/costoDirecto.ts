@@ -37,3 +37,39 @@ export function costoDirectoSinPartida(
     0,
   );
 }
+
+const CATEGORIA_DE_GASTO: Record<string, string> = {
+  materiales: "MATERIALES",
+  equipos: "EQUIPOS",
+  mano_obra: "MANO_OBRA",
+  subcontratos: "SUBCONTRATO",
+  gastos_generales: "INDIRECTO",
+  impuestos: "INDIRECTO",
+};
+
+/**
+ * Facturas y boletas de la obra que no vienen de una orden de compra
+ * (subcontratos, servicios, fletes) como costo incurrido. No tienen asiento en
+ * el libro de costos: sin sumarlas, una obra con 40 % de subcontratos mostraba
+ * la mitad del costo real. Las que traen `ocId` ya entraron por bodega: sumarlas
+ * contaría dos veces el mismo material (misma regla de `calcularResumenCostos`).
+ * Excepción: una OC en UF o dólares entra a bodega sin costo, así que su factura
+ * en pesos es el único registro (`ordenesEnOtraMoneda`).
+ */
+export function asientosDeGastos(
+  gastos: readonly { categoria?: string; montoNeto?: number; ocId?: string }[],
+  ocsEnOtraMoneda: ReadonlySet<string> = new Set(),
+): AsientoCosto[] {
+  return gastos
+    .filter((g) => (!g.ocId || ocsEnOtraMoneda.has(g.ocId)) && Number.isFinite(g.montoNeto))
+    .map((g) => ({
+      tipo: "INCURRIDO",
+      categoria: CATEGORIA_DE_GASTO[g.categoria ?? ""] ?? "OTRO",
+      montoNeto: g.montoNeto as number,
+    }));
+}
+
+/** OC en UF o dólares: no guardan tipo de cambio, así que sus montos nunca se suman como pesos. */
+export function ordenesEnOtraMoneda(ocs: readonly { id?: string; moneda?: string }[]): Set<string> {
+  return new Set(ocs.filter((o) => o.id && (o.moneda ?? "CLP") !== "CLP").map((o) => o.id as string));
+}
