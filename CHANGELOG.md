@@ -32,6 +32,7 @@ perdió la trazabilidad.
 - Transitivas al día: `parse5`, `es-toolkit`, `postcss-selector-parser`, `semver`, `minimatch`.
 - ExcelJS: `unzipper` forzado a 0.12.5 (override). `npm audit` sugiere bajar a ExcelJS 3.4: no se hace.
 - `uuid` 11.1.1 forzado donde lo traen exceljs y la cadena de firebase-admin (evita subir firebase-admin a 14).
+- Se quita `puppeteer` (solo lo usaba `scripts/debug-browser.cjs`, que entraba con una cookie de invitado que ya no existe). `ws` 8.23.4.
 
 ## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
 
