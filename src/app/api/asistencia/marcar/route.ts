@@ -413,7 +413,8 @@ export async function POST(req: Request) {
           );
         }
       }
-      const verif = await verificarPinFirma(body.trabajadorId, body.pin);
+      // Un PIN antiguo de 4 dígitos sigue marcando: la asistencia no se frena.
+      const verif = await verificarPinFirma(body.trabajadorId, body.pin, { admitirPinCorto: true });
       if (!verif.ok) {
         if (verif.pinNoConfigurado) {
           return NextResponse.json(

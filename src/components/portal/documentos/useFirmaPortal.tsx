@@ -77,6 +77,11 @@ export function useFirmaPortal(
         }
         const mensaje = mensajeFirma(cuerpo);
         toast.error(mensaje);
+        // Con un PIN de 4 números no sirve reintentar: se cierra el teclado.
+        if (cuerpo?.pinDebeCambiar) {
+          setPendiente(null);
+          return;
+        }
         throw new Error(mensaje);
       }
 

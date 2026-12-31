@@ -65,6 +65,7 @@ export async function POST(request: NextRequest) {
       const verificacion = await verificarPinFirma(
         sesion.trabajadorId,
         body?.pinActual,
+        { admitirPinCorto: true },
       );
       if (!verificacion.ok) {
         // Un PIN bloqueado por intentos (423) se informa como tal: antes

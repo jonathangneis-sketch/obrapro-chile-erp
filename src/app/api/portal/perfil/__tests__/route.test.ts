@@ -105,6 +105,18 @@ describe("GET /api/portal/perfil", () => {
     expect((await (await get()).json()).pinConfigurado).toBe(false);
   });
 
+  it("avisa que hay que cambiar un PIN de 4 dígitos ya marcado", async () => {
+    const { pinFirmaHash: _h, pinFirmaSalt: _s, ...sinHash } = FICHA;
+    void _h;
+    void _s;
+    repo.getTrabajador.mockResolvedValue(sinHash);
+    pinGuardado.datos = { organizationId: "orgA", hash: "h", salt: "s", debeCambiar: true };
+    expect((await (await get()).json()).pinDebeCambiar).toBe(true);
+    pinGuardado.datos = { organizationId: "orgA", hash: "h", salt: "s" };
+    expect((await (await get()).json()).pinDebeCambiar).toBe(false);
+    pinGuardado.datos = undefined;
+  });
+
   it("entrega fechas ISO válidas aunque vengan como Timestamp serializado o texto", async () => {
     const { trabajador } = await (await get()).json();
     expect(trabajador.fechaIngreso).toBe("2024-03-04T15:00:00.000Z");

@@ -34,11 +34,17 @@ const SCRYPT_KEYLEN = 64;
  *
  * Para no dejar afuera a los trabajadores que ya tienen un PIN de 4 dígitos
  * (el formato histórico que este mismo módulo validó durante meses), la
- * verificación acepta ambos formatos; solo la creación exige 6.
+ * verificación reconoce ambos formatos. Un acierto con 4 dígitos deja el
+ * registro marcado (`debeCambiar`) y solo lo dan por bueno quienes lo piden con
+ * `admitirPinCorto`: el marcaje de asistencia (no se puede frenar en obra) y el
+ * cambio de PIN. Para firmar hay que cambiarlo antes por uno de 6.
  */
 const PIN_NUEVO_REGEX = /^\d{6}$/;
 /** Formato legado que sigue aceptándose SOLO para verificar, nunca para crear. */
 const PIN_LEGADO_REGEX = /^\d{4}$/;
+
+export const MENSAJE_PIN_CORTO =
+  "Tu PIN tiene 4 números y ahora se exigen 6. Cámbialo en Más › Mi perfil y vuelve a firmar.";
 
 /** Intentos fallidos antes de bloquear el PIN. */
 export const MAX_INTENTOS_PIN = 5;
@@ -106,6 +112,8 @@ interface RegistroPin {
   intentosFallidos: number;
   bloqueadoHasta: number;
   ultimoIntentoFallido: number | null;
+  /** El último acierto fue con un PIN de 4 dígitos. */
+  debeCambiar?: boolean;
 }
 
 const numero = (valor: unknown) => (typeof valor === "number" ? valor : 0);
@@ -130,6 +138,7 @@ function registroDe(ficha: Documento, guardado: Documento): RegistroPin | null {
       intentosFallidos: numero(guardado.intentosFallidos),
       bloqueadoHasta: numero(guardado.bloqueadoHasta),
       ultimoIntentoFallido: (guardado.ultimoIntentoFallido as number | undefined) ?? null,
+      ...(guardado.debeCambiar === true ? { debeCambiar: true } : {}),
     };
   }
   if (typeof ficha.pinFirmaHash === "string" && typeof ficha.pinFirmaSalt === "string") {
@@ -179,20 +188,24 @@ function escribirRegistro(
 }
 
 /**
- * ¿Tiene PIN configurado? `ficha` es la ficha ya leída y validada por quien
- * llama (pertenece a su sesión).
+ * ¿Tiene PIN configurado y hay que cambiarlo? `ficha` es la ficha ya leída y
+ * validada por quien llama (pertenece a su sesión).
  */
-export async function tienePinFirma(
+export async function estadoPinFirma(
   trabajadorId: string,
   ficha: object,
-): Promise<boolean> {
+): Promise<{ configurado: boolean; debeCambiar: boolean }> {
   const datos = ficha as Record<string, unknown>;
-  if (typeof datos.pinFirmaHash === "string") return true;
+  if (typeof datos.pinFirmaHash === "string") return { configurado: true, debeCambiar: false };
   const guardado = (await refsPin(trabajadorId).pin.get()).data();
-  return (
+  const configurado =
     typeof guardado?.hash === "string" &&
-    (guardado.organizationId ?? null) === (datos.organizationId ?? null)
-  );
+    (guardado.organizationId ?? null) === (datos.organizationId ?? null);
+  return { configurado, debeCambiar: configurado && guardado?.debeCambiar === true };
+}
+
+export async function tienePinFirma(trabajadorId: string, ficha: object): Promise<boolean> {
+  return (await estadoPinFirma(trabajadorId, ficha)).configurado;
 }
 
 /** Fija un PIN nuevo. Los contadores de intentos se conservan. */
@@ -250,6 +263,8 @@ export type ResultadoVerificacionPin =
       error: string;
       pinNoConfigurado?: boolean;
       pinBloqueado?: boolean;
+      /** El PIN es correcto pero de 4 dígitos: hay que cambiarlo antes. */
+      pinDebeCambiar?: boolean;
       /** Intentos restantes antes del bloqueo — para que la UI pueda avisar. */
       intentosRestantes?: number;
       /** Minutos que faltan para que se levante el bloqueo. */
@@ -275,6 +290,7 @@ function minutosRestantes(hasta: number, ahora: number): number {
 export async function verificarPinFirma(
   trabajadorId: string,
   pinIngresado: unknown,
+  opciones: { admitirPinCorto?: boolean } = {},
 ): Promise<ResultadoVerificacionPin> {
   // Leer, comparar y contar van dentro de UNA transacción: Firestore bloquea el
   // documento mientras dura, así que los intentos simultáneos se ejecutan uno
@@ -364,8 +380,14 @@ export async function verificarPinFirma(
         }
 
         // ── Acierto: limpiar el contador y cualquier bloqueo vencido ─────────
-        if (legado || registro.intentosFallidos || bloqueadoHasta > 0) {
-          guardar({ intentosFallidos: 0, bloqueadoHasta: 0 });
+        const corto = PIN_LEGADO_REGEX.test(pinIngresado);
+        const porMarcar = corto && !registro.debeCambiar;
+        if (legado || porMarcar || registro.intentosFallidos || bloqueadoHasta > 0) {
+          guardar({ intentosFallidos: 0, bloqueadoHasta: 0, ...(corto ? { debeCambiar: true } : {}) });
+        }
+
+        if (corto && !opciones.admitirPinCorto) {
+          return { ok: false, status: 409, error: MENSAJE_PIN_CORTO, pinDebeCambiar: true };
         }
 
         return { ok: true };

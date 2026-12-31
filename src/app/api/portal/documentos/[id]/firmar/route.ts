@@ -93,7 +93,7 @@ export async function POST(
     const pinCheck = await verificarPinFirma(sesion.trabajadorId, body.pin);
     if (!pinCheck.ok) {
       return NextResponse.json(
-        { error: pinCheck.error, pinNoConfigurado: pinCheck.pinNoConfigurado },
+        { error: pinCheck.error, pinNoConfigurado: pinCheck.pinNoConfigurado, pinDebeCambiar: pinCheck.pinDebeCambiar },
         { status: pinCheck.status },
       );
     }

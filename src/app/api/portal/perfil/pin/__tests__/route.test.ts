@@ -156,7 +156,7 @@ describe("POST /api/portal/perfil/pin", () => {
       m.verificarPin.mockResolvedValue({ ok: false, status: 401, error: "PIN incorrecto." });
       const res = await llamar({ pin: "482915", pinActual: "111111", trabajadorId: "16000000-7" });
       expect(res.status).toBe(401);
-      expect(m.verificarPin).toHaveBeenCalledWith(TRABAJADOR, "111111");
+      expect(m.verificarPin).toHaveBeenCalledWith(TRABAJADOR, "111111", { admitirPinCorto: true });
       expect(m.guardarPin).not.toHaveBeenCalled();
     });
 

@@ -129,10 +129,26 @@ describe("verificarPinFirma", () => {
     expect(mem.fila("t1")?.intentosFallidos).toBe(0);
   });
 
-  it("acepta un PIN legado de 4 dígitos", async () => {
+  it("acepta un PIN legado de 4 dígitos donde se admite (marcaje y cambio de PIN)", async () => {
     const { hash, salt } = hashPin("1234");
     iniciar({ organizationId: "orgA", pinFirmaHash: hash, pinFirmaSalt: salt });
-    expect(await verificarPinFirma("t1", "1234")).toEqual({ ok: true });
+    expect(await verificarPinFirma("t1", "1234", { admitirPinCorto: true })).toEqual({ ok: true });
+    expect(mem.fila("t1")?.debeCambiar).toBe(true);
+  });
+
+  it("con un PIN de 4 dígitos no deja firmar: pide cambiarlo, sin contar un fallo ni bloquear", async () => {
+    const { hash, salt } = hashPin("1234");
+    iniciar({ organizationId: "orgA", pinFirmaHash: hash, pinFirmaSalt: salt });
+    for (let i = 0; i < 7; i++) {
+      expect(await verificarPinFirma("t1", "1234")).toMatchObject({ ok: false, status: 409, pinDebeCambiar: true });
+    }
+    expect(mem.fila("t1")).toMatchObject({ debeCambiar: true, intentosFallidos: 0, bloqueadoHasta: 0 });
+    // Un fallo posterior conserva la marca; con el PIN nuevo de 6 desaparece.
+    await verificarPinFirma("t1", "0000");
+    expect(mem.fila("t1")?.debeCambiar).toBe(true);
+    await guardarPinFirma("t1", PIN);
+    expect(mem.fila("t1")?.debeCambiar).toBeUndefined();
+    expect(await verificarPinFirma("t1", PIN)).toEqual({ ok: true });
   });
 
   it("cuenta los fallos y bloquea al llegar al máximo", async () => {
