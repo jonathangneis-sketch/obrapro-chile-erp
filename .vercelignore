@@ -1,0 +1,23 @@
+# Lo que no se sube a Vercel. Solo lo que la compilación seguro no usa.
+# La barra inicial ancla a la raíz (no toca carpetas homónimas dentro de src/).
+
+# Secretos locales: las variables se configuran en el panel de Vercel.
+.env*
+
+# Registros y utilidades de escritorio.
+*.log
+/*.bat
+/plantilla_inventario_erp.csv
+
+# Documentación, pruebas y herramientas de trabajo.
+/docs
+/e2e
+/tests
+/coverage
+/.agents
+/.claude
+/.github
+
+# Se despliegan aparte (o no se despliegan) desde este proyecto.
+/functions
+/infra
