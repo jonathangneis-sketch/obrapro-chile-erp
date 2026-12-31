@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { comprobarLimiteProyectos } from "@/lib/services/limiteProyectos";
 import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
 
@@ -106,6 +107,8 @@ export async function POST(request: NextRequest) {
   try {
     // `true`: una sesión revocada (persona sacada de la empresa) ya no crea obras.
     const decoded = await adminAuth().verifyIdToken(idToken, true);
+    const invitado = denyIfAnonimo(decoded);
+    if (invitado) return invitado;
     esPortal = decoded.portal === true;
     uid = decoded.uid;
     orgDelToken = decoded.organizationId as string | undefined;

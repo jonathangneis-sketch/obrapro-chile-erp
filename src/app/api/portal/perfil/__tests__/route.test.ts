@@ -12,6 +12,11 @@ const { verificarSesionPortal, repo } = vi.hoisted(() => ({
   repo: { getTrabajador: vi.fn(), getOrganizacionCompleta: vi.fn(), actualizarTrabajador: vi.fn() },
 }));
 
+// Solo se consulta `pin_firmas` cuando la ficha ya no trae el hash.
+const pinGuardado = vi.hoisted(() => ({ datos: undefined as Record<string, unknown> | undefined }));
+vi.mock("@/lib/firebaseAdmin", () => ({
+  adminDb: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ data: () => pinGuardado.datos }) }) }) }),
+}));
 vi.mock("@/lib/auth/apiSession", () => ({ verificarSesionPortal }));
 vi.mock("@/lib/repositories/LiquidacionAdminRepository", () => ({ liquidacionAdminRepository: repo }));
 
@@ -85,6 +90,31 @@ describe("GET /api/portal/perfil", () => {
     expect(texto).not.toContain("SAL-SECRETA");
     expect(texto).not.toContain("uid-interno");
     expect(cuerpo.pinConfigurado).toBe(true);
+  });
+
+  it("reconoce el PIN ya trasladado a pin_firmas, solo si es de la misma organización", async () => {
+    const { pinFirmaHash: _h, pinFirmaSalt: _s, ...sinHash } = FICHA;
+    void _h;
+    void _s;
+    repo.getTrabajador.mockResolvedValue(sinHash);
+    pinGuardado.datos = { organizationId: "orgA", hash: "h", salt: "s" };
+    expect((await (await get()).json()).pinConfigurado).toBe(true);
+    pinGuardado.datos = { organizationId: "orgB", hash: "h", salt: "s" };
+    expect((await (await get()).json()).pinConfigurado).toBe(false);
+    pinGuardado.datos = undefined;
+    expect((await (await get()).json()).pinConfigurado).toBe(false);
+  });
+
+  it("avisa que hay que cambiar un PIN de 4 dígitos ya marcado", async () => {
+    const { pinFirmaHash: _h, pinFirmaSalt: _s, ...sinHash } = FICHA;
+    void _h;
+    void _s;
+    repo.getTrabajador.mockResolvedValue(sinHash);
+    pinGuardado.datos = { organizationId: "orgA", hash: "h", salt: "s", debeCambiar: true };
+    expect((await (await get()).json()).pinDebeCambiar).toBe(true);
+    pinGuardado.datos = { organizationId: "orgA", hash: "h", salt: "s" };
+    expect((await (await get()).json()).pinDebeCambiar).toBe(false);
+    pinGuardado.datos = undefined;
   });
 
   it("entrega fechas ISO válidas aunque vengan como Timestamp serializado o texto", async () => {

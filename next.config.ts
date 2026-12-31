@@ -39,14 +39,15 @@ import type { NextConfig } from "next";
 // no resuelto.
 const isDev = process.env.NODE_ENV === "development";
 const scriptSrc = isDev
-  ? "'self' 'unsafe-eval' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://unpkg.com"
-  : "'self' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://unpkg.com";
+  ? "'self' 'unsafe-eval' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com"
+  : "'self' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  // Activa el filtro XSS del navegador y bloquea la página si detecta ataque
-  { key: "X-XSS-Protection", value: "1; mode=block" },
+  // El filtro XSS antiguo se apaga (recomendación OWASP): podía usarse para
+  // filtrar datos; la protección la da la CSP.
+  { key: "X-XSS-Protection", value: "0" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // geolocation=(self) requerido para módulo de emplazamiento/mapas
   {
@@ -68,7 +69,7 @@ const securityHeaders = [
       // hoy lo permitiría por suerte; declararlo evita que un endurecimiento
       // futuro de `default-src` rompa la PWA sin que nadie entienda por qué.
       "worker-src 'self'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       // `data:`: los íconos de la Carta Gantt vienen incrustados en su hoja de estilos.
       "font-src 'self' data: https://fonts.gstatic.com",
       // Firebase Storage + avatares de Google OAuth (photoURL, dominio variable
@@ -89,6 +90,8 @@ const securityHeaders = [
           : ""),
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
       "object-src 'none'",
+      // Nadie puede meter la app en un marco (equivale a X-Frame-Options: DENY).
+      "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
       // Forzar HTTPS en producción y bloquear contenido mixto
@@ -134,6 +137,10 @@ const nextConfig: NextConfig = {
     // 5,6 GB (medido el 30-dic-2026) y Vercel, con 8 GB, a veces cortaba la
     // compilación en frío (out_of_memory). https://nextjs.org/docs/app/guides/memory-usage
     if (!dev) config.cache = Object.freeze({ type: "memory" });
+    // `unzipper` 0.12 (lo usa ExcelJS) pide `@aws-sdk/client-s3` dentro de una
+    // función para leer zips desde S3, que aquí nadie llama; sin esto webpack
+    // corta la compilación porque el paquete no está instalado.
+    config.resolve.alias = { ...config.resolve.alias, "@aws-sdk/client-s3": false };
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

@@ -67,7 +67,7 @@ describe("crearQRTokenAction — pertenencia a la organización", () => {
   });
 
   it("crea el QR para la organización del claim", async () => {
-    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor" });
+    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor", rolAplicacion: "RRHH" });
     const qr = await crearQRTokenAction("t", entrada("org_a"));
     expect(qr.organizationId).toBe("org_a");
     expect(m.set).toHaveBeenCalledTimes(1);
@@ -81,7 +81,7 @@ describe("crearQRTokenAction — pertenencia a la organización", () => {
 
   it("rechaza una obra de otra organización aunque la organización sea la propia", async () => {
     m.proyectos.pAjeno = { organizationId: "org_b" };
-    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor" });
+    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor", rolAplicacion: "RRHH" });
     await expect(
       crearQRTokenAction("t", { ...entrada("org_a"), proyectoId: "pAjeno" }),
     ).rejects.toThrow(/no pertenece/);
@@ -89,7 +89,7 @@ describe("crearQRTokenAction — pertenencia a la organización", () => {
   });
 
   it("rechaza una obra que no existe o un id vacío", async () => {
-    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor" });
+    m.verifyIdToken.mockResolvedValue({ uid: "u1", organizationId: "org_a", role: "editor", rolAplicacion: "RRHH" });
     await expect(
       crearQRTokenAction("t", { ...entrada("org_a"), proyectoId: "no-existe" }),
     ).rejects.toThrow(/no pertenece/);

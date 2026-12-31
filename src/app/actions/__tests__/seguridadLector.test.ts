@@ -30,7 +30,7 @@ import { upsertSeguimiento } from "../licitacionesSeguimiento";
 import { pasarAEjecucionE2E } from "../licitaciones";
 
 const lector = { uid: "u", organizationId: "o1", role: "lector" };
-const editor = { uid: "u", organizationId: "o1", role: "editor" };
+const editor = { uid: "u", organizationId: "o1", role: "editor", rolAplicacion: "ADMIN" };
 
 beforeEach(() => vi.clearAllMocks());
 

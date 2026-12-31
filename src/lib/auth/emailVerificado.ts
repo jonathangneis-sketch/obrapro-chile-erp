@@ -7,6 +7,12 @@
  * consola del navegador y llamar a `/api/rrhh/*` a mano. La comprobación que
  * cuenta es la del servidor, sobre el token verificado.
  *
+ * ── Sesiones anónimas (31-dic-2026) ──────────────────────────────────────────
+ * Antes quedaban exentas («no tienen correo que verificar») y así una sesión
+ * anónima —que cualquiera abre con la clave pública de Firebase— pasaba por
+ * personal de empresa. Las rutas de personal las RECHAZAN. El marcaje por QR
+ * (`/api/asistencia/marcar`), su único uso legítimo, no pasa por aquí.
+ *
  * ── Excepción de Google ──────────────────────────────────────────────────────
  * Las cuentas creadas con Google ya vienen con el correo verificado por el
  * proveedor (`email_verified: true` en el token), así que la regla general las
@@ -30,17 +36,24 @@ export function proveedorToken(decoded: {
   return typeof p === "string" ? p : "";
 }
 
+/** ¿Es una sesión anónima de Firebase (invitado o marcaje por QR)? */
+export function esSesionAnonima(decoded: object | null | undefined): boolean {
+  return !!decoded && proveedorToken(decoded as Parameters<typeof proveedorToken>[0]) === "anonymous";
+}
+
+export const MENSAJE_SESION_ANONIMA =
+  "Esta sección requiere una cuenta registrada: una sesión de invitado no tiene acceso.";
+
 /**
  * ¿Se debe EXIGIR correo verificado a esta sesión?
  *
  * No se exige:
  *   · a las cuentas de Google (ya vienen verificadas);
- *   · a las anónimas / demo (no tienen correo que verificar);
  *   · a las cuentas del Portal del Trabajador (identidad aparte, con su propio
  *     control en `verificarSesionPortal`).
  *
  * Se exige a todo lo demás: cuentas con correo y contraseña que no hayan
- * confirmado el correo.
+ * confirmado el correo (y las anónimas, que nunca podrán cumplirlo).
  */
 export function debeExigirEmailVerificado(decoded: {
   email_verified?: unknown;
@@ -48,9 +61,7 @@ export function debeExigirEmailVerificado(decoded: {
   firebase?: { sign_in_provider?: unknown };
 }): boolean {
   if (decoded.portal === true) return false;
-  const proveedor = proveedorToken(decoded);
-  if (proveedor === "google.com" || proveedor === "anonymous") return false;
-  return true;
+  return proveedorToken(decoded) !== "google.com";
 }
 
 /**
@@ -62,6 +73,7 @@ export function motivoEmailNoVerificado(decoded: {
   portal?: unknown;
   firebase?: { sign_in_provider?: unknown };
 }): string | null {
+  if (decoded.portal !== true && esSesionAnonima(decoded)) return MENSAJE_SESION_ANONIMA;
   if (!debeExigirEmailVerificado(decoded)) return null;
   if (emailVerificado(decoded)) return null;
   return "Debes verificar tu correo antes de usar esta sección. Revisa tu bandeja de entrada.";

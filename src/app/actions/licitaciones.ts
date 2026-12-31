@@ -1,6 +1,8 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { verificarTokenConRevocacion } from "@/lib/auth/verificacionRevocada";
 import type { Oportunidad } from "@/lib/stores/useLicitacionesStore";
 import { quitarAnalisisIAGlobal } from "@/lib/domain/licitaciones/analisisBasesOrg";
@@ -37,8 +39,8 @@ import type { RolObrasPro } from "@/types/core";
 export async function getLicitaciones(idToken: string) {
   try {
     if (!idToken) return { success: false, data: [] };
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
-    if (decodedToken.portal === true) {
+    const decodedToken = await verificarIdToken(idToken);
+    if (decodedToken.portal === true || esSesionAnonima(decodedToken)) {
       return { success: false, data: [] };
     }
     // Catálogo compartido con caché breve (EST-10): ver catalogoLicitaciones.ts.
@@ -60,10 +62,11 @@ export async function sincronizarMercadoPublico(idToken: string) {
     if (!idToken) {
       return { success: false, error: "No autorizado: falta token de autenticación." };
     }
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true) {
       return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
     }
+    if (esSesionAnonima(decodedToken)) return { success: false, error: MENSAJE_SESION_ANONIMA };
     if (decodedToken.role === "lector") {
       return { success: false, error: "No autorizado: tu rol es de solo lectura." };
     }
@@ -127,10 +130,12 @@ export async function pasarAEjecucionE2E({
   let rolAplicacion: unknown;
   let uid = "";
   let esPortal = false;
+  let esInvitado = false;
   try {
     // Con revocación: una cuenta dada de baja no puede adjudicar con un token que aún no vence.
     const decodedToken = await verificarTokenConRevocacion(idToken);
     esPortal = decodedToken.portal === true;
+    esInvitado = esSesionAnonima(decodedToken);
     orgId = decodedToken.organizationId as string | undefined;
     rol = decodedToken.role;
     rolAplicacion = decodedToken.rolAplicacion;
@@ -142,6 +147,7 @@ export async function pasarAEjecucionE2E({
   if (esPortal) {
     return { success: false, error: "Esta sección no está disponible para cuentas del portal." };
   }
+  if (esInvitado) return { success: false, error: MENSAJE_SESION_ANONIMA };
   if (!orgId) {
     return { success: false, error: "Tu cuenta no tiene una organización activa." };
   }

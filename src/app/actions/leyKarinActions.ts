@@ -1,6 +1,7 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { FieldValue } from "firebase-admin/firestore";
 import type { DenunciaKarin } from "@/types/rrhh/compliance";
 import { randomBytes } from "crypto";
@@ -35,7 +36,7 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
 
   if (idToken) {
     try {
-      const decoded = await adminAuth().verifyIdToken(idToken);
+      const decoded = await verificarIdToken(idToken);
       registradoPor = decoded.uid;
       // El claim manda sobre lo que venga en el body: un denunciante autenticado
       // solo puede denunciar dentro de SU organización.
@@ -73,6 +74,16 @@ export async function createDenunciaAction(idToken: string | null, data: Partial
   const testigos = Array.isArray(data.testigos)
     ? data.testigos.filter((t): t is string => typeof t === "string").map((t) => t.trim().slice(0, 200)).filter(Boolean).slice(0, 20)
     : [];
+
+  // El canal es público y el id de la empresa viene de la URL: sin esta
+  // comprobación se creaban denuncias huérfanas en empresas inventadas.
+  const idValido = typeof organizacionId === "string" && organizacionId.length <= 128 && !organizacionId.includes("/");
+  const empresa = idValido
+    ? await adminDb().collection("organizaciones").doc(organizacionId).get()
+    : null;
+  if (!empresa?.exists) {
+    throw new Error("No se puede registrar la denuncia: la organización de destino no existe.");
+  }
 
   const denunciaRef = await adminDb().collection("denuncias_karin").add({
     organizacionId,
@@ -157,7 +168,7 @@ export async function updateEstadoDenunciaAction(
   // laboral de CUALQUIER organización, pasando un denunciaId arbitrario.
   //
   // Es el dato más sensible del sistema y estaba completamente abierto.
-  const decoded = await adminAuth().verifyIdToken(idToken);
+  const decoded = await verificarIdToken(idToken);
   if (decoded.portal === true) {
     throw new Error("Esta sección no está disponible para cuentas del portal.");
   }

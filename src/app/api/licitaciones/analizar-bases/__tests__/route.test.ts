@@ -20,7 +20,10 @@ const { verifyRequestAuth, analizarBasesConIA, getActivePlan, consumirCuotaIA, d
 vi.mock("@/lib/services/planService", () => ({ getActivePlan }));
 vi.mock("@/lib/ai/asistentes/cuota", () => ({ consumirCuotaIA, devolverCuotaIA }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({ verifyRequestAuth, denyIfReadOnly: () => null }));
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
+  verifyRequestAuth,
+}));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit: async () => ({ allowed: true, resetInMs: 0 }),
   getClientIp: () => "1.2.3.4",
@@ -49,7 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Catálogo global compartido con una licitación; ninguna organización tiene análisis aún.
   bd.db = crearDbMemoria({ "licitaciones/lic-1": { nombre: "Licitación del catálogo", redFlags: ["de-la-sincronizacion"] } });
-  verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", error: null });
+  verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "PRESUPUESTADOR", error: null });
   getActivePlan.mockResolvedValue("pro");
   consumirCuotaIA.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });
   devolverCuotaIA.mockResolvedValue(undefined);
@@ -117,7 +120,7 @@ describe("POST /api/licitaciones/analizar-bases — análisis por organización 
   it("dos organizaciones analizan la misma licitación sin pisarse", async () => {
     analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org1", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
     await POST(pedido(pdfValido()));
-    verifyRequestAuth.mockResolvedValue({ uid: "u9", organizationId: "org2", role: "editor", error: null });
+    verifyRequestAuth.mockResolvedValue({ uid: "u9", organizationId: "org2", role: "editor", rolAplicacion: "PRESUPUESTADOR", error: null });
     analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org2 (manipulado)", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
     await POST(pedido(pdfValido(), "application/pdf", "true"));
     const org1 = (await bd.db!.db.doc("organizaciones/org1/analisis_licitaciones/lic-1").get()).data();
@@ -127,9 +130,9 @@ describe("POST /api/licitaciones/analizar-bases — análisis por organización 
   it("la caché sale de la propia organización: el análisis de otra no se entrega", async () => {
     // Org2 ya analizó el mismo texto; org1 no: debe llamar al modelo, no usar el de org2.
     analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org2", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
-    verifyRequestAuth.mockResolvedValue({ uid: "u9", organizationId: "org2", role: "editor", error: null });
+    verifyRequestAuth.mockResolvedValue({ uid: "u9", organizationId: "org2", role: "editor", rolAplicacion: "PRESUPUESTADOR", error: null });
     await POST(pedido(pdfValido()));
-    verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", error: null });
+    verifyRequestAuth.mockResolvedValue({ uid: "u1", organizationId: "org1", role: "editor", rolAplicacion: "PRESUPUESTADOR", error: null });
     analizarBasesConIA.mockResolvedValueOnce({ resumenIA: "de org1", redFlags: [], habilitantes: [], criteriosEvaluacion: [] });
     const res = await POST(pedido(pdfValido()));
     const json = await res.json();

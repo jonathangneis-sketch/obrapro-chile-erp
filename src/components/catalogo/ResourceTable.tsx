@@ -20,6 +20,8 @@ interface ResourceTableProps {
   loading: boolean;
   onEdit: (resource: Resource) => void;
   onRefresh: () => void;
+  /** El rol no puede modificar el catálogo: acciones deshabilitadas. */
+  soloLectura?: boolean;
 }
 
 // Las categorías se distinguen por su rótulo, no por color (diseño calmado,
@@ -37,6 +39,7 @@ export default function ResourceTable({
   loading,
   onEdit,
   onRefresh,
+  soloLectura = false,
 }: ResourceTableProps) {
   const getAuthToken = useAuthToken();
   const [pending, setPending] = useState<Resource | null>(null);
@@ -203,7 +206,8 @@ export default function ResourceTable({
                 <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                   <button
                     onClick={() => onEdit(res)}
-                    className="p-1.5 rounded transition-colors"
+                    disabled={soloLectura}
+                    className="p-1.5 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none"
                     style={{ color: "var(--text-muted)" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.color = "var(--primary)";
@@ -219,7 +223,8 @@ export default function ResourceTable({
                   </button>
                   <button
                     onClick={() => requestToggleStatus(res)}
-                    className="p-1.5 rounded transition-colors"
+                    disabled={soloLectura}
+                    className="p-1.5 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none"
                     style={{ color: "var(--text-muted)" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.color = res.activo

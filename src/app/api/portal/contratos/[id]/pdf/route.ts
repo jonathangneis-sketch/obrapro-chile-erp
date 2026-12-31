@@ -7,6 +7,7 @@
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { limitar } from "@/lib/security/limiteUsuario";
 import { documentosLaboralesAdminRepository } from "@/lib/repositories/DocumentosLaboralesAdminRepository";
 import { leerArchivo, respuestaArchivo, rutaArchivoDeDocumento } from "@/lib/portal/documentos/archivos";
 import { json } from "@/lib/portal/documentos/respuesta";
@@ -18,6 +19,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const auth = await verificarSesionPortal(request);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
   const { sesion } = auth;
+  const tope = await limitar(`portal-pdf:${sesion.uid}`, 30);
+  if (tope) return tope;
 
   try {
     const contrato = await documentosLaboralesAdminRepository.getContrato(id, sesion.organizationId);

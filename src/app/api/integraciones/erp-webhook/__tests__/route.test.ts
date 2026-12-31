@@ -61,6 +61,8 @@ function documento(ruta: string): unknown {
   };
 }
 
+// El tope por persona se prueba en `limitesPorUsuario.test.ts`; aquí el mismo uid hace muchas llamadas.
+vi.mock("@/lib/security/limiteUsuario", () => ({ limitar: async () => null }));
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminAuth: () => ({ verifyIdToken: m.verifyIdToken }),
   adminDb: () => ({ collection: (nombre: string) => coleccion(nombre) }),
@@ -139,7 +141,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", m.fetchMock);
   m.fetchMock.mockResolvedValue(new Response("ok", { status: 200 }));
-  m.verifyIdToken.mockResolvedValue({ uid: "u", organizationId: "o1", role: "editor" });
+  m.verifyIdToken.mockResolvedValue({ uid: "u", organizationId: "o1", role: "editor", rolAplicacion: "CONTADOR" });
 });
 
 /** Cuerpo JSON que recibió el ERP en la primera llamada a `fetch`. */

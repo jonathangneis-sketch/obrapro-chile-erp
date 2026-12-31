@@ -8,7 +8,7 @@
  * banco los cambia Recursos Humanos (la pantalla lo dice y a quién pedirlo).
  *
  * La firma de los documentos del portal es una firma electrónica SIMPLE
- * (Ley 19.799): identidad por sesión + PIN de 4 dígitos, con registro de quién,
+ * (Ley 19.799): identidad por sesión + PIN de 6 dígitos, con registro de quién,
  * qué y cuándo. No exige el certificado de un prestador acreditado, por eso
  * en pantalla nunca se la presenta con un nombre más fuerte que «simple».
  */
@@ -49,6 +49,7 @@ import { validarCambiosPerfil } from "@/lib/portal/perfil/validarPerfil";
 
 interface PerfilDTO {
   pinConfigurado: boolean;
+  pinDebeCambiar?: boolean;
   trabajador: {
     nombres: string;
     apellidos: string;
@@ -161,6 +162,7 @@ export default function PerfilPage() {
 
   const t = datos.trabajador;
   const tienePin = datos.pinConfigurado || pinGuardado;
+  const pinCorto = datos.pinDebeCambiar === true && !pinGuardado;
   const cambiar =
     (campo: keyof Formulario) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -303,7 +305,9 @@ export default function PerfilPage() {
             <p className="text-[15px] font-semibold text-[var(--pt-text)]">
               Tu PIN de firma
             </p>
-            {tienePin ? (
+            {pinCorto ? (
+              <Estado tono="pendiente">Cambia tu PIN</Estado>
+            ) : tienePin ? (
               <Estado tono="ok">PIN activo</Estado>
             ) : (
               <Estado tono="pendiente">Sin PIN</Estado>
@@ -315,9 +319,14 @@ export default function PerfilPage() {
             queda registrado quién firmó, qué documento y cuándo. No le des tu
             PIN a nadie.
           </p>
+          {pinCorto && (
+            <p role="alert" className="mt-2 text-[14px] font-semibold text-[var(--pt-danger)]">
+              Tu PIN tiene 4 números. Cámbialo por uno de 6 para volver a firmar.
+            </p>
+          )}
           <div className="mt-4">
             <Boton
-              variante={tienePin ? "secundario" : "primario"}
+              variante={tienePin && !pinCorto ? "secundario" : "primario"}
               icono={KeyRound}
               onClick={abrirPin}
             >

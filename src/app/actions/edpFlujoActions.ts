@@ -90,7 +90,8 @@ export async function avanzarFlujoEdpAction(
             "ComplianceError: El subcontrato asociado a este estado de pago no existe, así que no se puede verificar el Certificado F30-1. Corrige el subcontrato del EDP antes de aprobarlo.",
           );
         }
-        if (!ficha.tieneF30_1AlDia) {
+        // Solo `true` certifica: "si" o 1 no son un certificado al día.
+        if (ficha.tieneF30_1AlDia !== true) {
           throw new Error(
             "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.",
           );

@@ -22,6 +22,64 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Seguridad: revisión final (2026-12-31)
+
+- Permisos en la base de datos más estrictos para subcontratos, códigos QR de asistencia, comité paritario, seguimiento de licitaciones y visaciones de pago. Requiere publicar `firestore.rules` después de la aplicación.
+- Previred y LRE: un «;» o un salto de línea escrito en un texto ya no corre las columnas.
+- Límite de uso también para formularios enviados a las páginas; licitaciones exige cuenta registrada.
+- Pantalla bloqueada: se puede «Cerrar sesión». Antes de cerrar, se avisa si hay cambios que no se pudieron enviar.
+- Catálogo de recursos: el bodeguero sigue creando y editando; quien no tiene permiso ve las acciones deshabilitadas.
+
+## [Sin publicar] - Seguridad: dependencias con fallas conocidas y limpieza (2026-12-31)
+
+- jsPDF 3 → 4.2.1 (aviso crítico) y jspdf-autotable 5.0.9. `dependenciasSeguras.test.ts` vigila las versiones mínimas en `package-lock.json`.
+- node-forge 1.7.0 (firma de facturas; verificación de certificados).
+- papaparse 5.7.2 (lectura de CSV).
+- Resend 4 → 6.51 (arrastraba `html-to-text`/`domutils` vulnerables).
+- firebase: `@grpc/grpc-js` forzado a 1.14 (override). No se sube a firebase 13: su Firestore exige Node 24.
+- Transitivas al día: `parse5`, `es-toolkit`, `postcss-selector-parser`, `semver`, `minimatch`.
+- ExcelJS: `unzipper` forzado a 0.12.5 (override). `npm audit` sugiere bajar a ExcelJS 3.4: no se hace. Webpack ignora el `@aws-sdk/client-s3` que unzipper pide solo para leer desde S3 (`next.config.ts`).
+- `uuid` 11.1.1 forzado donde lo traen exceljs y la cadena de firebase-admin (evita subir firebase-admin a 14).
+- Se quita `puppeteer` (solo lo usaba `scripts/debug-browser.cjs`, que entraba con una cookie de invitado que ya no existe). `ws` 8.23.4.
+- jsdom 26 → 29.1.1 (`parse5` con aviso).
+- Vitest 3 → 4.1 y Vite 5 → 7.3 (avisos críticos de las herramientas de prueba). Ahora los hilos se limitan con `--maxWorkers`, no con `poolOptions`; la cobertura declara `include` para seguir contando archivos sin pruebas.
+- Limpieza: fuera 8 hooks que ninguna pantalla importaba (incluido el viejo simulador de plan `usePlanLimits`).
+- Limpieza: componentes `ui/label|select|table`, tokens de estilo, 2 stores y tipos sin uso.
+- Limpieza: servicios, repositorios y librerías sin uso (entre ellos `HealthCheckService`, `ssoService`, repos antiguos y los esquemas SQL); fuera la variable `N8N_SYNC_WEBHOOK`, que ya nadie leía.
+- Limpieza: andamiaje de entidades financieras que nunca se conectó (el Cost Ledger vivo no cambia).
+- Paquetes sin uso fuera: `@dnd-kit/*`, `react-hook-form` y `@hookform/resolvers`, `ai`, `pdfmake`, `glob`.
+- Paquetes de desarrollo sin uso fuera: Testing Library, `@eslint/eslintrc`, `@vitejs/plugin-react`, `@types/jszip|uuid`.
+## [Sin publicar] - Seguridad: claves de terceros, validación, límites, cabeceras y PIN (2026-12-31)
+
+- Las claves de integraciones (OpenWeather, Google Maps, Mercado Público, WhatsApp) se guardan cifradas y solo por el servidor; la pantalla muestra la clave enmascarada. Requiere `INTEGRACIONES_SECRET_KEY`. Publicar primero la aplicación y después `firestore.rules`.
+- Las sesiones anónimas se rechazan por defecto en las rutas; solo entran al marcaje por QR.
+- Creación de APU y recursos con lista blanca de campos; más validación en Ley Karin, marcaje y cancelación de plan; montos de gastos y aprobaciones de pago con tipo y rango en las reglas.
+- Límite de uso en acciones de servidor, invitaciones, memorias, PDF del portal y webhook ERP.
+- El QR de asistencia se genera en el equipo (antes pasaba por un tercero y la CSP lo bloqueaba). La CSP ya no incluye unpkg.com y suma `frame-ancestors 'none'`.
+- Los CSV neutralizan los textos que Excel ejecutaría como fórmula.
+- `.env.example` completo y `.vercelignore` nuevo.
+- Un PIN de 4 dígitos sigue marcando asistencia, pero para firmar hay que cambiarlo por uno de 6.
+
+## [Sin publicar] - Seguridad: sesiones anónimas, roles por endpoint y claves de prueba (2026-12-31)
+
+- Los scripts de desarrollo leen sus claves de variables de entorno (`TEST_ACCOUNTS_PASSWORD` y `DEMO_USER_PASSWORD`).
+- Una sesión anónima ya no puede crear organizaciones, pedir claims ni la cookie del panel, invitar, ni usar las rutas de personal. El marcaje por QR sigue igual.
+- Escritura por rol (antes solo se excluía «lector»): parte diario según Control de Obra, rutas de IA según su módulo, recursos y n8n (Proyectos), webhook ERP (Finanzas), análisis de bases (Licitaciones), QR de asistencia y comité paritario (RR.HH.).
+## [Sin publicar] - Sesiones que caducan (2026-12-31)
+
+- Panel: entra el bloqueo por inactividad (ver «Bloqueo de sesión por inactividad» más abajo), corregido: el primer clic tras suspender el equipo ya no revive una sesión vencida, sin señal no se bloquea por un token vencido, una reautenticación en otra pestaña se reconoce, la cookie de la demo no lo apaga y «Crear contraseña» está también en Mi perfil (antes solo lo veían los administradores).
+- Portal del trabajador: la sesión vence a los 15 minutos sin uso y a las 12 horas de haber entrado (el servidor aplica el mismo máximo). Sin señal, o con marcas por enviar antes de las 12 horas, no se cierra: queda solo Asistencia.
+- Servidor: rutas y acciones rechazan por defecto las sesiones revocadas (`verifyRequestAuth` y `verificarIdToken`); la caché de 60 s es por ingreso, no por persona.
+## [Sin publicar] - Seguridad de la base de datos: permisos por rol y PIN de firma protegido (2026-12-31)
+
+- **Terreno y seguridad:** AST cerradas, charlas, checklists, accidentes antiguos y el historial de herramientas ya no se editan ni se borran desde el navegador.
+- **Dinero:** pagos a subcontratistas, gastos, partidas y el certificado F30-1 se escriben según el rol; el visto bueno de Finanzas solo lo da Administración, Gerencia o Contabilidad. Borrar obras: solo administración.
+- **Lectura:** clientes y subcontratistas invitados ya no leen lo financiero ni lo de personal. Las sesiones anónimas (marcaje QR) no escriben desde el navegador.
+- **Archivos:** el lector no sube archivos; del control documental solo borra Administración o Gerencia.
+- **PIN de firma:** el hash sale de la ficha del trabajador a `pin_firmas` (solo servidor). Los PIN existentes siguen funcionando y se trasladan al usarlos.
+- **Portal y correos:** la firma de feriados exige que estén aprobados; el aviso de liquidación exige que trabajador y liquidación coincidan y sean de la empresa.
+- **Publicar:** primero la aplicación y después las reglas (`firestore.rules` y `storage.rules`).
+
 ## [Sin publicar] - Estilo sereno en todo el ERP: menos es más (2026-12-31)
 
 - Menús de módulo (abastecimiento, activos, configuración, empresa, finanzas, perfil, proyectos) como lista agrupada: título gris, filas con ícono, nombre y una línea de apoyo, sin cápsulas (`PremiumModuleCard`).
@@ -235,6 +293,11 @@ Cifras y normas leídas en su fuente oficial el 30-12-2026 (las URL están junto
 ## [Sin publicar] - Cuentas antiguas: el rol se renueva solo al entrar (2026-12-28)
 
 - **Dueños sin permisos en su propia empresa:** las cuentas creadas antes de los roles por módulo nunca recibían su rol, y se les negaba nómina, finanzas y CRM. Con el control de APU publicado este mismo día, tampoco podían editar APU. Ahora se corrige solo al entrar.
+
+## [Sin publicar] - Bloqueo de sesión por inactividad (2026-12-30)
+
+- **En computador:** tras 30 minutos sin uso, y como máximo cada 12 horas, el panel se bloquea completo y pide la contraseña de la misma cuenta. No cierra la sesión ni borra lo pendiente de sincronizar. En celular no se aplica: en obra sin señal no se podría abrir.
+- **Cuentas que entran con Google:** el bloqueo se activa recién cuando crean su contraseña en Mi perfil o en Configuración → Seguridad.
 
 ## [Sin publicar] - Registro: cuidar los datos de quien ya tiene cuenta (2026-12-28)
 

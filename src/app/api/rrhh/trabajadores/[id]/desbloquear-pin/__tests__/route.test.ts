@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   limite: vi.fn(),
   leer: vi.fn(),
   actualizar: vi.fn(),
+  guardar: vi.fn(),
   auditar: vi.fn(),
 }));
 
@@ -24,7 +25,16 @@ vi.mock("@/lib/infrastructure/rateLimiter", () => ({
 }));
 vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
-    collection: () => ({ doc: () => ({ get: m.leer, update: m.actualizar }) }),
+    // `pin_firmas` vacío: los contadores salen de la ficha (registro antiguo).
+    collection: (col: string) => ({
+      doc: () => ({ get: col === "trabajadores" ? m.leer : async () => ({ data: () => undefined }) }),
+    }),
+    runTransaction: async (fn: (tx: unknown) => Promise<void>) =>
+      fn({
+        get: (ref: { get: () => Promise<unknown> }) => ref.get(),
+        set: (_ref: unknown, datos: unknown) => m.guardar(datos),
+        update: (_ref: unknown, datos: unknown) => m.actualizar(datos),
+      }),
   }),
 }));
 vi.mock("@/lib/services/auditLogService", () => ({
@@ -46,7 +56,14 @@ const llamar = (id = "t1") =>
 
 const ficha = (extra: Record<string, unknown> = {}) => ({
   exists: true,
-  data: () => ({ organizationId: "org1", pinIntentosFallidos: 0, pinBloqueadoHasta: Date.now() + 600_000, ...extra }),
+  data: () => ({
+    organizationId: "org1",
+    pinFirmaHash: "h",
+    pinFirmaSalt: "s",
+    pinIntentosFallidos: 0,
+    pinBloqueadoHasta: Date.now() + 600_000,
+    ...extra,
+  }),
 });
 
 beforeEach(() => {
@@ -68,6 +85,7 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
     const res = await llamar();
     expect(res.status).toBe(403);
     expect(m.leer).not.toHaveBeenCalled();
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
   });
 
@@ -82,12 +100,14 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
   it("módulo RRHH no contratado: se rechaza", async () => {
     vi.mocked(verificarModuloDelPlan).mockResolvedValue({ ok: false, status: 403, error: "Plan." } as never);
     expect((await llamar()).status).toBe(403);
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
   });
 
   it("tope de solicitudes: 429", async () => {
     m.limite.mockResolvedValue({ allowed: false });
     expect((await llamar()).status).toBe(429);
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
   });
 
@@ -96,6 +116,7 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
     const res = await llamar();
     expect(res.status).toBe(404);
     expect(m.auditar).not.toHaveBeenCalled();
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
   });
 
@@ -120,14 +141,14 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
         ipCliente: "1.2.3.4",
       }),
     );
-    expect(m.actualizar).toHaveBeenCalledWith({ pinIntentosFallidos: 0, pinBloqueadoHasta: 0 });
-    expect(m.auditar.mock.invocationCallOrder[0]).toBeLessThan(m.actualizar.mock.invocationCallOrder[0]);
+    expect(m.guardar).toHaveBeenCalledWith(expect.objectContaining({ intentosFallidos: 0, bloqueadoHasta: 0, hash: "h" }));
+    expect(m.auditar.mock.invocationCallOrder[0]).toBeLessThan(m.guardar.mock.invocationCallOrder[0]);
   });
 
   it("también limpia un contador de fallos aunque no esté bloqueado", async () => {
     m.leer.mockResolvedValue(ficha({ pinBloqueadoHasta: 0, pinIntentosFallidos: 3 }));
     expect((await llamar()).status).toBe(200);
-    expect(m.actualizar).toHaveBeenCalledWith({ pinIntentosFallidos: 0, pinBloqueadoHasta: 0 });
+    expect(m.guardar).toHaveBeenCalledWith(expect.objectContaining({ intentosFallidos: 0, bloqueadoHasta: 0 }));
   });
 
   it("ya libre: no escribe ni audita", async () => {
@@ -135,6 +156,7 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
     const res = await llamar();
     expect(await res.json()).toEqual({ ok: true, yaLibre: true });
     expect(m.auditar).not.toHaveBeenCalled();
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
   });
 
@@ -143,6 +165,7 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
     const res = await llamar();
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("detalle interno");
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
   });
 
@@ -151,6 +174,7 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
     const res = await llamar("t1");
     expect(res.status).toBe(429);
     expect(m.auditar).not.toHaveBeenCalled();
+    expect(m.guardar).not.toHaveBeenCalled();
     expect(m.actualizar).not.toHaveBeenCalled();
     const claves = m.limite.mock.calls.map((c) => c[0] as string);
     expect(claves).toContain("desbloquear-pin-trab:org1:t1");
@@ -172,11 +196,10 @@ describe("POST /api/rrhh/trabajadores/[id]/desbloquear-pin", () => {
     expect(JSON.stringify(await res.json())).not.toContain("detalle interno");
   });
 
-  it("nunca devuelve ni toca el hash o la sal del PIN", async () => {
+  it("nunca devuelve el hash ni cambia el PIN: solo lo traslada y limpia el contador", async () => {
     m.leer.mockResolvedValue(ficha({ pinFirmaHash: "H", pinFirmaSalt: "S" }));
     const res = await llamar();
     expect(JSON.stringify(await res.json())).not.toMatch(/pinFirmaHash|pinFirmaSalt/);
-    const escrito = m.actualizar.mock.calls[0][0] as Record<string, unknown>;
-    expect(Object.keys(escrito).sort()).toEqual(["pinBloqueadoHasta", "pinIntentosFallidos"]);
+    expect(m.guardar.mock.calls[0][0]).toMatchObject({ hash: "H", salt: "S", trabajadorId: "t1" });
   });
 });

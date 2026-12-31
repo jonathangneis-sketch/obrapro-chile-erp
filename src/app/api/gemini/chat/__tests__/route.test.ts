@@ -14,7 +14,10 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/services/planService", () => ({ getActivePlan: m.plan }));
 vi.mock("@/lib/ai/asistentes/cuota", () => ({ consumirCuotaIA: m.consumir, devolverCuotaIA: m.devolver }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({ verifyRequestAuth: m.auth }));
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
+  verifyRequestAuth: m.auth,
+}));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit: m.limite,
   getClientIp: () => "1.1.1.1",
@@ -60,7 +63,7 @@ describe("POST /api/gemini/chat — quién puede gastar cuota de IA", () => {
   });
 
   it("una cuenta con organización pasa la puerta", async () => {
-    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", rolAplicacion: "ADMIN", payload: {}, error: null });
     const res = await POST(req());
     expect(res.status).not.toBe(403);
     expect(m.limite).toHaveBeenCalled();
@@ -72,7 +75,7 @@ describe("POST /api/gemini/chat — plan, cuota y tamaño de la consulta (IA-02)
     new Request("http://x/api/gemini/chat", { method: "POST", body: JSON.stringify(cuerpo) });
 
   beforeEach(() => {
-    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", rolAplicacion: "ADMIN", payload: {}, error: null });
   });
 
   it("descuenta una consulta de la organización antes de llamar al modelo", async () => {
@@ -135,7 +138,7 @@ describe("POST /api/gemini/chat — plan, cuota y tamaño de la consulta (IA-02)
 
 describe("POST /api/gemini/chat — cuerpo que no es JSON", () => {
   it("responde 400 (no 500) y no descuenta cuota", async () => {
-    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", rolAplicacion: "ADMIN", payload: {}, error: null });
     const res = await POST(new Request("http://x/api/gemini/chat", { method: "POST", body: "no-es-json" }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("se esperaba JSON");

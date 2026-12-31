@@ -1,3 +1,4 @@
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { Timestamp } from "firebase/firestore";
 import type { Trabajador } from "@/types/rrhh";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
@@ -150,7 +151,7 @@ export function exportarNominaCSV(
     encabezados.join(";"),
     ...filas.map((f) =>
       encabezados
-        .map((h) => `"${String(f[h] ?? "").replace(/"/g, '""')}"`)
+        .map((h) => `"${String(neutralizarFormula(f[h] ?? "")).replace(/"/g, '""')}"`)
         .join(";"),
     ),
   ].join("\n");

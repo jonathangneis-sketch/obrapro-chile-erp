@@ -28,12 +28,16 @@ export default defineConfig({
       // Pruebas de ataque contra los emuladores (Firestore y Storage): `npm run test:rules` y `npm run test:storage-rules`.
       "src/__tests__/firestore.rules.ataques.test.ts",
       "src/__tests__/firestore.rules.seguridad-contactos.test.ts",
+      "src/__tests__/firestore.rules.roles.test.ts",
       "src/__tests__/storage.rules.ataques.test.ts",
       // Idem (necesita Firestore y Storage a la vez): `npm run test:storage-rules`.
       "src/__tests__/storage.cde.rules.test.ts",
     ],
     coverage: {
       provider: "v8",
+      // Vitest 4 solo cuenta lo que las pruebas cargan salvo que se le diga: sin
+      // esto el porcentaje dejaría de ver los archivos sin ninguna prueba.
+      include: ["src/**/*.{ts,tsx}"],
       reporter: ["text", "lcov"],
       // Umbral tipo trinquete: es la cobertura REAL medida al activar el
       // proveedor v8 (6-nov-2026: 13,03 % de líneas, 397 archivos / 4.608

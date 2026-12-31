@@ -16,10 +16,12 @@
  */
 
 import { verificarTokenEdge } from "@/lib/auth/verifySession";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 import { NextResponse } from "next/server";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import type { JWTPayload } from "jose";
 import { PERMISSIONS, esRolValido } from "@/lib/domain/rbac/permissions";
+import { hayCredencialesAdmin } from "@/lib/infrastructure/credencialesAdmin";
 
 // ── Singleton JWKS — se reutiliza entre invocaciones (cache HTTP interno de jose) ──
 const FIREBASE_JWKS_URL =
@@ -64,10 +66,16 @@ export interface OpcionesVerifyRequestAuth {
   /**
    * SEC-07: además de la firma, consulta si la sesión fue REVOCADA (despido,
    * robo de equipo) con la caché de 60 s de `verificarTokenConRevocacion`.
-   * Por defecto se omite (esta función solo valida la firma, sin red a Google);
-   * actívalo en las rutas sensibles o que gastan dinero (IA, etc.).
+   * Se comprueba siempre que el servidor tenga credenciales Admin; sin ellas
+   * (pruebas, desarrollo local) no se puede consultar y vale la firma.
    */
   comprobarRevocacion?: boolean;
+  /**
+   * Las sesiones ANÓNIMAS (las abre cualquiera con la clave pública de
+   * Firebase) se rechazan por defecto. Solo el marcaje por QR
+   * (`/api/asistencia/marcar`) las admite, y prueba la identidad con el PIN.
+   */
+  permitirAnonimo?: boolean;
 }
 
 /**
@@ -147,8 +155,19 @@ export async function verifyRequestAuth(
       };
     }
 
-    if (opciones.comprobarRevocacion) {
-      // Import dinámico: solo las rutas que lo piden cargan el Admin SDK aquí.
+    if (!opciones.permitirAnonimo && esSesionAnonima(payload)) {
+      return {
+        uid: null,
+        payload: null,
+        error: NextResponse.json(
+          { error: MENSAJE_SESION_ANONIMA },
+          { status: 403 },
+        ),
+      };
+    }
+
+    if (opciones.comprobarRevocacion ?? hayCredencialesAdmin()) {
+      // Import dinámico: sin credenciales no se carga el Admin SDK aquí.
       const { verificarTokenConRevocacion } = await import(
         "@/lib/auth/verificacionRevocada"
       );
@@ -256,6 +275,17 @@ export function denyIfSinEscritura(
         { error: "No autorizado: tu rol no puede modificar esta información." },
         { status: 403 },
       );
+}
+
+/**
+ * Catálogo de recursos: lo escriben los roles de Proyectos y también el
+ * bodeguero, que mantiene los materiales. Espejo de la pantalla del catálogo.
+ */
+export function denyIfSinEscrituraRecursos(
+  auth: { role?: string; rolAplicacion?: string; organizationId?: string },
+): NextResponse | null {
+  if (auth.rolAplicacion === "BODEGUERO") return denyIfReadOnly(auth.role);
+  return denyIfSinEscritura(auth, "proyectos");
 }
 
 // ── Normalización de tenancy (tenantId legado → organizationId canónico) ───────────

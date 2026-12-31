@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
 import {
   verifyRequestAuth,
-  denyIfReadOnly,
+  denyIfSinEscrituraRecursos,
   withOrganizationId,
 } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -14,6 +15,8 @@ import { orgPersonalId } from "@/types/organizacion";
 import type { Resource } from "@/types/apu";
 import { validarEntradaRecurso } from "@/lib/domain/apu/validarEntradaApu";
 import { respuestaErrorInterno, respuestaErrorSolicitud } from "@/lib/api/respuestaError";
+import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
+import { CAMPOS_EDITABLES_RECURSO } from "@/lib/domain/apu/camposEditables";
 
 const resourceService = new ResourceService();
 
@@ -26,6 +29,8 @@ type NuevoRecursoPayload = Omit<
 export async function GET(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
 
   const ip = getClientIp(req);
   const rl = await checkRateLimit(
@@ -61,8 +66,10 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
 
-  const forbidden = denyIfReadOnly(auth.role);
+  const forbidden = denyIfSinEscrituraRecursos(auth);
   if (forbidden) return forbidden;
 
   const ip = getClientIp(req);
@@ -81,11 +88,13 @@ export async function POST(req: Request) {
   const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
-    const body = (await req.json()) as NuevoRecursoPayload;
-    const validacion = validarEntradaRecurso(body);
+    const recibido = await req.json();
+    const validacion = validarEntradaRecurso(recibido);
     if (!validacion.ok) {
       return NextResponse.json({ error: validacion.error }, { status: 400 });
     }
+    // Lista blanca, como en PUT: nada más del cliente llega a la base.
+    const body = soloCamposPermitidos(recibido, CAMPOS_EDITABLES_RECURSO) as NuevoRecursoPayload;
 
     // withOrganizationId() descarta cualquier `tenantId`/`organizationId` que
     // venga del body y estampa el organizationId resuelto server-side. Esto es

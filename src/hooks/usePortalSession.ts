@@ -22,6 +22,7 @@ import {
 } from "firebase/auth";
 import { getPortalAuth, portalFirebaseListo } from "@/lib/firebasePortal";
 import { requiereCambioClave } from "@/lib/portal/clave";
+import { anotarIngresoPortal } from "@/lib/portal/sesionPortal";
 
 export interface PortalSession {
   user: User | null;
@@ -137,6 +138,8 @@ export function usePortalSession(): PortalSession {
     }
 
     try {
+      // Antes de abrir la sesión: la caducidad la lee apenas aparece el usuario.
+      anotarIngresoPortal();
       await signInWithCustomToken(auth, data.customToken);
     } catch (err) {
       throw new Error(mensajeDeError((err as { code?: string })?.code ?? ""));

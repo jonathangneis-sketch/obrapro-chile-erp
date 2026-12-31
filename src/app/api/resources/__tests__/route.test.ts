@@ -39,6 +39,7 @@ beforeEach(() => {
     uid: "u1",
     organizationId: "org-1",
     role: "editor",
+    rolAplicacion: "ADMIN",
   });
   m.listActive.mockResolvedValue([]);
   m.listInactive.mockResolvedValue([]);
@@ -146,5 +147,38 @@ describe("POST /api/resources", () => {
     );
     expect(res.status).toBe(201);
   });
+
+  it("solo llegan los campos de la lista blanca", async () => {
+    await POST(
+      new Request("http://localhost/api/resources", {
+        method: "POST",
+        body: JSON.stringify({ descripcion: "Cemento", categoria: "MATERIAL", precioBase: 1, activo: false, codigo: "X", inyectado: 1 }),
+      }),
+    );
+    const pasado = m.createResource.mock.calls[0][0] as Record<string, unknown>;
+    expect(pasado).not.toHaveProperty("inyectado");
+    expect(pasado).not.toHaveProperty("codigo");
+    expect(pasado).not.toHaveProperty("activo");
+  });
 });
 
+describe("POST /api/resources — quién mantiene el catálogo", () => {
+  const crear = (rolAplicacion: string, role = "editor") => {
+    m.auth.mockResolvedValue({ error: null, uid: "u1", organizationId: "org-1", role, rolAplicacion });
+    return POST(
+      new Request("http://localhost/api/resources", {
+        method: "POST",
+        body: JSON.stringify({ descripcion: "Cemento", categoria: "MATERIAL", precioBase: 1 }),
+      }),
+    );
+  };
+
+  it("el bodeguero sigue creando recursos", async () => {
+    expect((await crear("BODEGUERO")).status).toBe(201);
+  });
+
+  it.each<[string, string?]>([["RRHH"], ["CONTADOR"], ["ITO"], ["BODEGUERO", "lector"]])("%s %s no crea", async (rol, role) => {
+    expect((await crear(rol, role)).status).toBe(403);
+    expect(m.createResource).not.toHaveBeenCalled();
+  });
+});

@@ -16,6 +16,7 @@
  * en vez de mostrar gráficos vacíos con ceros que parecen datos.
  */
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -188,7 +189,7 @@ export default function ReportesAbastecimientoPage() {
     ];
 
     const csv = cuerpo
-      .map((fila) => fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"))
+      .map((fila) => fila.map((v) => `"${String(neutralizarFormula(v)).replace(/"/g, '""')}"`).join(";"))
       .join("\r\n");
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

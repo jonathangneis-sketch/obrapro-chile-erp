@@ -5,6 +5,9 @@ import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
 import { MENSAJE_SIN_PERMISO_PLAN, puedeGestionarPlan } from "@/lib/auth/gestionPlan";
 import { resolverVigencia } from "@/lib/billing/vigencia";
 
+const MAX_MOTIVO = 100;
+const MAX_COMENTARIO = 2000;
+
 /**
  * POST /api/billing/cancel
  *
@@ -36,9 +39,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Body JSON inválido" }, { status: 400 });
   }
 
-  const { idToken, reason, comment } = body;
-  if (!idToken) {
+  const { idToken, reason, comment } = body ?? {};
+  if (!idToken || typeof idToken !== "string") {
     return NextResponse.json({ error: "Token de autenticación requerido" }, { status: 401 });
+  }
+
+  // Motivo y comentario quedan en la bitácora: solo texto y con tope.
+  const textoValido = (v: unknown, max: number) =>
+    v === undefined || v === null || (typeof v === "string" && v.length <= max);
+  if (!textoValido(reason, MAX_MOTIVO) || !textoValido(comment, MAX_COMENTARIO)) {
+    return NextResponse.json(
+      { error: "El motivo o el comentario no son válidos: el comentario admite hasta 2.000 caracteres." },
+      { status: 400 },
+    );
   }
 
   // Sesión de staff con revocación comprobada (antes: `verifyIdToken` a secas,

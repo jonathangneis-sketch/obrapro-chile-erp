@@ -171,27 +171,38 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // 2. Rate limiting — rutas API + /login
-  const needsRateLimit =
+  // 2. Rate limiting — rutas API, /login y Server Actions.
+  // Las acciones de servidor son un POST a la URL de la página con la cabecera
+  // `next-action` o como formulario `multipart/form-data` (Next las ejecuta sin
+  // esa cabecera): sin esto quedaban fuera del límite. Llevan su propio cupo
+  // (el de páginas, 300/min) para no gastar el de /api ni el de navegar.
+  const isApiOrLogin =
     pathname.startsWith("/api") || pathname.startsWith("/login");
-  if (needsRateLimit) {
+  const isServerAction =
+    !isApiOrLogin &&
+    request.method === "POST" &&
+    (request.headers.has("next-action") ||
+      !!request.headers.get("content-type")?.startsWith("multipart/form-data"));
+  if (isApiOrLogin || isServerAction) {
+    const limitKey = isServerAction ? `accion:${ip}` : ip;
+    const limitPath = isServerAction ? "/" : pathname;
     let allowed = true;
     let retryAfterSeconds = 60;
 
     if (isRateLimitConfigured()) {
       // PRIMARIO: Redis (serverless-safe, persiste entre instancias)
-      const result = await checkRateLimitRedis(ip, pathname);
+      const result = await checkRateLimitRedis(limitKey, limitPath);
       if (result.degraded) {
         // Redis no respondió: NO se falla abierto. Límite en memoria de esta
         // instancia (login y /api/auth siguen con tope de 10 por minuto).
-        allowed = _checkRateLimitLocal(ip, pathname);
+        allowed = _checkRateLimitLocal(limitKey, limitPath);
       } else {
         allowed = result.allowed;
         retryAfterSeconds = result.retryAfterSeconds;
       }
     } else {
       // FALLBACK: Map in-memory (desarrollo local)
-      allowed = _checkRateLimitLocal(ip, pathname);
+      allowed = _checkRateLimitLocal(limitKey, limitPath);
     }
 
     if (!allowed) {

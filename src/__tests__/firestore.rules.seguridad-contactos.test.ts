@@ -296,3 +296,16 @@ describe("Finiquito - un contrato firmado solo puede pasar a terminado (selloDeC
     await assertSucceeds(updateDoc(doc(ID.rrhhA(), "contratos_trabajo/k2"), { sueldoBase: 950000 }));
   });
 });
+
+describe("integraciones: las claves de terceros van solo por el servidor", () => {
+  const ruta = `organizaciones/${A}/integraciones/openweather`;
+  it("ni el dueño ni un administrador las leen o escriben desde el navegador", async () => {
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), ruta), { apiKey: "clave-inventada" });
+    });
+    for (const db of [ID.ownerA(), ID.adminA()]) {
+      await assertFails(getDoc(doc(db, ruta)));
+      await assertFails(setDoc(doc(db, ruta), { apiKey: "otra" }, { merge: true }));
+    }
+  });
+});

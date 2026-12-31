@@ -9,7 +9,9 @@
  * red ADICIONAL por CADA request a una ruta sensible.
  *
  * ── La decisión ──────────────────────────────────────────────────────────────
- * Se cachea el veredicto de revocación por `uid` durante 60 segundos. Es el
+ * Se cachea el veredicto de revocación por sesión (`uid` y `auth_time`) durante
+ * 60 segundos: un ingreso nuevo de la misma persona no avala a los tokens
+ * anteriores a la revocación. Es el
  * mismo compromiso que ya usa el resto del sistema para los claims (hasta 1 h de
  * desfase) pero mucho más apretado: la ventana de un token revocado que todavía
  * pasa una ruta sensible baja de 60 minutos a 60 segundos. A cambio, cada uid
@@ -82,13 +84,14 @@ export async function verificarTokenConRevocacion(idToken: string) {
   // descarta tokens vencidos o falsos antes de gastar una llamada de red.
   const decoded = await adminAuth().verifyIdToken(idToken, false);
 
-  // Si ya sabemos que este uid no está revocado (dentro de la ventana), listo.
-  if (enCacheRevocacion(decoded.uid)) {
+  // Si ya sabemos que esta sesión no está revocada (dentro de la ventana), listo.
+  const sesion = decoded.auth_time ? `${decoded.uid}:${decoded.auth_time}` : decoded.uid;
+  if (enCacheRevocacion(sesion)) {
     return decoded;
   }
 
   // Consulta real de revocación, una vez por uid por ventana.
   const revisado = await adminAuth().verifyIdToken(idToken, true);
-  marcarCacheRevocacion(revisado.uid);
+  marcarCacheRevocacion(sesion);
   return revisado;
 }

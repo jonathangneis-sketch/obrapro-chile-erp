@@ -31,6 +31,7 @@
  *    viáticos), según los ejemplos del instructivo.
  *  · Informar solo liquidaciones EMITIDAS o PAGADAS: un borrador puede cambiar.
  */
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import type { LiquidacionSueldo } from "./remuneracionesTypes";
 
 export type SiglaPeriodo = "A" | "B" | "C" | "P" | "G" | "F";
@@ -223,7 +224,7 @@ export function calcularDj1887(
 }
 
 const escaparCsv = (v: string | number | null): string => {
-  const s = v === null ? "" : String(v);
+  const s = v === null ? "" : String(neutralizarFormula(v));
   return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

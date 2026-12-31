@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }) }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ sesion: { organizationId: "org-1", rolAplicacion: "ADMIN" } }),
+}));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/services/cdeService", () => ({
   cdeService: {

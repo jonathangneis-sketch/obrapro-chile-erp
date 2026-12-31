@@ -7,7 +7,6 @@ import {
   query,
   where,
   serverTimestamp,
-  setDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
@@ -64,24 +63,8 @@ export class ConfiguracionRepository {
     }
   }
 
-  // --- Integraciones ---
-  async listIntegraciones<T = Record<string, unknown>>(
-    orgId: string,
-  ): Promise<(T & { id: string })[]> {
-    const snap = await getDocs(
-      collection(db, "organizaciones", orgId, "integraciones"),
-    );
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
-  }
-
-  async saveIntegracion<T extends object>(
-    orgId: string,
-    integId: string,
-    data: T,
-  ) {
-    const ref = doc(db, "organizaciones", orgId, "integraciones", integId);
-    await setDoc(ref, data, { merge: true });
-  }
+  // Las integraciones (claves de terceros) ya no se leen ni escriben desde el
+  // navegador: van por `/api/integraciones/config`.
 }
 
 export const configuracionRepository = new ConfiguracionRepository();

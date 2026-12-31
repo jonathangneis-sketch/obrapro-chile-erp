@@ -34,6 +34,7 @@ beforeEach(() => {
     uid: "u1",
     organizationId: "org-1",
     role: "editor",
+    rolAplicacion: "ADMIN",
   });
   m.fetch.mockResolvedValue(new Response(null, { status: 200 }));
 });

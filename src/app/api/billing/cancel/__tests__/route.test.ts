@@ -141,3 +141,14 @@ describe("POST /api/billing/cancel — COB-08: no corta lo ya pagado", () => {
     expect(m.runTransaction).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/billing/cancel — tipo y largo del motivo", () => {
+  it.each([
+    ["motivo que no es texto", { reason: { a: 1 } }],
+    ["comentario enorme", { reason: "other", comment: "x".repeat(2001) }],
+  ])("%s: 400 y no se toca la suscripción", async (_caso, extra) => {
+    const res = await llamar({ idToken: "t", ...extra });
+    expect(res.status).toBe(400);
+    expect(m.runTransaction).not.toHaveBeenCalled();
+  });
+});

@@ -54,6 +54,7 @@
  * no.
  */
 
+import { neutralizarFormula, sinSeparadores } from "@/lib/export/celdaSegura";
 import { CAUSAL_FINIQUITO_LABELS } from "./finiquitoCalculos";
 import { totalLeyesSocialesNormalizado } from "./costoEmpleador";
 import type { LiquidacionSueldo } from "./remuneracionesTypes";
@@ -229,7 +230,7 @@ export function construirFilaLRE(input: FilaLREInput): string[] {
     input.rutObra || "",
     liq.proyectoId || "",
     liq.estado,
-  ];
+  ].map((v) => sinSeparadores(neutralizarFormula(v)));
 }
 
 /** Arma la línea de texto (";"-separada) de una fila LRE. */

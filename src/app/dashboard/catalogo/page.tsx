@@ -20,6 +20,7 @@ import { Boxes, Plus, Search, RotateCcw, Archive } from "lucide-react";
 import type { Resource, ResourceCategory } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthToken } from "@/hooks/useAuthToken";
+import { usePermissions } from "@/hooks/usePermissions";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import ResourceTable from "@/components/catalogo/ResourceTable";
@@ -74,6 +75,9 @@ function isResourceArray(value: unknown): value is Resource[] {
 export default function CatalogoRecursosPage() {
   const { sesion, loading: authLoading } = useAuth();
   const getAuthToken = useAuthToken();
+  const { canWrite, getRole, isReadOnly } = usePermissions();
+  // Mismo criterio que la API (denyIfSinEscrituraRecursos).
+  const puedeEscribir = canWrite("proyectos") || (getRole() === "BODEGUERO" && !isReadOnly());
 
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -185,7 +189,7 @@ export default function CatalogoRecursosPage() {
                 variant="primary"
                 tamano="sm"
                 onClick={handleNew}
-                disabled={esperandoSesion}
+                disabled={esperandoSesion || !puedeEscribir}
               >
                 <Plus size={14} strokeWidth={2.5} aria-hidden />
                 Nuevo recurso
@@ -282,6 +286,7 @@ export default function CatalogoRecursosPage() {
             loading={loading || esperandoSesion}
             onEdit={handleEdit}
             onRefresh={() => void fetchResources()}
+            soloLectura={!puedeEscribir}
           />
         </motion.div>
       </div>

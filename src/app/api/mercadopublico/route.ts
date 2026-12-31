@@ -19,10 +19,13 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 
 export async function GET(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`mercadopublico:${ip}`, API_RATE_LIMIT);

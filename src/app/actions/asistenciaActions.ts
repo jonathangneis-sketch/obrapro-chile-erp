@@ -1,9 +1,12 @@
 "use server";
 
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { FieldValue } from "firebase-admin/firestore";
 import type { Geocerca, QRToken } from "@/types/asistencia";
 import { orgPersonalId } from "@/types/organizacion";
+import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 
 export async function crearQRTokenAction(
   idToken: string,
@@ -18,14 +21,32 @@ export async function crearQRTokenAction(
     throw new Error("No autorizado: falta token de autenticación.");
   }
 
-  const decodedToken = await adminAuth().verifyIdToken(idToken);
+  const decodedToken = await verificarIdToken(idToken);
 
   if (decodedToken.portal === true) {
     throw new Error("Esta sección no está disponible para cuentas del portal.");
   }
 
+  if (esSesionAnonima(decodedToken)) {
+    throw new Error(MENSAJE_SESION_ANONIMA);
+  }
+
   if (decodedToken.role === "lector") {
     throw new Error("No autorizado: tu rol es de solo lectura.");
+  }
+
+  // El QR se genera desde Recursos Humanos: mismos roles que la pantalla.
+  if (
+    denyIfSinEscritura(
+      {
+        role: decodedToken.role as string | undefined,
+        rolAplicacion: decodedToken.rolAplicacion as string | undefined,
+        organizationId: decodedToken.organizationId as string | undefined,
+      },
+      "rrhh",
+    )
+  ) {
+    throw new Error("No autorizado: tu rol no puede generar códigos QR de asistencia.");
   }
 
   // La organización autorizada es la del claim; un usuario legacy sin claim

@@ -16,7 +16,10 @@
 
 import { empresaDocumentoDesdeOrganizacion } from "@/lib/pdf/marca/empresaDocumento";
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { limitar } from "@/lib/security/limiteUsuario";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { getPlanWithLimits } from "@/lib/services/planService";
 import {
   SanitarioMemoGenerator,
@@ -27,6 +30,8 @@ import { nombreArchivoSeguro } from "@/lib/api/nombreArchivo";
 // jsPDF necesita Node.js runtime — NO usar Edge
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const MAX_LINEAS_BOM = 1000;
 
 function isValidPayload(p: unknown): p is SanitarioMemoPayload {
   if (!p || typeof p !== "object") return false;
@@ -48,17 +53,24 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const idToken = authHeader.slice(7);
   let organizationId: string;
+  let uid: string;
 
   try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await verificarIdToken(idToken);
+    const invitado = denyIfAnonimo(decoded);
+    if (invitado) return invitado;
     organizationId =
       (decoded["organizationId"] as string | undefined) ?? `org_${decoded.uid}`;
+    uid = decoded.uid;
   } catch {
     return NextResponse.json(
       { error: "Token inválido o expirado" },
       { status: 401 },
     );
   }
+
+  const tope = await limitar(`memorias:${uid}`, 10);
+  if (tope) return tope;
 
   // ── 2. Gate PRO server-side ──────────────────────────────────────────
   const { limits } = await getPlanWithLimits(organizationId);
@@ -82,6 +94,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           error:
             "Payload incompleto — se requieren projectName, clientName, date y bomData",
         },
+        { status: 400 },
+      );
+    }
+    if (body.payload.bomData.length > MAX_LINEAS_BOM) {
+      return NextResponse.json(
+        { error: `La cubicación admite hasta ${MAX_LINEAS_BOM} líneas.` },
         { status: 400 },
       );
     }

@@ -1,7 +1,10 @@
+import { limitar } from "@/lib/security/limiteUsuario";
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 import { validarUrlSaliente } from "@/lib/security/urlSaliente";
-import { denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 
 /**
  * POST /api/integraciones/erp-webhook
@@ -251,22 +254,32 @@ export async function POST(request: NextRequest) {
   let uid: string;
   let organizationId: string;
   let rolTenancy: string | undefined;
+  let rolAplicacion: string | undefined;
+  let claims: { firebase?: unknown };
 
   try {
     if (!idToken) throw new Error("Sin token");
-    const decoded = await adminAuth().verifyIdToken(idToken);
+    const decoded = await verificarIdToken(idToken);
     uid = decoded.uid;
+    claims = decoded;
     organizationId = (decoded as Record<string, unknown>)
       .organizationId as string;
     if (!organizationId) throw new Error("Sin organizationId en el token");
     rolTenancy = (decoded as Record<string, unknown>).role as string | undefined;
+    rolAplicacion = (decoded as Record<string, unknown>).rolAplicacion as string | undefined;
   } catch {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  // Disparar un webhook hacia un sistema externo es una escritura hacia afuera.
-  const soloLectura = denyIfReadOnly(rolTenancy);
-  if (soloLectura) return soloLectura;
+  // Disparar un webhook hacia un sistema externo es una escritura hacia afuera:
+  // exige un rol que escriba en finanzas (el webhook avisa una facturación).
+  const sinPermiso =
+    denyIfAnonimo(claims) ??
+    denyIfSinEscritura({ role: rolTenancy, rolAplicacion, organizationId }, "finanzas");
+  if (sinPermiso) return sinPermiso;
+
+  const tope = await limitar(`erp-webhook:${uid}`, 20);
+  if (tope) return tope;
 
   // 2. Parsear body: del cliente solo se toma QUÉ estado de pago es. El resto
   //    de lo que mande dentro de `edp` se descarta (ver cabecera del archivo).

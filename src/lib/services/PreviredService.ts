@@ -1,3 +1,4 @@
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
@@ -407,7 +408,7 @@ export class PreviredService {
         faltaRIMA: diasLicencia > 0,
       };
 
-      filas.push(construirFilaPrevired105(filaInput).join(";"));
+      filas.push(construirFilaPrevired105(filaInput).map(neutralizarFormula).join(";"));
       totalCotizacionesPrevisionales += sumarCotizacionesDeclaradas({
         afpTrabajador: filaInput.cotizacionAFP,
         saludTrabajador: filaInput.cotizacionSalud,

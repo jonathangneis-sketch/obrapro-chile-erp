@@ -13,7 +13,7 @@ let testEnv: RulesTestEnvironment;
 const ORG = "org-rdo";
 const PROJECT = "obra-rdo";
 const context = () =>
-  testEnv.authenticatedContext("miembro", { organizationId: ORG }).storage();
+  testEnv.authenticatedContext("miembro", { organizationId: ORG, role: "editor" }).storage();
 const photoPath = `obras/${ORG}/${PROJECT}/parte-diario/2026-10-23/foto.jpg`;
 const pdfPath = `obras/${ORG}/${PROJECT}/parte-diario/2026-10-23/RDO-00001.pdf`;
 
@@ -52,6 +52,24 @@ describe("Storage rules del RDO", () => {
     await assertSucceeds(uploadBytes(ref(context(), `${dir}/f1-m1abc123.jpg`), img, { contentType: "image/jpeg" }));
     await assertSucceeds(uploadBytes(ref(context(), `${dir}/f1-m1xyz789.jpg`), img, { contentType: "image/jpeg" }));
     await assertFails(uploadBytes(ref(context(), `${dir}/f1-m1abc123.jpg`), img, { contentType: "image/jpeg" }));
+  });
+
+  it("un lector o una sesión anónima NO suben fotos de parte ni de recepción", async () => {
+    const lector = testEnv
+      .authenticatedContext("cliente", { organizationId: ORG, role: "lector", rolAplicacion: "CLIENTE" })
+      .storage();
+    const anonimo = testEnv
+      .authenticatedContext("qr", { organizationId: ORG, role: "owner", firebase: { sign_in_provider: "anonymous" } })
+      .storage();
+    for (const s of [lector, anonimo]) {
+      for (const carpeta of ["parte-diario", "recepciones"]) {
+        await assertFails(
+          uploadBytes(ref(s, `obras/${ORG}/${PROJECT}/${carpeta}/2026-10-25/x.jpg`), new Uint8Array([1]), {
+            contentType: "image/jpeg",
+          }),
+        );
+      }
+    }
   });
 
   it("prohíbe que un cliente cree un PDF archivado", async () => {

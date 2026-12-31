@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const glob = require('glob'); // Note: we'll just write a simple recursive function to avoid external deps if glob is not installed, but let's assume standard fs.
 
 function walkDir(dir, callback) {
   fs.readdirSync(dir).forEach(f => {

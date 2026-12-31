@@ -32,6 +32,7 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 
@@ -39,6 +40,8 @@ import { FieldValue } from "firebase-admin/firestore";
 export async function GET(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`memoria-get:${ip}`, API_RATE_LIMIT);
@@ -85,6 +88,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
 
   // SEGURIDAD (auditoría 06-ago-2026, H1): esta ruta escribe con Admin SDK,
   // que ignora firestore.rules (que sí exigen esOwnerOEditor para escribir

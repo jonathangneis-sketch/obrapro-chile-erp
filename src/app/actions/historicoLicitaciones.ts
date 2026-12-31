@@ -1,6 +1,7 @@
 "use server";
 
-import { adminAuth } from "@/lib/firebaseAdmin";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
 import type { LicitacionHistorica } from "@/lib/domain/licitaciones/estudio/mercado";
 import type { EstadoIngesta } from "@/lib/services/historicoLicitacionesService";
 
@@ -17,10 +18,11 @@ type SesionHistorico =
 
 async function sesionHistoricoDe(idToken: string, escritura = false): Promise<SesionHistorico> {
   if (!idToken) return { ok: false, error: "No autorizado: falta token de autenticación." };
-  const t = await adminAuth().verifyIdToken(idToken);
+  const t = await verificarIdToken(idToken);
   if (t.portal === true) {
     return { ok: false, error: "Esta sección no está disponible para cuentas del portal." };
   }
+  if (esSesionAnonima(t)) return { ok: false, error: MENSAJE_SESION_ANONIMA };
   const org = t.organizationId as string | undefined;
   if (!org || org.length === 0) {
     return { ok: false, error: "La sesión no tiene una organización asociada." };

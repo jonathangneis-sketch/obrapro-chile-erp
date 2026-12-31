@@ -8,7 +8,7 @@
  *  - "contrato"    → colección "contratos_trabajo"
  *  - "finiquito"   → colección "finiquitos"
  *  - "liquidacion" → colección "liquidaciones_sueldo"
- *  - "permiso"     → colección "vacaciones" (comprobante de feriado)
+ *  - "permiso"     → colección "vacaciones" (comprobante de feriado, solo aprobado)
  *
  * El tipo se pasa en el body: { "tipo": "contrato", "pin": "123456" }
  *
@@ -53,7 +53,8 @@ const CAMPO_FIRMADO: Record<string, string> = {
   contrato:    "firmadaEn",
   finiquito:   "firmadaEn",
   liquidacion: "firmadaEn",
-  permiso:     "aprobadoEn",   // Los permisos se aprueban desde RRHH, no se "firman" desde el portal
+  // `aprobadoEn` lo pone RR.HH. al aprobar: no es la firma del trabajador.
+  permiso:     "firmadaEn",
 };
 
 export async function POST(
@@ -92,7 +93,7 @@ export async function POST(
     const pinCheck = await verificarPinFirma(sesion.trabajadorId, body.pin);
     if (!pinCheck.ok) {
       return NextResponse.json(
-        { error: pinCheck.error, pinNoConfigurado: pinCheck.pinNoConfigurado },
+        { error: pinCheck.error, pinNoConfigurado: pinCheck.pinNoConfigurado, pinDebeCambiar: pinCheck.pinDebeCambiar },
         { status: pinCheck.status },
       );
     }
@@ -138,6 +139,14 @@ export async function POST(
       );
     }
 
+    // Un feriado solo se firma cuando RR.HH. ya lo aprobó.
+    if (tipo === "permiso" && data.estado !== "Aprobado") {
+      return NextResponse.json(
+        { error: "Esta solicitud todavía no está aprobada." },
+        { status: 409 },
+      );
+    }
+
     // Si ya tiene firma, no se puede re-firmar
     const campoFirmado = CAMPO_FIRMADO[tipo];
     if (data[campoFirmado] || data.firmado === true) {
@@ -153,6 +162,7 @@ export async function POST(
       if (!refSnap.exists) throw new Error("Documento no encontrado en transacción.");
       const refData = refSnap.data()!;
       if (refData[campoFirmado] || refData.firmado === true) throw new Error("ya_firmado");
+      if (tipo === "permiso" && refData.estado !== "Aprobado") throw new Error("no_aprobado");
 
       tx.update(db.collection(coleccion).doc(id), {
         firmado:          true,
@@ -181,6 +191,9 @@ export async function POST(
   } catch (error: unknown) {
     if (error instanceof Error && error.message === "ya_firmado") {
       return NextResponse.json({ error: "Este documento ya fue firmado.", yaFirmada: true }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "no_aprobado") {
+      return NextResponse.json({ error: "Esta solicitud todavía no está aprobada." }, { status: 409 });
     }
     console.error("[api/portal/documentos/firmar] Error:", error);
     return NextResponse.json({ error: "No se pudo registrar la firma." }, { status: 500 });

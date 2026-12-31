@@ -1,6 +1,8 @@
 "use server";
 
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { esSesionAnonima, MENSAJE_SESION_ANONIMA } from "@/lib/auth/emailVerificado";
+import { verificarIdToken } from "@/lib/auth/verificarIdToken";
 
 interface ProfilePayload {
   displayName?: string;
@@ -28,9 +30,12 @@ export async function updateUserProfileAction(
   if (!idToken) throw new Error("No autorizado: Falta token de autenticación.");
 
   try {
-    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const decodedToken = await verificarIdToken(idToken);
     if (decodedToken.portal === true) {
       throw new Error("Esta sección no está disponible para cuentas del portal.");
+    }
+    if (esSesionAnonima(decodedToken)) {
+      throw new Error(MENSAJE_SESION_ANONIMA);
     }
     const uid = decodedToken.uid;
 

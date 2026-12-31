@@ -215,7 +215,7 @@ export class SubcontratoRepository {
           "ComplianceError: No se encontró la ficha del subcontratista, por lo que no se puede verificar su Certificado F30-1. Regístralo antes de aprobar el pago.",
         );
       }
-      if (!subData.tieneF30_1AlDia) {
+      if (subData.tieneF30_1AlDia !== true) {
         throw new Error(
           "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. (Responsabilidad Solidaria)",
         );

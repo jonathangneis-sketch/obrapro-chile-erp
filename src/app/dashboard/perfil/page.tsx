@@ -1,5 +1,6 @@
 'use client';
 
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import React, { useState, useEffect } from "react";
 import {
@@ -7,6 +8,7 @@ import {
   User, Bell, LayoutDashboard, Download, CheckCircle2, Trash2
 } from "lucide-react";
 import { ProfileUserCard } from "@/components/perfil/ProfileUserCard";
+import { CrearContrasenaCard } from "@/components/perfil/CrearContrasenaCard";
 import { ProfileActivityFeed, type ActividadItem } from "@/components/perfil/ProfileActivityFeed";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ActiveSessionsPanel } from "@/components/perfil/ActiveSessionsPanel";
@@ -167,7 +169,7 @@ export default function PerfilPage() {
     
     const csvContent = [
       headers.join(","),
-      ...rows.map(e => e.map(f => `"${String(f).replace(/"/g, '""')}"`).join(","))
+      ...rows.map(e => e.map(f => `"${String(neutralizarFormula(f)).replace(/"/g, '""')}"`).join(","))
     ].join("\n");
 
     // BOM para que Excel abra las tildes en UTF-8.
@@ -333,6 +335,9 @@ export default function PerfilPage() {
                 { label: `Nivel: ${nivelAcceso}`, icon: <ShieldCheck size={16} />, disabled: true, disabledReason: "Es informativo: lo define quien administra tu empresa." },
               ]}
             />
+
+            {/* Aquí y no solo en Configuración: esa sección es para administradores. */}
+            <CrearContrasenaCard />
           </div>
 
           {/* ── Columna Derecha (Datos, Entorno, Actividad) ── */}

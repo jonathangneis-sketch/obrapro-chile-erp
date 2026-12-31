@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import * as dotenv from 'dotenv';
-import { modoEscritura } from './_guardia';
+import { claveDeEntorno, modoEscritura } from './_guardia';
 
 // Cargar variables de entorno locales
 dotenv.config({ path: '.env.local' });
@@ -17,7 +17,7 @@ const firebaseConfig = {
 
 console.log('Conectando a Firebase Project:', firebaseConfig.projectId);
 
-// ⚠ Crea una cuenta demo con clave débil y conocida. Solo con --apply (y, contra un
+// ⚠ Crea una cuenta demo (clave en DEMO_USER_PASSWORD). Solo con --apply (y, contra un
 // proyecto real, con CONFIRMAR_PROYECTO=<id>). Sin --apply no hace nada.
 if (!modoEscritura('crear el usuario demo en Firebase Auth').aplicar) {
   process.exit(0);
@@ -27,9 +27,9 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 const email = 'demo@obrapro.cl';
-const password = 'password123';
+const password = claveDeEntorno('DEMO_USER_PASSWORD');
 
-console.log(`Intentando crear usuario demo: ${email} / ${password} ...`);
+console.log(`Cuenta: ${email} (clave: la de DEMO_USER_PASSWORD)`);
 
 createUserWithEmailAndPassword(auth, email, password)
   .then((userCredential) => {
@@ -42,7 +42,7 @@ createUserWithEmailAndPassword(auth, email, password)
   .catch((error) => {
     if (error.code === 'auth/email-already-in-use') {
       console.log('✅ El usuario ya existe en Firebase Auth. Puedes hacer login directamente con:');
-      console.log(`Email: ${email} | Password: ${password}`);
+      console.log(`Cuenta: ${email} (clave: la de DEMO_USER_PASSWORD)`);
       process.exit(0);
     } else {
       console.error('❌ Error creando usuario:', error.message);

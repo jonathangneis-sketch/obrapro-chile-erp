@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { denyIfSinEscritura } from "@/lib/auth/apiAuth";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import {
@@ -269,7 +269,7 @@ export async function PUT(
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const { sesion } = auth;
-  const forbidden = denyIfReadOnly(sesion.role);
+  const forbidden = denyIfSinEscritura(sesion, "control_obra");
   if (forbidden) return forbidden;
 
   const { id: proyectoId, fecha } = await context.params;

@@ -85,6 +85,21 @@ const METODOS_VALIDOS: MetodoMarcaje[] = [
   "manual_supervisor",
 ];
 
+const esIdValido = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 200 && !v.includes("/") && v !== "." && v !== "..";
+
+function esPuntoValido(p: unknown): p is GeoPoint {
+  if (typeof p !== "object" || p === null) return false;
+  const { lat, lng, precision } = p as Record<string, unknown>;
+  const enRango = (v: unknown, min: number, max: number) =>
+    typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+  return (
+    enRango(lat, -90, 90) &&
+    enRango(lng, -180, 180) &&
+    (precision === undefined || enRango(precision, 0, 40_000_000))
+  );
+}
+
 function haversineMetros(
   lat1: number,
   lng1: number,
@@ -141,7 +156,8 @@ function buildMarcajeHash(
 }
 
 export async function POST(req: Request) {
-  const authResult = await verifyRequestAuth(req);
+  // Único flujo que admite sesión anónima (el trabajador que escanea el QR).
+  const authResult = await verifyRequestAuth(req, { permitirAnonimo: true });
   if (authResult.error !== null) return authResult.error;
   const { uid, organizationId: claimOrgId, role, rolAplicacion, payload } = authResult;
 
@@ -172,6 +188,14 @@ export async function POST(req: Request) {
       { error: "Falta el trabajador." },
       { status: 400 },
     );
+  }
+  // Los ids arman rutas de Firestore: sin barras ni tamaños arbitrarios.
+  const idsOpcionales = [body.qrToken, body.proyectoId, body.deviceId];
+  if (!esIdValido(body.trabajadorId) || idsOpcionales.some((v) => v != null && v !== "" && !esIdValido(v))) {
+    return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  }
+  if (body.geolocalizacion != null && !esPuntoValido(body.geolocalizacion)) {
+    return NextResponse.json({ error: "Ubicación inválida." }, { status: 400 });
   }
 
   const db = adminDb();
@@ -389,7 +413,8 @@ export async function POST(req: Request) {
           );
         }
       }
-      const verif = await verificarPinFirma(body.trabajadorId, body.pin);
+      // Un PIN antiguo de 4 dígitos sigue marcando: la asistencia no se frena.
+      const verif = await verificarPinFirma(body.trabajadorId, body.pin, { admitirPinCorto: true });
       if (!verif.ok) {
         if (verif.pinNoConfigurado) {
           return NextResponse.json(
@@ -427,7 +452,15 @@ export async function POST(req: Request) {
     }
   }
 
-  const geolocalizacion = body.geolocalizacion ?? null;
+  // Solo lat, lng y precisión: nada más del cliente queda en el marcaje.
+  const punto = body.geolocalizacion;
+  const geolocalizacion = punto
+    ? ({
+        lat: punto.lat,
+        lng: punto.lng,
+        ...(punto.precision === undefined ? {} : { precision: punto.precision }),
+      } as GeoPoint)
+    : null;
   let dentroGeocerca: boolean | null = null;
   let distanciaMetros: number | null = null;
   if (geolocalizacion && geocerca) {

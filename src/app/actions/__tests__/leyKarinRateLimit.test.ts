@@ -13,12 +13,14 @@ vi.mock("@/lib/firebaseAdmin", () => ({
   adminDb: () => ({
     collection: () => ({
       add,
+      doc: () => ({ get: async () => ({ exists: empresaExiste.si }) }),
       where: () => ({ limit: () => ({ get: consultaGet }) }),
     }),
   }),
 }));
 vi.mock("firebase-admin/firestore", () => ({ FieldValue: { serverTimestamp: () => "TS" } }));
 
+const empresaExiste = vi.hoisted(() => ({ si: true }));
 const campana = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/services/notificaciones/avisoCasoLegal", () => ({ avisarCasoLegalEnCampana: campana }));
 
@@ -37,6 +39,19 @@ describe("createDenunciaAction — rate limit", () => {
     expect(await createDenunciaAction(null, datos)).toMatch(/^KARIN-/);
     // La empresa se entera en la campana aunque el correo falle.
     expect(campana).toHaveBeenCalledWith({ caso: "ley_karin", organizationId: "o1", registroId: "d" });
+  });
+});
+
+describe("createDenunciaAction — empresa de destino", () => {
+  it.each(["no-existe", "o1/otra/ruta"])("no registra nada para «%s»", async (organizacionId) => {
+    rl.mockResolvedValue({ allowed: true });
+    add.mockClear();
+    empresaExiste.si = organizacionId !== "no-existe";
+    await expect(
+      createDenunciaAction(null, { ...(datos as object), organizacionId } as never),
+    ).rejects.toThrow(/no existe/);
+    expect(add).not.toHaveBeenCalled();
+    empresaExiste.si = true;
   });
 });
 

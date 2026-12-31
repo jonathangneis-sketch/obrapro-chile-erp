@@ -28,7 +28,7 @@ function getClientCookie(name: string): string | undefined {
     ?.split("=")[1];
 }
 
-function LoadingScreen() {
+export function LoadingScreen() {
   return (
     <div
       className="fixed inset-0 flex items-center justify-center"

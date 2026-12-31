@@ -81,8 +81,8 @@ const solicitud = (extra: Datos = {}): Datos => ({
 
 let vacacionRef: { get: ReturnType<typeof vi.fn>; id: string };
 let tUpdate: ReturnType<typeof vi.fn>;
-let tGetFresh: ReturnType<typeof vi.fn>;
-let tGetQuery: ReturnType<typeof vi.fn>;
+let tGetFresh: ReturnType<typeof vi.fn<() => unknown>>;
+let tGetQuery: ReturnType<typeof vi.fn<() => unknown>>;
 let consulta: { where: ReturnType<typeof vi.fn> };
 
 beforeEach(() => {
@@ -101,8 +101,8 @@ beforeEach(() => {
   m.collection.mockReturnValue({ doc: () => vacacionRef, where: consulta.where });
 
   tUpdate = vi.fn();
-  tGetFresh = vi.fn().mockResolvedValue(snap(solicitud()));
-  tGetQuery = vi.fn().mockResolvedValue({ docs: [] });
+  tGetFresh = vi.fn<() => unknown>().mockResolvedValue(snap(solicitud()));
+  tGetQuery = vi.fn<() => unknown>().mockResolvedValue({ docs: [] });
   m.runTransaction.mockImplementation(async (fn: (t: unknown) => Promise<unknown>) =>
     fn({
       get: (objetivo: unknown) => (objetivo === vacacionRef ? tGetFresh() : tGetQuery()),

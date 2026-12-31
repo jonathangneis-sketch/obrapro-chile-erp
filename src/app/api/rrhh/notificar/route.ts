@@ -92,8 +92,14 @@ export async function POST(req: NextRequest) {
         const liqData  = liqSnap.data()!;
         const trabData = trabSnap.data()!;
 
-        // Solo notificamos si la liquidación pertenece a la organización del sesión
-        if (liqData.organizationId !== sesion.organizationId) { sinCorreo++; return; }
+        // Solo notificamos si la liquidación y el trabajador son de la organización
+        // de la sesión, y la liquidación es de ESE trabajador: los dos ids llegan
+        // del navegador.
+        if (
+          liqData.organizationId !== sesion.organizationId ||
+          trabData.organizationId !== sesion.organizationId ||
+          liqData.trabajadorId !== liq.trabajadorId
+        ) { sinCorreo++; return; }
 
         // 2. Obtener correo del trabajador (ficha del portal)
         const portalSnap = await db.collection("portal_trabajadores")

@@ -1,3 +1,4 @@
+import { limitarInvitacion } from "@/lib/security/limiteUsuario";
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { verificarSesionStaffPorIdToken } from "@/lib/auth/apiSession";
@@ -258,6 +259,9 @@ export async function POST(request: NextRequest) {
         { status: 403 },
       );
     }
+
+    const tope = await limitarInvitacion(organizationId, email);
+    if (tope) return tope;
 
     // Token criptográficamente seguro (48 chars hex = 192 bits de entropía)
     const arr = new Uint8Array(24);

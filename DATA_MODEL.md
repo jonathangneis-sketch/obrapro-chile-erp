@@ -566,10 +566,10 @@ ASC` ya declarado en `firestore.indexes.json` (`firebase deploy --only
 firestore:indexes`) — sin ese índice, `RRHHRepo.listTrabajadores` falla en
   producción con `FAILED_PRECONDITION`.
 
-- **D2** — `organizaciones/{orgId}/recursos` (`ResourceRepository`, `presupuestoService`)
+- **D2** — `organizaciones/{orgId}/recursos` (`presupuestoService`)
   → camino canónico futuro: `recursos/` plana con `organizationId`.
   **Bloqueado** por backfill de datos en producción. Ver `@deprecated-path`
-  en `ResourceRepository.ts` y `presupuestoService.ts`.
+  en `presupuestoService.ts`.
 
 ### 📋 Documentado / baja prioridad
 

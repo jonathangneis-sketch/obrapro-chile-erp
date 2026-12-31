@@ -8,16 +8,15 @@
  * `localStorage.setItem("obrapro_user_pin", pin)` tras un `setTimeout` que
  * simulaba la llamada — el PIN nunca llegaba al servidor y nunca se
  * verificaba de verdad al firmar. Acá se hashea con `scrypt` (salt propio) y
- * se guarda en el documento del trabajador, en campos que
- * `GET /api/portal/perfil` nunca expone al cliente.
+ * se guarda en `pin_firmas`, que ningún navegador puede leer.
  */
 import { NextRequest } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { FieldValue } from "firebase-admin/firestore";
 import {
-  hashPin,
+  guardarPinFirma,
   pinNuevoTieneFormatoValido,
+  tienePinFirma,
   verificarPinFirma,
 } from "@/lib/auth/pinFirma";
 import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
@@ -62,10 +61,11 @@ export async function POST(request: NextRequest) {
     // trabajador. La primera vez (no hay PIN) no se pide.
     const ref = adminDb().collection("trabajadores").doc(sesion.trabajadorId);
     const actual = (await ref.get()).data();
-    if (actual?.pinFirmaHash) {
+    if (actual && (await tienePinFirma(sesion.trabajadorId, actual))) {
       const verificacion = await verificarPinFirma(
         sesion.trabajadorId,
         body?.pinActual,
+        { admitirPinCorto: true },
       );
       if (!verificacion.ok) {
         // Un PIN bloqueado por intentos (423) se informa como tal: antes
@@ -93,13 +93,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const { hash, salt } = hashPin(pin);
-
-    await ref.update({
-      pinFirmaHash: hash,
-      pinFirmaSalt: salt,
-      pinFirmaConfiguradoEn: FieldValue.serverTimestamp(),
-    });
+    await guardarPinFirma(sesion.trabajadorId, pin);
 
     return json({ ok: true });
   } catch (error) {

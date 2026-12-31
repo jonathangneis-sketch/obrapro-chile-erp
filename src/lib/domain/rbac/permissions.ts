@@ -67,6 +67,14 @@ export const PERMISSIONS: Record<string, RolObrasPro[]> = {
 export const ROLES_EMISION_DTE: readonly RolObrasPro[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR"];
 
 /**
+ * Acciones que firestore.rules y storage.rules limitan por rol de aplicación.
+ * La pantalla las usa para no ofrecer lo que la regla rechazaría.
+ */
+export const ROLES_BORRA_DOCUMENTOS: readonly string[] = ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO"];
+export const ROLES_CERTIFICA_F30: readonly string[] = ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "CONTADOR", "RRHH"];
+export const ROLES_APRUEBA_PAGOS: readonly string[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR", "GERENTE_PROYECTO"];
+
+/**
  * Módulos del panel abiertos a cualquier miembro autenticado: son de la cuenta
  * propia o de consulta general, no de un área de negocio.
  */

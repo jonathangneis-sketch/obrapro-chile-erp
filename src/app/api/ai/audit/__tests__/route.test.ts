@@ -3,7 +3,10 @@ import { NextResponse } from "next/server";
 
 const m = vi.hoisted(() => ({ auth: vi.fn(), limite: vi.fn() }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({ verifyRequestAuth: m.auth }));
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
+  verifyRequestAuth: m.auth,
+}));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit: m.limite,
   getClientIp: () => "1.1.1.1",
@@ -35,7 +38,7 @@ describe("POST /api/ai/audit — quién puede gastar cuota de IA", () => {
   });
 
   it("una cuenta con organización pasa la puerta", async () => {
-    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", rolAplicacion: "ADMIN", payload: {}, error: null });
     await POST(req());
     expect(m.limite).toHaveBeenCalled();
   });
@@ -43,7 +46,7 @@ describe("POST /api/ai/audit — quién puede gastar cuota de IA", () => {
 
 describe("POST /api/ai/audit — cuerpo que no es JSON", () => {
   it("responde 400 (no 500) para una sesión válida", async () => {
-    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+    m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", rolAplicacion: "ADMIN", payload: {}, error: null });
     const res = await POST(new Request("http://x/api/ai/audit", { method: "POST", body: "no-es-json" }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("se esperaba JSON");

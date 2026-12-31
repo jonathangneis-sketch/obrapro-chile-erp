@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   batchCommit: vi.fn(),
 }));
 
-vi.mock("@/lib/firebase", () => ({ db: {} }));
+vi.mock("@/lib/firebase", () => ({ db: {}, auth: { currentUser: { uid: "u1" } } }));
 vi.mock("@/lib/repositories/ProjectRepository", () => ({
   ProjectRepository: class {
     listByOrganization = (...a: unknown[]) => h.listByOrganization(...a);
@@ -223,7 +223,7 @@ describe("saveProjectSnapshot (un solo batch con auditoría atómica)", () => {
 
     const [refAuditoria, auditoria] = h.batchSet.mock.calls[1];
     expect(refAuditoria._path).toBe("proyectos/p1/audit_logs/auto");
-    expect(auditoria).toEqual({ action: "PROJECT_SNAPSHOT", specialties: ["electrico", "gas"], timestamp: "TS" });
+    expect(auditoria).toEqual({ action: "PROJECT_SNAPSHOT", specialties: ["electrico", "gas"], userId: "u1", timestamp: "TS" });
     expect(h.batchCommit).toHaveBeenCalledTimes(1);
   });
 

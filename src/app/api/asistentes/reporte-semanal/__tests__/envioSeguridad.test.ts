@@ -379,10 +379,10 @@ describe("cron /api/cron/reporte-semanal — el secreto solo vale por cabecera B
     { organizationId: "orgA", proyectoId: "p1", plan: "pro" },
     { organizationId: "orgB", proyectoId: "p2", plan: "pro" },
   ];
-  let listar: ReturnType<typeof vi.fn>;
+  let listar: ReturnType<typeof vi.fn<PuertoObrasCron["listar"]>>;
 
   beforeEach(() => {
-    listar = vi.fn(async () => OBRAS);
+    listar = vi.fn<PuertoObrasCron["listar"]>(async () => OBRAS as Awaited<ReturnType<PuertoObrasCron["listar"]>>);
     holder.obras = {
       listar,
       iaPara: () => ({ consumir: async () => ({ mes: "2026-10" }), devolver: async () => {} }),

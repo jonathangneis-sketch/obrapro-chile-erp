@@ -19,12 +19,14 @@
  *    nunca salieron del servidor. Un 200 que miente es peor que un error:
  *    el error se corrige, la mentira se descubre tarde.
  *
- * Ahora: exige JWT válido, bloquea al rol de solo lectura, y devuelve 503
+ * Ahora: exige JWT válido, exige un rol que
+ * escriba en el módulo de proyectos, y devuelve 503
  * explícito cuando la integración no está configurada.
  */
 
 import { NextResponse } from "next/server";
-import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfSinEscritura } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -35,11 +37,13 @@ export async function POST(req: Request) {
   // ── 1. Autenticación ───────────────────────────────────────────────────────
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
 
   // ── 2. Rol ─────────────────────────────────────────────────────────────────
   // Exportar hacia un sistema externo es una acción de escritura hacia afuera:
   // un miembro de solo lectura no debe poder dispararla.
-  const forbidden = denyIfReadOnly(auth.role);
+  const forbidden = denyIfSinEscritura(auth, "proyectos");
   if (forbidden) return forbidden;
   // Una sesión anónima (la del QR de asistencia, que cualquiera puede abrir) o
   // sin empresa no exporta nada a la instancia de n8n.

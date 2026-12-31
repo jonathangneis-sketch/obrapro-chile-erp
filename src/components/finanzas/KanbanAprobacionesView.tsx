@@ -8,6 +8,7 @@ import {
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { ROLES_APRUEBA_PAGOS } from "@/lib/domain/rbac/permissions";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import {
   AprobacionPago,
@@ -370,6 +371,16 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
 
   const moveCard = async (aprobId: string, nuevoEstado: EstadoAprobacion) => {
     if (!user) return;
+
+    if (
+      (nuevoEstado === "vb_finanzas" || nuevoEstado === "pagado") &&
+      !ROLES_APRUEBA_PAGOS.includes(sesion?.rolAplicacion ?? "")
+    ) {
+      setBlockAlert(
+        "El visto bueno de Finanzas y el pago los registra Administración, Gerencia de Proyecto o Contabilidad.",
+      );
+      return;
+    }
 
     if (nuevoEstado === "vb_finanzas") {
       const aprob = aprobaciones.find((a) => a.id === aprobId);

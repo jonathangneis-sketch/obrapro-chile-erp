@@ -1,4 +1,5 @@
 "use client";
+import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { contieneTexto } from "@/lib/utils/contieneTexto";
 
@@ -169,7 +170,7 @@ export default function InventarioValorizadoPage() {
     ];
     const csv = [encabezados, ...filas, totales]
       .map((fila) =>
-        fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"),
+        fila.map((v) => `"${String(neutralizarFormula(v)).replace(/"/g, '""')}"`).join(";"),
       )
       .join("\r\n");
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });

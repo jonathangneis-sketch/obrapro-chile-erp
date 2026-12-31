@@ -28,6 +28,7 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import { validarRUT } from "@/lib/security/rut";
 
 interface TestResult {
@@ -238,6 +239,8 @@ function testSence(values: Record<string, string>): TestResult {
 export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+  const invitado = denyIfAnonimo(authResult.payload);
+  if (invitado) return invitado;
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`integ-test:${ip}`, API_RATE_LIMIT);

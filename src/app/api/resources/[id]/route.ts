@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
-import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfSinEscrituraRecursos } from "@/lib/auth/apiAuth";
+import { denyIfAnonimo } from "@/lib/auth/denyIfAnonimo";
 import {
   checkRateLimit,
   getClientIp,
@@ -10,23 +11,8 @@ import { orgPersonalId } from "@/types/organizacion";
 import { respuestaErrorSolicitud } from "@/lib/api/respuestaError";
 import { soloCamposPermitidos } from "@/lib/api/listaBlanca";
 import { validarEntradaRecurso } from "@/lib/domain/apu/validarEntradaApu";
+import { CAMPOS_EDITABLES_RECURSO } from "@/lib/domain/apu/camposEditables";
 import type { Resource } from "@/types/apu";
-
-/**
- * Campos que el cliente puede editar en un recurso. Quedan fuera `id`,
- * `organizationId`, `codigo` (lo asigna el servidor), `activo` (solo vía
- * `action`) y `actualizadoEn`.
- */
-const CAMPOS_EDITABLES_RECURSO = [
-  "descripcion",
-  "categoria",
-  "unidad",
-  "precioBase",
-  "moneda",
-  "codigoClasificacion",
-  "proveedor",
-  "observaciones",
-] as const;
 
 const resourceService = new ResourceService();
 
@@ -36,7 +22,9 @@ export async function PUT(
 ) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
-  const forbidden = denyIfReadOnly(auth.role);
+  const invitado = denyIfAnonimo(auth.payload);
+  if (invitado) return invitado;
+  const forbidden = denyIfSinEscrituraRecursos(auth);
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
   const rl = await checkRateLimit(

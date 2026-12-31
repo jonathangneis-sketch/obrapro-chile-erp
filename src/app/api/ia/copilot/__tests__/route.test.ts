@@ -13,7 +13,10 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/ai/asistentes/cuota", () => ({ consumirCuotaIA: m.consumir, devolverCuotaIA: m.devolver }));
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: vi.fn(async () => ({ alertaNueva: true, correoEnviado: false })) }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({ verifyRequestAuth: m.auth }));
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
+  verifyRequestAuth: m.auth,
+}));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit: m.limite,
   getClientIp: () => "1.1.1.1",
@@ -33,7 +36,7 @@ const req = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   reiniciarInterruptores();
-  m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", payload: {}, error: null });
+  m.auth.mockResolvedValue({ uid: "u1", organizationId: "o1", rolAplicacion: "ADMIN", payload: {}, error: null });
   m.limite.mockResolvedValue({ allowed: true });
   m.plan.mockResolvedValue("pro");
   m.consumir.mockResolvedValue({ usado: 1, limite: 500, restante: 499 });

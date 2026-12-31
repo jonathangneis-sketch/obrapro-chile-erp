@@ -13,10 +13,13 @@ const h = vi.hoisted(() => ({
 // avisarFalla arrastra firebase-admin (valida entorno al cargarse): se simula.
 vi.mock("@/lib/services/avisoFallos", () => ({ avisarFalla: h.avisarFalla }));
 
-vi.mock("@/lib/auth/apiAuth", () => ({
+vi.mock("@/lib/auth/apiAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/apiAuth")>()),
   verifyRequestAuth: async () => ({
     uid: "u1",
     organizationId: "org_A",
+    role: "owner",
+    rolAplicacion: "SUPER_ADMIN",
     payload: {},
     error: null,
   }),

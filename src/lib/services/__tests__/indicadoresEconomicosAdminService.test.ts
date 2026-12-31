@@ -43,6 +43,8 @@ const ind = (fecha: string, uf: number, utm: number, fuente = "cron") => ({
 });
 
 beforeEach(() => {
+  // Vitest 4 reutiliza el espía si ya existe: sin esto se acumulan las llamadas entre pruebas.
+  vi.restoreAllMocks();
   h.docs.clear();
   h.lecturas.length = 0;
   h.coleccion.length = 0;
