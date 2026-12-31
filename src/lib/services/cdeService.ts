@@ -1,12 +1,8 @@
 import { db } from "@/lib/firebase";
 import { storage } from "@/lib/firebaseStorage";
 import { fechaISOChile } from "@/lib/formato/fecha";
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-} from "firebase/storage";
+import { authFetch, mensajeDeError } from "@/lib/utils/authFetch";
+import { ref, uploadBytesResumable, deleteObject } from "firebase/storage";
 import {
   collection,
   doc,
@@ -25,7 +21,13 @@ export interface CDEDocumento {
   fecha: string;
   estado: "Aprobado" | "Pendiente" | "Rechazado";
   tamanio: string; // Ej: "1.2 MB"
-  storageUrl: string;
+  /** Ruta del archivo en Storage. El enlace de descarga se pide a la API cada vez. */
+  storagePath?: string;
+  /**
+   * Solo documentos antiguos: URL de descarga con token permanente. Ya no se
+   * guarda ni se usa como enlace; el servidor la convierte a ruta.
+   */
+  storageUrl?: string;
 }
 
 export const cdeService = {
@@ -57,7 +59,6 @@ export const cdeService = {
         (error) => reject(error),
         async () => {
           try {
-            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
             const tamanioMB = (file.size / (1024 * 1024)).toFixed(1);
 
             const metadata: CDEDocumento = {
@@ -68,7 +69,7 @@ export const cdeService = {
               fecha: fechaISOChile(),
               estado: "Pendiente",
               tamanio: `${tamanioMB} MB`,
-              storageUrl: downloadURL,
+              storagePath: filePath,
             };
 
             const firestoreRef = doc(
@@ -116,6 +117,22 @@ export const cdeService = {
         console.error("Error al suscribirse a CDE Documentos:", error);
       },
     );
+  },
+
+  /**
+   * Enlace firmado de pocos minutos para abrir un documento. La API comprueba
+   * la sesión y que la obra sea de la empresa de quien pide.
+   */
+  async enlaceDescarga(proyectoId: string, docId: string): Promise<string> {
+    const res = await authFetch(
+      `/api/proyectos/${encodeURIComponent(proyectoId)}/cde/${encodeURIComponent(docId)}`,
+    );
+    if (!res.ok) {
+      throw new Error(await mensajeDeError(res, "No se pudo abrir el documento."));
+    }
+    const { url } = (await res.json()) as { url?: string };
+    if (!url) throw new Error("No se pudo abrir el documento.");
+    return url;
   },
 
   /**

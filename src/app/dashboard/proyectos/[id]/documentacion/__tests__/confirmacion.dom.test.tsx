@@ -6,6 +6,7 @@ import type { CDEDocumento } from "@/lib/services/cdeService";
 
 const deleteDocumentMock = vi.fn();
 const subscribeMock = vi.fn();
+const enlaceDescargaMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "proy-42" }),
@@ -24,6 +25,7 @@ vi.mock("@/lib/services/cdeService", () => ({
     uploadDocument: vi.fn(),
     updateDocumentStatus: vi.fn(),
     deleteDocument: (...args: unknown[]) => deleteDocumentMock(...args),
+    enlaceDescarga: (...args: unknown[]) => enlaceDescargaMock(...args),
   },
 }));
 
@@ -39,7 +41,7 @@ const DOC_EJEMPLO: CDEDocumento = {
   tamanio: "1.2 MB",
   fecha: "2026-11-10T12:00:00.000Z",
   estado: "Pendiente",
-  storageUrl: "https://example.com/plano-estructura.pdf",
+  storagePath: "proyectos/p1/cde/planos/d1_plano-estructura.pdf",
 };
 
 function botonPorTexto(texto: string): HTMLButtonElement {
@@ -133,5 +135,34 @@ describe("DocumentacionPage — confirmación de eliminación en DOM", () => {
     );
     await esperar(() => document.querySelector('[role="dialog"]') === null);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("al tocar el nombre pide un enlace firmado y lo abre en la pestaña nueva", async () => {
+    enlaceDescargaMock.mockReset().mockResolvedValue("https://storage.googleapis.com/firmada");
+    const pestana = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
+    const abrirSpy = vi.spyOn(window, "open").mockImplementation(() => pestana as unknown as Window);
+    try {
+      await act(async () => {
+        raiz!.render(<DocumentacionPage />);
+      });
+      await esperar(() => {
+        try {
+          botonPorTexto("plano-estructura.pdf");
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      expect(document.querySelector('a[href*="example.com"], a[href*="token"]')).toBeNull();
+      await act(async () => {
+        botonPorTexto("plano-estructura.pdf").click();
+      });
+      await esperar(() => pestana.location.href !== "");
+      expect(enlaceDescargaMock).toHaveBeenCalledWith("proy-42", "doc-1");
+      expect(pestana.location.href).toBe("https://storage.googleapis.com/firmada");
+      expect(pestana.opener).toBeNull();
+    } finally {
+      abrirSpy.mockRestore();
+    }
   });
 });

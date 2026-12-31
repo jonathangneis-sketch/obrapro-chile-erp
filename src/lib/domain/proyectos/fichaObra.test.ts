@@ -7,6 +7,7 @@ import {
   esDiaHabilChile,
   resumirCostoObra,
   personalDeHoy,
+  plazoDeObra,
   presupuestoDeCosto,
   presupuestoParaCosto,
   NOTA_UF_NO_CONFIABLE,
@@ -261,5 +262,27 @@ describe("personalDeHoy", () => {
   it("si solo se pudo leer una fuente la usa; sin ninguna, no afirma nada", () => {
     expect(personalDeHoy(["a"], null, [{ trabajadorId: "a", estado: "presente" }])).toEqual({ presentes: 1, sinRegistro: 0 });
     expect(personalDeHoy(["a"], null, null)).toBeNull();
+  });
+});
+
+describe("plazoDeObra", () => {
+  it("cuenta el día de inicio y el de término: 1 al 10 de marzo son 10 días", () => {
+    expect(plazoDeObra("2027-03-01", "2027-03-10", "2027-03-01")?.texto).toBe("Día 1 de 10");
+    expect(plazoDeObra("2027-03-01", "2027-03-10", "2027-03-09")?.texto).toBe("Día 9 de 10");
+    expect(plazoDeObra("2027-03-01", "2027-03-10", "2027-03-10")).toMatchObject({ texto: "Día 10 de 10", pct: 100, diasRestantes: 0 });
+  });
+
+  it("después del término no pasa de N de N y los días restantes quedan negativos", () => {
+    expect(plazoDeObra("2027-03-01", "2027-03-10", "2027-03-15")).toMatchObject({ texto: "Día 10 de 10", pct: 100, diasRestantes: -5 });
+  });
+
+  it("antes de empezar, sin término o sin inicio", () => {
+    expect(plazoDeObra("2027-03-05", "2027-03-10", "2027-03-01")).toMatchObject({ texto: "Parte en 4 día(s)", pct: 0 });
+    expect(plazoDeObra("2027-03-01", undefined, "2027-03-03")).toMatchObject({ texto: "Día 3", pct: null, diasRestantes: null });
+    expect(plazoDeObra(undefined, "2027-03-10", "2027-03-03")).toBeNull();
+  });
+
+  it("una obra de un solo día es «Día 1 de 1»", () => {
+    expect(plazoDeObra("2027-03-01", "2027-03-01", "2027-03-01")?.texto).toBe("Día 1 de 1");
   });
 });

@@ -30,8 +30,10 @@ import {
   ocAtrasada,
   resumirCostoObra,
   personalDeHoy,
+  plazoDeObra,
   presupuestoDeCosto,
   type AlertaObra,
+  type PlazoObra,
   type ResumenCostoObra,
 } from "@/lib/domain/proyectos/fichaObra";
 import { useVencimientosRRHH } from "@/hooks/useVencimientosRRHH";
@@ -61,14 +63,7 @@ export interface ProyectoFicha {
   rutObra?: string;
 }
 
-export interface PlazoObra {
-  /** "Día 34 de 180" o "Parte en 5 día(s)". */
-  texto: string;
-  /** % del plazo consumido; null sin fecha de término. */
-  pct: number | null;
-  /** Días a la fecha de término (negativo = vencido); null sin fecha. */
-  diasRestantes: number | null;
-}
+export type { PlazoObra } from "@/lib/domain/proyectos/fichaObra";
 
 export interface FichaObra {
   cargando: boolean;
@@ -87,24 +82,6 @@ export interface FichaObra {
   alertas: AlertaObra[];
   /** «sin_leer»: falla, rol o plan sin acceso. No se puede afirmar «al día». */
   vencimientosLaborales: "cargando" | "leidos" | "sin_leer";
-}
-
-function calcularPlazo(fechaInicio?: string, fechaTermino?: string): PlazoObra | null {
-  if (!fechaInicio) return null;
-  const hoy = fechaHoyChile();
-  const transcurridos = diasEntre(fechaInicio, hoy);
-  const diasRestantes = fechaTermino ? diasEntre(hoy, fechaTermino) : null;
-  if (transcurridos < 0) {
-    return { texto: `Parte en ${Math.abs(transcurridos)} día(s)`, pct: 0, diasRestantes };
-  }
-  if (!fechaTermino) return { texto: `Día ${transcurridos + 1}`, pct: null, diasRestantes };
-  const totales = diasEntre(fechaInicio, fechaTermino);
-  if (totales <= 0) return { texto: `Día ${transcurridos + 1}`, pct: null, diasRestantes };
-  return {
-    texto: `Día ${Math.min(transcurridos + 1, totales)} de ${totales}`,
-    pct: Math.min(100, Math.round(((transcurridos + 1) / totales) * 100)),
-    diasRestantes,
-  };
 }
 
 export function useFichaObra(id: string | undefined): FichaObra {
@@ -240,7 +217,7 @@ export function useFichaObra(id: string | undefined): FichaObra {
       setBase({
         cargando: false,
         proyecto,
-        plazo: calcularPlazo(proyecto.fechaInicio, proyecto.fechaTermino),
+        plazo: plazoDeObra(proyecto.fechaInicio, proyecto.fechaTermino, fechaHoyChile()),
         costo: entradas.status === "fulfilled" ? { ...resumirCostoObra(entradas.value, presupuestoCLP), notaPresupuesto, base: baseCosto } : null,
         dotacion: deLaObra.length,
         dotacionDisponible: trabajadores.status === "fulfilled",
