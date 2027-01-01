@@ -139,10 +139,11 @@ describe("solo dos temas: canvas (claro) y graphite (oscuro)", () => {
     expect(delScript).toEqual(LEGACY_THEME_MAP);
   });
 
-  it("graphite conserva el naranja de marca, sin sombra en tarjetas y con --status-info neutro", () => {
+  it("graphite toma el acento cálido de la escena nocturna, sin sombra en tarjetas y con --status-info neutro", () => {
     const grafito = bloqueCss('[data-theme="graphite"]');
     const claro = globals.match(/:root\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(grafito).toMatch(/--primary:\s*#F97316/i);
+    // Luz ambiental (1-ene-2027): de noche el acento sale de la foto (#E9AE72).
+    expect(grafito).toMatch(/--primary:\s*#E9AE72/i);
     expect(grafito).toMatch(/--shadow-card:\s*none/);
     // Informativo = gris, no azul (#2D6BE4 / #3b82f6 / #0ea5e9 / #6366f1).
     expect(claro).toMatch(/--status-info:\s*#4B4B53/i);

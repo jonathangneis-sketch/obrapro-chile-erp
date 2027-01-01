@@ -107,7 +107,7 @@ function crearEstadoElectricoMock(rows: CircuitRow[] = []): Electrico {
 }
 
 describe("Ingeniería Responsive — 360 px y 390 px", () => {
-  it("PasoCircuitosElectrico no contiene tipografía bajo 9.5 px", () => {
+  it("PasoCircuitosElectrico usa la escala de cuatro tamaños (nada bajo 12 px)", () => {
     const filas = casoEjemploHabitacional();
     const electrico = crearEstadoElectricoMock(filas);
     const html = renderToStaticMarkup(
@@ -117,11 +117,10 @@ describe("Ingeniería Responsive — 360 px y 390 px", () => {
       />,
     );
 
-    // No debe existir text-[8px] ni text-[9px]
-    expect(html).not.toMatch(/text-\[[0-8](\.[0-9]+)?px\]/);
-    expect(html).not.toMatch(/text-\[9\.[0-4]px\]/);
-    // Debe incluir text-[9.5px] o superior
-    expect(html).toContain("text-[9.5px]");
+    // Escala del 1-ene-2027: sin tamaños sueltos en px bajo 12; el rótulo más
+    // chico es `text-caption` (12 px).
+    expect(html).not.toMatch(/text-\[(?:[0-9]|1[01])(\.[0-9]+)?px\]/);
+    expect(html).toContain("text-caption");
   });
 
   it("PasoCircuitosElectrico tiene botones táctiles conformes a WCAG (área táctil >= 24 px)", () => {
