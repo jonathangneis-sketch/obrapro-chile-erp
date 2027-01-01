@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "La UF de esta fecha todavía no está cargada; reintenta en unos minutos o avisa a soporte.",
+            "No se generó el archivo: la UF del cierre no está cargada. Falta actualizar la UF antes de generar Previred; no basta con reintentar.",
           codigo: "UF_NO_ACTUALIZADA",
           fechaDato: fechaUf,
         },
