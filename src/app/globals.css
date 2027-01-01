@@ -1226,6 +1226,15 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   backdrop-filter: blur(28px) saturate(160%);
   box-shadow: var(--shadow-card);
 }
+/* El halo es solo para texto directo sobre la escena: todo lo que tiene fondo
+   propio (botones de tinta, chips, tarjetas) lo apaga, también para sus hijos.
+   Se excluyen las raíces de página, que pintan --bg-base y quedan transparentes. */
+#contenido-principal :is([class*="bg-["], [style*="background"]):not(
+  [class*="bg-[var(--bg-base)]"], [style*="background: var(--bg-base)"],
+  :is(.dashboard-content-wrapper, [data-contenido-obra]) > *
+) {
+  text-shadow: none;
+}
 /* Dentro del vidrio el texto no lleva halo. */
 #contenido-principal :is(
   [class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"],

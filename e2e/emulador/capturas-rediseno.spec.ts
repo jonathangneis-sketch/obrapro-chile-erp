@@ -33,6 +33,10 @@ async function esperarContenido(page: Page): Promise<void> {
       { timeout: 20_000 },
     )
     .catch(() => undefined);
+  // El título de la página ya está dibujado (la ficha de obra lo trae al final).
+  await page
+    .waitForFunction(() => !!document.querySelector('#contenido-principal h1'), undefined, { timeout: 60_000 })
+    .catch(() => undefined);
   // Pantallas que muestran un indicador giratorio mientras leen datos.
   await page
     .waitForFunction(() => !document.querySelector('#contenido-principal .animate-spin'), undefined, { timeout: 60_000 })
@@ -110,12 +114,14 @@ test.describe('Capturas del rediseño (emulador)', () => {
             await prepararFoto(page, tema.nombre === 'oscuro');
             await page.screenshot({ path: path.join(SALIDA, archivo), type: 'jpeg', quality: 78 });
             if (tam.nombre !== 'tablet') {
-              await page.screenshot({
-                path: path.join(SALIDA, archivo.replace('.jpg', '-completa.jpg')),
-                type: 'jpeg',
-                quality: 70,
-                fullPage: true,
+              // El panel se desplaza dentro de #contenido-principal: una segunda foto
+              // más abajo muestra las tarjetas de vidrio sobre la parte oscura del velo.
+              await page.evaluate(() => {
+                const c = document.getElementById('contenido-principal');
+                if (c) c.scrollTop = Math.round(window.innerHeight * 0.85);
               });
+              await page.waitForTimeout(600);
+              await page.screenshot({ path: path.join(SALIDA, archivo.replace('.jpg', '-abajo.jpg')), type: 'jpeg', quality: 74 });
             }
             const desborde = await page.evaluate(
               () => document.documentElement.scrollWidth > window.innerWidth + 1,
