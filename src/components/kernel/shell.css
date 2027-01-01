@@ -284,16 +284,16 @@ body.sidebar-collapsed {
 [data-modo="terreno"] .escena-obra { display: none; }
 [data-modo="terreno"] :is([data-escena-raiz], #contenido-principal) { background: var(--bg-base); }
 
-/* Pantallas de trabajo (tablas y formularios largos, sin dato principal): la
-   escena queda de fondo, más velada, para que nada compita con la lectura de
-   filas y campos. Las pantallas con dato principal conservan la escena viva. */
-[data-escena-raiz]:has(#contenido-principal :is(table, form:not([role="search"]))):not(:has([data-dato-principal])) .escena-obra__luz {
-  background:
-    radial-gradient(70% 55% at 88% 6%, rgb(var(--luz-escena) / 0.14), transparent 70%),
-    linear-gradient(180deg, rgb(247 246 243 / 0.80) 0%, rgb(245 244 241 / 0.90) 40%, rgb(243 242 239 / 0.95) 100%);
+/* La foto de obra solo acompaña al Inicio y a los paneles con cifra grande
+   (`DatoPrincipal`). En listas, tablas y formularios el fondo es liso y suave:
+   la foto no se ve y nada compite con filas y campos (ajuste del dueño,
+   1-ene-2027). */
+[data-escena-raiz]:not(:has([data-dato-principal])) .escena-obra__foto {
+  display: none;
 }
-[data-mode="dark"] [data-escena-raiz]:has(#contenido-principal :is(table, form:not([role="search"]))):not(:has([data-dato-principal])) .escena-obra__luz {
-  background:
-    radial-gradient(55% 45% at 78% 58%, rgb(var(--luz-escena) / 0.10), transparent 70%),
-    linear-gradient(180deg, rgb(6 6 8 / 0.74) 0%, rgb(6 6 8 / 0.86) 40%, rgb(6 6 8 / 0.92) 100%);
+[data-escena-raiz]:not(:has([data-dato-principal])) .escena-obra__luz {
+  background: radial-gradient(80% 60% at 85% 0%, rgb(var(--luz-escena) / 0.08), transparent 70%);
+}
+[data-mode="dark"] [data-escena-raiz]:not(:has([data-dato-principal])) .escena-obra__luz {
+  background: radial-gradient(80% 60% at 85% 0%, rgb(var(--luz-escena) / 0.06), transparent 70%);
 }

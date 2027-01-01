@@ -890,7 +890,7 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   color: var(--text-primary);
 }
 #contenido-principal h1:is([class*="text-titulo"], [class*="text-display"], :not([class*="text-"])) {
-  font-size: var(--tipo-display);
+  font-size: var(--tipo-titulo);
 }
 /* Encabezados de tabla: discretos, en su forma natural. */
 #contenido-principal th {
@@ -1101,7 +1101,7 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   line-height: 1.1;
 }
 #contenido-principal h1:is([class*="text-titulo"], [class*="text-display"], :not([class*="text-"])) {
-  font-size: var(--tipo-display);
+  font-size: var(--tipo-titulo);
 }
 #contenido-principal :is(h2, h3) {
   letter-spacing: -0.015em;
@@ -1214,6 +1214,11 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   text-shadow: 0 1px 14px rgb(0 0 0 / 0.65), 0 0 2px rgb(0 0 0 / 0.5);
 }
 
+/* Sin cifra grande no hay foto detrás (shell.css): el texto no necesita halo. */
+#contenido-principal:not(:has([data-dato-principal])) {
+  text-shadow: none;
+}
+
 /* Tarjeta de primer nivel = vidrio de verdad: desenfoca la escena de atrás.
    Solo el primer nivel, para que el celular no desenfoque capas sobre capas. */
 #contenido-principal :is(div, section, article, aside, li, form, a, table):is(
@@ -1290,14 +1295,9 @@ input::placeholder, textarea::placeholder { text-transform: none; }
 }
 
 /* ── Jerarquía: el dato principal y el título ───────────────────────────────
-   Display es el tamaño del protagonista. Con dato principal en la pantalla, el
-   título de la página baja a tamaño título: nada compite con el dato. */
-#contenido-principal:has([data-dato-principal]) h1:is([class*="text-titulo"], [class*="text-display"], :not([class*="text-"])) {
-  font-size: var(--tipo-titulo);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.27;
-}
+   Display es solo para el dato principal (la cifra grande). El título de la
+   página va siempre en tamaño título (20–22 px): en listas, tablas y
+   formularios no compite con el contenido, y donde hay cifra no compite con ella. */
 #contenido-principal :is(h2, h3):not([class*="text-"]) {
   font-size: var(--tipo-titulo);
 }
