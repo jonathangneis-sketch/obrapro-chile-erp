@@ -71,7 +71,7 @@ export default function ManoObraTable({
                   style={{
                     width: w === "auto" ? undefined : w,
                     minWidth: w === "auto" ? "180px" : w,
-                    padding: "5px 8px",
+                    padding: "8px 8px",
                     textAlign: a as React.CSSProperties["textAlign"],
                     fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
@@ -110,7 +110,7 @@ export default function ManoObraTable({
                         : "var(--bg-surface)")
                   }
                 >
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <div className="flex items-center gap-2">
                       {isError && (
                         <AlertTriangle
@@ -136,7 +136,7 @@ export default function ManoObraTable({
                       />
                     </div>
                   </td>
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       type="number"
                       aria-label="Jornada/HD ($)"
@@ -155,7 +155,7 @@ export default function ManoObraTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       type="number"
                       step="0.01"
@@ -181,7 +181,7 @@ export default function ManoObraTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 8px", textAlign: "right" }}>
+                  <td style={{ padding: "3.0px 8px", textAlign: "right" }}>
                     <span
                       style={{
                         fontFamily: MONO,
@@ -196,7 +196,7 @@ export default function ManoObraTable({
                   </td>
                   <td
                     style={{
-                      padding: "3px 4px",
+                      padding: "3.0px 4.0px",
                       textAlign: "center",
                     }}
                   >
@@ -231,7 +231,7 @@ export default function ManoObraTable({
               <td
                 colSpan={3}
                 style={{
-                  padding: "5px 8px",
+                  padding: "8px 8px",
                   fontSize: "var(--tipo-caption)",
                   fontWeight: 900,
                   letterSpacing: "0.10em",
@@ -241,7 +241,7 @@ export default function ManoObraTable({
               >
                 TOTAL MO + LEYES SOCIALES ({(leyesPct * 100).toFixed(0)}%)
               </td>
-              <td style={{ padding: "5px 8px", textAlign: "right" }}>
+              <td style={{ padding: "8px 8px", textAlign: "right" }}>
                 <span
                   style={{
                     fontFamily: MONO,

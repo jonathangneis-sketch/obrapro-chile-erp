@@ -498,7 +498,7 @@ function StatusBadge({ status }: { status: IntegStatus }) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 4,
+        gap: 8,
         fontSize: "var(--tipo-caption)",
         color,
         fontFamily: "JetBrains Mono,monospace",
@@ -645,7 +645,7 @@ function ConfigModal({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 20,
+        padding: 24,
       }}
     >
       <motion.div
@@ -668,8 +668,8 @@ function ConfigModal({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
-            marginBottom: 20,
+            gap: 16,
+            marginBottom: 24,
           }}
         >
           <div
@@ -702,7 +702,7 @@ function ConfigModal({
               style={{
                 color: "var(--text-muted)",
                 fontSize: "var(--tipo-caption)",
-                margin: "2px 0 0",
+                margin: "2.0px 0 0",
                 fontFamily: "Inter,sans-serif",
               }}
             >
@@ -720,10 +720,10 @@ function ConfigModal({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 6,
+              gap: 8,
               color: "var(--primary)",
               fontSize: "var(--tipo-caption)",
-              marginBottom: 20,
+              marginBottom: 24,
               textDecoration: "none",
             }}
           >
@@ -735,8 +735,8 @@ function ConfigModal({
         {esProveedorDte && claveGuardada && (
           <div
             style={{
-              marginBottom: 14,
-              padding: "8px 12px",
+              marginBottom: 16,
+              padding: "8px 16px",
               background: "var(--bg-elevated)",
               borderRadius: 7,
               fontSize: "var(--tipo-caption)",
@@ -749,11 +749,11 @@ function ConfigModal({
         )}
 
         {/* Fields */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {integ.configFields?.map((field) => (
             <label
               key={field.key}
-              style={{ display: "flex", flexDirection: "column", gap: 5 }}
+              style={{ display: "flex", flexDirection: "column", gap: 8 }}
             >
               <span
                 style={{
@@ -777,7 +777,7 @@ function ConfigModal({
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 7,
-                    padding: "8px 12px",
+                    padding: "8px 16px",
                     fontSize: "var(--tipo-caption)",
                   }}
                 >
@@ -808,7 +808,7 @@ function ConfigModal({
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 7,
-                    padding: "8px 12px",
+                    padding: "8px 16px",
                     fontSize: "var(--tipo-caption)",
                     fontFamily:
                       field.type === "password"
@@ -836,8 +836,8 @@ function ConfigModal({
         {testResult && (
           <div
             style={{
-              marginTop: 14,
-              padding: "8px 12px",
+              marginTop: 16,
+              padding: "8px 16px",
               background: "var(--bg-elevated)",
               borderRadius: 7,
               fontSize: "var(--tipo-caption)",
@@ -859,7 +859,7 @@ function ConfigModal({
             display: "flex",
             flexWrap: "wrap",
             gap: 8,
-            marginTop: 20,
+            marginTop: 24,
             justifyContent: "flex-end",
           }}
         >
@@ -899,13 +899,13 @@ function ConfigModal({
               color: "var(--bg-surface)",
               border: "none",
               borderRadius: 7,
-              padding: "8px 20px",
+              padding: "8px 24px",
               cursor: "pointer",
               fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               display: "flex",
               alignItems: "center",
-              gap: 6,
+              gap: 8,
             }}
           >
             {saving ? (
@@ -937,11 +937,11 @@ function IntegCard({
       style={{
         background: "var(--bg-surface)",
         borderRadius: 12,
-        padding: 18,
+        padding: 16,
         border: `1px solid ${integ.status === "connected" ? "color-mix(in srgb, var(--status-success) 25%, transparent)" : "var(--border-default)"}`,
         display: "flex",
         alignItems: "flex-start",
-        gap: 14,
+        gap: 16,
         opacity: integ.status === "coming_soon" ? 0.7 : 1,
       }}
     >
@@ -966,7 +966,7 @@ function IntegCard({
             alignItems: "center",
             flexWrap: "wrap",
             gap: 8,
-            marginBottom: 4,
+            marginBottom: 4.0,
           }}
         >
           <span
@@ -985,7 +985,7 @@ function IntegCard({
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 8,
                 fontSize: "var(--tipo-caption)",
                 color: "var(--text-muted)",
                 fontFamily: "JetBrains Mono,monospace",
@@ -1002,7 +1002,7 @@ function IntegCard({
           style={{
             color: "var(--text-muted)",
             fontSize: "var(--tipo-caption)",
-            margin: "0 0 10px",
+            margin: "0 0 8px",
             fontFamily: "Inter,sans-serif",
             lineHeight: 1.5,
           }}
@@ -1019,14 +1019,14 @@ function IntegCard({
               color: "var(--bg-surface)",
               border: "none",
               borderRadius: 6,
-              padding: "5px 14px",
+              padding: "8px 16px",
               cursor: integ.proximamente ? "not-allowed" : "pointer",
               opacity: integ.proximamente ? 0.4 : 1,
               fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               display: "inline-flex",
               alignItems: "center",
-              gap: 5,
+              gap: 8,
             }}
           >
             <Settings size={11} aria-hidden /> {integ.proximamente ? "En preparación" : "Configurar"}
@@ -1041,13 +1041,13 @@ function IntegCard({
                 color: "var(--bg-surface)",
                 border: "none",
                 borderRadius: 6,
-                padding: "5px 14px",
+                padding: "8px 16px",
                 cursor: "pointer",
                 fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 5,
+                gap: 8,
                 textDecoration: "none",
               }}
             >
@@ -1060,7 +1060,7 @@ function IntegCard({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 5,
+              gap: 8,
               fontSize: "var(--tipo-caption)",
               color: "var(--status-success)",
               fontFamily: "JetBrains Mono,monospace",
@@ -1179,7 +1179,7 @@ export default function IntegracionesPage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))",
-          gap: 12,
+          gap: 16,
           marginBottom: 24,
         }}
       >
@@ -1234,12 +1234,12 @@ export default function IntegracionesPage() {
 
       {/* Filtro categorías */}
       <div
-        style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}
+        style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}
       >
         <button
           onClick={() => setCatActiva(null)}
           style={{
-            padding: "5px 14px",
+            padding: "8px 16px",
             borderRadius: 6,
             border: "1px solid var(--border-default)",
             background: !catActiva ? "var(--primary)" : "transparent",
@@ -1255,7 +1255,7 @@ export default function IntegracionesPage() {
             key={cat}
             onClick={() => setCatActiva(cat === catActiva ? null : cat)}
             style={{
-              padding: "5px 14px",
+              padding: "8px 16px",
               borderRadius: 6,
               border: "1px solid var(--border-default)",
               background: catActiva === cat ? "var(--primary)" : "transparent",
@@ -1274,7 +1274,7 @@ export default function IntegracionesPage() {
         const items = integFiltradas.filter((i) => i.categoria === cat);
         if (!items.length) return null;
         return (
-          <div key={cat} style={{ marginBottom: 28 }}>
+          <div key={cat} style={{ marginBottom: 32 }}>
             <h2
               style={{
                 color: "var(--text-secondary)",
@@ -1282,7 +1282,7 @@ export default function IntegracionesPage() {
                 fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                marginBottom: 12,
+                marginBottom: 16,
                 fontFamily: "JetBrains Mono,monospace",
               }}
             >
@@ -1292,7 +1292,7 @@ export default function IntegracionesPage() {
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fill, minmax(min(380px, 100%), 1fr))",
-                gap: 12,
+                gap: 16,
               }}
             >
               {items.map((integ) => (

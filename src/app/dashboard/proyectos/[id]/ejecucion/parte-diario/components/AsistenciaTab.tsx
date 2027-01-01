@@ -107,7 +107,7 @@ export function AsistenciaTab() {
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
-                marginTop: "2px",
+                marginTop: "2.0px",
               }}
             >
               {LABEL_FULL[e.id]}
@@ -150,7 +150,7 @@ export function AsistenciaTab() {
           onClick={marcarTodosPresente}
           style={{
             minHeight: "44px",
-            padding: "0 14px",
+            padding: "0 16px",
             borderRadius: "12px",
             background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
             border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
@@ -333,7 +333,7 @@ export function AsistenciaTab() {
                         <button
                           style={{
                             minHeight: "36px",
-                            padding: "0 12px",
+                            padding: "0 16px",
                             borderRadius: "10px",
                             background: "var(--bg-elevated)",
                             border: "1px solid var(--border-default)",
@@ -343,7 +343,7 @@ export function AsistenciaTab() {
                             cursor: "pointer",
                             display: "flex",
                             alignItems: "center",
-                            gap: "4px",
+                            gap: "8px",
                           }}
                         >
                           <FileText size={12} /> Nota

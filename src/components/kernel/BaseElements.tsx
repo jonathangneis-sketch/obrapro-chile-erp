@@ -98,8 +98,8 @@ export const StatusBadge = ({
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
-        padding: "3px 10px",
+        gap: 8,
+        padding: "3.0px 8px",
         borderRadius: 999,
         background: v.bg,
         border: "1px solid transparent",
@@ -142,7 +142,7 @@ export const HUDFrame = ({
       background: T.bg,
       border: `1px solid ${T.border}`,
       borderRadius: 12,
-      padding: "20px 18px 16px",
+      padding: "24px 16px 16px",
       position: "relative",
     }}
   >
@@ -155,7 +155,7 @@ export const HUDFrame = ({
           background: T.bgCard,
           border: `1px solid ${T.border}`,
           borderRadius: 20,
-          padding: "2px 10px",
+          padding: "2.0px 8px",
           fontSize: "var(--tipo-caption)",
           fontWeight: 700,
           color: T.textMid,
@@ -211,7 +211,7 @@ export const DataMetric = ({
           : T.bg;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <p
         style={{
           fontSize: "var(--tipo-caption)",
@@ -259,8 +259,8 @@ export const DataMetric = ({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 3,
-              padding: "2px 8px",
+              gap: 8,
+              padding: "2.0px 8px",
               borderRadius: 6,
               background: trendBg,
               color: trendColor,
@@ -350,13 +350,13 @@ export const EngineeringCard = ({
       {/* Header */}
       <div
         style={{
-          padding: "16px 20px",
+          padding: "16px 24px",
           borderBottom: `1px solid ${T.border}`,
           background: s.headerBg,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-start",
-          gap: 12,
+          gap: 16,
         }}
       >
         <div>
@@ -377,7 +377,7 @@ export const EngineeringCard = ({
                 fontSize: "var(--tipo-caption)",
                 fontWeight: 500,
                 color: T.textMid,
-                marginTop: 3,
+                marginTop: 3.0,
                 letterSpacing: "0.04em",
               }}
             >
@@ -389,7 +389,7 @@ export const EngineeringCard = ({
       </div>
 
       {/* Body */}
-      <div style={{ padding: "20px" }}>{children}</div>
+      <div style={{ padding: "24px" }}>{children}</div>
     </div>
   );
 };
@@ -432,7 +432,7 @@ export const TelemetryCard = ({
         background: T.bgCard,
         border: `1px solid ${T.border}`,
         borderRadius: 14,
-        padding: "18px 20px",
+        padding: "16px 24px",
         display: "flex",
         alignItems: "center",
         gap: 16,
@@ -472,7 +472,7 @@ export const TelemetryCard = ({
             color: T.textMid,
             textTransform: "uppercase",
             letterSpacing: "0.1em",
-            marginBottom: 4,
+            marginBottom: 4.0,
           }}
         >
           {label}
@@ -489,7 +489,7 @@ export const TelemetryCard = ({
           {value}
         </p>
         {delta && (
-          <p style={{ fontSize: "var(--tipo-caption)", color: T.textFaint, marginTop: 2 }}>
+          <p style={{ fontSize: "var(--tipo-caption)", color: T.textFaint, marginTop: 2.0 }}>
             {delta}
           </p>
         )}

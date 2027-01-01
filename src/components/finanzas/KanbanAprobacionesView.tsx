@@ -87,7 +87,7 @@ const sty = {
     maxHeight: "75dvh",
   },
   colHead: {
-    padding: "0.75rem 1rem",
+    padding: "1rem 1rem",
     borderBottom: "1px solid var(--border-default)",
     display: "flex",
     justifyContent: "space-between",
@@ -95,12 +95,12 @@ const sty = {
     borderRadius: "0.75rem 0.75rem 0 0",
   },
   colBody: {
-    padding: "0.75rem",
+    padding: "1rem",
     flex: 1,
     overflowY: "auto" as const,
     display: "flex",
     flexDirection: "column" as const,
-    gap: "0.75rem",
+    gap: "1rem",
   },
   card: {
     background: "var(--bg-elevated)",
@@ -148,15 +148,15 @@ const sty = {
     padding: "0.5rem",
     display: "flex",
     flexWrap: "wrap" as const,
-    gap: "0.25rem 0.5rem",
+    gap: "0.5rem 0.5rem",
     justifyContent: "space-between",
     alignItems: "center",
-    margin: "0.75rem 0",
+    margin: "1rem 0",
   },
   sigLine: {
     display: "flex",
     alignItems: "center",
-    gap: "0.25rem",
+    gap: "0.5rem",
     fontSize: "0.65rem",
     color: "var(--status-success)",
   },
@@ -232,7 +232,7 @@ const sty = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: "0.75rem",
+    gap: "1rem",
     color: "var(--text-primary)",
     fontWeight: 700,
     fontSize: "1rem",
@@ -249,7 +249,7 @@ const sty = {
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
-    padding: "0.5rem 0.75rem",
+    padding: "0.5rem 1rem",
     color: "var(--text-primary)",
     fontSize: "0.875rem",
     outline: "none",
@@ -261,7 +261,7 @@ const sty = {
     border:
       "1px solid color-mix(in srgb, var(--status-warning) 45%, transparent)",
     borderRadius: "0.5rem",
-    padding: "0.75rem 1rem",
+    padding: "1rem 1rem",
     display: "flex",
     gap: "0.5rem",
     alignItems: "flex-start",
@@ -568,7 +568,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                               >
                                 <ShieldAlert
                                   size={10}
-                                  style={{ display: "inline", marginRight: 2 }}
+                                  style={{ display: "inline", marginRight: 2.0 }}
                                 />
                                 Bloqueado F30
                               </span>
@@ -589,7 +589,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                             style={{
                               fontSize: "0.75rem",
                               color: "var(--text-secondary)",
-                              marginBottom: "0.75rem",
+                              marginBottom: "1rem",
                             }}
                           >
                             {card.descripcion}
@@ -623,8 +623,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                             style={{
                               display: "flex",
                               flexDirection: "column",
-                              gap: "0.2rem",
-                              marginBottom: "0.75rem",
+                              gap: "0.5rem",
+                              marginBottom: "1rem",
                             }}
                           >
                             {card.firmaTerreno && (
@@ -781,7 +781,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                       display: "flex",
                       flexWrap: "wrap",
                       justifyContent: "flex-end",
-                      gap: "0.75rem",
+                      gap: "1rem",
                     }}
                   >
                     <B2BButton

@@ -66,8 +66,8 @@ export default function IperTab({
                   background: "var(--bg-surface)",
                   border: "1px solid var(--border-default)",
                   borderRadius: 12,
-                  padding: 20,
-                  marginBottom: 20,
+                  padding: 24,
+                  marginBottom: 24,
                 }}
               >
                 <div
@@ -75,13 +75,13 @@ export default function IperTab({
                     fontSize: "12px",
                     fontWeight: 700,
                     color: "var(--text-secondary)",
-                    marginBottom: 14,
+                    marginBottom: 16,
                   }}
                 >
                   MATRIZ DE RIESGO 5×5 — PROBABILIDAD × CONSECUENCIA
                 </div>
                 <div
-                  style={{ display: "flex", gap: 12, alignItems: "flex-start", overflowX: "auto", paddingBottom: 4 }}
+                  style={{ display: "flex", gap: 16, alignItems: "flex-start", overflowX: "auto", paddingBottom: 4.0 }}
                 >
                   {/* Eje Y label */}
                   <div
@@ -103,9 +103,9 @@ export default function IperTab({
                     <div
                       style={{
                         display: "flex",
-                        gap: 3,
-                        marginBottom: 3,
-                        paddingLeft: 70,
+                        gap: 8,
+                        marginBottom: 3.0,
+                        paddingLeft: 72,
                       }}
                     >
                       {[1, 2, 3, 4, 5].map((c) => (
@@ -132,8 +132,8 @@ export default function IperTab({
                         key={p}
                         style={{
                           display: "flex",
-                          gap: 3,
-                          marginBottom: 3,
+                          gap: 8,
+                          marginBottom: 3.0,
                           alignItems: "center",
                         }}
                       >
@@ -216,8 +216,8 @@ export default function IperTab({
                       style={{
                         fontSize: "9.5px",
                         color: "var(--text-muted)",
-                        marginTop: 6,
-                        paddingLeft: 70,
+                        marginTop: 8,
+                        paddingLeft: 72,
                       }}
                     >
                       ← Consecuencia →
@@ -227,10 +227,10 @@ export default function IperTab({
                   {/* Leyenda */}
                   <div
                     style={{
-                      marginLeft: 20,
+                      marginLeft: 24,
                       display: "flex",
                       flexDirection: "column",
-                      gap: 6,
+                      gap: 8,
                       flexShrink: 0,
                     }}
                   >
@@ -285,7 +285,7 @@ export default function IperTab({
                   gap: 8,
                   justifyContent: "space-between",
                   alignItems: "center",
-                  marginBottom: 14,
+                  marginBottom: 16,
                 }}
               >
                 <div style={{ fontSize: "13px", fontWeight: 700 }}>
@@ -304,7 +304,7 @@ export default function IperTab({
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: 6,
+                    gap: 8,
                   }}
                 >
                   <Plus size={13} />
@@ -323,8 +323,8 @@ export default function IperTab({
                       background: "var(--bg-surface)",
                       border: "1px solid var(--primary)",
                       borderRadius: 10,
-                      padding: 18,
-                      marginBottom: 14,
+                      padding: 16,
+                      marginBottom: 16,
                       overflow: "hidden",
                     }}
                   >
@@ -332,7 +332,7 @@ export default function IperTab({
                       style={{
                         fontSize: "12px",
                         fontWeight: 700,
-                        marginBottom: 14,
+                        marginBottom: 16,
                         color: "var(--primary)",
                       }}
                     >
@@ -342,8 +342,8 @@ export default function IperTab({
                       style={{
                         display: "grid",
                         gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
-                        gap: 12,
-                        marginBottom: 12,
+                        gap: 16,
+                        marginBottom: 16,
                       }}
                     >
                       {[
@@ -365,7 +365,7 @@ export default function IperTab({
                               color: "var(--text-muted)",
                               fontWeight: 600,
                               display: "block",
-                              marginBottom: 4,
+                              marginBottom: 4.0,
                             }}
                           >
                             {f.label}
@@ -383,7 +383,7 @@ export default function IperTab({
                               background: "var(--bg-elevated)",
                               border: "1px solid var(--border-default)",
                               borderRadius: 6,
-                              padding: "7px 10px",
+                              padding: "8px 8px",
                               fontSize: "12px",
                               color: "var(--text-primary)",
                               boxSizing: "border-box",
@@ -396,8 +396,8 @@ export default function IperTab({
                       style={{
                         display: "grid",
                         gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
-                        gap: 12,
-                        marginBottom: 12,
+                        gap: 16,
+                        marginBottom: 16,
                       }}
                     >
                       <div>
@@ -407,7 +407,7 @@ export default function IperTab({
                             color: "var(--text-muted)",
                             fontWeight: 600,
                             display: "block",
-                            marginBottom: 4,
+                            marginBottom: 4.0,
                           }}
                         >
                           Medidas de control
@@ -426,7 +426,7 @@ export default function IperTab({
                             background: "var(--bg-elevated)",
                             border: "1px solid var(--border-default)",
                             borderRadius: 6,
-                            padding: "7px 10px",
+                            padding: "8px 8px",
                             fontSize: "12px",
                             color: "var(--text-primary)",
                             boxSizing: "border-box",
@@ -438,7 +438,7 @@ export default function IperTab({
                         style={{
                           display: "flex",
                           flexDirection: "column",
-                          gap: 10,
+                          gap: 8,
                         }}
                       >
                         <div>
@@ -448,12 +448,12 @@ export default function IperTab({
                               color: "var(--text-muted)",
                               fontWeight: 600,
                               display: "block",
-                              marginBottom: 4,
+                              marginBottom: 4.0,
                             }}
                           >
                             Probabilidad (1–5)
                           </label>
-                          <div style={{ display: "flex", gap: 4 }}>
+                          <div style={{ display: "flex", gap: 8 }}>
                             {[1, 2, 3, 4, 5].map((v) => (
                               <button
                                 key={v}
@@ -496,12 +496,12 @@ export default function IperTab({
                               color: "var(--text-muted)",
                               fontWeight: 600,
                               display: "block",
-                              marginBottom: 4,
+                              marginBottom: 4.0,
                             }}
                           >
                             Consecuencia (1–5)
                           </label>
-                          <div style={{ display: "flex", gap: 4 }}>
+                          <div style={{ display: "flex", gap: 8 }}>
                             {[1, 2, 3, 4, 5].map((v) => (
                               <button
                                 key={v}
@@ -588,7 +588,7 @@ export default function IperTab({
                           background: "transparent",
                           border: "1px solid var(--border-default)",
                           borderRadius: 7,
-                          padding: "7px 14px",
+                          padding: "8px 16px",
                           fontSize: "12px",
                           cursor: "pointer",
                           color: "var(--text-secondary)",
@@ -603,7 +603,7 @@ export default function IperTab({
                           color: "var(--text-inverse)",
                           border: "none",
                           borderRadius: 7,
-                          padding: "7px 18px",
+                          padding: "8px 16px",
                           fontSize: "12px",
                           fontWeight: 700,
                           cursor: "pointer",
@@ -643,7 +643,7 @@ export default function IperTab({
                           <th
                             key={h}
                             style={{
-                              padding: "10px 12px",
+                              padding: "8px 16px",
                               textAlign: "left",
                               fontSize: "10px",
                               fontWeight: 700,
@@ -670,7 +670,7 @@ export default function IperTab({
                             opacity: item.estado === "cerrado" ? 0.55 : 1,
                           }}
                         >
-                          <td style={{ padding: "10px 12px" }}>
+                          <td style={{ padding: "8px 16px" }}>
                             <div style={{ fontSize: "12px", fontWeight: 600 }}>
                               {item.tarea}
                             </div>
@@ -685,7 +685,7 @@ export default function IperTab({
                           </td>
                           <td
                             style={{
-                              padding: "10px 12px",
+                              padding: "8px 16px",
                               fontSize: "11px",
                               color: "var(--text-secondary)",
                               maxWidth: 140,
@@ -694,7 +694,7 @@ export default function IperTab({
                             {item.riesgo}
                           </td>
                           <td
-                            style={{ padding: "10px 12px", textAlign: "center" }}
+                            style={{ padding: "8px 16px", textAlign: "center" }}
                           >
                             <span
                               style={{
@@ -707,7 +707,7 @@ export default function IperTab({
                             </span>
                           </td>
                           <td
-                            style={{ padding: "10px 12px", textAlign: "center" }}
+                            style={{ padding: "8px 16px", textAlign: "center" }}
                           >
                             <span
                               style={{
@@ -720,7 +720,7 @@ export default function IperTab({
                             </span>
                           </td>
                           <td
-                            style={{ padding: "10px 12px", textAlign: "center" }}
+                            style={{ padding: "8px 16px", textAlign: "center" }}
                           >
                             <span
                               style={{
@@ -733,7 +733,7 @@ export default function IperTab({
                               {item.resultado.nivelRiesgo}
                             </span>
                           </td>
-                          <td style={{ padding: "10px 12px" }}>
+                          <td style={{ padding: "8px 16px" }}>
                             <ClasifBadge
                               clasificacion={labelClasificacion(
                                 item.resultado.clasificacion,
@@ -743,7 +743,7 @@ export default function IperTab({
                           </td>
                           <td
                             style={{
-                              padding: "10px 12px",
+                              padding: "8px 16px",
                               fontSize: "10px",
                               color: "var(--text-secondary)",
                               maxWidth: 180,
@@ -751,7 +751,7 @@ export default function IperTab({
                           >
                             {item.medidasControl}
                           </td>
-                          <td style={{ padding: "10px 12px" }}>
+                          <td style={{ padding: "8px 16px" }}>
                             <select
                               value={item.estado}
                               onChange={(e) =>
@@ -764,7 +764,7 @@ export default function IperTab({
                                 background: "var(--bg-elevated)",
                                 border: "1px solid var(--border-default)",
                                 borderRadius: 5,
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 fontSize: "11px",
                                 color: "var(--text-primary)",
                                 cursor: "pointer",
@@ -775,7 +775,7 @@ export default function IperTab({
                               <option value="cerrado">Cerrado</option>
                             </select>
                           </td>
-                          <td style={{ padding: "10px 12px" }}>
+                          <td style={{ padding: "8px 16px" }}>
                             <button
                               onClick={() => eliminarIPER(item.id)}
                               style={{
@@ -783,7 +783,7 @@ export default function IperTab({
                                 border: "none",
                                 cursor: "pointer",
                                 color: "var(--text-muted)",
-                                padding: 4,
+                                padding: 4.0,
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",

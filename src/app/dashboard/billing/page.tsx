@@ -308,7 +308,7 @@ function CancelModal({
                 style={{
                   color: "var(--status-error)",
                   flexShrink: 0,
-                  marginTop: 1,
+                  marginTop: 1.0,
                 }}
                 aria-hidden
               />
@@ -937,7 +937,7 @@ function BillingContent() {
                   boxShadow: esActual
                     ? `0 0 0 3px ${tinte(PLAN_COLOR[plan.id], 9)}`
                     : "none",
-                  padding: "24px 20px",
+                  padding: "24px 24px",
                 }}
               >
                 {/* Badge recomendado */}
@@ -1011,7 +1011,7 @@ function BillingContent() {
                         style={{
                           color: PLAN_COLOR[plan.id],
                           flexShrink: 0,
-                          marginTop: 1,
+                          marginTop: 1.0,
                         }}
                         aria-hidden
                       />

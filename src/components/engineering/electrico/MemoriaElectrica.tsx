@@ -140,13 +140,13 @@ function KpiCard({
 }
 
 const CELL: React.CSSProperties = {
-  padding: "8px 10px",
+  padding: "8px 8px",
   fontSize: "var(--tipo-caption)",
   color: "var(--text-primary)",
   borderRight: "1px solid var(--border-subtle)",
 };
 const TH: React.CSSProperties = {
-  padding: "10px",
+  padding: "8px",
   fontSize: "var(--tipo-caption)",
   textTransform: "uppercase",
   letterSpacing: "0.1em",
@@ -162,7 +162,7 @@ const inputStyle: React.CSSProperties = {
   background: "transparent",
   border: "none",
   borderRadius: "0px",
-  padding: "4px",
+  padding: "4.0px",
   fontSize: "var(--tipo-caption)",
   color: "var(--text-primary)",
   outline: "none",
@@ -1123,7 +1123,7 @@ export function MemoriaElectricaVista({
                                 }
                                 style={{
                                   ...inputStyle,
-                                  marginBottom: 4,
+                                  marginBottom: 4.0,
                                   fontWeight: "bold",
                                 }}
                               >
@@ -1148,7 +1148,7 @@ export function MemoriaElectricaVista({
                                 style={{
                                   ...inputStyle,
                                   fontSize: "var(--tipo-caption)",
-                                  padding: "8px 10px",
+                                  padding: "8px 8px",
                                 }}
                                 placeholder="Ubicación"
                                 className="hover:bg-[var(--bg-base)] focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] focus:ring-1 focus:ring-[var(--status-warning)]"
@@ -1247,7 +1247,7 @@ export function MemoriaElectricaVista({
                                     style={{
                                       ...inputStyle,
                                       fontSize: "var(--tipo-caption)",
-                                      padding: "0 4px",
+                                      padding: "0 4.0px",
                                     }}
                                   >
                                     <option value="Directa">Dir.</option>
@@ -1453,7 +1453,7 @@ export function MemoriaElectricaVista({
                               <td
                                 colSpan={7}
                                 style={{
-                                  padding: "8px 12px",
+                                  padding: "8px 16px",
                                   background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
                                   borderLeft: "2px solid var(--text-primary)",
                                 }}
@@ -1466,7 +1466,7 @@ export function MemoriaElectricaVista({
                                   >
                                     <AlertTriangle
                                       size={12}
-                                      style={{ marginTop: 2, flexShrink: 0 }}
+                                      style={{ marginTop: 2.0, flexShrink: 0 }}
                                     />
                                     <span className="font-mono">
                                       {typeof a === "string" ? a : a}

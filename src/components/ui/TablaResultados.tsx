@@ -48,7 +48,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
       className="@container"
       style={{
         width: "100%",
-        marginBottom: 28,
+        marginBottom: 32,
         borderRadius: DS.radius.md,
         border: `1px solid ${DS.colors.border}`,
         overflow: "hidden",
@@ -66,7 +66,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
             flexWrap: "wrap",
             justifyContent: "space-between",
             alignItems: "flex-start",
-            gap: 12,
+            gap: 16,
           }}
         >
           <div style={{ minWidth: 0, flex: "1 1 200px" }}>
@@ -121,9 +121,9 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                 <th
                   style={{
                     ...thStyle,
-                    paddingTop: 11,
-                    paddingBottom: 11,
-                    paddingLeft: 20,
+                    paddingTop: 8,
+                    paddingBottom: 8,
+                    paddingLeft: 24,
                     width: "34%",
                   }}
                 >
@@ -163,7 +163,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                       {res.nota && (
                         <div
                           style={{
-                            marginTop: 3,
+                            marginTop: 3.0,
                             fontSize: "var(--tipo-caption)",
                             color: DS.colors.textFaint,
                             fontStyle: "italic",
@@ -193,7 +193,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                             fontWeight: 400,
                             color: DS.colors.textMuted,
                             fontSize: fs - 1,
-                            marginLeft: 4,
+                            marginLeft: 4.0,
                           }}
                         >
                           {res.unidad}
@@ -263,7 +263,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
       {/* Resumen de verificación */}
       <div
         style={{
-          padding: "10px 20px",
+          padding: "8px 24px",
           background: tono.bg,
           borderTop: `1px solid ${tono.borde}`,
           display: "flex",
@@ -299,7 +299,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
 // ── Helpers ──────────────────────────────────────────────
 
 const thStyle: React.CSSProperties = {
-  padding: "11px 16px",
+  padding: "8px 16px",
   fontSize: "var(--tipo-caption)",
   fontWeight: 700,
   textTransform: "uppercase" as const,
@@ -344,8 +344,8 @@ const EstadoBadge = ({
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 4,
-        padding: "3px 8px",
+        gap: 8,
+        padding: "3.0px 8px",
         borderRadius: 6,
         background: config.bg,
         border: `1px solid ${config.border}`,
@@ -384,7 +384,7 @@ const StatusChip = ({
   return (
     <div
       style={{
-        padding: "3px 10px",
+        padding: "3.0px 8px",
         borderRadius: 20,
         background: colors.bg,
         border: `1px solid ${colors.border}`,

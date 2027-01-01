@@ -72,7 +72,7 @@ const st = {
   input: {
     width: "100%",
     minWidth: 0,
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: 7,
@@ -83,7 +83,7 @@ const st = {
   } as React.CSSProperties,
   label: {
     display: "block",
-    marginBottom: 5,
+    marginBottom: 8,
     fontSize: "var(--tipo-caption)",
     fontWeight: 700,
     color: "var(--text-muted)",
@@ -115,10 +115,10 @@ function Kpi({
         background: "var(--bg-surface)",
         border: "1px solid var(--border-subtle)",
         borderRadius: 12,
-        padding: "16px 20px",
+        padding: "16px 24px",
         display: "flex",
         alignItems: "center",
-        gap: 14,
+        gap: 16,
       }}
     >
       <div
@@ -152,7 +152,7 @@ function Kpi({
         >
           {value}
         </div>
-        <div style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", marginTop: 3 }}>
+        <div style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", marginTop: 3.0 }}>
           {label}
         </div>
       </div>
@@ -173,7 +173,7 @@ function EstadoBadge({ estado }: { estado: string }) {
       style={{
         fontSize: "var(--tipo-caption)",
         fontWeight: 800,
-        padding: "3px 8px",
+        padding: "3.0px 8px",
         borderRadius: 4,
         background: `${cfg.color}18`,
         color: cfg.color,
@@ -398,8 +398,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
       <div
         className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
         style={{
-          gap: 12,
-          marginBottom: 20,
+          gap: 16,
+          marginBottom: 24,
         }}
       >
         <Kpi
@@ -437,12 +437,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
         {/* Toolbar búsqueda */}
         <div
           style={{
-            padding: "12px 16px",
+            padding: "16px 16px",
             borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
-            gap: 10,
+            gap: 8,
           }}
         >
           <div
@@ -522,7 +522,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     <th
                       key={h}
                       style={{
-                        padding: "10px 14px",
+                        padding: "8px 16px",
                         textAlign:
                           h === "Neto" || h === "IVA" || h === "Total"
                             ? "right"
@@ -558,7 +558,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       <FileText
                         size={24}
                         style={{
-                          margin: "0 auto 10px",
+                          margin: "0 auto 8px",
                           opacity: 0.4,
                           display: "block",
                         }}
@@ -579,7 +579,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     >
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           color: "var(--text-secondary)",
                           whiteSpace: "nowrap",
                           fontFamily: "var(--font-mono)",
@@ -588,7 +588,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       >
                         {g.fechaEmision}
                       </td>
-                      <td style={{ padding: "10px 14px" }}>
+                      <td style={{ padding: "8px 16px" }}>
                         <div
                           style={{
                             fontWeight: 700,
@@ -612,13 +612,13 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                         {g.ocId && (
                           <div
                             style={{
-                              marginTop: 3,
+                              marginTop: 3.0,
                               display: "inline-flex",
                               alignItems: "center",
-                              gap: 3,
+                              gap: 8,
                               fontSize: "var(--tipo-caption)",
                               fontWeight: 700,
-                              padding: "2px 6px",
+                              padding: "2.0px 8px",
                               borderRadius: 4,
                               background: "var(--bg-elevated)",
                               color: "var(--accent)",
@@ -630,7 +630,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           </div>
                         )}
                       </td>
-                      <td style={{ padding: "10px 14px" }}>
+                      <td style={{ padding: "8px 16px" }}>
                         <div
                           style={{
                             fontWeight: 600,
@@ -649,7 +649,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                           {g.rutProveedor}
                         </div>
                       </td>
-                      <td style={{ padding: "10px 14px", maxWidth: 200 }}>
+                      <td style={{ padding: "8px 16px", maxWidth: 200 }}>
                         <div
                           style={{
                             color: "var(--text-primary)",
@@ -672,7 +672,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "right",
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-secondary)",
@@ -684,7 +684,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "right",
                           fontFamily: "var(--font-mono)",
                           color: "var(--primary)",
@@ -696,7 +696,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "right",
                           fontFamily: "var(--font-mono)",
                           fontWeight: 700,
@@ -707,7 +707,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       >
                         {fmt(g.montoTotal)}
                       </td>
-                      <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                      <td style={{ padding: "8px 16px", textAlign: "center" }}>
                         <EstadoBadge estado={g.estadoPago} />
                       </td>
                     </motion.tr>
@@ -757,12 +757,12 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             >
               <div
                 style={{
-                  padding: "20px 24px",
+                  padding: "24px 24px",
                   borderBottom: "1px solid var(--border-subtle)",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  gap: 12,
+                  gap: 16,
                   flexShrink: 0,
                 }}
               >
@@ -780,7 +780,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                   </h2>
                   <p
                     style={{
-                      margin: "3px 0 0",
+                      margin: "3.0px 0 0",
                       fontSize: "var(--tipo-caption)",
                       color: "var(--text-muted)",
                     }}
@@ -807,16 +807,16 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                 style={{
                   flex: 1,
                   overflowY: "auto",
-                  padding: "20px 24px",
+                  padding: "24px 24px",
                   display: "flex",
                   flexDirection: "column",
-                  gap: 14,
+                  gap: 16,
                 }}
               >
                 <div
                   className="grid grid-cols-1 sm:grid-cols-2"
                   style={{
-                    gap: 12,
+                    gap: 16,
                   }}
                 >
                   <div className="sm:col-span-2">
@@ -838,18 +838,18 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     </select>
                     <p
                       style={{
-                        margin: "5px 0 0",
+                        margin: "8px 0 0",
                         fontSize: "var(--tipo-caption)",
                         lineHeight: 1.45,
                         color: "var(--text-muted)",
                         display: "flex",
                         alignItems: "flex-start",
-                        gap: 5,
+                        gap: 8,
                       }}
                     >
                       <Link2
                         size={11}
-                        style={{ flexShrink: 0, marginTop: 1 }}
+                        style={{ flexShrink: 0, marginTop: 1.0 }}
                         color="var(--accent)"
                       />
                       <span>
@@ -862,7 +862,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     {ocs.length === 0 && (
                       <p
                         style={{
-                          margin: "4px 0 0",
+                          margin: "4.0px 0 0",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-muted)",
                         }}
@@ -874,7 +874,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     {ocSeleccionada && (
                       <p
                         style={{
-                          margin: "4px 0 0",
+                          margin: "4.0px 0 0",
                           fontSize: "var(--tipo-caption)",
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-secondary)",
@@ -993,7 +993,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     style={{
                       background: "var(--bg-base)",
                       borderRadius: 10,
-                      padding: 14,
+                      padding: 16,
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1014,8 +1014,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
-                          gap: 12,
-                          marginBottom: 6,
+                          gap: 16,
+                          marginBottom: 8,
                         }}
                       >
                         <span
@@ -1046,7 +1046,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                         paddingTop: 8,
                         display: "flex",
                         justifyContent: "space-between",
-                        gap: 12,
+                        gap: 16,
                       }}
                     >
                       <span
@@ -1079,7 +1079,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     display: "flex",
                     flexWrap: "wrap",
                     justifyContent: "flex-end",
-                    gap: 10,
+                    gap: 8,
                     paddingTop: 8,
                     borderTop: "1px solid var(--border-subtle)",
                     marginTop: "auto",
@@ -1093,7 +1093,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       color: "var(--text-secondary)",
                       border: "1px solid var(--border-default)",
                       borderRadius: 8,
-                      padding: "9px 16px",
+                      padding: "8px 16px",
                       fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       cursor: "pointer",
@@ -1107,14 +1107,14 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
+                      gap: 8,
                       background: saving
                         ? "var(--text-muted)"
                         : "var(--primary)",
                       color: "var(--text-inverse)",
                       border: "none",
                       borderRadius: 8,
-                      padding: "9px 16px",
+                      padding: "8px 16px",
                       fontSize: "var(--tipo-caption)",
                       fontWeight: 700,
                       cursor: saving ? "not-allowed" : "pointer",

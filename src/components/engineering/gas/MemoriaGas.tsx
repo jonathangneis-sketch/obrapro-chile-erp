@@ -1411,7 +1411,7 @@ export default function MemoriaGas({
                           <th
                             key={h}
                             style={{
-                              padding: "4px 8px",
+                              padding: "4.0px 8px",
                               color: "var(--text-muted)",
                               fontWeight: 900,
                               textTransform: "uppercase",
@@ -1438,7 +1438,7 @@ export default function MemoriaGas({
                         >
                           <td
                             style={{
-                              padding: "3px 8px",
+                              padding: "3.0px 8px",
                               color: "var(--text-primary)",
                               fontWeight: 600,
                             }}
@@ -1447,7 +1447,7 @@ export default function MemoriaGas({
                           </td>
                           <td
                             style={{
-                              padding: "3px 8px",
+                              padding: "3.0px 8px",
                               fontFamily: "monospace",
                               color: "var(--primary)",
                               textAlign: "right",
@@ -1457,7 +1457,7 @@ export default function MemoriaGas({
                           </td>
                           <td
                             style={{
-                              padding: "3px 8px",
+                              padding: "3.0px 8px",
                               fontFamily: "monospace",
                               color: "var(--text-secondary)",
                               textAlign: "center",
@@ -1470,7 +1470,7 @@ export default function MemoriaGas({
                           </td>
                           <td
                             style={{
-                              padding: "3px 8px",
+                              padding: "3.0px 8px",
                               fontFamily: "monospace",
                               color: "var(--status-warning)",
                               textAlign: "right",
@@ -1494,7 +1494,7 @@ export default function MemoriaGas({
                         <td
                           colSpan={3}
                           style={{
-                            padding: "5px 8px",
+                            padding: "8px 8px",
                             color: "var(--primary)",
                             fontWeight: 900,
                             textTransform: "uppercase",
@@ -1505,7 +1505,7 @@ export default function MemoriaGas({
                         </td>
                         <td
                           style={{
-                            padding: "5px 8px",
+                            padding: "8px 8px",
                             fontFamily: "monospace",
                             color: "var(--status-warning)",
                             fontWeight: 900,
@@ -1588,7 +1588,7 @@ export default function MemoriaGas({
                       <th
                         key={h}
                         style={{
-                          padding: "4px 8px",
+                          padding: "4.0px 8px",
                           color: "var(--text-muted)",
                           fontWeight: 900,
                           fontSize: "var(--tipo-caption)",
@@ -1630,7 +1630,7 @@ export default function MemoriaGas({
                         >
                           {/* Checkbox Tipo A */}
                           <td
-                            style={{ padding: "4px 8px", textAlign: "center" }}
+                            style={{ padding: "4.0px 8px", textAlign: "center" }}
                           >
                             <input
                               type="checkbox"
@@ -1652,7 +1652,7 @@ export default function MemoriaGas({
                           {/* Artefacto */}
                           <td
                             style={{
-                              padding: "4px 8px",
+                              padding: "4.0px 8px",
                               color: "var(--text-primary)",
                               fontWeight: 600,
                               whiteSpace: "nowrap",
@@ -1663,7 +1663,7 @@ export default function MemoriaGas({
                           {/* Potencia */}
                           <td
                             style={{
-                              padding: "4px 8px",
+                              padding: "4.0px 8px",
                               textAlign: "right",
                               fontFamily: "monospace",
                               color: "var(--primary)",
@@ -1679,7 +1679,7 @@ export default function MemoriaGas({
                           {/* V_min */}
                           <td
                             style={{
-                              padding: "4px 8px",
+                              padding: "4.0px 8px",
                               textAlign: "right",
                               fontFamily: "monospace",
                               color: r.volumenMinimoM3
@@ -1694,7 +1694,7 @@ export default function MemoriaGas({
                               : "—"}
                           </td>
                           {/* V real input */}
-                          <td style={{ padding: "3px 6px" }}>
+                          <td style={{ padding: "3.0px 8px" }}>
                             {item.estipoA && r.requiereVolumenMinimo ? (
                               <input
                                 type="number"
@@ -1729,7 +1729,7 @@ export default function MemoriaGas({
                           </td>
                           {/* Tipo ventilación */}
                           <td
-                            style={{ padding: "3px 6px", textAlign: "center" }}
+                            style={{ padding: "3.0px 8px", textAlign: "center" }}
                           >
                             {item.estipoA ? (
                               <select
@@ -1747,7 +1747,7 @@ export default function MemoriaGas({
                                   fontSize: "var(--tipo-caption)",
                                   minHeight: 24,
                                   color: "var(--text-primary)",
-                                  padding: "2px 4px",
+                                  padding: "2.0px 4.0px",
                                 }}
                               >
                                 <option value="DIRECTA">Directa</option>
@@ -1762,7 +1762,7 @@ export default function MemoriaGas({
                           {/* A_celosía_min */}
                           <td
                             style={{
-                              padding: "4px 8px",
+                              padding: "4.0px 8px",
                               textAlign: "right",
                               fontFamily: "monospace",
                               color: "var(--status-warning)",
@@ -1774,7 +1774,7 @@ export default function MemoriaGas({
                               : "—"}
                           </td>
                           {/* A_celosía real input */}
-                          <td style={{ padding: "3px 6px" }}>
+                          <td style={{ padding: "3.0px 8px" }}>
                             {item.estipoA ? (
                               <input
                                 type="number"
@@ -1809,7 +1809,7 @@ export default function MemoriaGas({
                           </td>
                           {/* Art.62 badge */}
                           <td
-                            style={{ padding: "4px 8px", textAlign: "center" }}
+                            style={{ padding: "4.0px 8px", textAlign: "center" }}
                           >
                             {!item.estipoA || !r.requiereVolumenMinimo ? (
                               <span
@@ -1825,7 +1825,7 @@ export default function MemoriaGas({
                                 style={{
                                   background: "color-mix(in srgb, var(--status-success) 15%, transparent)",
                                   color: "var(--status-success)",
-                                  padding: "1px 6px",
+                                  padding: "1.0px 8px",
                                   borderRadius: 9,
                                   fontWeight: 900,
                                   fontSize: "var(--tipo-caption)",
@@ -1838,7 +1838,7 @@ export default function MemoriaGas({
                                 style={{
                                   background: "color-mix(in srgb, var(--status-error) 12%, transparent)",
                                   color: "var(--status-error)",
-                                  padding: "1px 6px",
+                                  padding: "1.0px 8px",
                                   borderRadius: 9,
                                   fontWeight: 900,
                                   fontSize: "var(--tipo-caption)",
@@ -1854,7 +1854,7 @@ export default function MemoriaGas({
                           </td>
                           {/* Art.63 badge */}
                           <td
-                            style={{ padding: "4px 8px", textAlign: "center" }}
+                            style={{ padding: "4.0px 8px", textAlign: "center" }}
                           >
                             {!item.estipoA ? (
                               <span
@@ -1870,7 +1870,7 @@ export default function MemoriaGas({
                                 style={{
                                   background: "color-mix(in srgb, var(--status-success) 15%, transparent)",
                                   color: "var(--status-success)",
-                                  padding: "1px 6px",
+                                  padding: "1.0px 8px",
                                   borderRadius: 9,
                                   fontWeight: 900,
                                   fontSize: "var(--tipo-caption)",
@@ -1883,7 +1883,7 @@ export default function MemoriaGas({
                                 style={{
                                   background: "color-mix(in srgb, var(--status-error) 12%, transparent)",
                                   color: "var(--status-error)",
-                                  padding: "1px 6px",
+                                  padding: "1.0px 8px",
                                   borderRadius: 9,
                                   fontWeight: 900,
                                   fontSize: "var(--tipo-caption)",

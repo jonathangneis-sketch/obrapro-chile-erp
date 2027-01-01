@@ -147,7 +147,7 @@ export default function VerificacionCondensacion({
   const inputStyle: React.CSSProperties = {
     width: 52,
     minHeight: 24, // mínimo táctil (auditoría responsive)
-    padding: "3px 6px",
+    padding: "3.0px 8px",
     fontSize: "var(--tipo-caption)",
     fontFamily: "var(--font-mono, monospace)",
     background: "var(--bg-base)",
@@ -160,7 +160,7 @@ export default function VerificacionCondensacion({
     fontSize: "var(--tipo-caption)",
     color: "var(--text-muted)",
     display: "block",
-    marginBottom: 2,
+    marginBottom: 2.0,
   };
 
   return (
@@ -169,7 +169,7 @@ export default function VerificacionCondensacion({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
       style={{
-        marginTop: 10,
+        marginTop: 8,
         border: `1px solid ${riesgo ? "var(--status-error)" : faltanMu ? "var(--status-warning)" : "var(--border-default)"}`,
         borderRadius: 8,
         background: "var(--bg-elevated)",
@@ -183,7 +183,7 @@ export default function VerificacionCondensacion({
           flexWrap: "wrap",
           alignItems: "center",
           gap: 8,
-          padding: "8px 12px",
+          padding: "8px 16px",
           borderBottom: "1px solid var(--border-subtle)",
           background: "var(--bg-surface)",
         }}
@@ -216,8 +216,8 @@ export default function VerificacionCondensacion({
       <div
         style={{
           display: "flex",
-          gap: 14,
-          padding: "10px 12px",
+          gap: 16,
+          padding: "8px 16px",
           flexWrap: "wrap",
           alignItems: "flex-end",
         }}
@@ -274,7 +274,7 @@ export default function VerificacionCondensacion({
           display: "flex",
           alignItems: "flex-start",
           gap: 8,
-          padding: "10px 12px",
+          padding: "8px 16px",
           borderTop: "1px solid var(--border-subtle)",
           background: riesgo
             ? "color-mix(in srgb, var(--status-error) 8%, transparent)"
@@ -289,7 +289,7 @@ export default function VerificacionCondensacion({
             style={{
               color: "var(--status-error)",
               flexShrink: 0,
-              marginTop: 1,
+              marginTop: 1.0,
             }}
           />
         ) : faltanMu ? (
@@ -298,7 +298,7 @@ export default function VerificacionCondensacion({
             style={{
               color: "var(--status-warning)",
               flexShrink: 0,
-              marginTop: 1,
+              marginTop: 1.0,
             }}
           />
         ) : (
@@ -307,7 +307,7 @@ export default function VerificacionCondensacion({
             style={{
               color: "var(--status-success)",
               flexShrink: 0,
-              marginTop: 1,
+              marginTop: 1.0,
             }}
           />
         )}
@@ -332,7 +332,7 @@ export default function VerificacionCondensacion({
               style={{
                 fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
-                marginTop: 2,
+                marginTop: 2.0,
               }}
             >
               Capa crítica: <strong>{resultado.criticalLayerName}</strong>
@@ -355,7 +355,7 @@ export default function VerificacionCondensacion({
             display: "flex",
             alignItems: "flex-start",
             gap: 8,
-            padding: "10px 12px",
+            padding: "8px 16px",
             borderTop: "1px solid var(--border-subtle)",
             background: superficial.cumple
               ? "transparent"
@@ -368,7 +368,7 @@ export default function VerificacionCondensacion({
               style={{
                 color: "var(--status-success)",
                 flexShrink: 0,
-                marginTop: 1,
+                marginTop: 1.0,
               }}
             />
           ) : (
@@ -377,7 +377,7 @@ export default function VerificacionCondensacion({
               style={{
                 color: "var(--status-warning)",
                 flexShrink: 0,
-                marginTop: 1,
+                marginTop: 1.0,
               }}
             />
           )}
@@ -397,7 +397,7 @@ export default function VerificacionCondensacion({
                   fontSize: "var(--tipo-caption)",
                   fontWeight: 400,
                   color: "var(--text-muted)",
-                  marginLeft: 6,
+                  marginLeft: 8,
                 }}
               >
                 paño plano · ISO 13788
@@ -407,7 +407,7 @@ export default function VerificacionCondensacion({
               style={{
                 fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
-                marginTop: 3,
+                marginTop: 3.0,
                 fontFamily: "var(--font-mono, monospace)",
               }}
             >
@@ -422,7 +422,7 @@ export default function VerificacionCondensacion({
                 style={{
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-secondary)",
-                  marginTop: 3,
+                  marginTop: 3.0,
                   lineHeight: 1.5,
                 }}
               >
@@ -438,7 +438,7 @@ export default function VerificacionCondensacion({
               style={{
                 fontSize: "var(--tipo-caption)",
                 color: "var(--text-muted)",
-                marginTop: 4,
+                marginTop: 4.0,
                 lineHeight: 1.5,
               }}
             >
@@ -455,7 +455,7 @@ export default function VerificacionCondensacion({
       {resultado.warnings.length > 0 && (
         <div
           style={{
-            padding: "8px 12px",
+            padding: "8px 16px",
             borderTop: "1px solid var(--border-subtle)",
           }}
         >
@@ -479,15 +479,15 @@ export default function VerificacionCondensacion({
         <div
           style={{
             display: "flex",
-            gap: 7,
-            padding: "8px 12px",
+            gap: 8,
+            padding: "8px 16px",
             borderTop: "1px solid var(--border-subtle)",
             background: "var(--bg-surface)",
           }}
         >
           <Info
             size={12}
-            style={{ color: "var(--text-muted)", flexShrink: 0, marginTop: 1 }}
+            style={{ color: "var(--text-muted)", flexShrink: 0, marginTop: 1.0 }}
           />
           <span
             style={{

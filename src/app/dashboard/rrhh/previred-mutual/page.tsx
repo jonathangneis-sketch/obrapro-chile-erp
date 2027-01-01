@@ -442,7 +442,7 @@ export default function PreviredMutualPage() {
           aria-hidden
           size={18}
           strokeWidth={2.5}
-          style={{ color: "var(--primary)", marginTop: 1, flexShrink: 0 }}
+          style={{ color: "var(--primary)", marginTop: 1.0, flexShrink: 0 }}
         />
         <span>
           {fuente === "liquidaciones" ? (

@@ -307,7 +307,7 @@ function EstadoBadge({ estado }: { estado: EstadoLiquidacion }) {
   return (
     <span
       style={{
-        padding: "4px 8px",
+        padding: "4.0px 8px",
         background: s.bg,
         color: s.color,
         border: s.border,

@@ -177,7 +177,7 @@ export default function SencePage() {
 
   const inputStyle = {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
@@ -188,7 +188,7 @@ export default function SencePage() {
 
   const labelStyle = {
     display: "block",
-    marginBottom: "6px",
+    marginBottom: "8px",
     fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
@@ -232,7 +232,7 @@ export default function SencePage() {
               color: "var(--text-inverse)",
               border: "none",
               borderRadius: "999px",
-              padding: "10px 22px",
+              padding: "8px 24px",
               fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               cursor: "pointer",
@@ -251,8 +251,8 @@ export default function SencePage() {
             flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: "12px",
-            padding: "14px 18px",
+            gap: "16px",
+            padding: "16px 16px",
             marginBottom: "24px",
             borderRadius: "12px",
             border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
@@ -273,7 +273,7 @@ export default function SencePage() {
               color: "var(--status-error)",
               border: "1px solid var(--status-error)",
               borderRadius: "8px",
-              padding: "6px 12px",
+              padding: "8px 16px",
               fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               cursor: "pointer",
@@ -304,20 +304,20 @@ export default function SencePage() {
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: "16px",
-                padding: "16px 20px",
+                padding: "16px 24px",
               }}
             >
               <div style={{ fontSize: "var(--tipo-caption)", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" }}>
                 {k.label}
               </div>
-              <div style={{ fontSize: "var(--tipo-titulo)", fontWeight: 900, color: k.color, marginTop: "4px" }}>{k.valor}</div>
+              <div style={{ fontSize: "var(--tipo-titulo)", fontWeight: 900, color: k.color, marginTop: "4.0px" }}>{k.valor}</div>
             </div>
           ))}
         </div>
       )}
 
       {items.length > 0 && (
-        <div style={{ position: "relative", maxWidth: "384px", marginBottom: "20px" }}>
+        <div style={{ position: "relative", maxWidth: "384px", marginBottom: "24px" }}>
           <Search
             size={16}
             color="var(--text-muted)"
@@ -328,7 +328,7 @@ export default function SencePage() {
             placeholder="Buscar por curso u OTEC…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ ...inputStyle, paddingLeft: "36px" }}
+            style={{ ...inputStyle, paddingLeft: "40px" }}
           />
         </div>
       )}
@@ -341,7 +341,7 @@ export default function SencePage() {
             border: "1px solid var(--border-default)",
             borderRadius: "20px",
             padding: "clamp(16px, 4vw, 28px)",
-            marginBottom: "28px",
+            marginBottom: "32px",
           }}
         >
           <h2
@@ -349,7 +349,7 @@ export default function SencePage() {
               fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
-              margin: "0 0 20px 0",
+              margin: "0 0 24px 0",
             }}
           >
             Nuevo Curso vía Franquicia Tributaria SENCE
@@ -359,8 +359,8 @@ export default function SencePage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div className="@xl:col-span-2">
@@ -402,8 +402,8 @@ export default function SencePage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -465,7 +465,7 @@ export default function SencePage() {
           </div>
 
           <div
-            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "16px" }}
           >
             <button
               type="button"
@@ -475,7 +475,7 @@ export default function SencePage() {
                 color: "var(--text-secondary)",
                 border: "1px solid var(--border-default)",
                 borderRadius: "999px",
-                padding: "9px 18px",
+                padding: "8px 16px",
                 fontSize: "var(--tipo-caption)",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -491,7 +491,7 @@ export default function SencePage() {
                 color: "var(--text-inverse)",
                 border: "none",
                 borderRadius: "999px",
-                padding: "9px 18px",
+                padding: "8px 16px",
                 fontSize: "var(--tipo-caption)",
                 fontWeight: 700,
                 cursor: saving ? "not-allowed" : "pointer",
@@ -517,7 +517,7 @@ export default function SencePage() {
           <BookOpen
             size={32}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
+            style={{ margin: "0 auto 16px" }}
           />
           <p
             style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
@@ -555,7 +555,7 @@ export default function SencePage() {
                       <th
                         key={h}
                         style={{
-                          padding: "12px 16px",
+                          padding: "16px 16px",
                           textAlign: "left",
                           fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
@@ -589,7 +589,7 @@ export default function SencePage() {
                         ).style.background = "transparent")
                       }
                     >
-                      <td style={{ padding: "14px 16px" }}>
+                      <td style={{ padding: "16px 16px" }}>
                         <div
                           style={{
                             display: "flex",
@@ -600,7 +600,7 @@ export default function SencePage() {
                           <Target
                             size={14}
                             color="var(--primary)"
-                            style={{ marginTop: "2px" }}
+                            style={{ marginTop: "2.0px" }}
                           />
                           <div>
                             <div
@@ -625,7 +625,7 @@ export default function SencePage() {
                       </td>
                       <td
                         style={{
-                          padding: "14px 16px",
+                          padding: "16px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -634,7 +634,7 @@ export default function SencePage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "4px",
+                            gap: "8px",
                           }}
                         >
                           <Calendar size={12} /> {fmtMes(item.fechaEjecucion)}
@@ -642,7 +642,7 @@ export default function SencePage() {
                       </td>
                       <td
                         style={{
-                          padding: "14px 16px",
+                          padding: "16px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                           fontWeight: 500,
@@ -652,7 +652,7 @@ export default function SencePage() {
                       </td>
                       <td
                         style={{
-                          padding: "14px 16px",
+                          padding: "16px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                         }}
@@ -661,7 +661,7 @@ export default function SencePage() {
                       </td>
                       <td
                         style={{
-                          padding: "14px 16px",
+                          padding: "16px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--status-success)",
                           fontWeight: 700,
@@ -671,21 +671,21 @@ export default function SencePage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "4px",
+                            gap: "8px",
                           }}
                         >
                           <DollarSign size={12} color="var(--status-success)" />{" "}
                           {formatCLP(item.montoImputable)}
                         </div>
                       </td>
-                      <td style={{ padding: "14px 16px" }}>
+                      <td style={{ padding: "16px 16px" }}>
                         <select
                           value={item.estado}
                           disabled={actualizandoId === item.id}
                           onChange={(e) => void cambiarEstado(item, e.target.value as CursoSence["estado"])}
                           aria-label={`Estado del curso ${item.nombreCurso}`}
                           style={{
-                            padding: "4px 8px",
+                            padding: "4.0px 8px",
                             background:
                               item.estado === "Liquidado SENCE"
                                 ? "color-mix(in srgb, var(--status-success) 10%, transparent)"

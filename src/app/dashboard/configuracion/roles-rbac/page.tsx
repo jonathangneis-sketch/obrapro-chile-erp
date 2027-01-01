@@ -254,7 +254,7 @@ export default function RolesRBACPage() {
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.08em",
-            padding: "2px 7px",
+            padding: "2.0px 8px",
             background: "var(--bg-elevated)",
             border: "1px solid var(--border-subtle)",
             color: "var(--text-muted)",
@@ -271,8 +271,8 @@ export default function RolesRBACPage() {
           border: "1px solid var(--border-subtle)",
           borderLeft: "3px solid var(--primary)",
           borderRadius: "8px",
-          padding: "12px 16px",
-          marginBottom: "20px",
+          padding: "16px 16px",
+          marginBottom: "24px",
           display: "flex",
           gap: "16px",
           alignItems: "flex-start",
@@ -302,13 +302,13 @@ export default function RolesRBACPage() {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: "6px",
+            gap: "8px",
             fontSize: "var(--tipo-caption)",
             fontWeight: 600,
             color: "var(--primary)",
             border: "1px solid var(--border-default)",
             borderRadius: "8px",
-            padding: "7px 12px",
+            padding: "8px 16px",
             textDecoration: "none",
             whiteSpace: "nowrap",
           }}
@@ -324,7 +324,7 @@ export default function RolesRBACPage() {
           border: "1px solid var(--border-subtle)",
           borderRadius: "12px",
           overflow: "hidden",
-          marginBottom: "20px",
+          marginBottom: "24px",
         }}
       >
         <div style={{ overflowX: "auto" }}>
@@ -335,7 +335,7 @@ export default function RolesRBACPage() {
                   <th
                     style={{
                       textAlign: "left",
-                      padding: "10px 14px",
+                      padding: "8px 16px",
                       fontSize: "var(--tipo-caption)",
                       fontWeight: 800,
                       textTransform: "uppercase",
@@ -354,7 +354,7 @@ export default function RolesRBACPage() {
                     <th
                       key={m}
                       style={{
-                        padding: "10px 8px",
+                        padding: "8px 8px",
                         fontSize: "var(--tipo-caption)",
                         fontWeight: 800,
                         textTransform: "uppercase",
@@ -369,7 +369,7 @@ export default function RolesRBACPage() {
                   ))}
                   <th
                     style={{
-                      padding: "10px 14px",
+                      padding: "8px 16px",
                       fontSize: "var(--tipo-caption)",
                       fontWeight: 800,
                       textTransform: "uppercase",
@@ -389,13 +389,13 @@ export default function RolesRBACPage() {
                   <tr key={rol.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                     <td
                       style={{
-                        padding: "10px 14px",
+                        padding: "8px 16px",
                         position: "sticky",
                         left: 0,
                         background: "var(--bg-surface)",
                       }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <div
                           style={{
                             width: "28px",
@@ -433,13 +433,13 @@ export default function RolesRBACPage() {
                       </div>
                     </td>
                     {MODULOS.map((m) => (
-                      <td key={m} style={{ padding: "10px 8px", textAlign: "center" }}>
+                      <td key={m} style={{ padding: "8px 8px", textAlign: "center" }}>
                         <CeldaAcceso nivel={nivelAcceso(m, rol.id)} />
                       </td>
                     ))}
                     <td
                       style={{
-                        padding: "10px 14px",
+                        padding: "8px 16px",
                         fontSize: "var(--tipo-caption)",
                         color: "var(--text-secondary)",
                         whiteSpace: "nowrap",
@@ -460,7 +460,7 @@ export default function RolesRBACPage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))",
-          gap: "14px",
+          gap: "16px",
         }}
       >
         <div
@@ -468,7 +468,7 @@ export default function RolesRBACPage() {
             background: "var(--bg-surface)",
             border: "1px solid var(--border-subtle)",
             borderRadius: "10px",
-            padding: "14px 16px",
+            padding: "16px 16px",
           }}
         >
           <p
@@ -478,7 +478,7 @@ export default function RolesRBACPage() {
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "var(--text-muted)",
-              margin: "0 0 10px",
+              margin: "0 0 8px",
             }}
           >
             Leyenda
@@ -490,7 +490,7 @@ export default function RolesRBACPage() {
               listStyle: "none",
               display: "flex",
               flexDirection: "column",
-              gap: "7px",
+              gap: "8px",
               fontSize: "var(--tipo-caption)",
               color: "var(--text-secondary)",
             }}
@@ -514,7 +514,7 @@ export default function RolesRBACPage() {
             border: "1px solid var(--border-subtle)",
             borderLeft: "3px solid var(--accent)",
             borderRadius: "10px",
-            padding: "14px 16px",
+            padding: "16px 16px",
           }}
         >
           <p
@@ -524,7 +524,7 @@ export default function RolesRBACPage() {
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "var(--text-muted)",
-              margin: "0 0 10px",
+              margin: "0 0 8px",
             }}
           >
             Límites conocidos de este mapa
@@ -535,7 +535,7 @@ export default function RolesRBACPage() {
               paddingLeft: 16,
               display: "flex",
               flexDirection: "column",
-              gap: "6px",
+              gap: "8px",
               fontSize: "var(--tipo-caption)",
               color: "var(--text-secondary)",
               lineHeight: 1.5,

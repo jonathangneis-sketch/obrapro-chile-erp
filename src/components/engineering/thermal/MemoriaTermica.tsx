@@ -146,7 +146,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       style={{
         background: "var(--bg-base)",
         color: "var(--text-primary)",
-        padding: "20px",
+        padding: "24px",
       }}
     >
       {/* ── Header ── */}
@@ -155,8 +155,8 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
-          gap: 12,
-          marginBottom: 20,
+          gap: 16,
+          marginBottom: 24,
         }}
       >
         <Thermometer
@@ -199,7 +199,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               color: "#fff",
               border: "none",
               borderRadius: 6,
-              padding: "7px 16px",
+              padding: "8px 16px",
               fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
@@ -214,12 +214,12 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               color: "var(--text-primary)",
               border: "1px solid var(--border-default)",
               borderRadius: 6,
-              padding: "7px 12px",
+              padding: "8px 16px",
               fontSize: "var(--tipo-caption)",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: 4,
+              gap: 8,
             }}
           >
             <FileDown size={13} /> PDF
@@ -232,7 +232,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               color: "var(--text-muted)",
               border: "1px solid var(--border-default)",
               borderRadius: 6,
-              padding: "7px 10px",
+              padding: "8px 8px",
               cursor: "pointer",
               minWidth: 36,
               minHeight: 36,
@@ -251,7 +251,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                 color: "var(--primary)",
                 border: "1px solid var(--primary)",
                 borderRadius: 6,
-                padding: "7px 12px",
+                padding: "8px 16px",
                 fontSize: "var(--tipo-caption)",
                 cursor: "pointer",
                 fontWeight: 700,
@@ -269,7 +269,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           style={{
             color: "var(--status-warning)",
             flexShrink: 0,
-            marginTop: 2,
+            marginTop: 2.0,
           }}
         />
         <div>
@@ -278,7 +278,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               color: "var(--status-warning)",
-              margin: "0 0 4px",
+              margin: "0 0 4.0px",
             }}
           >
             Comparación de referencia — verificar OGUC 4.1.10
@@ -324,13 +324,13 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             style={{
               border: "1px solid var(--status-warning)",
               borderRadius: 8,
-              padding: "12px 16px",
+              padding: "16px 16px",
               marginBottom: 16,
               background:
                 "color-mix(in srgb, var(--status-warning) 7%, var(--bg-surface))",
               display: "flex",
               alignItems: "center",
-              gap: 10,
+              gap: 8,
             }}
           >
             <AlertTriangle
@@ -360,7 +360,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                   style={{
                     fontSize: "var(--tipo-caption)",
                     color: "var(--status-warning)",
-                    marginTop: 2,
+                    marginTop: 2.0,
                   }}
                 >
                   • {w}
@@ -376,7 +376,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         style={{
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: 16,
           marginBottom: 16,
         }}
       >
@@ -443,10 +443,10 @@ function ConfigZona({
         background: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
         borderRadius: 8,
-        padding: "12px 16px",
+        padding: "16px 16px",
         marginBottom: 16,
         display: "flex",
-        gap: 20,
+        gap: 24,
         flexWrap: "wrap",
         alignItems: "flex-end",
       }}
@@ -457,7 +457,7 @@ function ConfigZona({
             fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
             display: "block",
-            marginBottom: 4,
+            marginBottom: 4.0,
           }}
           htmlFor="termico-comuna"
         >
@@ -472,7 +472,7 @@ function ConfigZona({
             color: "var(--text-primary)",
             border: "1px solid var(--border-default)",
             borderRadius: 5,
-            padding: "5px 8px",
+            padding: "8px 8px",
             fontSize: "var(--tipo-caption)",
             minWidth: 180,
           }}
@@ -491,7 +491,7 @@ function ConfigZona({
             fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
             display: "block",
-            marginBottom: 4,
+            marginBottom: 4.0,
           }}
           htmlFor="termico-zona"
         >
@@ -506,7 +506,7 @@ function ConfigZona({
             color: "var(--text-primary)",
             border: "1px solid var(--border-default)",
             borderRadius: 5,
-            padding: "5px 8px",
+            padding: "8px 8px",
             fontSize: "var(--tipo-caption)",
             width: 80,
           }}
@@ -523,7 +523,7 @@ function ConfigZona({
             style={{
               fontSize: "var(--tipo-caption)",
               color: "var(--status-warning)",
-              marginTop: 4,
+              marginTop: 4.0,
               maxWidth: 260,
             }}
           >
@@ -536,8 +536,8 @@ function ConfigZona({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 6,
-          paddingBottom: 2,
+          gap: 8,
+          paddingBottom: 2.0,
         }}
       >
         <input
@@ -557,7 +557,7 @@ function ConfigZona({
         >
           Aplica PDA
           <span
-            style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", marginLeft: 4 }}
+            style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", marginLeft: 4.0 }}
           >
             (Plan Descontam. Atmosférica)
           </span>
@@ -624,8 +624,8 @@ function ElementoCard({
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
-          gap: 10,
-          padding: "10px 14px",
+          gap: 8,
+          padding: "8px 16px",
           background: "var(--bg-elevated)",
           borderBottom: "1px solid var(--border-subtle)",
         }}
@@ -658,7 +658,7 @@ function ElementoCard({
             style={{
               display: "flex",
               flexWrap: "wrap",
-              gap: 12,
+              gap: 16,
               alignItems: "center",
             }}
           >
@@ -677,7 +677,7 @@ function ElementoCard({
               style={{
                 fontSize: "var(--tipo-caption)",
                 fontWeight: 700,
-                padding: "2px 7px",
+                padding: "2.0px 8px",
                 borderRadius: 4,
                 background:
                   "color-mix(in srgb, var(--status-warning) 12%, transparent)",
@@ -690,7 +690,7 @@ function ElementoCard({
         )}
 
         {/* Controles */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <select
             aria-label="Tipo de elemento"
             value={el.tipo}
@@ -700,7 +700,7 @@ function ElementoCard({
               color: "var(--text-secondary)",
               border: "1px solid var(--border-subtle)",
               borderRadius: 4,
-              padding: "3px 6px",
+              padding: "3.0px 8px",
               fontSize: "var(--tipo-caption)",
               minHeight: 24,
             }}
@@ -723,7 +723,7 @@ function ElementoCard({
                 color: "var(--text-secondary)",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 4,
-                padding: "3px 6px",
+                padding: "3.0px 8px",
                 fontSize: "var(--tipo-caption)",
               minHeight: 24,
               }}
@@ -748,7 +748,7 @@ function ElementoCard({
               color: "var(--text-secondary)",
               border: "1px solid var(--border-subtle)",
               borderRadius: 4,
-              padding: "3px 6px",
+              padding: "3.0px 8px",
               fontSize: "var(--tipo-caption)",
               minHeight: 24,
             }}
@@ -764,7 +764,7 @@ function ElementoCard({
               color: "var(--status-error)",
               border: "none",
               borderRadius: 4,
-              padding: "3px 7px",
+              padding: "3.0px 8px",
               cursor: "pointer",
               minWidth: 32,
               minHeight: 28,
@@ -776,14 +776,14 @@ function ElementoCard({
       </div>
 
       {/* Cuerpo: superficie + capas/secciones */}
-      <div style={{ padding: "12px 14px" }}>
+      <div style={{ padding: "16px 16px" }}>
         {/* Superficie */}
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
             gap: 16,
-            marginBottom: 10,
+            marginBottom: 8,
             alignItems: "center",
           }}
         >
@@ -793,7 +793,7 @@ function ElementoCard({
                 fontSize: "var(--tipo-caption)",
                 color: "var(--text-muted)",
                 display: "block",
-                marginBottom: 2,
+                marginBottom: 2.0,
               }}
               htmlFor={`${idBase}-superficie`}
             >
@@ -814,7 +814,7 @@ function ElementoCard({
                 color: "var(--text-primary)",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 4,
-                padding: "4px 6px",
+                padding: "4.0px 8px",
                 fontSize: "var(--tipo-caption)",
                 fontFamily: "monospace",
               }}
@@ -829,7 +829,7 @@ function ElementoCard({
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
                   display: "block",
-                  marginBottom: 2,
+                  marginBottom: 2.0,
                 }}
                 htmlFor={`${idBase}-u-ventana`}
               >
@@ -853,7 +853,7 @@ function ElementoCard({
                   color: "var(--text-primary)",
                   border: "1px solid var(--border-subtle)",
                   borderRadius: 4,
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   fontSize: "var(--tipo-caption)",
                   fontFamily: "monospace",
                 }}
@@ -863,7 +863,7 @@ function ElementoCard({
                 style={{
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
-                  marginLeft: 4,
+                  marginLeft: 4.0,
                 }}
               >
                 ej: VS=5.8 / DVH=2.7 / DVH Low-E=1.9
@@ -914,13 +914,13 @@ function ElementoCard({
                   fontSize: "var(--tipo-caption)",
                   color: "var(--status-error)",
                   display: "flex",
-                  gap: 4,
-                  marginBottom: 2,
+                  gap: 8,
+                  marginBottom: 2.0,
                 }}
               >
                 <AlertTriangle
                   size={10}
-                  style={{ flexShrink: 0, marginTop: 1 }}
+                  style={{ flexShrink: 0, marginTop: 1.0 }}
                 />
                 {w}
               </div>
@@ -955,7 +955,7 @@ function CapasTable({
         style={{
           fontSize: "var(--tipo-caption)",
           color: "var(--text-muted)",
-          marginBottom: 6,
+          marginBottom: 8,
           textTransform: "uppercase",
           letterSpacing: "0.05em",
         }}
@@ -975,7 +975,7 @@ function CapasTable({
             <tr style={{ background: "var(--bg-elevated)" }}>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "left",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -986,7 +986,7 @@ function CapasTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "left",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -998,7 +998,7 @@ function CapasTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1009,7 +1009,7 @@ function CapasTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1020,7 +1020,7 @@ function CapasTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1029,7 +1029,7 @@ function CapasTable({
               >
                 R (m²K/W)
               </th>
-              <th style={{ padding: "4px 6px", width: 60 }} />
+              <th style={{ padding: "4.0px 8px", width: 60 }} />
             </tr>
           </thead>
           <tbody>
@@ -1045,15 +1045,15 @@ function CapasTable({
                 >
                   <td
                     style={{
-                      padding: "4px 6px",
+                      padding: "4.0px 8px",
                       color: "var(--text-muted)",
                       fontFamily: "monospace",
                     }}
                   >
                     {i + 1}
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
-                    <div style={{ display: "flex", gap: 4 }}>
+                  <td style={{ padding: "4.0px 8px" }}>
+                    <div style={{ display: "flex", gap: 8 }}>
                       <input aria-label="Material..."
                         value={c.nombre}
                         onChange={(e) =>
@@ -1088,7 +1088,7 @@ function CapasTable({
                           color: "var(--text-muted)",
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 3,
-                          padding: "2px 4px",
+                          padding: "2.0px 4.0px",
                           fontSize: "var(--tipo-caption)",
                           minHeight: 24,
                         }}
@@ -1104,7 +1104,7 @@ function CapasTable({
                       </select>
                     </div>
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
+                  <td style={{ padding: "4.0px 8px" }}>
                     <input
                       type="number"
                       min={0}
@@ -1122,7 +1122,7 @@ function CapasTable({
                         color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "3px 5px",
+                        padding: "3.0px 8px",
                         fontSize: "var(--tipo-caption)",
                         minHeight: 24,
                         fontFamily: "monospace",
@@ -1130,7 +1130,7 @@ function CapasTable({
                       }}
                     />
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
+                  <td style={{ padding: "4.0px 8px" }}>
                     <input
                       type="number"
                       min={0}
@@ -1148,7 +1148,7 @@ function CapasTable({
                         color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "3px 5px",
+                        padding: "3.0px 8px",
                         fontSize: "var(--tipo-caption)",
                         minHeight: 24,
                         fontFamily: "monospace",
@@ -1158,7 +1158,7 @@ function CapasTable({
                   </td>
                   <td
                     style={{
-                      padding: "4px 6px",
+                      padding: "4.0px 8px",
                       textAlign: "right",
                       fontFamily: "monospace",
                       fontSize: "var(--tipo-caption)",
@@ -1167,8 +1167,8 @@ function CapasTable({
                   >
                     {R > 0 ? R.toFixed(3) : "—"}
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
-                    <div style={{ display: "flex", gap: 2 }}>
+                  <td style={{ padding: "4.0px 8px" }}>
+                    <div style={{ display: "flex", gap: 8 }}>
                       <button
                         onClick={() => onMove(c.id, "UP")}
                         style={btnSmall}
@@ -1230,7 +1230,7 @@ function SeccionesTable({
         style={{
           fontSize: "var(--tipo-caption)",
           color: "var(--text-muted)",
-          marginBottom: 6,
+          marginBottom: 8,
           textTransform: "uppercase",
           letterSpacing: "0.05em",
           display: "flex",
@@ -1262,7 +1262,7 @@ function SeccionesTable({
             <tr style={{ background: "var(--bg-elevated)" }}>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "left",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1274,7 +1274,7 @@ function SeccionesTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1285,7 +1285,7 @@ function SeccionesTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1296,7 +1296,7 @@ function SeccionesTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1307,7 +1307,7 @@ function SeccionesTable({
               </th>
               <th
                 style={{
-                  padding: "4px 6px",
+                  padding: "4.0px 8px",
                   textAlign: "right",
                   fontSize: "var(--tipo-caption)",
                   color: "var(--text-muted)",
@@ -1316,7 +1316,7 @@ function SeccionesTable({
               >
                 U_sec
               </th>
-              <th style={{ padding: "4px 6px", width: 32 }} />
+              <th style={{ padding: "4.0px 8px", width: 32 }} />
             </tr>
           </thead>
           <tbody>
@@ -1330,8 +1330,8 @@ function SeccionesTable({
                   key={s.id}
                   style={{ borderBottom: "1px solid var(--border-subtle)" }}
                 >
-                  <td style={{ padding: "4px 6px" }}>
-                    <div style={{ display: "flex", gap: 4 }}>
+                  <td style={{ padding: "4.0px 8px" }}>
+                    <div style={{ display: "flex", gap: 8 }}>
                       <input
                         aria-label="Nombre de la sección"
                         value={s.nombre}
@@ -1366,7 +1366,7 @@ function SeccionesTable({
                           color: "var(--text-muted)",
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 3,
-                          padding: "2px 4px",
+                          padding: "2.0px 4.0px",
                           fontSize: "var(--tipo-caption)",
                           minHeight: 24,
                         }}
@@ -1382,7 +1382,7 @@ function SeccionesTable({
                       </select>
                     </div>
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
+                  <td style={{ padding: "4.0px 8px" }}>
                     <input
                       type="number"
                       min={0}
@@ -1401,7 +1401,7 @@ function SeccionesTable({
                         color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "3px 5px",
+                        padding: "3.0px 8px",
                         fontSize: "var(--tipo-caption)",
                         minHeight: 24,
                         fontFamily: "monospace",
@@ -1409,7 +1409,7 @@ function SeccionesTable({
                       }}
                     />
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
+                  <td style={{ padding: "4.0px 8px" }}>
                     <input
                       type="number"
                       min={0}
@@ -1427,7 +1427,7 @@ function SeccionesTable({
                         color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "3px 5px",
+                        padding: "3.0px 8px",
                         fontSize: "var(--tipo-caption)",
                         minHeight: 24,
                         fontFamily: "monospace",
@@ -1435,7 +1435,7 @@ function SeccionesTable({
                       }}
                     />
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
+                  <td style={{ padding: "4.0px 8px" }}>
                     <input
                       type="number"
                       min={0}
@@ -1453,7 +1453,7 @@ function SeccionesTable({
                         color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "3px 5px",
+                        padding: "3.0px 8px",
                         fontSize: "var(--tipo-caption)",
                         minHeight: 24,
                         fontFamily: "monospace",
@@ -1463,7 +1463,7 @@ function SeccionesTable({
                   </td>
                   <td
                     style={{
-                      padding: "4px 6px",
+                      padding: "4.0px 8px",
                       textAlign: "right",
                       fontFamily: "monospace",
                       fontSize: "var(--tipo-caption)",
@@ -1472,7 +1472,7 @@ function SeccionesTable({
                   >
                     {uSec > 0 ? uSec.toFixed(3) : "—"}
                   </td>
-                  <td style={{ padding: "4px 6px" }}>
+                  <td style={{ padding: "4.0px 8px" }}>
                     <button
                       onClick={() => onRemove(s.id)}
                       style={{ ...btnSmall, color: "var(--status-error)" }}
@@ -1504,7 +1504,7 @@ function AgregarElemento({
 }) {
   return (
     <div
-      style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}
+      style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 24 }}
     >
       {(Object.keys(TIPO_LABELS) as TipoElemento[]).map((tipo) => {
         const Icon = TIPO_ICONS[tipo];
@@ -1517,12 +1517,12 @@ function AgregarElemento({
               color: "var(--text-secondary)",
               border: "1px dashed var(--border-default)",
               borderRadius: 6,
-              padding: "8px 14px",
+              padding: "8px 16px",
               fontSize: "var(--tipo-caption)",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: 5,
+              gap: 8,
               transition: "border-color 0.15s",
             }}
           >
@@ -1559,7 +1559,7 @@ function TablaVidriazo({
         background: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
         borderRadius: 8,
-        padding: "12px 16px",
+        padding: "16px 16px",
         marginTop: 8,
       }}
     >
@@ -1567,10 +1567,10 @@ function TablaVidriazo({
         style={{
           fontSize: "var(--tipo-caption)",
           fontWeight: 600,
-          marginBottom: 10,
+          marginBottom: 8,
           display: "flex",
           alignItems: "center",
-          gap: 6,
+          gap: 8,
         }}
       >
         <Sun size={14} style={{ color: "var(--accent)" }} />
@@ -1602,7 +1602,7 @@ function TablaVidriazo({
                 <th
                   key={h}
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     fontSize: "var(--tipo-caption)",
                     color: "var(--text-muted)",
                     fontWeight: 600,
@@ -1621,12 +1621,12 @@ function TablaVidriazo({
                 key={v.orientacion}
                 style={{ borderBottom: "1px solid var(--border-subtle)" }}
               >
-                <td style={{ padding: "5px 7px", fontSize: "var(--tipo-caption)" }}>
+                <td style={{ padding: "8px 8px", fontSize: "var(--tipo-caption)" }}>
                   {ORIENTACION_LABELS[v.orientacion]}
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontFamily: "monospace",
                   }}
@@ -1635,7 +1635,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontFamily: "monospace",
                   }}
@@ -1644,7 +1644,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontFamily: "monospace",
                   }}
@@ -1653,7 +1653,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontFamily: "monospace",
                   }}
@@ -1662,7 +1662,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontWeight: 700,
                     color: "var(--status-warning)",
@@ -1672,7 +1672,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontFamily: "monospace",
                   }}
@@ -1683,7 +1683,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontFamily: "monospace",
                   }}
@@ -1692,7 +1692,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontWeight: 700,
                     color: "var(--status-warning)",
@@ -1702,7 +1702,7 @@ function TablaVidriazo({
                 </td>
                 <td
                   style={{
-                    padding: "5px 7px",
+                    padding: "8px 8px",
                     textAlign: "right",
                     fontWeight: 700,
                     color: "var(--status-warning)",
@@ -1730,7 +1730,7 @@ const btnSmall: React.CSSProperties = {
   // Mínimo táctil 24 × 24 px (auditoría responsive en móvil y tablet).
   minWidth: 24,
   minHeight: 24,
-  padding: "2px 5px",
+  padding: "2.0px 8px",
   cursor: "pointer",
   display: "flex",
   alignItems: "center",
@@ -1738,15 +1738,15 @@ const btnSmall: React.CSSProperties = {
 };
 
 const addRowBtn: React.CSSProperties = {
-  marginTop: 6,
+  marginTop: 8,
   background: "transparent",
   color: "var(--primary)",
   border: "1px dashed var(--border-default)",
   borderRadius: 4,
-  padding: "4px 10px",
+  padding: "4.0px 8px",
   fontSize: "var(--tipo-caption)",
   cursor: "pointer",
   display: "flex",
   alignItems: "center",
-  gap: 4,
+  gap: 8,
 };

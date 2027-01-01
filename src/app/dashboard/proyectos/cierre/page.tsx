@@ -159,8 +159,8 @@ export default function CierrePage() {
         <div
           role="alert"
           style={{
-            marginBottom: "20px",
-            padding: "12px 16px",
+            marginBottom: "24px",
+            padding: "16px 16px",
             borderRadius: "10px",
             border: "1px solid var(--status-error)",
             background: TINTE("--status-error"),
@@ -177,7 +177,7 @@ export default function CierrePage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: "20px",
+          gap: "24px",
           marginBottom: "32px",
         }}
       >
@@ -188,7 +188,7 @@ export default function CierrePage() {
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
               borderRadius: "12px",
-              padding: "20px",
+              padding: "24px",
               display: "flex",
               alignItems: "center",
               gap: "16px",
@@ -244,7 +244,7 @@ export default function CierrePage() {
             onChange={(e) => setSearch(e.target.value)}
             style={{
               width: "100%",
-              padding: "10px 12px 10px 36px",
+              padding: "8px 16px 8px 40px",
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
               borderRadius: "8px",
@@ -305,11 +305,11 @@ export default function CierrePage() {
                 if (e.key === "Enter") router.push(`/dashboard/proyectos/${item.id}/resumen`);
               }}
             >
-              <div style={{ padding: "20px", borderBottom: "1px solid var(--border-subtle)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+              <div style={{ padding: "24px", borderBottom: "1px solid var(--border-subtle)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px", marginBottom: "16px" }}>
                   <span
                     style={{
-                      padding: "4px 8px",
+                      padding: "4.0px 8px",
                       background: TINTE("--status-error"),
                       color: "var(--status-error)",
                       borderRadius: "4px",
@@ -327,12 +327,12 @@ export default function CierrePage() {
                 <h3 style={{ fontSize: "var(--tipo-titulo)", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 8px 0", lineHeight: 1.2, overflowWrap: "anywhere" }}>
                   {item.nombre}
                 </h3>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", fontSize: "var(--tipo-caption)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-secondary)", fontSize: "var(--tipo-caption)" }}>
                   <Building size={14} color="var(--primary)" /> {item.cliente || "Sin cliente"}
                 </div>
               </div>
 
-              <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "12px", flexGrow: 1 }}>
+              <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "16px", flexGrow: 1 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-secondary)", fontSize: "var(--tipo-caption)" }}>
                   <MapPin size={14} color="var(--text-muted)" />
                   {[item.comuna, item.region].filter(Boolean).join(", ") || "Sin ubicación"}
@@ -350,7 +350,7 @@ export default function CierrePage() {
 
               <div
                 style={{
-                  padding: "16px 20px",
+                  padding: "16px 24px",
                   background: "var(--bg-elevated)",
                   borderTop: "1px solid var(--border-subtle)",
                   display: "flex",
@@ -363,7 +363,7 @@ export default function CierrePage() {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "8px",
                     color: "var(--primary)",
                     fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
@@ -389,7 +389,7 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
         alignItems: "center",
         justifyContent: "space-between",
         flexWrap: "wrap",
-        gap: "4px 12px",
+        gap: "8px 16px",
         paddingTop: "8px",
         borderTop: "1px dashed var(--border-subtle)",
       }}

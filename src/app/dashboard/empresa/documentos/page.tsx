@@ -131,7 +131,7 @@ export default function DocumentosEmpresaPage() {
 
   const inputStyle = {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
@@ -142,7 +142,7 @@ export default function DocumentosEmpresaPage() {
 
   const labelStyle = {
     display: "block",
-    marginBottom: "6px",
+    marginBottom: "8px",
     fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
@@ -241,7 +241,7 @@ export default function DocumentosEmpresaPage() {
               fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
-              margin: "0 0 20px 0",
+              margin: "0 0 24px 0",
             }}
           >
             Añadir Nuevo Documento
@@ -251,8 +251,8 @@ export default function DocumentosEmpresaPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div style={{ gridColumn: "1 / -1" }}>
@@ -309,8 +309,8 @@ export default function DocumentosEmpresaPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -336,7 +336,7 @@ export default function DocumentosEmpresaPage() {
           </div>
 
           <div
-            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "16px" }}
           >
             <button
               type="button"
@@ -388,7 +388,7 @@ export default function DocumentosEmpresaPage() {
           <FileArchive
             size={32}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
+            style={{ margin: "0 auto 16px" }}
             aria-hidden
           />
           <p
@@ -400,7 +400,7 @@ export default function DocumentosEmpresaPage() {
             style={{
               color: "var(--text-muted)",
               fontSize: "var(--tipo-caption)",
-              marginTop: "4px",
+              marginTop: "4.0px",
             }}
           >
             Haz clic en “Subir Documento” para cargar escrituras o patentes.
@@ -431,7 +431,7 @@ export default function DocumentosEmpresaPage() {
                       <th
                         key={h}
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "left",
                           fontFamily: "var(--font-mono)",
                           fontSize: "var(--tipo-caption)",
@@ -457,7 +457,7 @@ export default function DocumentosEmpresaPage() {
                     >
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                           fontWeight: 500,
@@ -476,7 +476,7 @@ export default function DocumentosEmpresaPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -484,7 +484,7 @@ export default function DocumentosEmpresaPage() {
                         <span
                           style={{
                             background: "var(--bg-base)",
-                            padding: "4px 8px",
+                            padding: "4.0px 8px",
                             borderRadius: "4px",
                             border: "1px solid var(--border-subtle)",
                             fontSize: "var(--tipo-caption)",
@@ -495,7 +495,7 @@ export default function DocumentosEmpresaPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -504,7 +504,7 @@ export default function DocumentosEmpresaPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -513,14 +513,14 @@ export default function DocumentosEmpresaPage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "6px",
+                            gap: "8px",
                           }}
                         >
                           <Calendar size={12} color="var(--text-muted)" aria-hidden />
                           {formatFechaCL(item.fechaVencimiento, "Indefinido")}
                         </div>
                       </td>
-                      <td style={{ padding: "10px 14px", fontSize: "var(--tipo-caption)" }}>
+                      <td style={{ padding: "8px 16px", fontSize: "var(--tipo-caption)" }}>
                         {item.fechaVencimiento ? (
                           isVencido(item.fechaVencimiento) ? (
                             <span
@@ -556,7 +556,7 @@ export default function DocumentosEmpresaPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                         }}
@@ -569,7 +569,7 @@ export default function DocumentosEmpresaPage() {
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
-                            gap: "4px",
+                            gap: "8px",
                             color: "var(--primary)",
                             textDecoration: "none",
                             fontWeight: 500,

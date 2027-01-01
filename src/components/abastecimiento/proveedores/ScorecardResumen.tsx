@@ -24,7 +24,7 @@ export function ScorecardChip({ scorecard }: { scorecard: Scorecard | undefined 
   }
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <TrendingUp size={13} style={{ color: "var(--primary)" }} />
       <span style={{ fontSize: "var(--tipo-caption)", fontWeight: 600, color: "var(--text-primary)" }}>
         {scorecard.scoreGlobal}
@@ -46,14 +46,14 @@ export function ScorecardDetalle({ scorecard }: { scorecard: Scorecard | undefin
     return (
       <div
         style={{
-          padding: 12,
+          padding: 16,
           borderRadius: 8,
           background: "var(--bg-elevated)",
           border: "1px solid var(--border-subtle)",
         }}
       >
         <ConfiabilidadBadge nivel="sin_datos" />
-        <p style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", margin: "6px 0 0" }}>
+        <p style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", margin: "8px 0 0" }}>
           Sin recepciones de OC registradas en el proyecto activo — no hay
           desempeño medido que mostrar todavía.
         </p>
@@ -67,13 +67,13 @@ export function ScorecardDetalle({ scorecard }: { scorecard: Scorecard | undefin
   return (
     <div
       style={{
-        padding: 12,
+        padding: 16,
         borderRadius: 8,
         background: "var(--bg-elevated)",
         border: "1px solid var(--border-subtle)",
         display: "flex",
         flexDirection: "column",
-        gap: 10,
+        gap: 8,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -126,7 +126,7 @@ function MetricaRow({
           gap: 8,
           fontSize: "var(--tipo-caption)",
           color: "var(--text-secondary)",
-          marginBottom: 3,
+          marginBottom: 3.0,
         }}
       >
         <span>

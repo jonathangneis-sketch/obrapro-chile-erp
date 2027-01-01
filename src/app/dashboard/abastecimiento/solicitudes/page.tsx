@@ -73,7 +73,7 @@ import {
 
 const inputSt: React.CSSProperties = {
   width: "100%",
-  padding: "8px 10px",
+  padding: "8px 8px",
   background: "var(--bg-elevated)",
   border: "1px solid var(--border-default)",
   borderRadius: 7,
@@ -90,8 +90,8 @@ const labelSt: React.CSSProperties = {
 const btnPrimSt: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
-  gap: 6,
-  padding: "8px 14px",
+  gap: 8,
+  padding: "8px 16px",
   borderRadius: 8,
   border: "none",
   background: "var(--primary)",
@@ -101,7 +101,7 @@ const btnPrimSt: React.CSSProperties = {
   cursor: "pointer",
 };
 const btnSecSt: React.CSSProperties = {
-  padding: "8px 14px",
+  padding: "8px 16px",
   borderRadius: 8,
   fontSize: 13,
   cursor: "pointer",
@@ -195,7 +195,7 @@ function EstadoBadge({ estado }: { estado: EstadoSolicitud }) {
         alignItems: "center",
         fontSize: 11,
         fontWeight: 600,
-        padding: "3px 9px",
+        padding: "3.0px 8px",
         borderRadius: 99,
         whiteSpace: "nowrap",
         color,
@@ -215,7 +215,7 @@ function PrioridadBadge({ prioridad }: { prioridad: PrioridadSolicitud }) {
       style={{
         fontSize: 10,
         fontWeight: 600,
-        padding: "2px 8px",
+        padding: "2.0px 8px",
         borderRadius: 99,
         whiteSpace: "nowrap",
         color,
@@ -497,7 +497,7 @@ export default function SolicitudesMaterialesPage() {
         <div
           style={{
             textAlign: "center",
-            padding: "72px 20px",
+            padding: "72px 24px",
             border: "1px dashed var(--border-default)",
             borderRadius: 16,
             background: "var(--bg-surface)",
@@ -507,7 +507,7 @@ export default function SolicitudesMaterialesPage() {
             size={40}
             style={{
               color: "var(--text-muted)",
-              margin: "0 auto 12px",
+              margin: "0 auto 16px",
               display: "block",
             }}
           />
@@ -516,7 +516,7 @@ export default function SolicitudesMaterialesPage() {
               color: "var(--text-primary)",
               fontSize: 14,
               fontWeight: 600,
-              margin: "0 0 6px",
+              margin: "0 0 8px",
             }}
           >
             Selecciona un proyecto activo
@@ -541,7 +541,7 @@ export default function SolicitudesMaterialesPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
-              gap: 12,
+              gap: 16,
             }}
           >
             <TelemetryCard
@@ -565,7 +565,7 @@ export default function SolicitudesMaterialesPage() {
           </div>
 
           {/* Filtros */}
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <select
               value={fEstado}
               onChange={(e) => setFEstado(e.target.value as EstadoSolicitud | "")}
@@ -600,7 +600,7 @@ export default function SolicitudesMaterialesPage() {
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                padding: 12,
+                padding: 16,
                 background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
                 border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
                 borderRadius: 8,
@@ -615,7 +615,7 @@ export default function SolicitudesMaterialesPage() {
           {/* Listado */}
           {loading ? (
             <div
-              style={{ display: "flex", justifyContent: "center", padding: 60 }}
+              style={{ display: "flex", justifyContent: "center", padding: 64 }}
             >
               <Loader2
                 size={24}
@@ -626,12 +626,12 @@ export default function SolicitudesMaterialesPage() {
               />
             </div>
           ) : solicitudes.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "60px 20px" }}>
+            <div style={{ textAlign: "center", padding: "64px 24px" }}>
               <PackageSearch
                 size={40}
                 style={{
                   color: "var(--text-muted)",
-                  margin: "0 auto 12px",
+                  margin: "0 auto 16px",
                   display: "block",
                 }}
               />
@@ -673,7 +673,7 @@ export default function SolicitudesMaterialesPage() {
                         border: "1px solid var(--border-default)",
                         borderRadius: 16,
                         cursor: "pointer",
-                        padding: "14px 18px",
+                        padding: "16px 16px",
                         boxShadow: "var(--shadow-card)",
                       }}
                     >
@@ -681,7 +681,7 @@ export default function SolicitudesMaterialesPage() {
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 14,
+                          gap: 16,
                           flexWrap: "wrap",
                         }}
                       >
@@ -718,7 +718,7 @@ export default function SolicitudesMaterialesPage() {
                               color: "var(--text-muted)",
                               display: "flex",
                               alignItems: "center",
-                              gap: 4,
+                              gap: 8,
                             }}
                           >
                             <User size={11} /> {s.solicitadoPorNombre || "—"}
@@ -735,7 +735,7 @@ export default function SolicitudesMaterialesPage() {
                             color: "var(--text-secondary)",
                             display: "flex",
                             alignItems: "center",
-                            gap: 5,
+                            gap: 8,
                             minWidth: 140,
                           }}
                         >
@@ -749,7 +749,7 @@ export default function SolicitudesMaterialesPage() {
                             color: "var(--text-secondary)",
                             display: "flex",
                             alignItems: "center",
-                            gap: 5,
+                            gap: 8,
                             minWidth: 90,
                           }}
                         >
@@ -763,7 +763,7 @@ export default function SolicitudesMaterialesPage() {
                             actual y solo si el rol puede escribir. */}
                         {puedeEscribir && acciones.length > 0 && (
                           <div
-                            style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+                            style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
                             onClick={(e) => e.stopPropagation()}
                           >
                             {acciones.map((destino) => {
@@ -781,8 +781,8 @@ export default function SolicitudesMaterialesPage() {
                                   style={{
                                     display: "inline-flex",
                                     alignItems: "center",
-                                    gap: 5,
-                                    padding: "5px 10px",
+                                    gap: 8,
+                                    padding: "8px 8px",
                                     borderRadius: 7,
                                     fontSize: 11,
                                     fontWeight: 600,
@@ -837,13 +837,13 @@ export default function SolicitudesMaterialesPage() {
 
           <form
             onSubmit={onSubmit}
-            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
             <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-                gap: 12,
+                gap: 16,
               }}
             >
               <div>
@@ -853,7 +853,7 @@ export default function SolicitudesMaterialesPage() {
                   onChange={(e) =>
                     setPrioridad(e.target.value as PrioridadSolicitud)
                   }
-                  style={{ ...inputSt, marginTop: 4 }}
+                  style={{ ...inputSt, marginTop: 4.0 }}
                 >
                   {PRIORIDADES.map((p) => (
                     <option key={p} value={p}>
@@ -868,7 +868,7 @@ export default function SolicitudesMaterialesPage() {
                   type="date"
                   value={fechaNecesidad}
                   onChange={(e) => setFechaNecesidad(e.target.value)}
-                  style={{ ...inputSt, marginTop: 4 }}
+                  style={{ ...inputSt, marginTop: 4.0 }}
                 />
               </div>
             </div>
@@ -880,13 +880,13 @@ export default function SolicitudesMaterialesPage() {
                 onChange={(e) => setJustificacion(e.target.value)}
                 rows={3}
                 placeholder="¿Para qué partida o actividad se necesita? ¿Qué pasa si no llega?"
-                style={{ ...inputSt, marginTop: 4, resize: "vertical" }}
+                style={{ ...inputSt, marginTop: 4.0, resize: "vertical" }}
               />
               <p
                 style={{
                   fontSize: 10,
                   color: "var(--text-muted)",
-                  margin: "4px 0 0",
+                  margin: "4.0px 0 0",
                 }}
               >
                 Obligatoria: quien aprueba no ve la obra, solo este texto.
@@ -896,7 +896,7 @@ export default function SolicitudesMaterialesPage() {
             {/* Ítems */}
             <div
               style={{
-                paddingTop: 10,
+                paddingTop: 8,
                 borderTop: "1px solid var(--border-subtle)",
               }}
             >
@@ -914,7 +914,7 @@ export default function SolicitudesMaterialesPage() {
                 <B2BButton
                   type="button"
                   onClick={() => setFilas((f) => [...f, filaVacia()])}
-                  style={{ ...btnSecSt, padding: "5px 10px", fontSize: 11 }}
+                  style={{ ...btnSecSt, padding: "8px 8px", fontSize: 11 }}
                 >
                   <Plus size={11} style={{ verticalAlign: "-1px" }} /> Agregar
                   ítem
@@ -922,7 +922,7 @@ export default function SolicitudesMaterialesPage() {
               </div>
 
               <div
-                style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                style={{ display: "flex", flexDirection: "column", gap: 8 }}
               >
                 {filas.map((fila, idx) => {
                   const match = buscarEnBodega(fila.descripcion, bodegaLookup);
@@ -932,7 +932,7 @@ export default function SolicitudesMaterialesPage() {
                       style={{
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 10,
-                        padding: 10,
+                        padding: 8,
                         background: "var(--bg-subtle)",
                       }}
                     >
@@ -953,7 +953,7 @@ export default function SolicitudesMaterialesPage() {
                               onDescripcionChange(fila, e.target.value)
                             }
                             placeholder="Cemento, fierro A63-42H 8mm…"
-                            style={{ ...inputSt, marginTop: 3 }}
+                            style={{ ...inputSt, marginTop: 3.0 }}
                           />
                         </div>
                         <div>
@@ -966,7 +966,7 @@ export default function SolicitudesMaterialesPage() {
                               setFila(fila.key, { unidad: e.target.value })
                             }
                             placeholder="sc"
-                            style={{ ...inputSt, marginTop: 3 }}
+                            style={{ ...inputSt, marginTop: 3.0 }}
                           />
                         </div>
                         <div>
@@ -982,7 +982,7 @@ export default function SolicitudesMaterialesPage() {
                               setFila(fila.key, { cantidad: e.target.value })
                             }
                             placeholder="0"
-                            style={{ ...inputSt, marginTop: 3 }}
+                            style={{ ...inputSt, marginTop: 3.0 }}
                           />
                         </div>
                         <B2BButton
@@ -1024,7 +1024,7 @@ export default function SolicitudesMaterialesPage() {
                         <label style={{ ...labelSt, fontSize: 10 }}>
                           Partida que consumirá este material
                         </label>
-                        <div style={{ marginTop: 3 }}>
+                        <div style={{ marginTop: 3.0 }}>
                           <SelectorPartida
                             partidas={partidas}
                             loading={cargandoPartidas}
@@ -1040,9 +1040,9 @@ export default function SolicitudesMaterialesPage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: 7,
+                            gap: 8,
                             marginTop: 8,
-                            padding: "6px 9px",
+                            padding: "8px 8px",
                             borderRadius: 7,
                             fontSize: 11,
                             fontWeight: 600,
@@ -1129,7 +1129,7 @@ export default function SolicitudesMaterialesPage() {
               Rechazar {rechazando?.numero}
             </DialogTitle>
           </DialogHeader>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <label htmlFor="solicitudes-motivo-del-rechazo" style={labelSt}>Motivo del rechazo *</label>
             <textarea id="solicitudes-motivo-del-rechazo"
               value={motivoRechazo}
@@ -1193,7 +1193,7 @@ export default function SolicitudesMaterialesPage() {
 
               <div
                 style={{
-                  marginTop: 18,
+                  marginTop: 16,
                   padding: "0 16px 16px",
                   display: "flex",
                   flexDirection: "column",
@@ -1211,7 +1211,7 @@ export default function SolicitudesMaterialesPage() {
                   style={{
                     display: "grid",
                     gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-                    gap: 12,
+                    gap: 16,
                     overflowWrap: "anywhere",
                   }}
                 >
@@ -1263,7 +1263,7 @@ export default function SolicitudesMaterialesPage() {
                     style={{
                       fontSize: 13,
                       color: "var(--text-secondary)",
-                      margin: "4px 0 0",
+                      margin: "4.0px 0 0",
                       lineHeight: 1.5,
                       whiteSpace: "pre-wrap",
                     }}
@@ -1275,7 +1275,7 @@ export default function SolicitudesMaterialesPage() {
                 {detalle.motivoRechazo && (
                   <div
                     style={{
-                      padding: 10,
+                      padding: 8,
                       borderRadius: 8,
                       background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
                       border:
@@ -1296,7 +1296,7 @@ export default function SolicitudesMaterialesPage() {
                       style={{
                         fontSize: 12,
                         color: "var(--text-primary)",
-                        margin: "4px 0 0",
+                        margin: "4.0px 0 0",
                         whiteSpace: "pre-wrap",
                       }}
                     >
@@ -1315,7 +1315,7 @@ export default function SolicitudesMaterialesPage() {
                       display: "flex",
                       flexDirection: "column",
                       gap: 8,
-                      marginTop: 6,
+                      marginTop: 8,
                     }}
                   >
                     {detalle.items.length === 0 && (
@@ -1335,7 +1335,7 @@ export default function SolicitudesMaterialesPage() {
                         style={{
                           border: "1px solid var(--border-subtle)",
                           borderRadius: 8,
-                          padding: "8px 10px",
+                          padding: "8px 8px",
                           background: "var(--bg-elevated)",
                         }}
                       >
@@ -1373,7 +1373,7 @@ export default function SolicitudesMaterialesPage() {
                             style={{
                               fontSize: 11,
                               color: "var(--text-muted)",
-                              margin: "3px 0 0",
+                              margin: "3.0px 0 0",
                             }}
                           >
                             {it.observacion}
@@ -1385,7 +1385,7 @@ export default function SolicitudesMaterialesPage() {
                           <p
                             style={{
                               fontSize: 10,
-                              margin: "3px 0 0",
+                              margin: "3.0px 0 0",
                               color:
                                 it.stockDisponibleAlSolicitar > 0
                                   ? "var(--status-warning)"
@@ -1405,7 +1405,7 @@ export default function SolicitudesMaterialesPage() {
                 {(detalle.cotizacionId || detalle.ocGeneradaId) && (
                   <div
                     style={{
-                      paddingTop: 12,
+                      paddingTop: 16,
                       borderTop: "1px solid var(--border-subtle)",
                       display: "flex",
                       flexDirection: "column",
@@ -1419,7 +1419,7 @@ export default function SolicitudesMaterialesPage() {
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: 6,
+                          gap: 8,
                           fontSize: 12,
                           color: "var(--primary)",
                           textDecoration: "none",
@@ -1434,7 +1434,7 @@ export default function SolicitudesMaterialesPage() {
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: 6,
+                          gap: 8,
                           fontSize: 12,
                           color: "var(--primary)",
                           textDecoration: "none",
@@ -1453,7 +1453,7 @@ export default function SolicitudesMaterialesPage() {
                       display: "flex",
                       gap: 8,
                       flexWrap: "wrap",
-                      paddingTop: 12,
+                      paddingTop: 16,
                       borderTop: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1472,8 +1472,8 @@ export default function SolicitudesMaterialesPage() {
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
-                            gap: 6,
-                            padding: "7px 12px",
+                            gap: 8,
+                            padding: "8px 16px",
                             borderRadius: 8,
                             fontSize: 12,
                             fontWeight: 600,

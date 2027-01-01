@@ -111,7 +111,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                   letterSpacing: "0.15em",
                   color: "var(--text-muted)",
                   textTransform: "uppercase",
-                  marginBottom: 4,
+                  marginBottom: 4.0,
                 }}
               >
                 {meta.label}
@@ -139,7 +139,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 8,
-                padding: "10px 16px",
+                padding: "8px 16px",
                 display: "inline-block",
                 maxWidth: "100%",
                 overflowWrap: "anywhere",
@@ -152,7 +152,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                   letterSpacing: "0.15em",
                   color: "var(--text-muted)",
                   textTransform: "uppercase",
-                  marginBottom: 6,
+                  marginBottom: 8,
                 }}
               >
                 Referencia Normativa
@@ -167,7 +167,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
         {/* Franja inferior de metadatos */}
         <div
           style={{
-            marginTop: 20,
+            marginTop: 24,
             paddingTop: 16,
             borderTop: "1px solid var(--border-subtle)",
             display: "flex",
@@ -224,7 +224,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           padding: "12px clamp(16px, 5cqi, 36px)",
           display: "flex",
           flexWrap: "wrap",
-          gap: "4px 16px",
+          gap: "8px 16px",
           justifyContent: "space-between",
           alignItems: "center",
         }}
@@ -276,7 +276,7 @@ const MetaItem = ({
     style={{
       display: "flex",
       alignItems: "center",
-      gap: 6,
+      gap: 8,
       minWidth: 0,
       flexWrap: "wrap",
     }}
@@ -326,7 +326,7 @@ export const SeccionPlanilla: React.FC<SeccionProps> = ({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 10,
+          gap: 8,
           marginBottom: description ? 6 : 0,
         }}
       >
@@ -355,7 +355,7 @@ export const SeccionPlanilla: React.FC<SeccionProps> = ({
           style={{
             fontSize: "var(--tipo-caption)",
             color: DS.colors.textMuted,
-            marginLeft: 13,
+            marginLeft: 16,
             lineHeight: 1.6,
           }}
         >

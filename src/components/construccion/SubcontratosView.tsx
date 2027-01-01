@@ -69,9 +69,9 @@ const sty = {
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.5rem",
-    padding: "0.75rem",
+    padding: "1rem",
     display: "flex",
-    gap: "0.75rem",
+    gap: "1rem",
     alignItems: "center",
   },
   searchInner: { flex: 1, minWidth: 0, position: "relative" as const },
@@ -80,7 +80,7 @@ const sty = {
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
-    padding: "0.5rem 0.75rem 0.5rem 2.25rem",
+    padding: "0.5rem 1rem 0.5rem 2.5rem",
     color: "var(--text-primary)",
     fontSize: "0.875rem",
     outline: "none",
@@ -207,7 +207,7 @@ const sty = {
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
-    padding: "0.5rem 0.75rem",
+    padding: "0.5rem 1rem",
     color: "var(--text-primary)",
     fontSize: "0.875rem",
     outline: "none",
@@ -217,7 +217,7 @@ const sty = {
   formGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-    gap: "0.75rem",
+    gap: "1rem",
   },
   checkRow: {
     display: "flex",
@@ -230,7 +230,7 @@ const sty = {
     background: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
     border: "1px solid color-mix(in srgb, var(--status-warning) 35%, transparent)",
     borderRadius: "0.375rem",
-    padding: "0.5rem 0.75rem",
+    padding: "0.5rem 1rem",
     display: "flex",
     gap: "0.5rem",
     alignItems: "flex-start",
@@ -536,7 +536,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                         background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
                         border: "1px solid color-mix(in srgb, var(--status-error) 35%, transparent)",
                         borderRadius: "0.375rem",
-                        padding: "0.5rem 0.75rem",
+                        padding: "0.5rem 1rem",
                         display: "flex",
                         gap: "0.5rem",
                         alignItems: "flex-start",
@@ -548,7 +548,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                         style={{
                           color: "var(--status-error)",
                           flexShrink: 0,
-                          marginTop: 1,
+                          marginTop: 1.0,
                         }}
                       />
                       <p
@@ -745,7 +745,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                   display: "flex",
                   justifyContent: "flex-end",
                   flexWrap: "wrap",
-                  gap: "0.75rem",
+                  gap: "1rem",
                 }}
               >
                 <button

@@ -19,7 +19,7 @@ export function ClasifBadge({
         border: `1px solid color-mix(in srgb, ${color} 33%, transparent)`,
         fontSize: "var(--tipo-caption)",
         fontWeight: 700,
-        padding: "2px 8px",
+        padding: "2.0px 8px",
         borderRadius: "4px",
         textTransform: "uppercase",
         letterSpacing: "0.05em",

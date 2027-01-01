@@ -50,7 +50,7 @@ export class DebugErrorBoundary extends Component<Props, State> {
           {isDev && (
             <pre
               style={{
-                marginTop: "12px",
+                marginTop: "16px",
                 fontSize: "var(--tipo-caption)",
                 opacity: 0.7,
                 whiteSpace: "pre-wrap",

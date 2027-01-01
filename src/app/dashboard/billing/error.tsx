@@ -18,7 +18,7 @@ export default function BillingError({ reset }: { reset: () => void }) {
       <button
         onClick={reset}
         style={{
-          padding: "8px 20px",
+          padding: "8px 24px",
           background: "var(--primary)",
           color: "#fff",
           border: "none",

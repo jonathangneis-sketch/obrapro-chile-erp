@@ -260,13 +260,13 @@ export function ClimaTab({
               fontWeight: 700,
               color: "var(--primary)",
               background: "var(--primary-muted)",
-              padding: "4px 10px",
+              padding: "4.0px 8px",
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "4px",
+              gap: "8px",
               opacity: loadingClima ? 0.6 : 1,
             }}
           >
@@ -289,7 +289,7 @@ export function ClimaTab({
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "4px",
+                  gap: "8px",
                   border: activo
                     ? `2px solid ${c.color}`
                     : "2px solid transparent",
@@ -338,7 +338,7 @@ export function ClimaTab({
               >
                 <AlertCircle
                   size={16}
-                  style={{ color: "var(--status-error)", flexShrink: 0, marginTop: "1px" }}
+                  style={{ color: "var(--status-error)", flexShrink: 0, marginTop: "1.0px" }}
                 />
                 <p
                   style={{
@@ -552,7 +552,7 @@ export function ClimaTab({
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.08em",
-            marginBottom: "12px",
+            marginBottom: "16px",
           }}
         >
           Novedades / Observaciones
@@ -601,7 +601,7 @@ export function ClimaTab({
               borderRadius: "12px",
               border: "1px solid var(--border-default)",
               background: "var(--bg-elevated)",
-              padding: "10px 12px",
+              padding: "8px 16px",
               fontSize: "13px",
               color: "var(--text-primary)",
               outline: "none",
@@ -660,9 +660,9 @@ export function ClimaTab({
                         color: conf.color,
                         whiteSpace: "nowrap",
                         background: `color-mix(in srgb, ${conf.color} 15%, transparent)`,
-                        padding: "2px 6px",
+                        padding: "2.0px 8px",
                         borderRadius: "6px",
-                        marginTop: "1px",
+                        marginTop: "1.0px",
                       }}
                     >
                       {conf.label}
@@ -681,7 +681,7 @@ export function ClimaTab({
                         style={{
                           fontSize: "10px",
                           color: "var(--text-muted)",
-                          marginTop: "2px",
+                          marginTop: "2.0px",
                         }}
                       >
                         {n.hora}
@@ -695,7 +695,7 @@ export function ClimaTab({
                         cursor: "pointer",
                         color: "var(--text-muted)",
                         flexShrink: 0,
-                        padding: "2px",
+                        padding: "2.0px",
                       }}
                     >
                       <X size={12} />

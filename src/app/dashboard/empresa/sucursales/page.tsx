@@ -112,7 +112,7 @@ export default function SucursalesPage() {
 
   const inputStyle = {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
@@ -123,7 +123,7 @@ export default function SucursalesPage() {
 
   const labelStyle = {
     display: "block",
-    marginBottom: "6px",
+    marginBottom: "8px",
     fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
@@ -207,7 +207,7 @@ export default function SucursalesPage() {
               fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
-              margin: "0 0 20px 0",
+              margin: "0 0 24px 0",
             }}
           >
             Añadir Sucursal
@@ -217,8 +217,8 @@ export default function SucursalesPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -258,8 +258,8 @@ export default function SucursalesPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div style={{ gridColumn: "1 / -1" }}>
@@ -298,7 +298,7 @@ export default function SucursalesPage() {
           </div>
 
           <div
-            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "16px" }}
           >
             <button
               type="button"
@@ -350,7 +350,7 @@ export default function SucursalesPage() {
           <Store
             size={32}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
+            style={{ margin: "0 auto 16px" }}
             aria-hidden
           />
           <p
@@ -362,7 +362,7 @@ export default function SucursalesPage() {
             style={{
               color: "var(--text-muted)",
               fontSize: "var(--tipo-caption)",
-              marginTop: "4px",
+              marginTop: "4.0px",
             }}
           >
             Haz clic en “Nueva Sucursal” para registrar tu primera sede.
@@ -392,7 +392,7 @@ export default function SucursalesPage() {
                       <th
                         key={h}
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "left",
                           fontFamily: "var(--font-mono)",
                           fontSize: "var(--tipo-caption)",
@@ -418,7 +418,7 @@ export default function SucursalesPage() {
                     >
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                           fontWeight: 500,
@@ -428,7 +428,7 @@ export default function SucursalesPage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "6px",
+                            gap: "8px",
                           }}
                         >
                           <Building size={14} color="var(--text-muted)" aria-hidden />
@@ -437,7 +437,7 @@ export default function SucursalesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -446,7 +446,7 @@ export default function SucursalesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -455,7 +455,7 @@ export default function SucursalesPage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "6px",
+                            gap: "8px",
                           }}
                         >
                           <MapPin size={12} color="var(--text-muted)" aria-hidden />
@@ -464,7 +464,7 @@ export default function SucursalesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
@@ -473,7 +473,7 @@ export default function SucursalesPage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "6px",
+                            gap: "8px",
                           }}
                         >
                           <Phone size={12} color="var(--text-muted)" aria-hidden />
@@ -482,7 +482,7 @@ export default function SucursalesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                         }}
@@ -491,7 +491,7 @@ export default function SucursalesPage() {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: "6px",
+                            gap: "8px",
                           }}
                         >
                           <User size={12} color="var(--text-muted)" aria-hidden />

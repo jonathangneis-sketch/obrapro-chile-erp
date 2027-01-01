@@ -163,7 +163,7 @@ export default function MaquinariaPage() {
 
   const inputStyle = {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
@@ -174,7 +174,7 @@ export default function MaquinariaPage() {
 
   const labelStyle = {
     display: "block",
-    marginBottom: "6px",
+    marginBottom: "8px",
     fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
@@ -273,7 +273,7 @@ export default function MaquinariaPage() {
               fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
-              margin: "0 0 20px 0",
+              margin: "0 0 24px 0",
             }}
           >
             Registro de Vehículo o Maquinaria
@@ -283,8 +283,8 @@ export default function MaquinariaPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -334,8 +334,8 @@ export default function MaquinariaPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -427,7 +427,7 @@ export default function MaquinariaPage() {
           </div>
 
           <div
-            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "16px" }}
           >
             <button
               type="button"
@@ -480,7 +480,7 @@ export default function MaquinariaPage() {
             aria-hidden
             size={32}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
+            style={{ margin: "0 auto 16px" }}
           />
           <p
             style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
@@ -514,7 +514,7 @@ export default function MaquinariaPage() {
                       <th
                         key={h}
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "left",
                           fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
@@ -550,7 +550,7 @@ export default function MaquinariaPage() {
                       >
                         <td
                           style={{
-                            padding: "10px 14px",
+                            padding: "8px 16px",
                             fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                             fontWeight: 700,
@@ -563,7 +563,7 @@ export default function MaquinariaPage() {
                             style={{
                               border: "1px solid var(--border-default)",
                               background: "var(--bg-base)",
-                              padding: "2px 6px",
+                              padding: "2.0px 8px",
                               borderRadius: "4px",
                             }}
                           >
@@ -572,7 +572,7 @@ export default function MaquinariaPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
+                            padding: "8px 16px",
                             fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                             fontWeight: 600,
@@ -582,7 +582,7 @@ export default function MaquinariaPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
+                            padding: "8px 16px",
                             fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
@@ -591,7 +591,7 @@ export default function MaquinariaPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
+                            padding: "8px 16px",
                             fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
@@ -606,12 +606,12 @@ export default function MaquinariaPage() {
                             <div>Devolver: {formatFechaCL(item.fechaDevolucion)}</div>
                           )}
                         </td>
-                        <td style={{ padding: "10px 14px" }}>
+                        <td style={{ padding: "8px 16px" }}>
                           <div
                             style={{
                               display: "flex",
                               flexDirection: "column",
-                              gap: "2px",
+                              gap: "8px",
                             }}
                           >
                             <span
@@ -631,7 +631,7 @@ export default function MaquinariaPage() {
                                   fontWeight: 700,
                                   display: "flex",
                                   alignItems: "center",
-                                  gap: "2px",
+                                  gap: "8px",
                                 }}
                               >
                                 <AlertOctagon size={10} aria-hidden /> Mantención Urgente
@@ -639,11 +639,11 @@ export default function MaquinariaPage() {
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: "10px 14px" }}>
+                        <td style={{ padding: "8px 16px" }}>
                           {item.estado === "Operativo" && (
                             <span
                               style={{
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
                                 color: "var(--status-success)",
                                 borderRadius: "4px",
@@ -657,7 +657,7 @@ export default function MaquinariaPage() {
                                 size={10}
                                 style={{
                                   display: "inline",
-                                  marginBottom: "-2px",
+                                  marginBottom: "-2.0px",
                                 }}
                               />{" "}
                               Operativo
@@ -666,7 +666,7 @@ export default function MaquinariaPage() {
                           {item.estado === "En Taller" && (
                             <span
                               style={{
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
                                 color: "var(--status-warning)",
                                 borderRadius: "4px",
@@ -680,7 +680,7 @@ export default function MaquinariaPage() {
                                 size={10}
                                 style={{
                                   display: "inline",
-                                  marginBottom: "-2px",
+                                  marginBottom: "-2.0px",
                                 }}
                               />{" "}
                               En Taller
@@ -689,7 +689,7 @@ export default function MaquinariaPage() {
                           {item.estado === "Dado de Baja" && (
                             <span
                               style={{
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 background: "var(--bg-elevated)",
                                 color: "var(--text-muted)",
                                 borderRadius: "4px",
@@ -703,7 +703,7 @@ export default function MaquinariaPage() {
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: "10px 14px" }}>
+                        <td style={{ padding: "8px 16px" }}>
                           {item.estado === "Operativo" && (
                             <button
                               onClick={() => updateEstado(item.id, "En Taller")}
@@ -712,7 +712,7 @@ export default function MaquinariaPage() {
                                 border: "1px solid var(--status-warning)",
                                 color: "var(--status-warning)",
                                 borderRadius: "4px",
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 fontSize: "var(--tipo-caption)",
                                 fontWeight: 600,
                                 cursor: "pointer",
@@ -729,7 +729,7 @@ export default function MaquinariaPage() {
                                 border: "1px solid var(--status-success)",
                                 color: "var(--status-success)",
                                 borderRadius: "4px",
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 fontSize: "var(--tipo-caption)",
                                 fontWeight: 600,
                                 cursor: "pointer",

@@ -407,8 +407,8 @@ export default function TabCargaDiaria() {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: 12,
-              padding: "14px 20px",
+              gap: 16,
+              padding: "16px 24px",
               background: "transparent",
               border: "none",
               cursor: "pointer",
@@ -418,7 +418,7 @@ export default function TabCargaDiaria() {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 10,
+                gap: 8,
                 minWidth: 0,
               }}
             >
@@ -472,7 +472,7 @@ export default function TabCargaDiaria() {
                     background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
                     border: "1px solid color-mix(in srgb, var(--status-success) 20%, transparent)",
                     borderRadius: 4,
-                    padding: "2px 8px",
+                    padding: "2.0px 8px",
                   }}
                 >
                   Activo
@@ -504,8 +504,8 @@ export default function TabCargaDiaria() {
                       : "grid grid-cols-1"
                   }
                   style={{
-                    padding: "20px",
-                    gap: 20,
+                    padding: "24px",
+                    gap: 24,
                   }}
                 >
                   {/* Config */}
@@ -513,8 +513,8 @@ export default function TabCargaDiaria() {
                     <div
                       className="grid grid-cols-1 @md:grid-cols-3"
                       style={{
-                        gap: 12,
-                        marginBottom: 14,
+                        gap: 16,
+                        marginBottom: 16,
                       }}
                     >
                       <div>
@@ -526,7 +526,7 @@ export default function TabCargaDiaria() {
                             textTransform: "uppercase" as const,
                             color: "var(--text-muted)",
                             display: "block",
-                            marginBottom: 5,
+                            marginBottom: 8,
                           }}
                         >
                           Radio geocerca (m)
@@ -540,7 +540,7 @@ export default function TabCargaDiaria() {
                           onChange={(e) => setQrRadio(Number(e.target.value))}
                           style={{
                             width: "100%",
-                            padding: "8px 10px",
+                            padding: "8px 8px",
                             background: "var(--bg-base)",
                             border: "1px solid var(--border-default)",
                             borderRadius: 7,
@@ -559,7 +559,7 @@ export default function TabCargaDiaria() {
                             textTransform: "uppercase" as const,
                             color: "var(--text-muted)",
                             display: "block",
-                            marginBottom: 5,
+                            marginBottom: 8,
                           }}
                         >
                           Latitud
@@ -571,7 +571,7 @@ export default function TabCargaDiaria() {
                           onChange={(e) => setQrLat(Number(e.target.value))}
                           style={{
                             width: "100%",
-                            padding: "8px 10px",
+                            padding: "8px 8px",
                             background: "var(--bg-base)",
                             border: "1px solid var(--border-default)",
                             borderRadius: 7,
@@ -590,7 +590,7 @@ export default function TabCargaDiaria() {
                             textTransform: "uppercase" as const,
                             color: "var(--text-muted)",
                             display: "block",
-                            marginBottom: 5,
+                            marginBottom: 8,
                           }}
                         >
                           Longitud
@@ -602,7 +602,7 @@ export default function TabCargaDiaria() {
                           onChange={(e) => setQrLng(Number(e.target.value))}
                           style={{
                             width: "100%",
-                            padding: "8px 10px",
+                            padding: "8px 8px",
                             background: "var(--bg-base)",
                             border: "1px solid var(--border-default)",
                             borderRadius: 7,
@@ -627,8 +627,8 @@ export default function TabCargaDiaria() {
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 6,
-                          padding: "9px 18px",
+                          gap: 8,
+                          padding: "8px 16px",
                           background: "var(--primary)",
                           color: "var(--text-inverse)",
                           border: "none",
@@ -655,8 +655,8 @@ export default function TabCargaDiaria() {
                             style={{
                               display: "flex",
                               alignItems: "center",
-                              gap: 6,
-                              padding: "9px 14px",
+                              gap: 8,
+                              padding: "8px 16px",
                               background: qrCopiado
                                 ? "color-mix(in srgb, var(--status-success) 10%, transparent)"
                                 : "var(--bg-elevated)",
@@ -681,8 +681,8 @@ export default function TabCargaDiaria() {
                             style={{
                               display: "flex",
                               alignItems: "center",
-                              gap: 6,
-                              padding: "9px 14px",
+                              gap: 8,
+                              padding: "8px 16px",
                               background: "var(--bg-elevated)",
                               border: "1px solid var(--border-default)",
                               borderRadius: "999px",
@@ -702,12 +702,12 @@ export default function TabCargaDiaria() {
                       style={{
                         fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
-                        marginTop: 12,
+                        marginTop: 16,
                       }}
                     >
                       <MapPin
                         size={11}
-                        style={{ display: "inline", marginRight: 4 }}
+                        style={{ display: "inline", marginRight: 4.0 }}
                       />
                       Trabajadores escanean el QR desde su celular → GPS
                       validado → timestamp inmutable (Res. N°38)
@@ -720,12 +720,12 @@ export default function TabCargaDiaria() {
                         display: "flex",
                         flexDirection: "column",
                         alignItems: "center",
-                        gap: 10,
+                        gap: 8,
                       }}
                     >
                       <div
                         style={{
-                          padding: 12,
+                          padding: 16,
                           background: "var(--bg-surface)",
                           borderRadius: 12,
                           border: "1px solid var(--border-default)",

@@ -367,7 +367,7 @@ function TrasladosModule() {
               loading={cargandoPartidas}
               disabled={!form.proyectoId}
               placeholder="Sin partida (no imputa costo)"
-              style={{ padding: "10px 12px", fontSize: "var(--tipo-caption)", borderRadius: 12 }}
+              style={{ padding: "8px 16px", fontSize: "var(--tipo-caption)", borderRadius: 12 }}
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">

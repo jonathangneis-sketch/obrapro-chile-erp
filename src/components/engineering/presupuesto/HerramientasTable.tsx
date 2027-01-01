@@ -53,7 +53,7 @@ export default function HerramientasTable({
                   style={{
                     width: w === "auto" ? undefined : w,
                     minWidth: w === "auto" ? "180px" : w,
-                    padding: "5px 8px",
+                    padding: "8px 8px",
                     textAlign: a as React.CSSProperties["textAlign"],
                     fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
@@ -92,7 +92,7 @@ export default function HerramientasTable({
                         : "var(--bg-surface)")
                   }
                 >
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       aria-label="Descripción de la herramienta"
                       value={h.descripcion}
@@ -110,7 +110,7 @@ export default function HerramientasTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       type="number"
                       aria-label="Precio herramienta ($)"
@@ -129,7 +129,7 @@ export default function HerramientasTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       type="number"
                       step="0.001"
@@ -157,7 +157,7 @@ export default function HerramientasTable({
                   </td>
                   <td
                     style={{
-                      padding: "3px 8px",
+                      padding: "3.0px 8px",
                       textAlign: "right",
                     }}
                   >
@@ -175,7 +175,7 @@ export default function HerramientasTable({
                   </td>
                   <td
                     style={{
-                      padding: "3px 4px",
+                      padding: "3.0px 4.0px",
                       textAlign: "center",
                     }}
                   >
@@ -210,7 +210,7 @@ export default function HerramientasTable({
               <td
                 colSpan={3}
                 style={{
-                  padding: "5px 8px",
+                  padding: "8px 8px",
                   fontSize: "var(--tipo-caption)",
                   fontWeight: 900,
                   letterSpacing: "0.10em",
@@ -220,7 +220,7 @@ export default function HerramientasTable({
               >
                 TOTAL HERRAMIENTAS / EQUIPOS
               </td>
-              <td style={{ padding: "5px 8px", textAlign: "right" }}>
+              <td style={{ padding: "8px 8px", textAlign: "right" }}>
                 <span
                   style={{
                     fontFamily: MONO,

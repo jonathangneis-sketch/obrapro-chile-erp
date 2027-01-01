@@ -136,7 +136,7 @@ export default function EstudioLicitacionesPage() {
               background: "var(--primary)",
               color: "var(--primary-foreground, #fff)",
               textDecoration: "none",
-              padding: "10px 20px",
+              padding: "8px 24px",
               fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
@@ -153,8 +153,8 @@ export default function EstudioLicitacionesPage() {
         <div
           role="alert"
           style={{
-            marginBottom: "20px",
-            padding: "12px 16px",
+            marginBottom: "24px",
+            padding: "16px 16px",
             borderRadius: "10px",
             border: "1px solid var(--status-error)",
             color: "var(--status-error)",
@@ -170,7 +170,7 @@ export default function EstudioLicitacionesPage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
-          gap: "20px",
+          gap: "24px",
           marginBottom: "32px",
         }}
       >
@@ -179,7 +179,7 @@ export default function EstudioLicitacionesPage() {
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
             borderRadius: "12px",
-            padding: "20px",
+            padding: "24px",
             display: "flex",
             alignItems: "center",
             gap: "16px",
@@ -227,7 +227,7 @@ export default function EstudioLicitacionesPage() {
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
             borderRadius: "12px",
-            padding: "20px",
+            padding: "24px",
             display: "flex",
             alignItems: "center",
             gap: "16px",
@@ -275,7 +275,7 @@ export default function EstudioLicitacionesPage() {
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
             borderRadius: "12px",
-            padding: "20px",
+            padding: "24px",
             display: "flex",
             alignItems: "center",
             gap: "16px",
@@ -335,7 +335,7 @@ export default function EstudioLicitacionesPage() {
             onChange={(e) => setSearch(e.target.value)}
             style={{
               width: "100%",
-              padding: "10px 12px 10px 36px",
+              padding: "8px 16px 8px 40px",
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
               borderRadius: "8px",
@@ -409,7 +409,7 @@ export default function EstudioLicitacionesPage() {
             >
               <div
                 style={{
-                  padding: "20px",
+                  padding: "24px",
                   borderBottom: "1px solid var(--border-subtle)",
                 }}
               >
@@ -420,12 +420,12 @@ export default function EstudioLicitacionesPage() {
                     alignItems: "flex-start",
                     flexWrap: "wrap",
                     gap: "8px",
-                    marginBottom: "12px",
+                    marginBottom: "16px",
                   }}
                 >
                   <span
                     style={{
-                      padding: "4px 8px",
+                      padding: "4.0px 8px",
                       background: "color-mix(in srgb, var(--primary) 12%, transparent)",
                       color: "var(--primary)",
                       borderRadius: "4px",
@@ -463,7 +463,7 @@ export default function EstudioLicitacionesPage() {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "6px",
+                    gap: "8px",
                     color: "var(--text-secondary)",
                     fontSize: "var(--tipo-caption)",
                   }}
@@ -475,10 +475,10 @@ export default function EstudioLicitacionesPage() {
 
               <div
                 style={{
-                  padding: "20px",
+                  padding: "24px",
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "16px",
                   flexGrow: 1,
                 }}
               >
@@ -502,7 +502,7 @@ export default function EstudioLicitacionesPage() {
                     color: "var(--text-primary)",
                     fontSize: "var(--tipo-cuerpo)",
                     fontWeight: 600,
-                    marginTop: "4px",
+                    marginTop: "4.0px",
                   }}
                 >
                   <DollarSign size={16} color="var(--status-success)" />{" "}
@@ -512,7 +512,7 @@ export default function EstudioLicitacionesPage() {
 
               <div
                 style={{
-                  padding: "16px 20px",
+                  padding: "16px 24px",
                   background: "var(--bg-elevated)",
                   borderTop: "1px solid var(--border-subtle)",
                   display: "flex",
@@ -523,7 +523,7 @@ export default function EstudioLicitacionesPage() {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "8px",
                     color: "var(--primary)",
                     fontSize: "var(--tipo-caption)",
                     fontWeight: 600,

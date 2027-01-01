@@ -291,7 +291,7 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
           letterSpacing: "0.09em",
           textTransform: "uppercase",
           color: "var(--text-muted)",
-          marginBottom: 5,
+          marginBottom: 8,
         }}
       >
         {etiqueta}
@@ -313,7 +313,7 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
           style={{
             fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
-            marginTop: 3,
+            marginTop: 3.0,
           }}
         >
           {nota}
@@ -338,8 +338,8 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
         style={{
           display: "flex",
           flexWrap: "wrap",
-          gap: 4,
-          padding: 10,
+          gap: 8,
+          padding: 8,
           alignItems: "stretch",
         }}
       >
@@ -406,7 +406,7 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
             display: "flex",
             alignItems: "flex-start",
             gap: 8,
-            padding: "9px 14px",
+            padding: "8px 16px",
             background: `color-mix(in srgb, ${colorDisponible} 8%, transparent)`,
             borderTop: "1px solid var(--border-subtle)",
           }}
@@ -414,12 +414,12 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
           {sobregirado ? (
             <AlertTriangle
               size={13}
-              style={{ color: colorDisponible, flexShrink: 0, marginTop: 1 }}
+              style={{ color: colorDisponible, flexShrink: 0, marginTop: 1.0 }}
             />
           ) : (
             <TrendingDown
               size={13}
-              style={{ color: colorDisponible, flexShrink: 0, marginTop: 1 }}
+              style={{ color: colorDisponible, flexShrink: 0, marginTop: 1.0 }}
             />
           )}
           <span

@@ -96,9 +96,9 @@ const sty = {
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.5rem",
-    padding: "0.75rem",
+    padding: "1rem",
     display: "flex",
-    gap: "0.75rem",
+    gap: "1rem",
     alignItems: "center",
   },
   searchInner: { flex: 1, minWidth: 0, position: "relative" as const },
@@ -107,7 +107,7 @@ const sty = {
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
-    padding: "0.5rem 0.75rem 0.5rem 2.25rem",
+    padding: "0.5rem 1rem 0.5rem 2.5rem",
     color: "var(--text-primary)",
     fontSize: "0.875rem",
     outline: "none",
@@ -126,7 +126,7 @@ const sty = {
     alignItems: "center",
     gap: "0.5rem",
     color: "var(--text-secondary)",
-    padding: "0.5rem 0.75rem",
+    padding: "0.5rem 1rem",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
     background: "var(--bg-base)",
@@ -179,7 +179,7 @@ const sty = {
     gap: "0.5rem",
     background: "var(--bg-base)",
     borderRadius: "0.375rem",
-    padding: "0.4rem 0.6rem",
+    padding: "0.5rem 0.5rem",
   },
   metaRow: {
     display: "flex",
@@ -227,7 +227,7 @@ const sty = {
     display: "flex",
     alignItems: "center",
     flexWrap: "wrap" as const,
-    gap: "0.75rem",
+    gap: "1rem",
   },
   modal: {
     position: "fixed" as const,
@@ -270,7 +270,7 @@ const sty = {
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
-    padding: "0.5rem 0.75rem",
+    padding: "0.5rem 1rem",
     color: "var(--text-primary)",
     fontSize: "0.875rem",
     outline: "none",
@@ -280,7 +280,7 @@ const sty = {
   formGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-    gap: "0.75rem",
+    gap: "1rem",
   },
   checkRow: {
     display: "flex",
@@ -407,7 +407,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "0.25rem",
+                gap: "0.5rem",
                 color: "var(--status-success)",
                 fontSize: "0.75rem",
                 fontWeight: 600,
@@ -420,7 +420,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "0.25rem",
+                gap: "0.5rem",
                 color: "var(--status-error)",
                 fontSize: "0.75rem",
                 fontWeight: 600,
@@ -433,7 +433,7 @@ function TrabajadorCard({ t }: { t: Trabajador }) {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "0.25rem",
+              gap: "0.5rem",
               color: "var(--text-muted)",
               fontSize: "0.75rem",
             }}
@@ -1006,7 +1006,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                   display: "flex",
                   justifyContent: "flex-end",
                   flexWrap: "wrap",
-                  gap: "0.75rem",
+                  gap: "1rem",
                 }}
               >
                 <button

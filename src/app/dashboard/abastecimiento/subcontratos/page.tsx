@@ -268,7 +268,7 @@ export default function SubcontratosPage() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              padding: "8px 20px",
+              padding: "8px 24px",
               background: "var(--accent)",
               color: "var(--text-inverse)",
               fontSize: "var(--tipo-caption)",
@@ -329,7 +329,7 @@ export default function SubcontratosPage() {
             <InputGroup>
               <div
                 style={{
-                  paddingLeft: "12px",
+                  paddingLeft: "16px",
                   paddingRight: "8px",
                   display: "flex",
                   alignItems: "center",
@@ -362,7 +362,7 @@ export default function SubcontratosPage() {
               value={estadoFiltro}
               onChange={(e) => setEstadoFiltro(e.target.value)}
               style={{
-                padding: "8px 12px",
+                padding: "8px 16px",
                 background: "var(--bg-elevated)",
                 border: "1px solid var(--border-default)",
                 color: "var(--text-primary)",
@@ -409,7 +409,7 @@ export default function SubcontratosPage() {
                     <th
                       key={h}
                       style={{
-                        padding: "12px 16px",
+                        padding: "16px 16px",
                         fontSize: "var(--tipo-caption)",
                         textTransform: "uppercase",
                         letterSpacing: "0.12em",
@@ -566,7 +566,7 @@ export default function SubcontratosPage() {
             onSubmit={handleCrear}
             style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="subcontratos-proyecto"
                 style={{
                   fontSize: "var(--tipo-caption)",
@@ -581,7 +581,7 @@ export default function SubcontratosPage() {
                 onChange={(e) => setForm({ ...form, proyectoId: e.target.value })}
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -597,7 +597,7 @@ export default function SubcontratosPage() {
               </select>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="subcontratos-rut-empresa-subcontratista"
                 style={{
                   fontSize: "var(--tipo-caption)",
@@ -613,7 +613,7 @@ export default function SubcontratosPage() {
                 onChange={(e) => setForm({ ...form, rut: e.target.value })}
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -625,7 +625,7 @@ export default function SubcontratosPage() {
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="subcontratos-razon-social-proveedor"
                 style={{
                   fontSize: "var(--tipo-caption)",
@@ -643,7 +643,7 @@ export default function SubcontratosPage() {
                 }
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -655,7 +655,7 @@ export default function SubcontratosPage() {
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="subcontratos-especialidad-partida"
                 style={{
                   fontSize: "var(--tipo-caption)",
@@ -672,7 +672,7 @@ export default function SubcontratosPage() {
                 }
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -694,7 +694,7 @@ export default function SubcontratosPage() {
               </select>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="subcontratos-monto-total-contrato-neto"
                 style={{
                   fontSize: "var(--tipo-caption)",
@@ -711,7 +711,7 @@ export default function SubcontratosPage() {
                 onChange={(e) => setForm({ ...form, monto: e.target.value })}
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -723,7 +723,7 @@ export default function SubcontratosPage() {
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="subcontratos-retencion-garantia"
                 style={{
                   fontSize: "var(--tipo-caption)",
@@ -741,7 +741,7 @@ export default function SubcontratosPage() {
                 onChange={(e) => setForm({ ...form, retencion: e.target.value })}
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -755,8 +755,8 @@ export default function SubcontratosPage() {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: 10,
-                padding: 14,
+                gap: 8,
+                padding: 16,
                 borderRadius: 10,
                 border: "1px solid color-mix(in srgb, var(--accent) 25%, transparent)",
                 background: "color-mix(in srgb, var(--accent) 6%, transparent)",
@@ -783,14 +783,14 @@ export default function SubcontratosPage() {
                 />
                 F30-1 al día (Cumplimiento Laboral — leyes sociales pagadas)
               </label>
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <label htmlFor="subcontratos-vencimiento-f30-opcional" style={{ fontSize: "var(--tipo-caption)", color: "var(--text-secondary)" }}>Vencimiento F30 (opcional)</label>
                 <input id="subcontratos-vencimiento-f30-opcional"
                   type="date"
                   value={form.vencimientoF30}
                   onChange={(e) => setForm({ ...form, vencimientoF30: e.target.value })}
                   style={{
-                    padding: "8px 10px",
+                    padding: "8px 8px",
                     borderRadius: 8,
                     border: "1px solid var(--border-default)",
                     background: "var(--bg-base)",
@@ -806,7 +806,7 @@ export default function SubcontratosPage() {
                 display: "flex",
                 flexWrap: "wrap",
                 justifyContent: "flex-end",
-                gap: 12,
+                gap: 16,
                 marginTop: 16,
               }}
             >
