@@ -1,0 +1,1288 @@
+[
+ {
+  "ruta": "/dashboard",
+  "url": "/dashboard",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 1,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "36px×1",
+   "20px×9",
+   "15px×7",
+   "12px×50"
+  ],
+  "interactivos": 16,
+  "pantallasDeAlto": 4,
+  "encabezado": "plantilla",
+  "titulo": "Centro de operaciones",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard",
+  "url": "/dashboard",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 1,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "36px×1",
+   "20px×9",
+   "15px×7",
+   "12px×50"
+  ],
+  "interactivos": 16,
+  "pantallasDeAlto": 3.9,
+  "encabezado": "plantilla",
+  "titulo": "Centro de operaciones",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/abastecimiento/bodega-central",
+  "url": "/dashboard/abastecimiento/bodega-central",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 1,
+  "scrollLateral": [
+   "div «Inventario ActualHistorial IngresosVales» (532px en 328px)"
+  ],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×9",
+   "12px×6"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.4,
+  "encabezado": "plantilla",
+  "titulo": "Bodega de obra",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/abastecimiento/bodega-central",
+  "url": "/dashboard/abastecimiento/bodega-central",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 1,
+  "scrollLateral": [
+   "div «Inventario ActualHistorial IngresosVales» (532px en 358px)"
+  ],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×9",
+   "12px×6"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.4,
+  "encabezado": "plantilla",
+  "titulo": "Bodega de obra",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/abastecimiento/ordenes-compra",
+  "url": "/dashboard/abastecimiento/ordenes-compra",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   },
+   {
+    "selector": "div.mx-auto.w-full > header.mb-6.flex > div.flex.flex-wrap > button",
+    "detalle": "328×40 px «Nueva OC»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "div.flex.gap-2.overflow-x-auto «TodasPendientes de AprobaciónAprobadasPo» (674px en 328px)"
+  ],
+  "tamanosLetra": [
+   "20px×3",
+   "16px×1",
+   "12px×16"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.4,
+  "encabezado": "plantilla",
+  "titulo": "Órdenes de compra",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/abastecimiento/ordenes-compra",
+  "url": "/dashboard/abastecimiento/ordenes-compra",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   },
+   {
+    "selector": "div.mx-auto.w-full > header.mb-6.flex > div.flex.flex-wrap > button",
+    "detalle": "358×40 px «Nueva OC»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "div.flex.gap-2.overflow-x-auto «TodasPendientes de AprobaciónAprobadasPo» (674px en 358px)"
+  ],
+  "tamanosLetra": [
+   "20px×3",
+   "16px×1",
+   "12px×16"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.4,
+  "encabezado": "plantilla",
+  "titulo": "Órdenes de compra",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/activos/mantenciones",
+  "url": "/dashboard/activos/mantenciones",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   },
+   {
+    "selector": "div.mx-auto.w-full > header.mb-6.flex > div.flex.flex-wrap > button",
+    "detalle": "328×40 px «Nueva Mantención»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×2",
+   "12px×12"
+  ],
+  "interactivos": 8,
+  "pantallasDeAlto": 1.2,
+  "encabezado": "plantilla",
+  "titulo": "Mantenciones",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/activos/mantenciones",
+  "url": "/dashboard/activos/mantenciones",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   },
+   {
+    "selector": "div.mx-auto.w-full > header.mb-6.flex > div.flex.flex-wrap > button",
+    "detalle": "358×40 px «Nueva Mantención»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×2",
+   "12px×12"
+  ],
+  "interactivos": 8,
+  "pantallasDeAlto": 1.2,
+  "encabezado": "plantilla",
+  "titulo": "Mantenciones",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/finanzas",
+  "url": "/dashboard/finanzas",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×13",
+   "12px×16"
+  ],
+  "interactivos": 10,
+  "pantallasDeAlto": 1.8,
+  "encabezado": "plantilla",
+  "titulo": "Dirección de finanzas",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/finanzas",
+  "url": "/dashboard/finanzas",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×13",
+   "12px×16"
+  ],
+  "interactivos": 10,
+  "pantallasDeAlto": 1.8,
+  "encabezado": "plantilla",
+  "titulo": "Dirección de finanzas",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/finanzas/cxp",
+  "url": "/dashboard/finanzas/cxp",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×1",
+   "12px×6"
+  ],
+  "interactivos": 2,
+  "pantallasDeAlto": 1,
+  "encabezado": "plantilla",
+  "titulo": "Cuentas por pagar",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/finanzas/cxp",
+  "url": "/dashboard/finanzas/cxp",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×1",
+   "12px×6"
+  ],
+  "interactivos": 2,
+  "pantallasDeAlto": 1,
+  "encabezado": "plantilla",
+  "titulo": "Cuentas por pagar",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/finanzas/tesoreria",
+  "url": "/dashboard/finanzas/tesoreria",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   },
+   {
+    "selector": "div.p-4.mx-auto > div > div > a",
+    "detalle": "201×40 px «Registrar primera factura»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×5",
+   "15px×4",
+   "12px×17",
+   "11px×6",
+   "10px×5"
+  ],
+  "interactivos": 2,
+  "pantallasDeAlto": 2,
+  "encabezado": "plantilla",
+  "titulo": "Control de tesorería",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/finanzas/tesoreria",
+  "url": "/dashboard/finanzas/tesoreria",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   },
+   {
+    "selector": "div.p-4.mx-auto > div > div > a",
+    "detalle": "201×40 px «Registrar primera factura»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×5",
+   "15px×4",
+   "12px×17",
+   "11px×6",
+   "10px×5"
+  ],
+  "interactivos": 2,
+  "pantallasDeAlto": 2,
+  "encabezado": "plantilla",
+  "titulo": "Control de tesorería",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos",
+  "url": "/dashboard/proyectos",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×11",
+   "12px×8"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.4,
+  "encabezado": "plantilla",
+  "titulo": "Dirección de proyectos",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos",
+  "url": "/dashboard/proyectos",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×11",
+   "12px×8"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.4,
+  "encabezado": "plantilla",
+  "titulo": "Dirección de proyectos",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/nuevo",
+  "url": "/dashboard/proyectos/nuevo",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×4",
+   "12px×20"
+  ],
+  "interactivos": 17,
+  "pantallasDeAlto": 2.9,
+  "encabezado": "plantilla",
+  "titulo": "Nuevo proyecto",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/nuevo",
+  "url": "/dashboard/proyectos/nuevo",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×4",
+   "12px×20"
+  ],
+  "interactivos": 17,
+  "pantallasDeAlto": 2.9,
+  "encabezado": "plantilla",
+  "titulo": "Nuevo proyecto",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/[id]/ejecucion/parte-diario",
+  "url": "/dashboard/proyectos/obra_ejemplo_org_9IF6TNCSqpJFwge1iac2Fce28xVk/ejecucion/parte-diario",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "nav.mb-6.flex.overflow-x-auto «Clima & NotasAsistenciaAvance FísicoJorn» (582px en 328px)"
+  ],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×1",
+   "12px×29"
+  ],
+  "interactivos": 24,
+  "pantallasDeAlto": 2.1,
+  "encabezado": "plantilla",
+  "titulo": "Parte diario de obra",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/[id]/ejecucion/parte-diario",
+  "url": "/dashboard/proyectos/obra_ejemplo_org_9IF6TNCSqpJFwge1iac2Fce28xVk/ejecucion/parte-diario",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "nav.mb-6.flex.overflow-x-auto «Clima & NotasAsistenciaAvance FísicoJorn» (582px en 358px)"
+  ],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×1",
+   "12px×29"
+  ],
+  "interactivos": 24,
+  "pantallasDeAlto": 2.1,
+  "encabezado": "plantilla",
+  "titulo": "Parte diario de obra",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/[id]/finanzas/edp",
+  "url": "/dashboard/proyectos/obra_ejemplo_org_9IF6TNCSqpJFwge1iac2Fce28xVk/finanzas/edp",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "div.max-w-full.overflow-x-auto «BorradorEnviadoAprobado MandanteFacturad» (372px en 294px)"
+  ],
+  "tamanosLetra": [
+   "20px×4",
+   "15px×6",
+   "12px×26"
+  ],
+  "interactivos": 5,
+  "pantallasDeAlto": 1.5,
+  "encabezado": "plantilla",
+  "titulo": "Estados de pago (EDP)",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/[id]/finanzas/edp",
+  "url": "/dashboard/proyectos/obra_ejemplo_org_9IF6TNCSqpJFwge1iac2Fce28xVk/finanzas/edp",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "div.max-w-full.overflow-x-auto «BorradorEnviadoAprobado MandanteFacturad» (372px en 324px)"
+  ],
+  "tamanosLetra": [
+   "20px×4",
+   "15px×6",
+   "12px×26"
+  ],
+  "interactivos": 5,
+  "pantallasDeAlto": 1.5,
+  "encabezado": "plantilla",
+  "titulo": "Estados de pago (EDP)",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/[id]/resumen",
+  "url": "/dashboard/proyectos/obra_ejemplo_org_9IF6TNCSqpJFwge1iac2Fce28xVk/resumen",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×5",
+   "15px×28",
+   "12px×21"
+  ],
+  "interactivos": 34,
+  "pantallasDeAlto": 3.2,
+  "encabezado": "plantilla",
+  "titulo": "Ejemplo · Casa habitación de 2 pisos",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/proyectos/[id]/resumen",
+  "url": "/dashboard/proyectos/obra_ejemplo_org_9IF6TNCSqpJFwge1iac2Fce28xVk/resumen",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×5",
+   "15px×28",
+   "12px×21"
+  ],
+  "interactivos": 34,
+  "pantallasDeAlto": 3.2,
+  "encabezado": "plantilla",
+  "titulo": "Ejemplo · Casa habitación de 2 pisos",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh",
+  "url": "/dashboard/rrhh",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×26",
+   "12px×18"
+  ],
+  "interactivos": 33,
+  "pantallasDeAlto": 2.9,
+  "encabezado": "plantilla",
+  "titulo": "Capital Humano",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh",
+  "url": "/dashboard/rrhh",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "15px×26",
+   "12px×18"
+  ],
+  "interactivos": 33,
+  "pantallasDeAlto": 2.9,
+  "encabezado": "plantilla",
+  "titulo": "Capital Humano",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/asistencia",
+  "url": "/dashboard/rrhh/asistencia",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "16px×1",
+   "15px×4",
+   "12px×10"
+  ],
+  "interactivos": 5,
+  "pantallasDeAlto": 1.7,
+  "encabezado": "plantilla",
+  "titulo": "Libro de asistencia oficial",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/asistencia",
+  "url": "/dashboard/rrhh/asistencia",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×2",
+   "16px×1",
+   "15px×4",
+   "12px×10"
+  ],
+  "interactivos": 5,
+  "pantallasDeAlto": 1.6,
+  "encabezado": "plantilla",
+  "titulo": "Libro de asistencia oficial",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/liquidaciones",
+  "url": "/dashboard/rrhh/liquidaciones",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×3",
+   "15px×3",
+   "12px×19"
+  ],
+  "interactivos": 11,
+  "pantallasDeAlto": 2.7,
+  "encabezado": "plantilla",
+  "titulo": "Liquidaciones de sueldo",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/liquidaciones",
+  "url": "/dashboard/rrhh/liquidaciones",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×3",
+   "15px×3",
+   "12px×19"
+  ],
+  "interactivos": 11,
+  "pantallasDeAlto": 2.6,
+  "encabezado": "plantilla",
+  "titulo": "Liquidaciones de sueldo",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/trabajadores",
+  "url": "/dashboard/rrhh/trabajadores",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [
+   {
+    "selector": "div.flex.flex-col > div.min-w-0.flex > div.min-w-0 > a.text-caption.font-bold",
+    "detalle": "112×16 px «Pedro Campos E2E»"
+   }
+  ],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×1",
+   "12px×13"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.2,
+  "encabezado": "plantilla",
+  "titulo": "Directorio de trabajadores",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/trabajadores",
+  "url": "/dashboard/rrhh/trabajadores",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [
+   {
+    "selector": "div.flex.flex-col > div.min-w-0.flex > div.min-w-0 > a.text-caption.font-bold",
+    "detalle": "112×16 px «Pedro Campos E2E»"
+   }
+  ],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×1",
+   "12px×13"
+  ],
+  "interactivos": 9,
+  "pantallasDeAlto": 1.2,
+  "encabezado": "plantilla",
+  "titulo": "Directorio de trabajadores",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/trabajadores/nuevo",
+  "url": "/dashboard/rrhh/trabajadores/nuevo",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×1",
+   "12px×44"
+  ],
+  "interactivos": 39,
+  "pantallasDeAlto": 5,
+  "encabezado": "plantilla",
+  "titulo": "Registrar nuevo trabajador",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/trabajadores/nuevo",
+  "url": "/dashboard/rrhh/trabajadores/nuevo",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×1",
+   "12px×44"
+  ],
+  "interactivos": 39,
+  "pantallasDeAlto": 5,
+  "encabezado": "plantilla",
+  "titulo": "Registrar nuevo trabajador",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/trabajadores/[id]",
+  "url": "/dashboard/rrhh/trabajadores/trab-e2e-1",
+  "ancho": 360,
+  "anchoVentana": 360,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 360,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "div.h-10.items-center.mb-6 «Datos PersonalesCarpeta DigitalRegistro » (762px en 326px)"
+  ],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×24",
+   "12px×40"
+  ],
+  "interactivos": 10,
+  "pantallasDeAlto": 3.7,
+  "encabezado": "plantilla",
+  "titulo": "Pedro Campos E2E",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ },
+ {
+  "ruta": "/dashboard/rrhh/trabajadores/[id]",
+  "url": "/dashboard/rrhh/trabajadores/trab-e2e-1",
+  "ancho": 390,
+  "anchoVentana": 390,
+  "desbordeHorizontal": 0,
+  "cortados": [],
+  "textoChico": [],
+  "tactilesChicos": [],
+  "tactilesJustos": [
+   {
+    "selector": "div.relative.min-w-0 > div.absolute.inset-x-0 > header.vidrio.vidrio-filo > a.shrink-0",
+    "detalle": "110×25 px «ObraPro — Inicio»"
+   }
+  ],
+  "textoRecortado": [],
+  "vw": 390,
+  "desbordeContenido": 0,
+  "totalCortados": 0,
+  "cortadosBorde": [],
+  "tablas": 0,
+  "scrollLateral": [
+   "div.h-10.items-center.mb-6 «Datos PersonalesCarpeta DigitalRegistro » (762px en 356px)"
+  ],
+  "tamanosLetra": [
+   "20px×1",
+   "15px×24",
+   "12px×40"
+  ],
+  "interactivos": 10,
+  "pantallasDeAlto": 3.6,
+  "encabezado": "plantilla",
+  "titulo": "Pedro Campos E2E",
+  "tituloTamano": "20px",
+  "margenIzq": 16
+ }
+]
