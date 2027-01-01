@@ -111,7 +111,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "licitaciones",
-    nombre: "Licitaciones y Estudios",
+    nombre: "Estudios y licitaciones",
     descripcion: "Licitaciones y estudios",
     href: "/dashboard/licitaciones-estudios",
     icon: Gavel,
@@ -121,7 +121,7 @@ export const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
   },
   {
     id: "proyectos",
-    nombre: "Portafolio de Proyectos",
+    nombre: "Portafolio de obras",
     descripcion: "Portafolio de obras y estudios",
     href: "/dashboard/proyectos",
     icon: HardHat,

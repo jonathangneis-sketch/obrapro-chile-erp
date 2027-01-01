@@ -135,7 +135,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
     sub: [
       {
         id: "proyectos",
-        name: "Portafolio de Proyectos",
+        name: "Portafolio de obras",
         href: "/dashboard/proyectos",
         icon: FolderKanban,
         permission: "proyectos",
@@ -152,7 +152,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
       },
       {
         id: "licitacion",
-        name: "Licitaciones y Estudios",
+        name: "Estudios y licitaciones",
         href: "/dashboard/licitaciones-estudios",
         icon: Gavel,
         permission: "licitaciones",
@@ -263,7 +263,7 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
     sub: [
       {
         id: "perfil",
-        name: "Mi Cuenta",
+        name: "Mi cuenta",
         href: "/dashboard/perfil",
         icon: Hexagon,
         matchPrefix: ["/dashboard/perfil"],
@@ -883,7 +883,7 @@ export default function Sidebar() {
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                 >
                   <Hexagon size={14} />
-                  <span>Mi Cuenta</span>
+                  <span>Mi cuenta</span>
                 </Link>
                 <Link
                   href="/dashboard/empresa"
