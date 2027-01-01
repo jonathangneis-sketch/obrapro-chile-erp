@@ -316,7 +316,7 @@ export default function ComercialHubPage() {
 
             <Link
               href="/dashboard/crm/nueva"
-              className="flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-mono font-bold px-6 py-4 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+              className="flex min-h-10 items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-surface)] text-caption font-mono font-bold px-6 py-2 border border-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
             >
               <Plus size={16} aria-hidden />
               Nueva
