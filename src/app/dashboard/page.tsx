@@ -440,7 +440,7 @@ export default function DashboardPage() {
           <div className="border-b border-[var(--border-subtle)] px-5 py-4">
             <B2BSectionTitle
               numero="02"
-              titulo="Portafolio de Proyectos"
+              titulo="Portafolio de obras"
               accion={
                 <Link href="/dashboard/proyectos" className="hover:underline">
                   Ver todos
