@@ -1437,7 +1437,7 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   }
 
   /* Indicadores: de a dos por fila (antes, una tarjeta alta por indicador). */
-  #contenido-principal :is(div, section)[class*="grid"]:has(> [data-kpi]):not(:has(> :not([data-kpi]))) {
+  #contenido-principal :is(div, section):is([class*="grid"], [style*="display: grid"]):has(> [data-kpi]):not(:has(> :not([data-kpi]))) {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     margin-bottom: 1.5rem;
   }
@@ -1566,7 +1566,7 @@ input::placeholder, textarea::placeholder { text-transform: none; }
    Algunas pantallas pintaban su acción principal en naranja o gris con estilos
    en línea; el botón principal del ERP es uno solo (tinta, esquinas de 8 px,
    letra caption semibold). El naranja queda para señales y acentos. */
-#contenido-principal :is(button, a):is([style*="background: var(--primary)"], [style*="background-color: var(--primary)"], [class~="bg-[var(--primary)]"]):not([role="tab"], [role="switch"], [aria-pressed], [aria-selected]) {
+#contenido-principal :is(button, a, label):is([style*="background: var(--primary)"], [style*="background-color: var(--primary)"], [class~="bg-[var(--primary)]"]):not([role="tab"], [role="switch"], [aria-pressed], [aria-selected]) {
   background: var(--text-primary) !important;
   color: var(--bg-surface) !important;
   border: 1px solid var(--text-primary) !important;

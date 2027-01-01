@@ -29,7 +29,9 @@ import PortalAccesoCard from "@/components/rrhh/PortalAccesoCard";
 import TrabajadorFormDrawer from "@/components/rrhh/TrabajadorFormDrawer";
 import { BackLink } from "@/components/kernel/BackLink";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { VerMas } from "@/components/ui/VerMas";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
+import { B2BButton } from "@/components/b2b/B2BButton";
 
 const ESTADO_CFG = {
   activo: {
@@ -144,15 +146,8 @@ export default function TrabajadorDetailPage() {
 
   return (
     <div className="bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
-      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <BackLink
-              href="/dashboard/rrhh/trabajadores"
-              label="Volver al Directorio"
-            />
-          </div>
-        </div>
+      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-4">
+        <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
       </div>
 
       <TrabajadorFormDrawer
@@ -166,7 +161,7 @@ export default function TrabajadorDetailPage() {
         }}
       />
 
-      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 @md:px-6 pt-4 space-y-6">
         <EncabezadoPagina
           seccion="Recursos humanos"
           icono={User}
@@ -182,13 +177,9 @@ export default function TrabajadorDetailPage() {
           }
           acciones={
             <>
-              <button
-                type="button"
-                onClick={() => setEditando(true)}
-                className="px-4 py-2 text-caption font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors"
-              >
+              <B2BButton type="button" variant="outline" onClick={() => setEditando(true)}>
                 Editar datos
-              </button>
+              </B2BButton>
               <div
                 className={`flex items-center justify-center gap-2 px-4 py-2 text-caption font-bold border ${cfg.classes}`}
               >
@@ -211,59 +202,50 @@ export default function TrabajadorDetailPage() {
           </p>
         </EncabezadoPagina>
 
-        {/* Contacto rápido */}
-        <div className="grid grid-cols-2 @3xl:grid-cols-5 gap-2">
-          {/* Teléfono Empresa */}
-          <B2BPanel relleno="compacto" className="min-w-0">
-            <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2 mb-2">
-              <Phone size={11} aria-hidden /> Tel. Empresa
-            </p>
-            <p className="text-cuerpo font-semibold text-[var(--text-primary)] truncate">
-              {trabajador.telefonoEmpresa || "—"}
-            </p>
-          </B2BPanel>
-          {/* Teléfono Personal */}
-          <B2BPanel relleno="compacto" className="min-w-0">
-            <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2 mb-2">
-              <Phone size={11} aria-hidden /> Tel. Personal
-            </p>
-            <p className="text-cuerpo font-semibold text-[var(--text-primary)] truncate">
-              {trabajador.telefonoPersonal || "—"}
-            </p>
-          </B2BPanel>
-          {/* Email — fila completa para no truncar */}
-          <B2BPanel relleno="compacto" className="col-span-2 @3xl:col-span-1 min-w-0">
-            <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2 mb-2">
-              <Mail size={11} aria-hidden /> Email
-            </p>
-            <a
-              href={`mailto:${trabajador.emailEmpresa || trabajador.emailPersonal}`}
-              className="text-cuerpo font-semibold text-[var(--status-info)] hover:underline break-all"
-            >
-              {trabajador.emailEmpresa || trabajador.emailPersonal || "—"}
-            </a>
-          </B2BPanel>
-          {/* Anexo */}
-          <B2BPanel relleno="compacto" className="min-w-0">
-            <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2 mb-2">
-              <Building size={11} aria-hidden /> Anexo
-            </p>
-            <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
-              {trabajador.anexo || "—"}
-            </p>
-          </B2BPanel>
-          {/* Cumpleaños */}
-          <B2BPanel relleno="compacto" className="min-w-0">
-            <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2 mb-2">
-              <CalendarDays size={11} aria-hidden /> Cumpleaños
-            </p>
-            <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
-              {getMesDia(trabajador.fechaNacimiento)}
-            </p>
-          </B2BPanel>
-        </div>
+        {/* Contacto rápido: una sola tarjeta. En celular, una fila por dato
+            (nombre a la izquierda, valor a la derecha); con más ancho, columnas. */}
+        <B2BPanel relleno="compacto" className="min-w-0">
+          <dl className="divide-y divide-[var(--border-subtle)] @3xl:grid @3xl:grid-cols-5 @3xl:gap-4 @3xl:divide-y-0">
+            {(
+              [
+                { icono: Phone, etiqueta: "Tel. empresa", valor: trabajador.telefonoEmpresa || "—" },
+                { icono: Phone, etiqueta: "Tel. personal", valor: trabajador.telefonoPersonal || "—" },
+                {
+                  icono: Mail,
+                  etiqueta: "Email",
+                  valor: trabajador.emailEmpresa || trabajador.emailPersonal || "—",
+                  href:
+                    trabajador.emailEmpresa || trabajador.emailPersonal
+                      ? `mailto:${trabajador.emailEmpresa || trabajador.emailPersonal}`
+                      : undefined,
+                },
+                { icono: Building, etiqueta: "Anexo", valor: trabajador.anexo || "—" },
+                { icono: CalendarDays, etiqueta: "Cumpleaños", valor: getMesDia(trabajador.fechaNacimiento) },
+              ] as Array<{ icono: React.ElementType; etiqueta: string; valor: string; href?: string }>
+            ).map(({ icono: Icono, etiqueta, valor, href }) => (
+              <div
+                key={etiqueta}
+                className="flex min-h-11 min-w-0 items-center justify-between gap-4 py-2 @3xl:block @3xl:py-0"
+              >
+                <dt className="flex shrink-0 items-center gap-2 text-caption font-medium text-[var(--text-muted)] @3xl:mb-2">
+                  <Icono size={12} aria-hidden /> {etiqueta}
+                </dt>
+                <dd className="min-w-0 truncate text-right text-cuerpo font-semibold text-[var(--text-primary)] @3xl:text-left">
+                  {href ? (
+                    <a href={href} className="text-[var(--status-info)] hover:underline">
+                      {valor}
+                    </a>
+                  ) : (
+                    valor
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </B2BPanel>
 
-        {/* Banner Explicativo (Onboarding ERP) */}
+        {/* Explicación de la ficha: en celular queda plegada. */}
+        <VerMas titulo="qué es esta ficha">
         <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 @md:p-6 flex gap-4 items-start shadow-sm">
           <div className="bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] p-2 rounded-xl text-[var(--status-info)] shrink-0 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
             <FileText size={22} aria-hidden />
@@ -285,6 +267,7 @@ export default function TrabajadorDetailPage() {
             </p>
           </div>
         </div>
+        </VerMas>
 
         {/* Pestañas de la Ficha */}
         <Tabs value={pestana} onValueChange={setPestana} className="w-full pb-10">
