@@ -51,10 +51,10 @@ Pedido del dueño: «pantallas antiestrés, todo estilo Apple». Es un diseño p
 
 Pedido del dueño, seis puntos que mandan sobre las reglas anteriores donde choquen:
 
-1. **Jerarquía.** Un dato principal por pantalla, arriba y en `text-display`: prop `dato` de `EncabezadoPagina` (componente `DatoPrincipal`). Con dato, el título baja a tamaño título; sin dato, el título es el protagonista. La cifra principal no se repite en los indicadores.
+1. **Jerarquía.** Un dato principal por pantalla, arriba y en `text-display`: prop `dato` de `EncabezadoPagina` (componente `DatoPrincipal`). El título de la página va siempre en tamaño título (20–22 px): display es solo para la cifra. La cifra principal no se repite en los indicadores.
 2. **Cuadrícula de 8.** Márgenes, rellenos y separaciones en 8, 16, 24, 32, 40 (`p-2`, `p-4`, `p-6`, `gap-4`…). Nada de `p-3`, `gap-5` ni `mt-1`. Solo el relleno interno de una etiqueta o chip puede ser 2 o 4 px.
 3. **Cuatro tamaños de letra.** `text-display` (el dato principal), `text-titulo` (20–22 px), `text-cuerpo` (15 px) y `text-caption` (12 px). Nada de `text-sm`, `text-[11px]` ni `fontSize: 13`. La diferencia la dan el peso y el tono (`--text-secondary`, `--text-muted`).
-4. **Imagen completa.** `EscenaObra` (en el layout del panel) pone la obra de fondo: amanecer en claro, noche en oscuro. Las páginas no pintan fondo propio.
+4. **Imagen completa.** `EscenaObra` (en el layout del panel) pone la obra de fondo, amanecer en claro y noche en oscuro, solo en el Inicio y en los paneles con cifra grande (donde hay `DatoPrincipal`). En listas, tablas y formularios el fondo es liso y suave, sin foto (ajuste del dueño, 1-ene-2027). Las páginas no pintan fondo propio.
 5. **Vidrio en capas.** Dentro de `#contenido-principal`, `--bg-surface` es translúcido y toda tarjeta de primer nivel desenfoca la escena con canto de 1 px y sombra suave. Los indicadores van en una sola tarjeta: marca cada uno con `data-kpi` (ya lo hace `B2BKpi`) y la grilla se vuelve un vidrio con divisiones. Lo que se abre encima (menús, globos) va opaco (`--superficie-solida`). Para un contenedor nuevo, clase `vidrio-tarjeta`.
 6. **Luz ambiental.** El velo de la escena deja verla arriba y la aclara u oscurece hacia la lectura; el texto directo sobre la escena lleva un halo leve. En oscuro el acento (`--primary` #E9AE72) sale de las luces de la foto.
 

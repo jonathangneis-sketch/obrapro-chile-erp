@@ -22,6 +22,17 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - La foto de obra solo con cifra grande; títulos a tamaño título (2027-01-01)
+
+Ajuste del dueño sobre el rediseño del mismo día:
+
+- La foto de obra se ve solo en el Inicio y en los paneles con cifra grande
+  (Proyectos, Capital Humano, Finanzas, CRM, Licitaciones, Activos y
+  Abastecimiento). En listas, tablas y formularios el fondo es liso y suave.
+- El título de todas las páginas va en tamaño título (20–22 px); el tamaño
+  display queda solo para la cifra grande.
+- Sin cambios de datos ni de funciones. El portal del trabajador no cambia.
+
 ## [Sin publicar] - Rediseño del panel: escena de obra, vidrio y cuatro tamaños de letra (2027-01-01)
 
 Pedido del dueño, seis puntos en orden, sin cambiar datos ni funciones:
