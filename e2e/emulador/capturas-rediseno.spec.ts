@@ -93,6 +93,8 @@ test.describe('Capturas del rediseño (emulador)', () => {
       ['obra', `/dashboard/proyectos/${obra}`],
       ['trabajadores', '/dashboard/rrhh/trabajadores'],
       ['configuracion', '/dashboard/configuracion'],
+      ['facturas', '/dashboard/finanzas/facturacion'],
+      ['nuevo-trabajador', '/dashboard/rrhh/trabajadores/nuevo'],
     ];
 
     // Vuelta previa: next dev compila cada pantalla la primera vez que se abre.
@@ -100,6 +102,10 @@ test.describe('Capturas del rediseño (emulador)', () => {
       await page.goto(ruta, { waitUntil: 'domcontentloaded', timeout: 180_000 }).catch(() => undefined);
       await esperarContenido(page);
     }
+
+    // CAPTURAS_SOLO=trabajadores,obra… limita la vuelta a esas pantallas.
+    const solo = (process.env.CAPTURAS_SOLO ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (solo.length) pantallas.splice(0, pantallas.length, ...pantallas.filter(([n]) => solo.includes(n)));
 
     const resumen: string[] = [];
     for (const tema of TEMAS) {
