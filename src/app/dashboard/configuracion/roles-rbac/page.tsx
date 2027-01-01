@@ -248,9 +248,9 @@ export default function RolesRBACPage() {
         descripcion="Documenta qué ve cada rol. Esta pantalla no asigna roles — la asignación se hace en Equipo."
       >
         <span
-          className="mt-3 inline-block font-mono"
+          className="mt-4 inline-block font-mono"
           style={{
-            fontSize: "9.5px",
+            fontSize: "var(--tipo-caption)",
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.08em",
@@ -281,7 +281,7 @@ export default function RolesRBACPage() {
       >
         <p
           style={{
-            fontSize: "11.5px",
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-secondary)",
             margin: 0,
             lineHeight: 1.6,
@@ -303,7 +303,7 @@ export default function RolesRBACPage() {
             display: "inline-flex",
             alignItems: "center",
             gap: "6px",
-            fontSize: "11.5px",
+            fontSize: "var(--tipo-caption)",
             fontWeight: 600,
             color: "var(--primary)",
             border: "1px solid var(--border-default)",
@@ -336,7 +336,7 @@ export default function RolesRBACPage() {
                     style={{
                       textAlign: "left",
                       padding: "10px 14px",
-                      fontSize: "9.5px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 800,
                       textTransform: "uppercase",
                       letterSpacing: "0.08em",
@@ -355,7 +355,7 @@ export default function RolesRBACPage() {
                       key={m}
                       style={{
                         padding: "10px 8px",
-                        fontSize: "9.5px",
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 800,
                         textTransform: "uppercase",
                         letterSpacing: "0.06em",
@@ -370,7 +370,7 @@ export default function RolesRBACPage() {
                   <th
                     style={{
                       padding: "10px 14px",
-                      fontSize: "9.5px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 800,
                       textTransform: "uppercase",
                       letterSpacing: "0.06em",
@@ -413,7 +413,7 @@ export default function RolesRBACPage() {
                         <div style={{ minWidth: 0 }}>
                           <div
                             style={{
-                              fontSize: "12px",
+                              fontSize: "var(--tipo-caption)",
                               fontWeight: 600,
                               color: "var(--text-primary)",
                             }}
@@ -422,7 +422,7 @@ export default function RolesRBACPage() {
                           </div>
                           <code
                             style={{
-                              fontSize: "9.5px",
+                              fontSize: "var(--tipo-caption)",
                               color: rol.color,
                               fontFamily: "ui-monospace, monospace",
                             }}
@@ -440,7 +440,7 @@ export default function RolesRBACPage() {
                     <td
                       style={{
                         padding: "10px 14px",
-                        fontSize: "10.5px",
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-secondary)",
                         whiteSpace: "nowrap",
                       }}
@@ -473,7 +473,7 @@ export default function RolesRBACPage() {
         >
           <p
             style={{
-              fontSize: "9.5px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               textTransform: "uppercase",
               letterSpacing: "0.06em",
@@ -491,7 +491,7 @@ export default function RolesRBACPage() {
               display: "flex",
               flexDirection: "column",
               gap: "7px",
-              fontSize: "11.5px",
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-secondary)",
             }}
           >
@@ -519,7 +519,7 @@ export default function RolesRBACPage() {
         >
           <p
             style={{
-              fontSize: "9.5px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               textTransform: "uppercase",
               letterSpacing: "0.06em",
@@ -536,7 +536,7 @@ export default function RolesRBACPage() {
               display: "flex",
               flexDirection: "column",
               gap: "6px",
-              fontSize: "11.5px",
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-secondary)",
               lineHeight: 1.5,
             }}

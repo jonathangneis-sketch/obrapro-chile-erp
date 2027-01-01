@@ -19,7 +19,7 @@ export function BackLink({
     <Link
       href={href}
       data-volver
-      className="-ml-3 inline-flex min-h-8 pointer-coarse:min-h-11 max-w-full items-center gap-2 border border-transparent px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]"
+      className="-ml-3 inline-flex min-h-8 pointer-coarse:min-h-11 max-w-full items-center gap-2 border border-transparent px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)]"
     >
       <ChevronLeft size={14} className="shrink-0" aria-hidden />
       <span className="truncate">{label}</span>

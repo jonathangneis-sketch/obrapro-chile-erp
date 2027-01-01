@@ -223,22 +223,22 @@ export default function CostosPorObraPage() {
           </B2BButton>
         }
       >
-        <p className="mt-3 inline-flex items-center gap-1.5 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] font-mono text-xs font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
+        <p className="mt-4 inline-flex items-center gap-2 px-2 py-0.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] font-mono text-caption font-semibold border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
           UF del período: {valorUF ? fmt(valorUF) : "Sin registro"}
         </p>
       </EncabezadoPagina>
 
       {/* FILTROS */}
       <B2BPanel relleno="compacto" className="rounded-2xl flex flex-wrap gap-2 justify-between items-center shadow-sm">
-        <div className="flex items-center gap-3 w-full @md:w-auto">
-          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
+        <div className="flex items-center gap-4 w-full @md:w-auto">
+          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-4 py-2 rounded-xl">
             <Filter size={14} aria-hidden className="text-[var(--text-muted)]"/>
             <input 
               type="month" 
               aria-label="Período"
               value={filtroPeriodo} 
               onChange={e => setFiltroPeriodo(e.target.value)} 
-              className="min-h-8 bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible" 
+              className="min-h-8 bg-transparent text-cuerpo font-bold text-[var(--text-primary)] outline-none foco-visible" 
             />
           </div>
         </div>
@@ -249,7 +249,7 @@ export default function CostosPorObraPage() {
             placeholder="Buscar obra..." 
             value={search} 
             onChange={e => setSearch(e.target.value)} 
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl pl-10 pr-4 py-2 text-sm font-medium focus:outline-none focus:border-[var(--primary)]" 
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl pl-10 pr-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)]" 
           />
         </div>
       </B2BPanel>
@@ -257,8 +257,8 @@ export default function CostosPorObraPage() {
       {/* INFO CARD */}
       <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-4 flex gap-4">
         <Info aria-hidden className="text-[var(--status-info)] shrink-0" size={24} />
-        <div className="text-sm text-[var(--status-info)]">
-          <p className="font-bold mb-1">Sobre el cálculo de costos</p>
+        <div className="text-cuerpo text-[var(--status-info)]">
+          <p className="font-bold mb-2">Sobre el cálculo de costos</p>
           <p>
             Este reporte consolida las liquidaciones emitidas o pagadas del período, agrupadas por la obra registrada en cada
             liquidación. Incluye los descuentos al trabajador (AFP, Salud, AFC) y los aportes de cargo del empleador (Mutual,
@@ -276,7 +276,7 @@ export default function CostosPorObraPage() {
           <p>Calculando costos por obra...</p>
         </div>
       ) : errorCarga ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
+        <div role="alert" className="flex flex-wrap items-center gap-4 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-cuerpo">
           <AlertTriangle size={18} aria-hidden /> {errorCarga}
           <B2BButton variant="outline" tamano="sm" onClick={() => void cargar()} className="ml-auto">
             Reintentar
@@ -287,8 +287,8 @@ export default function CostosPorObraPage() {
           <B2BPanel vacio>
             <div className="px-4 @md:px-10 py-20 text-center">
           <Building2 size={48} aria-hidden className="text-[var(--text-muted)] opacity-50 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
-          <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
+          <h3 className="text-titulo font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
+          <p className="text-cuerpo text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
             Asegúrate de que haya liquidaciones en estado &quot;Emitida&quot; o &quot;Pagada&quot; para este período.
             Las liquidaciones en estado &quot;Borrador&quot; no se contabilizan en este reporte.
           </p>
@@ -302,32 +302,32 @@ export default function CostosPorObraPage() {
             <table className="w-full min-w-[960px] text-left border-collapse tabular-nums [&_.font-mono]:whitespace-nowrap">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                 <tr>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)]">Proyecto / Obra</th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-center">Nº Trabs.</th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFP</th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total Salud</th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFC<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Trab + Emp)</span></th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Mutual, SIS y Ley 21.735<br/><span className="text-[9.5px] font-normal lowercase tracking-normal">(Cargo Empleador)</span></th>
-                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-primary)] text-right bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]">Total Cotizaciones</th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)]">Proyecto / Obra</th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-center">Nº Trabs.</th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFP</th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total Salud</th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Total AFC<br/><span className="text-caption font-normal lowercase tracking-normal">(Trab + Emp)</span></th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)] text-right">Mutual, SIS y Ley 21.735<br/><span className="text-caption font-normal lowercase tracking-normal">(Cargo Empleador)</span></th>
+                  <th className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-primary)] text-right bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]">Total Cotizaciones</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((item) => (
                   <tr key={item.proyectoId} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-4">
                         <B2BPanel className="w-9 h-9 shrink-0 flex items-center justify-center">
                           <Building2 size={16} className="text-[var(--text-secondary)]" />
                         </B2BPanel>
-                        <p className="text-[13px] font-bold text-[var(--text-primary)]">{item.proyectoNombre}</p>
+                        <p className="text-caption font-bold text-[var(--text-primary)]">{item.proyectoNombre}</p>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-[13px] font-medium text-center">{item.totalTrabajadores}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalAFP)}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalSalud)}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(item.totalCesantia)}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-right text-[var(--text-secondary)]">{fmt(item.totalMutualSIS)}</td>
-                    <td className="px-6 py-4 text-[14px] font-bold font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
+                    <td className="px-6 py-4 text-caption font-medium text-center">{item.totalTrabajadores}</td>
+                    <td className="px-6 py-4 text-caption font-mono text-right">{fmt(item.totalAFP)}</td>
+                    <td className="px-6 py-4 text-caption font-mono text-right">{fmt(item.totalSalud)}</td>
+                    <td className="px-6 py-4 text-caption font-mono text-right">{fmt(item.totalCesantia)}</td>
+                    <td className="px-6 py-4 text-caption font-mono text-right text-[var(--text-secondary)]">{fmt(item.totalMutualSIS)}</td>
+                    <td className="px-6 py-4 text-cuerpo font-bold font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)]">
                       {fmt(item.totalGeneral)}
                     </td>
                   </tr>
@@ -335,13 +335,13 @@ export default function CostosPorObraPage() {
               </tbody>
               <tfoot className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] font-bold">
                 <tr>
-                  <td className="px-6 py-4 text-[12px] uppercase">Totales</td>
-                  <td className="px-6 py-4 text-[13px] text-center">{filtered.reduce((s, c) => s + c.totalTrabajadores, 0)}</td>
-                  <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalAFP, 0))}</td>
-                  <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalSalud, 0))}</td>
-                  <td className="px-6 py-4 text-[13px] font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalCesantia, 0))}</td>
-                  <td className="px-6 py-4 text-[13px] font-mono text-right text-[var(--text-secondary)]">{fmt(filtered.reduce((s, c) => s + c.totalMutualSIS, 0))}</td>
-                  <td className="px-6 py-4 text-[15px] font-black font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)]">
+                  <td className="px-6 py-4 text-caption uppercase">Totales</td>
+                  <td className="px-6 py-4 text-caption text-center">{filtered.reduce((s, c) => s + c.totalTrabajadores, 0)}</td>
+                  <td className="px-6 py-4 text-caption font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalAFP, 0))}</td>
+                  <td className="px-6 py-4 text-caption font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalSalud, 0))}</td>
+                  <td className="px-6 py-4 text-caption font-mono text-right">{fmt(filtered.reduce((s, c) => s + c.totalCesantia, 0))}</td>
+                  <td className="px-6 py-4 text-caption font-mono text-right text-[var(--text-secondary)]">{fmt(filtered.reduce((s, c) => s + c.totalMutualSIS, 0))}</td>
+                  <td className="px-6 py-4 text-cuerpo font-black font-mono text-right text-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_50%,transparent)]">
                     {fmt(filtered.reduce((s, c) => s + c.totalGeneral, 0))}
                   </td>
                 </tr>

@@ -99,8 +99,8 @@ export default function NormativaVigenciasPage() {
 
       {/* Normas por entrar en vigencia */}
       {reporte.porEntrarEnVigencia.length > 0 && (
-        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--status-warning)] space-y-3">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--status-warning)] space-y-4">
+          <h2 className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Por entrar en vigencia
           </h2>
           <div className="space-y-2">
@@ -110,14 +110,14 @@ export default function NormativaVigenciasPage() {
                 className="flex flex-col @sm:flex-row @sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 last:border-b-0 last:pb-0"
               >
                 <div>
-                  <span className="font-mono font-bold text-xs text-[var(--text-primary)] mr-2">
+                  <span className="font-mono font-bold text-caption text-[var(--text-primary)] mr-2">
                     {norma.numeroAnio}
                   </span>
-                  <span className="text-xs text-[var(--text-secondary)]">
+                  <span className="text-caption text-[var(--text-secondary)]">
                     {norma.denominacionOficial}
                   </span>
                 </div>
-                <div className="font-mono text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
+                <div className="font-mono text-caption text-[var(--text-secondary)] whitespace-nowrap">
                   Rige: {norma.fechaVigencia} ({norma.diasRestantes} días restantes)
                 </div>
               </div>
@@ -128,8 +128,8 @@ export default function NormativaVigenciasPage() {
 
       {/* Normas con cambio próximo programado */}
       {reporte.conCambioProximo.length > 0 && (
-        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--primary)] space-y-3">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <B2BPanel relleno="normal" className="border-l-4 border-l-[var(--primary)] space-y-4">
+          <h2 className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Próximo cambio programado (&le; 30 días)
           </h2>
           <div className="space-y-2">
@@ -139,14 +139,14 @@ export default function NormativaVigenciasPage() {
                 className="flex flex-col @sm:flex-row @sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2 last:border-b-0 last:pb-0"
               >
                 <div>
-                  <span className="font-mono font-bold text-xs text-[var(--text-primary)] mr-2">
+                  <span className="font-mono font-bold text-caption text-[var(--text-primary)] mr-2">
                     {norma.numeroAnio}
                   </span>
-                  <span className="text-xs text-[var(--text-secondary)]">
+                  <span className="text-caption text-[var(--text-secondary)]">
                     {norma.proximoCambio?.descripcion}
                   </span>
                 </div>
-                <div className="font-mono text-[11px] text-[var(--primary)] whitespace-nowrap">
+                <div className="font-mono text-caption text-[var(--primary)] whitespace-nowrap">
                   Fecha: {norma.proximoCambio?.fecha} ({norma.diasRestantes} días)
                 </div>
               </div>
@@ -157,8 +157,8 @@ export default function NormativaVigenciasPage() {
 
       {/* Filtros */}
       <B2BPanel relleno="compacto" className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2 text-caption font-semibold text-[var(--text-secondary)]">
             <Filter className="h-4 w-4" />
             <span>Filtros:</span>
           </div>
@@ -194,7 +194,7 @@ export default function NormativaVigenciasPage() {
           </div>
         </div>
 
-        <p className="font-mono text-xs text-[var(--text-muted)]">
+        <p className="font-mono text-caption text-[var(--text-muted)]">
           Mostrando {normasFiltradas.length} de {REGISTRO_NORMAS_VIGENTES.length} normas
         </p>
       </B2BPanel>
@@ -202,28 +202,28 @@ export default function NormativaVigenciasPage() {
       {/* Tabla de Normas */}
       <B2BPanel relleno="normal" className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[700px] border-collapse text-left text-caption">
             <caption className="sr-only">
               Registro oficial de vigencias y normas legales
             </caption>
             <thead>
-              <tr className="border-b border-[var(--border-default)] font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                <th scope="col" className="py-2.5 pr-4 font-semibold">
+              <tr className="border-b border-[var(--border-default)] font-mono text-caption uppercase tracking-wider text-[var(--text-muted)]">
+                <th scope="col" className="py-2 pr-4 font-semibold">
                   Norma / Número
                 </th>
-                <th scope="col" className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2 px-4 font-semibold">
                   Denominación y emisor
                 </th>
-                <th scope="col" className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2 px-4 font-semibold">
                   Especialidad
                 </th>
-                <th scope="col" className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2 px-4 font-semibold">
                   Vigencia
                 </th>
-                <th scope="col" className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2 px-4 font-semibold">
                   Estado
                 </th>
-                <th scope="col" className="py-2.5 pl-3 font-semibold text-right">
+                <th scope="col" className="py-2 pl-3 font-semibold text-right">
                   Fuente oficial
                 </th>
               </tr>
@@ -234,57 +234,57 @@ export default function NormativaVigenciasPage() {
                   key={norma.id}
                   className="transition-colors hover:bg-[var(--bg-elevated)]/60"
                 >
-                  <td className="py-3 pr-4 font-mono font-bold text-[var(--text-primary)]">
+                  <td className="py-4 pr-4 font-mono font-bold text-[var(--text-primary)]">
                     <span>{norma.numeroAnio}</span>
-                    <span className="block text-[10px] font-normal uppercase text-[var(--text-muted)]">
+                    <span className="block text-caption font-normal uppercase text-[var(--text-muted)]">
                       {norma.tipo.replace("_", " ")}
                     </span>
                   </td>
-                  <td className="py-3 px-3">
+                  <td className="py-4 px-4">
                     <p className="font-medium text-[var(--text-primary)]">
                       {norma.denominacionOficial}
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Emisor: {norma.organismoEmisor}
                     </p>
                     {norma.articulosCitados.length > 0 && (
-                      <div className="mt-1.5 space-y-0.5">
+                      <div className="mt-2 space-y-2">
                         {norma.articulosCitados.map((art, idx) => (
-                          <p key={idx} className="text-[10px] text-[var(--text-secondary)]">
+                          <p key={idx} className="text-caption text-[var(--text-secondary)]">
                             <strong className="text-[var(--text-primary)]">{art.articulo}:</strong> {art.uso}
                           </p>
                         ))}
                       </div>
                     )}
                     {norma.proximoCambio && (
-                      <div className="mt-1.5 border-t border-[var(--border-subtle)] pt-1 text-[10px] text-[var(--primary)] font-mono">
+                      <div className="mt-2 border-t border-[var(--border-subtle)] pt-1 text-caption text-[var(--primary)] font-mono">
                         <strong>Próximo cambio ({norma.proximoCambio.fecha}):</strong>{" "}
                         {norma.proximoCambio.descripcion}
                       </div>
                     )}
                   </td>
-                  <td className="py-3 px-3">
-                    <span className="inline-block border border-[var(--border-default)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                  <td className="py-4 px-4">
+                    <span className="inline-block border border-[var(--border-default)] px-2 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
                       {ETIQUETA_ESPECIALIDAD[norma.especialidad]}
                     </span>
                   </td>
-                  <td className="py-3 px-3 font-mono text-[11px]">
+                  <td className="py-4 px-4 font-mono text-caption">
                     <span className="block text-[var(--text-primary)]">{norma.fechaVigencia}</span>
-                    <span className="text-[10px] text-[var(--text-muted)]">
+                    <span className="text-caption text-[var(--text-muted)]">
                       Verif: {norma.ultimaVerificacion}
                     </span>
                   </td>
-                  <td className="py-3 px-3">
+                  <td className="py-4 px-4">
                     <B2BBadge tono={TONO_ESTADO[norma.estado]}>
                       {ETIQUETA_ESTADO[norma.estado]}
                     </B2BBadge>
                   </td>
-                  <td className="py-3 pl-3 text-right">
+                  <td className="py-4 pl-3 text-right">
                     <a
                       href={norma.urlFuenteOficial}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-6 items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--primary)] hover:underline"
+                      className="inline-flex min-h-6 items-center gap-2 font-mono text-caption font-semibold text-[var(--primary)] hover:underline"
                     >
                       <span>Ver fuente</span>
                       <ExternalLink className="h-3.5 w-3.5" />

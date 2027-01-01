@@ -128,7 +128,7 @@ export function FormHormigonado({
           <B2BInput inputMode="decimal" {...campo("conoMedido")} />
         </B2BField>
         <fieldset className="@md:col-span-2">
-          <legend className="mb-1.5 text-xs font-semibold text-[var(--text-primary)]">¿Se recibió el hormigón? *</legend>
+          <legend className="mb-2 text-caption font-semibold text-[var(--text-primary)]">¿Se recibió el hormigón? *</legend>
           <div className="grid grid-cols-2 gap-2">
             {(["aceptado", "rechazado"] as const).map((r) => (
               <B2BButton
@@ -145,7 +145,7 @@ export function FormHormigonado({
             ))}
           </div>
           {errores.recepcion && (
-            <p role="alert" className="mt-1.5 text-xs text-[var(--status-error)]">
+            <p role="alert" className="mt-2 text-caption text-[var(--status-error)]">
               {errores.recepcion}
             </p>
           )}

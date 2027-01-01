@@ -24,7 +24,7 @@ const num = (v: string): number | undefined => {
 };
 
 const Fila = ({ concepto, monto, fuerte = false }: { concepto: string; monto: number; fuerte?: boolean }) => (
-  <div className={`flex items-baseline justify-between gap-3 py-0.5 font-mono text-xs ${fuerte ? "font-bold text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`}>
+  <div className={`flex items-baseline justify-between gap-4 py-0.5 font-mono text-caption ${fuerte ? "font-bold text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`}>
     <span>{concepto}</span>
     <span className="tabular-nums">{formatCLP(monto)}</span>
   </div>
@@ -96,16 +96,16 @@ export default function CostoDesdePresupuesto({ origen, onAplicar }: Props) {
 
   return (
     <div className="space-y-2">
-      <h5 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Traer el costo desde un presupuesto</h5>
-      <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+      <h5 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Traer el costo desde un presupuesto</h5>
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
           Presupuesto del proyecto
           <B2BSelect value={proyectoId} onChange={(e) => setProyectoId(e.target.value)} disabled={cargandoProyectos}>
             <option value="">{proyectos.length === 0 ? "Sin proyectos" : "Elegir…"}</option>
             {proyectos.map((p) => (<option key={p.id} value={p.id}>{p.nombre}</option>))}
           </B2BSelect>
         </label>
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)] @2xl:col-span-2">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)] @2xl:col-span-2">
           Costos indirectos, gastos generales e imprevistos
           <B2BSelect value={modo} onChange={(e) => setModo(e.target.value as Modo)}>
             <option value="configuracion">Según la configuración económica de la obra</option>
@@ -114,11 +114,11 @@ export default function CostoDesdePresupuesto({ origen, onAplicar }: Props) {
         </label>
         {modo === "manual" && (
           <>
-            <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+            <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
               Indirectos y gastos generales, % del costo directo
               <B2BInput inputMode="decimal" value={gg} onChange={(e) => setGg(e.target.value)} />
             </label>
-            <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+            <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
               Imprevistos, % del costo directo
               <B2BInput inputMode="decimal" value={imp} onChange={(e) => setImp(e.target.value)} />
             </label>
@@ -126,7 +126,7 @@ export default function CostoDesdePresupuesto({ origen, onAplicar }: Props) {
         )}
       </div>
       {proyectoId && (
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-caption text-[var(--text-muted)]">
           {loading
             ? "Leyendo partidas…"
             : error
@@ -140,16 +140,16 @@ export default function CostoDesdePresupuesto({ origen, onAplicar }: Props) {
         <B2BBadge tono="alerta">No se pudo leer la configuración económica: usa porcentajes a mano.</B2BBadge>
       )}
       {desdeConfig?.detalle && (
-        <div className="max-w-md border border-[var(--border-subtle)] p-3">
+        <div className="max-w-md border border-[var(--border-subtle)] p-4">
           <Fila concepto="Costo directo" monto={desdeConfig.detalle.costoDirecto} />
           {desdeConfig.detalle.costosIndirectos > 0 && <Fila concepto="Costos indirectos de obra" monto={desdeConfig.detalle.costosIndirectos} />}
           <Fila concepto="Gastos generales" monto={desdeConfig.detalle.gastosGenerales} />
           <Fila concepto="Imprevistos" monto={desdeConfig.detalle.imprevistos} />
-          <div className="mt-1 border-t border-[var(--text-primary)] pt-1">
+          <div className="mt-2 border-t border-[var(--text-primary)] pt-1">
             <Fila concepto="Costo propio (sin utilidad)" monto={desdeConfig.costoPropio ?? 0} fuerte />
           </div>
           {desdeConfig.configuracion && (
-            <p className="mt-1 font-mono text-[10.5px] text-[var(--text-muted)]">
+            <p className="mt-2 font-mono text-caption text-[var(--text-muted)]">
               Configuración {desdeConfig.configuracion.ambito === "proyecto" ? "de la obra" : "general de la empresa"} (v{desdeConfig.configuracion.version}).
             </p>
           )}
@@ -167,14 +167,14 @@ export default function CostoDesdePresupuesto({ origen, onAplicar }: Props) {
         {manual?.error === "PORCENTAJE_INVALIDO" && <B2BBadge tono="alerta">Los porcentajes deben estar entre 0 y 100.</B2BBadge>}
         {desdeConfig?.error === "CONFIGURACION_INVALIDA" && <B2BBadge tono="alerta">La configuración económica es inválida: corrígela en el pie de presupuesto.</B2BBadge>}
         {origen && (
-          <span className="text-xs text-[var(--text-muted)]">
+          <span className="text-caption text-[var(--text-muted)]">
             {origen.modo === "configuracion"
               ? `Último cálculo: costo directo ${formatCLP(origen.costoDirecto)} + indirectos ${formatCLP(origen.costosIndirectos ?? 0)} + GG ${formatCLP(origen.gastosGenerales ?? 0)} + imprevistos ${formatCLP(origen.imprevistos ?? 0)}.`
               : `Último cálculo: costo directo ${formatCLP(origen.costoDirecto)} + indirectos y GG ${origen.ggPct ?? 0} % + imprevistos ${origen.imprevistosPct ?? 0} %.`}
           </span>
         )}
       </div>
-      <p className="text-xs text-[var(--text-muted)]">No incluye utilidad: la define el estudio de precio.</p>
+      <p className="text-caption text-[var(--text-muted)]">No incluye utilidad: la define el estudio de precio.</p>
     </div>
   );
 }

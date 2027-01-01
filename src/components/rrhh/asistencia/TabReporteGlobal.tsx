@@ -1165,7 +1165,7 @@ export default function TabReporteGlobal() {
                         color: "var(--status-error)",
                       }}
                     >
-                      ⚠ Regenerar invalida el QR anterior impreso en obra.
+                      Regenerar invalida el QR anterior impreso en obra.
                     </div>
                   )}
                 </div>

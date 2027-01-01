@@ -46,7 +46,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
     padding: "9px 0",
     textAlign: "right" as const,
     fontFamily: "var(--font-mono)",
-    fontSize: 12,
+    fontSize: "var(--tipo-caption)",
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap" as const,
   };
@@ -67,7 +67,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           <h3
             style={{
               margin: 0,
-              fontSize: 12,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 800,
               letterSpacing: "0.06em",
               textTransform: "uppercase",
@@ -79,7 +79,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           <p
             style={{
               margin: "4px 0 0",
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-muted)",
             }}
           >
@@ -90,7 +90,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontSize: 9.5,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
@@ -102,7 +102,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           <div
             style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 18,
+              fontSize: "var(--tipo-titulo)",
               fontWeight: 700,
               lineHeight: 1.2,
               color: "var(--text-primary)",
@@ -132,7 +132,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                     style={{
                       padding: "7px 0",
                       textAlign: indice === 0 ? "left" : "right",
-                      fontSize: 9.5,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 800,
                       letterSpacing: "0.08em",
                       textTransform: "uppercase",
@@ -167,7 +167,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                   />
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       color: "var(--text-secondary)",
                     }}
@@ -223,7 +223,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                   />
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       color: "var(--text-secondary)",
                     }}
@@ -263,7 +263,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
               <td
                 style={{
                   padding: "10px 12px 0 0",
-                  fontSize: 10,
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 800,
                   letterSpacing: "0.06em",
                   textTransform: "uppercase",
@@ -319,7 +319,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
       >
         <span
           style={{
-            fontSize: 11,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 700,
             color: "var(--text-secondary)",
           }}
@@ -327,7 +327,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           Vencido: {formatCLP(resumen.montoVencido)} ·{" "}
           {formatPorcentaje(resumen.porcentajeVencido, 1)} del total
         </span>
-        <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 0 }}>
+        <span style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", minWidth: 0 }}>
           {nota ??
             "Si el documento no trae vencimiento explícito, se usa la emisión + 30 días corridos (Ley 21.131). Sin fecha válida queda fuera de los tramos."}
         </span>

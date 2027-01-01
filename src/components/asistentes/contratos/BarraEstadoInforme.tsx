@@ -31,12 +31,12 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
   const bloqueado = !analizada || desactualizada;
 
   return (
-    <B2BPanel relleno="normal" className="space-y-3">
+    <B2BPanel relleno="normal" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">Estado del informe</h3>
+        <h3 className="font-display text-titulo font-semibold text-[var(--text-primary)]">Estado del informe</h3>
         <B2BBadge tono={estado === "borrador" ? "neutro" : "ok"}>{TEXTO_ESTADO[estado]}</B2BBadge>
       </div>
-      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+      <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
         {estado === "borrador" && "Es un borrador generado con ayuda de IA. Revisa los riesgos y sus citas; cuando estés conforme, márcalo como revisado."}
         {estado === "revisado" && "Una persona revisó este informe. Puedes emitirlo (queda sin cambios) o volver a borrador para seguir editando."}
         {estado === "emitido" && "Informe emitido: ya no admite cambios. Para otra versión, crea una nueva revisión."}
@@ -45,8 +45,8 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
       {estado === "borrador" && analizada && (
         <div className="space-y-2">
           {noVerificadas > 0 && (
-            <label className="flex min-h-11 cursor-pointer items-start gap-2 border border-[var(--status-error)] p-3 text-[13px] leading-relaxed text-[var(--text-primary)]">
-              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[var(--ink)]" checked={reconoce} onChange={(e) => setReconoce(e.target.checked)} />
+            <label className="flex min-h-11 cursor-pointer items-start gap-2 border border-[var(--status-error)] p-4 text-caption leading-relaxed text-[var(--text-primary)]">
+              <input type="checkbox" className="mt-2 h-4 w-4 shrink-0 accent-[var(--ink)]" checked={reconoce} onChange={(e) => setReconoce(e.target.checked)} />
               <span>
                 Hay <strong>{noVerificadas}</strong> cita(s) vigentes <strong>no verificadas</strong>. Las revisé en el documento original (o descarté esos riesgos) y quiero continuar.
               </span>
@@ -60,7 +60,7 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
           >
             Marcar como revisado
           </B2BButton>
-          {desactualizada && <p className="text-xs text-[var(--text-secondary)]">Actualiza el análisis antes de marcarlo como revisado.</p>}
+          {desactualizada && <p className="text-caption text-[var(--text-secondary)]">Actualiza el análisis antes de marcarlo como revisado.</p>}
         </div>
       )}
 
@@ -68,7 +68,7 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
         <div className="flex flex-wrap items-center gap-2">
           {confirmarEmitir ? (
             <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Confirmar emisión">
-              <span className="text-xs text-[var(--text-secondary)]">Emitir es definitivo: el informe queda sin cambios.</span>
+              <span className="text-caption text-[var(--text-secondary)]">Emitir es definitivo: el informe queda sin cambios.</span>
               <B2BButton type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => onEstado("emitido")}>
                 Sí, emitir
               </B2BButton>
@@ -89,12 +89,12 @@ export function BarraEstadoInforme({ estado, analizada, desactualizada, noVerifi
         </div>
       )}
 
-      <div className="border-t border-[var(--border-subtle)] pt-3">
+      <div className="border-t border-[var(--border-subtle)] pt-4">
         <B2BButton type="button" className={botonSecundarioClase} disabled={generandoPdf || trabajando} onClick={onInforme}>
           {generandoPdf ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <FileDown size={14} aria-hidden />}
           Informe PDF
         </B2BButton>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+        <p className="mt-2 text-caption leading-relaxed text-[var(--text-muted)]">
           El PDF lleva la marca ObraPro, el logo de tu empresa, el aviso de IA y de que no es asesoría legal. Un borrador sale marcado como «no emitido».
         </p>
       </div>

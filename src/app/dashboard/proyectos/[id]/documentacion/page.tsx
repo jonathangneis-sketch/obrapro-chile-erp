@@ -192,7 +192,7 @@ export default function DocumentacionPage() {
         })}
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         <B2BKpi etiqueta="Documentos en la carpeta" valor={resumen.total} icono={FileText} />
         <B2BKpi etiqueta="Aprobados" valor={resumen.aprobados} icono={CheckCircle2} />
         <B2BKpi etiqueta="Pendientes" valor={resumen.pendientes} icono={Clock} alerta={resumen.pendientes > 0} />
@@ -201,7 +201,7 @@ export default function DocumentacionPage() {
 
       {subiendo && (
         <B2BPanel relleno="normal" className="mb-4" role="status" aria-live="polite">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Subiendo «{subiendo.nombre}» · {subiendo.pct} %
           </p>
           <div className="mt-2 h-1 w-full bg-[var(--bg-elevated)]">
@@ -211,9 +211,9 @@ export default function DocumentacionPage() {
       )}
 
       {cargando && (
-        <B2BPanel relleno="amplio" className="flex items-center gap-3">
+        <B2BPanel relleno="amplio" className="flex items-center gap-4">
           <Loader2 size={18} className="animate-spin text-[var(--primary)]" aria-hidden />
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">Cargando documentos…</p>
+          <p className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">Cargando documentos…</p>
         </B2BPanel>
       )}
 
@@ -221,10 +221,10 @@ export default function DocumentacionPage() {
         <B2BPanel vacio className="text-center">
           <div className="px-4 py-12">
             <FileText size={36} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" aria-hidden />
-            <p className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Carpeta vacía
             </p>
-            <p className="mx-auto max-w-md text-sm text-[var(--text-secondary)]">
+            <p className="mx-auto max-w-md text-cuerpo text-[var(--text-secondary)]">
               Sube los archivos de «{nombreCarpetaCDE(carpeta)}» con el botón de arriba. Máximo{" "}
               {MAX_BYTES_ARCHIVO_CDE / (1024 * 1024)} MB por archivo.
             </p>
@@ -236,18 +236,18 @@ export default function DocumentacionPage() {
         <ul className="space-y-2" aria-label={`Documentos de ${nombreCarpetaCDE(carpeta)}`}>
           {docs.map((d) => (
             <li key={d.id}>
-              <B2BPanel relleno="normal" className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+              <B2BPanel relleno="normal" className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
                 <div className="min-w-0">
                   <B2BButton
                     type="button"
                     variant="ghost"
                     tamano="sm"
                     onClick={() => void abrir(d)}
-                    className="-ml-3.5 max-w-full shrink justify-start text-sm underline-offset-2 hover:underline"
+                    className="-ml-3.5 max-w-full shrink justify-start text-cuerpo underline-offset-2 hover:underline"
                   >
                     <span className="truncate">{d.nombre}</span>
                   </B2BButton>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                  <p className="mt-2 font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
                     {d.tipo} · {d.tamanio} · {fechaCorta(d.fecha)}
                   </p>
                 </div>

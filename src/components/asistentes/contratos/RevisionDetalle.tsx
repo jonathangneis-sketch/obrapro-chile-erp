@@ -26,7 +26,7 @@ function TituloEditable({ titulo, editable, trabajando, onGuardar }: { titulo: s
   if (!editando) {
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h2 className="min-w-0 break-words font-display text-2xl font-semibold leading-tight text-[var(--text-primary)]">{titulo}</h2>
+        <h2 className="min-w-0 break-words font-display text-titulo font-semibold leading-tight text-[var(--text-primary)]">{titulo}</h2>
         {editable && (
           <B2BButton type="button" className={botonMiniClase} onClick={() => { setValor(titulo); setEditando(true); }} aria-label="Cambiar el nombre de la revisión">
             <Pencil size={14} aria-hidden /> Renombrar
@@ -90,13 +90,13 @@ export function RevisionDetalle({ proyectoId, x }: { proyectoId: string; x: Esta
   const parcial = rev.cobertura?.metodo === "seleccion_relevante";
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-3">
+    <div className="space-y-6">
+      <div className="space-y-4">
         <B2BButton type="button" className={botonMiniClase} onClick={() => void x.cerrar()}>
           <ArrowLeft size={14} aria-hidden /> Todas las revisiones
         </B2BButton>
         <TituloEditable titulo={rev.titulo} editable={editable} trabajando={x.trabajando} onGuardar={x.renombrar} />
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <B2BBadge tono={rev.estado === "borrador" ? "neutro" : "ok"}>{rev.estado === "borrador" ? "Borrador" : rev.estado === "revisado" ? "Revisado" : "Emitido"}</B2BBadge>
           {rev.desactualizada && <B2BBadge tono="alerta">Análisis desactualizado</B2BBadge>}
         </div>
@@ -130,7 +130,7 @@ export function RevisionDetalle({ proyectoId, x }: { proyectoId: string; x: Esta
 
       {analizada && <ResumenAnalisis revision={rev} />}
 
-      <div role="tablist" aria-label="Secciones de la revisión" className="grid grid-cols-2 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:grid-cols-3 @2xl:flex">
+      <div role="tablist" aria-label="Secciones de la revisión" className="grid grid-cols-2 gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:grid-cols-3 @2xl:flex">
         {pestanas.map(({ id, etiqueta }) => {
           const sel = activa === id;
           return (
@@ -142,7 +142,7 @@ export function RevisionDetalle({ proyectoId, x }: { proyectoId: string; x: Esta
               aria-selected={sel}
               aria-controls={`rc-panel-${id}`}
               onClick={() => setPestana(id)}
-              className={`relative min-h-11 min-w-0 flex-1 truncate px-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors @2xl:px-4 ${
+              className={`relative min-h-11 min-w-0 flex-1 truncate px-2 font-mono text-caption font-bold uppercase tracking-widest transition-colors @2xl:px-4 ${
                 sel ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               }`}
             >

@@ -49,7 +49,7 @@ export default function PasoTipoGas({
     <div className="grid gap-6">
       {/* Plantillas de acceso rápido */}
       <B2BPanel relleno="normal">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <p className="mb-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Inicio rápido
         </p>
         <div className="grid gap-2 @xl:grid-cols-2">
@@ -63,16 +63,16 @@ export default function PasoTipoGas({
                 onEtapaPresion(p.etapa);
                 onTipoGLP(p.tipoGLP ?? "");
               }}
-              className={`flex flex-col items-start gap-1 border px-3 py-2.5 text-left transition-colors ${
+              className={`flex flex-col items-start gap-2 border px-4 py-2 text-left transition-colors ${
                 plantilla === p.id
                   ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]"
                   : "border-[var(--border-default)] hover:bg-[var(--bg-elevated)]"
               }`}
             >
-              <span className="font-mono text-[11px] font-bold text-[var(--text-primary)]">
+              <span className="font-mono text-caption font-bold text-[var(--text-primary)]">
                 {p.nombre}
               </span>
-              <span className="text-xs text-[var(--text-muted)]">{p.descripcion}</span>
+              <span className="text-caption text-[var(--text-muted)]">{p.descripcion}</span>
             </button>
           ))}
         </div>
@@ -82,7 +82,7 @@ export default function PasoTipoGas({
       <B2BPanel relleno="normal" className="grid gap-4 @xl:grid-cols-3">
         {/* Tipo de gas */}
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Tipo de gas
           </p>
           {(["GN", "GLP", "GC"] as TipoGas[]).map((t) => (
@@ -90,7 +90,7 @@ export default function PasoTipoGas({
               key={t}
               type="button"
               onClick={() => onTipoGas(t)}
-              className={`border px-3 py-2 text-left font-mono text-xs transition-colors ${
+              className={`border px-4 py-2 text-left font-mono text-caption transition-colors ${
                 tipoGas === t
                   ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]"
                   : "border-[var(--border-default)] hover:bg-[var(--bg-elevated)]"
@@ -104,7 +104,7 @@ export default function PasoTipoGas({
 
         {/* Etapa de presión */}
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Etapa de presión
           </p>
           {(["BajaPresion", "MediaPresion", "AltaPresion"] as EtapaPresion[]).map((e) => (
@@ -112,7 +112,7 @@ export default function PasoTipoGas({
               key={e}
               type="button"
               onClick={() => onEtapaPresion(e)}
-              className={`border px-3 py-2 text-left font-mono text-xs transition-colors ${
+              className={`border px-4 py-2 text-left font-mono text-caption transition-colors ${
                 etapaPresion === e
                   ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]"
                   : "border-[var(--border-default)] hover:bg-[var(--bg-elevated)]"
@@ -126,7 +126,7 @@ export default function PasoTipoGas({
         {/* Tipo de instalación GLP */}
         {tipoGas === "GLP" && (
           <div className="flex flex-col gap-2">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+            <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
               Instalación GLP
             </p>
             {TIPO_GLP.map((g) => (
@@ -134,7 +134,7 @@ export default function PasoTipoGas({
                 key={g.value}
                 type="button"
                 onClick={() => onTipoGLP(g.value)}
-                className={`border px-3 py-2 text-left font-mono text-xs transition-colors ${
+                className={`border px-4 py-2 text-left font-mono text-caption transition-colors ${
                   tipoGLP === g.value
                     ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]"
                     : "border-[var(--border-default)] hover:bg-[var(--bg-elevated)]"
@@ -148,9 +148,9 @@ export default function PasoTipoGas({
       </B2BPanel>
 
       {/* Aviso DS N°66: Tabla VIII no cotejada */}
-      <B2BPanel relleno="normal" className="flex items-start gap-3">
+      <B2BPanel relleno="normal" className="flex items-start gap-4">
         <B2BBadge tono="alerta">Verificar</B2BBadge>
-        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
           La <strong>Tabla VIII del DS N°66/2007</strong> (pérdida de presión admisible por etapa)
           no está transcrita en el motor actual. Todos los resultados de caída de presión se
           mostrarán como «Verificar»; la comparación contra los límites normativos la hace el

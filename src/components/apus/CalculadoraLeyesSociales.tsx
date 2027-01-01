@@ -14,7 +14,7 @@ import {
 
 const pct1 = (n: number) => `${(n * 100).toLocaleString("es-CL", { maximumFractionDigits: 1 })} %`;
 const CAMPO =
-  "mt-1 w-full border border-[var(--border-default)] bg-transparent px-2 py-2 text-[13px] text-[var(--text-primary)] focus:border-[var(--text-primary)] focus:outline-none";
+  "mt-2 w-full border border-[var(--border-default)] bg-transparent px-2 py-2 text-caption text-[var(--text-primary)] focus:border-[var(--text-primary)] focus:outline-none";
 
 export default function CalculadoraLeyesSociales({
   value,
@@ -50,7 +50,7 @@ export default function CalculadoraLeyesSociales({
       : "clima, colación, movilización, ropa de trabajo, aguinaldos o indemnización por años de servicio";
 
   return (
-    <div className="space-y-2 text-[12px] text-[var(--text-secondary)]">
+    <div className="space-y-2 text-caption text-[var(--text-secondary)]">
       {conCampo && (
         <label htmlFor={`${id}-pct`} className="block font-bold">
           Leyes sociales sobre la mano de obra (%)
@@ -82,11 +82,11 @@ export default function CalculadoraLeyesSociales({
         </p>
       )}
 
-      <details className="border border-[var(--border-default)] p-3">
+      <details className="border border-[var(--border-default)] p-4">
         <summary className="cursor-pointer font-bold text-[var(--text-primary)]">
           Cómo se calcula el mínimo legal
         </summary>
-        <div className="mt-3 grid grid-cols-1 gap-3 @md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 @md:grid-cols-3">
           <label htmlFor={`${id}-sueldo`}>
             Sueldo base promedio
             <input
@@ -119,7 +119,7 @@ export default function CalculadoraLeyesSociales({
               className={CAMPO}
             />
             {mutualExcedida && (
-              <span className="mt-1 block font-bold text-[var(--status-warning)]">
+              <span className="mt-2 block font-bold text-[var(--status-warning)]">
                 El máximo es {pct1(TASA_MUTUAL_ADICIONAL_TOPE)}. ¿Quisiste escribir{" "}
                 {(mutualPct / 10).toLocaleString("es-CL")}?
               </span>
@@ -129,19 +129,19 @@ export default function CalculadoraLeyesSociales({
 
         {legal ? (
           <>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-4 space-y-2">
               {legal.lineas.map((l) => (
-                <li key={l.id} className="flex items-start justify-between gap-3">
+                <li key={l.id} className="flex items-start justify-between gap-4">
                   <span className="min-w-0">
                     <span className="block font-semibold text-[var(--text-primary)]">{l.concepto}</span>
-                    <span className="block text-[11px] text-[var(--text-muted)]">{l.fuente}</span>
+                    <span className="block text-caption text-[var(--text-muted)]">{l.fuente}</span>
                   </span>
                   <span className="shrink-0 font-bold tabular-nums text-[var(--text-primary)]">
                     {pct1(l.pct)}
                   </span>
                 </li>
               ))}
-              <li className="flex justify-between gap-3 border-t border-[var(--border-default)] pt-2 font-bold text-[var(--text-primary)]">
+              <li className="flex justify-between gap-4 border-t border-[var(--border-default)] pt-2 font-bold text-[var(--text-primary)]">
                 <span>Mínimo legal estimado</span>
                 <span className="tabular-nums">{pct1(legal.total)}</span>
               </li>
@@ -149,15 +149,15 @@ export default function CalculadoraLeyesSociales({
             <button
               type="button"
               onClick={() => minimo !== null && onChange(minimo / 100)}
-              className="mt-3 min-h-10 border border-[var(--text-primary)] px-3 font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="mt-4 min-h-10 border border-[var(--text-primary)] px-4 font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Usar {minimo} %
             </button>
           </>
         ) : (
-          <p className="mt-3">Escribe un sueldo base para calcular.</p>
+          <p className="mt-4">Escribe un sueldo base para calcular.</p>
         )}
-        <p className="mt-3 text-[11px] text-[var(--text-muted)]">
+        <p className="mt-4 text-caption text-[var(--text-muted)]">
           Estimación sobre el sueldo base, para un jornal que paga solo días trabajados. No hay un
           porcentaje oficial para APU: confirma la tasa de tu mutual y los supuestos con tu contador.
         </p>

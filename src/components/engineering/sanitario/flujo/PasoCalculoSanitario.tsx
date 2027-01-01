@@ -40,10 +40,10 @@ export default function PasoCalculoSanitario({
     <div className="grid gap-6">
       {/* ── 1. Agua Potable (QI / QMP / Presiones) ─────────────────────────── */}
       <B2BPanel relleno="normal" className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Droplets size={18} className="text-[var(--primary)]" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h3 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Agua Potable — Gasto y Presión Residual (RIDAA / NCh 2485)
             </h3>
           </div>
@@ -52,7 +52,7 @@ export default function PasoCalculoSanitario({
           </B2BBadge>
         </div>
 
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           El caudal se evalúa sumando los gastos instalados de artefactos (QI) y
           calculando el Gasto Máximo Probable QMP = 1,7391·QI^0,6891 (RIDAA Art. 52 b.b).
           El gasto de diseño puede diferir del QMP si el proyectista lo justifica y, sobre el
@@ -63,36 +63,36 @@ export default function PasoCalculoSanitario({
 
         <div className="grid grid-cols-2 gap-4 @md:grid-cols-4 pt-2 border-t border-[var(--border-subtle)]">
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Artefactos AP
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {artefactosAguaCount > 0 ? artefactosAguaCount : "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Consumo Diario
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {consumoDiarioM3 > 0
                 ? `${formatNumeroDecimal(consumoDiarioM3, 2)} m³/día`
                 : "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Presión mínima
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               Verificar (NCh 2485)
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Velocidad admisible
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               ≤ 2,5 m/s ext. · ≤ 2,0 m/s int.
             </span>
           </div>
@@ -103,10 +103,10 @@ export default function PasoCalculoSanitario({
 
       {/* ── 2. Alcantarillado (UEH / Pendientes / Cámaras) ────────────────── */}
       <B2BPanel relleno="normal" className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <GitBranch size={18} className="text-[var(--status-warning)]" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h3 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Alcantarillado — Unidades de Equivalencia Hidráulica y Pendientes
             </h3>
           </div>
@@ -115,7 +115,7 @@ export default function PasoCalculoSanitario({
           </B2BBadge>
         </div>
 
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           El dimensionamiento de tuberías domiciliarias se basa en las Unidades de
           Equivalencia Hidráulica (UEH) acumuladas, con la tabla de UEH máximas por diámetro
           y pendiente (1 a 4 %) del RIDAA. Las notas (a) y (b) del Art. 65 están pendientes
@@ -124,34 +124,34 @@ export default function PasoCalculoSanitario({
 
         <div className="grid grid-cols-2 gap-4 @md:grid-cols-4 pt-2 border-t border-[var(--border-subtle)]">
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Tramos AS
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {tramosAlcantarilladoCount > 0 ? tramosAlcantarilladoCount : "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Pendiente Mínima
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               Según tabla UEH
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Diámetro Colector
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               Según UEH y pendiente
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Clase RIDAA
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {claseRIDAA ? `Clase ${claseRIDAA}` : "—"}
             </span>
           </div>

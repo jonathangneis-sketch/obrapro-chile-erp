@@ -79,9 +79,9 @@ function fechaLegible(iso: string): string {
 
 function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-[var(--border-subtle)] py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <span className="text-[0.875rem] text-[var(--text-secondary)]">{etiqueta}</span>
-      <span className="flex flex-wrap items-center gap-2 text-[0.9375rem] text-[var(--text-primary)]">
+    <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <span className="text-cuerpo text-[var(--text-secondary)]">{etiqueta}</span>
+      <span className="flex flex-wrap items-center gap-2 text-cuerpo text-[var(--text-primary)]">
         {children}
       </span>
     </div>
@@ -161,18 +161,18 @@ export default function CorreoAvisosPage() {
             <B2BPanel relleno="normal" marcas={!datos.ok}>
               <div className="flex flex-wrap items-center gap-2">
                 <B2BBadge tono={datos.ok ? "ok" : "alerta"}>{datos.ok ? "Todo en orden" : "Requiere acción"}</B2BBadge>
-                <span className="text-[0.8125rem] text-[var(--text-secondary)]">
+                <span className="text-caption text-[var(--text-secondary)]">
                   Revisado el {fechaLegible(datos.revisadoEn)}
                 </span>
               </div>
               {datos.problemas.length > 0 ? (
-                <ol className="mt-4 list-decimal space-y-3 pl-5 text-[0.9375rem] text-[var(--text-primary)]">
+                <ol className="mt-4 list-decimal space-y-4 pl-5 text-cuerpo text-[var(--text-primary)]">
                   {datos.problemas.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
                 </ol>
               ) : (
-                <p className="mt-4 text-[0.9375rem] text-[var(--text-primary)]">
+                <p className="mt-4 text-cuerpo text-[var(--text-primary)]">
                   Los correos pueden salir a cualquier destinatario y las fallas se avisan.
                 </p>
               )}
@@ -180,18 +180,18 @@ export default function CorreoAvisosPage() {
 
             {c && (
             <B2BPanel relleno="normal">
-              <h2 className="mb-2 text-[0.9375rem] font-semibold text-[var(--text-primary)]">Configuración</h2>
+              <h2 className="mb-2 text-cuerpo font-semibold text-[var(--text-primary)]">Configuración</h2>
               <Fila etiqueta="Proveedor de correo">
                 <B2BBadge tono={c.clavePresente ? "ok" : "alerta"}>
                   {c.proveedor === "smtp" ? "SMTP" : c.clavePresente ? "Resend" : "Ninguno"}
                 </B2BBadge>
               </Fila>
               <Fila etiqueta="Remitente">
-                <span className="break-all font-mono text-[0.8125rem]">{c.remitente}</span>
+                <span className="break-all font-mono text-caption">{c.remitente}</span>
                 {c.remitenteDePrueba && <B2BBadge tono="alerta">De pruebas</B2BBadge>}
               </Fila>
               <Fila etiqueta="Dominio del remitente">
-                <span className="font-mono text-[0.8125rem]">{c.dominio ?? "—"}</span>
+                <span className="font-mono text-caption">{c.dominio ?? "—"}</span>
                 {c.dominioVerificado === true && <B2BBadge tono="ok">Verificado</B2BBadge>}
                 {c.dominioVerificado === false && <B2BBadge tono="alerta">Sin verificar</B2BBadge>}
                 {c.proveedor === "smtp" && <B2BBadge tono="neutro">No aplica con SMTP</B2BBadge>}
@@ -207,17 +207,17 @@ export default function CorreoAvisosPage() {
             </B2BPanel>
             )}
 
-            <section aria-label="Correos de los últimos 7 días" className="space-y-3">
-              <h2 className="text-[0.9375rem] font-semibold text-[var(--text-primary)]">Correos de tu organización, últimos 7 días</h2>
+            <section aria-label="Correos de los últimos 7 días" className="space-y-4">
+              <h2 className="text-cuerpo font-semibold text-[var(--text-primary)]">Correos de tu organización, últimos 7 días</h2>
               {!b.disponible ? (
                 <B2BPanel relleno="normal" vacio>
-                  <p className="text-[0.875rem] text-[var(--text-secondary)]">
+                  <p className="text-cuerpo text-[var(--text-secondary)]">
                     La bitácora no está disponible en este momento.
                   </p>
                 </B2BPanel>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <B2BKpi etiqueta="Enviados" valor={b.porEstado.enviado} nota="El servicio de correo los aceptó" />
                     <B2BKpi
                       etiqueta="No salieron"
@@ -233,9 +233,9 @@ export default function CorreoAvisosPage() {
                   </div>
                   {b.ultimoFallo && (
                     <B2BPanel relleno="normal">
-                      <h3 className="text-[0.875rem] font-semibold text-[var(--text-primary)]">Último correo que no salió</h3>
-                      <p className="mt-2 text-[0.9375rem] text-[var(--text-primary)]">{b.ultimoFallo.asunto}</p>
-                      <p className="mt-1 text-[0.8125rem] text-[var(--text-secondary)]">
+                      <h3 className="text-cuerpo font-semibold text-[var(--text-primary)]">Último correo que no salió</h3>
+                      <p className="mt-2 text-cuerpo text-[var(--text-primary)]">{b.ultimoFallo.asunto}</p>
+                      <p className="mt-2 text-caption text-[var(--text-secondary)]">
                         {fechaLegible(b.ultimoFallo.cuando)} ·{" "}
                         {b.ultimoFallo.motivo
                           ? (MOTIVOS[b.ultimoFallo.motivo] ?? b.ultimoFallo.motivo)
@@ -246,7 +246,7 @@ export default function CorreoAvisosPage() {
                     </B2BPanel>
                   )}
                   {b.sinOrganizacion > 0 && (
-                    <p className="text-[0.8125rem] text-[var(--text-secondary)]">
+                    <p className="text-caption text-[var(--text-secondary)]">
                       Además, el sistema envió {b.sinOrganizacion} correo(s) que no pertenecen a una organización
                       (recuperación de clave, invitaciones, avisos); {b.sinOrganizacionFallidos} no salieron.
                     </p>
@@ -255,7 +255,7 @@ export default function CorreoAvisosPage() {
               )}
             </section>
 
-            <p className="text-[0.8125rem] text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               «Enviado» significa que el proveedor aceptó el correo. Si llegó a la bandeja, rebotó o se marcó como spam
               todavía no se sabe: eso requiere un aviso de entrega del proveedor, que aún no está conectado.
             </p>

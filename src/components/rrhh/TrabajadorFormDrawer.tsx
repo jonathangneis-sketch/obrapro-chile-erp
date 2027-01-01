@@ -458,17 +458,17 @@ export default function TrabajadorFormDrawer({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           {/* COLUMNA IZQUIERDA: IDENTIFICACIÓN */}
           <div className="space-y-6">
-            <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+            <div className="flex items-center gap-4 border-b border-[var(--border-subtle)] pb-4">
               <FileText size={16} className="text-[var(--primary)]" />
-              <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+              <h3 className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
                 Identificación Legal
               </h3>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-nombres" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-nombres" className="text-caption font-bold text-[var(--text-secondary)]">
                     Nombres
                   </label>
                   <input id="trabajador-form-drawer-nombres"
@@ -479,11 +479,11 @@ export default function TrabajadorFormDrawer({
                     onChange={(e) =>
                       set("nombres", sanitizeString(e.target.value, 100))
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-apellidos" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-apellidos" className="text-caption font-bold text-[var(--text-secondary)]">
                     Apellidos
                   </label>
                   <input id="trabajador-form-drawer-apellidos"
@@ -494,13 +494,13 @@ export default function TrabajadorFormDrawer({
                     onChange={(e) =>
                       set("apellidos", sanitizeString(e.target.value, 100))
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label className="text-caption font-bold text-[var(--text-secondary)]">
                   RUT
                 </label>
                 <div className="relative">
@@ -512,14 +512,14 @@ export default function TrabajadorFormDrawer({
                     value={form.rut}
                     onChange={(valor) => set("rut", valor)}
                     aria-label="RUT del trabajador"
-                    className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-cuerpo font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-nacionalidad" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-nacionalidad" className="text-caption font-bold text-[var(--text-secondary)]">
                     Nacionalidad
                   </label>
                   <input id="trabajador-form-drawer-nacionalidad"
@@ -527,24 +527,24 @@ export default function TrabajadorFormDrawer({
                     placeholder="Chilena"
                     value={form.nacionalidad}
                     onChange={(e) => set("nacionalidad", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-fecha-de-nacimiento" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-fecha-de-nacimiento" className="text-caption font-bold text-[var(--text-secondary)]">
                     Fecha de Nacimiento
                   </label>
                   <input id="trabajador-form-drawer-fecha-de-nacimiento"
                     type="date"
                     value={form.fechaNacimiento}
                     onChange={(e) => set("fechaNacimiento", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="trabajador-form-drawer-estado-civil" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-estado-civil" className="text-caption font-bold text-[var(--text-secondary)]">
                   Estado Civil
                 </label>
                 <select id="trabajador-form-drawer-estado-civil"
@@ -555,7 +555,7 @@ export default function TrabajadorFormDrawer({
                       e.target.value as typeof form.estadoCivil,
                     )
                   }
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 >
                   <option value="">Sin especificar</option>
                   <option value="soltero">Soltero/a</option>
@@ -570,7 +570,7 @@ export default function TrabajadorFormDrawer({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-sexo" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-sexo" className="text-caption font-bold text-[var(--text-secondary)]">
                     Sexo
                   </label>
                   <select id="trabajador-form-drawer-sexo"
@@ -578,7 +578,7 @@ export default function TrabajadorFormDrawer({
                     onChange={(e) =>
                       set("sexo", e.target.value as typeof form.sexo)
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   >
                     <option value="">Sin especificar</option>
                     <option value="masculino">Masculino</option>
@@ -586,7 +586,7 @@ export default function TrabajadorFormDrawer({
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-genero" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-genero" className="text-caption font-bold text-[var(--text-secondary)]">
                     Género
                   </label>
                   <input id="trabajador-form-drawer-genero"
@@ -594,13 +594,13 @@ export default function TrabajadorFormDrawer({
                     placeholder="Hombre, Mujer..."
                     value={form.genero}
                     onChange={(e) => set("genero", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="trabajador-form-drawer-profesion-oficio" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-profesion-oficio" className="text-caption font-bold text-[var(--text-secondary)]">
                   Profesión / Oficio
                 </label>
                 <input id="trabajador-form-drawer-profesion-oficio"
@@ -608,7 +608,7 @@ export default function TrabajadorFormDrawer({
                   placeholder="Ej. Constructor Civil, Jornalero"
                   value={form.profesion}
                   onChange={(e) => set("profesion", e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 />
               </div>
             </div>
@@ -616,17 +616,17 @@ export default function TrabajadorFormDrawer({
 
           {/* COLUMNA DERECHA: CONTRATACIÓN */}
           <div className="space-y-6">
-            <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+            <div className="flex items-center gap-4 border-b border-[var(--border-subtle)] pb-4">
               <Briefcase size={16} className="text-[var(--primary)]" />
-              <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+              <h3 className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
                 Datos de Contratación
               </h3>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-cargo-especialidad" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-cargo-especialidad" className="text-caption font-bold text-[var(--text-secondary)]">
                     Cargo / Especialidad
                   </label>
                   <input id="trabajador-form-drawer-cargo-especialidad"
@@ -635,11 +635,11 @@ export default function TrabajadorFormDrawer({
                     required
                     value={form.cargo}
                     onChange={(e) => set("cargo", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-tipo-de-contrato" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-tipo-de-contrato" className="text-caption font-bold text-[var(--text-secondary)]">
                     Tipo de Contrato
                   </label>
                   <select id="trabajador-form-drawer-tipo-de-contrato"
@@ -650,7 +650,7 @@ export default function TrabajadorFormDrawer({
                         e.target.value as Trabajador["tipoContrato"],
                       )
                     }
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   >
                     <option value="plazo_fijo">Directo (Plazo Fijo)</option>
                     <option value="indefinido">Directo (Indefinido)</option>
@@ -662,7 +662,7 @@ export default function TrabajadorFormDrawer({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-sueldo-base" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-sueldo-base" className="text-caption font-bold text-[var(--text-secondary)]">
                     Sueldo Base ($)
                   </label>
                   <input id="trabajador-form-drawer-sueldo-base"
@@ -672,11 +672,11 @@ export default function TrabajadorFormDrawer({
                     min={1}
                     value={form.sueldoBase}
                     onChange={(e) => set("sueldoBase", e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-mono font-bold focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="trabajador-form-drawer-fecha-de-ingreso" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                  <label htmlFor="trabajador-form-drawer-fecha-de-ingreso" className="text-caption font-bold text-[var(--text-secondary)]">
                     Fecha de Ingreso
                   </label>
                   <div className="relative">
@@ -689,14 +689,14 @@ export default function TrabajadorFormDrawer({
                       required
                       value={form.fechaIngreso}
                       onChange={(e) => set("fechaIngreso", e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                     />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="trabajador-form-drawer-jornada" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-jornada" className="text-caption font-bold text-[var(--text-secondary)]">
                   Jornada{" "}
                   {modoEdicion && (
                     <span className="font-normal normal-case text-[var(--text-muted)]">
@@ -710,7 +710,7 @@ export default function TrabajadorFormDrawer({
                   onChange={(e) =>
                     set("jornada", e.target.value as typeof form.jornada)
                   }
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-50"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-50"
                 >
                   <option value="ordinaria">Ordinaria</option>
                   <option value="parcial">Parcial</option>
@@ -725,16 +725,16 @@ export default function TrabajadorFormDrawer({
 
         {/* FILA INTERMEDIA: CONTACTO Y UBICACIÓN */}
         <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex items-center gap-4 border-b border-[var(--border-subtle)] pb-4">
             <Phone size={16} className="text-[var(--primary)]" />
-            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+            <h3 className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
               Contacto y Ubicación
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-email-personal" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-email-personal" className="text-caption font-bold text-[var(--text-secondary)]">
                 Email Personal
               </label>
               <input id="trabajador-form-drawer-email-personal"
@@ -742,11 +742,11 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. juan@gmail.com"
                 value={form.emailPersonal}
                 onChange={(e) => set("emailPersonal", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-email-empresa" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-email-empresa" className="text-caption font-bold text-[var(--text-secondary)]">
                 Email Empresa
               </label>
               <input id="trabajador-form-drawer-email-empresa"
@@ -754,14 +754,14 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. juan.perez@empresa.com"
                 value={form.emailEmpresa}
                 onChange={(e) => set("emailEmpresa", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-telefono-personal" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-telefono-personal" className="text-caption font-bold text-[var(--text-secondary)]">
                 Teléfono Personal
               </label>
               <input id="trabajador-form-drawer-telefono-personal"
@@ -769,11 +769,11 @@ export default function TrabajadorFormDrawer({
                 placeholder="+56 9 1234 5678"
                 value={form.telefonoPersonal}
                 onChange={(e) => set("telefonoPersonal", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-telefono-empresa" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-telefono-empresa" className="text-caption font-bold text-[var(--text-secondary)]">
                 Teléfono Empresa
               </label>
               <input id="trabajador-form-drawer-telefono-empresa"
@@ -781,14 +781,14 @@ export default function TrabajadorFormDrawer({
                 placeholder="+56 9 8765 4321"
                 value={form.telefonoEmpresa}
                 onChange={(e) => set("telefonoEmpresa", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2 md:col-span-2">
-              <label htmlFor="trabajador-form-drawer-direccion" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-direccion" className="text-caption font-bold text-[var(--text-secondary)]">
                 Dirección
               </label>
               <input id="trabajador-form-drawer-direccion"
@@ -796,11 +796,11 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. Pasaje los alerces 123"
                 value={form.direccion}
                 onChange={(e) => set("direccion", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-comuna" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-comuna" className="text-caption font-bold text-[var(--text-secondary)]">
                 Comuna
               </label>
               <input id="trabajador-form-drawer-comuna"
@@ -808,7 +808,7 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. Santiago"
                 value={form.comuna}
                 onChange={(e) => set("comuna", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
@@ -816,22 +816,22 @@ export default function TrabajadorFormDrawer({
 
         {/* FILA INFERIOR: PREVISIÓN (Ocupa todo el ancho) */}
         <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex items-center gap-4 border-b border-[var(--border-subtle)] pb-4">
             <ShieldCheck size={16} className="text-[var(--primary)]" />
-            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+            <h3 className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
               Previsión y Seguridad Social
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-afp" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-afp" className="text-caption font-bold text-[var(--text-secondary)]">
                 AFP
               </label>
               <select id="trabajador-form-drawer-afp"
                 value={form.afp}
                 onChange={(e) => set("afp", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 {AFPS.map((afp) => (
                   <option key={afp} value={afp}>
@@ -842,7 +842,7 @@ export default function TrabajadorFormDrawer({
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-prevision-salud" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-prevision-salud" className="text-caption font-bold text-[var(--text-secondary)]">
                 Previsión Salud
               </label>
               <select id="trabajador-form-drawer-prevision-salud"
@@ -850,7 +850,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("prevision", e.target.value as Trabajador["prevision"])
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="fonasa">Fonasa</option>
                 <option value="isapre">Isapre</option>
@@ -858,7 +858,7 @@ export default function TrabajadorFormDrawer({
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-mutual" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-mutual" className="text-caption font-bold text-[var(--text-secondary)]">
                 Mutual
               </label>
               <select id="trabajador-form-drawer-mutual"
@@ -866,7 +866,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("mutual", e.target.value as Trabajador["mutual"])
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="achs">ACHS</option>
                 <option value="museg">Mutual de Seguridad CChC</option>
@@ -879,9 +879,9 @@ export default function TrabajadorFormDrawer({
           </div>
 
           {form.prevision === "isapre" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
               <div className="space-y-2">
-                <label htmlFor="trabajador-form-drawer-plan-de-salud-opcional" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-plan-de-salud-opcional" className="text-caption font-bold text-[var(--text-secondary)]">
                   Plan de Salud (Opcional)
                 </label>
                 <input id="trabajador-form-drawer-plan-de-salud-opcional"
@@ -889,11 +889,11 @@ export default function TrabajadorFormDrawer({
                   placeholder="Nombre del plan"
                   value={form.planSalud}
                   onChange={(e) => set("planSalud", e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 />
               </div>
               <div className="space-y-2">
-                <label htmlFor="trabajador-form-drawer-valor-plan-uf" className="text-[12px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="trabajador-form-drawer-valor-plan-uf" className="text-caption font-bold text-[var(--text-secondary)]">
                   Valor Plan (UF)
                 </label>
                 <input id="trabajador-form-drawer-valor-plan-uf"
@@ -904,7 +904,7 @@ export default function TrabajadorFormDrawer({
                   placeholder="Ej. 2.5"
                   value={form.valorPlanSalud}
                   onChange={(e) => set("valorPlanSalud", e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
                 />
               </div>
             </div>
@@ -913,19 +913,19 @@ export default function TrabajadorFormDrawer({
 
         {/* FERIADO PROGRESIVO (Art. 68) */}
         <section className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
-          <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
-            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center gap-4 border-b border-[var(--border-subtle)] pb-4">
+            <h3 className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
               Feriado progresivo
             </h3>
-            <span className="text-[10px] font-bold text-[var(--text-muted)] normal-case tracking-normal">
+            <span className="text-caption font-bold text-[var(--text-muted)] normal-case tracking-normal">
               (Art. 68 — opcional)
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
               <label
                 htmlFor="anios-previos"
-                className="text-[12px] font-bold text-[var(--text-secondary)]"
+                className="text-caption font-bold text-[var(--text-secondary)]"
               >
                 Años con empleadores anteriores
               </label>
@@ -938,13 +938,13 @@ export default function TrabajadorFormDrawer({
                 placeholder="0 a 10"
                 value={form.aniosTrabajoPrevios}
                 onChange={(e) => set("aniosTrabajoPrevios", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2 text-cuerpo font-mono focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
             <div className="space-y-2 md:col-span-2">
               <label
                 htmlFor="anios-previos-respaldo"
-                className="text-[12px] font-bold text-[var(--text-secondary)]"
+                className="text-caption font-bold text-[var(--text-secondary)]"
               >
                 Acreditado con
               </label>
@@ -956,11 +956,11 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("aniosTrabajoPreviosRespaldo", e.target.value)
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2.5 text-[14px] focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] px-4 py-2 text-cuerpo focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
           </div>
-          <p className="text-[12px] text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             Con 10 años de trabajo se gana un día más de feriado por cada 3 años
             nuevos. De otros empleadores se pueden hacer valer hasta 10 años,
             siempre acreditados. El saldo de vacaciones lo suma solo.
@@ -969,19 +969,19 @@ export default function TrabajadorFormDrawer({
 
         {/* FILA INFERIOR: DATOS BANCARIOS + CONTACTO DE EMERGENCIA + ASIGNACIÓN FAMILIAR (Art. 10) */}
         <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
-          <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex flex-wrap items-center gap-4 border-b border-[var(--border-subtle)] pb-4">
             <Landmark size={16} className="text-[var(--primary)]" />
-            <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+            <h3 className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
               Pago, Contacto de Emergencia y Asignación Familiar
             </h3>
-            <span className="text-[10px] font-bold text-[var(--text-muted)] normal-case tracking-normal">
+            <span className="text-caption font-bold text-[var(--text-muted)] normal-case tracking-normal">
               (opcional — se puede completar después)
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-banco" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-banco" className="text-caption font-bold text-[var(--text-secondary)]">
                 Banco
               </label>
               <input id="trabajador-form-drawer-banco"
@@ -989,11 +989,11 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. BancoEstado"
                 value={form.banco}
                 onChange={(e) => set("banco", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-tipo-de-cuenta" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-tipo-de-cuenta" className="text-caption font-bold text-[var(--text-secondary)]">
                 Tipo de Cuenta
               </label>
               <select id="trabajador-form-drawer-tipo-de-cuenta"
@@ -1001,7 +1001,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) =>
                   set("tipoCuenta", e.target.value as typeof form.tipoCuenta)
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="vista">Cuenta Vista</option>
                 <option value="rut">CuentaRUT</option>
@@ -1010,7 +1010,7 @@ export default function TrabajadorFormDrawer({
               </select>
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-n-de-cuenta" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-n-de-cuenta" className="text-caption font-bold text-[var(--text-secondary)]">
                 N° de Cuenta
               </label>
               <input id="trabajador-form-drawer-n-de-cuenta"
@@ -1018,14 +1018,14 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. 00123456789"
                 value={form.numeroCuenta}
                 onChange={(e) => set("numeroCuenta", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-contacto-de-emergencia" className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+              <label htmlFor="trabajador-form-drawer-contacto-de-emergencia" className="text-caption font-bold text-[var(--text-secondary)] flex items-center gap-2">
                 <Phone size={12} /> Contacto de Emergencia
               </label>
               <input id="trabajador-form-drawer-contacto-de-emergencia"
@@ -1033,11 +1033,11 @@ export default function TrabajadorFormDrawer({
                 placeholder="Nombre completo"
                 value={form.contactoNombre}
                 onChange={(e) => set("contactoNombre", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-telefono" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-telefono" className="text-caption font-bold text-[var(--text-secondary)]">
                 Teléfono
               </label>
               <input id="trabajador-form-drawer-telefono"
@@ -1045,11 +1045,11 @@ export default function TrabajadorFormDrawer({
                 placeholder="+56 9 1234 5678"
                 value={form.contactoTelefono}
                 onChange={(e) => set("contactoTelefono", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-parentesco" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-parentesco" className="text-caption font-bold text-[var(--text-secondary)]">
                 Parentesco
               </label>
               <input id="trabajador-form-drawer-parentesco"
@@ -1057,14 +1057,14 @@ export default function TrabajadorFormDrawer({
                 placeholder="Ej. Cónyuge, Madre"
                 value={form.contactoParentesco}
                 onChange={(e) => set("contactoParentesco", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-asignacion-familiar-tramo" className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+              <label htmlFor="trabajador-form-drawer-asignacion-familiar-tramo" className="text-caption font-bold text-[var(--text-secondary)] flex items-center gap-2">
                 <HeartHandshake size={12} /> Asignación Familiar — Tramo
               </label>
               <select id="trabajador-form-drawer-asignacion-familiar-tramo"
@@ -1075,7 +1075,7 @@ export default function TrabajadorFormDrawer({
                     e.target.value as typeof form.asignacionTramo,
                   )
                 }
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
               >
                 <option value="">Sin asignación</option>
                 <option value="A">Tramo A</option>
@@ -1085,7 +1085,7 @@ export default function TrabajadorFormDrawer({
               </select>
             </div>
             <div className="space-y-2">
-              <label htmlFor="trabajador-form-drawer-n-de-cargas" className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <label htmlFor="trabajador-form-drawer-n-de-cargas" className="text-caption font-bold text-[var(--text-secondary)]">
                 N° de Cargas
               </label>
               <input id="trabajador-form-drawer-n-de-cargas"
@@ -1095,10 +1095,10 @@ export default function TrabajadorFormDrawer({
                 disabled={!form.asignacionTramo}
                 value={form.numeroCargas}
                 onChange={(e) => set("numeroCargas", e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-40"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-40"
               />
             </div>
-            <label className="flex items-center gap-2.5 pb-2.5 cursor-pointer select-none">
+            <label className="flex items-center gap-2 pb-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={form.discapacidad}
@@ -1106,7 +1106,7 @@ export default function TrabajadorFormDrawer({
                 onChange={(e) => set("discapacidad", e.target.checked)}
                 className="w-4 h-4 rounded accent-[var(--primary)] disabled:opacity-50"
               />
-              <span className="text-[12px] font-bold text-[var(--text-secondary)]">
+              <span className="text-caption font-bold text-[var(--text-secondary)]">
                 Trabajador con discapacidad (Ley 21.015){" "}
                 {modoEdicion && (
                   <span className="font-normal text-[var(--text-muted)]">
@@ -1120,14 +1120,14 @@ export default function TrabajadorFormDrawer({
 
         {/* ALERTA INFORMATIVA */}
         <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-4">
-          <div className="w-8 h-8 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-8 h-8 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0 mt-2">
             <AlertCircle size={16} />
           </div>
           <div>
-            <h4 className="text-[13px] font-bold text-[var(--text-primary)]">
+            <h4 className="text-caption font-bold text-[var(--text-primary)]">
               Validación en tiempo real
             </h4>
-            <p className="text-[12px] text-[var(--text-secondary)] mt-1 leading-relaxed">
+            <p className="text-caption text-[var(--text-secondary)] mt-2 leading-relaxed">
               El RUT se valida automáticamente. Asegúrate de que los datos de
               previsión y AFP sean exactos para evitar cruces negativos con
               Previred.

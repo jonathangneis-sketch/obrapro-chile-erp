@@ -111,8 +111,8 @@ export function AvatarCropModal({ imageSrc, onClose, onCropComplete }: AvatarCro
         />
       </div>
 
-      <div className="mt-5 flex items-center gap-4">
-        <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase">Zoom</span>
+      <div className="mt-6 flex items-center gap-4">
+        <span className="text-caption font-bold text-[var(--text-muted)] uppercase">Zoom</span>
         <input
           type="range"
           value={zoom}

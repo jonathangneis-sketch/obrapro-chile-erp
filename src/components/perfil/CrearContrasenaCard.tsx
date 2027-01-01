@@ -94,20 +94,20 @@ export function CrearContrasenaCard() {
   return (
     <form
       onSubmit={guardar}
-      className="border p-5 space-y-4"
+      className="border p-6 space-y-4"
       style={{ borderColor: "var(--border-default)", background: "var(--bg-surface)" }}
       aria-labelledby="titulo-crear-contrasena"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <Lock size={18} aria-hidden="true" />
-        <h2 id="titulo-crear-contrasena" className="text-[1rem] font-semibold" style={{ color: "var(--text-primary)" }}>
+        <h2 id="titulo-crear-contrasena" className="text-cuerpo font-semibold" style={{ color: "var(--text-primary)" }}>
           Crea tu contraseña
         </h2>
       </div>
-      <p className="text-[0.875rem]" style={{ color: "var(--text-secondary)" }}>
+      <p className="text-cuerpo" style={{ color: "var(--text-secondary)" }}>
         Tu cuenta entra con Google. Crea también una contraseña para esta misma cuenta: la usarás para desbloquear la pantalla tras 30 minutos sin uso y como acceso de respaldo. Debe ser distinta de tu clave de Google.
       </p>
-      <div className="grid gap-3 @xl:grid-cols-2">
+      <div className="grid gap-4 @xl:grid-cols-2">
         <input
           type="password"
           autoComplete="new-password"
@@ -116,7 +116,7 @@ export function CrearContrasenaCard() {
           onChange={(e) => setNueva(e.target.value)}
           disabled={guardando}
           aria-label="Nueva contraseña"
-          className="h-[42px] px-3 text-[0.9375rem] border bg-transparent"
+          className="h-[42px] px-4 text-cuerpo border bg-transparent"
           style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
         />
         <input
@@ -127,22 +127,22 @@ export function CrearContrasenaCard() {
           onChange={(e) => setConfirmacion(e.target.value)}
           disabled={guardando}
           aria-label="Repite la contraseña"
-          className="h-[42px] px-3 text-[0.9375rem] border bg-transparent"
+          className="h-[42px] px-4 text-cuerpo border bg-transparent"
           style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
         />
       </div>
-      <p className="text-[0.8125rem]" style={{ color: "var(--text-muted)" }}>
+      <p className="text-caption" style={{ color: "var(--text-muted)" }}>
         Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.
       </p>
       {error && (
-        <p role="alert" className="text-[0.875rem]" style={{ color: "var(--status-error)" }}>
+        <p role="alert" className="text-cuerpo" style={{ color: "var(--status-error)" }}>
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={guardando || !nueva || !confirmacion}
-        className="h-[42px] px-5 font-semibold text-[0.9375rem] disabled:opacity-60"
+        className="h-[42px] px-6 font-semibold text-cuerpo disabled:opacity-60"
         style={{ background: "var(--text-primary)", color: "var(--text-inverse)" }}
       >
         {guardando ? "Creando…" : "Crear contraseña"}

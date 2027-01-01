@@ -31,12 +31,12 @@ const n = (v: number, d = 0) =>
   });
 
 const TH =
-  "border border-[var(--border-default)] px-2 py-1.5 text-center font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]";
+  "border border-[var(--border-default)] px-2 py-2 text-center font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-muted)]";
 const TD =
-  "border border-[var(--border-subtle)] px-2 py-1.5 text-center font-mono text-[11px] tabular-nums text-[var(--text-primary)]";
+  "border border-[var(--border-subtle)] px-2 py-2 text-center font-mono text-caption tabular-nums text-[var(--text-primary)]";
 const TD_TOTAL = `${TD} font-bold`;
 const NOTA =
-  "border-t border-[var(--border-default)] px-3 py-2 text-[9.5px] leading-snug text-[var(--text-muted)]";
+  "border-t border-[var(--border-default)] px-4 py-2 text-caption leading-snug text-[var(--text-muted)]";
 
 /** Celda con el valor, o atenuada cuando el dato no se declaró. */
 function Celda({ valor, clase = TD }: { valor: string; clase?: string }) {
@@ -105,7 +105,7 @@ function Cuadro({ cuadro }: { cuadro: CuadroFigura }) {
   const ids = columnasDe(cuadro.encabezados);
   return (
     <B2BPanel className="overflow-hidden">
-      <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
         {cuadro.titulo} · Figura {cuadro.figura}
       </p>
       <div className="overflow-x-auto">
@@ -144,11 +144,11 @@ function Cuadro({ cuadro }: { cuadro: CuadroFigura }) {
 function ResumenDeCargas({ resumen }: { resumen: ResumenCargas }) {
   return (
     <B2BPanel className="overflow-hidden">
-      <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
         Cuadro resumen de cargas · Figura 18.4.4
       </p>
       {!resumen.exigible && (
-        <p className="border-b border-[var(--border-subtle)] px-3 py-2 text-[9.5px] leading-snug text-[var(--text-muted)]">
+        <p className="border-b border-[var(--border-subtle)] px-4 py-2 text-caption leading-snug text-[var(--text-muted)]">
           RIC N°18 6.3.17 lo exige cuando el proyecto tiene más de un cuadro de
           carga. Aquí se muestra como referencia.
         </p>
@@ -204,7 +204,7 @@ function ResumenDeCargas({ resumen }: { resumen: ResumenCargas }) {
           </tbody>
         </table>
       </div>
-      <p className="border-t border-[var(--border-default)] px-3 py-2 font-mono text-[11px] font-bold text-[var(--text-primary)]">
+      <p className="border-t border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold text-[var(--text-primary)]">
         Potencia total: {n(resumen.potenciaTotalKw, 2)} kW
       </p>
       <p className={NOTA}>{resumen.nota}</p>
@@ -227,7 +227,7 @@ function ResumenDeAlimentadores({ resumen }: { resumen: ResumenAlimentadores }) 
   const ids = columnasDe(resumen.encabezados);
   return (
     <B2BPanel className="overflow-hidden">
-      <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
         Cuadro de resumen de alimentadores · Figura 18.4.5
       </p>
       <div className="overflow-x-auto">
@@ -271,7 +271,7 @@ export default function CuadroCargasAnexo184({
       animate={{ opacity: 1, y: 0 }}
       className="grid gap-4"
     >
-      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+      <p className="text-caption leading-snug text-[var(--text-muted)]">
         Cuadros del Anexo 18.4 de RIC N°18, con las columnas de las figuras
         18.4.1 a 18.4.5. Lo que no se declaró dice «{POR_DECLARAR}»; no se
         rellena con valores supuestos.

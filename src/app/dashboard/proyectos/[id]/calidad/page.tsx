@@ -234,7 +234,7 @@ export default function CalidadPage() {
       {pestana === "nc" && (
       <>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         <B2BKpi etiqueta="Abiertas" valor={resumen.abiertas} icono={AlertTriangle} alerta={resumen.abiertas > 0} />
         <B2BKpi etiqueta="En revisión" valor={resumen.enRevision} icono={ClipboardCheck} />
         <B2BKpi etiqueta="Vencidas" valor={resumen.vencidas} icono={Clock} alerta={resumen.vencidas > 0} />
@@ -275,14 +275,14 @@ export default function CalidadPage() {
             const vencida = estaVencida(n, hoy);
             return (
               <li key={n.id}>
-                <B2BPanel relleno="normal" className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+                <B2BPanel relleno="normal" className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
                   <div className="min-w-0">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                    <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                       {n.numero} · {nombreGravedadNC(n.gravedad)} · {nombreOrigenNC(n.origen)}
                       {n.ubicacion ? ` · ${n.ubicacion}` : ""}
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{n.descripcion}</p>
-                    <p className={`mt-1 text-xs ${vencida ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
+                    <p className="mt-2 text-cuerpo font-semibold text-[var(--text-primary)]">{n.descripcion}</p>
+                    <p className={`mt-2 text-caption ${vencida ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
                       Responsable: {n.responsable} · Compromiso {fechaCorta(n.fechaCompromiso)}
                       {vencida ? " · VENCIDA" : ""}
                     </p>

@@ -80,16 +80,16 @@ export default function TratosPeriodoPanel({
     });
   }, [registros, trabajadorId, periodo, regimen, dias, diasNoTrabajados, itemsActuales]);
 
-  if (error) return <p className="text-[11px] font-semibold text-[var(--status-error)]">{error}</p>;
-  if (!registros || !resultado) return <p className="text-[11px] text-[var(--text-secondary)]">Leyendo tratos del período…</p>;
+  if (error) return <p className="text-caption font-semibold text-[var(--status-error)]">{error}</p>;
+  if (!registros || !resultado) return <p className="text-caption text-[var(--text-secondary)]">Leyendo tratos del período…</p>;
 
   const sinValidar = registros.filter((r) => !r.validado).length;
   const sc = resultado.semanaCorrida;
 
   return (
-    <B2BPanel relleno="compacto" className="space-y-3">
+    <B2BPanel relleno="compacto" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[12px] font-bold text-[var(--text-secondary)]">
+        <div className="flex items-center gap-2 text-caption font-bold text-[var(--text-secondary)]">
           <Hammer size={14} aria-hidden /> Tratos del período
         </div>
         <B2BBadge tono={resultado.registrosIncluidos.length ? "plan" : "neutro"}>
@@ -98,21 +98,21 @@ export default function TratosPeriodoPanel({
       </div>
 
       {registros.length === 0 ? (
-        <p className="text-[11px] text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Sin producción registrada para {trabajadorNombre || "este trabajador"} en {periodo}. No se agrega nada.
         </p>
       ) : (
         <>
           {sinValidar > 0 && (
-            <p className="flex items-start gap-1.5 text-[11px] font-semibold text-[var(--status-warning)]">
-              <ShieldAlert size={13} className="mt-0.5 shrink-0" aria-hidden />
+            <p className="flex items-start gap-2 text-caption font-semibold text-[var(--status-warning)]">
+              <ShieldAlert size={13} className="mt-2 shrink-0" aria-hidden />
               {sinValidar} registro(s) sin validar por el jefe de obra: no entran a la liquidación.
             </p>
           )}
 
-          <ul className="divide-y divide-[var(--border-subtle)] text-[11px]">
+          <ul className="divide-y divide-[var(--border-subtle)] text-caption">
             {resultado.items.filter((i) => i.origen === "trato").map((i) => (
-              <li key={i.id} className="flex justify-between gap-3 py-1">
+              <li key={i.id} className="flex justify-between gap-4 py-1">
                 <span>{i.concepto}</span>
                 <span className="font-mono font-bold">{formatCLP(i.monto)}</span>
               </li>
@@ -124,9 +124,9 @@ export default function TratosPeriodoPanel({
             )}
           </ul>
 
-          <div className="grid grid-cols-2 gap-3 text-[11px]">
-            <label className="space-y-1">
-              <span className="block text-[10px] font-bold uppercase text-[var(--text-muted)]">Régimen de pago</span>
+          <div className="grid grid-cols-2 gap-4 text-caption">
+            <label className="space-y-2">
+              <span className="block text-caption font-bold uppercase text-[var(--text-muted)]">Régimen de pago</span>
               <select
                 value={regimen}
                 onChange={(e) => setRegimen(e.target.value as RegimenSemanaCorrida)}
@@ -136,8 +136,8 @@ export default function TratosPeriodoPanel({
                 <option value="solo_dia">Solo por día / trato</option>
               </select>
             </label>
-            <label className="space-y-1">
-              <span className="block text-[10px] font-bold uppercase text-[var(--text-muted)]">Días de trabajo a la semana</span>
+            <label className="space-y-2">
+              <span className="block text-caption font-bold uppercase text-[var(--text-muted)]">Días de trabajo a la semana</span>
               <select
                 value={dias}
                 onChange={(e) => setDias(Number(e.target.value) === 5 ? 5 : 6)}
@@ -149,14 +149,14 @@ export default function TratosPeriodoPanel({
             </label>
           </div>
 
-          <div className="text-[11px]">
+          <div className="text-caption">
             <span className="font-bold">Semana corrida (Art. 45 CT): </span>
             <span className="font-mono font-bold">{formatCLP(sc.monto)}</span>{" "}
             <B2BBadge tono={sc.estado === "calculado" ? "plan" : sc.estado === "verificar" ? "alerta" : "neutro"}>
               {sc.estado === "calculado" ? "calculada" : sc.estado === "verificar" ? "verificar" : "sin derecho"}
             </B2BBadge>
             {sc.avisos.length > 0 && (
-              <ul className="mt-1 list-disc pl-4 text-[var(--text-secondary)]">
+              <ul className="mt-2 list-disc pl-4 text-[var(--text-secondary)]">
                 {sc.avisos.map((a) => (
                   <li key={a}>{a}</li>
                 ))}

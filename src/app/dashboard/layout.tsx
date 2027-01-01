@@ -13,6 +13,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { GlobalBreadcrumbs } from "@/components/ui/GlobalBreadcrumbs";
 import { TablasAdaptables } from "@/components/ui/TablasAdaptables";
 import { NotificationProvider } from "@/contexts/NotificationContext";
+import { EscenaObra } from "@/components/kernel/EscenaObra";
 import "@/components/kernel/shell.css";
 
 export const metadata: Metadata = {
@@ -36,8 +37,10 @@ export default function DashboardLayout({
         <WorkspaceProvider>
           <SubscriptionProvider>
             <ProjectProvider>
-              {/* App a ventana completa: sin marco, esquinas, grilla ni sombra. */}
-              <div className="flex h-[100dvh] w-full overflow-hidden bg-[var(--bg-base)]">
+              {/* App a ventana completa. La escena de obra va detrás de todo
+                  (`isolate` + z-index negativo) y el resto flota en vidrio. */}
+              <div data-escena-raiz className="isolate flex h-[100dvh] w-full overflow-hidden bg-[var(--bg-base)]">
+                <EscenaObra />
                 {/* COLUMNA 1: menú lateral (cajón bajo lg) + barra inferior móvil */}
                 <Sidebar />
 

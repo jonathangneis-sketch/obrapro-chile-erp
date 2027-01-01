@@ -126,7 +126,7 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
           <Upload size={13} aria-hidden /> Cargar cronograma desde Excel
         </button>
         {listo ? (
-          <p role="status" className="text-xs text-[var(--text-primary)]">
+          <p role="status" className="text-caption text-[var(--text-primary)]">
             {listo}
           </p>
         ) : null}
@@ -136,12 +136,12 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
 
   return (
     <section aria-labelledby="lh-import" className="space-y-4 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 id="lh-import" className={tituloBloqueClase}>
             Importar cronograma desde Excel
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
             Exporta tu programa de Primavera P6 o MS Project a Excel (.xlsx) con las columnas Id, Nombre, Inicio, Fin y Predecesoras. Se guarda en la pantalla Programación; antes verás una vista previa.
           </p>
         </div>
@@ -174,10 +174,10 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           disabled={leyendo || importando}
           onChange={(e) => void alElegir(e.target.files?.[0])}
-          className={`${inputClase} file:mr-3 file:border-0 file:bg-transparent file:font-mono file:text-[10px] file:font-bold file:uppercase`}
+          className={`${inputClase} file:mr-3 file:border-0 file:bg-transparent file:font-mono file:text-caption file:font-bold file:uppercase`}
         />
         {leyendo ? (
-          <p className="mt-2 flex items-center gap-2 text-xs text-[var(--text-secondary)]" role="status">
+          <p className="mt-2 flex items-center gap-2 text-caption text-[var(--text-secondary)]" role="status">
             <Loader2 size={13} className="animate-spin" aria-hidden /> Leyendo el archivo…
           </p>
         ) : null}
@@ -193,7 +193,7 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
         <div className="space-y-4">
           <div>
             <p className={`${etiquetaClase} mb-2`}>Columnas del archivo</p>
-            <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
               {CAMPOS.map(({ campo, etiqueta, obligatorio }) => (
                 <div key={campo} className="min-w-0">
                   <label htmlFor={`${entradaId}-${campo}`} className={etiquetaClase}>
@@ -227,14 +227,14 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
             </div>
           </div>
 
-          <p className="text-[13px] text-[var(--text-primary)]" role="status">
+          <p className="text-caption text-[var(--text-primary)]" role="status">
             {num(previa.filasLeidas)} filas leídas · <strong>{num(previa.validas.length)} válidas</strong> · {num(previa.filasDescartadas)} descartadas
           </p>
 
           {previa.errores.length > 0 ? (
             <div className={errorClase} role="alert">
-              <p className="mb-1 font-semibold">Errores que impiden importar o descartan filas</p>
-              <ul className="list-disc space-y-0.5 pl-5 text-xs">
+              <p className="mb-2 font-semibold">Errores que impiden importar o descartan filas</p>
+              <ul className="list-disc space-y-2 pl-5 text-caption">
                 {previa.errores.slice(0, MAX_MENSAJES).map((m, i) => (
                   <li key={i}>
                     {m.fila !== null ? `Fila ${m.fila}: ` : ""}
@@ -242,13 +242,13 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
                   </li>
                 ))}
               </ul>
-              {previa.errores.length > MAX_MENSAJES ? <p className="mt-1 text-xs">… y {previa.errores.length - MAX_MENSAJES} más.</p> : null}
+              {previa.errores.length > MAX_MENSAJES ? <p className="mt-2 text-caption">… y {previa.errores.length - MAX_MENSAJES} más.</p> : null}
             </div>
           ) : null}
           {previa.advertencias.length > 0 ? (
             <div className={avisoClase}>
-              <p className="mb-1 font-semibold text-[var(--text-primary)]">Advertencias</p>
-              <ul className="list-disc space-y-0.5 pl-5">
+              <p className="mb-2 font-semibold text-[var(--text-primary)]">Advertencias</p>
+              <ul className="list-disc space-y-2 pl-5">
                 {previa.advertencias.slice(0, MAX_MENSAJES).map((m, i) => (
                   <li key={i}>
                     {m.fila !== null ? `Fila ${m.fila}: ` : ""}
@@ -256,7 +256,7 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
                   </li>
                 ))}
               </ul>
-              {previa.advertencias.length > MAX_MENSAJES ? <p className="mt-1">… y {previa.advertencias.length - MAX_MENSAJES} más.</p> : null}
+              {previa.advertencias.length > MAX_MENSAJES ? <p className="mt-2">… y {previa.advertencias.length - MAX_MENSAJES} más.</p> : null}
             </div>
           ) : null}
 
@@ -265,10 +265,10 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
               <p className={`${etiquetaClase} mb-2`}>Vista previa (primeras {Math.min(8, previa.validas.length)} filas)</p>
               <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--border-default)]">
                 {previa.validas.slice(0, 8).map((f) => (
-                  <li key={f.id} className="min-w-0 p-2 text-xs">
-                    <span className="font-mono text-[10px] text-[var(--text-muted)]">{f.id} · </span>
+                  <li key={f.id} className="min-w-0 p-2 text-caption">
+                    <span className="font-mono text-caption text-[var(--text-muted)]">{f.id} · </span>
                     <span className="break-words font-semibold text-[var(--text-primary)]">{f.nombre}</span>
-                    <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <span className="block font-mono text-caption uppercase tracking-wider text-[var(--text-muted)]">
                       {formatoCorto(f.inicio)} a {f.fin ? formatoCorto(f.fin) : "fin por duración"} · {f.duracionDias} día(s) hábil(es)
                       {f.predecesoras.length > 0 ? ` · pred. ${f.predecesoras.join(", ")}` : ""}
                     </span>
@@ -279,8 +279,8 @@ export function ImportadorCronograma({ proyectoId, alImportar }: { proyectoId: s
           ) : null}
 
           {necesitaConfirmar ? (
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[13px] text-[var(--text-primary)]">
-              <input type="checkbox" checked={reemplazar} onChange={(e) => setReemplazar(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[var(--ink)]" />
+            <label className="flex min-h-11 cursor-pointer items-start gap-4 text-caption text-[var(--text-primary)]">
+              <input type="checkbox" checked={reemplazar} onChange={(e) => setReemplazar(e.target.checked)} className="mt-2 h-4 w-4 shrink-0 accent-[var(--ink)]" />
               <span>Confirmo que quiero reemplazar las {num(existentes ?? 0)} actividades actuales de Programación.</span>
             </label>
           ) : null}

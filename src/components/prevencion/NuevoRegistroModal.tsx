@@ -100,7 +100,7 @@ export function NuevoRegistroModal({ proyectoId, onCerrar, onCreado }: {
       cerrarAlClicFuera={false}
       pie={
         <>
-          {error && <p role="alert" className="w-full text-xs text-[var(--status-error)]">{error}</p>}
+          {error && <p role="alert" className="w-full text-caption text-[var(--status-error)]">{error}</p>}
           <B2BButton variant="ghost" onClick={onCerrar}>Cancelar</B2BButton>
           <B2BButton onClick={() => void crear()} cargando={guardando}>Crear y mostrar QR</B2BButton>
         </>

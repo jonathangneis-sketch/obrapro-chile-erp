@@ -30,17 +30,17 @@ function Metodo({
   return (
     <B2BPanel relleno="normal" className="flex flex-col gap-2" style={m?.domina ? { borderColor: "var(--primary)" } : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           {titulo}
         </span>
         {m?.domina && <B2BBadge tono="pro">Domina · se adopta</B2BBadge>}
       </div>
       {m ? (
         <>
-          <p className="font-mono text-[9.5px] text-[var(--text-muted)]">
+          <p className="font-mono text-caption text-[var(--text-muted)]">
             {m.referencia}
           </p>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 font-mono text-[11px]">
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 font-mono text-caption">
             <dt className="text-[var(--text-muted)]">
               {m.dato.etiqueta} ({m.dato.tabla})
             </dt>
@@ -69,7 +69,7 @@ function Metodo({
           )}
         </>
       ) : (
-        <p className="text-[11px] text-[var(--text-secondary)]">{sinCalculo}</p>
+        <p className="text-caption text-[var(--text-secondary)]">{sinCalculo}</p>
       )}
     </B2BPanel>
   );
@@ -88,9 +88,9 @@ export default function MetodosCilindrosGLP({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Metodo
           titulo="Por vaporización"
           m={vaporizacion}
@@ -111,7 +111,7 @@ export default function MetodosCilindrosGLP({
         />
       </div>
       {r.equipo && (
-        <p className="text-[11px] text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Se adoptan{" "}
           <b className="font-mono text-[var(--text-primary)]">
             {r.equipo.cilindrosTotales} cilindros

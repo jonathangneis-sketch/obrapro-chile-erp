@@ -67,7 +67,7 @@ export function CharlaForm({ inicial, esNueva, hoy, dotacion, partidas, onCerrar
       pie={
         <>
           {error && (
-            <p role="alert" className="w-full text-xs text-[var(--status-error)]">{error}</p>
+            <p role="alert" className="w-full text-caption text-[var(--status-error)]">{error}</p>
           )}
           <B2BButton type="button" variant="ghost" onClick={onCerrar}>Cancelar</B2BButton>
           <B2BButton type="button" onClick={guardar}>
@@ -118,7 +118,7 @@ export function CharlaForm({ inicial, esNueva, hoy, dotacion, partidas, onCerrar
             onExternos={(externos: PersonaExterna[]) => cambiar({ externos })}
           />
           {faltan !== null && (
-            <p aria-live="polite" className="text-xs font-semibold text-[var(--text-primary)]">
+            <p aria-live="polite" className="text-caption font-semibold text-[var(--text-primary)]">
               {faltan === 0 ? "Asistió toda la dotación." : `Faltaron ${faltan} de ${dotacionTotal} de la dotación.`}
             </p>
           )}

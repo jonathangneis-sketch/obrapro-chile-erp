@@ -50,7 +50,7 @@ export function ResumenCronograma({
 }) {
   const semanaId = React.useId();
   return (
-    <B2BPanel relleno="compacto" className="mx-4 @xl:mx-8 mt-4 space-y-2 text-sm">
+    <B2BPanel relleno="compacto" className="mx-4 @xl:mx-8 mt-4 space-y-2 text-cuerpo">
       {plan.ciclo.length > 0 ? (
         <p style={{ color: "var(--status-error)" }}>
           Hay dependencias circulares entre las tareas {plan.ciclo.slice(0, 6).join(", ")}: no se pueden calcular fechas ni ruta crítica. Quita una de las flechas que se cierran en círculo.
@@ -88,14 +88,14 @@ export function ResumenCronograma({
           </select>
         </span>
         {escala && onCambiarEscala && (
-          <span className="flex items-center gap-1" role="group" aria-label="Escala del calendario">
+          <span className="flex items-center gap-2" role="group" aria-label="Escala del calendario">
             {ESCALAS_GANTT.map((e) => (
               <button
                 key={e.id}
                 type="button"
                 aria-pressed={escala === e.id}
                 onClick={() => onCambiarEscala(e.id)}
-                className={`min-h-8 rounded-full px-3 text-[13px] font-medium ${
+                className={`min-h-8 rounded-full px-4 text-caption font-medium ${
                   escala === e.id
                     ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
@@ -142,7 +142,7 @@ export function SimuladorAtraso({
   return (
     <B2BPanel relleno="compacto" className="mx-4 @xl:mx-8 mt-4">
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-wrap items-end gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (valido) onSimular(tareaId, Number(dias));
@@ -172,13 +172,13 @@ export function SimuladorAtraso({
 export function HudImpactoAtraso({ impacto }: { impacto: ImpactoAtraso }) {
   return (
     <div
-      className="fixed bottom-[calc(48px+env(safe-area-inset-bottom))] lg:bottom-0 left-0 right-0 min-h-24 max-h-[50dvh] overflow-y-auto backdrop-blur-xl flex items-center px-4 sm:px-8 py-3 z-50 animate-in slide-in-from-bottom"
+      className="fixed bottom-[calc(48px+env(safe-area-inset-bottom))] lg:bottom-0 left-0 right-0 min-h-24 max-h-[50dvh] overflow-y-auto backdrop-blur-xl flex items-center px-4 sm:px-8 py-4 z-50 animate-in slide-in-from-bottom"
       style={{
         background: "rgba(0,0,0,0.9)",
         borderTop: "1px solid rgba(217,119,6,0.3)",
       }}
     >
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 w-full max-w-7xl mx-auto">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 w-full max-w-7xl mx-auto">
         <div className="flex items-center gap-4 min-w-0">
           <div
             className="w-14 h-14 shrink-0 rounded-xl flex items-center justify-center"
@@ -191,13 +191,13 @@ export function HudImpactoAtraso({ impacto }: { impacto: ImpactoAtraso }) {
           </div>
           <div>
             <p
-              className="text-xs font-bold uppercase tracking-widest mb-1"
+              className="text-caption font-bold uppercase tracking-widest mb-2"
               style={{ color: "var(--text-muted)" }}
             >
               Impacto Calculado (Efecto Dominó)
             </p>
             <div
-              className="text-xl font-black tabular-nums"
+              className="text-titulo font-black tabular-nums"
               style={{ color: "var(--status-warning)" }}
             >
               {impacto.diasAtrasoTermino > 0
@@ -216,18 +216,18 @@ export function HudImpactoAtraso({ impacto }: { impacto: ImpactoAtraso }) {
 
         <div>
           <p
-            className="text-xs font-bold uppercase tracking-widest mb-1"
+            className="text-caption font-bold uppercase tracking-widest mb-2"
             style={{ color: "var(--text-muted)" }}
           >
             Costo del atraso
           </p>
           {impacto.impactoCostoTotal === null ? (
-            <div className="text-sm font-medium max-w-xs" style={{ color: "var(--text-muted)" }}>
+            <div className="text-cuerpo font-medium max-w-xs" style={{ color: "var(--text-muted)" }}>
               Sin gasto general diario cargado en la obra: se muestran los días, no un monto.
             </div>
           ) : (
             <div
-              className="text-2xl font-black tabular-nums font-mono flex flex-wrap items-center gap-2 break-all"
+              className="text-titulo font-black tabular-nums font-mono flex flex-wrap items-center gap-2 break-all"
               style={{ color: "var(--status-error)" }}
             >
               +{formatCLPCanonical(impacto.impactoCostoTotal)} CLP
@@ -237,7 +237,7 @@ export function HudImpactoAtraso({ impacto }: { impacto: ImpactoAtraso }) {
         </div>
 
         <div
-          className="ml-auto text-xs max-w-xs leading-relaxed font-medium"
+          className="ml-auto text-caption max-w-xs leading-relaxed font-medium"
           style={{ color: "var(--text-muted)" }}
         >
           Se recalcularon todas las dependencias en días hábiles de Chile.

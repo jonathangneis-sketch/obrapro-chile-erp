@@ -68,7 +68,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
 
   if (error && !datos) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <Aviso tono="alerta">{error}</Aviso>
         <B2BButton type="button" className={BTN_SEC} onClick={() => void recargar()}>Reintentar</B2BButton>
       </div>
@@ -76,7 +76,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
   }
   if (!datos) {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+      <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
         <Loader2 size={16} className="animate-spin" aria-hidden /> Cargando la reunión…
       </p>
     );
@@ -132,15 +132,15 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-5">
-      <header className="flex flex-col gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-6">
+      <header className="flex flex-col gap-4 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @2xl:flex-row @2xl:items-start @2xl:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Etiqueta tono={reunion.estado === "emitido" ? "tinta" : "neutro"}>{ESTADO_TEXTO[reunion.estado]}</Etiqueta>
             <Etiqueta>{ETIQUETA_TIPO_REUNION[reunion.tipo]}</Etiqueta>
           </div>
-          <h2 className="mt-2 break-words font-display text-xl font-bold text-[var(--text-primary)]">{reunion.titulo}</h2>
-          <p className="font-mono text-[11px] uppercase tracking-wide text-[var(--text-secondary)]">
+          <h2 className="mt-2 break-words font-display text-titulo font-bold text-[var(--text-primary)]">{reunion.titulo}</h2>
+          <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
             {fechaCL(reunion.fecha)}
             {reunion.hora ? ` · ${reunion.hora}` : ""}
             {reunion.lugar ? ` · ${reunion.lugar}` : ""}
@@ -177,7 +177,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
       </header>
 
       {reunion.estado === "borrador" && !reunion.acta ? (
-        <p className="text-[12.5px] text-[var(--text-secondary)]">Para marcar la reunión como revisada primero necesitas un acta (pestaña Acta).</p>
+        <p className="text-caption text-[var(--text-secondary)]">Para marcar la reunión como revisada primero necesitas un acta (pestaña Acta).</p>
       ) : null}
 
       {confirmando === "revisar" ? (
@@ -227,7 +227,7 @@ export function ReunionDetalle({ proyectoId, reunionId }: { proyectoId: string; 
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
-            className={`min-h-11 shrink-0 border-b-2 px-4 font-mono text-[10.5px] font-bold uppercase tracking-widest transition-colors ${
+            className={`min-h-11 shrink-0 border-b-2 px-4 font-mono text-caption font-bold uppercase tracking-widest transition-colors ${
               tab === t.id ? "border-[var(--primary)] text-[var(--text-primary)]" : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >

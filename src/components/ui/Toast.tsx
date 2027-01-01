@@ -116,14 +116,14 @@ function ToastItem({
   return (
     <div
       className={cn(
-        "pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-2xl border shadow-lg max-w-sm transition-[opacity,transform] duration-300",
+        "pointer-events-auto flex items-start gap-4 px-4 py-4 rounded-2xl border shadow-lg max-w-sm transition-[opacity,transform] duration-300",
         v.bg,
         v.border,
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4",
       )}
     >
-      <v.icon size={18} className={cn("flex-shrink-0 mt-0.5", v.icon_color)} />
-      <p className={cn("text-sm font-medium flex-1 leading-snug", v.text)}>
+      <v.icon size={18} className={cn("flex-shrink-0 mt-2", v.icon_color)} />
+      <p className={cn("text-cuerpo font-medium flex-1 leading-snug", v.text)}>
         {toast.message}
       </p>
       <button

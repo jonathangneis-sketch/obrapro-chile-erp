@@ -40,8 +40,8 @@ function Campo({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+    <label className="flex flex-col gap-2">
+      <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {etiqueta}
       </span>
       {children}
@@ -177,12 +177,12 @@ export default function CortocircuitoRIC({
         <B2BSectionTitle numero="01" titulo="Cortocircuito y protecciones" />
         <div className="flex items-center gap-2">
           {!projectId && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Sin proyecto: los datos no se guardan
             </span>
           )}
           {guardando && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Guardando…
             </span>
           )}
@@ -258,8 +258,8 @@ export default function CortocircuitoRIC({
       </B2BPanel>
 
       <B2BPanel relleno="normal">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <div className="mb-4 flex items-center justify-between">
+          <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Tramos y protecciones aguas abajo
           </span>
           <B2BButton
@@ -287,7 +287,7 @@ export default function CortocircuitoRIC({
             const nodo = nodos[i + 1];
             const v = verificaciones[i];
             return (
-              <div key={i} className="border border-[var(--border-subtle)] p-3">
+              <div key={i} className="border border-[var(--border-subtle)] p-4">
                 <div className="grid grid-cols-2 items-end gap-2 @3xl:grid-cols-7">
                   <Campo etiqueta="Tramo">
                     <B2BInput
@@ -357,7 +357,7 @@ export default function CortocircuitoRIC({
                     </B2BSelect>
                   </Campo>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-caption text-[var(--text-secondary)]">
                   <span>Icc3 {nodo.icc3MaxKa.toFixed(2)} kA</span>
                   <span>· Icc2 {nodo.icc2Ka.toFixed(2)} kA</span>
                   <span>· ip {nodo.ipKa.toFixed(2)} kA</span>
@@ -391,7 +391,7 @@ export default function CortocircuitoRIC({
                 {v.mensajes.map((m) => (
                   <p
                     key={m}
-                    className="mt-2 text-[11px] text-[var(--status-error)]"
+                    className="mt-2 text-caption text-[var(--status-error)]"
                   >
                     {m}
                   </p>
@@ -402,7 +402,7 @@ export default function CortocircuitoRIC({
         </div>
       </B2BPanel>
 
-      <p className="text-[11px] text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         Método de impedancias con c = 1 en el origen; Icc fase-neutro mínima con
         conductores calientes (×1,5) y 0,8·U0. Sustituye el valor de la fuente
         por el nivel de cortocircuito que informe la distribuidora para el

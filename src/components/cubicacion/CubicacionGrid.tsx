@@ -126,7 +126,7 @@ export const CubicacionGrid = memo(function CubicacionGrid({ datos, onCambio, on
           licenseKey={claveLicenciaHandsontable()}
           width="100%"
           height="100%"
-          className="text-[11px] font-mono"
+          className="text-caption font-mono"
           cells={function (this: { instance: { getSourceDataAtRow: (r: number) => unknown } }, fila: number, _col: number, prop: string | number) {
             // Fila de la calculadora: sus medidas no se tocan (se borra y se recalcula).
             const origen = this.instance?.getSourceDataAtRow(fila) as FilaPlanilla | null | undefined;

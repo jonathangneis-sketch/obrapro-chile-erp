@@ -15,8 +15,8 @@ interface Props {
   onCambiar: (r: RequisitoExperiencia) => void;
 }
 
-const TH = "px-3 py-2 text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]";
-const TITULO = "mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+const TH = "px-4 py-2 text-left font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]";
+const TITULO = "mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 const num = (v: string): number | undefined => {
   if (v.trim() === "") return undefined;
   const n = Number(v.replace(",", "."));
@@ -63,30 +63,30 @@ export default function ExperienciaPanel({ requisito, fechaCierre, onCambiar }: 
   );
 
   return (
-    <section aria-label="Experiencia acreditable" className="space-y-3">
+    <section aria-label="Experiencia acreditable" className="space-y-4">
       <h4 className={TITULO}>Experiencia acreditable</h4>
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         Ingresa lo que exigen las bases y se cruza con las obras finalizadas de tu empresa. Es una guía: la acreditación real exige los certificados
         del mandante o las actas de recepción.
       </p>
-      <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
           Obras que se exigen
           <B2BInput inputMode="numeric" value={requisito ? r.minObras : ""} onChange={(e) => { const n = num(e.target.value); if (n !== undefined) set({ minObras: Math.round(n) }); }} />
         </label>
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
           Monto mínimo por obra (CLP)
           <B2BInput inputMode="decimal" value={r.montoMinimoPorObra ?? ""} onChange={(e) => set({ montoMinimoPorObra: num(e.target.value) })} />
         </label>
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
           Monto acumulado mínimo (CLP)
           <B2BInput inputMode="decimal" value={r.montoMinimoAcumulado ?? ""} onChange={(e) => set({ montoMinimoAcumulado: num(e.target.value) })} />
         </label>
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
           Ventana, últimos (años)
           <B2BInput inputMode="decimal" value={r.ventanaAnios ?? ""} onChange={(e) => set({ ventanaAnios: num(e.target.value) })} />
         </label>
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)] @2xl:col-span-2">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)] @2xl:col-span-2">
           Tipos de obra que valen (separados por coma, vacío = cualquiera)
           <B2BInput
             placeholder="EDIFICACION, VIAL, HIDRAULICA, INDUSTRIAL, MINERIA, OTRO"
@@ -103,10 +103,10 @@ export default function ExperienciaPanel({ requisito, fechaCierre, onCambiar }: 
       ) : !res ? (
         <B2BBadge tono="neutro">Leyendo las obras de la empresa…</B2BBadge>
       ) : res.errores.length > 0 ? (
-        <ul className="space-y-1">{res.errores.map((x, i) => (<li key={i}><B2BBadge tono="alerta">{x}</B2BBadge></li>))}</ul>
+        <ul className="space-y-2">{res.errores.map((x, i) => (<li key={i}><B2BBadge tono="alerta">{x}</B2BBadge></li>))}</ul>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
             <B2BKpi etiqueta="¿Cumples?" valor={res.cumple ? "Sí" : "No"} alerta={!res.cumple} />
             <B2BKpi etiqueta="Obras que acreditan" valor={`${res.elegibles.length} de ${requisito.minObras}`} nota={res.faltanObras > 0 ? `Faltan ${res.faltanObras}` : undefined} alerta={res.faltanObras > 0} />
             <B2BKpi etiqueta="Monto acumulado" valor={formatCLP(res.acumulado)} nota={res.faltaMonto > 0 ? `Faltan ${formatCLP(res.faltaMonto)}` : undefined} alerta={res.faltaMonto > 0} />
@@ -114,7 +114,7 @@ export default function ExperienciaPanel({ requisito, fechaCierre, onCambiar }: 
           </div>
           {res.elegibles.length > 0 && (
             <B2BTable className="overflow-x-auto">
-              <table className="w-full min-w-[520px] border-collapse text-sm">
+              <table className="w-full min-w-[520px] border-collapse text-cuerpo">
                 <thead>
                   <tr className="border-b border-[var(--text-primary)] bg-[var(--bg-elevated)]">
                     <th className={TH}>Obra</th><th className={TH}>Mandante</th><th className={TH}>Monto</th><th className={TH}>Término</th>
@@ -123,10 +123,10 @@ export default function ExperienciaPanel({ requisito, fechaCierre, onCambiar }: 
                 <tbody>
                   {res.elegibles.map((o) => (
                     <tr key={o.id} className="border-b border-[var(--border-subtle)]">
-                      <td className="px-3 py-2">{o.nombre}</td>
-                      <td className="px-3 py-2">{o.mandante ?? "Sin registro"}</td>
-                      <td className="px-3 py-2 font-mono">{formatCLP(o.monto ?? 0)}</td>
-                      <td className="px-3 py-2 font-mono">{o.fechaTermino?.slice(0, 10) ?? "Sin registro"}</td>
+                      <td className="px-4 py-2">{o.nombre}</td>
+                      <td className="px-4 py-2">{o.mandante ?? "Sin registro"}</td>
+                      <td className="px-4 py-2 font-mono">{formatCLP(o.monto ?? 0)}</td>
+                      <td className="px-4 py-2 font-mono">{o.fechaTermino?.slice(0, 10) ?? "Sin registro"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -134,14 +134,14 @@ export default function ExperienciaPanel({ requisito, fechaCierre, onCambiar }: 
             </B2BTable>
           )}
           {res.excluidas.length > 0 && (
-            <details className="text-xs text-[var(--text-muted)]">
+            <details className="text-caption text-[var(--text-muted)]">
               <summary className="cursor-pointer py-1 font-semibold text-[var(--text-primary)]">Obras que no cuentan y por qué</summary>
-              <ul className="mt-1 space-y-0.5">
+              <ul className="mt-2 space-y-2">
                 {res.excluidas.map((x) => (<li key={x.obra.id}><span className="font-semibold">{x.obra.nombre}</span>: {TEXTO_EXCLUSION[x.motivo]}</li>))}
               </ul>
             </details>
           )}
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             El monto es el precio de venta del proyecto y la fecha de término es la de recepción, si existe, o la entrega estimada: verifícalas contra el
             certificado del mandante.
           </p>

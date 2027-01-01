@@ -111,7 +111,7 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
           puedeIrA("/dashboard/abastecimiento/solicitudes") ? (
           <Link
             href="/dashboard/abastecimiento/solicitudes"
-            className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+            className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
           >
             <Plus size={14} aria-hidden /> Nueva solicitud de compra
           </Link>
@@ -120,21 +120,21 @@ export default function PanelAbastecimientoProyecto({ proyectoId }: { proyectoId
       />
 
       <B2BPanel relleno="normal">
-        <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
+        <h3 className="text-caption font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
           Estado de Compras
         </h3>
 
         {errorCompras && (
-          <p className="text-xs text-[var(--status-error)] mb-3">{errorCompras}</p>
+          <p className="text-caption text-[var(--status-error)] mb-4">{errorCompras}</p>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           {filas.map((f) => {
             const clases =
-              "p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3";
+              "p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-4";
             const contenido = (
               <>
-                <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)] min-w-0">
+                <div className="flex items-center gap-4 text-cuerpo text-[var(--text-secondary)] min-w-0">
                   {f.icono} {f.label}
                 </div>
                 <div className="font-mono font-bold text-[var(--text-primary)] shrink-0 tabular-nums">

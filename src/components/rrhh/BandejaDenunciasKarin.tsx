@@ -131,12 +131,12 @@ export function BandejaDenunciasKarin() {
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm"
+        className="flex flex-wrap items-center gap-4 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-cuerpo"
       >
         <AlertTriangle size={18} /> {error}
         <button
           onClick={() => void cargar()}
-          className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold"
+          className="ml-auto px-4 py-2 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-caption font-bold"
         >
           Reintentar
         </button>
@@ -147,9 +147,9 @@ export function BandejaDenunciasKarin() {
   if (denuncias.length === 0) {
     return (
       <div className="flex flex-col items-center py-20 border border-dashed border-[var(--border-default)] rounded-2xl text-center">
-        <CheckCircle2 size={32} className="text-[var(--status-success)] mb-3" />
-        <p className="text-sm font-semibold text-[var(--text-primary)]">No hay denuncias registradas</p>
-        <p className="text-xs text-[var(--text-muted)] mt-1">
+        <CheckCircle2 size={32} className="text-[var(--status-success)] mb-4" />
+        <p className="text-cuerpo font-semibold text-[var(--text-primary)]">No hay denuncias registradas</p>
+        <p className="text-caption text-[var(--text-muted)] mt-2">
           Las denuncias del portal del trabajador, del canal público y de esta pantalla aparecerán aquí.
         </p>
       </div>
@@ -157,8 +157,8 @@ export function BandejaDenunciasKarin() {
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+    <div className="space-y-4">
+      <p className="text-caption text-[var(--text-muted)] leading-relaxed">
         Información confidencial: solo Administración y RRHH acceden a esta bandeja. Los plazos se calculan como ayuda de gestión, en días hábiles
         de lunes a viernes sin descontar feriados, por lo que pueden marcar vencido uno o dos días antes. La Dirección del Trabajo no precisa si son hábiles o corridos: confírmalo antes de actuar.
       </p>
@@ -168,34 +168,34 @@ export function BandejaDenunciasKarin() {
         const siguientes = SIGUIENTES[d.estado];
         return (
           <B2BPanel key={d.id} className="overflow-hidden">
-            <div className="p-4 flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
+            <div className="p-4 flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <ShieldAlert size={14} className="text-[var(--status-error)]" />
-                  <span className="text-sm font-bold text-[var(--text-primary)]">
+                  <span className="text-cuerpo font-bold text-[var(--text-primary)]">
                     {ETIQUETA_TIPO[d.tipo] ?? d.tipo}
                   </span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)]">{d.tokenSeguimiento}</span>
-                  <span className="text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+                  <span className="text-caption font-mono text-[var(--text-muted)]">{d.tokenSeguimiento}</span>
+                  <span className="text-caption font-bold uppercase text-[var(--text-secondary)]">
                     {d.anonima ? "Anónima" : "Identificada"}
                   </span>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   Recibida el {formatFechaCL(d.fechaDenuncia)} · Denunciado/a: {d.denunciadoNombre || "sin identificar"}
                   {d.denunciadoCargo ? ` (${d.denunciadoCargo})` : ""}
                 </p>
                 {!d.anonima && d.denuncianteNombre && (
-                  <p className="text-xs text-[var(--text-muted)]">
+                  <p className="text-caption text-[var(--text-muted)]">
                     Denunciante: {d.denuncianteNombre}
                     {d.denuncianteRut ? ` · ${d.denuncianteRut}` : ""}
                   </p>
                 )}
               </div>
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
-                <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md border border-[var(--border-default)] text-[var(--text-primary)]">
+              <div className="flex flex-col items-end gap-2 shrink-0">
+                <span className="text-caption font-bold uppercase tracking-wide px-2 py-0.5 rounded-md border border-[var(--border-default)] text-[var(--text-primary)]">
                   {ETIQUETA_ESTADO[d.estado]}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold" style={{ color }}>
+                <span className="inline-flex items-center gap-2 text-caption font-bold" style={{ color }}>
                   <Clock size={11} /> {d.plazo.texto}
                 </span>
                 <button
@@ -204,7 +204,7 @@ export function BandejaDenunciasKarin() {
                     setMedidas("");
                     setResolucion("");
                   }}
-                  className="text-[11px] font-bold text-[var(--primary)] hover:underline"
+                  className="text-caption font-bold text-[var(--primary)] hover:underline"
                 >
                   {expandida ? "Cerrar" : "Ver y gestionar"}
                 </button>
@@ -212,24 +212,24 @@ export function BandejaDenunciasKarin() {
             </div>
 
             {expandida && (
-              <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3">
+              <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-4">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-1">Relato</p>
-                  <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap break-words">{d.descripcion}</p>
+                  <p className="text-caption font-black uppercase tracking-widest text-[var(--text-muted)] mb-2">Relato</p>
+                  <p className="text-cuerpo text-[var(--text-primary)] whitespace-pre-wrap break-words">{d.descripcion}</p>
                 </div>
                 {d.testigos.length > 0 && (
-                  <p className="text-xs text-[var(--text-secondary)]">Testigos: {d.testigos.join(", ")}</p>
+                  <p className="text-caption text-[var(--text-secondary)]">Testigos: {d.testigos.join(", ")}</p>
                 )}
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-caption text-[var(--text-muted)]">
                   Obligación vigente: {d.plazo.descripcion}. {d.plazo.fundamento}.
                 </p>
                 {d.medidasResguardo && (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     <strong>Medidas de resguardo:</strong> {d.medidasResguardo}
                   </p>
                 )}
                 {d.resolucion && (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     <strong>Resolución:</strong> {d.resolucion}
                   </p>
                 )}
@@ -241,7 +241,7 @@ export function BandejaDenunciasKarin() {
                       onChange={(e) => setMedidas(e.target.value)}
                       rows={2}
                       placeholder="Medidas de resguardo adoptadas (obligatorio al pasar a «Medidas de resguardo»)"
-                      className="w-full px-3 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg outline-none focus:border-[var(--primary)] resize-none"
+                      className="w-full px-4 py-2 text-cuerpo bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg outline-none focus:border-[var(--primary)] resize-none"
                     />
                     {siguientes.includes("resuelta") && (
                       <textarea aria-label="Resolución / conclusiones (opcional)"
@@ -249,7 +249,7 @@ export function BandejaDenunciasKarin() {
                         onChange={(e) => setResolucion(e.target.value)}
                         rows={2}
                         placeholder="Resolución / conclusiones (opcional)"
-                        className="w-full px-3 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg outline-none focus:border-[var(--primary)] resize-none"
+                        className="w-full px-4 py-2 text-cuerpo bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg outline-none focus:border-[var(--primary)] resize-none"
                       />
                     )}
                     <div className="flex flex-wrap gap-2">
@@ -258,7 +258,7 @@ export function BandejaDenunciasKarin() {
                           key={e}
                           onClick={() => void avanzar(d, e)}
                           disabled={procesando}
-                          className="px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wide border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-50"
+                          className="px-4 py-2 rounded-lg text-caption font-bold uppercase tracking-wide border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-50"
                         >
                           Pasar a: {ETIQUETA_ESTADO[e]}
                         </button>

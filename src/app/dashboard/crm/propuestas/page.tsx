@@ -35,8 +35,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -307,7 +307,7 @@ function PropuestasModule() {
             aria-label="Buscar por cliente o proyecto"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <B2BButton
@@ -324,19 +324,19 @@ function PropuestasModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6"
         >
           {form.oportunidadId && (
-            <div className="@xl:col-span-2 @4xl:col-span-3 flex items-center gap-2 text-[12px] font-bold text-[var(--primary)] bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-xl px-4 py-2.5">
+            <div className="@xl:col-span-2 @4xl:col-span-3 flex items-center gap-2 text-caption font-bold text-[var(--primary)] bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-xl px-4 py-2">
               <Link2 size={14} className="shrink-0" aria-hidden /> Generada desde una oportunidad del Pipeline Comercial — se guardará el enlace.
             </div>
           )}
           <div>
-            <label htmlFor="propuestas-cliente" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
+            <label htmlFor="propuestas-cliente" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
             <select id="propuestas-cliente"
               value={form.clienteId}
               onChange={(e) => setForm((f) => ({ ...f, clienteId: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             >
               <option value="">Selecciona un cliente…</option>
@@ -355,7 +355,7 @@ function PropuestasModule() {
             </B2BButton>
             {nuevoCliente && (
               <div
-                className="mt-2 space-y-2 p-3"
+                className="mt-2 space-y-2 p-4"
                 style={{ border: "1px solid var(--border-default)", borderRadius: "var(--radius-md)", background: "var(--bg-base)" }}
               >
                 <B2BInput
@@ -394,49 +394,49 @@ function PropuestasModule() {
             )}
           </div>
           <div>
-            <label htmlFor="propuestas-proyecto-referencia" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
+            <label htmlFor="propuestas-proyecto-referencia" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
             <input id="propuestas-proyecto-referencia"
               type="text"
               value={form.proyecto}
               onChange={(e) => setForm((f) => ({ ...f, proyecto: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="propuestas-monto-clp" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto total con IVA (CLP)</label>
+            <label htmlFor="propuestas-monto-clp" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto total con IVA (CLP)</label>
             <input id="propuestas-monto-clp"
               type="number"
               value={form.montoTotal ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, montoTotal: Number(e.target.value) }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             />
           </div>
           <div>
-            <label htmlFor="propuestas-fecha-de-envio" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
+            <label htmlFor="propuestas-fecha-de-envio" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
             <input id="propuestas-fecha-de-envio"
               type="date"
               value={form.fechaEnvio}
               onChange={(e) => setForm((f) => ({ ...f, fechaEnvio: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="propuestas-valida-hasta" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
+            <label htmlFor="propuestas-valida-hasta" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
             <input id="propuestas-valida-hasta"
               type="date"
               value={form.fechaValidez}
               onChange={(e) => setForm((f) => ({ ...f, fechaValidez: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
-            <label htmlFor="propuestas-descripcion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
+            <label htmlFor="propuestas-descripcion" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
             <textarea id="propuestas-descripcion"
               value={form.descripcion}
               onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
               rows={2}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
@@ -462,7 +462,7 @@ function PropuestasModule() {
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Cliente", "Proyecto", "Envío", "Válida Hasta", "Monto", "Estado", "Obra"].map((h) => (
-                  <th key={h} className="whitespace-nowrap px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="whitespace-nowrap px-6 py-4 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -479,20 +479,20 @@ function PropuestasModule() {
               )}
               {!loading && filtered.map((p) => (
                 <tr key={p.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="max-w-[240px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{p.clienteNombre}</td>
-                  <td className="max-w-[260px] break-words px-6 py-4 text-[12px] text-[var(--text-secondary)]">{p.proyecto || "—"}</td>
-                  <td className="whitespace-nowrap px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="max-w-[240px] break-words px-6 py-4 text-caption font-bold text-[var(--text-primary)]">{p.clienteNombre}</td>
+                  <td className="max-w-[260px] break-words px-6 py-4 text-caption text-[var(--text-secondary)]">{p.proyecto || "—"}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-caption text-[var(--text-secondary)] font-mono">
                     {formatFechaCL(p.fechaEnvio)}
                   </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="whitespace-nowrap px-6 py-4 text-caption text-[var(--text-secondary)] font-mono">
                     {formatFechaCL(p.fechaValidez)}
                   </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] font-mono tabular-nums">{fmt(p.montoTotal)}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-caption font-bold text-[var(--text-primary)] font-mono tabular-nums">{fmt(p.montoTotal)}</td>
                   <td className="px-6 py-4">
                     <select
                       value={p.estado}
                       onChange={(e) => cambiarEstado(p, e.target.value as EstadoPropuesta)}
-                      className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
+                      className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
                         p.estado === "Aceptada"
                           ? "text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : p.estado === "Rechazada" || p.estado === "Vencida"
@@ -509,7 +509,7 @@ function PropuestasModule() {
                   </td>
                   <td className="whitespace-nowrap px-6 py-4">
                     {p.estado !== "Aceptada" ? (
-                      <span className="text-[12px] text-[var(--text-muted)]">—</span>
+                      <span className="text-caption text-[var(--text-muted)]">—</span>
                     ) : p.proyectoId ? (
                       <B2BButton
                         type="button"
@@ -530,7 +530,7 @@ function PropuestasModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {items.length === 0
                 ? "Todavía no hay propuestas comerciales registradas."
                 : "No se encontraron resultados con esos filtros."}

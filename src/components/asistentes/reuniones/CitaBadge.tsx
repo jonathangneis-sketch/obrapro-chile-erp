@@ -39,7 +39,7 @@ export function CitaBadge({
           variant="ghost"
           onClick={() => setAbierta((v) => !v)}
           aria-expanded={abierta}
-          className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+          className="min-h-11 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
         >
           {abierta ? "Ocultar cita" : "Ver cita"}
         </B2BButton>
@@ -48,16 +48,16 @@ export function CitaBadge({
             type="button"
             variant="ghost"
             onClick={() => onVerSegmento(cita.segmento)}
-            className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+            className="min-h-11 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
           >
             Segmento {cita.segmento}
           </B2BButton>
         ) : (
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Segmento {cita.segmento}</span>
+          <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">Segmento {cita.segmento}</span>
         )}
       </div>
       {abierta ? (
-        <div className="mt-1 space-y-1 border-l-2 border-[var(--border-default)] pl-3 text-[12.5px] leading-relaxed">
+        <div className="mt-2 space-y-2 border-l-2 border-[var(--border-default)] pl-3 text-caption leading-relaxed">
           <p className="text-[var(--text-primary)]">«{cita.cita}»</p>
           {!cita.verificada && cita.motivo ? (
             <p className="text-[var(--status-error)]">

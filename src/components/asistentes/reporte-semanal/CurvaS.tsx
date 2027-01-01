@@ -42,7 +42,7 @@ export function CurvaS({ curva, finSemana, sinGantt }: { curva: PuntoCurva[]; fi
     <div>
       <div ref={caja} className="w-full" style={{ minHeight: alto }}>
         {g === null ? null : g.vacia ? (
-          <p className="border border-dashed border-[var(--border-default)] p-5 text-center text-[13px] text-[var(--text-secondary)]">
+          <p className="border border-dashed border-[var(--border-default)] p-6 text-center text-caption text-[var(--text-secondary)]">
             No hay datos para dibujar la curva S.
           </p>
         ) : (
@@ -78,7 +78,7 @@ export function CurvaS({ curva, finSemana, sinGantt }: { curva: PuntoCurva[]; fi
         )}
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]" aria-label="Leyenda">
+      <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]" aria-label="Leyenda">
         <li className="flex items-center gap-2">
           <svg width="22" height="8" aria-hidden>
             <line x1="0" x2="22" y1="4" y2="4" strokeWidth="2.4" style={{ stroke: "var(--text-primary)" }} />
@@ -100,26 +100,26 @@ export function CurvaS({ curva, finSemana, sinGantt }: { curva: PuntoCurva[]; fi
       </ul>
 
       {curva.length > 0 ? (
-        <details className="mt-3 border border-[var(--border-default)]">
-          <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+        <details className="mt-4 border border-[var(--border-default)]">
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">
             Ver los datos de la curva
           </summary>
           <div className="max-h-72 overflow-auto border-t border-[var(--border-default)]">
-            <table className="w-full text-left text-[12px]">
+            <table className="w-full text-left text-caption">
               <caption className="sr-only">Avance programado y real acumulado por semana</caption>
               <thead className="sticky top-0 bg-[var(--bg-elevated)]">
-                <tr className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)]">
-                  <th scope="col" className="px-3 py-2">Fecha</th>
-                  <th scope="col" className="px-3 py-2 text-right">Programado</th>
-                  <th scope="col" className="px-3 py-2 text-right">Real</th>
+                <tr className="font-mono text-caption uppercase tracking-widest text-[var(--text-secondary)]">
+                  <th scope="col" className="px-4 py-2">Fecha</th>
+                  <th scope="col" className="px-4 py-2 text-right">Programado</th>
+                  <th scope="col" className="px-4 py-2 text-right">Real</th>
                 </tr>
               </thead>
               <tbody className="font-mono tabular-nums">
                 {curva.map((p) => (
                   <tr key={p.fecha} className="border-t border-[var(--border-subtle)]">
-                    <td className="px-3 py-1.5">{fmtFecha(p.fecha)}</td>
-                    <td className="px-3 py-1.5 text-right">{p.programado === null ? "—" : `${fmt(p.programado)} %`}</td>
-                    <td className="px-3 py-1.5 text-right">{p.real === null ? "—" : `${fmt(p.real)} %`}</td>
+                    <td className="px-4 py-2">{fmtFecha(p.fecha)}</td>
+                    <td className="px-4 py-2 text-right">{p.programado === null ? "—" : `${fmt(p.programado)} %`}</td>
+                    <td className="px-4 py-2 text-right">{p.real === null ? "—" : `${fmt(p.real)} %`}</td>
                   </tr>
                 ))}
               </tbody>

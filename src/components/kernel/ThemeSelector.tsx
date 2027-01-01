@@ -57,10 +57,10 @@ export default function ThemeSelector({
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between px-6 py-5 border-b"
+          className="flex items-center justify-between px-6 py-6 border-b"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <div
               className="w-8 h-8 flex items-center justify-center border"
               style={{
@@ -72,13 +72,13 @@ export default function ThemeSelector({
             </div>
             <div>
               <h2
-                className="text-sm font-semibold"
+                className="text-cuerpo font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Tema Visual
               </h2>
               <p
-                className="text-xs mt-0.5"
+                className="text-caption mt-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 Elige la apariencia de la plataforma
@@ -103,12 +103,12 @@ export default function ThemeSelector({
         {/* Temas */}
         <div className="p-6">
           <p
-            className="text-xs uppercase tracking-wider mb-4 flex items-center gap-2"
+            className="text-caption uppercase tracking-wider mb-4 flex items-center gap-2"
             style={{ color: "var(--text-muted)" }}
           >
             <Monitor size={12} /> Temas disponibles
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             {themes.map((t: ThemeDefinition) => {
               const isActive = themeDefinition.id === t.id;
               return (
@@ -116,7 +116,7 @@ export default function ThemeSelector({
                   key={t.id}
                   onClick={() => setTheme(t.id as ThemeId)}
                   className={cn(
-                    "flex items-center gap-3 p-4 border text-left transition-colors",
+                    "flex items-center gap-4 p-4 border text-left transition-colors",
                     !isActive && "hover:border-[var(--border-strong)]",
                   )}
                   aria-pressed={isActive}
@@ -142,7 +142,7 @@ export default function ThemeSelector({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p
-                      className="text-xs font-medium leading-tight truncate"
+                      className="text-caption font-medium leading-tight truncate"
                       style={{
                         color: isActive
                           ? "var(--text-primary)"
@@ -151,7 +151,7 @@ export default function ThemeSelector({
                     >
                       {t.name}
                     </p>
-                    <div className="flex gap-1 mt-1.5">
+                    <div className="flex gap-2 mt-2">
                       <div
                         className="w-2.5 h-2.5"
                         style={{ backgroundColor: t.preview.primary }}
@@ -175,9 +175,9 @@ export default function ThemeSelector({
           </div>
         </div>
 
-        <div className="px-6 pb-5">
+        <div className="px-6 pb-6">
           <p
-            className="text-[10px] text-center"
+            className="text-caption text-center"
             style={{ color: "var(--text-muted)" }}
           >
             Preferencia guardada automáticamente · ObraPro Chile

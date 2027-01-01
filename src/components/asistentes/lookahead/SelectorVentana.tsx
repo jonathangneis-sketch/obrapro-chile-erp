@@ -20,7 +20,7 @@ export function SelectorVentana({ valor, onCambio, deshabilitado }: { valor: num
               role="radio"
               aria-checked={activa}
               onClick={() => onCambio(n)}
-              className={`min-h-11 min-w-11 px-3 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors ${
+              className={`min-h-11 min-w-11 px-4 font-mono text-caption font-bold uppercase tracking-widest transition-colors ${
                 activa ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               }`}
             >

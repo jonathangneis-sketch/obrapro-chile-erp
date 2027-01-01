@@ -83,19 +83,19 @@ export function B2BModal({
             transition={{ duration: 0.175 }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4">
-              <div className="flex min-w-0 items-start gap-3">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-4">
+              <div className="flex min-w-0 items-start gap-4">
                 {Icono && (
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-default)] text-[var(--text-primary)]">
+                  <span className="mt-2 flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-default)] text-[var(--text-primary)]">
                     <Icono size={16} aria-hidden />
                   </span>
                 )}
                 <div className="min-w-0">
-                  <Dialog.Title className="font-display text-base font-bold leading-tight text-[var(--text-primary)]">
+                  <Dialog.Title className="font-display text-cuerpo font-bold leading-tight text-[var(--text-primary)]">
                     {titulo}
                   </Dialog.Title>
                   {descripcion && (
-                    <Dialog.Description className="mt-1 text-xs text-[var(--text-secondary)]">
+                    <Dialog.Description className="mt-2 text-caption text-[var(--text-secondary)]">
                       {descripcion}
                     </Dialog.Description>
                   )}
@@ -103,16 +103,16 @@ export function B2BModal({
               </div>
               <Dialog.Close
                 aria-label="Cerrar"
-                className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 items-center justify-center text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
               >
                 <X size={16} aria-hidden />
               </Dialog.Close>
             </div>
-            <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-5", claseCuerpo)}>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-6", claseCuerpo)}>
               {children}
             </div>
             {pie && (
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-5 py-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-6 py-4">
                 {pie}
               </div>
             )}

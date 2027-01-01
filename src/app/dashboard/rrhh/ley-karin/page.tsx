@@ -54,7 +54,7 @@ const ESTADO_INICIAL = {
 };
 
 const CAMPO =
-  "w-full px-4 py-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors";
+  "w-full px-4 py-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors";
 
 export default function LeyKarinPage() {
   const { user, sesion } = useAuth();
@@ -146,7 +146,7 @@ export default function LeyKarinPage() {
           <div className="w-20 h-20 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 size={40} />
           </div>
-          <h2 className="text-2xl font-black text-[var(--text-primary)] mb-4 tracking-tight">
+          <h2 className="text-titulo font-black text-[var(--text-primary)] mb-4 tracking-tight">
             Denuncia registrada
           </h2>
           <p className="text-[var(--text-muted)] mb-6 leading-relaxed">
@@ -154,7 +154,7 @@ export default function LeyKarinPage() {
             sin volver a identificarte.
           </p>
           <div className="flex items-center gap-2 justify-center mb-8">
-            <code className="min-w-0 px-4 py-3 bg-[var(--bg-base)] rounded-xl font-mono text-sm font-bold tracking-wider break-all">
+            <code className="min-w-0 px-4 py-4 bg-[var(--bg-base)] rounded-xl font-mono text-cuerpo font-bold tracking-wider break-all">
               {token}
             </code>
             <button
@@ -163,13 +163,13 @@ export default function LeyKarinPage() {
                 void navigator.clipboard.writeText(token);
                 toast.success("Código copiado");
               }}
-              className="shrink-0 p-3 rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="shrink-0 p-4 rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               title="Copiar código de seguimiento"
             >
               <Copy size={16} />
             </button>
           </div>
-          <p className="text-xs text-[var(--text-muted)] mb-8 leading-relaxed">
+          <p className="text-caption text-[var(--text-muted)] mb-8 leading-relaxed">
             La empresa debe iniciar la investigación o remitirla a la Dirección del
             Trabajo dentro de 3 días (Ley 21.643). Si eso no ocurre, puedes
             denunciar directamente en la DT.
@@ -206,7 +206,7 @@ export default function LeyKarinPage() {
                 key={clave}
                 type="button"
                 onClick={() => setVista(clave)}
-                className={"shrink-0 whitespace-nowrap min-h-10 pointer-coarse:min-h-11 px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+                className={"shrink-0 whitespace-nowrap min-h-10 pointer-coarse:min-h-11 px-4 py-2 text-cuerpo font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
               >
                 {etiqueta}
               </button>
@@ -218,9 +218,9 @@ export default function LeyKarinPage() {
           <BandejaDenunciasKarin />
         ) : (
         <>
-        <div className="flex items-start gap-3 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
-          <AlertTriangle size={18} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
-          <p className="text-[13px] leading-relaxed text-[var(--status-warning)]">
+        <div className="flex items-start gap-4 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]">
+          <AlertTriangle size={18} className="text-[var(--status-warning)] shrink-0 mt-2" />
+          <p className="text-caption leading-relaxed text-[var(--status-warning)]">
             También puedes denunciar directamente ante la Dirección del Trabajo, sin pasar
             por la empresa. Si denuncias acá, la empresa tiene 3 días para investigar
             o remitir el caso a la DT.
@@ -228,18 +228,18 @@ export default function LeyKarinPage() {
         </div>
 
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-4 @md:p-6 @3xl:p-10 shadow-sm">
-          <div className="flex bg-[var(--bg-base)] p-1.5 rounded-2xl mb-8">
+          <div className="flex bg-[var(--bg-base)] p-2 rounded-2xl mb-8">
             <button
               type="button"
               onClick={() => setAnonima(false)}
-              className={"flex-1 py-3 text-sm font-bold rounded-xl transition-colors " + (!anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+              className={"flex-1 py-4 text-cuerpo font-bold rounded-xl transition-colors " + (!anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
             >
               Denuncia Identificada
             </button>
             <button
               type="button"
               onClick={() => setAnonima(true)}
-              className={"flex-1 py-3 text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 " + (anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
+              className={"flex-1 py-4 text-cuerpo font-bold rounded-xl transition-colors flex items-center justify-center gap-2 " + (anonima ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
             >
               <Lock size={16} /> Denuncia Anónima
             </button>
@@ -249,34 +249,34 @@ export default function LeyKarinPage() {
             {!anonima && (
               <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6 p-4 @md:p-6 bg-[var(--bg-elevated)] rounded-2xl border border-[var(--border-subtle)]">
                 <div className="@xl:col-span-2">
-                  <p className="text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">Tus datos</p>
+                  <p className="text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">Tus datos</p>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="ley-karin-rut" className="text-sm font-semibold text-[var(--text-secondary)]">RUT</label>
+                  <label htmlFor="ley-karin-rut" className="text-cuerpo font-semibold text-[var(--text-secondary)]">RUT</label>
                   <input id="ley-karin-rut" required={!anonima} type="text" value={form.denuncianteRut}
                     onChange={(e) => set("denuncianteRut", e.target.value)}
                     className={CAMPO} placeholder="12.345.678-9" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="ley-karin-nombre-completo" className="text-sm font-semibold text-[var(--text-secondary)]">Nombre Completo</label>
+                  <label htmlFor="ley-karin-nombre-completo" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Nombre Completo</label>
                   <input id="ley-karin-nombre-completo" required={!anonima} type="text" value={form.denuncianteNombre}
                     onChange={(e) => set("denuncianteNombre", e.target.value)}
                     className={CAMPO} placeholder="Ej. Juan Pérez" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="ley-karin-cargo" className="text-sm font-semibold text-[var(--text-secondary)]">Cargo</label>
+                  <label htmlFor="ley-karin-cargo" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Cargo</label>
                   <input id="ley-karin-cargo" type="text" value={form.denuncianteCargo}
                     onChange={(e) => set("denuncianteCargo", e.target.value)}
                     className={CAMPO} placeholder="Ej. Jornal" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="karin-obra" className="text-sm font-semibold text-[var(--text-secondary)]">Obra o Faena</label>
+                  <label htmlFor="karin-obra" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Obra o Faena</label>
                   <select id="karin-obra" value={form.obra} onChange={(e) => set("obra", e.target.value)} className={CAMPO}>
                     <option value="">Sin especificar</option>
                     {obras.map((o) => (<option key={o.id} value={o.nombre}>{o.nombre}</option>))}
                   </select>
                   {obras.length === 0 && (
-                    <p className="text-[11px] text-[var(--text-muted)]">No hay obras registradas todavía.</p>
+                    <p className="text-caption text-[var(--text-muted)]">No hay obras registradas todavía.</p>
                   )}
                 </div>
               </div>
@@ -284,16 +284,16 @@ export default function LeyKarinPage() {
 
             <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6 p-4 @md:p-6 bg-[var(--bg-elevated)] rounded-2xl border border-[var(--border-subtle)]">
               <div className="@xl:col-span-2">
-                <p className="text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">A quién denuncias</p>
+                <p className="text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">A quién denuncias</p>
               </div>
               <div className="space-y-2">
-                <label htmlFor="ley-karin-nombre-de-la-persona-denunciada" className="text-sm font-semibold text-[var(--text-secondary)]">Nombre de la persona denunciada</label>
+                <label htmlFor="ley-karin-nombre-de-la-persona-denunciada" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Nombre de la persona denunciada</label>
                 <input id="ley-karin-nombre-de-la-persona-denunciada" required type="text" value={form.denunciadoNombre}
                   onChange={(e) => set("denunciadoNombre", e.target.value)}
                   className={CAMPO} placeholder="Nombre y apellido" />
               </div>
               <div className="space-y-2">
-                <label htmlFor="ley-karin-su-cargo" className="text-sm font-semibold text-[var(--text-secondary)]">Su cargo</label>
+                <label htmlFor="ley-karin-su-cargo" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Su cargo</label>
                 <input id="ley-karin-su-cargo" type="text" value={form.denunciadoCargo}
                   onChange={(e) => set("denunciadoCargo", e.target.value)}
                   className={CAMPO} placeholder="Ej. Supervisor de obra" />
@@ -301,30 +301,30 @@ export default function LeyKarinPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="karin-tipo" className="text-sm font-semibold text-[var(--text-secondary)]">Tipo de Infracción</label>
+              <label htmlFor="karin-tipo" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Tipo de Infracción</label>
               <select id="karin-tipo" value={form.tipo}
                 onChange={(e) => set("tipo", e.target.value as DenunciaKarin["tipo"])}
-                className="w-full px-4 py-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors">
+                className="w-full px-4 py-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors">
                 {TIPOS.map((t) => (<option key={t.valor} value={t.valor}>{t.etiqueta}</option>))}
               </select>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="ley-karin-relato-de-los-hechos" className="text-sm font-semibold text-[var(--text-secondary)]">Relato de los Hechos</label>
+              <label htmlFor="ley-karin-relato-de-los-hechos" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Relato de los Hechos</label>
               <textarea id="ley-karin-relato-de-los-hechos" required rows={6} value={form.descripcion}
                 onChange={(e) => set("descripcion", e.target.value)}
-                className="w-full px-4 py-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors resize-none"
+                className="w-full px-4 py-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl focus:border-[var(--status-info)] outline-none transition-colors resize-none"
                 placeholder="Describe qué ocurrió, fechas aproximadas y personas involucradas..." />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="ley-karin-testigos-opcional" className="text-sm font-semibold text-[var(--text-secondary)]">Testigos (opcional)</label>
+              <label htmlFor="ley-karin-testigos-opcional" className="text-cuerpo font-semibold text-[var(--text-secondary)]">Testigos (opcional)</label>
               <input id="ley-karin-testigos-opcional" type="text" value={form.testigos}
                 onChange={(e) => set("testigos", e.target.value)}
                 className={CAMPO} placeholder="Nombres separados por coma" />
             </div>
 
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed border border-dashed border-[var(--border-subtle)] rounded-xl p-4">
+            <p className="text-caption text-[var(--text-muted)] leading-relaxed border border-dashed border-[var(--border-subtle)] rounded-xl p-4">
               Todavía no se pueden adjuntar archivos por este canal. Si tienes fotos,
               capturas o audios, menciónalo en el relato: el comité te los pedirá al
               iniciar la investigación.
@@ -336,7 +336,7 @@ export default function LeyKarinPage() {
                 {enviando ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
                 {enviando ? "Registrando denuncia…" : "Enviar Denuncia"}
               </B2BButton>
-              <p className="text-center text-xs text-[var(--text-muted)] mt-4 flex items-center justify-center gap-1.5">
+              <p className="text-center text-caption text-[var(--text-muted)] mt-4 flex items-center justify-center gap-2">
                 <Lock size={12} />
                 La denuncia queda registrada de forma confidencial y con seguimiento por código.
               </p>

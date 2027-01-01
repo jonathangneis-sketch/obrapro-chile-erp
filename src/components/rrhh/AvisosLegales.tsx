@@ -30,14 +30,14 @@ export function AvisosLegales({ avisos, className = "" }: AvisosLegalesProps) {
           <li
             key={a.codigo}
             role={info ? "note" : "alert"}
-            className="flex items-start gap-3 border p-3"
+            className="flex items-start gap-4 border p-4"
             style={{
               borderColor: `color-mix(in srgb, ${color} 30%, transparent)`,
               background: `color-mix(in srgb, ${color} 10%, transparent)`,
             }}
           >
-            <Icono size={16} className="mt-0.5 shrink-0" style={{ color }} aria-hidden />
-            <p className="m-0 min-w-0 break-words text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+            <Icono size={16} className="mt-2 shrink-0" style={{ color }} aria-hidden />
+            <p className="m-0 min-w-0 break-words text-caption leading-relaxed text-[var(--text-secondary)]">
               {critico && (
                 <strong className="mr-1 font-bold uppercase tracking-wide" style={{ color }}>
                   Pendiente:

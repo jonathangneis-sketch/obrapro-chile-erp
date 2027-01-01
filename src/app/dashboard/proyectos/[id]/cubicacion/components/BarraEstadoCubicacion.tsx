@@ -11,10 +11,10 @@ export function BarraFormulaCubicacion({
 }) {
   return (
     <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-2">
-      <div className="flex w-8 shrink-0 items-center justify-center border-r border-[var(--border-default)] font-serif text-xs font-bold italic text-[var(--text-muted)]">
+      <div className="flex w-8 shrink-0 items-center justify-center border-r border-[var(--border-default)] font-serif text-caption font-bold italic text-[var(--text-muted)]">
         fx
       </div>
-      <div className="min-w-0 flex-1 truncate px-2 font-mono text-[11px] text-[var(--text-secondary)]">
+      <div className="min-w-0 flex-1 truncate px-2 font-mono text-caption text-[var(--text-secondary)]">
         {formulaSeleccionada ||
           "Seleccione una fila para ver su fórmula de cálculo…"}
       </div>
@@ -31,9 +31,9 @@ export function BarraEstadoCubicacion({
   total: TotalCubicacion;
 }) {
   return (
-    <div className="flex h-7 shrink-0 items-center justify-between gap-4 overflow-x-auto border-t border-[var(--border-default)] bg-[var(--bg-base)] px-3 py-1 text-[11px] text-[var(--text-muted)] [&>div]:shrink-0">
+    <div className="flex h-7 shrink-0 items-center justify-between gap-4 overflow-x-auto border-t border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-1 text-caption text-[var(--text-muted)] [&>div]:shrink-0">
       <div className="flex items-center gap-4">
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-2">
           <span className="h-2 w-2 bg-[var(--status-success)]" aria-hidden />
           Listo
         </span>

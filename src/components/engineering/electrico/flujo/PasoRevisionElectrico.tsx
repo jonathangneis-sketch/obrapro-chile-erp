@@ -47,13 +47,13 @@ export default function PasoRevisionElectrico({
   return (
     <div className="grid gap-6">
       <TrazabilidadNormativa especialidad="electrico" />
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         La verificación parte con la superficie, la potencia y los circuitos de
         tu cuadro de cargas. Lo que solo el proyectista puede declarar (tablero,
         empalme, alimentador, esquema de tierra) parte sin declarar y no cuenta
         como cumplido hasta que lo completes.
       </p>
-      <div className="grid gap-3">
+      <div className="grid gap-4">
         <DetallePlegable titulo="Esquema unilineal del T.D.A. · RIC N°18 6.3.15">
           <UnilinealTablero
             audit={audit}

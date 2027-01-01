@@ -159,14 +159,14 @@ export function PropuestaForm() {
       <div className="min-w-0 @6xl:col-span-8 space-y-6">
         {/* BLOQUE 1: Cliente y Requerimiento */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
-          <h3 className="text-sm font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+          <h3 className="text-cuerpo font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <User size={16} className="text-[var(--primary)]" />
             Datos del Cliente y Solicitud
           </h3>
 
-          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-5 mb-6">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6 mb-6">
             <div>
-              <label htmlFor="propuesta-form-razon-social-nombre" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-razon-social-nombre" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase">
                 Razón Social / Nombre
               </label>
               <input id="propuesta-form-razon-social-nombre"
@@ -174,13 +174,13 @@ export function PropuestaForm() {
                 name="nombreCliente"
                 value={formData.nombreCliente}
                 onChange={handleInputChange}
-                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo"
                 placeholder="Ej: Inmobiliaria Aconcagua"
                 required
               />
             </div>
             <div>
-              <label htmlFor="propuesta-form-rut" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-rut" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase">
                 RUT
               </label>
               <input id="propuesta-form-rut"
@@ -188,12 +188,12 @@ export function PropuestaForm() {
                 name="rutCliente"
                 value={formData.rutCliente}
                 onChange={handleInputChange}
-                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo"
                 placeholder="Ej: 76.123.456-7"
               />
             </div>
             <div>
-              <label htmlFor="propuesta-form-nombre-contacto" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-nombre-contacto" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase">
                 Nombre Contacto
               </label>
               <input id="propuesta-form-nombre-contacto"
@@ -201,12 +201,12 @@ export function PropuestaForm() {
                 name="contacto"
                 value={formData.contacto}
                 onChange={handleInputChange}
-                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo"
                 placeholder="Ej: Juan Pérez"
               />
             </div>
             <div>
-              <label htmlFor="propuesta-form-email" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+              <label htmlFor="propuesta-form-email" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase">
                 Email
               </label>
               <input id="propuesta-form-email"
@@ -214,7 +214,7 @@ export function PropuestaForm() {
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
-                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2.5 text-sm"
+                className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo"
                 placeholder="juan@empresa.com"
                 required
               />
@@ -222,7 +222,7 @@ export function PropuestaForm() {
           </div>
 
           <div>
-            <label htmlFor="propuesta-form-descripcion-del-requerimiento" className="block text-xs font-bold text-[var(--text-muted)] mb-1.5 uppercase">
+            <label htmlFor="propuesta-form-descripcion-del-requerimiento" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase">
               Descripción del Requerimiento
             </label>
             <textarea id="propuesta-form-descripcion-del-requerimiento"
@@ -230,7 +230,7 @@ export function PropuestaForm() {
               value={formData.descripcion}
               onChange={handleInputChange}
               rows={3}
-              className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 text-sm resize-none"
+              className="w-full min-w-0 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-4 text-cuerpo resize-none"
               placeholder="Describe lo que el cliente necesita. Ej: Construcción de un galpón metálico de 300m2 con piso de hormigón."
               required
             />
@@ -239,15 +239,15 @@ export function PropuestaForm() {
 
         {/* BLOQUE 2: Partidas del presupuesto */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="text-sm font-bold flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+            <h3 className="text-cuerpo font-bold flex items-center gap-2">
               <Calculator size={16} className="text-[var(--status-info)]" />
               Presupuesto Detallado (APU)
             </h3>
             <button
               type="button"
               onClick={agregarItem}
-              className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] text-xs font-bold px-4 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)] text-caption font-bold px-4 py-2 rounded-lg transition-colors"
             >
               <Plus size={14} />
               Agregar partida
@@ -258,25 +258,25 @@ export function PropuestaForm() {
             <div className="text-center py-12 bg-[var(--bg-elevated)] rounded-xl border border-dashed border-[var(--border-subtle)]">
               <Calculator
                 size={32}
-                className="mx-auto text-[var(--text-muted)] mb-3"
+                className="mx-auto text-[var(--text-muted)] mb-4"
               />
-              <p className="text-sm text-[var(--text-muted)]">
+              <p className="text-cuerpo text-[var(--text-muted)]">
                 Aún no hay partidas. Agrega la primera para armar el costo
                 directo.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[640px] text-cuerpo">
                 <thead>
-                  <tr className="text-left text-xs text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
-                    <th className="pb-3 font-medium">Ítem</th>
-                    <th className="pb-3 font-medium">Descripción</th>
-                    <th className="pb-3 font-medium text-center">Unidad</th>
-                    <th className="pb-3 font-medium text-right">Cant.</th>
-                    <th className="pb-3 font-medium text-right">P. Unitario</th>
-                    <th className="pb-3 font-medium text-right">Subtotal</th>
-                    <th className="pb-3" />
+                  <tr className="text-left text-caption text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+                    <th className="pb-4 font-medium">Ítem</th>
+                    <th className="pb-4 font-medium">Descripción</th>
+                    <th className="pb-4 font-medium text-center">Unidad</th>
+                    <th className="pb-4 font-medium text-right">Cant.</th>
+                    <th className="pb-4 font-medium text-right">P. Unitario</th>
+                    <th className="pb-4 font-medium text-right">Subtotal</th>
+                    <th className="pb-4" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -289,7 +289,7 @@ export function PropuestaForm() {
                             actualizarItem(item.id, { codigo: e.target.value })
                           }
                           aria-label="Código"
-                          className="w-16 font-mono text-xs rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          className="w-16 font-mono text-caption rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </td>
                       <td className="py-2 pr-2">
@@ -302,7 +302,7 @@ export function PropuestaForm() {
                           }
                           aria-label="Descripción"
                           placeholder="Descripción de la partida"
-                          className="w-full min-w-[200px] rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          className="w-full min-w-[200px] rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </td>
                       <td className="py-2 pr-2 text-center">
@@ -312,7 +312,7 @@ export function PropuestaForm() {
                             actualizarItem(item.id, { unidad: e.target.value })
                           }
                           aria-label="Unidad"
-                          className="w-14 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          className="w-14 text-center rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </td>
                       <td className="py-2 pr-2 text-right">
@@ -330,7 +330,7 @@ export function PropuestaForm() {
                             })
                           }
                           aria-label="Cantidad"
-                          className="w-20 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          className="w-20 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </td>
                       <td className="py-2 pr-2 text-right">
@@ -348,7 +348,7 @@ export function PropuestaForm() {
                             })
                           }
                           aria-label="Precio unitario"
-                          className="w-28 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          className="w-28 text-right rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                         />
                       </td>
                       <td className="py-2 text-right font-bold whitespace-nowrap tabular-nums">
@@ -377,13 +377,13 @@ export function PropuestaForm() {
       <div className="min-w-0 @6xl:col-span-4 space-y-6">
         {/* BLOQUE 3: Cotizador Financiero */}
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 shadow-sm @6xl:sticky @6xl:top-24">
-          <h3 className="text-sm font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+          <h3 className="text-cuerpo font-bold flex items-center gap-2 mb-6 pb-4 border-b border-[var(--border-subtle)]">
             <FileText size={16} className="text-[var(--status-success)]" />
             Resumen Comercial
           </h3>
 
-          <div className="space-y-5 mb-8">
-            <div className="flex justify-between gap-3 text-sm">
+          <div className="space-y-6 mb-8">
+            <div className="flex justify-between gap-4 text-cuerpo">
               <span className="text-[var(--text-muted)]">
                 Costo Directo Total
               </span>
@@ -393,8 +393,8 @@ export function PropuestaForm() {
             </div>
 
             {/* Sliders GG y Utilidad */}
-            <div className="space-y-3">
-              <div className="flex justify-between gap-3 text-sm">
+            <div className="space-y-4">
+              <div className="flex justify-between gap-4 text-cuerpo">
                 <span className="text-[var(--text-muted)] flex items-center gap-2">
                   Gastos Generales ({gastosGenerales}%)
                 </span>
@@ -411,8 +411,8 @@ export function PropuestaForm() {
               />
             </div>
 
-            <div className="space-y-3">
-              <div className="flex justify-between gap-3 text-sm">
+            <div className="space-y-4">
+              <div className="flex justify-between gap-4 text-cuerpo">
                 <span className="text-[var(--text-muted)] flex items-center gap-2">
                   Utilidad ({utilidad}%)
                 </span>
@@ -429,37 +429,37 @@ export function PropuestaForm() {
               />
             </div>
 
-            <div className="flex justify-between gap-3 text-sm pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex justify-between gap-4 text-cuerpo pt-4 border-t border-[var(--border-subtle)]">
               <span className="text-[var(--text-muted)]">Subtotal Neto</span>
               <span className="font-medium">{formatearMonto(neto)}</span>
             </div>
-            <div className="flex justify-between gap-3 text-sm text-[var(--text-muted)]">
+            <div className="flex justify-between gap-4 text-cuerpo text-[var(--text-muted)]">
               <span>IVA (19%)</span>
               <span>{formatearMonto(impuestos)}</span>
             </div>
           </div>
 
-          <div className="bg-[var(--bg-elevated)] rounded-xl p-4 mb-8 border border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
-            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+          <div className="bg-[var(--bg-elevated)] rounded-xl p-4 mb-8 border border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+            <span className="text-caption font-bold text-[var(--text-muted)] uppercase tracking-wider">
               Precio Venta
             </span>
-            <span className="min-w-0 break-words text-2xl font-black tabular-nums text-[var(--status-success)]">
+            <span className="min-w-0 break-words text-titulo font-black tabular-nums text-[var(--status-success)]">
               {formatearMonto(precioVenta)}
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             <button
               onClick={() => handleSave("EN_PREPARACION")}
               disabled={saving}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold text-xs px-4 py-3 rounded-xl transition-colors flex justify-center items-center gap-2"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-bold text-caption px-4 py-4 rounded-xl transition-colors flex justify-center items-center gap-2"
             >
               <FileCheck2 size={16} /> Guardar borrador
             </button>
             <button
               onClick={() => handleSave("ENVIADA")}
               disabled={saving || items.length === 0}
-              className="w-full bg-[var(--text-primary)] text-[var(--bg-surface)] hover:brightness-110 font-bold text-xs px-4 py-3 rounded-xl transition-opacity flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-[var(--text-primary)] text-[var(--bg-surface)] hover:brightness-110 font-bold text-caption px-4 py-4 rounded-xl transition-opacity flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <div className="w-4 h-4 border-2 border-[color-mix(in_srgb,var(--bg-surface)_30%,transparent)] border-t-white rounded-full animate-spin" />

@@ -70,14 +70,14 @@ export function AvisoPlanModulo({ modulo, ruta = "" }: { modulo: string | null; 
       <div
         role="status"
         data-testid="aviso-prueba-gratis"
-        className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3 @xl:px-6"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-4 @xl:px-6"
       >
-        <p className="min-w-0 flex-1 basis-64 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="min-w-0 flex-1 basis-64 text-caption leading-relaxed text-[var(--text-secondary)]">
           {textoAvisoPrueba(moduloPlan, prueba.diasParaVencer)}
         </p>
         <Link
           href={HREF_PLANES}
-          className="inline-flex min-h-10 shrink-0 items-center border border-[var(--text-primary)] px-4 text-[12px] font-bold text-[var(--text-primary)] hover:opacity-90"
+          className="inline-flex min-h-10 shrink-0 items-center border border-[var(--text-primary)] px-4 text-caption font-bold text-[var(--text-primary)] hover:opacity-90"
         >
           Ver planes
         </Link>
@@ -90,15 +90,15 @@ export function AvisoPlanModulo({ modulo, ruta = "" }: { modulo: string | null; 
     <div
       role="status"
       data-testid="aviso-plan-modulo"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3 @xl:px-6"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-4 @xl:px-6"
     >
-      <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-        <Lock size={15} className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden />
+      <p className="flex min-w-0 flex-1 basis-64 items-start gap-2 text-caption leading-relaxed text-[var(--text-secondary)]">
+        <Lock size={15} className="mt-2 shrink-0 text-[var(--primary)]" aria-hidden />
         {pruebaTerminada ? textoAvisoPruebaTerminada(moduloPlan) : mensajeModuloNoIncluido(moduloPlan)}
       </p>
       <Link
         href={HREF_PLANES}
-        className="inline-flex min-h-10 shrink-0 items-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 text-[12px] font-bold text-[var(--bg-surface)] hover:opacity-90"
+        className="inline-flex min-h-10 shrink-0 items-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 text-caption font-bold text-[var(--bg-surface)] hover:opacity-90"
       >
         Ver planes
       </Link>

@@ -38,12 +38,12 @@ export function CharlaDelDia({
 
   return (
     <B2BPanel relleno="normal" className="space-y-2">
-      <p className="text-xs font-bold text-[var(--text-primary)]">Charla registrada en Prevención</p>
-      <p className="break-words text-sm text-[var(--text-primary)]">{texto.charla}</p>
-      <p className="break-words text-xs text-[var(--text-secondary)]">Asistentes: {texto.asistentes}</p>
+      <p className="text-caption font-bold text-[var(--text-primary)]">Charla registrada en Prevención</p>
+      <p className="break-words text-cuerpo text-[var(--text-primary)]">{texto.charla}</p>
+      <p className="break-words text-caption text-[var(--text-secondary)]">Asistentes: {texto.asistentes}</p>
       {!cerrado &&
         (copiada ? (
-          <p role="status" className="text-xs text-[var(--text-secondary)]">
+          <p role="status" className="text-caption text-[var(--text-secondary)]">
             Ya está en el parte. Guarda el borrador para conservarla.
           </p>
         ) : (

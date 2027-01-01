@@ -17,10 +17,10 @@ export function AvisoPlanNoVerificado() {
     <B2BPanel
       role="alert"
       relleno="normal"
-      className="mb-4 flex flex-wrap items-center gap-3 !border-[var(--status-warning)]"
+      className="mb-4 flex flex-wrap items-center gap-4 !border-[var(--status-warning)]"
     >
       <AlertTriangle size={16} aria-hidden style={{ color: "var(--status-warning)" }} />
-      <p className="min-w-[200px] flex-1 text-[12px] text-[var(--text-secondary)]">
+      <p className="min-w-[200px] flex-1 text-caption text-[var(--text-secondary)]">
         No pudimos verificar tu plan. No se bloqueó ninguna función por este motivo; si una acción
         no está incluida en tu plan, te lo avisaremos al usarla.
       </p>

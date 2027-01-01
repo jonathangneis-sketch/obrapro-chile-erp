@@ -21,10 +21,10 @@ export function CifrasLookahead({ resumen, ejecutarYa }: { resumen: ResumenLooka
   return (
     <dl className="grid grid-cols-2 gap-px border border-[var(--border-default)] bg-[var(--border-default)] @2xl:grid-cols-3 @5xl:grid-cols-6">
       {cifras.map((c) => (
-        <div key={c.etiqueta} className="min-w-0 bg-[var(--bg-surface)] p-3">
-          <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">{c.etiqueta}</dt>
-          <dd className={`mt-1 font-mono text-2xl text-[var(--text-primary)] ${c.enfasis ? "font-extrabold underline decoration-2 underline-offset-4" : "font-bold"}`}>{num(c.valor)}</dd>
-          {c.nota ? <p className="mt-0.5 text-[10px] leading-snug text-[var(--text-muted)]">{c.nota}</p> : null}
+        <div key={c.etiqueta} className="min-w-0 bg-[var(--bg-surface)] p-4">
+          <dt className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">{c.etiqueta}</dt>
+          <dd className={`mt-2 font-mono text-titulo text-[var(--text-primary)] ${c.enfasis ? "font-extrabold underline decoration-2 underline-offset-4" : "font-bold"}`}>{num(c.valor)}</dd>
+          {c.nota ? <p className="mt-2 text-caption leading-snug text-[var(--text-muted)]">{c.nota}</p> : null}
         </div>
       ))}
     </dl>

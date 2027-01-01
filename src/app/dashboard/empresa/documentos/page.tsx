@@ -136,14 +136,14 @@ export default function DocumentosEmpresaPage() {
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
     color: "var(--text-primary)",
-    fontSize: "13px",
+    fontSize: "var(--tipo-caption)",
     outline: "none",
   };
 
   const labelStyle = {
     display: "block",
     marginBottom: "6px",
-    fontSize: "11px",
+    fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
@@ -172,7 +172,7 @@ export default function DocumentosEmpresaPage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando documentos...
         </p>
       </div>
@@ -214,7 +214,7 @@ export default function DocumentosEmpresaPage() {
               border: "none",
               borderRadius: "6px",
               padding: "8px 16px",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
             }}
@@ -238,7 +238,7 @@ export default function DocumentosEmpresaPage() {
         >
           <h2
             style={{
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
               margin: "0 0 20px 0",
@@ -347,7 +347,7 @@ export default function DocumentosEmpresaPage() {
                 border: "1px solid var(--border-default)",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -363,7 +363,7 @@ export default function DocumentosEmpresaPage() {
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: saving ? "not-allowed" : "pointer",
                 opacity: saving ? 0.7 : 1,
@@ -392,14 +392,14 @@ export default function DocumentosEmpresaPage() {
             aria-hidden
           />
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             Sin registros todavía
           </p>
           <p
             style={{
               color: "var(--text-muted)",
-              fontSize: "11px",
+              fontSize: "var(--tipo-caption)",
               marginTop: "4px",
             }}
           >
@@ -434,7 +434,7 @@ export default function DocumentosEmpresaPage() {
                           padding: "10px 14px",
                           textAlign: "left",
                           fontFamily: "var(--font-mono)",
-                          fontSize: "9.5px",
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
                           color: "var(--text-secondary)",
                           textTransform: "uppercase",
@@ -458,7 +458,7 @@ export default function DocumentosEmpresaPage() {
                       <td
                         style={{
                           padding: "10px 14px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                           fontWeight: 500,
                         }}
@@ -477,7 +477,7 @@ export default function DocumentosEmpresaPage() {
                       <td
                         style={{
                           padding: "10px 14px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
                       >
@@ -487,7 +487,7 @@ export default function DocumentosEmpresaPage() {
                             padding: "4px 8px",
                             borderRadius: "4px",
                             border: "1px solid var(--border-subtle)",
-                            fontSize: "11px",
+                            fontSize: "var(--tipo-caption)",
                           }}
                         >
                           {item.tipo}
@@ -496,7 +496,7 @@ export default function DocumentosEmpresaPage() {
                       <td
                         style={{
                           padding: "10px 14px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
                       >
@@ -505,7 +505,7 @@ export default function DocumentosEmpresaPage() {
                       <td
                         style={{
                           padding: "10px 14px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
                       >
@@ -520,14 +520,14 @@ export default function DocumentosEmpresaPage() {
                           {formatFechaCL(item.fechaVencimiento, "Indefinido")}
                         </div>
                       </td>
-                      <td style={{ padding: "10px 14px", fontSize: "12px" }}>
+                      <td style={{ padding: "10px 14px", fontSize: "var(--tipo-caption)" }}>
                         {item.fechaVencimiento ? (
                           isVencido(item.fechaVencimiento) ? (
                             <span
                               style={{
                                 color: "var(--status-error)",
                                 fontWeight: 600,
-                                fontSize: "11px",
+                                fontSize: "var(--tipo-caption)",
                               }}
                             >
                               Vencido
@@ -537,7 +537,7 @@ export default function DocumentosEmpresaPage() {
                               style={{
                                 color: "var(--status-success)",
                                 fontWeight: 600,
-                                fontSize: "11px",
+                                fontSize: "var(--tipo-caption)",
                               }}
                             >
                               Vigente
@@ -547,7 +547,7 @@ export default function DocumentosEmpresaPage() {
                           <span
                             style={{
                               color: "var(--text-muted)",
-                              fontSize: "11px",
+                              fontSize: "var(--tipo-caption)",
                             }}
                           >
                             N/A
@@ -557,7 +557,7 @@ export default function DocumentosEmpresaPage() {
                       <td
                         style={{
                           padding: "10px 14px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                         }}
                       >
@@ -579,7 +579,7 @@ export default function DocumentosEmpresaPage() {
                           Ver
                         </a>
                         ) : (
-                          <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>Sin enlace válido</span>
+                          <span style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)" }}>Sin enlace válido</span>
                         )}
                       </td>
                     </tr>

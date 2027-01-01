@@ -85,7 +85,7 @@ export default function ResourcePickerModal({
       claseCuerpo="p-0 flex flex-col"
     >
       <div
-        className="sticky top-0 z-10 p-4 flex flex-col sm:flex-row gap-3"
+        className="sticky top-0 z-10 p-4 flex flex-col sm:flex-row gap-4"
         style={{
           borderBottom: "1px solid var(--border-subtle)",
           background: "var(--bg-surface)",
@@ -101,7 +101,7 @@ export default function ResourcePickerModal({
             placeholder="Buscar insumo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm focus:outline-none"
+            className="w-full pl-9 pr-4 py-2 text-cuerpo focus:outline-none"
             style={fieldStyle}
           />
         </div>
@@ -110,7 +110,7 @@ export default function ResourcePickerModal({
           onChange={(e) =>
             setFilter(e.target.value as ResourceCategory | "ALL")
           }
-          className="px-3 py-2 text-sm focus:outline-none"
+          className="px-4 py-2 text-cuerpo focus:outline-none"
           style={fieldStyle}
         >
           <option value="ALL">Todas las Categorías</option>
@@ -137,16 +137,16 @@ export default function ResourcePickerModal({
             No se encontraron resultados.
           </div>
         ) : (
-          <div className="space-y-1">
+          <div className="space-y-2">
             {filtered.map((r) => (
               <div
                 key={r.id}
-                className="flex items-center justify-between gap-3 p-3 transition-colors group hover:bg-[var(--bg-elevated)]"
+                className="flex items-center justify-between gap-4 p-4 transition-colors group hover:bg-[var(--bg-elevated)]"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="font-mono text-xs px-1.5 py-0.5"
+                      className="font-mono text-caption px-2 py-0.5"
                       style={{
                         color: "var(--primary)",
                         background:
@@ -163,7 +163,7 @@ export default function ResourcePickerModal({
                     </span>
                   </div>
                   <div
-                    className="text-sm flex flex-wrap gap-x-4 mt-0.5"
+                    className="text-cuerpo flex flex-wrap gap-x-4 mt-2"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <span>{(r.categoria ?? "Sin categoría").replace("_", " ")}</span>

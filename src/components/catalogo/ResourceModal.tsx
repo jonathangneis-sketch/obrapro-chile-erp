@@ -90,7 +90,7 @@ export default function ResourceModal({
 
   if (!isOpen) return null;
 
-  const inputCls = "w-full px-3 py-2 text-sm focus:outline-none transition-colors";
+  const inputCls = "w-full px-4 py-2 text-cuerpo focus:outline-none transition-colors";
   const inputStyle = {
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
@@ -141,7 +141,7 @@ export default function ResourceModal({
     >
       {error && (
         <div
-          className="p-4 mb-4 text-sm flex gap-2"
+          className="p-4 mb-4 text-cuerpo flex gap-2"
           style={{
             background:
               "color-mix(in srgb, var(--status-error) 8%, transparent)",
@@ -161,7 +161,7 @@ export default function ResourceModal({
         className="space-y-4"
       >
         <div>
-          <label htmlFor="resource-modal-descripcion" className="block mb-1" style={labelStyle}>
+          <label htmlFor="resource-modal-descripcion" className="block mb-2" style={labelStyle}>
             Descripción
           </label>
           <input id="resource-modal-descripcion"
@@ -177,7 +177,7 @@ export default function ResourceModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="resource-modal-categoria" className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-categoria" className="block mb-2" style={labelStyle}>
               Categoría
             </label>
             <select id="resource-modal-categoria"
@@ -193,7 +193,7 @@ export default function ResourceModal({
             </select>
           </div>
           <div>
-            <label htmlFor="resource-modal-unidad" className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-unidad" className="block mb-2" style={labelStyle}>
               Unidad
             </label>
             <input id="resource-modal-unidad"
@@ -210,7 +210,7 @@ export default function ResourceModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="resource-modal-precio-base-clp" className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-precio-base-clp" className="block mb-2" style={labelStyle}>
               Precio Base (CLP)
             </label>
             <input id="resource-modal-precio-base-clp"
@@ -226,7 +226,7 @@ export default function ResourceModal({
             />
           </div>
           <div>
-            <label htmlFor="resource-modal-proveedor-opcional" className="block mb-1" style={labelStyle}>
+            <label htmlFor="resource-modal-proveedor-opcional" className="block mb-2" style={labelStyle}>
               Proveedor (Opcional)
             </label>
             <input id="resource-modal-proveedor-opcional"
@@ -241,7 +241,7 @@ export default function ResourceModal({
         </div>
 
         <div>
-          <label htmlFor="resource-modal-observaciones" className="block mb-1" style={labelStyle}>
+          <label htmlFor="resource-modal-observaciones" className="block mb-2" style={labelStyle}>
             Observaciones
           </label>
           <textarea id="resource-modal-observaciones"

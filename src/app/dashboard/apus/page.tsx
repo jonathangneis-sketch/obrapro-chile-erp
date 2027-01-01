@@ -110,7 +110,7 @@ export default function APUsListPage() {
             <button
               onClick={handleCreate}
               disabled={creando}
-              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-5 py-2 text-[12px] font-bold transition-colors shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-2 bg-[var(--accent)] hover:bg-[var(--status-warning)] text-[var(--bg-surface)] px-6 py-2 text-caption font-bold transition-colors shadow-md hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Plus size={14} strokeWidth={2.5} aria-hidden />
               Nueva Partida
@@ -126,10 +126,10 @@ export default function APUsListPage() {
             transition={{ delay: 0.1 }}
             className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
           >
-            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
+            <p className="text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
               Total Partidas Maestras
             </p>
-            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter break-all">
+            <p className="text-titulo font-black text-[var(--text-primary)] tracking-tighter break-all">
               {loading ? "..." : totalPartidas}
             </p>
           </motion.div>
@@ -139,10 +139,10 @@ export default function APUsListPage() {
             transition={{ delay: 0.2 }}
             className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
           >
-            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
+            <p className="text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">
               Costo Directo Promedio
             </p>
-            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter break-all">
+            <p className="text-titulo font-black text-[var(--text-primary)] tracking-tighter break-all">
               {loading ? "..." : `${formatCLPCanonical(avgCosto)}`}
             </p>
           </motion.div>
@@ -162,7 +162,7 @@ export default function APUsListPage() {
                 placeholder="Buscar por código o descripción..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] shadow-inner"
+                className="w-full pl-9 pr-4 py-4 rounded-xl text-cuerpo focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] shadow-inner"
               />
             </div>
           </motion.div>
@@ -178,7 +178,7 @@ export default function APUsListPage() {
           {loading ? (
             <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)] animate-pulse">
               <div className="w-10 h-10 border-4 border-[var(--primary)]/20 border-t-[var(--primary)] rounded-full animate-spin mb-4" />
-              <p className="text-[13px] font-bold uppercase tracking-widest">
+              <p className="text-caption font-bold uppercase tracking-widest">
                 Cargando Catálogo...
               </p>
             </div>
@@ -190,10 +190,10 @@ export default function APUsListPage() {
                 className="mb-4 opacity-30"
                 aria-hidden
               />
-              <p className="text-[15px] font-bold text-[var(--text-primary)] mb-2">
+              <p className="text-cuerpo font-bold text-[var(--text-primary)] mb-2">
                 No hay partidas maestras
               </p>
-              <p className="text-[13px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 Crea una Nueva Partida para iniciar la construcción.
               </p>
             </div>
@@ -202,19 +202,19 @@ export default function APUsListPage() {
               <table className="w-full min-w-[720px] text-left border-collapse">
                 <thead>
                   <tr className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)]">
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">
+                    <th className="px-6 py-4 font-mono text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">
                       Código
                     </th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
+                    <th className="px-6 py-4 font-mono text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
                       Descripción
                     </th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">
+                    <th className="px-6 py-4 font-mono text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">
                       Unidad
                     </th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">
+                    <th className="px-6 py-4 font-mono text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">
                       Rend. Diario
                     </th>
-                    <th className="px-6 py-4 font-mono text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">
+                    <th className="px-6 py-4 font-mono text-caption font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">
                       Costo Directo
                     </th>
                   </tr>
@@ -227,27 +227,27 @@ export default function APUsListPage() {
                       className="group cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors duration-200"
                     >
                       <td className="px-6 py-4">
-                        <span className="font-mono text-[11px] font-bold text-[var(--primary)]/70 bg-[var(--primary)]/5 px-2 py-1 rounded border border-[var(--primary)]/10">
+                        <span className="font-mono text-caption font-bold text-[var(--primary)]/70 bg-[var(--primary)]/5 px-2 py-1 rounded border border-[var(--primary)]/10">
                           {apu.codigo}
                         </span>
                       </td>
                       <td className="px-6 py-4 break-words">
-                        <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
+                        <p className="text-caption font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
                           {apu.descripcion}
                         </p>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
+                        <span className="text-caption font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
                           {apu.unidad}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+                        <span className="text-caption font-medium text-[var(--text-secondary)]">
                           {apu.rendimientoDiario}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right whitespace-nowrap tabular-nums font-mono">
-                        <span className="text-[14px] font-black tracking-tight text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
+                        <span className="text-cuerpo font-black tracking-tight text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
                           {formatCLPCanonical(apu.costoDirecto || 0)}
                         </span>
                       </td>

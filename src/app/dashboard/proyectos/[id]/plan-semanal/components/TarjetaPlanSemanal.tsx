@@ -38,12 +38,12 @@ export function TarjetaPlanSemanal({
       draggable
       onDragStart={(e) => onDragStart(e, tarea.id)}
       className={cn(
-        "cursor-grab space-y-3 active:cursor-grabbing hover:border-[var(--primary)]",
+        "cursor-grab space-y-4 active:cursor-grabbing hover:border-[var(--primary)]",
         bloqueada && "border-l-4 border-l-[var(--status-error)]",
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <div className="flex min-w-0 items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
           <ListTodo size={12} aria-hidden />
           <span className="truncate">Tarea-{tarea.id.slice(0, 4)}</span>
         </div>
@@ -53,23 +53,23 @@ export function TarjetaPlanSemanal({
       </div>
 
       <div>
-        <h4 className="min-w-0 break-words font-mono text-sm font-bold uppercase leading-tight text-[var(--text-primary)]">
+        <h4 className="min-w-0 break-words font-mono text-cuerpo font-bold uppercase leading-tight text-[var(--text-primary)]">
           {tarea.nombreTarea}
         </h4>
-        <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-2 line-clamp-3 text-caption leading-relaxed text-[var(--text-secondary)]">
           {tarea.descripcion}
         </p>
       </div>
 
       {bloqueada && tarea.restricciones && tarea.restricciones.length > 0 && (
-        <div className="space-y-1">
+        <div className="space-y-2">
           <B2BBadge tono="alerta">CNC</B2BBadge>
           {tarea.restricciones.map((restriccion, idx) => (
             <p
               key={idx}
-              className="flex items-start gap-1 text-[11px] font-semibold text-[var(--status-error)]"
+              className="flex items-start gap-2 text-caption font-semibold text-[var(--status-error)]"
             >
-              <AlertTriangle size={12} aria-hidden className="mt-0.5 shrink-0" />
+              <AlertTriangle size={12} aria-hidden className="mt-2 shrink-0" />
               <span className="min-w-0 break-words leading-tight">
                 {restriccion}
               </span>
@@ -78,12 +78,12 @@ export function TarjetaPlanSemanal({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[var(--border-default)] pt-3">
-        <span className="flex min-w-0 items-center gap-1 font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[var(--border-default)] pt-4">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-caption font-bold uppercase text-[var(--text-secondary)]">
           <User size={12} aria-hidden className="shrink-0" />
           <span className="truncate">{tarea.cuadrilla}</span>
         </span>
-        <span className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">
+        <span className="flex items-center gap-2 font-mono text-caption font-bold uppercase text-[var(--text-muted)]">
           <Clock size={12} aria-hidden />
           {tarea.fechaFinPropuesta}
         </span>

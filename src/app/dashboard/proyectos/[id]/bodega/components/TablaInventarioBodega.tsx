@@ -48,13 +48,13 @@ export function TablaInventarioBodega({
 
   return (
     <B2BPanel>
-      <div className="flex flex-col gap-3 border-b border-[var(--border-default)] p-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-default)] p-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
+          <h2 className="flex items-center gap-2 font-display text-cuerpo font-bold text-[var(--text-primary)]">
             <Package size={16} aria-hidden className="text-[var(--primary)]" />
             Inventario de materiales
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption text-[var(--text-secondary)]">
             Stock actual contra el mínimo operativo del proyecto.
           </p>
         </div>
@@ -79,7 +79,7 @@ export function TablaInventarioBodega({
                   key={columna.id}
                   scope="col"
                   className={cn(
-                    "whitespace-nowrap px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
+                    "whitespace-nowrap px-6 py-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]",
                     columna.alineacion,
                   )}
                 >
@@ -120,16 +120,16 @@ export function TablaInventarioBodega({
                     key={item.id}
                     className="group transition-colors hover:bg-[var(--bg-elevated)]"
                   >
-                    <td className="whitespace-nowrap px-5 py-3 font-mono text-[12px] text-[var(--text-muted)]">
+                    <td className="whitespace-nowrap px-6 py-4 font-mono text-caption text-[var(--text-muted)]">
                       {item.recursoCodigo ?? "—"}
                     </td>
-                    <td className="px-5 py-3">
-                      <div className="text-[13px] font-semibold text-[var(--text-primary)]">
+                    <td className="px-6 py-4">
+                      <div className="text-caption font-semibold text-[var(--text-primary)]">
                         {item.nombre}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         {item.categoria && (
-                          <span className="text-[11px] text-[var(--text-muted)]">
+                          <span className="text-caption text-[var(--text-muted)]">
                             {item.categoria}
                           </span>
                         )}
@@ -138,21 +138,21 @@ export function TablaInventarioBodega({
                         )}
                       </div>
                     </td>
-                    <td className="px-5 py-3 text-center">
+                    <td className="px-6 py-4 text-center">
                       <B2BBadge tono="neutro">{item.unidad}</B2BBadge>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+                    <td className="whitespace-nowrap px-6 py-4 text-right font-mono text-caption tabular-nums text-[var(--text-muted)]">
                       {formatNumeroDecimal(item.stockCritico, 2)}
                     </td>
                     <td
                       className={cn(
-                        "whitespace-nowrap px-5 py-3 text-right font-mono text-[13px] font-bold tabular-nums",
+                        "whitespace-nowrap px-6 py-4 text-right font-mono text-caption font-bold tabular-nums",
                         critico
                           ? "text-[var(--status-error)]"
                           : "text-[var(--text-primary)]",
                       )}
                     >
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-2">
                         {critico && (
                           <AlertTriangle size={13} aria-hidden />
                         )}

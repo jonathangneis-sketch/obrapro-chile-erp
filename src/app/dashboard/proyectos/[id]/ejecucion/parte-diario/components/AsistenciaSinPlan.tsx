@@ -20,7 +20,7 @@ export function AsistenciaSinPlan({
   motivo?: "plan" | "rol";
 }) {
   return (
-    <div className="space-y-3 text-sm text-[var(--text-secondary)]">
+    <div className="space-y-4 text-cuerpo text-[var(--text-secondary)]">
       <p role="status">
         {motivo === "rol"
           ? AVISO_DOTACION_SIN_ROL

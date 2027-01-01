@@ -148,7 +148,7 @@ export default function VerificacionCondensacion({
     width: 52,
     minHeight: 24, // mínimo táctil (auditoría responsive)
     padding: "3px 6px",
-    fontSize: 10.5,
+    fontSize: "var(--tipo-caption)",
     fontFamily: "var(--font-mono, monospace)",
     background: "var(--bg-base)",
     color: "var(--text-primary)",
@@ -157,7 +157,7 @@ export default function VerificacionCondensacion({
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 9.5,
+    fontSize: "var(--tipo-caption)",
     color: "var(--text-muted)",
     display: "block",
     marginBottom: 2,
@@ -194,7 +194,7 @@ export default function VerificacionCondensacion({
         />
         <span
           style={{
-            fontSize: 11,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 600,
             color: "var(--text-primary)",
           }}
@@ -203,7 +203,7 @@ export default function VerificacionCondensacion({
         </span>
         <span
           style={{
-            fontSize: 9.5,
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
             letterSpacing: "0.04em",
           }}
@@ -256,14 +256,14 @@ export default function VerificacionCondensacion({
           <label style={labelStyle}>U del complejo</label>
           <span
             style={{
-              fontSize: 12,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               fontFamily: "var(--font-mono, monospace)",
               color: "var(--text-primary)",
             }}
           >
             {resultado.uValue.toFixed(3)}{" "}
-            <span style={{ fontSize: 9.5, fontWeight: 400 }}>W/m²K</span>
+            <span style={{ fontSize: "var(--tipo-caption)", fontWeight: 400 }}>W/m²K</span>
           </span>
         </div>
       </div>
@@ -314,7 +314,7 @@ export default function VerificacionCondensacion({
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               color: "var(--text-primary)",
             }}
@@ -330,7 +330,7 @@ export default function VerificacionCondensacion({
           {riesgo && resultado.criticalLayerName && (
             <div
               style={{
-                fontSize: 10,
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 marginTop: 2,
               }}
@@ -384,7 +384,7 @@ export default function VerificacionCondensacion({
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
               style={{
-                fontSize: 11,
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 color: "var(--text-primary)",
               }}
@@ -394,7 +394,7 @@ export default function VerificacionCondensacion({
                 : "Riesgo de moho en superficie interior"}
               <span
                 style={{
-                  fontSize: 9.5,
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 400,
                   color: "var(--text-muted)",
                   marginLeft: 6,
@@ -405,7 +405,7 @@ export default function VerificacionCondensacion({
             </div>
             <div
               style={{
-                fontSize: 10,
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 marginTop: 3,
                 fontFamily: "var(--font-mono, monospace)",
@@ -420,7 +420,7 @@ export default function VerificacionCondensacion({
             {!superficial.cumple && (
               <div
                 style={{
-                  fontSize: 9.5,
+                  fontSize: "var(--tipo-caption)",
                   color: "var(--text-secondary)",
                   marginTop: 3,
                   lineHeight: 1.5,
@@ -436,7 +436,7 @@ export default function VerificacionCondensacion({
             )}
             <div
               style={{
-                fontSize: 9.5,
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-muted)",
                 marginTop: 4,
                 lineHeight: 1.5,
@@ -463,7 +463,7 @@ export default function VerificacionCondensacion({
             <div
               key={i}
               style={{
-                fontSize: 9.5,
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 lineHeight: 1.5,
               }}
@@ -491,7 +491,7 @@ export default function VerificacionCondensacion({
           />
           <span
             style={{
-              fontSize: 9.5,
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-muted)",
               lineHeight: 1.5,
             }}

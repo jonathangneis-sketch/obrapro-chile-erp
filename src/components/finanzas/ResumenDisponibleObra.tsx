@@ -286,7 +286,7 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
     >
       <div
         style={{
-          fontSize: 9.5,
+          fontSize: "var(--tipo-caption)",
           fontWeight: 700,
           letterSpacing: "0.09em",
           textTransform: "uppercase",
@@ -311,7 +311,7 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
       {nota && (
         <div
           style={{
-            fontSize: 9.5,
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
             marginTop: 3,
           }}
@@ -424,7 +424,7 @@ export default function ResumenDisponibleObra({ partidas }: Props) {
           )}
           <span
             style={{
-              fontSize: 10.5,
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-secondary)",
               lineHeight: 1.5,
             }}

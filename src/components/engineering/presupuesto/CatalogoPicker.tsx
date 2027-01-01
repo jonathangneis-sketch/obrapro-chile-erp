@@ -194,7 +194,7 @@ export default function CatalogoPicker({
       claseCuerpo="p-0"
       pie={
         <>
-          <p className="mr-auto text-[10px] text-[var(--text-muted)]">
+          <p className="mr-auto text-caption text-[var(--text-muted)]">
             Precio referencial, verifica con tu proveedor.
           </p>
           <B2BButton type="button" variant="outline" onClick={onClose}>
@@ -204,7 +204,7 @@ export default function CatalogoPicker({
       }
     >
       {/* Buscador */}
-      <div className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3">
+      <div className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4">
         <div className="relative">
           <Search
             size={13}
@@ -216,17 +216,17 @@ export default function CatalogoPicker({
             placeholder="Buscar por descripción, código o capítulo…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full border border-[var(--border-default)] bg-[var(--bg-base)] py-2 pl-8 pr-2.5 text-[13px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--text-primary)] focus:bg-[var(--bg-surface)]"
+            className="w-full border border-[var(--border-default)] bg-[var(--bg-base)] py-2 pl-8 pr-2.5 text-caption text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--text-primary)] focus:bg-[var(--bg-surface)]"
           />
         </div>
         {!query && (
-          <p className="ml-0.5 mt-1.5 text-[10px] text-[var(--text-muted)]">
+          <p className="ml-0.5 mt-2 text-caption text-[var(--text-muted)]">
             Mostrando los primeros 20 resultados — escribe para filtrar
           </p>
         )}
 
         {/* Chips de filtro por capítulo */}
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-2">
           {capitulos.map((cap) => {
             const active = capFiltro === cap;
             return (
@@ -236,7 +236,7 @@ export default function CatalogoPicker({
                 onClick={() => setCapFiltro(cap)}
                 aria-pressed={active}
                 className={cn(
-                  "whitespace-nowrap border px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-wide transition-colors",
+                  "whitespace-nowrap border px-2 py-0.5 text-caption font-extrabold tracking-wide transition-colors",
                   active
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]"
                     : "border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]",
@@ -253,11 +253,11 @@ export default function CatalogoPicker({
       {/* ── Tus APUs (catálogo dinámico real, /dashboard/apus) ── */}
       {mode === "apu" && (loadingMisAPUs || misAPUsFiltrados.length > 0) && (
         <div className="border-b border-[var(--border-subtle)]">
-          <p className="m-0 flex items-center gap-1.5 px-5 pb-1 pt-2 text-[9.5px] font-black uppercase tracking-wider text-[var(--text-primary)]">
+          <p className="m-0 flex items-center gap-2 px-6 pb-1 pt-2 text-caption font-black uppercase tracking-wider text-[var(--text-primary)]">
             <Sparkles size={10} aria-hidden /> Tus APUs — catálogo real
           </p>
           {loadingMisAPUs ? (
-            <p className="px-5 pb-2.5 pt-1 text-xs text-[var(--text-muted)]">
+            <p className="px-6 pb-2 pt-1 text-caption text-[var(--text-muted)]">
               Cargando…
             </p>
           ) : (
@@ -267,26 +267,26 @@ export default function CatalogoPicker({
                   <button
                     type="button"
                     onClick={() => handleSelectReal(apu)}
-                    className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+                    className="flex w-full items-center gap-4 px-6 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <div className="w-[52px] shrink-0">
-                      <span className="block whitespace-nowrap bg-[var(--text-primary)] px-1.5 py-0.5 text-center font-mono text-[9.5px] font-extrabold text-[var(--bg-surface)]">
+                      <span className="block whitespace-nowrap bg-[var(--text-primary)] px-2 py-0.5 text-center font-mono text-caption font-extrabold text-[var(--bg-surface)]">
                         {apu.codigo}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="m-0 truncate text-[13px] font-bold text-[var(--text-primary)]">
+                      <p className="m-0 truncate text-caption font-bold text-[var(--text-primary)]">
                         {apu.descripcion}
                       </p>
-                      <span className="text-[10px] text-[var(--text-muted)]">
+                      <span className="text-caption text-[var(--text-muted)]">
                         {cargandoDetalleId === apu.id ? "Cargando recursos…" : "Catálogo propio"}
                       </span>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="m-0 font-mono text-[13px] font-extrabold text-[var(--text-primary)]">
+                      <p className="m-0 font-mono text-caption font-extrabold text-[var(--text-primary)]">
                         {fmtReal(apu.costoDirecto)}
                       </p>
-                      <p className="m-0 text-[10px] text-[var(--text-muted)]">
+                      <p className="m-0 text-caption text-[var(--text-muted)]">
                         / {apu.unidad}
                       </p>
                     </div>
@@ -304,7 +304,7 @@ export default function CatalogoPicker({
       )}
 
       {mode === "apu" && (
-        <p className="m-0 px-5 pb-1 pt-2 text-[9.5px] font-black uppercase tracking-wider text-[var(--text-muted)]">
+        <p className="m-0 px-6 pb-1 pt-2 text-caption font-black uppercase tracking-wider text-[var(--text-muted)]">
           Biblioteca de referencia
         </p>
       )}
@@ -312,10 +312,10 @@ export default function CatalogoPicker({
       {resultados.length === 0 ? (
         <div className="flex flex-col items-center gap-2 p-8 text-center">
           <Package size={24} aria-hidden className="text-[var(--text-muted)]" />
-          <p className="m-0 text-[13px] text-[var(--text-muted)]">
+          <p className="m-0 text-caption text-[var(--text-muted)]">
             Sin resultados para &ldquo;{query}&rdquo;
           </p>
-          <p className="m-0 text-[11px] text-[var(--text-muted)]">
+          <p className="m-0 text-caption text-[var(--text-muted)]">
             Prueba con términos como: hormigón, moldaje, enfierradura, tabique
           </p>
         </div>
@@ -328,35 +328,35 @@ export default function CatalogoPicker({
                 <button
                   type="button"
                   onClick={() => handleSelect(seed)}
-                  className="flex w-full items-center gap-3 border-b border-[var(--border-subtle)] px-5 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+                  className="flex w-full items-center gap-4 border-b border-[var(--border-subtle)] px-6 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]"
                 >
                   {/* Código + capítulo */}
                   <div className="w-[52px] shrink-0">
-                    <span className="block whitespace-nowrap border border-[var(--text-primary)] px-1.5 py-0.5 text-center font-mono text-[9.5px] font-extrabold text-[var(--text-primary)]">
+                    <span className="block whitespace-nowrap border border-[var(--text-primary)] px-2 py-0.5 text-center font-mono text-caption font-extrabold text-[var(--text-primary)]">
                       {seed.codigo}
                     </span>
                   </div>
 
                   {/* Descripción */}
                   <div className="min-w-0 flex-1">
-                    <p className="m-0 truncate text-[13px] font-bold text-[var(--text-primary)]">
+                    <p className="m-0 truncate text-caption font-bold text-[var(--text-primary)]">
                       {seed.descripcion}
                     </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
-                      <span className="text-[10px] text-[var(--text-muted)]">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2">
+                      <span className="text-caption text-[var(--text-muted)]">
                         {seed.capitulo}
                       </span>
                       {seed.subcapitulo && (
                         <>
-                          <span className="text-[9.5px] text-[var(--text-muted)]">
+                          <span className="text-caption text-[var(--text-muted)]">
                             ·
                           </span>
-                          <span className="text-[10px] text-[var(--text-muted)]">
+                          <span className="text-caption text-[var(--text-muted)]">
                             {seed.subcapitulo}
                           </span>
                         </>
                       )}
-                      <span className="bg-[var(--bg-elevated)] px-1.5 py-px text-[9.5px] text-[var(--text-muted)]">
+                      <span className="bg-[var(--bg-elevated)] px-2 py-px text-caption text-[var(--text-muted)]">
                         {nRecursos} recurso{nRecursos !== 1 ? "s" : ""}
                       </span>
                     </div>
@@ -364,10 +364,10 @@ export default function CatalogoPicker({
 
                   {/* Precio + unidad */}
                   <div className="shrink-0 text-right">
-                    <p className="m-0 font-mono text-[13px] font-extrabold text-[var(--text-primary)]">
+                    <p className="m-0 font-mono text-caption font-extrabold text-[var(--text-primary)]">
                       {fmt(seed.precio_unitario_clp)}
                     </p>
-                    <p className="m-0 text-[10px] text-[var(--text-muted)]">
+                    <p className="m-0 text-caption text-[var(--text-muted)]">
                       / {seed.unidad}
                     </p>
                   </div>

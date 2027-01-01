@@ -121,16 +121,16 @@ function KpiCard({
         <div className="flex items-center justify-center">
           <Icon size={16} className="text-[var(--primary)]" />
         </div>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {label}
         </span>
       </div>
-      <div className="flex flex-wrap items-baseline gap-x-1.5 mt-2 min-w-0">
-        <span className="font-mono text-2xl font-bold text-[var(--text-primary)] break-all">
+      <div className="flex flex-wrap items-baseline gap-x-2 mt-2 min-w-0">
+        <span className="font-mono text-titulo font-bold text-[var(--text-primary)] break-all">
           {value}
         </span>
         {unit && (
-          <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
+          <span className="font-mono text-caption font-bold text-[var(--text-muted)]">
             {unit}
           </span>
         )}
@@ -141,13 +141,13 @@ function KpiCard({
 
 const CELL: React.CSSProperties = {
   padding: "8px 10px",
-  fontSize: "13px",
+  fontSize: "var(--tipo-caption)",
   color: "var(--text-primary)",
   borderRight: "1px solid var(--border-subtle)",
 };
 const TH: React.CSSProperties = {
   padding: "10px",
-  fontSize: "10px",
+  fontSize: "var(--tipo-caption)",
   textTransform: "uppercase",
   letterSpacing: "0.1em",
   color: "var(--text-primary)", // tinta principal
@@ -163,7 +163,7 @@ const inputStyle: React.CSSProperties = {
   border: "none",
   borderRadius: "0px",
   padding: "4px",
-  fontSize: "12px",
+  fontSize: "var(--tipo-caption)",
   color: "var(--text-primary)",
   outline: "none",
   fontFamily: "monospace",
@@ -589,21 +589,21 @@ export function MemoriaElectricaVista({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-3 h-3 bg-[var(--primary)]" />
-                <span className="font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <span className="font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">
                   Ingeniería / Eléctrica
                 </span>
               </div>
-              <h1 className="text-3xl @md:text-4xl @3xl:text-5xl @6xl:text-6xl font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
+              <h1 className="text-titulo @md:text-titulo @3xl:text-titulo @6xl:text-titulo font-mono font-black tracking-tighter text-[var(--text-primary)] uppercase mb-4 leading-none break-words">
                 Cuadro de Cargas y Empalme
               </h1>
-              <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
+              <p className="font-mono text-caption text-[var(--text-secondary)] leading-relaxed max-w-2xl font-bold">
                 CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN
                 PLIEGOS RIC SEC N°01 AL N°19.
               </p>
             </div>
 
             {/* Status Box */}
-            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6  @5xl:w-auto w-full">
+            <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 flex flex-col md:flex-row items-stretch md:items-center gap-6  @5xl:w-auto w-full">
               <div className="flex items-center gap-4 md:border-r-2 md:border-[var(--text-primary)] md:pr-6">
                 {overall === ComplianceStatus.OK ? (
                   <CheckCircle2
@@ -617,11 +617,11 @@ export function MemoriaElectricaVista({
                   />
                 )}
                 <div className="flex-1">
-                  <div className="font-mono text-[10px] uppercase font-black tracking-wider text-[var(--text-muted)]">
+                  <div className="font-mono text-caption uppercase font-black tracking-wider text-[var(--text-muted)]">
                     Sistema {summary.systemType} · {summary.systemVoltage}V
                   </div>
                   <div
-                    className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
+                    className={`font-mono text-cuerpo font-black uppercase mt-2 ${overall === ComplianceStatus.OK ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}`}
                   >
                     {STATUS_LABEL[overall]}
                     {summary.activeAlerts > 0 &&
@@ -630,7 +630,7 @@ export function MemoriaElectricaVista({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 md:min-w-[200px]">
+              <div className="flex flex-col gap-4 md:min-w-[200px]">
                 <B2BButton
                   onClick={handleExportPDF}
                   disabled={
@@ -654,7 +654,7 @@ export function MemoriaElectricaVista({
                   {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
                 </B2BButton>
                 {isOverLicense && (
-                  <span className="text-[10px] font-mono font-black px-2 py-1.5 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
+                  <span className="text-caption font-mono font-black px-2 py-2 text-center bg-[var(--status-error)] text-[var(--bg-surface)] w-full border-2 border-[var(--status-error)]">
                     {evaluacionLicencia?.mensaje}
                   </span>
                 )}
@@ -665,8 +665,8 @@ export function MemoriaElectricaVista({
       )}
 
       {ver.compacto && (
-        <B2BPanel relleno="normal" className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex items-center gap-3">
+        <B2BPanel relleno="normal" className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="flex items-center gap-4">
             {overall === ComplianceStatus.OK ? (
               <CheckCircle2
                 size={22}
@@ -679,10 +679,10 @@ export function MemoriaElectricaVista({
               />
             )}
             <div>
-              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 Sistema {summary.systemType} · {summary.systemVoltage} V
               </div>
-              <div className="font-mono text-xs font-bold uppercase text-[var(--text-primary)]">
+              <div className="font-mono text-caption font-bold uppercase text-[var(--text-primary)]">
                 {STATUS_LABEL[overall]}
                 {summary.activeAlerts > 0 &&
                   ` · ${summary.activeAlerts} alerta(s)`}
@@ -718,19 +718,19 @@ export function MemoriaElectricaVista({
             </div>
           )}
           {isOverLicense && (
-            <p className="w-full text-xs text-[var(--status-warning)]">
+            <p className="w-full text-caption text-[var(--status-warning)]">
               {evaluacionLicencia?.mensaje}
             </p>
           )}
           {bloqueoDocumentos && ver.acciones && (
-            <p className="w-full text-xs text-[var(--status-warning)]">
+            <p className="w-full text-caption text-[var(--status-warning)]">
               {bloqueoDocumentos}
             </p>
           )}
           {(overall === ComplianceStatus.CRITICAL ||
             overall === ComplianceStatus.INCOMPLETE) &&
             ver.acciones && (
-              <p className="w-full text-xs text-[var(--text-secondary)]">
+              <p className="w-full text-caption text-[var(--text-secondary)]">
                 Para generar la memoria, deja todos los circuitos completos y
                 sin incumplimientos en el paso «Circuitos».
               </p>
@@ -780,7 +780,7 @@ export function MemoriaElectricaVista({
             rawAudit.complianceSummary.ricRules.length > 0 && (
               <section className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)]">
                 <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)]">
-                  <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
+                  <h2 className="font-mono text-caption font-black uppercase tracking-widest text-[var(--bg-surface)]">
                     Evaluación Normativa (Auditoría RIC)
                   </h2>
                 </div>
@@ -795,24 +795,24 @@ export function MemoriaElectricaVista({
                         className={`flex items-start gap-4 p-4 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] `}
                       >
                         <div
-                          className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
+                          className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-titulo border-2 border-[var(--text-primary)] ${isError ? "bg-[var(--status-error)] text-[var(--bg-surface)]" : "bg-[var(--primary)] text-[var(--bg-surface)]"}`}
                         >
                           {isError ? "✗" : "!"}
                         </div>
                         <div className="min-w-0 flex-1 break-words">
-                          <div className="text-[var(--text-primary)] font-medium mb-1">
+                          <div className="text-[var(--text-primary)] font-medium mb-2">
                             {rule.res.msg}
                           </div>
                           <div className="flex flex-wrap items-center gap-2 mt-2">
-                            <span className="font-mono text-[10px] bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
+                            <span className="font-mono text-caption bg-[var(--border-subtle)] text-[var(--text-secondary)] px-2 py-1 rounded">
                               {rule.ref}
                             </span>
-                            <span className="font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
+                            <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)] border border-[var(--border-default)] px-2 py-1 rounded">
                               {rule.ambito}
                             </span>
                           </div>
                           {rule.res.det && (
-                            <div className="mt-2 text-sm text-[var(--text-muted)] font-mono">
+                            <div className="mt-2 text-cuerpo text-[var(--text-muted)] font-mono">
                               {rule.res.det}
                             </div>
                           )}
@@ -831,31 +831,31 @@ export function MemoriaElectricaVista({
           {/* Inputs Obligatorios RIC 18 y RIC 06 */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] p-4 @xl:p-6 ">
             <div>
-              <label htmlFor="memoria-electrica-latitud-wgs84-art-6-3-5" className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+              <label htmlFor="memoria-electrica-latitud-wgs84-art-6-3-5" className="block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Latitud WGS84 (Art 6.3.5)
               </label>
               <input id="memoria-electrica-latitud-wgs84-art-6-3-5"
                 type="number"
                 value={latTxt}
                 onChange={(e) => setLatTxt(e.target.value)}
-                className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
+                className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-cuerpo focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
                 placeholder="-33.4489"
               />
             </div>
             <div>
-              <label htmlFor="memoria-electrica-longitud-wgs84-art-6-3-5" className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+              <label htmlFor="memoria-electrica-longitud-wgs84-art-6-3-5" className="block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Longitud WGS84 (Art 6.3.5)
               </label>
               <input id="memoria-electrica-longitud-wgs84-art-6-3-5"
                 type="number"
                 value={lngTxt}
                 onChange={(e) => setLngTxt(e.target.value)}
-                className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-sm focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
+                className="w-full p-2 border-2 border-[var(--text-primary)] rounded-none font-mono text-cuerpo focus:outline-none focus:ring-0 focus:border-[var(--primary)]"
                 placeholder="-70.6693"
               />
             </div>
             <div>
-              <label htmlFor="memoria-electrica-medicion-puesta-tierra-ric-06" className="block font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
+              <label htmlFor="memoria-electrica-medicion-puesta-tierra-ric-06" className="block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] mb-2">
                 Medición Puesta Tierra (RIC 06)
               </label>
               <div className="flex items-center border-2 border-[var(--text-primary)] focus-within:border-[var(--primary)]">
@@ -863,10 +863,10 @@ export function MemoriaElectricaVista({
                   type="number"
                   value={ohmsTxt}
                   onChange={(e) => setOhmsTxt(e.target.value)}
-                  className="w-full p-2 font-mono text-sm outline-none foco-visible border-none rounded-none"
+                  className="w-full p-2 font-mono text-cuerpo outline-none foco-visible border-none rounded-none"
                   placeholder="15.5"
                 />
-                <span className="px-3 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
+                <span className="px-4 py-2 font-mono font-bold text-[var(--bg-surface)] bg-[var(--text-primary)] border-l-2 border-[var(--text-primary)]">
                   Ω
                 </span>
               </div>
@@ -880,7 +880,7 @@ export function MemoriaElectricaVista({
           {/* Unified Excel-like Table */}
           <section className="border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <div className="flex items-center justify-between px-4 @xl:px-6 py-4 border-b-2 border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)]">
-              <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--bg-surface)]">
+              <h2 className="font-mono text-caption font-black uppercase tracking-widest text-[var(--bg-surface)]">
                 Cuadro de Cargas Interactivo (RIC 04 / 18)
               </h2>
             </div>
@@ -1113,7 +1113,7 @@ export function MemoriaElectricaVista({
                             }}
                           >
                             <td style={{ ...CELL, width: 140 }}>
-                              <div className="text-xs font-mono font-bold text-[var(--text-muted)] mb-1">
+                              <div className="text-caption font-mono font-bold text-[var(--text-muted)] mb-2">
                                 CTO {r.id.slice(-4).toUpperCase()}
                               </div>
                               <select
@@ -1147,7 +1147,7 @@ export function MemoriaElectricaVista({
                                 }
                                 style={{
                                   ...inputStyle,
-                                  fontSize: "11px",
+                                  fontSize: "var(--tipo-caption)",
                                   padding: "8px 10px",
                                 }}
                                 placeholder="Ubicación"
@@ -1157,7 +1157,7 @@ export function MemoriaElectricaVista({
                             <td style={{ ...CELL, width: 200 }}>
                               {r.type === CircuitType.Iluminacion ||
                               r.type === CircuitType.EnchufesNormales ? (
-                                <div className="flex items-center gap-1 px-1">
+                                <div className="flex items-center gap-2 px-1">
                                   <input
                                     type="number"
                                     value={r.centrosPort || ""}
@@ -1171,7 +1171,7 @@ export function MemoriaElectricaVista({
                                     style={{
                                       ...inputStyle,
                                       textAlign: "center",
-                                      fontSize: "10px",
+                                      fontSize: "var(--tipo-caption)",
                                     }}
                                     placeholder="PORT"
                                     title="Portalámparas"
@@ -1190,7 +1190,7 @@ export function MemoriaElectricaVista({
                                     style={{
                                       ...inputStyle,
                                       textAlign: "center",
-                                      fontSize: "10px",
+                                      fontSize: "var(--tipo-caption)",
                                     }}
                                     placeholder="ENCH"
                                     title="Enchufes"
@@ -1209,7 +1209,7 @@ export function MemoriaElectricaVista({
                                     style={{
                                       ...inputStyle,
                                       textAlign: "center",
-                                      fontSize: "10px",
+                                      fontSize: "var(--tipo-caption)",
                                     }}
                                     placeholder="OTR"
                                     title="Otros centros"
@@ -1217,7 +1217,7 @@ export function MemoriaElectricaVista({
                                   />
                                 </div>
                               ) : r.type === CircuitType.Fuerza ? (
-                                <div className="grid grid-cols-2 gap-1">
+                                <div className="grid grid-cols-2 gap-2">
                                   <input
                                     type="number"
                                     value={r.motorHp || ""}
@@ -1231,7 +1231,7 @@ export function MemoriaElectricaVista({
                                     style={{
                                       ...inputStyle,
                                       textAlign: "center",
-                                      fontSize: "10px",
+                                      fontSize: "var(--tipo-caption)",
                                     }}
                                     placeholder="HP"
                                   />
@@ -1246,7 +1246,7 @@ export function MemoriaElectricaVista({
                                     }
                                     style={{
                                       ...inputStyle,
-                                      fontSize: "10px",
+                                      fontSize: "var(--tipo-caption)",
                                       padding: "0 4px",
                                     }}
                                   >
@@ -1363,7 +1363,7 @@ export function MemoriaElectricaVista({
                                   <span style={{ fontWeight: 700 }}>
                                     {fmt(c.spec.sectionMm2, 1)}
                                   </span>
-                                  <span className="text-[10px] text-[var(--text-muted)] ml-1">
+                                  <span className="text-caption text-[var(--text-muted)] ml-1">
                                     mm² {c.spec.conductorTipo}
                                   </span>
                                 </td>
@@ -1398,7 +1398,7 @@ export function MemoriaElectricaVista({
                                   }}
                                 >
                                   <span
-                                    className="inline-block text-[10px] font-bold px-2 py-1 rounded-md"
+                                    className="inline-block text-caption font-bold px-2 py-1 rounded-md"
                                     style={{
                                       background: `color-mix(in srgb, ${STATUS_COLOR[st]} 10%, transparent)`,
                                       color: STATUS_COLOR[st],
@@ -1461,7 +1461,7 @@ export function MemoriaElectricaVista({
                                 {c.validation.alerts.map((a, i) => (
                                   <div
                                     key={i}
-                                    className="flex items-start gap-1.5 text-[11px]"
+                                    className="flex items-start gap-2 text-caption"
                                     style={{ color: STATUS_COLOR[st] }}
                                   >
                                     <AlertTriangle
@@ -1484,7 +1484,7 @@ export function MemoriaElectricaVista({
                       <td colSpan={13} style={{ padding: "0" }}>
                         <button
                           onClick={handleAddRow}
-                          className="w-full flex items-center justify-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
+                          className="w-full flex items-center justify-center gap-2 font-mono text-caption font-bold uppercase tracking-widest bg-[var(--bg-base)] text-[var(--text-secondary)] py-4 hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)] transition-colors border-t-2 border-[var(--text-primary)]"
                         >
                           <Plus size={16} /> Agregar nuevo circuito
                         </button>
@@ -1503,27 +1503,27 @@ export function MemoriaElectricaVista({
           {/* Resumen de cumplimiento normativo */}
           {rawAudit.complianceSummary.infractions.length > 0 && (
             <section className="border-2 border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 @xl:p-6 ">
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center gap-4 mb-4">
                 <ShieldAlert
                   size={20}
                   className="text-[var(--status-error)] shrink-0"
                 />
-                <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--status-error)]">
+                <h2 className="font-mono text-caption font-black uppercase tracking-widest text-[var(--status-error)]">
                   Infracciones normativas detectadas (
                   {rawAudit.complianceSummary.infractions.length})
                 </h2>
               </div>
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {rawAudit.complianceSummary.infractions.map((inf, i) => (
                   <li
                     key={i}
-                    className="flex flex-wrap items-start gap-2 font-mono text-[12px] text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
+                    className="flex flex-wrap items-start gap-2 font-mono text-caption text-[var(--status-error)] border-b border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] pb-2"
                   >
                     <span className="font-bold">{inf.circuitName}:</span>
                     <span className="min-w-0 break-words">
                       {inf.infraction}
                     </span>
-                    <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-[var(--status-error)] text-[var(--bg-surface)] bg-[var(--status-error)]">
+                    <span className="ml-auto font-mono text-caption font-bold px-2 py-0.5 border-2 border-[var(--status-error)] text-[var(--bg-surface)] bg-[var(--status-error)]">
                       {inf.ref}
                     </span>
                   </li>
@@ -1537,7 +1537,7 @@ export function MemoriaElectricaVista({
       {ver.expediente && (
         <>
           <p
-            className="text-[11px] text-center"
+            className="text-caption text-center"
             style={{ color: "var(--text-muted)", marginBottom: "2rem" }}
           >
             Cálculo automático según Pliegos RIC SEC vigentes. Los cambios se

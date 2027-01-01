@@ -482,7 +482,7 @@ export default function MemoriaSanitaria({
       readOnly: true,
       width: "8%",
       renderCell: (val) => (
-        <div className="flex justify-center items-center w-full h-full font-mono font-bold text-[10px]">
+        <div className="flex justify-center items-center w-full h-full font-mono font-bold text-caption">
           {val === "CUMPLE" ? (
             <div className="px-2 py-1 bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] border-2 border-[var(--text-primary)]">
               OK
@@ -916,20 +916,20 @@ export default function MemoriaSanitaria({
       <div
         className={cn(
           esFlujo
-            ? "border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @xl:p-4"
+            ? "border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @xl:p-4"
             : "border-4 border-[var(--text-primary)] p-4 @xl:p-6 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] ",
         )}
       >
         <div className="flex flex-col @5xl:flex-row items-start @5xl:items-center justify-between gap-4">
           {esFlujo ? (
             <div className="min-w-0">
-              <p className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              <p className="font-mono text-caption font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">
                 RIDAA — Instalaciones Sanitarias
               </p>
-              <p className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+              <p className="mt-2 text-cuerpo font-bold text-[var(--text-primary)]">
                 Parámetros, tramos y verificación de la red sanitaria
               </p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              <p className="mt-2 text-caption text-[var(--text-secondary)]">
                 Agua potable, agua caliente y alcantarillado. El encabezado del
                 paso ya identifica la especialidad.
               </p>
@@ -939,31 +939,31 @@ export default function MemoriaSanitaria({
               {!isToolMode && (
                 <button
                   onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-                  className="flex items-center gap-2 px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors font-mono font-black text-xs uppercase tracking-widest "
+                  className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors font-mono font-black text-caption uppercase tracking-widest "
                 >
                   <ChevronLeft size={16} /> Volver
                 </button>
               )}
               <div className="min-w-0">
-                <div className="flex items-center gap-3 mb-2">
+                <div className="flex items-center gap-4 mb-2">
                   <div className="w-10 h-10 shrink-0 bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] flex items-center justify-center ">
                     <Droplets size={20} className="text-[var(--text-primary)]" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-[0.2em] bg-[var(--bg-surface)] px-2 border-2 border-[var(--text-primary)]">
+                    <span className="text-caption font-mono font-black text-[var(--text-primary)] uppercase tracking-[0.2em] bg-[var(--bg-surface)] px-2 border-2 border-[var(--text-primary)]">
                       RIDAA — Instalaciones Sanitarias
                     </span>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs text-[var(--text-primary)] font-mono font-bold min-w-0 break-words">
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="text-caption text-[var(--text-primary)] font-mono font-bold min-w-0 break-words">
                         {projectName}
                       </span>
                     </div>
                   </div>
                 </div>
-                <h1 className="text-2xl @md:text-3xl font-black uppercase tracking-tighter mt-2 text-[var(--text-primary)] break-words">
+                <h1 className="text-titulo @md:text-titulo font-black uppercase tracking-tighter mt-2 text-[var(--text-primary)] break-words">
                   Memoria de Cálculo Sanitaria
                 </h1>
-                <p className="text-sm font-mono font-bold uppercase mt-1 text-[var(--text-primary)]">
+                <p className="text-cuerpo font-mono font-bold uppercase mt-2 text-[var(--text-primary)]">
                   Agua Potable y Alcantarillado
                 </p>
               </div>
@@ -975,7 +975,7 @@ export default function MemoriaSanitaria({
                 setEstado((prev) => ({ ...prev }), "Guardado manual")
               }
               className={cn(
-                "flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-xs font-bold uppercase hover:bg-[var(--bg-base)] transition-colors",
+                "flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-caption font-bold uppercase hover:bg-[var(--bg-base)] transition-colors",
                 botonFlujo,
               )}
             >
@@ -985,7 +985,7 @@ export default function MemoriaSanitaria({
             <button
               onClick={previewPDF}
               className={cn(
-                "flex items-center gap-2 px-5 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] text-xs font-black uppercase hover:bg-[var(--status-warning)] transition-colors",
+                "flex items-center gap-2 px-6 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] text-caption font-black uppercase hover:bg-[var(--status-warning)] transition-colors",
                 botonFlujo,
               )}
             >
@@ -998,7 +998,7 @@ export default function MemoriaSanitaria({
                     `/dashboard/proyectos/${projectId}/presupuesto/apu`,
                   )
                 }
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-[var(--status-info)] border-2 border-[var(--text-primary)] text-xs font-bold uppercase hover:bg-[var(--bg-base)] transition-colors "
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] text-[var(--status-info)] border-2 border-[var(--text-primary)] text-caption font-bold uppercase hover:bg-[var(--bg-base)] transition-colors "
                 title="Ir al APU para costear materiales sanitarios"
               >
                 <Activity size={16} /> → APU
@@ -1008,7 +1008,7 @@ export default function MemoriaSanitaria({
               type="button"
               onClick={() => setConfirmarLimpiar(true)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 bg-[var(--status-error)] text-[var(--bg-surface)] text-xs font-bold uppercase hover:brightness-110 transition-colors",
+                "flex items-center gap-2 px-4 py-2 bg-[var(--status-error)] text-[var(--bg-surface)] text-caption font-bold uppercase hover:brightness-110 transition-colors",
                 botonFlujo,
               )}
             >
@@ -1022,26 +1022,26 @@ export default function MemoriaSanitaria({
       {!esFlujo && (
         <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
           <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] ">
-            <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+            <span className="block text-caption font-mono font-black uppercase text-[var(--text-muted)] mb-2">
               Presión Matriz / Red
             </span>
-            <span className="block text-2xl font-black break-words">
+            <span className="block text-titulo font-black break-words">
               15.00 m.c.a.
             </span>
           </div>
           <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] ">
-            <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+            <span className="block text-caption font-mono font-black uppercase text-[var(--text-muted)] mb-2">
               Ecuación Fricción Activa
             </span>
-            <span className="block text-2xl font-black break-words text-[var(--status-info)]">
+            <span className="block text-titulo font-black break-words text-[var(--status-info)]">
               FAIR-WHIPPLE
             </span>
           </div>
           <div className="min-w-0 border-4 border-[var(--text-primary)] p-4 bg-[var(--bg-elevated)] ">
-            <span className="block text-[10px] font-mono font-black uppercase text-[var(--text-muted)] mb-1">
+            <span className="block text-caption font-mono font-black uppercase text-[var(--text-muted)] mb-2">
               Cálculo Caudales
             </span>
-            <span className="block text-2xl font-black break-words text-[var(--status-success)]">
+            <span className="block text-titulo font-black break-words text-[var(--status-success)]">
               NCh 2485 + RIDAA
             </span>
           </div>
@@ -1051,16 +1051,16 @@ export default function MemoriaSanitaria({
       {/* DESIGN PARAMS PANEL: en el flujo los consume el paso «Datos» */}
       {!esFlujo && (
         <div className="bg-[var(--bg-surface)] p-4 @xl:p-6 border-4 border-[var(--text-primary)] ">
-          <h3 className="text-sm font-black uppercase text-[var(--text-primary)] mb-4 flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2">
+          <h3 className="text-cuerpo font-black uppercase text-[var(--text-primary)] mb-4 flex items-center gap-2 border-b-2 border-[var(--text-primary)] pb-2">
             <Layout size={18} /> Parámetros de Diseño RIDAA
           </h3>
           <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-6">
           <div className="space-y-2">
-            <label htmlFor="memoria-sanitaria-tipo-de-edificacion" className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
+            <label htmlFor="memoria-sanitaria-tipo-de-edificacion" className="text-caption font-bold uppercase text-[var(--text-muted)]">
               Tipo de Edificación
             </label>
             <select id="memoria-sanitaria-tipo-de-edificacion"
-              className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3 text-sm font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
+              className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-4 text-cuerpo font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               value={designParams.tipoEdificacion}
               onChange={(e) => handleEdificacionChange(e.target.value)}
             >
@@ -1073,12 +1073,12 @@ export default function MemoriaSanitaria({
             </select>
           </div>
           <div className="space-y-2">
-            <label htmlFor="memoria-sanitaria-personas-usuarios" className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
+            <label htmlFor="memoria-sanitaria-personas-usuarios" className="text-caption font-bold uppercase text-[var(--text-muted)]">
               Personas/Usuarios
             </label>
             <input id="memoria-sanitaria-personas-usuarios"
               type="number"
-              className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3 text-sm font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
+              className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-4 text-cuerpo font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               value={designParams.personas}
               onChange={(e) =>
                 setDesignParams((prev) => ({
@@ -1089,12 +1089,12 @@ export default function MemoriaSanitaria({
             />
           </div>
           <div className="space-y-2">
-            <label htmlFor="memoria-sanitaria-dotacion-l-hab-dia" className="text-[10px] font-mono font-bold uppercase text-[var(--text-muted)]">
+            <label htmlFor="memoria-sanitaria-dotacion-l-hab-dia" className="text-caption font-mono font-bold uppercase text-[var(--text-muted)]">
               Dotación (L/hab/día)
             </label>
             <input id="memoria-sanitaria-dotacion-l-hab-dia"
               type="number"
-              className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-3 text-sm font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
+              className="w-full bg-[var(--bg-surface)] border-2 border-[var(--text-primary)] p-4 text-cuerpo font-mono font-bold rounded-none focus:outline-none focus:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               value={designParams.dotacion}
               onChange={(e) =>
                 setDesignParams((prev) => ({
@@ -1105,12 +1105,12 @@ export default function MemoriaSanitaria({
             />
           </div>
           <div className="min-w-0 p-4 bg-[var(--text-primary)] border-2 border-[var(--text-primary)] flex flex-col justify-center">
-            <p className="text-[10px] font-mono font-black uppercase text-[var(--status-warning)]">
+            <p className="text-caption font-mono font-black uppercase text-[var(--status-warning)]">
               Consumo Diario Total
             </p>
-            <p className="text-3xl font-black text-[var(--bg-surface)] break-all">
+            <p className="text-titulo font-black text-[var(--bg-surface)] break-all">
               {consumoDiarioTotal > 0 ? formatNumeroCL(consumoDiarioTotal) : "—"}{" "}
-              <span className="text-sm font-mono text-[var(--text-muted)]">
+              <span className="text-cuerpo font-mono text-[var(--text-muted)]">
                 L/día
               </span>
             </p>
@@ -1139,7 +1139,7 @@ export default function MemoriaSanitaria({
             key={t}
             onClick={() => setActiveNetwork(t)}
             className={cn(
-              "shrink-0 whitespace-nowrap px-4 @md:px-6 py-3 text-[11px] font-black uppercase transition-colors",
+              "shrink-0 whitespace-nowrap px-4 @md:px-6 py-4 text-caption font-black uppercase transition-colors",
               index !== 2 && "border-r-4 border-[var(--text-primary)]",
               t === activeNetwork
                 ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
@@ -1159,12 +1159,12 @@ export default function MemoriaSanitaria({
               className={cn(
                 "bg-[var(--bg-surface)] overflow-x-auto",
                 esFlujo
-                  ? "border border-[var(--border-default)] p-3 md:p-4"
+                  ? "border border-[var(--border-default)] p-4 md:p-4"
                   : "border-4 border-[var(--text-primary)] p-4 md:p-6 ",
               )}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-[var(--text-primary)]">
-                <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-wide">
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b-2 border-[var(--text-primary)]">
+                <h3 className="text-cuerpo font-black text-[var(--text-primary)] uppercase tracking-wide">
                   Tramos — {activeNetwork.replace("_", " ")}
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1205,7 +1205,7 @@ export default function MemoriaSanitaria({
                 </div>
               </div>
               {propuestosRed > 0 && (
-                <p className="mb-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[10px] normal-case tracking-normal text-[var(--text-secondary)]">
+                <p className="mb-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 text-caption normal-case tracking-normal text-[var(--text-secondary)]">
                   <strong className="uppercase text-[var(--text-primary)]">Estimativo</strong>
                   {" · "}
                   {propuestosRed} tramo(s) con largo propuesto por el sistema. No
@@ -1235,13 +1235,13 @@ export default function MemoriaSanitaria({
           </div>
         ) : (
           <div className="lg:col-span-12 space-y-6">
-            <div className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 md:p-3 overflow-x-auto">
-              <div className="flex flex-wrap items-end gap-3 mb-5 pb-4 border-b border-[var(--border-subtle)]">
-                <h3 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-wide">
+            <div className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 md:p-4 overflow-x-auto">
+              <div className="flex flex-wrap items-end gap-4 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+                <h3 className="text-caption font-black text-[var(--text-primary)] uppercase tracking-wide">
                   Cámaras de Inspección — Alcantarillado
                 </h3>
-                <label className="flex flex-col gap-1">
-                  <span className="text-[9.5px] font-bold uppercase text-[var(--text-muted)]">
+                <label className="flex flex-col gap-2">
+                  <span className="text-caption font-bold uppercase text-[var(--text-muted)]">
                     Cota de inicio (m)
                   </span>
                   <input
@@ -1256,7 +1256,7 @@ export default function MemoriaSanitaria({
                       }))
                     }
                     placeholder="Sin registro"
-                    className="w-32 border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 font-mono text-xs text-[var(--text-primary)]"
+                    className="w-32 border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-2 font-mono text-caption text-[var(--text-primary)]"
                   />
                 </label>
                 <B2BButton

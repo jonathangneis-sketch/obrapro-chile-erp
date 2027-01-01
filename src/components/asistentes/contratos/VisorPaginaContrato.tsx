@@ -56,7 +56,7 @@ export function VisorPaginaContrato({
   const datos = vigente?.datos;
   if (!datos) {
     return (
-      <p className="mt-2 flex items-center gap-2 text-xs text-[var(--text-muted)]" role="status">
+      <p className="mt-2 flex items-center gap-2 text-caption text-[var(--text-muted)]" role="status">
         <Loader2 size={14} className="animate-spin" aria-hidden /> Cargando página…
       </p>
     );
@@ -65,10 +65,10 @@ export function VisorPaginaContrato({
   const rango = extracto ? localizarExtracto(datos.texto, extracto) : null;
   return (
     <B2BPanel className="mt-2">
-      <p className="border-b border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <p className="border-b border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {datos.documento} · {datos.origen === "texto" ? "sección" : "página"} {datos.pagina} de {datos.totalPaginas}
       </p>
-      <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words px-3 py-2 font-sans text-[12.5px] leading-relaxed text-[var(--text-primary)]">
+      <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words px-4 py-2 font-sans text-caption leading-relaxed text-[var(--text-primary)]">
         {rango ? (
           <>
             {datos.texto.slice(0, rango.inicio)}

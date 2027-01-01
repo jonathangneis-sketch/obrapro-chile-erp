@@ -59,16 +59,16 @@ export default function PasoTipoElectrico({
   const tipoElegido = tipoProyectoPorId(plantilla);
   return (
     <div className="grid gap-6">
-      <fieldset className="grid gap-5">
-        <legend className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <fieldset className="grid gap-6">
+        <legend className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
           Tipo de proyecto
         </legend>
         {GRUPOS.map((grupo) => (
-          <div key={grupo} className="grid gap-3">
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+          <div key={grupo} className="grid gap-4">
+            <p className="text-caption font-semibold text-[var(--text-secondary)]">
               {grupo}
             </p>
-            <div className="grid gap-3 @2xl:grid-cols-3">
+            <div className="grid gap-4 @2xl:grid-cols-3">
               {TIPOS_PROYECTO_ELECTRICO.filter((p) => p.grupo === grupo).map(
                 (p) => {
                   const activa = p.id === plantilla;
@@ -91,14 +91,14 @@ export default function PasoTipoElectrico({
                         }`}
                         marcas={activa}
                       >
-                        <span className="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                        <span className="block font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)]">
                           {p.nombre}
                         </span>
-                        <span className="mt-2 block text-sm text-[var(--text-secondary)]">
+                        <span className="mt-2 block text-cuerpo text-[var(--text-secondary)]">
                           {p.descripcion}
                         </span>
                         {p.pliegosPropios.length > 0 && (
-                          <span className="mt-2 block text-xs text-[var(--text-muted)]">
+                          <span className="mt-2 block text-caption text-[var(--text-muted)]">
                             Verifica: {p.pliegosPropios.join(" · ")}
                           </span>
                         )}
@@ -111,7 +111,7 @@ export default function PasoTipoElectrico({
           </div>
         ))}
         {tipoElegido?.notaDemanda && (
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             {tipoElegido.notaDemanda}
           </p>
         )}

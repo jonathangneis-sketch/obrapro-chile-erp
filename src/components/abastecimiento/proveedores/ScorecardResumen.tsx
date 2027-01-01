@@ -26,7 +26,7 @@ export function ScorecardChip({ scorecard }: { scorecard: Scorecard | undefined 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <TrendingUp size={13} style={{ color: "var(--primary)" }} />
-      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>
+      <span style={{ fontSize: "var(--tipo-caption)", fontWeight: 600, color: "var(--text-primary)" }}>
         {scorecard.scoreGlobal}
       </span>
       <ConfiabilidadBadge nivel={scorecard.confiabilidad} />
@@ -53,7 +53,7 @@ export function ScorecardDetalle({ scorecard }: { scorecard: Scorecard | undefin
         }}
       >
         <ConfiabilidadBadge nivel="sin_datos" />
-        <p style={{ fontSize: 11, color: "var(--text-muted)", margin: "6px 0 0" }}>
+        <p style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", margin: "6px 0 0" }}>
           Sin recepciones de OC registradas en el proyecto activo — no hay
           desempeño medido que mostrar todavía.
         </p>
@@ -79,10 +79,10 @@ export function ScorecardDetalle({ scorecard }: { scorecard: Scorecard | undefin
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TrendingUp size={14} style={{ color: "var(--primary)" }} />
-          <span style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
+          <span style={{ fontSize: "var(--tipo-cuerpo)", fontWeight: 700, color: "var(--text-primary)" }}>
             {scorecard.scoreGlobal}
           </span>
-          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>/ 100</span>
+          <span style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}>/ 100</span>
         </div>
         <ConfiabilidadBadge nivel={scorecard.confiabilidad} />
       </div>
@@ -98,7 +98,7 @@ export function ScorecardDetalle({ scorecard }: { scorecard: Scorecard | undefin
         />
       )}
 
-      <p style={{ fontSize: 11, color: "var(--text-muted)", margin: 0 }}>
+      <p style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", margin: 0 }}>
         {scorecard.resumen}
       </p>
     </div>
@@ -124,7 +124,7 @@ function MetricaRow({
           display: "flex",
           justifyContent: "space-between",
           gap: 8,
-          fontSize: 11,
+          fontSize: "var(--tipo-caption)",
           color: "var(--text-secondary)",
           marginBottom: 3,
         }}

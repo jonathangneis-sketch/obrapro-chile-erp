@@ -73,7 +73,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
             {titulo && (
               <h3
                 style={{
-                  fontSize: 12,
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 700,
                   color: DS.colors.primary,
                   textTransform: "uppercase",
@@ -87,7 +87,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
             {descripcion && (
               <p
                 style={{
-                  fontSize: 11,
+                  fontSize: "var(--tipo-caption)",
                   color: DS.colors.textMuted,
                   lineHeight: 1.5,
                 }}
@@ -164,7 +164,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                         <div
                           style={{
                             marginTop: 3,
-                            fontSize: 10,
+                            fontSize: "var(--tipo-caption)",
                             color: DS.colors.textFaint,
                             fontStyle: "italic",
                           }}
@@ -226,7 +226,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                     <td
                       style={{
                         padding: `${py} ${px}`,
-                        fontSize: 10,
+                        fontSize: "var(--tipo-caption)",
                         color: DS.colors.textMuted,
                         verticalAlign: "top",
                         lineHeight: 1.5,
@@ -278,7 +278,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
         )}
         <span
           style={{
-            fontSize: 10,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 700,
             color: tono.color,
             textTransform: "uppercase",
@@ -300,7 +300,7 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
 
 const thStyle: React.CSSProperties = {
   padding: "11px 16px",
-  fontSize: 10,
+  fontSize: "var(--tipo-caption)",
   fontWeight: 700,
   textTransform: "uppercase" as const,
   letterSpacing: "0.1em",
@@ -350,7 +350,7 @@ const EstadoBadge = ({
         background: config.bg,
         border: `1px solid ${config.border}`,
         color: config.color,
-        fontSize: 9.5,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 800,
         letterSpacing: "0.08em",
         whiteSpace: "nowrap",
@@ -388,7 +388,7 @@ const StatusChip = ({
         borderRadius: 20,
         background: colors.bg,
         border: `1px solid ${colors.border}`,
-        fontSize: 10,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 700,
         color: colors.color,
       }}

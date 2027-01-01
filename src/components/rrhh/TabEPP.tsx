@@ -71,26 +71,26 @@ export default function TabEPP({ trabajador, onUpdate }: TabEPPProps) {
   return (
     <div className="space-y-6">
       <B2BPanel className="overflow-hidden">
-        <div className="px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl shrink-0">
+        <div className="px-6 py-6 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] rounded-xl shrink-0">
               <HardHat size={20} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)] tracking-tight">Equipos de Protección Personal (EPP)</h3>
-              <p className="text-sm text-[var(--text-secondary)] mt-0.5">Control de entrega de indumentaria y seguridad</p>
+              <h3 className="text-cuerpo font-bold text-[var(--text-primary)] tracking-tight">Equipos de Protección Personal (EPP)</h3>
+              <p className="text-cuerpo text-[var(--text-secondary)] mt-2">Control de entrega de indumentaria y seguridad</p>
             </div>
           </div>
           {isDelivered && (
-            <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] px-3 py-1.5 rounded-lg border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
+            <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] px-4 py-2 rounded-lg border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]">
               <ShieldCheck size={16} />
-              <span className="text-xs font-bold uppercase tracking-wide">Entregado</span>
+              <span className="text-caption font-bold uppercase tracking-wide">Entregado</span>
             </div>
           )}
         </div>
         
         <div className="p-6">
-          <p className="text-sm text-[var(--text-secondary)] mb-6">
+          <p className="text-cuerpo text-[var(--text-secondary)] mb-6">
             Selecciona los elementos que han sido entregados al trabajador. 
             Este registro sirve de respaldo ante fiscalizaciones de la Dirección del Trabajo y Mutual.
           </p>
@@ -125,7 +125,7 @@ function ItemEPP({ active, onClick, label }: { active: boolean; onClick: () => v
   return (
     <div 
       onClick={onClick}
-      className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
+      className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
         active 
           ? "border-[var(--status-info)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] " 
           : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
@@ -138,7 +138,7 @@ function ItemEPP({ active, onClick, label }: { active: boolean; onClick: () => v
       }`}>
         <Check size={14} strokeWidth={3} />
       </div>
-      <span className={`font-semibold text-sm ${active ? "text-[var(--status-info)] " : "text-[var(--text-primary)]"}`}>
+      <span className={`font-semibold text-cuerpo ${active ? "text-[var(--status-info)] " : "text-[var(--text-primary)]"}`}>
         {label}
       </span>
     </div>

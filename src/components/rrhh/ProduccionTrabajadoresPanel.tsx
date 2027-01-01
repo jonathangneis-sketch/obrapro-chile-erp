@@ -19,8 +19,8 @@ import { formatCLP } from "@/lib/utils/formatoMoneda";
 
 interface Opcion { id: string; nombre: string }
 
-const campo = "min-h-10 w-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 text-[13px]";
-const etiqueta = "block text-[10px] font-bold uppercase text-[var(--text-muted)]";
+const campo = "min-h-10 w-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 text-caption";
+const etiqueta = "block text-caption font-bold uppercase text-[var(--text-muted)]";
 
 export default function ProduccionTrabajadoresPanel() {
   const { sesion, user } = useAuth();
@@ -95,14 +95,14 @@ export default function ProduccionTrabajadoresPanel() {
   return (
     <B2BPanel relleno="normal" className="space-y-4">
       <div>
-        <h2 className="text-[14px] font-bold text-[var(--text-primary)]">Producción por trabajador</h2>
-        <p className="text-[12px] text-[var(--text-secondary)]">
+        <h2 className="text-cuerpo font-bold text-[var(--text-primary)]">Producción por trabajador</h2>
+        <p className="text-caption text-[var(--text-secondary)]">
           Cantidad ejecutada × precio pactado. Solo lo validado entra a la liquidación del mes.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-        <label className="space-y-1">
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+        <label className="space-y-2">
           <span className={etiqueta}>Trabajador</span>
           <select className={campo} value={trabajadorId} onChange={(e) => setTrabajadorId(e.target.value)}>
             <option value="">Selecciona…</option>
@@ -111,7 +111,7 @@ export default function ProduccionTrabajadoresPanel() {
             ))}
           </select>
         </label>
-        <label className="space-y-1">
+        <label className="space-y-2">
           <span className={etiqueta}>Período</span>
           <input type="month" className={campo} value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
         </label>
@@ -119,7 +119,7 @@ export default function ProduccionTrabajadoresPanel() {
 
       {trabajadorId && (
         <>
-          <ul className="divide-y divide-[var(--border-subtle)] text-[12px]">
+          <ul className="divide-y divide-[var(--border-subtle)] text-caption">
             {registros.length === 0 && <li className="py-2 text-[var(--text-secondary)]">Sin producción registrada en {periodo}.</li>}
             {registros.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -142,28 +142,28 @@ export default function ProduccionTrabajadoresPanel() {
             ))}
           </ul>
 
-          <div className="grid grid-cols-2 gap-3 @md:grid-cols-6">
-            <label className="col-span-2 space-y-1 @md:col-span-2">
+          <div className="grid grid-cols-2 gap-4 @md:grid-cols-6">
+            <label className="col-span-2 space-y-2 @md:col-span-2">
               <span className={etiqueta}>Concepto</span>
               <input className={campo} value={form.concepto} maxLength={120} placeholder="Trato — 03.02 Hormigón de losa"
                 onChange={(e) => setForm((p) => ({ ...p, concepto: e.target.value }))} />
             </label>
-            <label className="space-y-1">
+            <label className="space-y-2">
               <span className={etiqueta}>Fecha</span>
               <input type="date" className={campo} value={form.fecha} max={fechaHoyChile()}
                 onChange={(e) => setForm((p) => ({ ...p, fecha: e.target.value }))} />
             </label>
-            <label className="space-y-1">
+            <label className="space-y-2">
               <span className={etiqueta}>Unidad</span>
               <input className={campo} value={form.unidad} maxLength={8}
                 onChange={(e) => setForm((p) => ({ ...p, unidad: e.target.value }))} />
             </label>
-            <label className="space-y-1">
+            <label className="space-y-2">
               <span className={etiqueta}>Cantidad</span>
               <input inputMode="decimal" className={campo} value={form.cantidad}
                 onChange={(e) => setForm((p) => ({ ...p, cantidad: e.target.value }))} />
             </label>
-            <label className="space-y-1">
+            <label className="space-y-2">
               <span className={etiqueta}>Precio unitario</span>
               <input inputMode="numeric" className={campo} value={form.precio}
                 onChange={(e) => setForm((p) => ({ ...p, precio: e.target.value }))} />

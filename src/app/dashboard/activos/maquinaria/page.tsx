@@ -168,14 +168,14 @@ export default function MaquinariaPage() {
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
     color: "var(--text-primary)",
-    fontSize: "13px",
+    fontSize: "var(--tipo-caption)",
     outline: "none",
   };
 
   const labelStyle = {
     display: "block",
     marginBottom: "6px",
-    fontSize: "11px",
+    fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
@@ -203,7 +203,7 @@ export default function MaquinariaPage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando parque automotriz...
         </p>
       </div>
@@ -229,7 +229,7 @@ export default function MaquinariaPage() {
               color: "var(--text-inverse)",
               border: "none",
               padding: "8px 16px",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
               height: "36px",
@@ -270,7 +270,7 @@ export default function MaquinariaPage() {
         >
           <h2
             style={{
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
               margin: "0 0 20px 0",
@@ -438,7 +438,7 @@ export default function MaquinariaPage() {
                 border: "1px solid var(--border-default)",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -454,7 +454,7 @@ export default function MaquinariaPage() {
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: saving ? "not-allowed" : "pointer",
                 opacity: saving ? 0.7 : 1,
@@ -483,7 +483,7 @@ export default function MaquinariaPage() {
             style={{ margin: "0 auto 12px" }}
           />
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             No hay flota registrada en la empresa.
           </p>
@@ -516,7 +516,7 @@ export default function MaquinariaPage() {
                         style={{
                           padding: "10px 14px",
                           textAlign: "left",
-                          fontSize: "9.5px",
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-muted)",
@@ -551,7 +551,7 @@ export default function MaquinariaPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "13px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                             fontWeight: 700,
                             fontFamily: "monospace",
@@ -573,7 +573,7 @@ export default function MaquinariaPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "13px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                             fontWeight: 600,
                           }}
@@ -583,7 +583,7 @@ export default function MaquinariaPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "12px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
                         >
@@ -592,7 +592,7 @@ export default function MaquinariaPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "12px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
                         >
@@ -616,7 +616,7 @@ export default function MaquinariaPage() {
                           >
                             <span
                               style={{
-                                fontSize: "12px",
+                                fontSize: "var(--tipo-caption)",
                                 color: "var(--text-primary)",
                                 fontWeight: alertaMantencion ? 700 : 400,
                               }}
@@ -626,7 +626,7 @@ export default function MaquinariaPage() {
                             {alertaMantencion && item.estado === "Operativo" && (
                               <span
                                 style={{
-                                  fontSize: "10px",
+                                  fontSize: "var(--tipo-caption)",
                                   color: "var(--status-error)",
                                   fontWeight: 700,
                                   display: "flex",
@@ -647,7 +647,7 @@ export default function MaquinariaPage() {
                                 background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
                                 color: "var(--status-success)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                               }}
@@ -670,7 +670,7 @@ export default function MaquinariaPage() {
                                 background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
                                 color: "var(--status-warning)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                               }}
@@ -693,7 +693,7 @@ export default function MaquinariaPage() {
                                 background: "var(--bg-elevated)",
                                 color: "var(--text-muted)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                                 border: "1px solid var(--border-subtle)",
@@ -713,7 +713,7 @@ export default function MaquinariaPage() {
                                 color: "var(--status-warning)",
                                 borderRadius: "4px",
                                 padding: "4px 8px",
-                                fontSize: "11px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 600,
                                 cursor: "pointer",
                               }}
@@ -730,7 +730,7 @@ export default function MaquinariaPage() {
                                 color: "var(--status-success)",
                                 borderRadius: "4px",
                                 padding: "4px 8px",
-                                fontSize: "11px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 600,
                                 cursor: "pointer",
                               }}

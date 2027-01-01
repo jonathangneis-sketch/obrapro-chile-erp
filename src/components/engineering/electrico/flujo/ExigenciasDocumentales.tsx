@@ -41,18 +41,18 @@ export default function ExigenciasDocumentales({
   const filas = exigenciasDocumentales(tipoId, { potenciaKw, empalmeMT });
   if (filas.length === 0) {
     return (
-      <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
+      <B2BPanel relleno="normal" className="text-cuerpo text-[var(--text-secondary)]">
         Elige el tipo de proyecto para ver qué documentos exige el RIC N°18.
       </B2BPanel>
     );
   }
   return (
-    <B2BPanel relleno="normal" className="grid gap-3">
+    <B2BPanel relleno="normal" className="grid gap-4">
       <div>
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Documentos que exige este proyecto
         </p>
-        <p className="mt-1 text-xs text-[var(--text-muted)]">
+        <p className="mt-2 text-caption text-[var(--text-muted)]">
           Según RIC N°18 con la potencia declarada
           {empalmeMT === null
             ? ". Falta declarar la tensión del empalme en el paso «Datos»: lo que depende de ella queda «Por confirmar»"
@@ -62,23 +62,23 @@ export default function ExigenciasDocumentales({
           . No reemplaza la revisión del instalador.
         </p>
       </div>
-      <ul className="grid gap-3">
+      <ul className="grid gap-4">
         {filas.map((f) => (
           <li
             key={f.id}
-            className="grid gap-1 border-t border-[var(--border-subtle)] pt-3 first:border-t-0 first:pt-0"
+            className="grid gap-2 border-t border-[var(--border-subtle)] pt-4 first:border-t-0 first:pt-0"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-[var(--text-primary)]">
+              <span className="text-cuerpo font-semibold text-[var(--text-primary)]">
                 {f.nombre}
               </span>
               <B2BBadge tono={f.estado === "exigible" ? "alerta" : "neutro"}>
                 {ETIQUETA_ESTADO[f.estado]}
               </B2BBadge>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">{f.numeral}</p>
-            <p className="text-xs text-[var(--text-secondary)]">{f.motivo}</p>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-muted)]">{f.numeral}</p>
+            <p className="text-caption text-[var(--text-secondary)]">{f.motivo}</p>
+            <p className="text-caption text-[var(--text-secondary)]">
               {ETIQUETA_APP[f.app]}: {f.nota}
             </p>
           </li>

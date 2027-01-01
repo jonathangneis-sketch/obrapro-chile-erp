@@ -12,7 +12,7 @@ export function EstadoMarca({ estado, className = "" }: { estado: EstadoActivida
   const Icono = ICONO[estado];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] ${
+      className={`inline-flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] ${
         estado === "bloqueada" ? "underline decoration-2 underline-offset-4" : ""
       } ${className}`}
     >

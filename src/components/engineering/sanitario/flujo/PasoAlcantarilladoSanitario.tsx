@@ -32,16 +32,16 @@ export default function PasoAlcantarilladoSanitario({
   return (
     <div className="grid gap-4">
       {/* Resumen */}
-      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-3">
+      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)]">
             <GitBranch size={20} />
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
               Red de Alcantarillado y Evacuación (AS)
             </span>
-            <span className="block font-mono text-lg font-bold text-[var(--text-primary)]">
+            <span className="block font-mono text-titulo font-bold text-[var(--text-primary)]">
               {tramosCount > 0
                 ? `${tramosCount} tramo(s) entre cámaras`
                 : "—"}
@@ -58,7 +58,7 @@ export default function PasoAlcantarilladoSanitario({
           <button
             type="button"
             onClick={() => setExpandido((v) => !v)}
-            className="flex items-center gap-1 border border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            className="flex items-center gap-2 border border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
           >
             {expandido ? (
               <>
@@ -74,7 +74,7 @@ export default function PasoAlcantarilladoSanitario({
       </B2BPanel>
 
       {!expandido && (
-        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="text-caption text-[var(--text-secondary)]">
           Las cámaras de inspección (CI), pendientes hidráulicas (mínimo 3% según RIDAA),
           diámetros (110 mm) y cotas de radier se gestionan en la herramienta expandible.
           Cada par de cámaras consecutivas cuenta como un tramo.

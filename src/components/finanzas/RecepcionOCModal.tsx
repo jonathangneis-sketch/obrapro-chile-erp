@@ -53,8 +53,8 @@ interface Props {
 }
 
 const CAMPO =
-  "border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1.5 text-[12px] text-[var(--text-primary)]";
-const ROTULO = "mb-1 block text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]";
+  "border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-2 text-caption text-[var(--text-primary)]";
+const ROTULO = "mb-2 block text-caption font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]";
 
 export default function RecepcionOCModal({
   oc,
@@ -210,8 +210,8 @@ export default function RecepcionOCModal({
   const pie = (
     <div className="flex w-full flex-col gap-2">
       {errores.length > 0 && (
-        <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)]">
-          <AlertTriangle size={13} className="mt-0.5 shrink-0 text-[var(--status-error)]" />
+        <div className="flex items-start gap-2 text-caption text-[var(--text-secondary)]">
+          <AlertTriangle size={13} className="mt-2 shrink-0 text-[var(--status-error)]" />
           <span>{errores[0]}</span>
         </div>
       )}
@@ -236,7 +236,7 @@ export default function RecepcionOCModal({
       tamano="md"
       pie={pie}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label>
           <span className={ROTULO}>Folio guía de despacho</span>
           <input
@@ -263,14 +263,14 @@ export default function RecepcionOCModal({
         </label>
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_70px_90px] gap-2.5 border-b border-[var(--border-subtle)] py-1.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_70px_90px] gap-2 border-b border-[var(--border-subtle)] py-2 text-caption font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
         <div>Descripción</div>
         <div className="text-right">Pendiente</div>
         <div className="text-right">Recibido</div>
       </div>
 
       {items.length === 0 && (
-        <p className="py-4 text-[12px] text-[var(--text-muted)]">Todas las líneas de esta OC ya fueron recibidas.</p>
+        <p className="py-4 text-caption text-[var(--text-muted)]">Todas las líneas de esta OC ya fueron recibidas.</p>
       )}
 
       {items.map((it) => {
@@ -279,11 +279,11 @@ export default function RecepcionOCModal({
         const nov = novedades[it.id] ?? { itemOCId: it.id };
         const abierta = abiertas[it.id] ?? false;
         return (
-          <div key={it.id} className="border-b border-[var(--border-subtle)] py-2.5">
-            <div className="grid grid-cols-[minmax(0,1fr)_70px_90px] items-center gap-2.5">
+          <div key={it.id} className="border-b border-[var(--border-subtle)] py-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_70px_90px] items-center gap-2">
               <div className="min-w-0 [overflow-wrap:anywhere]">
-                <div className="text-[12px] font-medium text-[var(--text-primary)]">{it.descripcion}</div>
-                <div className="text-[9.5px] text-[var(--text-muted)]">
+                <div className="text-caption font-medium text-[var(--text-primary)]">{it.descripcion}</div>
+                <div className="text-caption text-[var(--text-muted)]">
                   {it.unidad} · pedido {it.cantidad}
                   {it.cantidadRecibidaAcumulada ? ` · ya recibido ${it.cantidadRecibidaAcumulada}` : ""}
                   {it.partidaId ? " · imputa a partida" : " · sin partida"}
@@ -294,12 +294,12 @@ export default function RecepcionOCModal({
                   variant="ghost"
                   tamano="sm"
                   onClick={() => setAbiertas((p) => ({ ...p, [it.id]: !abierta }))}
-                  className="mt-1 text-[10.5px] font-semibold text-[var(--text-secondary)] underline underline-offset-2"
+                  className="mt-2 text-caption font-semibold text-[var(--text-secondary)] underline underline-offset-2"
                 >
                   {abierta ? "Ocultar novedad" : "Llegó dañado o de más"}
                 </B2BButton>
               </div>
-              <div className="text-right font-mono text-[12px] text-[var(--text-secondary)]">{pendiente}</div>
+              <div className="text-right font-mono text-caption text-[var(--text-secondary)]">{pendiente}</div>
               <input aria-label="Cantidad recibida"
                 type="number"
                 min={0}
@@ -310,7 +310,7 @@ export default function RecepcionOCModal({
               />
             </div>
             {abierta && (
-              <div className="mt-2 grid gap-2 bg-[var(--bg-elevated)] p-2.5 sm:grid-cols-2">
+              <div className="mt-2 grid gap-2 bg-[var(--bg-elevated)] p-2 sm:grid-cols-2">
                 <label>
                   <span className={ROTULO}>Rechazado (no entra)</span>
                   <div className="flex gap-2">
@@ -359,7 +359,7 @@ export default function RecepcionOCModal({
         );
       })}
 
-      <label className="mt-3 block">
+      <label className="mt-4 block">
         <span className={ROTULO}>Observación</span>
         <input
           value={observacion}

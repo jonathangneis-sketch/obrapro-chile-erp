@@ -17,7 +17,7 @@ export function ClasifBadge({
         background: `color-mix(in srgb, ${color} 13%, transparent)`,
         color,
         border: `1px solid color-mix(in srgb, ${color} 33%, transparent)`,
-        fontSize: "10px",
+        fontSize: "var(--tipo-caption)",
         fontWeight: 700,
         padding: "2px 8px",
         borderRadius: "4px",

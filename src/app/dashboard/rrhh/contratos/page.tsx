@@ -252,7 +252,7 @@ export default function ContratosPage() {
 
   return (
     <div className="flex flex-col gap-6 bg-[var(--bg-base)]">
-      <div className="mx-auto w-full max-w-7xl flex flex-col gap-5 p-4 @md:p-6 @3xl:p-8">
+      <div className="mx-auto w-full max-w-7xl flex flex-col gap-6 p-4 @md:p-6 @3xl:p-8">
         <BackLink href="/dashboard/rrhh" label="Centro de Operaciones RRHH" />
 
         <EncabezadoPagina
@@ -288,12 +288,12 @@ export default function ContratosPage() {
                   <PenTool size={18} className="text-[var(--status-warning)]" />{" "}
                   Escrituración Pendiente
                 </h3>
-                <span className="text-xs font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] rounded-lg">
+                <span className="text-caption font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] rounded-lg">
                   {onboardingPendientes.length} Alertas
                 </span>
               </div>
 
-              <div className="p-4 flex-1 overflow-y-auto space-y-3">
+              <div className="p-4 flex-1 overflow-y-auto space-y-4">
                 {onboardingPendientes.length === 0 && (
                   <div className="text-center p-6 text-[var(--text-muted)]">
                     Todos los trabajadores tienen contrato digitalizado.
@@ -302,28 +302,28 @@ export default function ContratosPage() {
                 {onboardingPendientes.map((req) => (
                   <div
                     key={req.id}
-                    className={`p-3 border rounded-xl flex flex-col justify-between gap-3 transition-colors ${req.diasRestantes < 0 ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] " : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]"}`}
+                    className={`p-4 border rounded-xl flex flex-col justify-between gap-4 transition-colors ${req.diasRestantes < 0 ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] " : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[color-mix(in_srgb,var(--status-warning)_50%,transparent)]"}`}
                   >
                     <div className="min-w-0 break-words">
                       <h4 className="font-bold text-[var(--text-primary)]">
                         {req.name}
                       </h4>
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      <p className="text-caption text-[var(--text-muted)] mt-2">
                         {req.rut} • {req.tipo}
                       </p>
-                      <p className="text-xs font-mono mt-2 flex items-center gap-1 opacity-80">
+                      <p className="text-caption font-mono mt-2 flex items-center gap-2 opacity-80">
                         <Clock size={12} /> Ingreso: {req.fechaIngreso} (Plazo
                         legal: {req.diasLegales} días)
                       </p>
                     </div>
                     <div className="text-right">
                       {req.diasRestantes < 0 ? (
-                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] font-bold text-xs rounded-lg">
+                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] font-bold text-caption rounded-lg">
                           <AlertCircle size={14} /> ¡Infracción DT! (
                           {Math.abs(req.diasRestantes)} días tarde)
                         </div>
                       ) : (
-                        <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] font-bold text-xs rounded-lg">
+                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] font-bold text-caption rounded-lg">
                           <Clock size={14} /> Quedan {req.diasRestantes} días
                         </div>
                       )}
@@ -363,12 +363,12 @@ export default function ContratosPage() {
                   />{" "}
                   Próximos Vencimientos
                 </h3>
-                <span className="text-xs font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-lg">
+                <span className="text-caption font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-lg">
                   {contratosVencimiento.length} Críticos
                 </span>
               </div>
 
-              <div className="p-4 flex-1 overflow-y-auto space-y-3">
+              <div className="p-4 flex-1 overflow-y-auto space-y-4">
                 {contratosVencimiento.length === 0 && (
                   <div className="text-center p-6 text-[var(--text-muted)]">
                     No hay contratos por vencer en los próximos 30 días.
@@ -377,19 +377,19 @@ export default function ContratosPage() {
                 {contratosVencimiento.map((contrato) => (
                   <div
                     key={contrato.id}
-                    className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] transition-colors"
+                    className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] transition-colors"
                   >
-                    <div className="flex flex-wrap justify-between items-start gap-2 mb-3">
+                    <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
                       <div className="min-w-0 break-words">
                         <h4 className="font-bold text-[var(--text-primary)]">
                           {contrato.name}
                         </h4>
-                        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                        <p className="text-caption text-[var(--text-muted)] mt-2">
                           {contrato.cargo}
                         </p>
                       </div>
                       <div
-                        className={`px-2.5 py-1 rounded-md text-xs font-bold border ${contrato.diasRestantes < 0 ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] " : "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "}`}
+                        className={`px-2 py-1 rounded-md text-caption font-bold border ${contrato.diasRestantes < 0 ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] " : "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "}`}
                       >
                         {contrato.diasRestantes < 0
                           ? `Vencido hace ${Math.abs(contrato.diasRestantes)} días`
@@ -397,7 +397,7 @@ export default function ContratosPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 bg-[var(--bg-elevated)] p-2 rounded-lg text-xs font-mono text-[var(--text-secondary)] mb-4">
+                    <div className="flex items-center gap-2 bg-[var(--bg-elevated)] p-2 rounded-lg text-caption font-mono text-[var(--text-secondary)] mb-4">
                       <FileSignature size={14} className="opacity-50" />
                       <span>
                         Requiere verificar cantidad de anexos previos.
@@ -407,7 +407,7 @@ export default function ContratosPage() {
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleRenovar(contrato)}
-                        className="flex-1 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-bold py-2 rounded-lg transition-colors"
+                        className="flex-1 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] text-caption font-bold py-2 rounded-lg transition-colors"
                       >
                         Renovar Contrato
                       </button>
@@ -415,7 +415,7 @@ export default function ContratosPage() {
                         onClick={() =>
                           router.push("/dashboard/rrhh/finiquitos")
                         }
-                        className="flex-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] text-xs font-bold py-2 rounded-lg transition-colors border border-[color-mix(in_srgb,var(--status-error)_50%,transparent)]"
+                        className="flex-1 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] text-caption font-bold py-2 rounded-lg transition-colors border border-[color-mix(in_srgb,var(--status-error)_50%,transparent)]"
                       >
                         Liquidar / Finiquitar
                       </button>
@@ -435,12 +435,12 @@ export default function ContratosPage() {
                   />{" "}
                   Riesgo Legal: Indefinido
                 </h3>
-                <span className="text-xs font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] rounded-lg">
+                <span className="text-caption font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] rounded-lg">
                   {alertasConversionIndefinido.length} Alertas
                 </span>
               </div>
-              <div className="p-3 bg-[color-mix(in_srgb,var(--status-warning)_70%,transparent)] border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] shrink-0">
-                <p className="text-[11px] text-[var(--status-warning)] font-medium leading-relaxed">
+              <div className="p-4 bg-[color-mix(in_srgb,var(--status-warning)_70%,transparent)] border-b border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] shrink-0">
+                <p className="text-caption text-[var(--status-warning)] font-medium leading-relaxed">
                   Art. 159 N°4 CT: el plazo fijo pasa a{" "}
                   <strong>indefinido</strong> si el trabajador sigue trabajando
                   después del vencimiento, con la segunda renovación, o se
@@ -448,9 +448,9 @@ export default function ContratosPage() {
                   servicios en 15 meses. Se avisa 15 días antes del vencimiento.
                 </p>
               </div>
-              <div className="p-4 flex-1 overflow-y-auto space-y-3">
+              <div className="p-4 flex-1 overflow-y-auto space-y-4">
                 {alertasConversionIndefinido.length === 0 && (
-                  <div className="text-center p-6 text-[var(--text-muted)] text-sm">
+                  <div className="text-center p-6 text-[var(--text-muted)] text-cuerpo">
                     No hay contratos a plazo fijo por vencer ni convertidos en
                     indefinidos.
                   </div>
@@ -458,7 +458,7 @@ export default function ContratosPage() {
                 {alertasConversionIndefinido.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-3 border rounded-xl flex flex-col gap-2 ${
+                    className={`p-4 border rounded-xl flex flex-col gap-2 ${
                       item.yaConvertido
                         ? "bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border-[color-mix(in_srgb,var(--status-error)_50%,transparent)] "
                         : "bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] "
@@ -466,15 +466,15 @@ export default function ContratosPage() {
                   >
                     <div className="flex flex-wrap justify-between items-start gap-2">
                       <div className="min-w-0 break-words">
-                        <h4 className="font-bold text-[var(--text-primary)] text-sm">
+                        <h4 className="font-bold text-[var(--text-primary)] text-cuerpo">
                           {item.name}
                         </h4>
-                        <p className="text-xs text-[var(--text-muted)]">
+                        <p className="text-caption text-[var(--text-muted)]">
                           {item.rut} • {item.cargo}
                         </p>
                       </div>
                       <div
-                        className={`px-2.5 py-1 rounded-md text-xs font-bold ${
+                        className={`px-2 py-1 rounded-md text-caption font-bold ${
                           item.yaConvertido
                             ? "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] "
                             : "bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] "
@@ -485,7 +485,7 @@ export default function ContratosPage() {
                           : `Vence en ${Math.max(0, item.evaluacion.diasParaTermino ?? 0)} días`}
                       </div>
                     </div>
-                    <p className="text-[11.5px] text-[var(--text-secondary)]">
+                    <p className="text-caption text-[var(--text-secondary)]">
                       {item.evaluacion.mensaje}
                     </p>
                     <B2BButton

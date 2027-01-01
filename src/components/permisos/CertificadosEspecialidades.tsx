@@ -94,13 +94,13 @@ export function CertificadosEspecialidades({ proyectoId }: { proyectoId: string 
   };
 
   return (
-    <section aria-labelledby="certificados-titulo" className="mt-8 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-labelledby="certificados-titulo" className="mt-8 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 id="certificados-titulo" className="font-display text-base font-bold text-[var(--text-primary)]">
+          <h2 id="certificados-titulo" className="font-display text-cuerpo font-bold text-[var(--text-primary)]">
             Certificados de especialidades
           </h2>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption text-[var(--text-secondary)]">
             Lleva aquí el registro. ObraPro no tramita ni emite certificados ante la SEC ni otras entidades.
           </p>
         </div>
@@ -128,20 +128,20 @@ export function CertificadosEspecialidades({ proyectoId }: { proyectoId: string 
               <li key={c.id}>
                 <B2BPanel
                   relleno="compacto"
-                  className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between"
+                  className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between"
                 >
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold text-[var(--text-primary)]">
+                    <p className="break-words text-cuerpo font-semibold text-[var(--text-primary)]">
                       {c.tipo} · {c.especialidad}
                     </p>
-                    <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">
+                    <p className="mt-2 break-words text-caption text-[var(--text-secondary)]">
                       {c.numero ? `N° ${c.numero}` : "Sin número"}
                       {c.emisor ? ` · ${c.emisor}` : ""}
                       {c.fechaEmision ? ` · Emitido ${formatFechaCL(c.fechaEmision)}` : ""}
                       {c.fechaVencimiento ? ` · Vence ${formatFechaCL(c.fechaVencimiento)}` : ""}
                     </p>
                     {c.partidaNombre && (
-                      <p className="mt-1 break-words text-xs text-[var(--text-muted)]">Partida: {c.partidaNombre}</p>
+                      <p className="mt-2 break-words text-caption text-[var(--text-muted)]">Partida: {c.partidaNombre}</p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

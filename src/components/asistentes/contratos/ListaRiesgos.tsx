@@ -49,8 +49,8 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
   if (riesgos.length === 0) {
     return (
       <B2BPanel relleno="normal" vacio className="text-center">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">El análisis no registra riesgos</p>
-        <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">El análisis no registra riesgos</p>
+        <p className="mx-auto mt-2 max-w-xl text-caption leading-relaxed text-[var(--text-secondary)]">
           No encontró cláusulas riesgosas con cita en los documentos entregados. Revisa «No está en los documentos»: lo que el asistente no halló también es información.
         </p>
       </B2BPanel>
@@ -64,10 +64,10 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
 
   return (
     <div className="space-y-4">
-      <B2BPanel relleno="normal" className="space-y-3" role="group" aria-label="Filtros de riesgos">
+      <B2BPanel relleno="normal" className="space-y-4" role="group" aria-label="Filtros de riesgos">
         <div>
           <span className={etiquetaClase} id="rc-filtro-sev">Severidad</span>
-          <div className="grid grid-cols-2 @md:grid-cols-4 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1" role="radiogroup" aria-labelledby="rc-filtro-sev">
+          <div className="grid grid-cols-2 @md:grid-cols-4 gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1" role="radiogroup" aria-labelledby="rc-filtro-sev">
             {opciones.map((o) => (
               <B2BButton
                 key={o.valor}
@@ -75,7 +75,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
                 role="radio"
                 aria-checked={severidad === o.valor}
                 onClick={() => setSeveridad(o.valor)}
-                className={`min-h-11 min-w-0 px-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors @md:px-3 ${
+                className={`min-h-11 min-w-0 px-1 font-mono text-caption font-bold uppercase tracking-wider transition-colors @md:px-4 ${
                   severidad === o.valor ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -84,7 +84,7 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
             ))}
           </div>
         </div>
-        <div className="grid gap-3 @md:grid-cols-[minmax(0,1fr)_auto] @md:items-end">
+        <div className="grid gap-4 @md:grid-cols-[minmax(0,1fr)_auto] @md:items-end">
           <div>
             <label htmlFor="rc-filtro-cat" className={etiquetaClase}>Categoría</label>
             <select id="rc-filtro-cat" className={inputClase} value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaRiesgo | "todas")}>
@@ -96,13 +96,13 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
               ))}
             </select>
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-[var(--text-primary)]">
+          <div className="flex flex-col gap-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-caption text-[var(--text-primary)]">
               <input type="checkbox" className="h-4 w-4 accent-[var(--ink)]" checked={soloNoVerificados} onChange={(e) => setSoloNoVerificados(e.target.checked)} />
               Solo con cita no verificada ({noVerificados})
             </label>
             {descartados > 0 && (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-[var(--text-primary)]">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-caption text-[var(--text-primary)]">
                 <input type="checkbox" className="h-4 w-4 accent-[var(--ink)]" checked={verDescartados} onChange={(e) => setVerDescartados(e.target.checked)} />
                 Mostrar descartados ({descartados})
               </label>
@@ -111,16 +111,16 @@ export function ListaRiesgos({ riesgos, penalidades, documentos, proyectoId, rev
         </div>
       </B2BPanel>
 
-      <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)]" role="status" aria-live="polite">
+      <p className="font-mono text-caption uppercase tracking-wider text-[var(--text-secondary)]" role="status" aria-live="polite">
         Mostrando {visibles.length} de {verDescartados ? riesgos.length : vigentes}
       </p>
 
       {visibles.length === 0 ? (
         <B2BPanel relleno="normal" vacio className="text-center">
-          <p className="text-[13px] text-[var(--text-secondary)]">Ningún riesgo coincide con los filtros.</p>
+          <p className="text-caption text-[var(--text-secondary)]">Ningún riesgo coincide con los filtros.</p>
         </B2BPanel>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {visibles.map((r) => (
             <TarjetaRiesgo
               key={r.id}

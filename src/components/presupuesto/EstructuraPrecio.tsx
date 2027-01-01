@@ -39,14 +39,14 @@ function Fila({
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-3 py-1.5 font-mono ${
-        nivel === 1 ? "pl-4 text-[11px] text-[var(--text-secondary)]" : "text-xs"
+      className={`flex items-baseline justify-between gap-4 py-2 font-mono ${
+        nivel === 1 ? "pl-4 text-caption text-[var(--text-secondary)]" : "text-caption"
       } ${fuerte ? "font-bold text-[var(--text-primary)]" : ""}`}
     >
       <span className="min-w-0">{concepto}</span>
-      <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
+      <span className="flex shrink-0 items-baseline gap-4 tabular-nums">
         {pctCD !== undefined && (
-          <span className="text-[10px] text-[var(--text-muted)]">{pct(pctCD)}</span>
+          <span className="text-caption text-[var(--text-muted)]">{pct(pctCD)}</span>
         )}
         <span>{formatCLP(monto)}</span>
       </span>
@@ -67,8 +67,8 @@ export function EstructuraPrecio({
   const factor = cd > 0 ? cierre.subtotalNeto / cd : 0;
   const desglose = cierre.desglose;
   return (
-    <B2BPanel relleno="normal" className="grid gap-1">
-      <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+    <B2BPanel relleno="normal" className="grid gap-2">
+      <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         Estructura del precio
       </p>
       <Fila concepto="Costo directo" monto={cd} fuerte />
@@ -104,18 +104,18 @@ export function EstructuraPrecio({
         <Fila concepto="Precio neto" monto={cierre.subtotalNeto} fuerte />
         <Fila concepto={`IVA ${cierre.ivaPct} %`} monto={cierre.montoIva} />
       </div>
-      <div className="mt-2 flex items-baseline justify-between gap-3 bg-[var(--text-primary)] px-3 py-3 font-mono text-[var(--bg-surface)]">
-        <span className="text-[11px] font-bold uppercase tracking-widest">Total</span>
-        <span className="text-lg font-bold tabular-nums">{formatCLP(cierre.totalPresupuesto)}</span>
+      <div className="mt-2 flex items-baseline justify-between gap-4 bg-[var(--text-primary)] px-4 py-4 font-mono text-[var(--bg-surface)]">
+        <span className="text-caption font-bold uppercase tracking-widest">Total</span>
+        <span className="text-titulo font-bold tabular-nums">{formatCLP(cierre.totalPresupuesto)}</span>
       </div>
-      <p className="mt-2 font-mono text-[10.5px] text-[var(--text-muted)]">
+      <p className="mt-2 font-mono text-caption text-[var(--text-muted)]">
         Factor de venta (precio neto ÷ costo directo):{" "}
         <strong className="text-[var(--text-primary)]">
           {factor > 0 ? factor.toLocaleString("es-CL", { maximumFractionDigits: 3 }) : "—"}
         </strong>
       </p>
       {!desglose && cierre.gastosGenerales.monto > 0 && (
-        <p className="font-mono text-[10.5px] text-[var(--text-muted)]">
+        <p className="font-mono text-caption text-[var(--text-muted)]">
           Sin desglose: un {pct(cierre.gastosGenerales.pct)} fijo del costo directo agrupa costos indirectos y gastos
           generales sin distinguirlos.
         </p>

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Empresa" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div data-fila-volver="panel" className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-3">
+      <div data-fila-volver="panel" className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-4">
         <BackLink href="/dashboard" label="Volver al Panel" />
       </div>
       {children}

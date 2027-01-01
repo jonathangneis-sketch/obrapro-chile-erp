@@ -39,21 +39,21 @@ export default function PasoRedGas({
   return (
     <div className="grid gap-4">
       {/* Resumen compacto */}
-      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-3">
+      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-4">
           <div>
-            <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
               Artefactos
             </span>
-            <span className="block font-mono text-lg font-bold text-[var(--text-primary)]">
+            <span className="block font-mono text-titulo font-bold text-[var(--text-primary)]">
               {artefactosCount > 0 ? artefactosCount : "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
               Tramos
             </span>
-            <span className="block font-mono text-lg font-bold text-[var(--text-primary)]">
+            <span className="block font-mono text-titulo font-bold text-[var(--text-primary)]">
               {tramosCount > 0 ? tramosCount : "—"}
             </span>
           </div>
@@ -67,7 +67,7 @@ export default function PasoRedGas({
           <button
             type="button"
             onClick={() => setExpandido((v) => !v)}
-            className="flex items-center gap-1 border border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            className="flex items-center gap-2 border border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
           >
             {expandido ? (
               <>
@@ -85,7 +85,7 @@ export default function PasoRedGas({
       {/* Aviso de fuente única */}
       {!expandido && (
         <B2BPanel relleno="normal">
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             La red completa (artefactos, tramos, accesorios e isométrico) se declara en la
             herramienta de gas expandible. Expande para editar.
           </p>

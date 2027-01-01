@@ -441,12 +441,12 @@ export default function FlujoElectrico({ projectId }: { projectId: string }) {
           <B2BPanel
             relleno="normal"
             role="note"
-            className="border-l-4 border-l-[var(--primary)] text-sm font-semibold text-[var(--text-primary)]"
+            className="border-l-4 border-l-[var(--primary)] text-cuerpo font-semibold text-[var(--text-primary)]"
           >
             {AVISO_BORRADOR_LARGO}
           </B2BPanel>
-          <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          <B2BPanel relleno="normal" className="text-cuerpo text-[var(--text-secondary)]">
+            <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
               Qué presentar en la SEC
             </p>
             <p className="mt-2">

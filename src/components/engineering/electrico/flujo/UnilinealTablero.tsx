@@ -100,7 +100,7 @@ export default function UnilinealTablero({
 
   if (!unilineal) {
     return (
-      <B2BPanel relleno="normal" vacio className="text-sm text-[var(--text-secondary)]">
+      <B2BPanel relleno="normal" vacio className="text-cuerpo text-[var(--text-secondary)]">
         Sin circuitos completos: el unilineal se dibuja cuando el cuadro de
         cargas tenga al menos un circuito con potencia y largo.
       </B2BPanel>
@@ -112,7 +112,7 @@ export default function UnilinealTablero({
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
-      className="grid gap-3"
+      className="grid gap-4"
     >
       <B2BPanel relleno="compacto" className="overflow-x-auto">
         <div
@@ -154,7 +154,7 @@ export default function UnilinealTablero({
       {bloqueos.length > 0 && (
         <ul
           role="alert"
-          className="grid gap-1 border border-[var(--status-warning)] p-3 text-xs text-[var(--status-warning)]"
+          className="grid gap-2 border border-[var(--status-warning)] p-4 text-caption text-[var(--status-warning)]"
         >
           {bloqueos.map((b) => (
             <li key={b}>Exportación bloqueada: {b}</li>
@@ -162,7 +162,7 @@ export default function UnilinealTablero({
         </ul>
       )}
       <DetallePlegable titulo={`Simbología del esquema · ${FUENTE_SIMBOLOGIA}`}>
-        <ul className="grid gap-1 text-xs text-[var(--text-secondary)]">
+        <ul className="grid gap-2 text-caption text-[var(--text-secondary)]">
           {simbologiaUsada(entrada!).map((sm, i) => (
             <li key={sm.id}>
               <span className="font-mono font-bold text-[var(--text-primary)]">
@@ -172,10 +172,10 @@ export default function UnilinealTablero({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-[var(--text-muted)]">{NOTA_SIMBOLOGIA}</p>
+        <p className="mt-2 text-caption text-[var(--text-muted)]">{NOTA_SIMBOLOGIA}</p>
       </DetallePlegable>
       <DetallePlegable titulo={`Conductor de protección (PE) por circuito · ${FUENTE_PE}`}>
-        <ul className="grid gap-1 text-xs text-[var(--text-secondary)]">
+        <ul className="grid gap-2 text-caption text-[var(--text-secondary)]">
           {entrada!.circuitos.map((c) => {
             const k = criterioPE(c.seccionMm2);
             return (
@@ -188,15 +188,15 @@ export default function UnilinealTablero({
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-[var(--text-muted)]">{NOTA_CRITERIO_PE}</p>
+        <p className="mt-2 text-caption text-[var(--text-muted)]">{NOTA_CRITERIO_PE}</p>
       </DetallePlegable>
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         Generado desde el cuadro de cargas. El esquema de tierra, la resistencia
         y la sección del alimentador salen de la verificación de abajo.
         {unilineal.pendientes.length > 0 &&
           ` Por verificar: ${unilineal.pendientes.join(", ").toLowerCase()}.`}
       </p>
-      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+      <p className="text-caption font-semibold text-[var(--text-secondary)]">
         {AVISO_BORRADOR_LARGO}
       </p>
     </motion.div>

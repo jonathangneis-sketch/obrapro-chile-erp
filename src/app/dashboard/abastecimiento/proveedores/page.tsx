@@ -126,11 +126,11 @@ const inputSt: React.CSSProperties = {
   border: "1px solid var(--border-default)",
   borderRadius: 7,
   color: "var(--text-primary)",
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   outline: "none",
 };
 const labelSt: React.CSSProperties = {
-  fontSize: 11,
+  fontSize: "var(--tipo-caption)",
   fontWeight: 600,
   color: "var(--text-secondary)",
 };
@@ -143,14 +143,14 @@ const btnPrimSt: React.CSSProperties = {
   border: "none",
   background: "var(--primary)",
   color: "var(--text-inverse)",
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   fontWeight: 600,
   cursor: "pointer",
 };
 const btnSecSt: React.CSSProperties = {
   padding: "8px 14px",
   borderRadius: 8,
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   cursor: "pointer",
   background: "var(--bg-elevated)",
   border: "1px solid var(--border-default)",
@@ -173,7 +173,7 @@ function Field({
       <label style={labelSt}>{label}</label>
       <div style={{ marginTop: 4 }}>{children}</div>
       {error && (
-        <p style={{ color: "var(--status-error)", fontSize: 11, marginTop: 3 }}>{error}</p>
+        <p style={{ color: "var(--status-error)", fontSize: "var(--tipo-caption)", marginTop: 3 }}>{error}</p>
       )}
     </div>
   );
@@ -196,7 +196,7 @@ function InfoRow({
       <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
         <p
           style={{
-            fontSize: 10,
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
             margin: "0 0 1px",
           }}
@@ -205,7 +205,7 @@ function InfoRow({
         </p>
         <p
           style={{
-            fontSize: 13,
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-primary)",
             margin: 0,
             fontFamily: mono ? "var(--font-mono)" : undefined,
@@ -469,7 +469,7 @@ export default function ProveedoresPage() {
           <p
             style={{
               color: "var(--text-muted)",
-              fontSize: 14,
+              fontSize: "var(--tipo-cuerpo)",
               margin: "0 0 16px",
             }}
           >
@@ -522,7 +522,7 @@ export default function ProveedoresPage() {
                   <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                     <div
                       style={{
-                        fontSize: 13,
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 600,
                         color: "var(--text-primary)",
                         whiteSpace: "nowrap",
@@ -534,7 +534,7 @@ export default function ProveedoresPage() {
                     </div>
                     <div
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                         fontFamily: "var(--font-mono)",
                       }}
@@ -557,7 +557,7 @@ export default function ProveedoresPage() {
                       <span
                         key={esp}
                         style={{
-                          fontSize: 10,
+                          fontSize: "var(--tipo-caption)",
                           padding: "2px 7px",
                           borderRadius: 99,
                           background: "var(--bg-elevated)",
@@ -570,7 +570,7 @@ export default function ProveedoresPage() {
                     ))}
                     {prov.especialidades.length > 2 && (
                       <span
-                        style={{ fontSize: 10, color: "var(--text-muted)" }}
+                        style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}
                       >
                         +{prov.especialidades.length - 2}
                       </span>
@@ -582,7 +582,7 @@ export default function ProveedoresPage() {
                     <Estrellas value={prov.evaluacion} />
                     <div
                       style={{
-                        fontSize: 10,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                         marginTop: 2,
                       }}
@@ -601,7 +601,7 @@ export default function ProveedoresPage() {
                   {/* Estado */}
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       padding: "3px 8px",
                       borderRadius: 99,
@@ -705,7 +705,7 @@ export default function ProveedoresPage() {
                       style={{
                         padding: "4px 10px",
                         borderRadius: 99,
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 500,
                         cursor: "pointer",
                         border: `1px solid ${sel ? "var(--primary)" : "var(--border-default)"}`,
@@ -721,7 +721,7 @@ export default function ProveedoresPage() {
                 })}
               </div>
               {errors.especialidades && (
-                <p style={{ color: "var(--status-error)", fontSize: 11, marginTop: 4 }}>
+                <p style={{ color: "var(--status-error)", fontSize: "var(--tipo-caption)", marginTop: 4 }}>
                   {errors.especialidades}
                 </p>
               )}
@@ -794,7 +794,7 @@ export default function ProveedoresPage() {
             </div>
 
             {saveError && (
-              <p style={{ color: "var(--status-error)", fontSize: 12 }}>{saveError}</p>
+              <p style={{ color: "var(--status-error)", fontSize: "var(--tipo-caption)" }}>{saveError}</p>
             )}
 
             <DialogFooter>
@@ -838,7 +838,7 @@ export default function ProveedoresPage() {
             <>
               <SheetHeader>
                 <SheetTitle
-                  style={{ color: "var(--text-primary)", fontSize: 15, paddingRight: 32, overflowWrap: "anywhere" }}
+                  style={{ color: "var(--text-primary)", fontSize: "var(--tipo-cuerpo)", paddingRight: 32, overflowWrap: "anywhere" }}
                 >
                   {detalle.razonSocial}
                 </SheetTitle>
@@ -898,7 +898,7 @@ export default function ProveedoresPage() {
                   {!proyectoScorecard && (
                     <p
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                         marginTop: 6,
                       }}
@@ -952,7 +952,7 @@ export default function ProveedoresPage() {
                     />
                     <p
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                         marginTop: 4,
                       }}
@@ -971,7 +971,7 @@ export default function ProveedoresPage() {
                       border: "1px solid var(--border-default)",
                       background: "transparent",
                       color: "var(--text-primary)",
-                      fontSize: 12,
+                      fontSize: "var(--tipo-caption)",
                       cursor: "pointer",
                     }}
                   >
@@ -987,7 +987,7 @@ export default function ProveedoresPage() {
                         border: "1px solid var(--status-error)",
                         background: "transparent",
                         color: "var(--status-error)",
-                        fontSize: 12,
+                        fontSize: "var(--tipo-caption)",
                         cursor: "pointer",
                       }}
                     >
@@ -1012,7 +1012,7 @@ export default function ProveedoresPage() {
                         border: "1px solid var(--status-success)",
                         background: "transparent",
                         color: "var(--status-success)",
-                        fontSize: 12,
+                        fontSize: "var(--tipo-caption)",
                         cursor: "pointer",
                       }}
                     >

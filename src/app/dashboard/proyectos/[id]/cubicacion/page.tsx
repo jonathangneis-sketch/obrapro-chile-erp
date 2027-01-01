@@ -62,7 +62,7 @@ const CubicacionGrid = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex flex-1 items-center justify-center text-xs text-[var(--text-muted)]">
+      <div className="flex flex-1 items-center justify-center text-caption text-[var(--text-muted)]">
         Cargando planilla de cubicación…
       </div>
     ),
@@ -282,14 +282,14 @@ export default function CubicacionExcelPage() {
       : "";
 
   return (
-    <div className="flex min-h-[calc(100dvh-8rem)] w-full flex-col bg-[var(--bg-base)] text-sm">
+    <div className="flex min-h-[calc(100dvh-8rem)] w-full flex-col bg-[var(--bg-base)] text-cuerpo">
       <div className="px-4 pt-4 @xl:px-6">
         <EncabezadoPagina
           seccion="Estudio y Presupuesto"
           icono={Database}
           titulo="Cubicación de Obra"
           descripcion="Planilla paramétrica de cubicación NCh 353 con asistente de cálculo."
-          className="mb-3 pb-3"
+          className="mb-4 pb-4"
         />
       </div>
 

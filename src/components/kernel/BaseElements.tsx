@@ -103,7 +103,7 @@ export const StatusBadge = ({
         borderRadius: 999,
         background: v.bg,
         border: "1px solid transparent",
-        fontSize: 12,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 500,
         color: v.text,
         lineHeight: 1.4,
@@ -156,7 +156,7 @@ export const HUDFrame = ({
           border: `1px solid ${T.border}`,
           borderRadius: 20,
           padding: "2px 10px",
-          fontSize: 9.5,
+          fontSize: "var(--tipo-caption)",
           fontWeight: 700,
           color: T.textMid,
           letterSpacing: "0.12em",
@@ -214,7 +214,7 @@ export const DataMetric = ({
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <p
         style={{
-          fontSize: 10,
+          fontSize: "var(--tipo-caption)",
           fontWeight: 700,
           color: T.textMid,
           textTransform: "uppercase",
@@ -233,7 +233,7 @@ export const DataMetric = ({
       >
         <span
           style={{
-            fontSize: 28,
+            fontSize: "var(--tipo-titulo)",
             fontWeight: 900,
             color: T.navy,
             letterSpacing: "-0.03em",
@@ -245,7 +245,7 @@ export const DataMetric = ({
         {unit && (
           <span
             style={{
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               color: T.textMid,
               letterSpacing: "0.06em",
@@ -264,7 +264,7 @@ export const DataMetric = ({
               borderRadius: 6,
               background: trendBg,
               color: trendColor,
-              fontSize: 10,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
             }}
           >
@@ -274,7 +274,7 @@ export const DataMetric = ({
         )}
       </div>
       {subValue && (
-        <p style={{ fontSize: 10, color: T.textFaint, fontWeight: 500 }}>
+        <p style={{ fontSize: "var(--tipo-caption)", color: T.textFaint, fontWeight: 500 }}>
           {subValue}
         </p>
       )}
@@ -362,7 +362,7 @@ export const EngineeringCard = ({
         <div>
           <h3
             style={{
-              fontSize: 15,
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 800,
               color: s.titleColor,
               letterSpacing: "-0.01em",
@@ -374,7 +374,7 @@ export const EngineeringCard = ({
           {subtitle && (
             <p
               style={{
-                fontSize: 10,
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 500,
                 color: T.textMid,
                 marginTop: 3,
@@ -467,7 +467,7 @@ export const TelemetryCard = ({
       <div>
         <p
           style={{
-            fontSize: 10,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 600,
             color: T.textMid,
             textTransform: "uppercase",
@@ -479,7 +479,7 @@ export const TelemetryCard = ({
         </p>
         <p
           style={{
-            fontSize: 20,
+            fontSize: "var(--tipo-titulo)",
             fontWeight: 800,
             color: T.navy,
             letterSpacing: "-0.02em",
@@ -489,7 +489,7 @@ export const TelemetryCard = ({
           {value}
         </p>
         {delta && (
-          <p style={{ fontSize: 10, color: T.textFaint, marginTop: 2 }}>
+          <p style={{ fontSize: "var(--tipo-caption)", color: T.textFaint, marginTop: 2 }}>
             {delta}
           </p>
         )}

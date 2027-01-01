@@ -234,7 +234,7 @@ export default function DerechosArcopRRHHPage() {
         />
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 @md:grid-cols-4 gap-4 mb-6">
           {[
             {
               key: "vencidas" as const,
@@ -253,29 +253,29 @@ export default function DerechosArcopRRHHPage() {
             },
           ].map(({ key, label, cfg }) => (
             <B2BPanel key={key} relleno="normal">
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-2">
                 <span className={`w-2 h-2 rounded-full ${cfg.punto}`} />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {label}
                 </span>
               </div>
-              <p className="text-2xl font-black text-[var(--text-primary)]">
+              <p className="text-titulo font-black text-[var(--text-primary)]">
                 {kpis[key]}
               </p>
             </B2BPanel>
           ))}
           <B2BPanel relleno="normal">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+            <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
               Abiertas
             </span>
-            <p className="text-2xl font-black text-[var(--text-primary)]">
+            <p className="text-titulo font-black text-[var(--text-primary)]">
               {kpis.total}
             </p>
           </B2BPanel>
         </div>
 
         {/* Filtros */}
-        <div className="flex flex-wrap gap-3 mb-4">
+        <div className="flex flex-wrap gap-4 mb-4">
           <div className="relative flex-1 min-w-[min(220px,100%)] max-w-sm">
             <Search
               size={14}
@@ -286,7 +286,7 @@ export default function DerechosArcopRRHHPage() {
               placeholder="Buscar trabajador, RUT o detalle..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 pl-9 pr-4 text-sm placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 pl-9 pr-4 text-cuerpo placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -296,7 +296,7 @@ export default function DerechosArcopRRHHPage() {
                 variant={filtroEstado === f ? "primary" : "outline"}
                 tamano="sm"
                 onClick={() => setFiltroEstado(f)}
-                className="text-[11px] font-bold uppercase tracking-wide"
+                className="text-caption font-bold uppercase tracking-wide"
               >
                 {f === "abiertas"
                   ? "Abiertas"
@@ -318,14 +318,14 @@ export default function DerechosArcopRRHHPage() {
         ) : errorCarga ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center gap-3 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm"
+            className="flex flex-wrap items-center gap-4 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-cuerpo"
           >
             {errorCarga}
             <B2BButton
               variant="outline"
               tamano="sm"
               onClick={() => void cargar()}
-              className="ml-auto text-xs"
+              className="ml-auto text-caption"
             >
               Reintentar
             </B2BButton>
@@ -334,20 +334,20 @@ export default function DerechosArcopRRHHPage() {
           <div className="flex flex-col items-center justify-center py-20 border border-dashed border-[var(--border-default)] rounded-xl text-center">
             <CheckCircle2
               size={32}
-              className="text-[var(--status-success)] mb-3"
+              className="text-[var(--status-success)] mb-4"
             />
-            <p className="text-sm font-semibold text-[var(--text-primary)] mb-1">
+            <p className="text-cuerpo font-semibold text-[var(--text-primary)] mb-2">
               Sin solicitudes{" "}
               {filtroEstado === "abiertas" ? "pendientes" : "que mostrar"}
             </p>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               {solicitudes.length === 0
                 ? "Nadie ha presentado una solicitud ARCOP todavía."
                 : "Ninguna solicitud coincide con los filtros aplicados."}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {filtradas.map((s) => {
               const cfg = SEVERIDAD_CFG[s.severidad];
               const Icon = DERECHO_ICON[s.derecho];
@@ -360,7 +360,7 @@ export default function DerechosArcopRRHHPage() {
                   className="overflow-hidden"
                 >
                   <div className="p-4 flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-start gap-3 min-w-[min(100%,16rem)] flex-1">
+                    <div className="flex items-start gap-4 min-w-[min(100%,16rem)] flex-1">
                       <div className="w-9 h-9 rounded-lg bg-[var(--bg-base)] border border-[var(--border-default)] flex items-center justify-center shrink-0">
                         <Icon
                           size={16}
@@ -369,22 +369,22 @@ export default function DerechosArcopRRHHPage() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-[var(--text-primary)]">
+                          <span className="text-cuerpo font-semibold text-[var(--text-primary)]">
                             {s.trabajadorNombre}
                           </span>
-                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          <span className="text-caption font-mono text-[var(--text-muted)]">
                             {s.trabajadorRut}
                           </span>
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                          <span className="text-caption font-bold uppercase tracking-wide text-[var(--text-secondary)]">
                             {s.derechoLabel}
                             {s.campoObjetado ? ` · ${s.campoObjetado}` : ""}
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2 break-words">
+                        <p className="text-caption text-[var(--text-secondary)] mt-2 line-clamp-2 break-words">
                           {s.detalle}
                         </p>
                         {s.respuesta && (
-                          <p className="text-xs text-[var(--text-muted)] mt-1.5 break-words">
+                          <p className="text-caption text-[var(--text-muted)] mt-2 break-words">
                             Respuesta: {s.respuesta}
                           </p>
                         )}
@@ -392,7 +392,7 @@ export default function DerechosArcopRRHHPage() {
                     </div>
                     <div className="flex flex-col items-end gap-2 shrink-0">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-bold border ${cfg.badge}`}
+                        className={`inline-flex items-center gap-2 px-2 py-0.5 rounded-md text-caption font-bold border ${cfg.badge}`}
                       >
                         {cerrado ? (
                           s.estado === "respondida" ? (
@@ -409,10 +409,10 @@ export default function DerechosArcopRRHHPage() {
                             : "Rechazada"
                           : cfg.label}
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                      <span className="text-caption text-[var(--text-muted)] font-mono">
                         Presentada el {formatFechaCL(s.fechaSolicitud)}
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                      <span className="text-caption text-[var(--text-muted)] font-mono">
                         {s.plazoTexto}
                       </span>
                       {!cerrado && (
@@ -423,7 +423,7 @@ export default function DerechosArcopRRHHPage() {
                             setExpandidaId(expandida ? null : s.id);
                             setRespuesta("");
                           }}
-                          className="text-[11px] font-bold text-[var(--primary)] hover:underline p-0 h-auto"
+                          className="text-caption font-bold text-[var(--primary)] hover:underline p-0 h-auto"
                         >
                           {expandida ? "Cerrar" : "Responder"}
                         </B2BButton>
@@ -432,13 +432,13 @@ export default function DerechosArcopRRHHPage() {
                   </div>
 
                   {expandida && !cerrado && (
-                    <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/50 p-4 space-y-3">
+                    <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-base)]/50 p-4 space-y-4">
                       <textarea aria-label="Explica al trabajador qué decidiste y por qué — este texto le llega por correo."
                         value={respuesta}
                         onChange={(e) => setRespuesta(e.target.value)}
                         rows={3}
                         placeholder="Explica al trabajador qué decidiste y por qué — este texto le llega por correo."
-                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--primary)] resize-none"
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo outline-none focus:border-[var(--primary)] resize-none"
                       />
                       <div className="flex flex-wrap items-center gap-2">
                         <B2BButton
@@ -446,7 +446,7 @@ export default function DerechosArcopRRHHPage() {
                           tamano="sm"
                           onClick={() => void accionar(s.id, "responder")}
                           disabled={procesando}
-                          className="text-[11px] font-bold uppercase tracking-wide text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]"
+                          className="text-caption font-bold uppercase tracking-wide text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]"
                         >
                           <CheckCircle2 size={13} /> Acoger
                         </B2BButton>
@@ -455,7 +455,7 @@ export default function DerechosArcopRRHHPage() {
                           tamano="sm"
                           onClick={() => void accionar(s.id, "rechazar")}
                           disabled={procesando}
-                          className="text-[11px] font-bold uppercase tracking-wide text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]"
+                          className="text-caption font-bold uppercase tracking-wide text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]"
                         >
                           <X size={13} /> Rechazar
                         </B2BButton>
@@ -465,14 +465,14 @@ export default function DerechosArcopRRHHPage() {
                             tamano="sm"
                             onClick={() => void accionar(s.id, "prorrogar")}
                             disabled={procesando}
-                            className="text-[11px] font-bold uppercase tracking-wide text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] ml-auto"
+                            className="text-caption font-bold uppercase tracking-wide text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] ml-auto"
                           >
                             <Send size={13} /> Prorrogar 30 días
                           </B2BButton>
                         )}
                       </div>
                       {s.derecho === "rectificacion" && (
-                        <p className="text-[10.5px] text-[var(--text-muted)]">
+                        <p className="text-caption text-[var(--text-muted)]">
                           &quot;Acoger&quot; no corrige el dato solo: hazlo en{" "}
                           <Link
                             href={`/dashboard/rrhh/trabajadores/${s.trabajadorId}`}
@@ -484,7 +484,7 @@ export default function DerechosArcopRRHHPage() {
                         </p>
                       )}
                       {s.derecho === "cancelacion" && (
-                        <p className="text-[10.5px] text-[var(--text-muted)]">
+                        <p className="text-caption text-[var(--text-muted)]">
                           &quot;Acoger&quot; no borra nada automáticamente:
                           elimina lo que ya no sea necesario y{" "}
                           <strong className="font-semibold">

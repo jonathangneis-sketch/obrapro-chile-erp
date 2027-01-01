@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  */
 export const RELLENO_PANEL = {
   ninguno: "",
-  compacto: "p-3",
+  compacto: "p-4",
   normal: "p-4 md:p-6",
   amplio: "p-6 md:p-8",
 } as const;

@@ -36,7 +36,7 @@ export default function ManoObraTable({
       style={{ borderColor: "var(--border-subtle)" }}
     >
       <div
-        className="flex items-center gap-2 px-3 py-2"
+        className="flex items-center gap-2 px-4 py-2"
         style={{
           background: "color-mix(in srgb, var(--primary) 6%, transparent)",
           borderBottom: "1px solid color-mix(in srgb, var(--primary) 15%, transparent)",
@@ -44,7 +44,7 @@ export default function ManoObraTable({
       >
         <AlertTriangle size={10} style={{ color: "var(--primary)" }} />
         <span
-          className="text-[9.5px] font-black uppercase tracking-widest"
+          className="text-caption font-black uppercase tracking-widest"
           style={{ color: "var(--primary)" }}
         >
           Leyes Sociales incluidas: {(leyesPct * 100).toFixed(0)}% sobre
@@ -73,7 +73,7 @@ export default function ManoObraTable({
                     minWidth: w === "auto" ? "180px" : w,
                     padding: "5px 8px",
                     textAlign: a as React.CSSProperties["textAlign"],
-                    fontSize: "12px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
                     color: "var(--text-secondary)",
                     borderRight: "1px solid var(--border-subtle)",
@@ -111,7 +111,7 @@ export default function ManoObraTable({
                   }
                 >
                   <td style={{ padding: "3px 6px" }}>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2">
                       {isError && (
                         <AlertTriangle
                           size={8}
@@ -185,7 +185,7 @@ export default function ManoObraTable({
                     <span
                       style={{
                         fontFamily: MONO,
-                        fontSize: "12.5px",
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 700,
                         color: isFlash ? "var(--status-success)" : "var(--primary)",
                         transition: "color 350ms ease",
@@ -232,7 +232,7 @@ export default function ManoObraTable({
                 colSpan={3}
                 style={{
                   padding: "5px 8px",
-                  fontSize: "9.5px",
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 900,
                   letterSpacing: "0.10em",
                   textTransform: "uppercase",
@@ -245,7 +245,7 @@ export default function ManoObraTable({
                 <span
                   style={{
                     fontFamily: MONO,
-                    fontSize: "12.5px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 900,
                     color: "var(--primary)",
                   }}

@@ -142,7 +142,7 @@ export function ModalNuevaTareaPlanSemanal({
           <textarea
             id="nueva-tarea-descripcion"
             rows={3}
-            className="w-full resize-none border border-[var(--text-primary)] bg-transparent px-4 py-2 text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
+            className="w-full resize-none border border-[var(--text-primary)] bg-transparent px-4 py-2 text-caption text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
             value={form.descripcion}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, descripcion: e.target.value }))

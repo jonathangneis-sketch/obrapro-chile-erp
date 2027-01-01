@@ -108,7 +108,7 @@ export default function ChecklistDiarioTab({
 
   if (cargando)
     return (
-      <p className="text-[12px] text-[var(--text-secondary)]">
+      <p className="text-caption text-[var(--text-secondary)]">
         Cargando checklist…
       </p>
     );
@@ -116,12 +116,12 @@ export default function ChecklistDiarioTab({
   return (
     <div className="space-y-4">
       <B2BPanel>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
+            <h2 className="text-cuerpo font-bold text-[var(--text-primary)]">
               Checklist de inicio de jornada
             </h2>
-            <p className="text-[12px] text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               {fecha} · {resultado.cumplen}/{resultado.total} cumplen
             </p>
           </div>
@@ -137,8 +137,8 @@ export default function ChecklistDiarioTab({
             {resultado.resumen}
           </B2BBadge>
         </div>
-        <p className="mt-3 flex gap-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-          <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
+        <p className="mt-4 flex gap-2 text-caption leading-relaxed text-[var(--text-secondary)]">
+          <Info size={13} className="mt-2 shrink-0" aria-hidden />
           Lista de referencia según la gestión preventiva del D.S. N° 44.
           Registra y avisa; no detiene la obra ni envía notificaciones
           automáticas. Cada ítem que no cumple queda como evento pendiente de
@@ -154,7 +154,7 @@ export default function ChecklistDiarioTab({
           return (
             <li key={it.id}>
               <B2BPanel relleno="compacto">
-                <p className="mb-2 text-[13px] text-[var(--text-primary)]">
+                <p className="mb-2 text-caption text-[var(--text-primary)]">
                   {it.texto}
                 </p>
                 <div
@@ -182,7 +182,7 @@ export default function ChecklistDiarioTab({
                 </div>
                 {falla && (
                   <div className="mt-2">
-                    <label className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-error)]">
+                    <label className="flex items-center gap-2 text-caption font-bold text-[var(--status-error)]">
                       <AlertTriangle size={12} aria-hidden /> Acción correctiva
                     </label>
                     <input aria-label="Acción correctiva"
@@ -190,7 +190,7 @@ export default function ChecklistDiarioTab({
                       onChange={(e) => anotar(it.id, e.target.value)}
                       maxLength={300}
                       placeholder="Qué se hará y quién lo corrige"
-                      className="mt-1 min-h-10 w-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px]"
+                      className="mt-2 min-h-10 w-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 text-caption"
                     />
                   </div>
                 )}
@@ -201,13 +201,13 @@ export default function ChecklistDiarioTab({
       </ul>
 
       {resultado.sinAccion.length > 0 && (
-        <p className="text-[12px] text-[var(--status-warning)]">
+        <p className="text-caption text-[var(--status-warning)]">
           Falta anotar la acción correctiva de {resultado.sinAccion.length}{" "}
           ítem(s) que no cumple(n).
         </p>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <B2BButton
           tamano="lg"
           icon={CheckCircle2}
@@ -221,7 +221,7 @@ export default function ChecklistDiarioTab({
           Guardar checklist
         </B2BButton>
         {sinGuardar && (
-          <span className="text-[11px] text-[var(--text-secondary)]">
+          <span className="text-caption text-[var(--text-secondary)]">
             Cambios sin guardar
           </span>
         )}

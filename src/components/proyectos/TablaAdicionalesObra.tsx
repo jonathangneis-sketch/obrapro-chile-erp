@@ -91,11 +91,11 @@ export function TablaAdicionalesObra({
         <div>
           <div className="flex items-center gap-2">
             <FileText className="text-[var(--primary)]" size={20} />
-            <h3 className="text-base font-bold text-[var(--text-primary)]">
+            <h3 className="text-cuerpo font-bold text-[var(--text-primary)]">
               Adicionales de Obra Pactados
             </h3>
           </div>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <p className="text-caption text-[var(--text-muted)] mt-2">
             Modificaciones de contrato y partidas extraordinarias acordadas con el mandante.
           </p>
         </div>
@@ -111,29 +111,29 @@ export function TablaAdicionalesObra({
 
       {/* Resumen numérico */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono">
-        <div className="p-3 bg-[var(--bg-base)] border border-[var(--border-default)]">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">
+        <div className="p-4 bg-[var(--bg-base)] border border-[var(--border-default)]">
+          <span className="text-caption text-[var(--text-muted)] uppercase tracking-wider block">
             Total Aprobados ({resumen.adicionalesAprobadosCount})
           </span>
-          <span className="text-lg font-black text-[var(--status-success)]">
+          <span className="text-titulo font-black text-[var(--status-success)]">
             +{formatCLP(resumen.totalAdicionalesAprobados)}
           </span>
         </div>
 
-        <div className="p-3 bg-[var(--bg-base)] border border-[var(--border-default)]">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">
+        <div className="p-4 bg-[var(--bg-base)] border border-[var(--border-default)]">
+          <span className="text-caption text-[var(--text-muted)] uppercase tracking-wider block">
             En Trámite ({resumen.adicionalesPendientesCount})
           </span>
-          <span className="text-lg font-black text-[var(--status-warning)]">
+          <span className="text-titulo font-black text-[var(--status-warning)]">
             {resumen.adicionalesPendientesCount} {resumen.adicionalesPendientesCount === 1 ? "solicitud" : "solicitudes"}
           </span>
         </div>
 
-        <div className="p-3 bg-[var(--bg-base)] border border-[var(--border-default)]">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">
+        <div className="p-4 bg-[var(--bg-base)] border border-[var(--border-default)]">
+          <span className="text-caption text-[var(--text-muted)] uppercase tracking-wider block">
             Monto Total Proyectado
           </span>
-          <span className="text-lg font-black text-[var(--text-primary)]">
+          <span className="text-titulo font-black text-[var(--text-primary)]">
             {formatCLP(resumen.totalFinalConAdicionales)}
           </span>
         </div>
@@ -143,24 +143,24 @@ export function TablaAdicionalesObra({
       {cargando ? (
         <div className="flex flex-col items-center justify-center py-10 text-[var(--text-muted)] font-mono">
           <Loader2 size={24} className="animate-spin mb-2" />
-          <p className="text-xs">Cargando adicionales...</p>
+          <p className="text-caption">Cargando adicionales...</p>
         </div>
       ) : adicionales.length === 0 ? (
-        <div className="p-8 text-center border border-dashed border-[var(--border-default)] bg-[var(--bg-base)] text-xs text-[var(--text-muted)] font-mono">
+        <div className="p-8 text-center border border-dashed border-[var(--border-default)] bg-[var(--bg-base)] text-caption text-[var(--text-muted)] font-mono">
           No hay adicionales pactados ni solicitados para esta obra.
         </div>
       ) : (
         <div className="overflow-x-auto border border-[var(--border-default)]">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--bg-base)] border-b border-[var(--border-default)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
+          <table className="w-full text-left text-caption">
+            <thead className="bg-[var(--bg-base)] border-b border-[var(--border-default)] font-mono text-caption uppercase text-[var(--text-muted)]">
               <tr>
-                <th className="p-3 w-16">N°</th>
-                <th className="p-3">Descripción</th>
-                <th className="p-3">Fecha Pactada</th>
-                <th className="p-3">Monto Neto</th>
-                <th className="p-3">Estado</th>
-                <th className="p-3">Acta / Respaldo</th>
-                {puedeAprobar && <th className="p-3 text-right">Acciones</th>}
+                <th className="p-4 w-16">N°</th>
+                <th className="p-4">Descripción</th>
+                <th className="p-4">Fecha Pactada</th>
+                <th className="p-4">Monto Neto</th>
+                <th className="p-4">Estado</th>
+                <th className="p-4">Acta / Respaldo</th>
+                {puedeAprobar && <th className="p-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -170,28 +170,28 @@ export function TablaAdicionalesObra({
 
                 return (
                   <tr key={ad.id || ad.numero} className="hover:bg-[var(--bg-base)]">
-                    <td className="p-3 font-mono font-bold text-[var(--text-secondary)]">
+                    <td className="p-4 font-mono font-bold text-[var(--text-secondary)]">
                       #{ad.numero}
                     </td>
-                    <td className="p-3 font-medium text-[var(--text-primary)] max-w-sm break-words">
+                    <td className="p-4 font-medium text-[var(--text-primary)] max-w-sm break-words">
                       {ad.descripcion}
                     </td>
-                    <td className="p-3 font-mono whitespace-nowrap text-[var(--text-secondary)]">
+                    <td className="p-4 font-mono whitespace-nowrap text-[var(--text-secondary)]">
                       {formatFechaCL(ad.fechaPactada)}
                     </td>
-                    <td className="p-3 font-mono font-bold whitespace-nowrap text-[var(--text-primary)]">
+                    <td className="p-4 font-mono font-bold whitespace-nowrap text-[var(--text-primary)]">
                       {formatCLP(ad.montoNeto)}
                     </td>
-                    <td className="p-3 whitespace-nowrap">
+                    <td className="p-4 whitespace-nowrap">
                       <B2BBadge tono={badgeTono}>{ad.estado}</B2BBadge>
                     </td>
-                    <td className="p-3 whitespace-nowrap">
+                    <td className="p-4 whitespace-nowrap">
                       {ad.actaPdfUrl ? (
                         <a
                           href={ad.actaPdfUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[var(--primary)] font-mono hover:underline"
+                          className="inline-flex items-center gap-2 text-[var(--primary)] font-mono hover:underline"
                         >
                           Ver Acta <ExternalLink size={11} />
                         </a>
@@ -200,7 +200,7 @@ export function TablaAdicionalesObra({
                       )}
                     </td>
                     {puedeAprobar && (
-                      <td className="p-3 text-right whitespace-nowrap">
+                      <td className="p-4 text-right whitespace-nowrap">
                         {ad.estado === "solicitado" && ad.id && (
                           <div className="inline-flex gap-2">
                             <B2BButton
@@ -222,7 +222,7 @@ export function TablaAdicionalesObra({
                           </div>
                         )}
                         {ad.estado === "aprobado" && ad.aprobadoPor && (
-                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                          <span className="text-caption font-mono text-[var(--text-muted)]">
                             Aprobado
                           </span>
                         )}

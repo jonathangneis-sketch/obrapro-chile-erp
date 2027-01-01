@@ -56,9 +56,9 @@ const MOTIVOS_ND: { v: MotivoNotaDebito; l: string }[] = [
 ];
 
 const input =
-  "w-full min-w-0 px-3 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]";
+  "w-full min-w-0 px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]";
 const label =
-  "block mb-1.5 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]";
+  "block mb-2 text-caption font-mono font-black uppercase tracking-widest text-[var(--text-muted)]";
 
 function NotasModule() {
   const { user, sesion, loading: authLoading, isAnonymous } = useAuth();
@@ -363,7 +363,7 @@ function NotasModule() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-default)]"
           >
-            <div className="p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5">
+            <div className="p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6">
               <div>
                 <label htmlFor="notas-tipo" className={label}>Tipo</label>
                 <select id="notas-tipo"
@@ -392,7 +392,7 @@ function NotasModule() {
                   ))}
                 </select>
                 {factura && vigente !== null && (
-                  <p className="mt-1.5 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                  <p className="mt-2 text-caption font-mono text-[var(--text-muted)] tabular-nums">
                     Monto vigente (original ± notas):{" "}
                     <strong className="text-[var(--text-primary)]">
                       {fmt(vigente)}
@@ -446,7 +446,7 @@ function NotasModule() {
                   required
                 />
               </div>
-              <div className="flex flex-col justify-end text-[12px] font-mono text-[var(--text-secondary)]">
+              <div className="flex flex-col justify-end text-caption font-mono text-[var(--text-secondary)]">
                 <span className="whitespace-nowrap tabular-nums">
                   IVA 19%: {fmt(iva)}
                 </span>
@@ -466,7 +466,7 @@ function NotasModule() {
               {dteDisponible && (
                 <div className="@xl:col-span-2 @4xl:col-span-3">
                   <label
-                    className={`flex items-center gap-2 text-[12px] ${puedeElectronica ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}
+                    className={`flex items-center gap-2 text-caption ${puedeElectronica ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}
                   >
                     <input
                       type="checkbox"
@@ -478,7 +478,7 @@ function NotasModule() {
                       Emitir nota electrónica al SII (proveedor certificado)
                     </span>
                   </label>
-                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  <p className="mt-2 text-caption text-[var(--text-muted)]">
                     {!factura
                       ? "Selecciona la factura de origen."
                       : (motivoNoElectronica ??
@@ -527,7 +527,7 @@ function NotasModule() {
               ].map((h, i) => (
                 <th
                   key={h + i}
-                  className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${h === "Total" ? "text-right" : ""}`}
+                  className={`px-4 py-4 text-caption font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${h === "Total" ? "text-right" : ""}`}
                 >
                   {h}
                 </th>
@@ -558,7 +558,7 @@ function NotasModule() {
                     key={n.id}
                     className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] ${anulada ? "opacity-50" : ""}`}
                   >
-                    <td className="px-4 py-3 text-[12px] font-mono font-bold">
+                    <td className="px-4 py-4 text-caption font-mono font-bold">
                       <span
                         style={{
                           color: nc
@@ -572,10 +572,10 @@ function NotasModule() {
                         ? "Sin folio"
                         : n.folio}
                       {n.estadoDTE && (
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5 font-sans">
+                        <span className="mt-2 flex flex-wrap items-center gap-2 font-sans">
                           <span
                             title={n.dteError ?? undefined}
-                            className="text-[10px] font-black uppercase tracking-wider"
+                            className="text-caption font-black uppercase tracking-wider"
                             style={{
                               color:
                                 n.estadoDTE === "aceptado"
@@ -594,7 +594,7 @@ function NotasModule() {
                             <button
                               type="button"
                               onClick={() => void verPdf(n)}
-                              className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-info)] hover:underline"
+                              className="flex items-center gap-2 text-caption font-bold text-[var(--status-info)] hover:underline"
                             >
                               <FileText size={11} /> PDF
                             </button>
@@ -604,7 +604,7 @@ function NotasModule() {
                               type="button"
                               disabled={dteOcupado === n.id}
                               onClick={() => void actualizarEstado(n)}
-                              className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:underline disabled:opacity-50"
+                              className="flex items-center gap-2 text-caption font-bold text-[var(--text-secondary)] hover:underline disabled:opacity-50"
                             >
                               <RefreshCw size={10} /> Actualizar estado
                             </button>
@@ -616,7 +616,7 @@ function NotasModule() {
                                 type="button"
                                 disabled={dteOcupado === n.id}
                                 onClick={() => void emitirNotaCreada(n)}
-                                className="flex items-center gap-1 text-[11px] font-bold text-[var(--status-warning)] hover:underline disabled:opacity-50"
+                                className="flex items-center gap-2 text-caption font-bold text-[var(--status-warning)] hover:underline disabled:opacity-50"
                               >
                                 <RefreshCw size={10} /> Reintentar emisión
                               </button>
@@ -624,34 +624,34 @@ function NotasModule() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-4 text-caption font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                       {formatFechaCL(n.fechaEmision)}
                     </td>
-                    <td className="px-4 py-3 text-[12px] whitespace-nowrap">
+                    <td className="px-4 py-4 text-caption whitespace-nowrap">
                       F-{n.facturaReferenciaFolio}
-                      <span className="block text-[10px] text-[var(--text-muted)]">
+                      <span className="block text-caption text-[var(--text-muted)]">
                         {n.razonSocial}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[11px] font-mono uppercase">
+                    <td className="px-4 py-4 text-caption font-mono uppercase">
                       {n.ambito}
                     </td>
-                    <td className="px-4 py-3 text-[12px] text-[var(--text-secondary)]">
+                    <td className="px-4 py-4 text-caption text-[var(--text-secondary)]">
                       {n.motivo.replace(/_/g, " ")}
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-4 text-caption font-mono font-bold text-right whitespace-nowrap tabular-nums">
                       {nc ? "−" : "+"}
                       {fmt(n.montoTotal)}
                     </td>
-                    <td className="px-4 py-3 text-[10px] font-mono font-black uppercase">
+                    <td className="px-4 py-4 text-caption font-mono font-black uppercase">
                       {n.estado}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-4 text-right">
                       {!anulada && (
                         <button
                           type="button"
                           onClick={() => setNotaAAnular(n)}
-                          className="text-[11px] font-bold text-[var(--status-error)] hover:underline"
+                          className="text-caption font-bold text-[var(--status-error)] hover:underline"
                         >
                           Anular
                         </button>
@@ -663,14 +663,14 @@ function NotasModule() {
           </tbody>
         </table>
         {!loading && notas.length === 0 && (
-          <div className="p-10 text-center text-[13px] text-[var(--text-muted)]">
+          <div className="p-10 text-center text-caption text-[var(--text-muted)]">
             Aún no hay notas registradas.
           </div>
         )}
       </B2BPanel>
 
-      <div className="flex gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[12px] text-[var(--text-secondary)]">
-        <Info size={16} className="shrink-0 mt-0.5 text-[var(--status-info)]" />
+      <div className="flex gap-4 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-caption text-[var(--text-secondary)]">
+        <Info size={16} className="shrink-0 mt-2 text-[var(--status-info)]" />
         <p className="min-w-0">
           {dteDisponible
             ? "Esta pantalla registra la nota en ObraPro y ajusta libros y saldos. Si la factura de origen fue emitida desde ObraPro puedes emitir la nota electrónica con tu proveedor certificado; en los demás casos emítela con tu proveedor y regístrala aquí con su folio."

@@ -121,14 +121,14 @@ export default function ProyectosResultadosAntiguos() {
             aria-hidden
             className="text-[var(--status-warning)]"
           />
-          <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+          <h2 className="text-cuerpo font-semibold text-[var(--text-primary)]">
             Resultados de ingeniería por revisar
           </h2>
           {!cargando && (
             <B2BBadge tono="alerta">{filas.length} proyectos</B2BBadge>
           )}
         </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
           Lista estados de gas, agua y eléctrico anteriores a 0.28.0 o sin sello
           de versión. La lista solo informa; recalcular y reemitir sigue siendo
           una acción del usuario.
@@ -137,7 +137,7 @@ export default function ProyectosResultadosAntiguos() {
       {cargando ? (
         <B2BLoadingState mensaje="Consultando proyectos" />
       ) : error ? (
-        <p role="status" className="text-[12px] text-[var(--status-warning)]">
+        <p role="status" className="text-caption text-[var(--status-warning)]">
           {error}
         </p>
       ) : filas.length === 0 ? (
@@ -150,17 +150,17 @@ export default function ProyectosResultadosAntiguos() {
           {filas.map((fila) => (
             <li
               key={fila.id}
-              className="flex flex-col gap-2 py-3 @xl:flex-row @xl:items-center @xl:justify-between"
+              className="flex flex-col gap-2 py-4 @xl:flex-row @xl:items-center @xl:justify-between"
             >
               <div className="min-w-0">
-                <strong className="block break-words text-[12px] text-[var(--text-primary)]">
+                <strong className="block break-words text-caption text-[var(--text-primary)]">
                   {fila.nombre}
                 </strong>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {fila.avisos.map((aviso) => (
                     <span
                       key={aviso.herramienta}
-                      className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]"
+                      className="inline-flex items-center gap-2 text-caption text-[var(--text-secondary)]"
                     >
                       <B2BBadge tono="alerta">
                         {aviso.estado === "afectado"
@@ -177,7 +177,7 @@ export default function ProyectosResultadosAntiguos() {
                   <Link
                     key={aviso.herramienta}
                     href={`/dashboard/proyectos/${fila.id}/ingenieria/${aviso.href}`}
-                    className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-default)] px-3 text-[12px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-default)] px-4 text-caption font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
                   >
                     Abrir {aviso.etiqueta}{" "}
                     <ArrowUpRight size={14} aria-hidden />

@@ -131,11 +131,11 @@ function PresupuestosModule() {
               <PieChart size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                 Presupuestado Total
               </p>
               <p
-                className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate"
+                className="text-titulo font-black tracking-tight mt-2 whitespace-nowrap tabular-nums truncate"
                 title={loading ? undefined : fmt(kpis.totalPresupuestado)}
               >
                 {loading ? "—" : fmt(kpis.totalPresupuestado)}
@@ -149,11 +149,11 @@ function PresupuestosModule() {
               <TrendingUp size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                 Incurrido Total
               </p>
               <p
-                className="text-2xl font-black tracking-tight mt-1 whitespace-nowrap tabular-nums truncate"
+                className="text-titulo font-black tracking-tight mt-2 whitespace-nowrap tabular-nums truncate"
                 title={loading ? undefined : fmt(kpis.totalIncurrido)}
               >
                 {loading ? "—" : fmt(kpis.totalIncurrido)}
@@ -167,10 +167,10 @@ function PresupuestosModule() {
               <AlertTriangle size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">
                 Proyectos Sobrepasados
               </p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1 tabular-nums">
+              <p className="text-titulo font-black text-[var(--status-warning)] tracking-tight mt-2 tabular-nums">
                 {loading ? "—" : kpis.sobrepasados}
               </p>
             </div>
@@ -178,7 +178,7 @@ function PresupuestosModule() {
         </div>
       </div>
 
-      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[12px] text-[var(--text-secondary)]">
+      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-4 text-caption text-[var(--text-secondary)]">
         Consolidado automático desde el Presupuesto Maestro de cada proyecto
         (partidas, costo incurrido de bodega y RRHH) más las facturas
         registradas en Gastos. Las Órdenes de Compra vigentes se muestran como{" "}
@@ -205,7 +205,7 @@ function PresupuestosModule() {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
+                    className="px-6 py-4 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
                   >
                     {h}
                   </th>
@@ -236,32 +236,32 @@ function PresupuestosModule() {
                       key={f.proyectoId}
                       className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors"
                     >
-                      <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                      <td className="px-6 py-4 text-caption font-bold text-[var(--text-primary)]">
                         {f.proyecto}
                       </td>
-                      <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-caption font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                         {fmt(f.presupuestado)}
                       </td>
-                      <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-caption font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                         {fmt(f.incurrido)}
                       </td>
                       <td className="px-6 py-4">
-                        <div className="text-[13px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                        <div className="text-caption font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                           {fmt(f.comprometido)}
                         </div>
                         {f.comprometidoSinImputar > 0 && (
-                          <div className="mt-1 inline-flex items-center whitespace-nowrap tabular-nums px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
+                          <div className="mt-2 inline-flex items-center whitespace-nowrap tabular-nums px-2 py-0.5 rounded text-caption font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
                             {fmt(f.comprometidoSinImputar)} sin imputar
                           </div>
                         )}
                         {f.ocsEnOtraMoneda > 0 && (
-                          <div className="mt-1 text-[11px] text-[var(--status-warning)]">
+                          <div className="mt-2 text-caption text-[var(--status-warning)]">
                             Sin contar {f.ocsEnOtraMoneda} OC en UF o dólares
                           </div>
                         )}
                       </td>
                       <td
-                        className={`px-6 py-4 text-[13px] font-mono font-bold whitespace-nowrap tabular-nums ${sobrepasado ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}`}
+                        className={`px-6 py-4 text-caption font-mono font-bold whitespace-nowrap tabular-nums ${sobrepasado ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}`}
                       >
                         {sobrepasado ? "−" : "+"}
                         {fmt(Math.abs(desviacion))}
@@ -271,7 +271,7 @@ function PresupuestosModule() {
                         {puedeIrA("/dashboard/proyectos") && (
                           <Link
                             href={`/dashboard/proyectos/${f.proyectoId}/presupuesto/general`}
-                            className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--primary)] hover:underline"
+                            className="inline-flex items-center gap-2 whitespace-nowrap text-caption font-bold text-[var(--primary)] hover:underline"
                           >
                             Ver detalle <ArrowRight size={12} />
                           </Link>
@@ -283,7 +283,7 @@ function PresupuestosModule() {
             </tbody>
           </table>
           {!loading && filas.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               Todavía no hay proyectos con presupuesto, gastos u órdenes de
               compra registrados.
             </div>

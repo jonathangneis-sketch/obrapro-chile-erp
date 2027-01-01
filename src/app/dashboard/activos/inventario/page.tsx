@@ -157,14 +157,14 @@ export default function InventarioPage() {
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
     color: "var(--text-primary)",
-    fontSize: "13px",
+    fontSize: "var(--tipo-caption)",
     outline: "none",
   };
 
   const labelStyle = {
     display: "block",
     marginBottom: "6px",
-    fontSize: "11px",
+    fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
@@ -192,7 +192,7 @@ export default function InventarioPage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando inventario de bodegas...
         </p>
       </div>
@@ -218,7 +218,7 @@ export default function InventarioPage() {
               color: "var(--text-inverse)",
               border: "none",
               padding: "8px 16px",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
               height: "36px",
@@ -259,7 +259,7 @@ export default function InventarioPage() {
         >
           <h2
             style={{
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
               margin: "0 0 20px 0",
@@ -377,7 +377,7 @@ export default function InventarioPage() {
                 border: "1px solid var(--border-default)",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -393,7 +393,7 @@ export default function InventarioPage() {
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: saving ? "not-allowed" : "pointer",
                 opacity: saving ? 0.7 : 1,
@@ -422,7 +422,7 @@ export default function InventarioPage() {
             style={{ margin: "0 auto 12px" }}
           />
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             El inventario está vacío. Ingresa el primer material o herramienta.
           </p>
@@ -455,7 +455,7 @@ export default function InventarioPage() {
                         style={{
                           padding: "10px 14px",
                           textAlign: "left",
-                          fontSize: "9.5px",
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-muted)",
@@ -486,7 +486,7 @@ export default function InventarioPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "12px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                             fontFamily: "monospace",
                             whiteSpace: "nowrap",
@@ -497,7 +497,7 @@ export default function InventarioPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "13px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                             fontWeight: 600,
                             overflowWrap: "anywhere",
@@ -508,7 +508,7 @@ export default function InventarioPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "12px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                           }}
                         >
@@ -517,7 +517,7 @@ export default function InventarioPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "14px",
+                            fontSize: "var(--tipo-cuerpo)",
                             color: quiebre ? "var(--status-error)" : "var(--text-primary)",
                             fontWeight: 800,
                             whiteSpace: "nowrap",
@@ -529,7 +529,7 @@ export default function InventarioPage() {
                         <td
                           style={{
                             padding: "10px 14px",
-                            fontSize: "12px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
                         >
@@ -543,7 +543,7 @@ export default function InventarioPage() {
                                 background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
                                 color: "var(--status-error)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                                 display: "inline-flex",
@@ -560,7 +560,7 @@ export default function InventarioPage() {
                                 background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
                                 color: "var(--status-success)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                               }}

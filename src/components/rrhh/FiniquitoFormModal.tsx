@@ -389,9 +389,9 @@ export default function FiniquitoFormModal({
             }
           />
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2 md:col-span-2">
-            <label htmlFor="finiquito-form-modal-trabajador" className="text-[12px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-trabajador" className="text-caption font-bold text-[var(--text-secondary)]">
               Trabajador
             </label>
             <select id="finiquito-form-modal-trabajador"
@@ -399,7 +399,7 @@ export default function FiniquitoFormModal({
               value={trabajadorId}
               onChange={(e) => setTrabajadorId(e.target.value)}
               disabled={loadingTrabajadores}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-50"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors disabled:opacity-50"
             >
               <option value="">
                 {loadingTrabajadores
@@ -413,14 +413,14 @@ export default function FiniquitoFormModal({
               ))}
             </select>
             {!loadingTrabajadores && trabajadores.length === 0 && (
-              <p className="text-[11px] text-[var(--status-warning)] mt-1">
+              <p className="text-caption text-[var(--status-warning)] mt-2">
                 No hay trabajadores activos registrados todavía.
               </p>
             )}
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="finiquito-form-modal-causal-de-termino" className="text-[12px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-causal-de-termino" className="text-caption font-bold text-[var(--text-secondary)]">
               Causal de Término
             </label>
             <select id="finiquito-form-modal-causal-de-termino"
@@ -429,7 +429,7 @@ export default function FiniquitoFormModal({
                 setCausalElegidaManualmente(true);
                 setCausal(e.target.value as Finiquito["causal"]);
               }}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             >
               {CAUSALES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -440,7 +440,7 @@ export default function FiniquitoFormModal({
             {trabajador?.tipoContrato === "por_faena" &&
               causalEfectiva === "159_5" &&
               !causalElegidaManualmente && (
-                <p className="text-[11px] text-[var(--primary)] mt-1">
+                <p className="text-caption text-[var(--primary)] mt-2">
                   Sugerida automáticamente: este trabajador tiene contrato por
                   obra o faena.
                 </p>
@@ -448,7 +448,7 @@ export default function FiniquitoFormModal({
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="finiquito-form-modal-fecha-de-termino" className="text-[12px] font-bold text-[var(--text-secondary)]">
+            <label htmlFor="finiquito-form-modal-fecha-de-termino" className="text-caption font-bold text-[var(--text-secondary)]">
               Fecha de Término
             </label>
             <input id="finiquito-form-modal-fecha-de-termino"
@@ -456,31 +456,31 @@ export default function FiniquitoFormModal({
               required
               value={fechaTermino}
               onChange={(e) => setFechaTermino(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             />
             {terminoAntesDeIngreso && (
-              <p className="text-[11px] text-[var(--status-error)] mt-1">
+              <p className="text-caption text-[var(--status-error)] mt-2">
                 Es anterior a la fecha de ingreso del trabajador.
               </p>
             )}
           </div>
         </div>
 
-        <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
+        <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">
+            <p className="text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">
               Montos sugeridos (editables)
             </p>
             {valorUF === null && (
-              <span className="text-[10px] text-[var(--status-warning)] flex items-center gap-1">
+              <span className="text-caption text-[var(--status-warning)] flex items-center gap-2">
                 <Loader2 size={11} className="animate-spin" /> Obteniendo UF…
               </span>
             )}
           </div>
 
           {(tieneDerechoIndemnizacion || tieneAvisoPrevio || esObraFaena) && (
-            <div className="space-y-1.5">
-              <label htmlFor="finiquito-form-modal-ultima-remuneracion-mensual-art-172-opci" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="space-y-2">
+              <label htmlFor="finiquito-form-modal-ultima-remuneracion-mensual-art-172-opci" className="text-caption font-bold text-[var(--text-secondary)]">
                 Última remuneración mensual, Art. 172 (opcional)
               </label>
               <input id="finiquito-form-modal-ultima-remuneracion-mensual-art-172-opci"
@@ -493,12 +493,12 @@ export default function FiniquitoFormModal({
                     : "Incluye gratificación y bonos mensuales"
                 }
                 onChange={(e) => setRemuneracionArt172(e.target.value)}
-                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
               />
               {baseSugerida === "solo_sueldo_base" &&
                 trabajador &&
                 fechaTermino && (
-                  <p className="text-[11px] text-[var(--status-warning)]">
+                  <p className="text-caption text-[var(--status-warning)]">
                     Las indemnizaciones se calcularon solo sobre el sueldo base
                     y pueden quedar subestimadas: el Art. 172 incluye
                     gratificación y demás pagos mensuales (excluye horas extra y
@@ -509,8 +509,8 @@ export default function FiniquitoFormModal({
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label htmlFor="finiquito-form-modal-feriado-pendiente-de-anos-anteriores-dia" className="text-[11px] font-bold text-[var(--text-secondary)]">
+          <div className="space-y-2">
+            <label htmlFor="finiquito-form-modal-feriado-pendiente-de-anos-anteriores-dia" className="text-caption font-bold text-[var(--text-secondary)]">
               Feriado pendiente de años anteriores (días hábiles, opcional)
             </label>
             <input id="finiquito-form-modal-feriado-pendiente-de-anos-anteriores-dia"
@@ -520,13 +520,13 @@ export default function FiniquitoFormModal({
               value={feriadoPendiente}
               placeholder="0"
               onChange={(e) => setFeriadoPendiente(e.target.value)}
-              className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="finiquito-form-modal-indemnizacion-anos-servicio" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="space-y-2">
+              <label htmlFor="finiquito-form-modal-indemnizacion-anos-servicio" className="text-caption font-bold text-[var(--text-secondary)]">
                 Indemnización años servicio
               </label>
               <input id="finiquito-form-modal-indemnizacion-anos-servicio"
@@ -538,11 +538,11 @@ export default function FiniquitoFormModal({
                     Math.max(0, Math.round(Number(e.target.value) || 0)),
                   )
                 }
-                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
               />
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="finiquito-form-modal-termino-de-obra-o-faena-ley-21-122" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="space-y-2">
+              <label htmlFor="finiquito-form-modal-termino-de-obra-o-faena-ley-21-122" className="text-caption font-bold text-[var(--text-secondary)]">
                 Término de obra o faena (Ley 21.122)
               </label>
               <input id="finiquito-form-modal-termino-de-obra-o-faena-ley-21-122"
@@ -554,11 +554,11 @@ export default function FiniquitoFormModal({
                     Math.max(0, Math.round(Number(e.target.value) || 0)),
                   )
                 }
-                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
               />
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="finiquito-form-modal-aviso-previo" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="space-y-2">
+              <label htmlFor="finiquito-form-modal-aviso-previo" className="text-caption font-bold text-[var(--text-secondary)]">
                 Aviso previo
               </label>
               <input id="finiquito-form-modal-aviso-previo"
@@ -568,11 +568,11 @@ export default function FiniquitoFormModal({
                 onChange={(e) =>
                   setAviso(Math.max(0, Math.round(Number(e.target.value) || 0)))
                 }
-                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
               />
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="finiquito-form-modal-feriado-proporcional-pendiente" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="space-y-2">
+              <label htmlFor="finiquito-form-modal-feriado-proporcional-pendiente" className="text-caption font-bold text-[var(--text-secondary)]">
                 Feriado (proporcional + pendiente)
               </label>
               <input id="finiquito-form-modal-feriado-proporcional-pendiente"
@@ -583,17 +583,17 @@ export default function FiniquitoFormModal({
                     Math.max(0, Math.round(Number(e.target.value) || 0)),
                   )
                 }
-                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
           </div>
 
           <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+              <p className="text-caption font-extrabold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
                 Sumas pendientes al término · Arts. 63 bis y 177 inc. 3° CT
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-2 text-caption text-[var(--text-muted)]">
                 Lista cada remuneración u otra suma devengada que siga pendiente
                 de pago.
               </p>
@@ -616,7 +616,7 @@ export default function FiniquitoFormModal({
                       ),
                     )
                   }
-                  className="min-w-0 bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] focus:outline-none focus:border-[var(--primary)]"
+                  className="min-w-0 bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption focus:outline-none focus:border-[var(--primary)]"
                 />
                 <input
                   type="number"
@@ -632,7 +632,7 @@ export default function FiniquitoFormModal({
                       ),
                     )
                   }
-                  className="bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[12px] font-mono focus:outline-none focus:border-[var(--primary)]"
+                  className="bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono focus:outline-none focus:border-[var(--primary)]"
                 />
                 <B2BButton
                   type="button"
@@ -644,7 +644,7 @@ export default function FiniquitoFormModal({
                     )
                   }
                   aria-label={`Quitar pago pendiente ${index + 1}`}
-                  className="text-[11px] font-bold text-[var(--status-error)] border-[var(--border-subtle)]"
+                  className="text-caption font-bold text-[var(--status-error)] border-[var(--border-subtle)]"
                 >
                   Quitar
                 </B2BButton>
@@ -660,14 +660,14 @@ export default function FiniquitoFormModal({
                   { concepto: "", monto: "" },
                 ])
               }
-              className="text-[11px] font-bold text-[var(--primary)] border-[var(--border-subtle)]"
+              className="text-caption font-bold text-[var(--primary)] border-[var(--border-subtle)]"
             >
               + Agregar pago pendiente
             </B2BButton>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-4">
-              <div className="space-y-1.5">
-                <label htmlFor="finiquito-form-modal-dias-pendientes-de-compensacion-de-horas" className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <div className="space-y-2">
+                <label htmlFor="finiquito-form-modal-dias-pendientes-de-compensacion-de-horas" className="text-caption font-bold text-[var(--text-secondary)]">
                   Días pendientes de compensación de horas extra · Art. 32 inc.
                   4°
                 </label>
@@ -679,11 +679,11 @@ export default function FiniquitoFormModal({
                   onChange={(e) =>
                     setDiasCompensacionHorasExtraPendientes(e.target.value)
                   }
-                  className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="finiquito-form-modal-monto-de-esos-dias-conforme-al-art-73-cl" className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <div className="space-y-2">
+                <label htmlFor="finiquito-form-modal-monto-de-esos-dias-conforme-al-art-73-cl" className="text-caption font-bold text-[var(--text-secondary)]">
                   Monto de esos días conforme al Art. 73 (CLP)
                 </label>
                 <input id="finiquito-form-modal-monto-de-esos-dias-conforme-al-art-73-cl"
@@ -694,9 +694,9 @@ export default function FiniquitoFormModal({
                   onChange={(e) =>
                     setMontoCompensacionHorasExtraPendientes(e.target.value)
                   }
-                  className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-transparent border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-caption font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
                 />
-                <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
+                <p className="text-caption leading-relaxed text-[var(--text-muted)]">
                   Ingresa el monto revisado por nómina; el sistema no estima el
                   valor diario.
                 </p>
@@ -704,11 +704,11 @@ export default function FiniquitoFormModal({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
-            <span className="text-[13px] font-bold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[var(--border-subtle)]">
+            <span className="text-caption font-bold text-[var(--text-primary)]">
               Total a pagar
             </span>
-            <span className="text-[20px] font-black font-mono text-[var(--status-success)] whitespace-nowrap tabular-nums">
+            <span className="text-titulo font-black font-mono text-[var(--status-success)] whitespace-nowrap tabular-nums">
               {formatCLP(total)}
             </span>
           </div>
@@ -717,7 +717,7 @@ export default function FiniquitoFormModal({
         <div className="space-y-2">
           <label
             htmlFor="finiquito-reserva-derechos"
-            className="text-[12px] font-bold text-[var(--text-secondary)]"
+            className="text-caption font-bold text-[var(--text-secondary)]"
           >
             Reserva de derechos formulada por el trabajador · Art. 177 CT
           </label>
@@ -727,21 +727,21 @@ export default function FiniquitoFormModal({
             onChange={(e) => setReservaDerechosTexto(e.target.value)}
             rows={3}
             placeholder="Transcribe literalmente los conceptos que el trabajador declara reservar, uno por línea."
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[12px] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-4 text-caption focus:outline-none focus:border-[var(--primary)]"
           />
-          <p className="text-[10.5px] leading-relaxed text-[var(--text-muted)]">
+          <p className="text-caption leading-relaxed text-[var(--text-muted)]">
             Los conceptos quedan guardados en este documento; dejarlo vacío no
             agrega una reserva.
           </p>
         </div>
 
         {carta.requiere && (
-          <div className="border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 flex items-start gap-3">
+          <div className="border border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 flex items-start gap-4">
             <AlertCircle
               size={16}
-              className="text-[var(--status-warning)] shrink-0 mt-0.5"
+              className="text-[var(--status-warning)] shrink-0 mt-2"
             />
-            <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
               <strong>Carta de aviso (Art. 162):</strong>{" "}
               {carta.anticipacion30
                 ? "debe entregarse con 30 días de anticipación, o pagarse la indemnización sustitutiva del aviso previo."
@@ -753,12 +753,12 @@ export default function FiniquitoFormModal({
           </div>
         )}
 
-        <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
+        <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-4">
           <AlertCircle
             size={16}
-            className="text-[var(--primary)] shrink-0 mt-0.5"
+            className="text-[var(--primary)] shrink-0 mt-2"
           />
-          <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
             Estos montos son un <strong>valor sugerido</strong> calculado según
             Arts. 161, 162, 163, 172 y 73 del Código del Trabajo y la Ley 21.122
             — revísalos con tu contador o abogado laboral antes de pagar un

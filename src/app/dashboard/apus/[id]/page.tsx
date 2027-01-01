@@ -75,7 +75,7 @@ export default function APUBuilderPage() {
 
       <EncabezadoPagina seccion="APU" titulo="Constructor APU" className="shrink-0">
         <span
-          className="mt-3 inline-block max-w-full break-all font-mono text-sm px-2 py-0.5"
+          className="mt-4 inline-block max-w-full break-all font-mono text-cuerpo px-2 py-0.5"
           style={{
             background: "color-mix(in srgb, var(--primary) 10%, transparent)",
             color: "var(--primary)",

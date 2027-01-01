@@ -16,16 +16,16 @@ import type { EstadoCuotaUI } from "./useCuotaAsistentes";
 export function PanelCuota({ estado }: { estado: EstadoCuotaUI }) {
   return (
     <B2BPanel relleno="normal" aria-live="polite">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+      <p className="font-mono text-caption font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
         Uso de IA del mes
       </p>
 
       {estado.estado === "cargando" && (
-        <p className="mt-2 text-[13px] text-[var(--text-muted)]">Leyendo uso del mes…</p>
+        <p className="mt-2 text-caption text-[var(--text-muted)]">Leyendo uso del mes…</p>
       )}
 
       {estado.estado === "error" && (
-        <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
+        <p className="mt-2 text-caption text-[var(--text-secondary)]">
           No se pudo leer el uso del mes. Los asistentes siguen disponibles; el servidor
           aplica la cuota al generar.
         </p>
@@ -38,12 +38,12 @@ export function PanelCuota({ estado }: { estado: EstadoCuotaUI }) {
         const mes = nombreMes(c.mes);
         return (
           <div className="mt-2">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+              <p className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
                 {textoUsoMes(c)}
               </p>
               <p
-                className="text-[13px]"
+                className="text-caption"
                 style={{
                   color: agotada ? "var(--status-error)" : "var(--text-secondary)",
                 }}
@@ -58,7 +58,7 @@ export function PanelCuota({ estado }: { estado: EstadoCuotaUI }) {
                 aria-valuemax={100}
                 aria-valuenow={pct}
                 aria-label="Consultas de IA usadas este mes"
-                className="mt-3 h-1.5 w-full bg-[var(--border-subtle)]"
+                className="mt-4 h-1.5 w-full bg-[var(--border-subtle)]"
               >
                 <div
                   className="h-full"
@@ -70,7 +70,7 @@ export function PanelCuota({ estado }: { estado: EstadoCuotaUI }) {
               </div>
             )}
             {mes && (
-              <p className="mt-2 text-xs text-[var(--text-muted)]">
+              <p className="mt-2 text-caption text-[var(--text-muted)]">
                 Mes calendario: {mes}. Cada generación cuenta una consulta; la cuota es de toda la
                 organización.
               </p>

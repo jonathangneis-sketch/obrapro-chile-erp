@@ -55,7 +55,7 @@ export default function HerramientasTable({
                     minWidth: w === "auto" ? "180px" : w,
                     padding: "5px 8px",
                     textAlign: a as React.CSSProperties["textAlign"],
-                    fontSize: "12px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
                     color: "var(--text-secondary)",
                     borderRight: "1px solid var(--border-subtle)",
@@ -164,7 +164,7 @@ export default function HerramientasTable({
                     <span
                       style={{
                         fontFamily: MONO,
-                        fontSize: "12.5px",
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 700,
                         color: isFlash ? "var(--status-success)" : "var(--text-secondary)",
                         transition: "color 350ms ease",
@@ -211,7 +211,7 @@ export default function HerramientasTable({
                 colSpan={3}
                 style={{
                   padding: "5px 8px",
-                  fontSize: "9.5px",
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 900,
                   letterSpacing: "0.10em",
                   textTransform: "uppercase",
@@ -224,7 +224,7 @@ export default function HerramientasTable({
                 <span
                   style={{
                     fontFamily: MONO,
-                    fontSize: "12.5px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 900,
                     color: "var(--text-secondary)",
                   }}

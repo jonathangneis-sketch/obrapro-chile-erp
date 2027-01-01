@@ -131,7 +131,7 @@ export default function MapaProyectosPage() {
       <div className="flex min-h-[50dvh] py-24 w-full items-center justify-center bg-[var(--bg-elevated)]">
         <div className="flex flex-col items-center gap-4">
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[var(--status-info)]" />
-          <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Sincronizando satélites...
           </p>
         </div>
@@ -151,7 +151,7 @@ export default function MapaProyectosPage() {
         />
 
         {error && (
-          <div role="alert" className="border border-[var(--status-error)] p-4 text-sm text-[var(--status-error)]">
+          <div role="alert" className="border border-[var(--status-error)] p-4 text-cuerpo text-[var(--status-error)]">
             No se pudieron cargar los proyectos. Recarga la página para reintentar.
           </div>
         )}
@@ -165,10 +165,10 @@ export default function MapaProyectosPage() {
 
         {sinUbicacion.length > 0 && (
           <B2BPanel relleno="normal">
-            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="mb-2 text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Obras sin ubicación en el mapa ({sinUbicacion.length})
             </p>
-            <ul className="flex flex-col gap-1 text-sm text-[var(--text-secondary)] break-words">
+            <ul className="flex flex-col gap-2 text-cuerpo text-[var(--text-secondary)] break-words">
               {sinUbicacion.map((p) => (
                 <li key={p.id}>
                   <Link href={`/dashboard/proyectos/${p.id}/resumen`} className="font-semibold text-[var(--primary)]">

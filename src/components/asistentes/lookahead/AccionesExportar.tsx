@@ -86,7 +86,7 @@ export function AccionesExportar({ resultado, obra, resumen }: { resultado: Resu
         </button>
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-[var(--status-error)]">
+        <p role="alert" className="text-caption text-[var(--status-error)]">
           {error}
         </p>
       ) : null}

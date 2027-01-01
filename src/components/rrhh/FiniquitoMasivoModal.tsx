@@ -303,7 +303,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
       tamano="xl"
       pie={
         <>
-          <div className="mr-auto text-[12px] text-[var(--text-secondary)]">
+          <div className="mr-auto text-caption text-[var(--text-secondary)]">
             {cantidadIncluidos > 0 && (
               <>
                 <strong className="text-[var(--text-primary)]">{cantidadIncluidos}</strong> trabajador(es) seleccionados · Total sugerido: <strong className="text-[var(--status-success)] font-mono">{fmt(totalSeleccionado)}</strong>
@@ -328,7 +328,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     >
       <div className="space-y-6">
         {!valorUF && (
-          <div role="alert" className="border-l-4 border-[var(--status-error)] pl-3 py-2 text-[12px] font-bold text-[var(--text-primary)]">
+          <div role="alert" className="border-l-4 border-[var(--status-error)] pl-3 py-2 text-caption font-bold text-[var(--text-primary)]">
             Falta el valor de la UF: sin ella no se puede aplicar el tope de 90 UF a las indemnizaciones.
             No se generan finiquitos hasta que cargue.
           </div>
@@ -342,15 +342,15 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           />
         )}
         {/* Selección de obra y fecha */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label htmlFor="finiquito-masivo-modal-obra-que-cierra" className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+            <label htmlFor="finiquito-masivo-modal-obra-que-cierra" className="text-caption font-bold text-[var(--text-secondary)] flex items-center gap-2">
               <Building2 size={13} /> Obra que cierra
             </label>
             <select id="finiquito-masivo-modal-obra-que-cierra"
               value={proyectoId}
               onChange={(e) => setProyectoId(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             >
               <option value="">— Seleccionar obra —</option>
               {proyectos.map((p) => (
@@ -359,18 +359,18 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
             </select>
           </div>
           <div className="space-y-2">
-            <label htmlFor="finiquito-masivo-modal-fecha-de-termino-todos" className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de término (todos)</label>
+            <label htmlFor="finiquito-masivo-modal-fecha-de-termino-todos" className="text-caption font-bold text-[var(--text-secondary)]">Fecha de término (todos)</label>
             <input id="finiquito-masivo-modal-fecha-de-termino-todos"
               type="date"
               value={fechaTermino}
               onChange={(e) => setFechaTermino(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors"
             />
           </div>
         </div>
 
         {proyectoId && !fechaTermino && (
-          <div className="flex items-center gap-2.5 text-[11.5px] font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-xl px-4 py-3">
+          <div className="flex items-center gap-2 text-caption font-semibold text-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-xl px-4 py-4">
             <AlertTriangle size={14} className="shrink-0" />
             Ingresa la fecha de término para calcular los montos sugeridos.
           </div>
@@ -383,7 +383,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         )}
 
         {!loadingTrabajadores && proyectoId && trabajadores.length === 0 && (
-          <div className="text-center py-12 text-[13px] text-[var(--text-muted)]">
+          <div className="text-center py-12 text-caption text-[var(--text-muted)]">
             No hay trabajadores activos vinculados a esta obra.
           </div>
         )}
@@ -395,7 +395,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                 <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                   <tr>
                     {["", "Trabajador", "Causal", "Indemnización", "Obra/faena (Ley 21.122)", "Aviso previo", "Feriado", "Total", "Estado"].map((h) => (
-                      <th key={h} className="px-3 py-3 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap">{h}</th>
+                      <th key={h} className="px-4 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -407,7 +407,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                     const resultado = resultados[t.id];
                     return (
                       <tr key={t.id} className="border-b border-[var(--border-subtle)] last:border-0">
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-2">
                           <input aria-label="Incluir trabajador en el finiquito masivo"
                             type="checkbox"
                             checked={incluidos[t.id] ?? true}
@@ -416,11 +416,11 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                             className="w-4 h-4 rounded text-[var(--status-info)] focus:ring-[var(--status-info)]"
                           />
                         </td>
-                        <td className="px-3 py-2.5 text-[12px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                        <td className="px-4 py-2 text-caption font-semibold text-[var(--text-primary)] whitespace-nowrap">
                           {t.nombres} {t.apellidos}
-                          <div className="text-[10.5px] font-mono text-[var(--text-muted)]">{t.rut}</div>
+                          <div className="text-caption font-mono text-[var(--text-muted)]">{t.rut}</div>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-2">
                           <select aria-label="Causal de término"
                             value={causal ?? ""}
                             disabled={generando}
@@ -433,7 +433,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                                 return resto;
                               });
                             }}
-                            className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-medium outline-none focus:border-[var(--primary)] max-w-[220px]"
+                            className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-2 text-caption font-medium outline-none focus:border-[var(--primary)] max-w-[220px]"
                           >
                             {!causal && <option value="" disabled>Elige la causal…</option>}
                             {(Object.keys(CAUSAL_FINIQUITO_LABELS) as CausalFiniquito[]).map((c) => (
@@ -441,47 +441,47 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
                             ))}
                           </select>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-2">
                           <input aria-label="Indemnización por años de servicio"
                             type="number"
                             value={monto.indemnizacion}
                             disabled={!tieneDerecho || generando}
                             onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], indemnizacion: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
-                            className="w-28 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                            className="w-28 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-2 text-caption font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                           />
                         </td>
-                        <td className="px-3 py-2.5 text-[11px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                        <td className="px-4 py-2 text-caption font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
                           {monto.obraFaena > 0 ? fmt(monto.obraFaena) : "—"}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-2">
                           <input aria-label="Indemnización sustitutiva del aviso previo"
                             type="number"
                             value={monto.aviso}
                             disabled={!tieneDerecho || generando}
                             onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], aviso: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
-                            className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                            className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-2 text-caption font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                           />
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-2">
                           <input aria-label="Feriado proporcional"
                             type="number"
                             value={monto.feriado}
                             disabled={generando}
                             onChange={(e) => setOverrides((p) => ({ ...p, [t.id]: { ...p[t.id], feriado: Math.max(0, Math.round(Number(e.target.value) || 0)) } }))}
-                            className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 text-[11px] font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                            className="w-24 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-2 py-2 text-caption font-mono font-bold outline-none focus:border-[var(--primary)] disabled:opacity-40"
                           />
                         </td>
-                        <td className="px-3 py-2.5 text-[12px] font-black font-mono text-[var(--status-success)] whitespace-nowrap">{fmt(monto.total)}</td>
-                        <td className="px-3 py-2.5">
-                          {!resultado && <span className="text-[10px] text-[var(--text-muted)]">—</span>}
+                        <td className="px-4 py-2 text-caption font-black font-mono text-[var(--status-success)] whitespace-nowrap">{fmt(monto.total)}</td>
+                        <td className="px-4 py-2">
+                          {!resultado && <span className="text-caption text-[var(--text-muted)]">—</span>}
                           {resultado?.status === "generando" && <Loader2 size={14} className="animate-spin text-[var(--primary)]" />}
                           {resultado?.status === "ok" && (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-success)]">
+                            <span className="inline-flex items-center gap-2 text-caption font-bold text-[var(--status-success)]">
                               <CheckCircle2 size={13} /> Generado
                             </span>
                           )}
                           {resultado?.status === "error" && (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-error)]" title={resultado.motivo}>
+                            <span className="inline-flex items-center gap-2 text-caption font-bold text-[var(--status-error)]" title={resultado.motivo}>
                               <XCircle size={13} /> Error: {resultado.motivo}
                             </span>
                           )}
@@ -495,9 +495,9 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           </div>
         )}
 
-        <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
-          <ScrollText size={16} className="text-[var(--primary)] shrink-0 mt-0.5" />
-          <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+        <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-4">
+          <ScrollText size={16} className="text-[var(--primary)] shrink-0 mt-2" />
+          <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
             Las indemnizaciones se calculan sobre el sueldo base; el Art. 172 CT incluye además gratificación y demás pagos mensuales, así que pueden quedar subestimadas: ajústalas por trabajador. Estos montos son <strong>valores sugeridos</strong>, editables por trabajador — revísalos con tu contador o abogado laboral antes de pagar. Al generar, cada trabajador incluido queda marcado como <strong>inactivo</strong> automáticamente. Si un finiquito falla, los demás se generan igual: revisa la columna Estado para reintentar solo los que fallaron.
           </p>
         </div>

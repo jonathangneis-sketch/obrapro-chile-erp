@@ -118,7 +118,7 @@ export default function EjecucionFisicaPage() {
   if (loading) {
     return (
       <div className="min-h-[50dvh] py-24 px-4 bg-[var(--bg-base)] flex justify-center items-center">
-        <div className="text-[14px] text-[var(--text-muted)] text-center" role="status">
+        <div className="text-cuerpo text-[var(--text-muted)] text-center" role="status">
           Cargando módulo terreno...
         </div>
       </div>
@@ -136,7 +136,7 @@ export default function EjecucionFisicaPage() {
           titulo="Avance físico"
           descripcion="Módulo de control en terreno y Earned Value Management (EVM). Alineado a estándares OGUC/LGUC."
           acciones={
-            <div className="hidden md:flex gap-3 min-w-0 max-w-full overflow-x-auto">
+            <div className="hidden md:flex gap-4 min-w-0 max-w-full overflow-x-auto">
               <B2BButton
                 variant={activeTab === "dashboard" ? "primary" : "outline"}
                 onClick={() => setActiveTab("dashboard")}
@@ -169,7 +169,7 @@ export default function EjecucionFisicaPage() {
         {activeTab === "dashboard" && (
           <div className="animate-in fade-in slide-in-from-bottom-4">
             {(kpis?.sinPresupuesto || kpis?.sinProgramacion) && (
-              <div className="mb-6 border-2 border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 font-mono text-xs font-bold uppercase text-[var(--status-warning)] flex items-center gap-2">
+              <div className="mb-6 border-2 border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 font-mono text-caption font-bold uppercase text-[var(--status-warning)] flex items-center gap-2">
                 <AlertOctagon size={16} />
                 {kpis?.sinPresupuesto && kpis?.sinProgramacion
                   ? "Este proyecto no tiene presupuesto ni Carta Gantt cargados — los KPIs se mostrarán en 0 hasta que se carguen."
@@ -179,7 +179,7 @@ export default function EjecucionFisicaPage() {
               </div>
             )}
             {fueraDeLosIndices.length > 0 && (
-              <ul className="mb-6 space-y-1 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-[13px] text-[var(--text-secondary)]">
+              <ul className="mb-6 space-y-2 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-caption text-[var(--text-secondary)]">
                 {fueraDeLosIndices.map((t) => (
                   <li key={t}>{t}</li>
                 ))}
@@ -193,13 +193,13 @@ export default function EjecucionFisicaPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-4">
                     <div className="w-3 h-3 bg-[var(--primary)]" />
-                    <span className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">Progreso Físico Acumulado</span>
+                    <span className="font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">Progreso Físico Acumulado</span>
                   </div>
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-6xl @md:text-7xl font-black font-mono tracking-tighter text-[var(--text-primary)] leading-none">
+                    <span className="text-titulo @md:text-titulo font-black font-mono tracking-tighter text-[var(--text-primary)] leading-none">
                       {realActual}%
                     </span>
-                    <span className="text-sm font-mono font-bold text-[var(--text-muted)] uppercase">
+                    <span className="text-cuerpo font-mono font-bold text-[var(--text-muted)] uppercase">
                       / {planeadoActual}% PROYECTADO
                     </span>
                   </div>
@@ -212,7 +212,7 @@ export default function EjecucionFisicaPage() {
                       className={cn("absolute top-0 left-0 h-full border-r border-[var(--text-primary)]", "bg-current", tonoAvance)}
                     />
                   </div>
-                  <span className={cn("font-mono text-xs font-black uppercase shrink-0 whitespace-nowrap", tonoAvance)}>
+                  <span className={cn("font-mono text-caption font-black uppercase shrink-0 whitespace-nowrap", tonoAvance)}>
                     {!hayPlan
                       ? realActual > 0 ? "Sin programa a la fecha" : "Sin avance registrado"
                       : diferencia >= 0
@@ -245,17 +245,17 @@ export default function EjecucionFisicaPage() {
               <B2BPanel relleno="amplio" className="@5xl:col-span-2 min-w-0 ">
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-8 border-b-2 border-[var(--text-primary)] pb-4">
                   <div>
-                    <h3 className="text-xl font-black font-mono uppercase text-[var(--text-primary)]">Curva S (EVM)</h3>
-                    <p className="text-[10px] font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-1">Progreso acumulado vs proyectado</p>
+                    <h3 className="text-titulo font-black font-mono uppercase text-[var(--text-primary)]">Curva S (EVM)</h3>
+                    <p className="text-caption font-mono text-[var(--text-muted)] font-bold uppercase tracking-widest mt-2">Progreso acumulado vs proyectado</p>
                   </div>
                   <div className="flex gap-4">
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 border border-[var(--text-primary)] bg-[var(--border-subtle)]" />
-                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">Planeado</span>
+                      <span className="font-mono text-caption font-bold uppercase text-[var(--text-secondary)]">Planeado</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 border border-[var(--text-primary)] bg-[var(--primary)]" />
-                      <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">Real</span>
+                      <span className="font-mono text-caption font-bold uppercase text-[var(--text-secondary)]">Real</span>
                     </div>
                   </div>
                 </div>
@@ -346,16 +346,16 @@ export default function EjecucionFisicaPage() {
           <div className="animate-in fade-in slide-in-from-bottom-4 pt-4">
             <B2BPanel relleno="amplio" className="w-full max-w-lg mx-auto border border-[var(--text-primary)]  text-center space-y-4">
               <BookOpen size={40} className="mx-auto text-[var(--text-primary)]" />
-              <h3 className="font-mono font-black text-lg uppercase text-[var(--text-primary)]">
+              <h3 className="font-mono font-black text-titulo uppercase text-[var(--text-primary)]">
                 Libro de Obra (RDO)
               </h3>
-              <p className="font-mono text-xs text-[var(--text-secondary)] uppercase tracking-wide">
+              <p className="font-mono text-caption text-[var(--text-secondary)] uppercase tracking-wide">
                 El registro diario de obra se gestiona en el módulo Parte Diario,
                 con dotación, avance y clima conectados a presupuesto en tiempo real.
               </p>
               <Link
                 href={`/dashboard/proyectos/${projectId}/ejecucion/parte-diario`}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-6 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-6 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
               >
                 Ir al Parte Diario <ChevronRight size={16} />
               </Link>

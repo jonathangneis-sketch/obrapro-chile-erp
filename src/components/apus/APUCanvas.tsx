@@ -274,10 +274,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             borderBottom: "none",
           }}
         >
-          <h3 className="font-extrabold text-[13px] uppercase tracking-[0.15em] text-[var(--text-primary)] relative z-10 flex items-center gap-2">
+          <h3 className="font-extrabold text-caption uppercase tracking-[0.15em] text-[var(--text-primary)] relative z-10 flex items-center gap-2">
             {title}
           </h3>
-          <span className="font-mono font-bold text-[14px] text-[var(--text-primary)] relative z-10 bg-[var(--bg-base)] px-3 py-1 rounded-lg border border-[var(--border-subtle)] shadow-sm">
+          <span className="font-mono font-bold text-cuerpo text-[var(--text-primary)] relative z-10 bg-[var(--bg-base)] px-4 py-1 rounded-lg border border-[var(--border-subtle)] shadow-sm">
             {formatCLPCanonical(categorySubtotal)}
           </span>
         </div>
@@ -287,7 +287,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
         >
           {items.length === 0 ? (
             <div
-              className="p-4 text-center text-sm"
+              className="p-4 text-center text-cuerpo"
               style={{
                 color: "var(--text-muted)",
                 background: "var(--bg-surface)",
@@ -298,7 +298,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left">
-                <thead className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
+                <thead className="bg-[var(--bg-base)] text-caption uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">
                   <tr>
                     <th className="px-6 py-4 w-1/3">Recurso (Snapshot)</th>
                     <th className="px-6 py-4 text-center">Unidad</th>
@@ -323,15 +323,15 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                       }
                     >
                       <td className="px-6 py-4">
-                        <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1">
+                        <p className="font-bold text-caption text-[var(--text-primary)] mb-2">
                           {detail.recurso.descripcion}
                         </p>
-                        <p className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-1.5 py-0.5 rounded">
+                        <p className="text-caption font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-2 py-0.5 rounded">
                           {detail.recurso.codigo}
                         </p>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
+                        <span className="text-caption font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
                           {detail.recurso.unidad}
                         </span>
                       </td>
@@ -348,7 +348,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                               Number(e.target.value),
                             )
                           }
-                          className="w-24 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
+                          className="w-24 text-right px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-caption font-bold text-[var(--text-primary)] shadow-inner"
                         />
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -365,13 +365,13 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                               1 + val / 100,
                             );
                           }}
-                          className="w-20 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
+                          className="w-20 text-right px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-caption font-bold text-[var(--text-primary)] shadow-inner"
                         />
                       </td>
-                      <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-right text-caption font-medium text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                         {formatCLPExacto(detail.recurso.precioSnapshot)}
                       </td>
-                      <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-right text-cuerpo font-black tracking-tight text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                         {formatCLPExacto(detail.subtotal)}
                       </td>
                       <td className="px-4 py-2 text-center">
@@ -406,7 +406,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       <div className="p-4 @xl:p-6 shrink-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] shadow-sm">
         <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-6">
           <div className="@xl:col-span-2 @4xl:col-span-1">
-            <label htmlFor="apucanvas-descripcion-de-la-partida" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+            <label htmlFor="apucanvas-descripcion-de-la-partida" className="block text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Descripción de la Partida
             </label>
             <input id="apucanvas-descripcion-de-la-partida"
@@ -415,23 +415,23 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               onChange={(e) =>
                 handleUpdateHeader("descripcion", e.target.value)
               }
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2 rounded-xl font-bold transition-colors shadow-inner"
             />
           </div>
           <div>
-            <label htmlFor="apucanvas-unidad" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+            <label htmlFor="apucanvas-unidad" className="block text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Unidad
             </label>
             <input id="apucanvas-unidad"
               type="text"
               value={apu.unidad}
               onChange={(e) => handleUpdateHeader("unidad", e.target.value)}
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-center"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2 rounded-xl font-bold transition-colors shadow-inner text-center"
             />
           </div>
           <div>
             <label htmlFor="apucanvas-rendimiento-cant-dia"
-              className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
+              className="block text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
               title="Para Carta Gantt"
             >
               Rendimiento (Cant/Día)
@@ -444,12 +444,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               onChange={(e) =>
                 handleUpdateHeader("rendimientoDiario", Number(e.target.value))
               }
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
           </div>
           <div>
             <label htmlFor="apucanvas-leyes-sociales"
-              className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
+              className="block text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2"
               title="Aplica sobre MO"
             >
               Leyes Sociales (%)
@@ -467,12 +467,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                 const pct = Number(e.target.value) / 100;
                 setApu((prev) => aplicarLeyesSociales(prev, pct));
               }}
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-colors shadow-inner text-right"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2 rounded-xl font-bold transition-colors shadow-inner text-right"
             />
             {(leyesSupuestas || manoDeObraSinLeyes(apu)) && (
               <p
                 id="apucanvas-leyes-aviso"
-                className="mt-2 text-[11px] font-semibold text-[var(--status-warning)]"
+                className="mt-2 text-caption font-semibold text-[var(--status-warning)]"
               >
                 {leyesSupuestas
                   ? "Este APU no traía el porcentaje. Se usó el valor por defecto: revísalo."
@@ -485,7 +485,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
         {(duplicadasSinGuardar || ajusteManoObraSospechoso(apu)) && (
           <div
             role="alert"
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[var(--status-warning)] p-3 text-[12.5px] text-[var(--text-primary)]"
+            className="mt-4 flex flex-wrap items-center justify-between gap-4 border border-[var(--status-warning)] p-4 text-caption text-[var(--text-primary)]"
           >
             <p className="min-w-0 flex-1 basis-64">
               {duplicadasSinGuardar
@@ -510,11 +510,11 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           />
         </div>
 
-        <div className="flex flex-wrap justify-between items-center gap-3 mt-6 pt-6 border-t border-[var(--border-subtle)]/50">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap justify-between items-center gap-4 mt-6 pt-6 border-t border-[var(--border-subtle)]/50">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               onClick={() => setIsModalOpen(true)}
-              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-transform font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
+              className="text-caption px-6 py-2 rounded-full flex items-center gap-2 transition-transform font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
             >
               <Plus className="w-4 h-4" />
               Inyectar Recurso desde Catálogo
@@ -522,7 +522,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             <button
               onClick={() => setIsProjectPickerOpen(true)}
               disabled={isSendingToBudget}
-              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-transform font-bold shadow-sm bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
+              className="text-caption px-6 py-2 rounded-full flex items-center gap-2 transition-transform font-bold shadow-sm bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
             >
               {isSendingToBudget ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -534,7 +534,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
-            <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 @md:min-w-[150px] justify-end text-[var(--text-muted)]">
+            <div className="text-caption font-bold uppercase tracking-wider flex items-center gap-2 @md:min-w-[150px] justify-end text-[var(--text-muted)]">
               {savingState === "SAVING" && (
                 <span className="text-[var(--primary)]">
                   Guardando...
@@ -583,12 +583,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* FOOTER */}
-      <div className="p-4 @xl:p-6 shrink-0 flex flex-wrap justify-between items-center gap-3 z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-default)]">
+      <div className="p-4 @xl:p-6 shrink-0 flex flex-wrap justify-between items-center gap-4 z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-default)]">
         <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-1">
+          <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">
             Resumen de Costo Directo
           </p>
-          <p className="text-[12px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-3 py-1 rounded-full border border-[var(--border-subtle)]">
+          <p className="text-caption font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-4 py-1 rounded-full border border-[var(--border-subtle)]">
             Leyes Sociales:{" "}
             <span className="text-[var(--text-primary)]">
               {Math.round(apu.leyesSocialesPct * 100)}%
@@ -596,11 +596,11 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             s/Mano de Obra
           </p>
         </div>
-        <div className="text-right flex flex-wrap items-center justify-end gap-x-6 gap-y-1 min-w-0">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+        <div className="text-right flex flex-wrap items-center justify-end gap-x-6 gap-y-2 min-w-0">
+          <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
             Total Partida
           </p>
-          <p className="text-3xl @md:text-4xl font-black font-mono tracking-tighter text-[var(--status-success)] drop-shadow-sm break-all">
+          <p className="text-titulo @md:text-titulo font-black font-mono tracking-tighter text-[var(--status-success)] drop-shadow-sm break-all">
             {formatCLPCanonical(apu.costoDirecto)}
           </p>
         </div>

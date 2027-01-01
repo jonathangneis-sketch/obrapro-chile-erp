@@ -376,7 +376,7 @@ export default function PreviredMutualPage() {
   if (loading && !summary) {
     return (
       <div className="flex items-center justify-center py-24">
-        <p className="text-[var(--text-muted)] text-[14px] animate-pulse">
+        <p className="text-[var(--text-muted)] text-cuerpo animate-pulse">
           Calculando obligaciones previsionales...
         </p>
       </div>
@@ -402,14 +402,14 @@ export default function PreviredMutualPage() {
         descripcion="Cotizaciones AFP/ISAPRE · Acreditación F30-1 · Ley 20.123"
         acciones={
           <>
-            <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-4 py-2.5 shadow-sm">
+            <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-4 py-2 shadow-sm">
               <Calendar size={18} aria-hidden className="text-[var(--text-secondary)]" />
               <input
                 type="month"
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
                 aria-label="Período"
-                className="min-h-8 min-w-0 border-none bg-transparent text-[var(--text-primary)] outline-none foco-visible text-[14px] font-bold"
+                className="min-h-8 min-w-0 border-none bg-transparent text-[var(--text-primary)] outline-none foco-visible text-cuerpo font-bold"
               />
             </div>
             <B2BButton
@@ -431,7 +431,7 @@ export default function PreviredMutualPage() {
 
       {/* ── Banner: valores estimados ─────────────────────────────────────────── */}
       <div
-        className="flex items-start gap-3 p-4 rounded-2xl text-[13px] font-medium"
+        className="flex items-start gap-4 p-4 rounded-2xl text-caption font-medium"
         style={{
           background: "color-mix(in srgb, var(--primary) 8%, transparent)",
           border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
@@ -479,22 +479,22 @@ export default function PreviredMutualPage() {
           <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
             <ShieldAlert aria-hidden size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
           </div>
-          <p className="text-[var(--text-muted)] text-[14px] font-bold">
+          <p className="text-[var(--text-muted)] text-cuerpo font-bold">
             No hay trabajadores activos ni liquidaciones emitidas en este período.
           </p>
         </B2BPanel>
       ) : (
         <div className="flex flex-col gap-8">
           {summary && summary.trabajadoresAfpNoReconocida > 0 && (
-            <div className="flex items-center gap-3 p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-2xl text-[var(--status-error)] text-[13px] font-bold shadow-sm">
+            <div className="flex items-center gap-4 p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_25%,transparent)] rounded-2xl text-[var(--status-error)] text-caption font-bold shadow-sm">
               <AlertCircle aria-hidden size={18} strokeWidth={2.5} />
               {summary.trabajadoresAfpNoReconocida} trabajador(es) con AFP no reconocida — su cotización AFP se calculó en $0 en este resumen. Corrige el nombre de la AFP en su ficha.
             </div>
           )}
 
           {fuente === "liquidaciones" && sinLiquidar.length > 0 && (
-            <div className="flex items-start gap-3 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-2xl text-[var(--status-warning)] text-[13px] font-bold shadow-sm">
-              <AlertCircle aria-hidden size={18} strokeWidth={2.5} className="shrink-0 mt-0.5" />
+            <div className="flex items-start gap-4 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_25%,transparent)] rounded-2xl text-[var(--status-warning)] text-caption font-bold shadow-sm">
+              <AlertCircle aria-hidden size={18} strokeWidth={2.5} className="shrink-0 mt-2" />
               <span>
                 {sinLiquidar.length} trabajador(es) activo(s) sin liquidación emitida en {periodo} no entran al archivo:{" "}
                 {sinLiquidar.slice(0, 6).join(", ")}
@@ -507,29 +507,29 @@ export default function PreviredMutualPage() {
             <div className="@5xl:col-span-2 space-y-6 min-w-0">
               {/* Panel Principal */}
               <B2BPanel relleno="amplio">
-                <div className="flex flex-wrap justify-between items-center gap-3 mb-8">
-                  <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
+                <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
+                  <h2 className="text-cuerpo font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-4">
                     <TrendingUp aria-hidden size={20} strokeWidth={2.5} /> Resumen Periodo
                   </h2>
-                  <span className="px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl text-[11px] font-extrabold uppercase tracking-[0.1em]">
+                  <span className="px-4 py-2 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl text-caption font-extrabold uppercase tracking-[0.1em]">
                     {fuente === "liquidaciones" ? "Según liquidaciones" : "Estimación"}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4 mb-8">
                   <div className="bg-[var(--bg-elevated)] p-4 @md:p-6 rounded-2xl border border-[var(--border-subtle)] min-w-0">
-                    <div className="text-[11px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
+                    <div className="text-caption font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                       Trabajadores
                     </div>
-                    <div className="text-4xl font-black font-sora text-[var(--text-primary)]">
+                    <div className="text-titulo font-black font-sora text-[var(--text-primary)]">
                       {summary.totalTrabajadores}
                     </div>
                   </div>
                   <div className="bg-[var(--bg-elevated)] p-4 @md:p-6 rounded-2xl border border-[var(--border-subtle)] min-w-0">
-                    <div className="text-[11px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
+                    <div className="text-caption font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                       Renta Imponible
                     </div>
-                    <div className="text-3xl @7xl:text-4xl font-black font-sora text-[var(--text-primary)] tracking-tight tabular-nums break-words">
+                    <div className="text-titulo @7xl:text-titulo font-black font-sora text-[var(--text-primary)] tracking-tight tabular-nums break-words">
                       {formatCLP(summary.totalImponible)}
                     </div>
                   </div>
@@ -548,14 +548,14 @@ export default function PreviredMutualPage() {
                       ? [{ label: "Cotización empleador reforma previsional (Ley 21.735)", value: summary.totalReforma }]
                       : []),
                   ].map((item, i) => (
-                    <div key={i} className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                      <span className="text-[13px] font-medium text-[var(--text-secondary)]">{item.label}</span>
-                      <span className="text-[14px] font-bold font-mono text-[var(--text-primary)] whitespace-nowrap tabular-nums">{formatCLP(item.value)}</span>
+                    <div key={i} className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                      <span className="text-caption font-medium text-[var(--text-secondary)]">{item.label}</span>
+                      <span className="text-cuerpo font-bold font-mono text-[var(--text-primary)] whitespace-nowrap tabular-nums">{formatCLP(item.value)}</span>
                     </div>
                   ))}
-                  <div className="p-5 bg-[var(--text-primary)] flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-[var(--bg-surface)]">
-                    <span className="text-[13px] font-extrabold uppercase tracking-[0.1em]">Total a Pagar en Previred</span>
-                    <span className="text-[22px] font-black font-sora tracking-tight whitespace-nowrap tabular-nums">{formatCLP(summary.totalAPagar)}</span>
+                  <div className="p-6 bg-[var(--text-primary)] flex flex-wrap justify-between items-center gap-x-4 gap-y-2 text-[var(--bg-surface)]">
+                    <span className="text-caption font-extrabold uppercase tracking-[0.1em]">Total a Pagar en Previred</span>
+                    <span className="text-titulo font-black font-sora tracking-tight whitespace-nowrap tabular-nums">{formatCLP(summary.totalAPagar)}</span>
                   </div>
                 </div>
               </B2BPanel>
@@ -564,14 +564,14 @@ export default function PreviredMutualPage() {
             <div className="space-y-6">
               {/* Mutual Card */}
               <B2BPanel relleno="amplio">
-                <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--status-warning)] mb-4 flex items-center gap-2">
+                <h3 className="text-caption font-extrabold uppercase tracking-[0.1em] text-[var(--status-warning)] mb-4 flex items-center gap-2">
                   <ShieldAlert aria-hidden size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
-                <p className="text-[13px] text-[var(--text-secondary)] font-medium mb-4 leading-relaxed">
+                <p className="text-caption text-[var(--text-secondary)] font-medium mb-4 leading-relaxed">
                   La Tasa de Cotización Básica es del {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% de las remuneraciones imponibles. La cotización adicional (DS 110 por actividad, hasta 3,4 %; DS 67 diferenciada, hasta 6,8 %) depende de TU empresa — configúrala aquí cuando tu mutualidad te la informe.
                 </p>
-                <div className="space-y-2 mb-3">
-                  <label htmlFor="previred-tasa-mutual-adicional" className="text-[11px] font-bold text-[var(--text-muted)] block">
+                <div className="space-y-2 mb-4">
+                  <label htmlFor="previred-tasa-mutual-adicional" className="text-caption font-bold text-[var(--text-muted)] block">
                     Tasa adicional diferenciada (%)
                   </label>
                   <input
@@ -582,16 +582,16 @@ export default function PreviredMutualPage() {
                     step={0.01}
                     value={Number((tasaMutualAdicional * 100).toFixed(2))}
                     onChange={(e) => setTasaMutualAdicional(Math.max(0, Number(e.target.value)) / 100)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--primary)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo font-bold outline-none focus:border-[var(--primary)]"
                   />
-                  <span className="text-[10px] text-[var(--text-muted)] block">
+                  <span className="text-caption text-[var(--text-muted)] block">
                     Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — NO es un valor legal fijo, es solo un supuesto de partida.
                     {fuente === "liquidaciones" && (
                       <> Con liquidaciones emitidas se usa la tasa registrada en cada una; este campo solo afecta la estimación.</>
                     )}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] text-[12px] font-bold">
+                <div className="flex items-center gap-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)] text-caption font-bold">
                   <AlertCircle aria-hidden size={16} strokeWidth={2.5} />
                   <span>
                     Tasa actual: {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% + {(tasaMutualAdicional * 100).toFixed(2)}%
@@ -601,10 +601,10 @@ export default function PreviredMutualPage() {
 
               {/* Pasos Card */}
               <B2BPanel relleno="amplio">
-                <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-4">
+                <h3 className="text-caption font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-4">
                   Instrucciones
                 </h3>
-                <ol className="list-decimal pl-4 space-y-3 text-[13px] font-medium text-[var(--text-secondary)]">
+                <ol className="list-decimal pl-4 space-y-4 text-caption font-medium text-[var(--text-secondary)]">
                   <li>Selecciona el mes y año correspondiente.</li>
                   <li>Haz clic en <strong className="text-[var(--text-primary)]">Descargar TXT (105)</strong> para obtener el archivo.</li>
                   <li>
@@ -612,8 +612,8 @@ export default function PreviredMutualPage() {
                   </li>
                   <li>Sube el archivo en la opción “Software de Remuneraciones” (formato 105 columnas).</li>
                 </ol>
-                <div className="flex items-start gap-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] text-[11px] font-bold mt-4">
-                  <AlertCircle aria-hidden size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />
+                <div className="flex items-start gap-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] text-caption font-bold mt-4">
+                  <AlertCircle aria-hidden size={16} strokeWidth={2.5} className="flex-shrink-0 mt-2" />
                   <span>
                     Trabajadores con previsión Isapre salen con la columna 75 (institución de salud) en blanco —
                     el sistema no registra CUÁL Isapre, solo si es Isapre o Fonasa. Complétala a mano antes de subir el archivo.
@@ -623,22 +623,22 @@ export default function PreviredMutualPage() {
 
               {/* Actividad Económica SII */}
               <B2BPanel relleno="amplio">
-                <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-3">
+                <h3 className="text-caption font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-4">
                   Actividad Económica (SII)
                 </h3>
                 {actividadSII?.codigo ? (
                   <>
-                    <p className="text-2xl font-black font-mono text-[var(--text-primary)]">{actividadSII.codigo}</p>
-                    <p className="text-[12px] text-[var(--text-secondary)] mt-1">
+                    <p className="text-titulo font-black font-mono text-[var(--text-primary)]">{actividadSII.codigo}</p>
+                    <p className="text-caption text-[var(--text-secondary)] mt-2">
                       {actividadSII.origen === "empresa" ? "Definida a nivel de empresa (Mi Empresa → Perfil)." : "Definida en la obra."}
                     </p>
                   </>
                 ) : (
-                  <p className="text-[12px] text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     Sin código configurado — complétalo en Mi Empresa → Perfil.
                   </p>
                 )}
-                <p className="text-[11px] text-[var(--text-muted)] mt-3 leading-relaxed">
+                <p className="text-caption text-[var(--text-muted)] mt-4 leading-relaxed">
                   Informativo: el archivo Previred de 105 columnas no tiene un campo para este dato (verificado contra el
                   layout oficial), así que no se incluye en el TXT descargado.
                 </p>
@@ -649,10 +649,10 @@ export default function PreviredMutualPage() {
           {/* Tabla de Detalle de Trabajadores */}
           <B2BPanel className="overflow-hidden mt-8">
             <div className="px-4 @md:px-8 py-6 border-b border-[var(--border-subtle)] flex flex-wrap justify-between items-center gap-2 bg-[var(--bg-elevated)]">
-              <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
+              <h3 className="text-cuerpo font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador
               </h3>
-              <span className="px-3 py-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg text-[12px] font-bold text-[var(--text-muted)]">
+              <span className="px-4 py-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg text-caption font-bold text-[var(--text-muted)]">
                 {detalles.length} registros
               </span>
             </div>
@@ -661,7 +661,7 @@ export default function PreviredMutualPage() {
                 <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                   <tr>
                     {["Nombre", "RUT", "Días", "Imponible", "AFP", "Salud", "Cesantía", "Mutual", "Líquido"].map((h) => (
-                      <th key={h} className="px-8 py-5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
+                      <th key={h} className="px-8 py-6 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
                         {h}
                       </th>
                     ))}
@@ -670,31 +670,31 @@ export default function PreviredMutualPage() {
                 <tbody>
                   {detalles.map((t) => (
                     <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                      <td className="px-8 py-5 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap">
+                      <td className="px-8 py-6 text-caption font-bold text-[var(--text-primary)] whitespace-nowrap">
                         {t.nombre} {t.apellidoPat}
                       </td>
-                      <td className="px-8 py-5 text-[12px] font-mono text-[var(--text-secondary)]">
+                      <td className="px-8 py-6 text-caption font-mono text-[var(--text-secondary)]">
                         {t.rut}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-bold text-[var(--text-primary)]">
+                      <td className="px-8 py-6 text-caption font-bold text-[var(--text-primary)]">
                         {t.dias}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--text-secondary)]">
+                      <td className="px-8 py-6 text-caption font-mono text-[var(--text-secondary)]">
                         {formatCLP(t.rentaImponible)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
+                      <td className="px-8 py-6 text-caption font-mono text-[var(--status-error)]">
                         {formatCLP(t.afp)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
+                      <td className="px-8 py-6 text-caption font-mono text-[var(--status-error)]">
                         {formatCLP(t.salud)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
+                      <td className="px-8 py-6 text-caption font-mono text-[var(--status-error)]">
                         {formatCLP(t.cesantiaTrab + t.cesantiaEmp)}
                       </td>
-                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--status-error)]">
+                      <td className="px-8 py-6 text-caption font-mono text-[var(--status-error)]">
                         {formatCLP(t.mutual)}
                       </td>
-                      <td className="px-8 py-5 text-[14px] font-bold font-mono text-[var(--status-success)]">
+                      <td className="px-8 py-6 text-cuerpo font-bold font-mono text-[var(--status-success)]">
                         {formatCLP(t.liquido)}
                       </td>
                     </tr>

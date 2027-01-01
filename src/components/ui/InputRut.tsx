@@ -34,9 +34,9 @@ interface InputRutProps extends Omit<
 
 const ESTILO_CAMPO: Record<VarianteInputRut, string> = {
   panel:
-    "min-h-11 w-full border border-[var(--text-primary)] bg-[var(--text-primary)]/[0.03] px-3 font-mono text-[13px] uppercase text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--primary)] focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-[var(--primary)]",
+    "min-h-11 w-full border border-[var(--text-primary)] bg-[var(--text-primary)]/[0.03] px-4 font-mono text-caption uppercase text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--primary)] focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-[var(--primary)]",
   portal:
-    "min-h-12 w-full border border-[var(--pt-border)] bg-[var(--pt-surface)] pl-11 text-[16px] text-[var(--pt-text)] placeholder:text-[var(--pt-text-muted)] focus:border-[var(--pt-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)]",
+    "min-h-12 w-full border border-[var(--pt-border)] bg-[var(--pt-surface)] pl-11 text-cuerpo text-[var(--pt-text)] placeholder:text-[var(--pt-text-muted)] focus:border-[var(--pt-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-accent)]",
 };
 
 export function InputRut({
@@ -100,7 +100,7 @@ export function InputRut({
         <p
           id={idError}
           role="alert"
-          className="mt-1.5 text-[11px] font-medium text-[var(--status-error)]"
+          className="mt-2 text-caption font-medium text-[var(--status-error)]"
         >
           Dígito verificador incorrecto
         </p>

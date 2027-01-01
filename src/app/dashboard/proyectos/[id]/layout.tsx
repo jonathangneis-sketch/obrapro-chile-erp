@@ -91,8 +91,8 @@ export default function ProjectLayout({ children, params }: Props) {
         role="alert"
         className="mx-auto flex min-h-[50dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center"
       >
-        <h1 className="text-lg font-bold text-[var(--text-primary)]">No se pudo abrir la obra</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
+        <h1 className="text-titulo font-bold text-[var(--text-primary)]">No se pudo abrir la obra</h1>
+        <p className="text-cuerpo text-[var(--text-secondary)]">
           Puede que ya no exista, que pertenezca a otra empresa o que haya fallado la conexión. Puedes reintentar o volver a la lista de proyectos.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -165,7 +165,7 @@ export default function ProjectLayout({ children, params }: Props) {
         {backHref && (
           <div
             data-fila-volver={yaEnPanel ? "panel" : "pagina"}
-            className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-3"
+            className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-4"
           >
             <BackLink href={backHref} label={backLabel} />
           </div>

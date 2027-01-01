@@ -41,14 +41,14 @@ export function EvmIndiceKpiCard({
     >
       <div>
         <span
-          className="font-mono text-xs font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block"
+          className="font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)] mb-4 block"
           title={subtitulo}
         >
           {titulo}
         </span>
         <span
           className={cn(
-            "text-6xl font-black font-mono tracking-tighter leading-none",
+            "text-titulo font-black font-mono tracking-tighter leading-none",
             tono,
           )}
         >
@@ -57,7 +57,7 @@ export function EvmIndiceKpiCard({
       </div>
       <div
         className={cn(
-          "mt-6 flex items-center gap-2 p-2 border border-current font-mono text-xs font-bold bg-[var(--bg-base)]",
+          "mt-6 flex items-center gap-2 p-2 border border-current font-mono text-caption font-bold bg-[var(--bg-base)]",
           tono,
         )}
       >

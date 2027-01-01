@@ -148,9 +148,9 @@ export default function NuevoProyectoPage() {
   };
 
   const inputClasses =
-    "w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-colors placeholder:text-[var(--text-muted)] placeholder:font-normal shadow-sm";
+    "w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-caption font-medium text-[var(--text-primary)] outline-none focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-colors placeholder:text-[var(--text-muted)] placeholder:font-normal shadow-sm";
   const labelClasses =
-    "block mb-1.5 text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider ml-1";
+    "block mb-2 text-caption font-bold text-[var(--text-muted)] uppercase tracking-wider ml-1";
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[color-mix(in_srgb,var(--status-info)_30%,transparent)] relative overflow-hidden">
@@ -159,9 +159,9 @@ export default function NuevoProyectoPage() {
         <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
 
         <EncabezadoPagina seccion="Proyectos" icono={Building2} titulo="Nuevo proyecto">
-          <div className="mt-3 inline-flex items-center gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">
+          <div className="mt-4 inline-flex items-center gap-4 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2">
             <div className="h-2 w-2 bg-[var(--status-success)]" aria-hidden />
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Conectado a ERP</span>
+            <span className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Conectado a ERP</span>
           </div>
         </EncabezadoPagina>
 
@@ -169,12 +169,12 @@ export default function NuevoProyectoPage() {
 
         {/* ── TOGGLE TIPO PROYECTO ── */}
         <div className="flex justify-center mb-12">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1.5 rounded-3xl @xl:rounded-full flex flex-col @xl:inline-flex @xl:flex-row w-full max-w-xs @xl:w-auto @xl:max-w-none relative shadow-sm">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2 rounded-3xl @xl:rounded-full flex flex-col @xl:inline-flex @xl:flex-row w-full max-w-xs @xl:w-auto @xl:max-w-none relative shadow-sm">
             <button
               type="button"
               onClick={() => setIsLicitacion(true)}
               className={cn(
-                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap",
+                "px-4 @xl:px-8 py-2 rounded-full text-caption font-bold uppercase tracking-wider transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap",
                 isLicitacion 
                   ? "text-[var(--bg-surface)] bg-[var(--text-primary)] shadow-md" 
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -186,7 +186,7 @@ export default function NuevoProyectoPage() {
               type="button"
               onClick={() => setIsLicitacion(false)}
               className={cn(
-                "px-4 @xl:px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap",
+                "px-4 @xl:px-8 py-2 rounded-full text-caption font-bold uppercase tracking-wider transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap",
                 !isLicitacion 
                   ? "text-[var(--bg-surface)] bg-[var(--text-primary)] shadow-md" 
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -202,10 +202,10 @@ export default function NuevoProyectoPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-10 text-center max-w-2xl mx-auto"
         >
-          <h2 className="text-2xl font-bold tracking-tight mb-3">
+          <h2 className="text-titulo font-bold tracking-tight mb-4">
             {isLicitacion ? "Preparación de Licitación" : "Registro de Línea Base de Obra"}
           </h2>
-          <p className="text-[var(--text-muted)] text-[14px] leading-relaxed">
+          <p className="text-[var(--text-muted)] text-cuerpo leading-relaxed">
             {isLicitacion
               ? "Configura los parámetros base para iniciar la cubicación y el estudio de precios."
               : "Registra los parámetros duros del contrato para activar el control financiero y logístico."}
@@ -224,12 +224,12 @@ export default function NuevoProyectoPage() {
             >
               {/* BLOQUE 1: IDENTIFICACIÓN */}
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 @3xl:p-8 shadow-sm">
-                <h3 className="text-[14px] font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
+                <h3 className="text-cuerpo font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <FileText className="text-[var(--text-muted)]" size={16} />
                   Identificación del Proyecto
                 </h3>
                 
-                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-6">
                   <div className="@xl:col-span-2">
                     <label htmlFor="nuevo-nombre-de-obra" className={labelClasses}>Nombre de Obra</label>
                     <input id="nuevo-nombre-de-obra" type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: Reposición Liceo Bicentenario" />
@@ -272,12 +272,12 @@ export default function NuevoProyectoPage() {
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 @3xl:p-8 shadow-sm relative overflow-hidden">
                 {!isLicitacion && <div className="absolute top-0 right-0 w-64 h-64 bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)] rounded-full blur-[60px] pointer-events-none" />}
                 
-                <h3 className="text-[14px] font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
+                <h3 className="text-cuerpo font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <DollarSign className="text-[var(--text-muted)]" size={16} />
                   Línea Base (Presupuesto y Plazo)
                 </h3>
                 
-                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-6">
                   <div className="@xl:col-span-2 flex flex-col @md:flex-row gap-4">
                     <div className="w-full @md:w-1/3 min-w-0">
                       <label htmlFor="proyecto-moneda" className={labelClasses}>Moneda</label>
@@ -302,7 +302,7 @@ export default function NuevoProyectoPage() {
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--status-error)] font-medium">{formData.moneda === "UF" ? "UF" : "$"}</span>
                         <input id="nuevo-presupuesto-meta-costo-directo-maximo" type="text" inputMode="decimal" name="presupuestoMeta" value={formData.presupuestoMeta} onChange={handleChange} className={cn(inputClasses, "pl-10 font-mono border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] focus:border-[var(--status-error)] focus:ring-[var(--status-error)]")} placeholder="Monto máximo a gastar" />
                       </div>
-                      <p className="text-[11px] text-[var(--status-error)] mt-2 font-medium">Este valor configurará las alarmas de sobrecosto en el control financiero.</p>
+                      <p className="text-caption text-[var(--status-error)] mt-2 font-medium">Este valor configurará las alarmas de sobrecosto en el control financiero.</p>
                     </motion.div>
                   )}
 
@@ -325,12 +325,12 @@ export default function NuevoProyectoPage() {
 
               {/* BLOQUE 3: UBICACIÓN */}
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 @3xl:p-8 shadow-sm">
-                <h3 className="text-[14px] font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
+                <h3 className="text-cuerpo font-bold mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <MapPin className="text-[var(--text-muted)]" size={16} />
                   Ubicación y Logística
                 </h3>
                 
-                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 @xl:grid-cols-2 gap-x-6 gap-y-6">
                   <div className="@xl:col-span-2">
                     <label htmlFor="nuevo-direccion-de-obra-exacta" className={labelClasses}>Dirección de Obra (opcional)</label>
                     <input id="nuevo-direccion-de-obra-exacta" type="text" name="direccion" value={formData.direccion} onChange={handleChange} className={inputClasses} placeholder="Calle, Número, Referencia" />
@@ -363,13 +363,13 @@ export default function NuevoProyectoPage() {
               className="@4xl:col-span-4 space-y-4 @4xl:sticky top-24 min-w-0"
             >
               <div className="bg-[color-mix(in_srgb,var(--bg-surface)_60%,transparent)] backdrop-blur-xl border border-[var(--border-subtle)] rounded-3xl p-6 shadow-sm">
-                <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-5">
+                <h3 className="text-caption font-bold text-[var(--text-muted)] uppercase tracking-wider mb-6">
                   {isLicitacion ? "Qué sigue" : "Responsable"}
                 </h3>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {isLicitacion ? (
-                    <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                    <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
                       Al crear el estudio podrás cubicar, costear con APU y armar la
                       propuesta desde el resumen del proyecto. Si se adjudica, el mismo
                       proyecto pasa a obra sin volver a cargar datos.
@@ -378,13 +378,13 @@ export default function NuevoProyectoPage() {
                     <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                       <div className="flex items-center gap-2 mb-2">
                         <Briefcase size={14} className="text-[var(--text-muted)]" />
-                        <h4 className="text-[12px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Creado por</h4>
+                        <h4 className="text-caption font-bold text-[var(--text-muted)] uppercase tracking-widest">Creado por</h4>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] flex items-center justify-center text-[var(--status-info)] font-bold text-xs border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
+                      <div className="flex items-center gap-4">
+                        <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] flex items-center justify-center text-[var(--status-info)] font-bold text-caption border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
                           {user?.email?.charAt(0).toUpperCase() || "A"}
                         </div>
-                        <div className="text-[13px] font-medium text-[var(--text-primary)] truncate">
+                        <div className="text-caption font-medium text-[var(--text-primary)] truncate">
                           {user?.email || "Administrador"}
                         </div>
                       </div>
@@ -397,7 +397,7 @@ export default function NuevoProyectoPage() {
                     type="submit"
                     disabled={saving || !formData.nombre.trim() || !formData.cliente.trim()}
                     className={cn(
-                      "flex min-h-12 w-full items-center justify-center gap-2 border font-mono text-[11px] font-bold uppercase tracking-widest transition-opacity",
+                      "flex min-h-12 w-full items-center justify-center gap-2 border font-mono text-caption font-bold uppercase tracking-widest transition-opacity",
                       (saving || !formData.nombre.trim() || !formData.cliente.trim())
                         ? "cursor-not-allowed border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
                         : "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-surface)] hover:opacity-90"

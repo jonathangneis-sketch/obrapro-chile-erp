@@ -29,8 +29,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -216,8 +216,8 @@ function TrasladosModule() {
               <MapPin size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Traslados</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Traslados</p>
+              <p className="text-titulo font-black tracking-tight mt-2">{loading ? "—" : kpis.total}</p>
             </div>
           </div>
         </B2BPanel>
@@ -227,8 +227,8 @@ function TrasladosModule() {
               <PackageCheck size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">En Faena</p>
-              <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.enFaena}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">En Faena</p>
+              <p className="text-titulo font-black tracking-tight mt-2">{loading ? "—" : kpis.enFaena}</p>
             </div>
           </div>
         </B2BPanel>
@@ -238,8 +238,8 @@ function TrasladosModule() {
               <Truck size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">En Tránsito</p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.enTransito}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">En Tránsito</p>
+              <p className="text-titulo font-black text-[var(--status-warning)] tracking-tight mt-2">{loading ? "—" : kpis.enTransito}</p>
             </div>
           </div>
         </B2BPanel>
@@ -253,12 +253,12 @@ function TrasladosModule() {
             placeholder="Buscar por máquina o proyecto…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-caption flex-shrink-0"
         >
           {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nuevo Traslado"}
@@ -270,14 +270,14 @@ function TrasladosModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6"
         >
           <div>
-            <label htmlFor="traslados-maquina-equipo" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
+            <label htmlFor="traslados-maquina-equipo" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
             <select id="traslados-maquina-equipo"
               value={form.maquinariaId}
               onChange={(e) => setForm((f) => ({ ...f, maquinariaId: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             >
               <option value="">Selecciona una máquina…</option>
@@ -287,13 +287,13 @@ function TrasladosModule() {
             </select>
           </div>
           <div>
-            <label htmlFor="traslados-proyecto-destino" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto Destino</label>
+            <label htmlFor="traslados-proyecto-destino" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto Destino</label>
             <select id="traslados-proyecto-destino"
               value={form.proyectoId}
               onChange={(e) =>
                 setForm((f) => ({ ...f, proyectoId: e.target.value, partidaId: undefined }))
               }
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             >
               <option value="">Selecciona un proyecto…</option>
@@ -303,34 +303,34 @@ function TrasladosModule() {
             </select>
           </div>
           <div>
-            <label htmlFor="traslados-fecha-de-traslado" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Traslado</label>
+            <label htmlFor="traslados-fecha-de-traslado" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Traslado</label>
             <input id="traslados-fecha-de-traslado"
               type="date"
               value={form.fechaTraslado}
               onChange={(e) => setForm((f) => ({ ...f, fechaTraslado: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="traslados-responsable" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
+            <label htmlFor="traslados-responsable" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
             <input id="traslados-responsable"
               type="text"
               value={form.responsable}
               onChange={(e) => setForm((f) => ({ ...f, responsable: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="@xl:col-span-2">
-            <label htmlFor="traslados-observaciones" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
+            <label htmlFor="traslados-observaciones" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
             <input id="traslados-observaciones"
               type="text"
               value={form.observaciones}
               onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="traslados-horas-de-uso-opcional" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Horas de uso (opcional)</label>
+            <label htmlFor="traslados-horas-de-uso-opcional" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Horas de uso (opcional)</label>
             <input id="traslados-horas-de-uso-opcional"
               type="number"
               min="0"
@@ -338,11 +338,11 @@ function TrasladosModule() {
               inputMode="decimal"
               value={horasTxt}
               onChange={(e) => setHorasTxt(e.target.value)}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="traslados-tarifa-por-hora-neto-clp-vacio-ficha" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tarifa por hora, neto CLP (vacío = ficha)</label>
+            <label htmlFor="traslados-tarifa-por-hora-neto-clp-vacio-ficha" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tarifa por hora, neto CLP (vacío = ficha)</label>
             <input id="traslados-tarifa-por-hora-neto-clp-vacio-ficha"
               type="number"
               min="0"
@@ -350,16 +350,16 @@ function TrasladosModule() {
               inputMode="numeric"
               value={precioHoraTxt}
               onChange={(e) => setPrecioHoraTxt(e.target.value)}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
             {horasTxt && precioHoraTxt && Number(precioHoraTxt) > 0 && Number(horasTxt) > 0 && (
-              <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+              <p className="mt-2 text-caption text-[var(--text-muted)]">
                 Costo estimado: {formatCLP(Math.round(Number(horasTxt.replace(",", ".")) * Number(precioHoraTxt.replace(",", "."))))}
               </p>
             )}
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Partida a imputar</label>
+            <label className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Partida a imputar</label>
             <SelectorPartida
               partidas={partidas}
               value={form.partidaId}
@@ -367,14 +367,14 @@ function TrasladosModule() {
               loading={cargandoPartidas}
               disabled={!form.proyectoId}
               placeholder="Sin partida (no imputa costo)"
-              style={{ padding: "10px 12px", fontSize: 13, borderRadius: 12 }}
+              style={{ padding: "10px 12px", fontSize: "var(--tipo-caption)", borderRadius: 12 }}
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-caption disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Traslado
@@ -393,7 +393,7 @@ function TrasladosModule() {
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Máquina", "Proyecto", "Fecha", "Responsable", "Estado"].map((h) => (
-                  <th key={h} className="px-6 py-4 font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="px-6 py-4 font-mono text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -410,17 +410,17 @@ function TrasladosModule() {
               )}
               {!loading && filtered.map((t) => (
                 <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] min-w-[160px]">{t.maquinariaLabel}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] break-words">{t.proyectoNombre}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap">
+                  <td className="px-6 py-4 text-caption font-bold text-[var(--text-primary)] min-w-[160px]">{t.maquinariaLabel}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)] break-words">{t.proyectoNombre}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)] font-mono whitespace-nowrap">
                     {formatFechaCL(t.fechaTraslado)}
                   </td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.responsable || "—"}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)]">{t.responsable || "—"}</td>
                   <td className="px-6 py-4">
                     <select
                       value={t.estado}
                       onChange={(e) => cambiarEstado(t, e.target.value as EstadoTraslado)}
-                      className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
+                      className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
                         t.estado === "En Faena"
                           ? "text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : t.estado === "Devuelto"
@@ -438,7 +438,7 @@ function TrasladosModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {items.length === 0
                 ? "No hay traslados de maquinaria registrados."
                 : "No se encontraron resultados con esos filtros."}

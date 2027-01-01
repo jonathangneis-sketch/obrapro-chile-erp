@@ -101,7 +101,7 @@ export default function EditarPartidaAPUModal({ proyectoId, partida, onClose }: 
     >
       {/* Contenedor del Editor de APUCanvas */}
       {loading ? (
-        <div className="flex items-center justify-center py-16 font-mono text-sm text-[var(--text-muted)] uppercase tracking-widest">
+        <div className="flex items-center justify-center py-16 font-mono text-cuerpo text-[var(--text-muted)] uppercase tracking-widest">
           [ Cargando APU... ]
         </div>
       ) : apu ? (

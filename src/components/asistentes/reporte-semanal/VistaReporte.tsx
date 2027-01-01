@@ -54,11 +54,11 @@ export function VistaReporte({
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-5">
-      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
+      <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-start @2xl:justify-between">
         <div className="min-w-0">
-          <h2 className="break-words font-display text-xl font-bold text-[var(--text-primary)]">{etiquetaSemana(c.semana)}</h2>
-          <p className="mt-1 font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+          <h2 className="break-words font-display text-titulo font-bold text-[var(--text-primary)]">{etiquetaSemana(c.semana)}</h2>
+          <p className="mt-2 font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
             {c.proyecto.nombre} · datos hasta {etiquetaCorte(c)} · {reporte.origen === "cron" ? "generado automáticamente" : "generado por una persona"} · versión {reporte.version}
           </p>
           <p className="mt-2 flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ export function VistaReporte({
       {pendiente === "enviar" && config ? (
         <Confirmacion titulo="Enviar por correo" confirmar="Enviar ahora" ocupado={ocupado} onConfirmar={() => void confirmar(acciones.enviar)} onCancelar={() => setPendiente(null)}>
           Se enviará el resumen y las cifras de la {etiquetaSemana(c.semana).split(" · ")[0].toLowerCase()} a {config.destinatarios.length} destinatario(s):{" "}
-          <span className="break-all font-mono text-[12px] text-[var(--text-primary)]">{config.destinatarios.join(", ")}</span>. El correo no adjunta fotos ni el PDF; lleva un enlace al reporte
+          <span className="break-all font-mono text-caption text-[var(--text-primary)]">{config.destinatarios.join(", ")}</span>. El correo no adjunta fotos ni el PDF; lleva un enlace al reporte
           {reporte.estado === "revisado" ? " y deja el reporte como emitido" : ""}. No se puede deshacer.
         </Confirmacion>
       ) : null}
@@ -122,7 +122,7 @@ export function VistaReporte({
         <Aviso tono="alerta">Las cifras guardadas no coinciden con su huella de verificación: fueron alteradas fuera del sistema. No uses este reporte; genera uno nuevo.</Aviso>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 @xl:grid-cols-3" role="group" aria-label="Cifras de la semana">
+      <div className="grid grid-cols-2 gap-4 @xl:grid-cols-3" role="group" aria-label="Cifras de la semana">
         {kpis.map((k) => (
           // Cada cifra es su propio contenedor: el tamaño del número (cqi) depende de SU ancho.
           <div key={k.etiqueta} className="@container min-w-0">
@@ -157,13 +157,13 @@ export function VistaReporte({
         ) : (
           <ol className="divide-y divide-[var(--border-subtle)]">
             {c.partidasAtrasadas.map((p, i) => (
-              <li key={p.partidaId + i} className="flex flex-col gap-1 py-3 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4">
-                <p className="min-w-0 break-words text-[13.5px] font-medium text-[var(--text-primary)]">
-                  <span className="mr-2 font-mono text-[11px] text-[var(--text-muted)]">{String(i + 1).padStart(2, "0")}</span>
-                  {p.codigo ? <span className="mr-1 font-mono text-[12px] text-[var(--text-secondary)]">{p.codigo}</span> : null}
+              <li key={p.partidaId + i} className="flex flex-col gap-2 py-4 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4">
+                <p className="min-w-0 break-words text-caption font-medium text-[var(--text-primary)]">
+                  <span className="mr-2 font-mono text-caption text-[var(--text-muted)]">{String(i + 1).padStart(2, "0")}</span>
+                  {p.codigo ? <span className="mr-1 font-mono text-caption text-[var(--text-secondary)]">{p.codigo}</span> : null}
                   {p.nombre}
                 </p>
-                <p className="font-mono text-[11px] uppercase tracking-wide tabular-nums text-[var(--text-secondary)]">
+                <p className="font-mono text-caption uppercase tracking-wide tabular-nums text-[var(--text-secondary)]">
                   Plan {fmt(p.planificadoPct)} % · Real {fmt(p.realPct)} % · Desvío {fmt(p.desvioPct)} pts ·{" "}
                   <strong className="text-[var(--text-primary)]">{p.diasAtraso} {p.diasAtraso === 1 ? "día" : "días"}</strong>
                 </p>
@@ -174,20 +174,20 @@ export function VistaReporte({
       </Panel>
 
       <Panel titulo="Terreno" nota={`${c.partes.diasConParte} parte(s) diario(s) en la semana · ${c.fotos.total} foto(s) en ${c.fotos.diasConFotos} día(s).`}>
-        <div className="space-y-5">
+        <div className="space-y-6">
           <div>
-            <h3 className="mb-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">Metrados de la semana</h3>
+            <h3 className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">Metrados de la semana</h3>
             {c.metrados.length === 0 ? (
               <Vacio titulo="Sin metrados">No hay cantidades registradas en los partes diarios de la semana.</Vacio>
             ) : (
               <ul className="divide-y divide-[var(--border-subtle)]">
                 {c.metrados.map((m) => (
-                  <li key={m.partidaId} className="flex flex-col gap-1 py-2.5 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4">
-                    <p className="min-w-0 break-words text-[13px] text-[var(--text-primary)]">
-                      {m.codigo ? <span className="mr-1 font-mono text-[12px] text-[var(--text-secondary)]">{m.codigo}</span> : null}
+                  <li key={m.partidaId} className="flex flex-col gap-2 py-2 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4">
+                    <p className="min-w-0 break-words text-caption text-[var(--text-primary)]">
+                      {m.codigo ? <span className="mr-1 font-mono text-caption text-[var(--text-secondary)]">{m.codigo}</span> : null}
                       {m.nombre}
                     </p>
-                    <p className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                    <p className="font-mono text-caption tabular-nums text-[var(--text-secondary)]">
                       <strong className="text-[var(--text-primary)]">{fmt(m.cantidadSemana, 2)} {m.unidad}</strong>
                       {m.cantidadAcumulada !== null ? ` · acumulado ${fmt(m.cantidadAcumulada, 2)}` : ""}
                       {m.cantidadContrato !== null ? ` de ${fmt(m.cantidadContrato, 2)}` : ""}
@@ -199,12 +199,12 @@ export function VistaReporte({
           </div>
 
           <div>
-            <h3 className="mb-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">Fotos de la semana</h3>
+            <h3 className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">Fotos de la semana</h3>
             {c.fotos.total === 0 ? (
               <Vacio titulo="Sin fotos">No se subieron fotos en los partes diarios de la semana.</Vacio>
             ) : (
               <>
-                <p className="mb-2 text-[12.5px] text-[var(--text-secondary)]">
+                <p className="mb-2 text-caption text-[var(--text-secondary)]">
                   {c.fotos.total} foto(s) en los partes diarios de la semana.{" "}
                   {c.fotos.enlaces.length === 0
                     ? "El parte diario las guarda dentro del propio registro, sin un enlace directo: ábrelas desde Ejecución › Parte diario."
@@ -219,7 +219,7 @@ export function VistaReporte({
                         href={u}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 items-center border border-[var(--border-default)] px-3 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                        className="inline-flex min-h-11 items-center border border-[var(--border-default)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                       >
                         Foto {i + 1}
                       </a>
@@ -233,7 +233,7 @@ export function VistaReporte({
       </Panel>
 
       <Panel titulo="Incidencias">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @xl:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 @xl:grid-cols-3">
           {[
             ["RDI abiertas", c.incidencias.rdi.disponible, c.incidencias.rdi.abiertas],
             ["RDI nuevas en la semana", c.incidencias.rdi.disponible, c.incidencias.rdi.nuevasSemana],
@@ -243,8 +243,8 @@ export function VistaReporte({
             ["Días perdidos en la semana", c.incidencias.sso.disponible, c.incidencias.sso.diasPerdidosSemana],
           ].map(([etiqueta, ok, valor]) => (
             <div key={String(etiqueta)}>
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">{String(etiqueta)}</dt>
-              <dd className="mt-1 font-mono text-[18px] font-bold tabular-nums text-[var(--text-primary)]">{ok ? String(valor) : "Sin datos"}</dd>
+              <dt className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">{String(etiqueta)}</dt>
+              <dd className="mt-2 font-mono text-titulo font-bold tabular-nums text-[var(--text-primary)]">{ok ? String(valor) : "Sin datos"}</dd>
             </div>
           ))}
         </dl>
@@ -252,7 +252,7 @@ export function VistaReporte({
 
       {c.faltantes.avisos.length > 0 ? (
         <Panel titulo="Datos que faltaron" nota="El reporte no inventa lo que no está en la obra.">
-          <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[var(--text-primary)]">
+          <ul className="list-disc space-y-2 pl-5 text-caption leading-relaxed text-[var(--text-primary)]">
             {c.faltantes.avisos.map((a) => (
               <li key={a}>{a}</li>
             ))}
@@ -264,20 +264,20 @@ export function VistaReporte({
         <Panel titulo="Envíos por correo" nota={`Último intento: ${fechaHoraCL(ultimoEnvio.enviadoEn)}.`}>
           <ul className="divide-y divide-[var(--border-subtle)]">
             {[...reporte.envios].reverse().map((e, i) => (
-              <li key={e.enviadoEn + i} className="flex flex-col gap-1 py-2.5 text-[12.5px] @xl:flex-row @xl:items-center @xl:justify-between">
+              <li key={e.enviadoEn + i} className="flex flex-col gap-2 py-2 text-caption @xl:flex-row @xl:items-center @xl:justify-between">
                 <span className="min-w-0 break-all text-[var(--text-primary)]">{e.destinatarios.join(", ")}</span>
-                <span className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+                <span className="flex flex-wrap items-center gap-2 font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                   {fechaHoraCL(e.enviadoEn)} · {e.automatico ? "automático" : "manual"}
                   <B2BBadge tono={e.ok ? "ok" : "alerta"}>{e.ok ? "Enviado" : "No salió"}</B2BBadge>
                 </span>
-                {!e.ok && e.error ? <span className="text-[12px] text-[var(--status-error)]">{e.error}</span> : null}
+                {!e.ok && e.error ? <span className="text-caption text-[var(--status-error)]">{e.error}</span> : null}
               </li>
             ))}
           </ul>
         </Panel>
       ) : null}
 
-      <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+      <p className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
         Semana del {fmtFecha(c.semana.inicio)} al {fmtFecha(c.semana.fin)} · huella {reporte.cifrasHash.slice(0, 10).toUpperCase()}
       </p>
     </motion.div>

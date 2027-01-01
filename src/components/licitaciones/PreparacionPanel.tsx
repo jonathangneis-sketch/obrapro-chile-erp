@@ -34,8 +34,8 @@ interface DocEmpresa {
   fechaVencimiento?: string;
 }
 
-const TH = "px-3 py-2 text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]";
-const TITULO = "mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+const TH = "px-4 py-2 text-left font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]";
+const TITULO = "mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 const AREAS: { v: AreaRequisito; t: string }[] = [
   { v: "ADMINISTRATIVA", t: "Administrativa" },
   { v: "TECNICA", t: "Técnica" },
@@ -118,10 +118,10 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
         <h3 className="font-black text-[var(--text-primary)]">Preparación de la postulación</h3>
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-caption text-[var(--text-muted)]">
           Requisitos de las bases con estado, responsable y fecha. Un documento vigente hoy pero vencido al cierre cuenta como
           pendiente. Nada viene precargado: lo agregas tú o lo importas del análisis de bases.
         </p>
@@ -130,7 +130,7 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
       {!cierreValido && <B2BBadge tono="alerta">La licitación no tiene una fecha de cierre válida: no se puede calcular el plan.</B2BBadge>}
 
       {prep && (
-        <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
           <B2BKpi etiqueta="Avance" valor={`${formatNumeroDecimal(prep.avancePct, 0)} %`} nota={`${prep.listos} de ${prep.total} requisitos`} />
           <B2BKpi etiqueta="Días para el cierre" valor={String(prep.diasParaCierre)} alerta={prep.diasParaCierre <= 3} />
           <B2BKpi etiqueta="Bloqueantes" valor={String(prep.bloqueantes.length)} nota="Excluyentes sin resolver" alerta={prep.bloqueantes.length > 0} />
@@ -142,7 +142,7 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
         <B2BEmptyState titulo="Sin requisitos registrados" detalle="Importa los habilitantes que detectó el análisis de bases o agrégalos a mano." />
       ) : (
         <B2BTable className="overflow-x-auto">
-          <table className="w-full min-w-[980px] border-collapse text-sm">
+          <table className="w-full min-w-[980px] border-collapse text-cuerpo">
             <thead>
               <tr className="border-b border-[var(--text-primary)] bg-[var(--bg-elevated)]">
                 <th className={TH}>Requisito</th>
@@ -164,30 +164,30 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
                 const b = ev ? BADGE[ev.situacion] : null;
                 return (
                   <tr key={r.id} className="border-b border-[var(--border-subtle)] align-top">
-                    <td className="px-3 py-2"><B2BInput aria-label="Requisito" value={r.descripcion} onChange={(e) => set(r.id, { descripcion: e.target.value })} /></td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2"><B2BInput aria-label="Requisito" value={r.descripcion} onChange={(e) => set(r.id, { descripcion: e.target.value })} /></td>
+                    <td className="px-4 py-2">
                       <B2BSelect aria-label="Área" value={r.area} onChange={(e) => set(r.id, { area: e.target.value as AreaRequisito })}>
                         {AREAS.map((a) => (<option key={a.v} value={a.v}>{a.t}</option>))}
                       </B2BSelect>
                     </td>
-                    <td className="px-3 py-2"><input type="checkbox" aria-label="Es excluyente" checked={r.excluyente} onChange={(e) => set(r.id, { excluyente: e.target.checked })} /></td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2"><input type="checkbox" aria-label="Es excluyente" checked={r.excluyente} onChange={(e) => set(r.id, { excluyente: e.target.checked })} /></td>
+                    <td className="px-4 py-2">
                       <B2BSelect aria-label="Estado" value={r.estado} onChange={(e) => set(r.id, { estado: e.target.value as EstadoRequisito })}>
                         {ESTADOS.map((a) => (<option key={a.v} value={a.v}>{a.t}</option>))}
                       </B2BSelect>
                     </td>
-                    <td className="px-3 py-2"><B2BInput aria-label="Responsable" value={r.responsable ?? ""} onChange={(e) => set(r.id, { responsable: e.target.value || undefined })} /></td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2"><B2BInput aria-label="Responsable" value={r.responsable ?? ""} onChange={(e) => set(r.id, { responsable: e.target.value || undefined })} /></td>
+                    <td className="px-4 py-2">
                       <B2BSelect aria-label="Documento de la empresa" value={r.documentoEmpresaId ?? ""} onChange={(e) => vincular(r.id, e.target.value)}>
                         <option value="">{docs.length === 0 ? "Sin documentos" : "—"}</option>
                         {docs.map((d) => (<option key={d.id} value={d.id}>{d.nombre}</option>))}
                       </B2BSelect>
                     </td>
-                    <td className="px-3 py-2"><B2BInput aria-label="Fecha de vencimiento" type="date" value={r.venceEl ?? ""} onChange={(e) => set(r.id, { venceEl: e.target.value || undefined })} /></td>
-                    <td className="px-3 py-2"><B2BInput aria-label="Comprometido para" type="date" value={r.comprometidoPara ?? ""} onChange={(e) => set(r.id, { comprometidoPara: e.target.value || undefined })} /></td>
-                    <td className="w-16 px-3 py-2"><B2BInput aria-label="Días de esfuerzo" inputMode="decimal" value={r.esfuerzoDias ?? ""} onChange={(e) => set(r.id, { esfuerzoDias: num(e.target.value) })} /></td>
-                    <td className="px-3 py-2">{b && <B2BBadge tono={b.tono}>{b.t}</B2BBadge>}</td>
-                    <td className="px-3 py-2"><B2BButton variant="ghost" tamano="icono" aria-label="Quitar requisito" icon={Trash2} onClick={() => onCambiar(lista.filter((x) => x.id !== r.id))} /></td>
+                    <td className="px-4 py-2"><B2BInput aria-label="Fecha de vencimiento" type="date" value={r.venceEl ?? ""} onChange={(e) => set(r.id, { venceEl: e.target.value || undefined })} /></td>
+                    <td className="px-4 py-2"><B2BInput aria-label="Comprometido para" type="date" value={r.comprometidoPara ?? ""} onChange={(e) => set(r.id, { comprometidoPara: e.target.value || undefined })} /></td>
+                    <td className="w-16 px-4 py-2"><B2BInput aria-label="Días de esfuerzo" inputMode="decimal" value={r.esfuerzoDias ?? ""} onChange={(e) => set(r.id, { esfuerzoDias: num(e.target.value) })} /></td>
+                    <td className="px-4 py-2">{b && <B2BBadge tono={b.tono}>{b.t}</B2BBadge>}</td>
+                    <td className="px-4 py-2"><B2BButton variant="ghost" tamano="icono" aria-label="Quitar requisito" icon={Trash2} onClick={() => onCambiar(lista.filter((x) => x.id !== r.id))} /></td>
                   </tr>
                 );
               })}
@@ -204,15 +204,15 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
         )}
       </div>
       {habilitantes && habilitantes.length > 0 && (
-        <p className="text-xs text-[var(--text-muted)]">Lo importado entra como pendiente y excluyente: confirma cada uno contra las bases.</p>
+        <p className="text-caption text-[var(--text-muted)]">Lo importado entra como pendiente y excluyente: confirma cada uno contra las bases.</p>
       )}
 
       {prep && prep.bloqueantes.length > 0 && (
         <section aria-label="Bloqueantes">
           <h4 className={TITULO}>Lo que impide enviar</h4>
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {prep.bloqueantes.map((b) => (
-              <li key={b.requisito.id} className="text-sm text-[var(--text-primary)]">
+              <li key={b.requisito.id} className="text-cuerpo text-[var(--text-primary)]">
                 <span className="font-semibold">{b.requisito.descripcion}</span>
                 <span className="text-[var(--text-muted)]"> — {b.detalle}</span>
               </li>
@@ -225,7 +225,7 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
         <section aria-label="Plan de trabajo">
           <h4 className={TITULO}>Plan de trabajo hacia atrás desde el cierre</h4>
           <B2BTable className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-sm">
+            <table className="w-full min-w-[560px] border-collapse text-cuerpo">
               <thead>
                 <tr className="border-b border-[var(--text-primary)] bg-[var(--bg-elevated)]">
                   <th className={TH}>Requisito</th><th className={TH}>Responsable</th><th className={TH}>Empezar antes de</th><th className={TH}>Terminar el</th><th className={TH}>Días</th>
@@ -236,18 +236,18 @@ export default function PreparacionPanel({ requisitos, habilitantes, fechaCierre
                   const tarde = plan.inalcanzables.some((x) => x.requisitoId === t.requisitoId);
                   return (
                     <tr key={t.requisitoId} className="border-b border-[var(--border-subtle)]">
-                      <td className="px-3 py-2">{t.descripcion}{t.excluyente ? " (excluyente)" : ""}</td>
-                      <td className="px-3 py-2">{t.responsable ?? "Sin asignar"}</td>
-                      <td className="px-3 py-2 font-mono">{t.empezarAntesDe}{tarde && <> <B2BBadge tono="alerta">No alcanza</B2BBadge></>}</td>
-                      <td className="px-3 py-2 font-mono">{t.terminarEl}</td>
-                      <td className="px-3 py-2 font-mono">{t.esfuerzoDias}</td>
+                      <td className="px-4 py-2">{t.descripcion}{t.excluyente ? " (excluyente)" : ""}</td>
+                      <td className="px-4 py-2">{t.responsable ?? "Sin asignar"}</td>
+                      <td className="px-4 py-2 font-mono">{t.empezarAntesDe}{tarde && <> <B2BBadge tono="alerta">No alcanza</B2BBadge></>}</td>
+                      <td className="px-4 py-2 font-mono">{t.terminarEl}</td>
+                      <td className="px-4 py-2 font-mono">{t.esfuerzoDias}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </B2BTable>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <p className="mt-2 text-caption text-[var(--text-muted)]">
             Días corridos, sin considerar feriados; el margen de un día antes del cierre es para subir los archivos al portal.
             {Object.keys(plan.cargaPorResponsable).length > 0 &&
               ` Carga: ${Object.entries(plan.cargaPorResponsable).map(([k, v]) => `${k} ${v} d`).join(" · ")}.`}

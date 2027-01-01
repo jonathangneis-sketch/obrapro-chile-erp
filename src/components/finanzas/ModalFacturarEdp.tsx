@@ -171,7 +171,7 @@ export function ModalFacturarEdp({
         <form onSubmit={handleEmitir} className="space-y-4">
           {errorMsg && (
             <div
-              className="p-3 border border-[var(--status-error)] text-[var(--status-error)] text-xs flex items-center gap-2"
+              className="p-4 border border-[var(--status-error)] text-[var(--status-error)] text-caption flex items-center gap-2"
               style={{ background: "var(--bg-surface)" }}
             >
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -181,43 +181,43 @@ export function ModalFacturarEdp({
 
           {/* Desglose de importes */}
           <B2BPanel relleno="normal" marcas className="space-y-2">
-            <div className="flex justify-between items-center text-xs pb-2 border-b border-[var(--border-subtle)]">
+            <div className="flex justify-between items-center text-caption pb-2 border-b border-[var(--border-subtle)]">
               <span className="font-bold text-[var(--text-primary)]">
                 EDP N° {edp.numeroEdp}: {edp.nombreCorto || nombreProyecto}
               </span>
               <B2BBadge tono="ok">Avance {edp.porcentajeAvanceAcumulado}%</B2BBadge>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-caption">
               <div>
-                <span className="text-[10px] uppercase font-mono text-[var(--text-muted)] block">Neto Cobrado</span>
+                <span className="text-caption uppercase font-mono text-[var(--text-muted)] block">Neto Cobrado</span>
                 <span className="font-mono font-bold text-[var(--text-primary)]">{formatCLP(netoCobrado)}</span>
               </div>
               <div>
-                <span className="text-[10px] uppercase font-mono text-[var(--text-muted)] block">IVA (19%)</span>
+                <span className="text-caption uppercase font-mono text-[var(--text-muted)] block">IVA (19%)</span>
                 <span className="font-mono text-[var(--text-primary)]">{formatCLP(ivaCobrado)}</span>
               </div>
               <div>
-                <span className="text-[10px] uppercase font-mono text-[var(--text-muted)] block">Retención Garantía</span>
+                <span className="text-caption uppercase font-mono text-[var(--text-muted)] block">Retención Garantía</span>
                 <span className="font-mono text-[var(--status-error)]">−{formatCLP(retencionGarantia)}</span>
               </div>
               <div>
-                <span className="text-[10px] uppercase font-mono text-[var(--text-muted)] block">Total Factura</span>
+                <span className="text-caption uppercase font-mono text-[var(--text-muted)] block">Total Factura</span>
                 <span className="font-mono font-bold text-[var(--primary)]">{formatCLP(totalFactura)}</span>
               </div>
             </div>
           </B2BPanel>
 
           {/* Datos del Mandante (Receptor SII) */}
-          <B2BPanel relleno="normal" className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-1.5">
+          <B2BPanel relleno="normal" className="space-y-4">
+            <h3 className="text-caption font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
               <Building2 className="w-3.5 h-3.5 text-[var(--primary)]" />
               Receptor del DTE (Mandante)
             </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-caption">
               <div>
-                <label htmlFor="modal-facturar-edp-rut-mandante" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-rut-mandante" className="block text-caption uppercase font-mono text-[var(--text-muted)] mb-2">
                   RUT Mandante *
                 </label>
                 <input id="modal-facturar-edp-rut-mandante"
@@ -226,13 +226,13 @@ export function ModalFacturarEdp({
                   value={rut}
                   onChange={(e) => setRut(e.target.value)}
                   style={{ background: "var(--bg-surface)" }}
-                  className="w-full px-2.5 py-1.5 border border-[var(--border-default)] text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full px-2 py-2 border border-[var(--border-default)] text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--primary)]"
                   required
                 />
               </div>
 
               <div>
-                <label htmlFor="modal-facturar-edp-razon-social" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-razon-social" className="block text-caption uppercase font-mono text-[var(--text-muted)] mb-2">
                   Razón Social *
                 </label>
                 <input id="modal-facturar-edp-razon-social"
@@ -241,13 +241,13 @@ export function ModalFacturarEdp({
                   value={razonSocial}
                   onChange={(e) => setRazonSocial(e.target.value)}
                   style={{ background: "var(--bg-surface)" }}
-                  className="w-full px-2.5 py-1.5 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full px-2 py-2 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                   required
                 />
               </div>
 
               <div>
-                <label htmlFor="modal-facturar-edp-giro-comercial" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-giro-comercial" className="block text-caption uppercase font-mono text-[var(--text-muted)] mb-2">
                   Giro Comercial *
                 </label>
                 <input id="modal-facturar-edp-giro-comercial"
@@ -255,13 +255,13 @@ export function ModalFacturarEdp({
                   value={giro}
                   onChange={(e) => setGiro(e.target.value)}
                   style={{ background: "var(--bg-surface)" }}
-                  className="w-full px-2.5 py-1.5 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full px-2 py-2 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                   required
                 />
               </div>
 
               <div>
-                <label htmlFor="modal-facturar-edp-comuna" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-comuna" className="block text-caption uppercase font-mono text-[var(--text-muted)] mb-2">
                   Comuna *
                 </label>
                 <input id="modal-facturar-edp-comuna"
@@ -270,13 +270,13 @@ export function ModalFacturarEdp({
                   value={comuna}
                   onChange={(e) => setComuna(e.target.value)}
                   style={{ background: "var(--bg-surface)" }}
-                  className="w-full px-2.5 py-1.5 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full px-2 py-2 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                   required
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="modal-facturar-edp-direccion-tributaria" className="block text-[10px] uppercase font-mono text-[var(--text-muted)] mb-1">
+                <label htmlFor="modal-facturar-edp-direccion-tributaria" className="block text-caption uppercase font-mono text-[var(--text-muted)] mb-2">
                   Dirección Tributaria *
                 </label>
                 <input id="modal-facturar-edp-direccion-tributaria"
@@ -285,14 +285,14 @@ export function ModalFacturarEdp({
                   value={direccion}
                   onChange={(e) => setDireccion(e.target.value)}
                   style={{ background: "var(--bg-surface)" }}
-                  className="w-full px-2.5 py-1.5 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full px-2 py-2 border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                   required
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-4 pt-1">
-              <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-caption text-[var(--text-secondary)] cursor-pointer">
                 <input
                   type="radio"
                   name="tipoFactura"
@@ -302,7 +302,7 @@ export function ModalFacturarEdp({
                 />
                 <span>DTE 33 (Factura Afecta con 19% IVA)</span>
               </label>
-              <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-caption text-[var(--text-secondary)] cursor-pointer">
                 <input
                   type="radio"
                   name="tipoFactura"
@@ -316,13 +316,13 @@ export function ModalFacturarEdp({
           </B2BPanel>
 
           {/* Confirmación explícita obligatoria */}
-          <div className="p-3 border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2">
-            <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
+          <div className="p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2">
+            <label className="flex items-start gap-2 text-caption text-[var(--text-primary)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={confirmado}
                 onChange={(e) => setConfirmado(e.target.checked)}
-                className="mt-0.5 accent-[var(--primary)]"
+                className="mt-2 accent-[var(--primary)]"
               />
               <span className="leading-tight">
                 <strong>Confirmación Explícita:</strong> Confirmo que el avance físico y los montos netos
@@ -332,7 +332,7 @@ export function ModalFacturarEdp({
             </label>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-4 pt-2">
             <B2BButton type="button" variant="ghost" tamano="md" onClick={onCerrar} disabled={procesando}>
               Cancelar
             </B2BButton>

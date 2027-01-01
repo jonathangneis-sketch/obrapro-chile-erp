@@ -12,9 +12,9 @@ import { AVISO_DOTACION_SIN_PLAN } from "@/lib/domain/billing/moduloAcceso";
 import type { PersonaDotacion, PersonaExterna } from "@/lib/domain/obra/prevencion";
 
 export const CAMPO_AREA =
-  "min-h-20 w-full border border-[var(--text-primary)] bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]";
+  "min-h-20 w-full border border-[var(--text-primary)] bg-transparent px-4 py-2 text-cuerpo text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]";
 /** Texto que se guarda tal como se escribe: no se muestra en mayúsculas. */
-export const CAMPO_LINEA = "min-h-11 px-3 text-sm normal-case";
+export const CAMPO_LINEA = "min-h-11 px-4 text-cuerpo normal-case";
 
 export interface DotacionObra {
   /** «sin_plan»: el plan no incluye la dotación; no es una falla. */
@@ -56,18 +56,18 @@ export function SelectorPersonas({
     onExternos(externos.map((e, j) => (j === i ? { ...e, ...cambio } : e)));
 
   return (
-    <fieldset className="min-w-0 space-y-3">
-      <legend className="text-xs font-semibold text-[var(--text-primary)]">{titulo}</legend>
+    <fieldset className="min-w-0 space-y-4">
+      <legend className="text-caption font-semibold text-[var(--text-primary)]">{titulo}</legend>
 
       {dotacion.estado === "cargando" && (
-        <p role="status" className="text-xs text-[var(--text-secondary)]">Cargando dotación…</p>
+        <p role="status" className="text-caption text-[var(--text-secondary)]">Cargando dotación…</p>
       )}
       {(dotacion.estado === "error" || dotacion.estado === "sin_plan") && (
         <p
           className={
             dotacion.estado === "error"
-              ? "text-xs text-[var(--status-error)]"
-              : "text-xs text-[var(--text-secondary)]"
+              ? "text-caption text-[var(--status-error)]"
+              : "text-caption text-[var(--text-secondary)]"
           }
         >
           {dotacion.estado === "error"
@@ -79,7 +79,7 @@ export function SelectorPersonas({
         </p>
       )}
       {dotacion.estado === "ok" && dotacion.lista.length === 0 && (
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Esta obra no tiene trabajadores activos asignados. Escribe los nombres a mano.
         </p>
       )}
@@ -87,7 +87,7 @@ export function SelectorPersonas({
       {todos.length > 0 && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p aria-live="polite" className="text-xs text-[var(--text-secondary)]">
+            <p aria-live="polite" className="text-caption text-[var(--text-secondary)]">
               {elegidos.length} de {todos.length} marcados
             </p>
             <B2BButton
@@ -111,7 +111,7 @@ export function SelectorPersonas({
           <ul className="max-h-64 divide-y divide-[var(--border-subtle)] overflow-y-auto border border-[var(--border-default)]">
             {visibles.map((p) => (
               <li key={p.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1 text-sm text-[var(--text-primary)]">
+                <label className="flex min-h-11 cursor-pointer items-center gap-4 px-4 py-1 text-cuerpo text-[var(--text-primary)]">
                   <input
                     type="checkbox"
                     className="h-5 w-5 shrink-0 accent-[var(--ink)]"

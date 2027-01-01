@@ -123,7 +123,7 @@ export default function EnterpriseDataGrid({
       editingCell?.rowIndex === originalIndex && editingCell?.colIndex === cIdx;
 
     const tdClass = cn(
-      "px-1.5 py-0.5 text-[10px] md:text-xs relative transition-colors overflow-hidden",
+      "px-2 py-0.5 text-caption md:text-caption relative transition-colors overflow-hidden",
       col.readOnly
         ? "text-[var(--text-muted)] dark:text-[var(--text-secondary)] cursor-default bg-[var(--bg-base)]/80"
         : "cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5",
@@ -157,7 +157,7 @@ export default function EnterpriseDataGrid({
                 if (e.key === "Escape") cancelEdit();
               }}
               aria-label={col.label}
-              className="absolute inset-0 w-full h-full border-0 outline-none foco-visible-interno bg-[var(--bg-surface)] text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-1.5 z-30 cursor-pointer"
+              className="absolute inset-0 w-full h-full border-0 outline-none foco-visible-interno bg-[var(--bg-surface)] text-caption font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-2 z-30 cursor-pointer"
             >
               {col.options.map((opt) => (
                 <option key={opt} value={opt}>
@@ -192,7 +192,7 @@ export default function EnterpriseDataGrid({
               if (e.key === "Escape") cancelEdit();
             }}
             aria-label={col.label}
-            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] border-0 outline-none foco-visible-interno px-1.5 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
+            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] border-0 outline-none foco-visible-interno px-2 text-caption font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
           />
         </td>
       );
@@ -218,7 +218,7 @@ export default function EnterpriseDataGrid({
           </div>
         ) : (
           <span
-            className="block truncate font-mono text-[11px]"
+            className="block truncate font-mono text-caption"
             style={{
               fontVariantNumeric:
                 col.type === "number" ? "tabular-nums" : "normal",
@@ -247,7 +247,7 @@ export default function EnterpriseDataGrid({
       )}
     >
       {/* Row number */}
-      <td className="px-1.5 py-0.5 text-center text-[9.5px] font-black text-[var(--text-secondary)] w-6 shrink-0 select-none">
+      <td className="px-2 py-0.5 text-center text-caption font-black text-[var(--text-secondary)] w-6 shrink-0 select-none">
         {originalIndex + 1}
       </td>
 
@@ -278,8 +278,8 @@ export default function EnterpriseDataGrid({
   // ── Empty state ──────────────────────────────────────────────────────────
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-[var(--text-muted)] text-xs font-bold uppercase tracking-widest">
-        <div className="w-10 h-10 rounded-2xl bg-[var(--bg-elevated)] flex items-center justify-center mb-3">
+      <div className="flex flex-col items-center justify-center py-12 text-[var(--text-muted)] text-caption font-bold uppercase tracking-widest">
+        <div className="w-10 h-10 rounded-2xl bg-[var(--bg-elevated)] flex items-center justify-center mb-4">
           <Trash2 size={16} className="opacity-40" />
         </div>
         {emptyMessage}
@@ -292,7 +292,7 @@ export default function EnterpriseDataGrid({
     <thead>
       <tr style={{ background: "var(--bg-elevated)" }}>
         <th
-          className="px-1.5 py-2 text-center text-[9.5px] font-black uppercase tracking-widest w-6 sticky top-0 z-10"
+          className="px-2 py-2 text-center text-caption font-black uppercase tracking-widest w-6 sticky top-0 z-10"
           style={{
             color: "var(--text-muted)",
             background: "var(--bg-elevated)",
@@ -310,14 +310,14 @@ export default function EnterpriseDataGrid({
               background: "var(--bg-elevated)",
               borderBottom: "1px solid var(--border-subtle)",
             }}
-            className="px-1.5 py-2 text-left align-bottom font-mono text-[9.5px] font-black uppercase leading-tight tracking-wider sticky top-0 z-10"
+            className="px-2 py-2 text-left align-bottom font-mono text-caption font-black uppercase leading-tight tracking-wider sticky top-0 z-10"
           >
             {/* El encabezado puede saltar de línea: la columna es angosta
                 (table-fixed) y el chip «auto» baja si no cabe al lado. */}
-            <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
               <span className="min-w-0 whitespace-normal break-words">{col.label}</span>
               {col.readOnly && (
-                <span className="shrink-0 bg-[color-mix(in_srgb,var(--status-info)_40%,transparent)] px-1 py-0.5 text-[9.5px] font-black uppercase leading-none text-[var(--status-info)]">
+                <span className="shrink-0 bg-[color-mix(in_srgb,var(--status-info)_40%,transparent)] px-1 py-0.5 text-caption font-black uppercase leading-none text-[var(--status-info)]">
                   auto
                 </span>
               )}
@@ -325,7 +325,7 @@ export default function EnterpriseDataGrid({
           </th>
         ))}
         {onDeleteRow && (
-          <th className="px-2 py-2 w-8 text-[9.5px] font-black text-[var(--text-secondary)] uppercase tracking-widest text-center">
+          <th className="px-2 py-2 w-8 text-caption font-black text-[var(--text-secondary)] uppercase tracking-widest text-center">
             ✕
           </th>
         )}
@@ -362,7 +362,7 @@ export default function EnterpriseDataGrid({
                     >
                       <td
                         colSpan={columns.length + (onDeleteRow ? 2 : 1)}
-                        className="px-3 py-1.5"
+                        className="px-4 py-2"
                       >
                         <div className="flex items-center gap-2">
                           {isCollapsed ? (
@@ -373,10 +373,10 @@ export default function EnterpriseDataGrid({
                           ) : (
                             <ChevronDown size={12} className="text-[var(--text-muted)]" />
                           )}
-                          <span className="text-[9.5px] font-black text-[var(--text-secondary)] uppercase tracking-widest">
+                          <span className="text-caption font-black text-[var(--text-secondary)] uppercase tracking-widest">
                             {groupKey}
                           </span>
-                          <span className="ml-2 text-[9.5px] font-bold text-[var(--text-secondary)]">
+                          <span className="ml-2 text-caption font-bold text-[var(--text-secondary)]">
                             {rows.length} filas
                           </span>
                         </div>

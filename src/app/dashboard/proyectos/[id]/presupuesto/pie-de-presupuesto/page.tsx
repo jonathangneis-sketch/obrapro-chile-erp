@@ -69,7 +69,7 @@ function aNumero(texto: string): number | undefined {
   return parseNumeroChile(texto) ?? undefined;
 }
 const ETIQUETA_CAMPO =
-  "mb-1 block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+  "mb-2 block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 
 function Campo({
   etiqueta,
@@ -145,7 +145,7 @@ function LineaEditor({
   onEliminar: () => void;
 }) {
   return (
-    <div className="grid gap-3 border-t border-[var(--border-subtle)] py-4 first:border-t-0 @xl:grid-cols-12">
+    <div className="grid gap-4 border-t border-[var(--border-subtle)] py-4 first:border-t-0 @xl:grid-cols-12">
       <Campo etiqueta="Descripción" className="@xl:col-span-7">
         <B2BInput
           value={linea.descripcion}
@@ -167,7 +167,7 @@ function LineaEditor({
         </B2BSelect>
       </Campo>
 
-      <div className="grid grid-cols-2 gap-3 @xl:col-span-9 @xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 @xl:col-span-9 @xl:grid-cols-4">
         {linea.modo === "pct_cd" ? (
           <CampoNumero
             etiqueta="Porcentaje"
@@ -209,7 +209,7 @@ function LineaEditor({
       </div>
 
       <div className="flex items-end justify-between gap-2 @xl:col-span-3 @xl:justify-end">
-        <span className="pb-2.5 font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+        <span className="pb-2 font-mono text-cuerpo font-bold tabular-nums text-[var(--text-primary)]">
           {formatCLP(total)}
         </span>
         <B2BButton
@@ -222,7 +222,7 @@ function LineaEditor({
         </B2BButton>
       </div>
       {aviso && (
-        <p className="font-mono text-[10.5px] text-[var(--status-warning)] @xl:col-span-12">{aviso}</p>
+        <p className="font-mono text-caption text-[var(--status-warning)] @xl:col-span-12">{aviso}</p>
       )}
     </div>
   );
@@ -400,7 +400,7 @@ export default function CostosIndirectosPage() {
       />
 
       {vigente && !esPropia && (
-        <B2BPanel relleno="normal" className="mb-6 text-sm text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="mb-6 text-cuerpo text-[var(--text-secondary)]">
           Este proyecto usa la configuración general de la empresa
           {vigente.ambito === "global" ? ` (versión ${vigente.version})` : ""}. Al guardar se crea una
           configuración propia de esta obra; la de la empresa no cambia.
@@ -412,7 +412,7 @@ export default function CostosIndirectosPage() {
           {lineas.length === 0 ? (
             <B2BPanel relleno="amplio" className="grid gap-4">
               <p className={ETIQUETA_CAMPO}>Costos indirectos y gastos generales</p>
-              <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="max-w-2xl text-cuerpo leading-relaxed text-[var(--text-secondary)]">
                 Hoy se cargan como un solo porcentaje fijo del costo directo, sin distinguir los costos
                 indirectos de la obra (supervisión en terreno, faena, consumos, equipos generales: se
                 pagan por mes y dependen del plazo) de los gastos generales de la empresa (oficina
@@ -429,7 +429,7 @@ export default function CostosIndirectosPage() {
                   </B2BButton>
                 )}
               </div>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-caption text-[var(--text-muted)]">
                 La lista típica trae las líneas sin montos: los costos los pones tú según tu empresa y el
                 contrato. Mientras tanto se usa el porcentaje de abajo.
               </p>
@@ -446,13 +446,13 @@ export default function CostosIndirectosPage() {
               const sub = subtotalCategoria(categoria);
               return (
                 <section key={categoria} className="grid gap-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-[var(--text-primary)] pb-2">
-                    <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                  <div className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-[var(--text-primary)] pb-2">
+                    <h2 className="font-mono text-cuerpo font-bold uppercase tracking-widest text-[var(--text-primary)]">
                       {ETIQUETA_CATEGORIA[categoria]}
                     </h2>
-                    <p className="font-mono text-sm font-bold tabular-nums">
+                    <p className="font-mono text-cuerpo font-bold tabular-nums">
                       {formatCLP(sub?.total ?? 0)}{" "}
-                      <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                      <span className="text-caption font-normal text-[var(--text-muted)]">
                         {pct(sub?.pctSobreCD ?? 0)} del CD
                       </span>
                     </p>
@@ -462,19 +462,19 @@ export default function CostosIndirectosPage() {
                     const subtotal = subtotalGrupo(grupo);
                     return (
                       <B2BPanel key={grupo} relleno="normal" className="@container min-w-0">
-                        <div className="mb-2 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-default)] pb-3">
+                        <div className="mb-2 flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-default)] pb-4">
                           <div className="min-w-0">
-                            <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                            <h3 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                               {ETIQUETA_GRUPO[grupo]}
                             </h3>
-                            <p className="mt-1 max-w-xl text-xs text-[var(--text-secondary)]">{DESCRIPCION_GRUPO[grupo]}</p>
+                            <p className="mt-2 max-w-xl text-caption text-[var(--text-secondary)]">{DESCRIPCION_GRUPO[grupo]}</p>
                           </div>
                           <div className="text-right font-mono">
-                            <p className="text-sm font-bold tabular-nums">{formatCLP(subtotal?.total ?? 0)}</p>
-                            <p className="text-[10px] text-[var(--text-muted)]">{pct(subtotal?.pctSobreCD ?? 0)} del CD</p>
+                            <p className="text-cuerpo font-bold tabular-nums">{formatCLP(subtotal?.total ?? 0)}</p>
+                            <p className="text-caption text-[var(--text-muted)]">{pct(subtotal?.pctSobreCD ?? 0)} del CD</p>
                           </div>
                         </div>
-                        {delGrupo.length === 0 && <p className="py-3 text-xs text-[var(--text-muted)]">Sin líneas.</p>}
+                        {delGrupo.length === 0 && <p className="py-4 text-caption text-[var(--text-muted)]">Sin líneas.</p>}
                         {delGrupo.map((l) => {
                           const r = resultadoLinea(l.id);
                           return (
@@ -502,7 +502,7 @@ export default function CostosIndirectosPage() {
           <B2BPanel relleno="normal" className="@container grid gap-4">
             <p className={ETIQUETA_CAMPO}>Imprevistos, utilidad e IVA</p>
             <div className="grid gap-4 @2xl:grid-cols-2">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <CampoNumero
                   etiqueta="Imprevistos"
                   sufijo="%"
@@ -523,7 +523,7 @@ export default function CostosIndirectosPage() {
                   </B2BSelect>
                 </Campo>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-4">
                 <CampoNumero
                   etiqueta="Utilidad"
                   sufijo="%"
@@ -552,7 +552,7 @@ export default function CostosIndirectosPage() {
               </Campo>
             </div>
             {lineas.length > 0 && (
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-caption text-[var(--text-muted)]">
                 Con el desglose itemizado, el porcentaje fijo no se usa.{" "}
                 <button
                   type="button"
@@ -565,7 +565,7 @@ export default function CostosIndirectosPage() {
             )}
           </B2BPanel>
 
-          <B2BPanel relleno="normal" className="grid gap-3">
+          <B2BPanel relleno="normal" className="grid gap-4">
             <Campo etiqueta="Motivo del cambio (queda en el historial)">
               <B2BInput aria-label="Ej.: itemizado según la oferta adjudicada"
                 value={razon}
@@ -574,12 +574,12 @@ export default function CostosIndirectosPage() {
                 className="min-h-10"
               />
             </Campo>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <B2BButton icon={Save} cargando={guardando} disabled={!hayCambios} onClick={guardar}>
                 Guardar cambios
               </B2BButton>
               {cierre && (
-                <p className="font-mono text-xs text-[var(--text-secondary)]">
+                <p className="font-mono text-caption text-[var(--text-secondary)]">
                   Indirectos {formatCLP(cierre.costosIndirectos.monto)} · GG {formatCLP(cierre.gastosGenerales.monto)} · Neto {formatCLP(cierre.subtotalNeto)} ·{" "}
                   <strong className="text-[var(--text-primary)]">Total {formatCLP(cierre.totalPresupuesto)}</strong>
                 </p>
@@ -590,7 +590,7 @@ export default function CostosIndirectosPage() {
 
         <div className="min-w-0 @5xl:sticky @5xl:top-4 @5xl:self-start">
           {error && (
-            <B2BPanel relleno="normal" className="mb-4 border-[var(--status-error)] text-sm text-[var(--status-error)]">
+            <B2BPanel relleno="normal" className="mb-4 border-[var(--status-error)] text-cuerpo text-[var(--status-error)]">
               {error}
             </B2BPanel>
           )}
@@ -598,7 +598,7 @@ export default function CostosIndirectosPage() {
           {!!cierre?.desglose?.avisos.length && (
             <B2BPanel relleno="normal" className="mt-4">
               <p className={ETIQUETA_CAMPO}>Líneas incompletas (cuentan como $0)</p>
-              <ul className="grid list-disc gap-1 pl-4 text-xs text-[var(--text-secondary)]">
+              <ul className="grid list-disc gap-2 pl-4 text-caption text-[var(--text-secondary)]">
                 {cierre.desglose.avisos.map((a) => (
                   <li key={a}>{a}</li>
                 ))}

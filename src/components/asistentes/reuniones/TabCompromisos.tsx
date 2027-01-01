@@ -50,11 +50,11 @@ function Fila({
   }
 
   return (
-    <li className="space-y-2 py-3">
+    <li className="space-y-2 py-4">
       <div className="flex flex-wrap items-center gap-2">
         <Etiqueta tono={ESTADO_TONO[c.estadoEfectivo]}>{ESTADO_TEXTO[c.estadoEfectivo]}</Etiqueta>
         {c.estadoEfectivo === "vencido" && c.diasAtraso ? (
-          <span className="font-mono text-[11px] text-[var(--status-error)]">{c.diasAtraso} día{c.diasAtraso === 1 ? "" : "s"} de atraso</span>
+          <span className="font-mono text-caption text-[var(--status-error)]">{c.diasAtraso} día{c.diasAtraso === 1 ? "" : "s"} de atraso</span>
         ) : null}
         <Etiqueta>{c.origen === "acta" ? "Del acta" : "Manual"}</Etiqueta>
       </div>
@@ -86,12 +86,12 @@ function Fila({
         </div>
       ) : (
         <>
-          <p className="break-words text-[13.5px] font-medium text-[var(--text-primary)]">{c.descripcion}</p>
-          <p className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+          <p className="break-words text-caption font-medium text-[var(--text-primary)]">{c.descripcion}</p>
+          <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
             Responsable: {c.responsable} · {c.fechaCompromiso ? `Fecha: ${fechaCL(c.fechaCompromiso)}` : "Sin fecha (no vence solo)"}
             {c.estado === "cumplido" && c.cumplidoEn ? ` · Cumplido el ${fechaCL(c.cumplidoEn)}` : ""}
           </p>
-          {c.nota ? <p className="break-words text-[12.5px] text-[var(--text-secondary)]">{c.nota}</p> : null}
+          {c.nota ? <p className="break-words text-caption text-[var(--text-secondary)]">{c.nota}</p> : null}
           {c.origen === "acta" ? <CitaBadge cita={c.cita} onVerSegmento={onVerSegmento} /> : null}
           {editable ? (
             <div className="flex flex-wrap gap-2">
@@ -219,7 +219,7 @@ export function TabCompromisos({
   const delActaBorrador = reunion.estado === "borrador" && !!reunion.acta ? reunion.acta.compromisos : [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Panel
         titulo="Seguimiento de compromisos"
         nota="Un compromiso está vencido cuando su fecha ya pasó y sigue abierto. Sin fecha, nunca vence solo."
@@ -239,14 +239,14 @@ export function TabCompromisos({
           </div>
         }
       >
-        <p className="mb-3 flex flex-wrap gap-2">
+        <p className="mb-4 flex flex-wrap gap-2">
           <Etiqueta tono={conteo.vencido > 0 ? "alerta" : "neutro"}>{conteo.vencido} vencidos</Etiqueta>
           <Etiqueta>{conteo.abierto} abiertos</Etiqueta>
           <Etiqueta tono={conteo.cumplido > 0 ? "ok" : "neutro"}>{conteo.cumplido} cumplidos</Etiqueta>
         </p>
 
         {cargando ? (
-          <p className="text-[13px] text-[var(--text-secondary)]" role="status">Cargando compromisos de la obra…</p>
+          <p className="text-caption text-[var(--text-secondary)]" role="status">Cargando compromisos de la obra…</p>
         ) : lista.length === 0 ? (
           <Vacio titulo="Sin compromisos">
             {reunion.estado === "borrador" && delActaBorrador.length > 0
@@ -267,11 +267,11 @@ export function TabCompromisos({
       {reunion.estado === "borrador" && delActaBorrador.length > 0 && filtro === "reunion" ? (
         <Panel titulo="Propuestos en el acta (aún en borrador)" nota="Solo lectura: se editan en la pestaña Acta.">
           <Aviso>Estos compromisos todavía no están en seguimiento ni alimentan la agenda de la próxima reunión.</Aviso>
-          <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
+          <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
             {delActaBorrador.map((c) => (
-              <li key={c.id} className="space-y-1 py-3">
-                <p className="break-words text-[13.5px]">{c.descripcion}</p>
-                <p className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+              <li key={c.id} className="space-y-2 py-4">
+                <p className="break-words text-caption">{c.descripcion}</p>
+                <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                   Responsable: {c.responsable} · {c.fechaCompromiso ? fechaCL(c.fechaCompromiso) : c.plazoTexto ? `Plazo dicho: ${c.plazoTexto}` : "Sin plazo"}
                 </p>
                 <CitaBadge cita={c.cita} onVerSegmento={onVerSegmento} />

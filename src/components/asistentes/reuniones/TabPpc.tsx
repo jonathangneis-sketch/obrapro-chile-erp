@@ -53,7 +53,7 @@ function Pareto({
       {items.map((i) => (
         <li
           key={i.causa}
-          className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-2 text-[12.5px] @xl:grid-cols-[10rem_1fr_auto]"
+          className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-2 text-caption @xl:grid-cols-[10rem_1fr_auto]"
         >
           <span className="truncate">{INFO_CAUSAS[i.causa].etiqueta}</span>
           <span
@@ -65,7 +65,7 @@ function Pareto({
               style={{ width: `${i.porcentaje}%` }}
             />
           </span>
-          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+          <span className="font-mono text-caption text-[var(--text-secondary)]">
             {i.cantidad} · {i.porcentaje.toLocaleString("es-CL")} % · acum.{" "}
             {i.acumulado.toLocaleString("es-CL")} %
           </span>
@@ -187,7 +187,7 @@ export function TabPpc({
       : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Panel
         titulo="Semana a evaluar"
         nota="Lunes a domingo. De lunes a miércoles se propone la semana anterior; de jueves a domingo, la actual. Puedes cambiarla."
@@ -202,7 +202,7 @@ export function TabPpc({
             >
               <ChevronLeft size={14} aria-hidden />
             </B2BButton>
-            <span className="min-w-44 text-center font-mono text-[12px]">
+            <span className="min-w-44 text-center font-mono text-caption">
               {fechaCL(semana.inicio)} al {fechaCL(semana.fin)}
             </span>
             <B2BButton
@@ -218,7 +218,7 @@ export function TabPpc({
         }
       >
         {cargando ? (
-          <p className="text-[13px] text-[var(--text-secondary)]" role="status">
+          <p className="text-caption text-[var(--text-secondary)]" role="status">
             Calculando el PPC con las tarjetas del plan semanal…
           </p>
         ) : error ? (
@@ -242,20 +242,20 @@ export function TabPpc({
           ) : (
             <div className="space-y-2">
               <p
-                className="font-mono text-4xl font-bold text-[var(--text-primary)]"
+                className="font-mono text-titulo font-bold text-[var(--text-primary)]"
                 aria-label={`PPC ${calculo.ppc} por ciento`}
               >
                 {calculo.ppc === null
                   ? "—"
                   : `${calculo.ppc.toLocaleString("es-CL")} %`}
               </p>
-              <p className="text-[13px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 {calculo.cumplidas} de {calculo.planificadas} actividades
                 cumplidas. Calculado por el sistema; no lo modifica ni lo estima
                 el asistente.
               </p>
               {calculo.sinFecha > 0 ? (
-                <p className="text-[12.5px] text-[var(--text-muted)]">
+                <p className="text-caption text-[var(--text-muted)]">
                   {calculo.sinFecha} tarjeta(s) sin fecha de término no entran
                   en el cálculo.
                 </p>
@@ -281,7 +281,7 @@ export function TabPpc({
           )
         ) : null}
         {confirmadoOtraSemana ? (
-          <p className="mt-3 text-[12.5px] text-[var(--text-secondary)]">
+          <p className="mt-4 text-caption text-[var(--text-secondary)]">
             Esta reunión tiene confirmada la semana del{" "}
             {fechaCL(confirmadoOtraSemana.semana.inicio)} (
             {confirmadoOtraSemana.ppc ?? "—"} %). Confirmar otra semana la
@@ -297,7 +297,7 @@ export function TabPpc({
             nota="Elige la causa de cada una. El asistente propone cuando la transcripción lo respalda; la decisión es tuya."
           >
             {incumplidas.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 Todas las actividades planificadas se cumplieron.
               </p>
             ) : (
@@ -306,17 +306,17 @@ export function TabPpc({
                   const prop = propuestas.find((p) => p.tarjetaId === t.id);
                   const e = elecciones[t.id] ?? { causa: "", nota: "" };
                   return (
-                    <li key={t.id} className="space-y-2 py-3">
-                      <p className="break-words text-[13.5px] font-medium">
+                    <li key={t.id} className="space-y-2 py-4">
+                      <p className="break-words text-caption font-medium">
                         {t.nombre}
                       </p>
-                      <p className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+                      <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                         {t.estado.replace("_", " ")} · término{" "}
                         {fechaCL(t.fechaFin)}
                         {t.cuadrilla ? ` · ${t.cuadrilla}` : ""}
                       </p>
                       {t.restricciones.length > 0 ? (
-                        <p className="text-[12.5px] text-[var(--text-secondary)]">
+                        <p className="text-caption text-[var(--text-secondary)]">
                           Restricciones: {t.restricciones.join("; ")}
                         </p>
                       ) : null}
@@ -360,13 +360,13 @@ export function TabPpc({
                         />
                       </div>
                       {e.causa ? (
-                        <p className="text-[12px] text-[var(--text-muted)]">
+                        <p className="text-caption text-[var(--text-muted)]">
                           {INFO_CAUSAS[e.causa].descripcion}
                         </p>
                       ) : null}
                       {prop ? (
                         <div className="border-l-2 border-[var(--border-default)] pl-3">
-                          <p className="text-[12.5px] text-[var(--text-secondary)]">
+                          <p className="text-caption text-[var(--text-secondary)]">
                             Causa propuesta por el asistente:{" "}
                             <strong className="text-[var(--text-primary)]">
                               {INFO_CAUSAS[prop.causa].etiqueta}
@@ -387,7 +387,7 @@ export function TabPpc({
               </ul>
             )}
             {!emitida && incumplidas.length > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="mt-4 flex flex-wrap items-center gap-4">
                 <B2BButton
                   type="button"
                   className={BTN}
@@ -397,7 +397,7 @@ export function TabPpc({
                   {guardando ? "Confirmando…" : "Confirmar PPC y causas"}
                 </B2BButton>
                 {sinCausa > 0 ? (
-                  <span className="text-[12.5px] text-[var(--text-secondary)]">
+                  <span className="text-caption text-[var(--text-secondary)]">
                     {sinCausa} actividad(es) quedarán sin causa registrada.
                   </span>
                 ) : null}
@@ -433,8 +433,8 @@ export function TabPpc({
         >
           <ul className="divide-y divide-[var(--border-subtle)]">
             {generales.map((g) => (
-              <li key={g.id} className="space-y-1 py-3">
-                <p className="text-[13.5px]">
+              <li key={g.id} className="space-y-2 py-4">
+                <p className="text-caption">
                   <strong>{INFO_CAUSAS[g.causa].etiqueta}</strong>
                   {g.justificacion ? ` — ${g.justificacion}` : ""}
                 </p>

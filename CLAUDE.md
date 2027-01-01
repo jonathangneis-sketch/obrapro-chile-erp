@@ -167,6 +167,8 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
 
 ### 3. Tipografía mínima
 
+- **Desde el 1-ene-2027 el panel usa solo cuatro tamaños** (`text-display`, `text-titulo`, `text-cuerpo`, `text-caption` = 12 px) y la cuadrícula de 8 puntos; la escena de obra y el vidrio en capas mandan sobre reglas anteriores que choquen. Ver «Escena y vidrio» en `DESIGN.md`.
+
 - Texto mínimo: **9.5px** — el usuario tiene fatiga visual con UI densa
 - Preferir jerarquía clara por tamaño y peso: en el panel todo va en Inter (títulos incluidos desde el 30-dic-2026; `globals.css` traduce `font-display`/`font-sora` a Inter dentro del panel), números con `font-mono` (Inter con ancho fijo)
 

@@ -105,12 +105,12 @@ function PerfilEmpresaEstado() {
       className="grid grid-cols-1 @3xl:grid-cols-3 gap-4"
     >
       {estado === "cargando" && (
-        <p className="@3xl:col-span-3 text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">
+        <p className="@3xl:col-span-3 text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">
           Revisando perfil de empresa...
         </p>
       )}
       {estado === "error" && (
-        <p role="alert" className="@3xl:col-span-3 text-[11px] font-bold text-[var(--status-error)]">
+        <p role="alert" className="@3xl:col-span-3 text-caption font-bold text-[var(--status-error)]">
           No se pudo leer el perfil de la empresa. Recarga la página.
         </p>
       )}
@@ -122,10 +122,10 @@ function PerfilEmpresaEstado() {
             <Link
               key={b.titulo}
               href="/dashboard/empresa/perfil"
-              className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-5 flex flex-col gap-3 hover:bg-[var(--bg-elevated)] transition-colors"
+              className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-6 flex flex-col gap-4 hover:bg-[var(--bg-elevated)] transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
+                <span className="text-caption font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
                   {b.titulo}
                 </span>
                 {completo ? (
@@ -134,13 +134,13 @@ function PerfilEmpresaEstado() {
                   <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0" aria-hidden />
                 )}
               </div>
-              <p className="text-sm font-mono font-black text-[var(--text-primary)]">
+              <p className="text-cuerpo font-mono font-black text-[var(--text-primary)]">
                 {completo
                   ? "Datos completos"
                   : `${b.requisitos.length - faltan.length} de ${b.requisitos.length} datos`}
               </p>
               {!completo && (
-                <p className="break-words text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                <p className="break-words text-caption text-[var(--text-secondary)] leading-relaxed">
                   Falta: {faltan.map((f) => f.etiqueta).join(" · ")}
                 </p>
               )}
@@ -224,7 +224,7 @@ export default function EmpresaHubPage() {
             {gobierno ? (
               <EmpresaCompliancePanel />
             ) : (
-              <p className="p-5 text-[13px] text-[var(--text-muted)]">
+              <p className="p-6 text-caption text-[var(--text-muted)]">
                 El panel de cumplimiento corporativo está disponible para los
                 administradores de la empresa.
               </p>

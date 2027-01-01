@@ -120,8 +120,8 @@ function Campo({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+    <label className="flex flex-col gap-2">
+      <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {etiqueta}
       </span>
       {children}
@@ -242,12 +242,12 @@ export default function VerificacionRIDAA({
         />
         <div className="flex items-center gap-2">
           {!projectId && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Sin proyecto: los datos no se guardan
             </span>
           )}
           {guardando && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Guardando…
             </span>
           )}
@@ -329,7 +329,7 @@ export default function VerificacionRIDAA({
               onChange={(e) => setEstSup(e.target.value)}
             />
           </Campo>
-          <label className="flex items-center gap-2 self-end pb-2 text-[11px] text-[var(--text-primary)]">
+          <label className="flex items-center gap-2 self-end pb-2 text-caption text-[var(--text-primary)]">
             <input
               type="checkbox"
               checked={hospitalario}
@@ -339,14 +339,14 @@ export default function VerificacionRIDAA({
             Establecimiento hospitalario
           </label>
         </div>
-        <p className="mt-3 text-[10px] text-[var(--text-muted)]">
+        <p className="mt-4 text-caption text-[var(--text-muted)]">
           Consumo máximo diario del proyecto: {consumoDiarioM3.toFixed(2)}{" "}
           m³/día · {artefactos.reduce((s, a) => s + a.cantidad, 0)} artefacto(s)
           · {tramosAlcantarillado.length} tramo(s) de alcantarillado.
         </p>
       </B2BPanel>
 
-      <label className="flex items-center gap-2 text-[11px] text-[var(--text-primary)]">
+      <label className="flex items-center gap-2 text-caption text-[var(--text-primary)]">
         <input
           type="checkbox"
           checked={soloIncumplen}
@@ -359,27 +359,27 @@ export default function VerificacionRIDAA({
       <B2BPanel>
         <ul className="divide-y divide-[var(--border-subtle)]">
           {visibles.length === 0 && (
-            <li className="p-4 text-[11px] text-[var(--text-muted)]">
+            <li className="p-4 text-caption text-[var(--text-muted)]">
               Sin incumplimientos.
             </li>
           )}
           {visibles.map((c) => (
             <li
               key={c.id}
-              className="flex flex-col gap-1 p-4 @3xl:flex-row @3xl:items-start @3xl:gap-4"
+              className="flex flex-col gap-2 p-4 @3xl:flex-row @3xl:items-start @3xl:gap-4"
             >
               <div className="w-28 shrink-0">
                 <B2BBadge tono={TONO[c.estado]}>{TEXTO[c.estado]}</B2BBadge>
               </div>
               <div className="flex-1">
-                <p className="text-[12px] font-semibold text-[var(--text-primary)]">
+                <p className="text-caption font-semibold text-[var(--text-primary)]">
                   {c.titulo}
                 </p>
-                <p className="text-[11px] text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   {c.detalle}
                 </p>
               </div>
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="font-mono text-caption text-[var(--text-muted)]">
                 {c.referencia}
               </span>
             </li>

@@ -203,11 +203,11 @@ export default function PermisosPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-2 lg:pt-6 @md:px-6 @3xl:px-8">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         {guardando && (
           <span
             role="status"
-            className="ml-auto flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]"
+            className="ml-auto flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]"
           >
             <span
               aria-hidden
@@ -238,7 +238,7 @@ export default function PermisosPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
         {kpis.map((k) => (
           <B2BKpi
             key={k.etiqueta}
@@ -252,13 +252,13 @@ export default function PermisosPage() {
       </div>
 
       {cargando && (
-        <B2BPanel relleno="amplio" className="flex items-center gap-3">
+        <B2BPanel relleno="amplio" className="flex items-center gap-4">
           <Loader2
             size={18}
             className="animate-spin text-[var(--primary)]"
             aria-hidden
           />
-          <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
             Cargando expediente…
           </p>
         </B2BPanel>
@@ -272,15 +272,15 @@ export default function PermisosPage() {
               className="mx-auto mb-4 text-[var(--status-warning)] opacity-60"
               aria-hidden
             />
-            <p className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--status-warning)]">
+            <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--status-warning)]">
               Sin proyecto activo
             </p>
-            <p className="mb-4 text-sm text-[var(--text-secondary)]">
+            <p className="mb-4 text-cuerpo text-[var(--text-secondary)]">
               Selecciona una obra para abrir su expediente municipal.
             </p>
             <Link
               href="/dashboard/proyectos"
-              className="inline-flex min-h-10 items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-colors hover:opacity-90"
+              className="inline-flex min-h-10 items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-colors hover:opacity-90"
             >
               Ir a proyectos
             </Link>
@@ -296,10 +296,10 @@ export default function PermisosPage() {
               className="mx-auto mb-4 text-[var(--text-muted)] opacity-50"
               aria-hidden
             />
-            <p className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Expediente vacío
             </p>
-            <p className="mx-auto mb-4 max-w-md text-sm text-[var(--text-secondary)]">
+            <p className="mx-auto mb-4 max-w-md text-cuerpo text-[var(--text-secondary)]">
               Abre el primer trámite municipal o certificado de especialidad
               para llevar el control de fechas, observaciones y estado.
             </p>
@@ -335,14 +335,14 @@ export default function PermisosPage() {
 
       {tramites.length > 0 && (
         <B2BPanel relleno="normal" className="mt-8">
-          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          <p className="mb-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
             Base normativa
           </p>
           <div className="flex flex-wrap gap-4">
             {BASE_NORMATIVA.map(({ icon: Icono, label }) => (
               <span
                 key={label}
-                className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]"
+                className="inline-flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--primary)]"
               >
                 <Icono size={11} aria-hidden /> {label}
               </span>

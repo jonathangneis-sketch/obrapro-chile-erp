@@ -779,7 +779,7 @@ function TesoreriaModule() {
             </label>
           }
         >
-          <p className="mt-2 max-w-2xl text-[11px] text-[var(--text-muted)]">
+          <p className="mt-2 max-w-2xl text-caption text-[var(--text-muted)]">
             Conciliar (CSV): sube la cartola con los montos en formato chileno
             (1.234.567). Los abonos se cruzan con facturas emitidas y los cargos
             —con signo negativo— con facturas recibidas, por monto exacto. Nada
@@ -931,7 +931,7 @@ function TesoreriaModule() {
       >
         {/* Encabezado tabla */}
         <div
-          className="flex-wrap gap-x-4 gap-y-1 px-4 @md:px-6"
+          className="flex-wrap gap-x-4 gap-y-2 px-4 @md:px-6"
           style={{
             paddingTop: "18px",
             paddingBottom: "18px",

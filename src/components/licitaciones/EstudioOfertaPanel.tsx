@@ -41,8 +41,8 @@ interface Props {
 }
 
 const VACIO: EstudioOferta = { pauta: [], nuestrosValores: {}, rivales: [] };
-const TH = "px-3 py-2 text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]";
-const TITULO = "mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+const TH = "px-4 py-2 text-left font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]";
+const TITULO = "mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 
 const num = (v: string): number | undefined => {
   if (v.trim() === "") return undefined;
@@ -120,11 +120,11 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <Calculator size={20} className="shrink-0 text-[var(--primary)]" aria-hidden />
         <div className="min-w-0">
           <h3 className="font-black text-[var(--text-primary)]">Estudio de oferta</h3>
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             Transcribe la pauta de las bases, indica tu costo y los rivales: se calcula el rango de precio que gana
             respetando tu margen. Nada viene precargado.
           </p>
@@ -141,7 +141,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
           />
         ) : (
           <B2BTable className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-sm">
+            <table className="w-full min-w-[720px] border-collapse text-cuerpo">
               <thead>
                 <tr className="border-b border-[var(--text-primary)] bg-[var(--bg-elevated)]">
                   <th className={TH}>Criterio</th>
@@ -157,24 +157,24 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
               <tbody>
                 {e.pauta.map((c, i) => (
                   <tr key={c.id} className="border-b border-[var(--border-subtle)]">
-                    <td className="px-3 py-2"><B2BInput aria-label="Nombre del criterio" value={c.nombre} onChange={(ev) => setCrit(i, { nombre: ev.target.value })} /></td>
-                    <td className="w-20 px-3 py-2"><B2BInput aria-label="Ponderación" inputMode="decimal" value={c.ponderacion} onChange={(ev) => setCrit(i, { ponderacion: num(ev.target.value) ?? 0 })} /></td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2"><B2BInput aria-label="Nombre del criterio" value={c.nombre} onChange={(ev) => setCrit(i, { nombre: ev.target.value })} /></td>
+                    <td className="w-20 px-4 py-2"><B2BInput aria-label="Ponderación" inputMode="decimal" value={c.ponderacion} onChange={(ev) => setCrit(i, { ponderacion: num(ev.target.value) ?? 0 })} /></td>
+                    <td className="px-4 py-2">
                       <B2BSelect aria-label="Fórmula" value={c.formula} onChange={(ev) => setCrit(i, { formula: ev.target.value as FormulaCriterio })}>
                         <option value="PROPORCIONAL">Proporcional</option>
                         <option value="LINEAL">Lineal</option>
                         <option value="MANUAL">Nota de la comisión</option>
                       </B2BSelect>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2">
                       <B2BSelect aria-label="Sentido" disabled={c.formula === "MANUAL"} value={c.sentido ?? ""} onChange={(ev) => setCrit(i, { sentido: (ev.target.value || undefined) as CriterioPauta["sentido"] })}>
                         <option value="">—</option>
                         <option value="MENOR_ES_MEJOR">Menor</option>
                         <option value="MAYOR_ES_MEJOR">Mayor</option>
                       </B2BSelect>
                     </td>
-                    <td className="w-20 px-3 py-2"><B2BInput aria-label="Nota máxima" inputMode="decimal" value={c.notaMaxima} onChange={(ev) => setCrit(i, { notaMaxima: num(ev.target.value) ?? 0 })} /></td>
-                    <td className="px-3 py-2">
+                    <td className="w-20 px-4 py-2"><B2BInput aria-label="Nota máxima" inputMode="decimal" value={c.notaMaxima} onChange={(ev) => setCrit(i, { notaMaxima: num(ev.target.value) ?? 0 })} /></td>
+                    <td className="px-4 py-2">
                       <input
                         type="radio"
                         name="criterio-precio"
@@ -183,9 +183,9 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
                         onChange={() => cambiar({ pauta: e.pauta.map((x, j) => ({ ...x, esPrecio: j === i })) })}
                       />
                     </td>
-                    <td className="w-28 px-3 py-2">
+                    <td className="w-28 px-4 py-2">
                       {c.esPrecio ? (
-                        <span className="font-mono text-xs text-[var(--text-muted)]">se calcula</span>
+                        <span className="font-mono text-caption text-[var(--text-muted)]">se calcula</span>
                       ) : (
                         <B2BInput aria-label={`Tu valor en ${c.nombre}`} inputMode="decimal" value={e.nuestrosValores[c.id] ?? ""} onChange={(ev) => {
                           const v = num(ev.target.value);
@@ -195,7 +195,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
                         }} />
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2">
                       <B2BButton variant="ghost" tamano="icono" aria-label="Quitar criterio" icon={Trash2} onClick={() => cambiar({ pauta: e.pauta.filter((_, j) => j !== i) })} />
                     </td>
                   </tr>
@@ -213,10 +213,10 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
           )}
         </div>
         {criteriosDeBases && e.pauta.length > 0 && (
-          <p className="mt-1 text-xs text-[var(--text-muted)]">Lo importado asume escala de nota 0–100: verifícala con las bases.</p>
+          <p className="mt-2 text-caption text-[var(--text-muted)]">Lo importado asume escala de nota 0–100: verifícala con las bases.</p>
         )}
         {problemas.length > 0 && (
-          <ul className="mt-2 space-y-1">
+          <ul className="mt-2 space-y-2">
             {problemas.map((p, i) => (<li key={i}><B2BBadge tono="alerta">{p.mensaje}</B2BBadge></li>))}
           </ul>
         )}
@@ -226,7 +226,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
       <section aria-label="Costo y límites" className="space-y-2">
         <h4 className={TITULO}>2 · Tu costo y los límites de las bases</h4>
         <CostoDesdePresupuesto origen={e.costoOrigen} onAplicar={(costoPropio, costoOrigen) => cambiar({ costoPropio, costoOrigen })} />
-        <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
           {([
             ["costoPropio", "Costo propio neto (sin utilidad)", "CD + costos indirectos + GG + imprevistos, en CLP"],
             ["margenMinimoPct", "Margen mínimo sobre el precio, %", "Bajo este margen no postulas"],
@@ -234,7 +234,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
             ["precioTope", "Precio máximo admisible", "Si las bases lo fijan"],
             ["precioPisoAdmisible", "Umbral de oferta anormalmente baja", "Valor absoluto según las bases"],
           ] as const).map(([k, etiqueta, ayuda]) => (
-            <label key={k} className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+            <label key={k} className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
               {etiqueta}
               <B2BInput inputMode="decimal" value={e[k] ?? ""} onChange={(ev) => cambiar({ [k]: num(ev.target.value) } as Partial<EstudioOferta>)} />
               <span className="font-normal text-[var(--text-muted)]">{ayuda}</span>
@@ -246,7 +246,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
       {/* 3. Rivales */}
       <section aria-label="Rivales">
         <h4 className={TITULO}>3 · Rivales conocidos o hipotéticos</h4>
-        {e.rivales.length === 0 && <p className="text-xs text-[var(--text-muted)]">Sin rivales: el resultado supone que eres el único oferente.</p>}
+        {e.rivales.length === 0 && <p className="text-caption text-[var(--text-muted)]">Sin rivales: el resultado supone que eres el único oferente.</p>}
         <div className="space-y-2">
           {e.rivales.map((r) => (
             <B2BPanel key={r.id} relleno="compacto">
@@ -256,7 +256,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
               </div>
               <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
                 {e.pauta.map((c) => (
-                  <label key={c.id} className="grid gap-1 text-[11px] text-[var(--text-muted)]">
+                  <label key={c.id} className="grid gap-2 text-caption text-[var(--text-muted)]">
                     {c.nombre || "Criterio"}
                     <B2BInput inputMode="decimal" value={r.valores[c.id] ?? ""} onChange={(ev) => {
                       const v = num(ev.target.value);
@@ -279,7 +279,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
       </section>
 
       {/* 4. Resultado */}
-      <section aria-label="Resultado" className="space-y-3">
+      <section aria-label="Resultado" className="space-y-4">
         <h4 className={TITULO}>4 · Resultado</h4>
         {!entrada || !ventana ? (
           <B2BEmptyState
@@ -292,7 +292,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
               <B2BKpi etiqueta="Precio mínimo rentable" valor={formatCLP(Math.round(ventana.precioMinimoRentable))} nota={`Margen ${formatNumeroDecimal(e.margenMinimoPct ?? 0, 1)} %`} />
               <B2BKpi
                 etiqueta="Mayor precio que gana"
@@ -304,7 +304,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
               <B2BKpi etiqueta="¿Conviene postular?" valor={ventana.hayVentana ? "Sí" : "No"} nota={ventana.mensaje} alerta={!ventana.hayVentana} />
             </div>
             <B2BTable className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-sm">
+              <table className="w-full min-w-[560px] border-collapse text-cuerpo">
                 <thead>
                   <tr className="border-b border-[var(--text-primary)] bg-[var(--bg-elevated)]">
                     <th className={TH}>Precio neto</th><th className={TH}>Margen</th><th className={TH}>Puntaje</th><th className={TH}>Lugar</th><th className={TH}>Estado</th>
@@ -313,11 +313,11 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
                 <tbody>
                   {tabla.map((t) => (
                     <tr key={t.precio} className="border-b border-[var(--border-subtle)]">
-                      <td className="px-3 py-2 font-mono">{formatCLP(Math.round(t.precio))}</td>
-                      <td className="px-3 py-2 font-mono">{formatNumeroDecimal(t.margenPct, 1)} %</td>
-                      <td className="px-3 py-2 font-mono">{formatNumeroDecimal(t.total, 1)}</td>
-                      <td className="px-3 py-2 font-mono">{t.lugar}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-4 py-2 font-mono">{formatCLP(Math.round(t.precio))}</td>
+                      <td className="px-4 py-2 font-mono">{formatNumeroDecimal(t.margenPct, 1)} %</td>
+                      <td className="px-4 py-2 font-mono">{formatNumeroDecimal(t.total, 1)}</td>
+                      <td className="px-4 py-2 font-mono">{t.lugar}</td>
+                      <td className="px-4 py-2">
                         {!t.admisible ? <B2BBadge tono="alerta">No admisible</B2BBadge>
                           : t.gana && t.margenPct >= (e.margenMinimoPct ?? 0) ? <B2BBadge tono="ok">Gana con margen</B2BBadge>
                           : t.gana ? <B2BBadge tono="pro">Gana, margen bajo el mínimo</B2BBadge>
@@ -333,7 +333,7 @@ export default function EstudioOfertaPanel({ estudio, presupuestoCatalogo, crite
                 {`Sin todos los valores: ${rivalesIncompletos.map((r) => r.nombre || "rival").join(", ")}. Lo que falta cuenta como nota 0 y favorece tu oferta.`}
               </B2BBadge>
             )}
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               El resultado vale solo frente a los rivales que ingresaste: si ofrecen distinto, cambia. Los precios son
               netos; si las bases evalúan precio con IVA incluido, ingresa los de tus rivales en la misma base.
             </p>

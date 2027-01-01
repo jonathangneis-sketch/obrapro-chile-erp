@@ -98,11 +98,11 @@ function SectionCard({
       animate={{ opacity: 1, y: 0 }}
       className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm"
     >
-      <div className="px-4 @md:px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="px-4 @md:px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           <div className={`p-2 rounded-xl ${iconColor} shrink-0`}>{icon}</div>
           <div className="min-w-0">
-            <h2 className="font-black text-[15px] text-[var(--text-primary)] leading-tight break-words">
+            <h2 className="font-black text-cuerpo text-[var(--text-primary)] leading-tight break-words">
               {title}
             </h2>
             {referencia && (
@@ -110,7 +110,7 @@ function SectionCard({
                 href={referencia.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="text-[11px] text-[var(--status-info)] hover:underline flex items-center gap-1 mt-0.5"
+                className="text-caption text-[var(--status-info)] hover:underline flex items-center gap-2 mt-2"
               >
                 {referencia.label}
                 <ExternalLink aria-hidden size={10} />
@@ -119,7 +119,7 @@ function SectionCard({
           </div>
         </div>
         {badge && (
-          <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-widest bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-2.5 py-1 rounded-full">
+          <span className="shrink-0 text-caption font-extrabold uppercase tracking-widest bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-2 py-1 rounded-full">
             {badge}
           </span>
         )}
@@ -131,11 +131,11 @@ function SectionCard({
 
 function StatChip({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+    <div className="flex flex-col gap-2">
+      <span className="text-caption font-extrabold uppercase tracking-[0.1em] text-[var(--text-muted)]">
         {label}
       </span>
-      <span className="text-[15px] font-black text-[var(--text-primary)]">
+      <span className="text-cuerpo font-black text-[var(--text-primary)]">
         {value}
       </span>
     </div>
@@ -348,9 +348,9 @@ export default function FiscalizacionDTPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center gap-3">
+      <div className="flex min-h-[50vh] items-center justify-center gap-4">
         <Loader2 aria-hidden className="animate-spin text-[var(--text-muted)]" size={28} />
-        <span className="text-[13px] text-[var(--text-muted)] font-medium">
+        <span className="text-caption text-[var(--text-muted)] font-medium">
           Cargando datos de cumplimiento DT...
         </span>
       </div>
@@ -383,7 +383,7 @@ export default function FiscalizacionDTPage() {
       >
         {/* Alerta vencimiento LRE */}
         {diasParaVencimiento >= 0 && diasParaVencimiento <= 5 && (
-          <p className="mt-3 inline-flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-3 py-2 text-[12px] font-bold">
+          <p className="mt-4 inline-flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-4 py-2 text-caption font-bold">
             <AlertTriangle aria-hidden size={16} className="shrink-0" />
             LRE vence en {diasParaVencimiento === 0 ? "HOY" : `${diasParaVencimiento} días`} — día {diaVencimientoLRE()} del mes
           </p>
@@ -391,16 +391,16 @@ export default function FiscalizacionDTPage() {
       </EncabezadoPagina>
 
       {errorCarga && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-[13px] font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-caption font-bold">
           <span className="flex items-center gap-2"><AlertTriangle aria-hidden size={16} className="shrink-0" /> {errorCarga}</span>
-          <button onClick={() => void cargar()} className="px-3 py-1.5 rounded-lg border border-[var(--status-error)] text-[12px] font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]">
+          <button onClick={() => void cargar()} className="px-4 py-2 rounded-lg border border-[var(--status-error)] text-caption font-bold hover:bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)]">
             Reintentar
           </button>
         </div>
       )}
 
       {empresaSinRut && (
-        <div className="flex items-center gap-2 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] text-[13px] font-bold">
+        <div className="flex items-center gap-2 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--status-warning)] text-caption font-bold">
           <AlertTriangle aria-hidden size={16} className="shrink-0" />
           Tu empresa no tiene RUT registrado: los XML no se generarán hasta que lo completes en Mi Empresa → Perfil.
         </div>
@@ -418,7 +418,7 @@ export default function FiscalizacionDTPage() {
         }}
       >
         <div className="space-y-4">
-          <p className="text-[13px] text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             El empleador registra el LRE en <strong>Mi DT</strong> dentro de los 15 días hábiles del mes
             siguiente al pago (art. 62 del Código del Trabajo). El archivo usa los códigos de concepto del
             instructivo de carga de la DT (sueldo, gratificación, cotizaciones, impuesto, líquido) y se descarga
@@ -427,7 +427,7 @@ export default function FiscalizacionDTPage() {
 
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <label htmlFor="fiscalizacion-periodo-lre" className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
+              <label htmlFor="fiscalizacion-periodo-lre" className="block text-caption font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-2">
                 Período
               </label>
               <input
@@ -435,7 +435,7 @@ export default function FiscalizacionDTPage() {
                 type="month"
                 value={periodoLRE}
                 onChange={(e) => { setPeriodoLRE(e.target.value); setLreStats(null); }}
-                className="h-10 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
+                className="h-10 px-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-caption font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
               />
             </div>
 
@@ -460,7 +460,7 @@ export default function FiscalizacionDTPage() {
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-wrap gap-6 p-4 bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl"
             >
-              <div className="flex items-center gap-2 text-[var(--status-success)] font-bold text-[12px]">
+              <div className="flex items-center gap-2 text-[var(--status-success)] font-bold text-caption">
                 <CheckCircle2 aria-hidden size={16} />
                 LRE {formatMes(periodoLRE)} generado correctamente
               </div>
@@ -469,7 +469,7 @@ export default function FiscalizacionDTPage() {
                 <StatChip label="Total Haberes" value={fmtCLP(lreStats.haberes)} />
                 <StatChip label="Total Líquido" value={fmtCLP(lreStats.liquido)} />
                 {lreStats.omitidos > 0 && (
-                  <div className="flex items-center gap-1.5 text-[var(--status-warning)] text-[11px] font-bold">
+                  <div className="flex items-center gap-2 text-[var(--status-warning)] text-caption font-bold">
                     <AlertTriangle aria-hidden size={13} />
                     {lreStats.omitidos} liquidación(es) en borrador omitidas
                   </div>
@@ -479,8 +479,8 @@ export default function FiscalizacionDTPage() {
           )}
 
           {/* Instrucción de carga */}
-          <div className="flex items-start gap-2 text-[12px] text-[var(--text-muted)] font-medium bg-[var(--bg-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
-            <ChevronRight aria-hidden size={14} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
+          <div className="flex items-start gap-2 text-caption text-[var(--text-muted)] font-medium bg-[var(--bg-elevated)] rounded-xl p-4 border border-[var(--border-subtle)]">
+            <ChevronRight aria-hidden size={14} className="mt-2 shrink-0 text-[var(--text-secondary)]" />
             Una vez descargado el CSV, ingresa a{" "}
             <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="text-[var(--status-info)] hover:underline font-semibold mx-1">
               midt.dirtrab.cl
@@ -501,15 +501,15 @@ export default function FiscalizacionDTPage() {
         }}
       >
         <div className="flex flex-col @4xl:flex-row @4xl:items-end justify-between gap-4">
-          <p className="text-[13px] text-[var(--text-secondary)] max-w-xl">
+          <p className="text-caption text-[var(--text-secondary)] max-w-xl">
             Exporta un XML con el resumen diario de cada trabajador del mes (entrada, salida,
             colación, horas ordinarias y extra, anomalías) y un hash SHA-256 del contenido.
             Se arma con las jornadas registradas por marcaje; los meses sin marcajes salen con 0
             jornadas. Presentar ante Inspección del Trabajo cuando sea requerido.
           </p>
-          <div className="flex flex-wrap items-end gap-3 shrink-0">
+          <div className="flex flex-wrap items-end gap-4 shrink-0">
             <div>
-              <label htmlFor="fiscalizacion-mes-asistencia" className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
+              <label htmlFor="fiscalizacion-mes-asistencia" className="block text-caption font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-2">
                 Mes
               </label>
               <input
@@ -517,13 +517,13 @@ export default function FiscalizacionDTPage() {
                 type="month"
                 value={mesAsistencia}
                 onChange={(e) => setMesAsistencia(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
+                className="h-10 px-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-caption font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--status-info)_50%,transparent)]"
               />
             </div>
             <button
               onClick={handleExportarAsistencia}
               disabled={descargando.asistencia || empresaSinRut}
-              className="h-10 flex items-center gap-2 px-5 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-[13px] font-bold shadow-md transition-opacity disabled:opacity-50"
+              className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] text-caption font-bold shadow-md transition-opacity disabled:opacity-50"
             >
               {descargando.asistencia ? (
                 <Loader2 aria-hidden size={16} className="animate-spin" />
@@ -551,28 +551,28 @@ export default function FiscalizacionDTPage() {
         >
           <div className="overflow-y-auto max-h-[400px] -mx-4 px-4 @md:-mx-6 @md:px-6">
             {contratos.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay contratos registrados.</p>
+              <p className="text-caption text-[var(--text-muted)] text-center py-8">No hay contratos registrados.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="sticky top-0 bg-[var(--bg-surface)]">
                     <tr className="border-b border-[var(--border-subtle)]">
-                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
-                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Inicio</th>
-                      <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
+                      <th className="pb-2 text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
+                      <th className="pb-2 text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Inicio</th>
+                      <th className="pb-2 text-right text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
                     {contratos.map((c) => (
                       <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                        <td className="py-2.5 pr-3">
-                          <div className="text-[12px] font-semibold text-[var(--text-primary)]">{c.trabajadorNombre}</div>
-                          <div className="text-[11px] font-mono text-[var(--text-muted)]">{c.trabajadorRut}</div>
+                        <td className="py-2 pr-3">
+                          <div className="text-caption font-semibold text-[var(--text-primary)]">{c.trabajadorNombre}</div>
+                          <div className="text-caption font-mono text-[var(--text-muted)]">{c.trabajadorRut}</div>
                         </td>
-                        <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
+                        <td className="py-2 text-caption font-mono text-[var(--text-secondary)]">
                           {formatFechaCL(c.fechaInicio)}
                         </td>
-                        <td className="py-2.5 text-right">
+                        <td className="py-2 text-right">
                           <B2BButton
                             onClick={() => handleExportarContrato(c)}
                             disabled={!!descargando[c.id] || empresaSinRut}
@@ -603,15 +603,15 @@ export default function FiscalizacionDTPage() {
         >
           <div className="overflow-y-auto max-h-[400px] -mx-4 px-4 @md:-mx-6 @md:px-6">
             {finiquitos.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay finiquitos registrados.</p>
+              <p className="text-caption text-[var(--text-muted)] text-center py-8">No hay finiquitos registrados.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="sticky top-0 bg-[var(--bg-surface)]">
                     <tr className="border-b border-[var(--border-subtle)]">
-                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
-                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Término</th>
-                      <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
+                      <th className="pb-2 text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
+                      <th className="pb-2 text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Término</th>
+                      <th className="pb-2 text-right text-caption font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -619,20 +619,20 @@ export default function FiscalizacionDTPage() {
                       const tr = trabajadores[f.trabajadorId];
                       return (
                         <tr key={f.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                          <td className="py-2.5 pr-3">
-                            <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                          <td className="py-2 pr-3">
+                            <div className="text-caption font-semibold text-[var(--text-primary)]">
                               {tr ? `${tr.nombres} ${tr.apellidos}` : (f.trabajadorNombre ?? f.trabajadorId)}
                             </div>
-                            <div className="text-[11px] font-mono text-[var(--text-muted)]">{tr?.rut ?? f.trabajadorRut ?? "—"}</div>
+                            <div className="text-caption font-mono text-[var(--text-muted)]">{tr?.rut ?? f.trabajadorRut ?? "—"}</div>
                           </td>
-                          <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
+                          <td className="py-2 text-caption font-mono text-[var(--text-secondary)]">
                             {formatFechaCL(f.fechaTermino)}
                           </td>
-                          <td className="py-2.5 text-right">
+                          <td className="py-2 text-right">
                             <button
                               onClick={() => handleExportarFiniquito(f)}
                               disabled={!!descargando[f.id] || empresaSinRut}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--status-warning)] text-[var(--bg-surface)] text-[11px] font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
+                              className="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-[var(--status-warning)] text-[var(--bg-surface)] text-caption font-bold hover:brightness-110 disabled:opacity-50 transition-colors"
                             >
                               {descargando[f.id] ? <Loader2 aria-hidden size={11} className="animate-spin" /> : <Download aria-hidden size={11} />}
                               Exportar
@@ -650,7 +650,7 @@ export default function FiscalizacionDTPage() {
       </div>
 
       {/* Nota legal ────────────────────────────────────────────────────── */}
-      <p className="text-[11px] text-[var(--text-muted)] text-center pt-2">
+      <p className="text-caption text-[var(--text-muted)] text-center pt-2">
         Los archivos generados son un insumo para el trámite. La carga final siempre se realiza manualmente en{" "}
         <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="hover:underline text-[var(--status-info)]">midt.dirtrab.cl</a>.
         ObraPro Chile no está integrado directamente a la API de la Dirección del Trabajo — los datos no se envían

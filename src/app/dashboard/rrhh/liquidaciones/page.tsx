@@ -255,7 +255,7 @@ function KpiCard({
           backgroundImage: `linear-gradient(to right, color-mix(in srgb, ${color} 6%, transparent), transparent)`,
         }}
       />
-      <div className="flex items-center gap-5 relative z-10">
+      <div className="flex items-center gap-6 relative z-10">
         <div
           className="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center border shadow-inner"
           style={{
@@ -267,13 +267,13 @@ function KpiCard({
           <Icon size={24} strokeWidth={2} />
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             {label}
           </p>
-          <div className="flex items-end gap-2 mt-0.5 min-w-0">
+          <div className="flex items-end gap-2 mt-2 min-w-0">
             <p
               title={value}
-              className="text-xl @7xl:text-2xl font-black font-sora tracking-tight text-[var(--text-primary)] tabular-nums truncate"
+              className="text-titulo @7xl:text-titulo font-black font-sora tracking-tight text-[var(--text-primary)] tabular-nums truncate"
             >
               {value}
             </p>
@@ -312,7 +312,7 @@ function EstadoBadge({ estado }: { estado: EstadoLiquidacion }) {
         color: s.color,
         border: s.border,
         borderRadius: 6,
-        fontSize: 11,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 700,
         textTransform: "uppercase",
         letterSpacing: "0.05em",
@@ -333,7 +333,7 @@ function EstadoBadge({ estado }: { estado: EstadoLiquidacion }) {
  */
 function EntregaBadge({ liq }: { liq: LiquidacionSueldo }) {
   const base =
-    "inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-bold";
+    "inline-flex items-center gap-2 px-2 py-1 rounded-md text-caption font-bold";
 
   if (liq.firmadaEn) {
     return (
@@ -450,7 +450,7 @@ function PreCierreModal({
       }
     >
       <div className="space-y-6">
-      <p className="text-sm text-[var(--text-secondary)]">
+      <p className="text-cuerpo text-[var(--text-secondary)]">
         El sistema generará en modo <strong>Borrador</strong> la liquidación
         estándar (mes completo, sin horas extra ni bonos) de los
         trabajadores activos que aún no tienen una en el período. Las
@@ -461,18 +461,18 @@ function PreCierreModal({
 
       {faltantes.length > 0 && <AvisoHorasExtraSinCalcular nombres={horasExtra} />}
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-          <span className="text-sm font-medium text-[var(--text-primary)]">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+          <span className="text-cuerpo font-medium text-[var(--text-primary)]">
             Total trabajadores activos
           </span>
-          <span className="font-mono font-bold text-lg">
+          <span className="font-mono font-bold text-titulo">
             {trabajadores.length}
           </span>
         </div>
 
         <div
-          className={`flex items-center justify-between p-3 rounded-lg border ${faltantes.length > 0 ? "border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]" : "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]"}`}
+          className={`flex items-center justify-between p-4 rounded-lg border ${faltantes.length > 0 ? "border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]" : "border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)]"}`}
         >
           <div className="flex items-center gap-2">
             {faltantes.length > 0 ? (
@@ -487,7 +487,7 @@ function PreCierreModal({
               />
             )}
             <span
-              className={`text-sm font-medium ${faltantes.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}`}
+              className={`text-cuerpo font-medium ${faltantes.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}`}
             >
               Trabajadores sin liquidar este mes
             </span>
@@ -496,17 +496,17 @@ function PreCierreModal({
         </div>
 
         {sinCorreo.length > 0 && (
-          <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] flex flex-col gap-1">
+          <div className="p-4 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <AlertTriangle
                 size={16}
                 className="text-[var(--status-warning)]"
               />
-              <span className="text-sm font-medium text-[var(--status-warning)]">
+              <span className="text-cuerpo font-medium text-[var(--status-warning)]">
                 {sinCorreo.length} trabajador(es) sin correo registrado
               </span>
             </div>
-            <p className="text-xs text-[var(--text-secondary)] pl-6">
+            <p className="text-caption text-[var(--text-secondary)] pl-6">
               No recibirán su liquidación por correo (entrarán a verla en el
               portal con su RUT):{" "}
               {sinCorreo
@@ -520,14 +520,14 @@ function PreCierreModal({
         )}
 
         {sinAfp.length > 0 && (
-          <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex flex-col gap-1">
+          <div className="p-4 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <X size={16} className="text-[var(--status-error)]" />
-              <span className="text-sm font-medium text-[var(--status-error)]">
+              <span className="text-cuerpo font-medium text-[var(--status-error)]">
                 Errores Críticos
               </span>
             </div>
-            <p className="text-xs text-[var(--status-error)] pl-6">
+            <p className="text-caption text-[var(--status-error)] pl-6">
               Hay {sinAfp.length} trabajador(es) con AFP sin definir o no
               reconocida:{" "}
               {sinAfp
@@ -1674,7 +1674,7 @@ function LiquidacionesInner() {
 
   if (loading)
     return (
-      <div className="flex py-24 items-center justify-center text-sm text-[var(--text-muted)]">
+      <div className="flex py-24 items-center justify-center text-cuerpo text-[var(--text-muted)]">
         Cargando módulo de liquidaciones...
       </div>
     );
@@ -1758,21 +1758,21 @@ function LiquidacionesInner() {
       )}
 
       {/* FILTROS NAV BAR */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-2.5 flex flex-col @5xl:flex-row gap-4 justify-between items-center">
-        <div className="flex flex-wrap items-center gap-3 w-full @5xl:w-auto">
-          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 flex flex-col @5xl:flex-row gap-4 justify-between items-center">
+        <div className="flex flex-wrap items-center gap-4 w-full @5xl:w-auto">
+          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-4 py-2">
             <Filter size={14} className="text-[var(--text-muted)]" />
             <input
               type="month"
               aria-label="Período"
               value={filtroPeriodo}
               onChange={(e) => setFiltroPeriodo(e.target.value)}
-              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible"
+              className="bg-transparent text-cuerpo font-bold text-[var(--text-primary)] outline-none foco-visible"
             />
           </div>
           <button
             onClick={() => requirePro(handleToggleCierrePeriodo, "pro")}
-            className={`flex items-center gap-2 px-3 py-2 border text-[13px] font-bold transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2 border text-caption font-bold transition-colors ${
               periodoCerrado
                 ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_20%,transparent)]"
                 : "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
@@ -1781,12 +1781,12 @@ function LiquidacionesInner() {
             {periodoCerrado ? <Lock size={14} /> : <Unlock size={14} />}
             {periodoCerrado ? "Período Cerrado" : "Período Abierto"}
           </button>
-          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2">
+          <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-4 py-2">
             <select
               aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as "todas" | EstadoLiquidacion)}
-              className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none foco-visible appearance-none pr-2"
+              className="bg-transparent text-cuerpo font-bold text-[var(--text-primary)] outline-none foco-visible appearance-none pr-2"
             >
               <option value="todas">Estado: Todas</option>
               <option value="borrador">Borrador</option>
@@ -1805,7 +1805,7 @@ function LiquidacionesInner() {
             placeholder="Buscar por trabajador o RUT…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl pl-10 pr-4 py-2 text-sm font-medium focus:outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl pl-10 pr-4 py-2 text-cuerpo font-medium focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
       </div>
@@ -1844,7 +1844,7 @@ function LiquidacionesInner() {
 
       {/* TABLA / EMPTY STATE */}
       {filtered.length === 0 && cargandoPeriodo ? (
-        <div className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] text-sm text-[var(--text-muted)] flex items-center justify-center gap-2">
+        <div className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] text-cuerpo text-[var(--text-muted)] flex items-center justify-center gap-2">
           <Loader2 size={16} className="animate-spin" /> Cargando liquidaciones
           de {filtroPeriodo}…
         </div>
@@ -1858,17 +1858,17 @@ function LiquidacionesInner() {
             size={48}
             className="text-[var(--text-muted)]/50 mx-auto mb-4"
           />
-          <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">
+          <h3 className="text-titulo font-bold text-[var(--text-primary)] mb-2">
             {items.length > 0
               ? "No hay liquidaciones con esos filtros"
               : "Comienza emitiendo la primera liquidación del mes"}
           </h3>
-          <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
+          <p className="text-cuerpo text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
             Inicia generando la nómina de {filtroPeriodo} manualmente, importa
             el histórico o haz un pre-cierre para calcular a todos los
             trabajadores de una vez.
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-4">
             <B2BButton
               disabled={periodoCerrado}
               onClick={() => {
@@ -1882,7 +1882,7 @@ function LiquidacionesInner() {
             <button
               disabled={periodoCerrado}
               onClick={() => requirePro(() => setShowPreCierre(true), "pro")}
-              className="px-6 py-2.5 text-sm font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl hover:bg-[var(--bg-surface)] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2 text-cuerpo font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl hover:bg-[var(--bg-surface)] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Pre-cierre mensual
             </button>
@@ -1908,7 +1908,7 @@ function LiquidacionesInner() {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)]"
+                      className="px-6 py-4 text-caption font-extrabold uppercase tracking-widest text-[var(--text-muted)]"
                     >
                       {h}
                     </th>
@@ -1922,21 +1922,21 @@ function LiquidacionesInner() {
                     className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group"
                   >
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <B2BPanel className="w-9 h-9 flex items-center justify-center font-bold text-[13px] text-[var(--text-secondary)]">
+                      <div className="flex items-center gap-4">
+                        <B2BPanel className="w-9 h-9 flex items-center justify-center font-bold text-caption text-[var(--text-secondary)]">
                           {(item.trabajadorNombre ?? "?").charAt(0)}
                         </B2BPanel>
                         <div>
-                          <p className="text-[13px] font-bold text-[var(--text-primary)]">
+                          <p className="text-caption font-bold text-[var(--text-primary)]">
                             {item.trabajadorNombre}
                           </p>
-                          <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                          <p className="text-caption font-mono text-[var(--text-muted)]">
                             {item.trabajadorRut}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-[13px] font-medium">
+                    <td className="px-6 py-4 text-caption font-medium">
                       {item.periodo}
                     </td>
                     <td className="px-6 py-4">
@@ -1945,7 +1945,7 @@ function LiquidacionesInner() {
                     <td className="px-6 py-4">
                       <EntregaBadge liq={item} />
                     </td>
-                    <td className="px-6 py-4 text-[15px] font-bold text-[var(--status-success)] font-mono tracking-tight">
+                    <td className="px-6 py-4 text-cuerpo font-bold text-[var(--status-success)] font-mono tracking-tight">
                       {fmt(item.alcanceLiquido)}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -1980,7 +1980,7 @@ function LiquidacionesInner() {
                             }
                             disabled={pagando === item.id || periodoCerrado}
                             title="Registrar que la liquidación ya fue pagada al trabajador"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold border border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg text-caption font-bold border border-[color-mix(in_srgb,var(--status-success)_40%,transparent)] text-[var(--status-success)] hover:bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             {pagando === item.id ? (
                               <Loader2 size={14} className="animate-spin" />
@@ -2059,7 +2059,7 @@ export default function LiquidacionesPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex py-24 items-center justify-center text-sm">
+        <div className="flex py-24 items-center justify-center text-cuerpo">
           Cargando...
         </div>
       }

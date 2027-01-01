@@ -61,27 +61,27 @@ export default function SsoMemoriaTab({
 
   return (
     <B2BPanel relleno="amplio" className="max-w-3xl">
-      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
         <FileText size={16} className="text-[var(--primary)]" aria-hidden />
         Memoria de prevención de riesgos
-        <span className="font-mono text-[10px] font-normal normal-case tracking-normal text-[var(--text-muted)]">
+        <span className="font-mono text-caption font-normal normal-case tracking-normal text-[var(--text-muted)]">
           Ley 16.744 · DS 44
         </span>
       </div>
 
-      <div className="mt-5 border-t border-[var(--border-default)] pt-5 text-[12px] leading-relaxed text-[var(--text-primary)]">
-        <div className="mb-5 text-center">
-          <p className="text-[14px] font-extrabold">
+      <div className="mt-6 border-t border-[var(--border-default)] pt-6 text-caption leading-relaxed text-[var(--text-primary)]">
+        <div className="mb-6 text-center">
+          <p className="text-cuerpo font-extrabold">
             MEMORIA DE PREVENCIÓN DE RIESGOS
           </p>
-          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption text-[var(--text-secondary)]">
             Proyecto: {proyectoId} · Fecha: {formatFechaConOpciones(new Date())}
           </p>
         </div>
 
         <section className="mb-4">
           <strong>1. Marco normativo aplicable</strong>
-          <p className="mt-1 text-[var(--text-secondary)]">
+          <p className="mt-2 text-[var(--text-secondary)]">
             Normas de referencia: Ley N°16.744 sobre Accidentes del Trabajo y
             Enfermedades Profesionales; DS N°44 del Ministerio del Trabajo, sobre
             gestión preventiva de los riesgos laborales, vigente desde el
@@ -94,13 +94,13 @@ export default function SsoMemoriaTab({
 
         <section className="mb-4">
           <strong>2. Estadísticas de accidentes (cálculo interno)</strong>
-          <dl className="mt-2 grid grid-cols-2 gap-3 bg-[var(--bg-elevated)] p-3 sm:grid-cols-3">
+          <dl className="mt-2 grid grid-cols-2 gap-4 bg-[var(--bg-elevated)] p-4 sm:grid-cols-3">
             {indicadores.map((item) => (
               <div key={item.label} className="min-w-0">
-                <dt className="font-mono text-[9.5px] font-semibold text-[var(--text-muted)]">
+                <dt className="font-mono text-caption font-semibold text-[var(--text-muted)]">
                   {item.label}
                 </dt>
-                <dd className="mt-0.5 break-words font-mono text-[15px] font-extrabold tabular-nums">
+                <dd className="mt-2 break-words font-mono text-cuerpo font-extrabold tabular-nums">
                   {item.value}
                 </dd>
               </div>
@@ -110,7 +110,7 @@ export default function SsoMemoriaTab({
 
         <section className="mb-4">
           <strong>3. Identificación de peligros — Matriz IPER</strong>
-          <p className="mt-1 text-[var(--text-secondary)]">
+          <p className="mt-2 text-[var(--text-secondary)]">
             Se identificaron {iperItems.length} peligros, de los cuales{" "}
             {intolerables} presentan riesgo intolerable y {importantes} presentan
             riesgo importante, requiriendo acción prioritaria.
@@ -119,7 +119,7 @@ export default function SsoMemoriaTab({
 
         <section className="mb-4">
           <strong>4. Accidentes del período</strong>
-          <p className="mt-1 text-[var(--text-secondary)]">
+          <p className="mt-2 text-[var(--text-secondary)]">
             Se registraron {resumen.total} accidentes: {resumen.porGravedad.leve}{" "}
             leve(s), {resumen.porGravedad.grave} grave(s),{" "}
             {resumen.porGravedad.fatal} fatal(es). Total días perdidos:{" "}
@@ -128,8 +128,8 @@ export default function SsoMemoriaTab({
         </section>
       </div>
 
-      <div className="mt-5 flex gap-2 border-t border-[var(--border-subtle)] pt-4 text-[11px] text-[var(--text-muted)]">
-        <Info size={12} className="mt-0.5 shrink-0" aria-hidden />
+      <div className="mt-6 flex gap-2 border-t border-[var(--border-subtle)] pt-4 text-caption text-[var(--text-muted)]">
+        <Info size={12} className="mt-2 shrink-0" aria-hidden />
         <p>
           Vista de la memoria en pantalla. La exportación a PDF y la firma
           electrónica no están implementadas en esta versión.

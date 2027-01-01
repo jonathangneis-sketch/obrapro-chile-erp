@@ -42,19 +42,19 @@ export function AvanceTab() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <B2BPanel
         relleno="normal"
         marcas
-        className="flex items-center justify-between gap-3"
+        className="flex items-center justify-between gap-4"
       >
         <div className="min-w-0">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+          <p className="font-mono text-caption font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
             Avance registrado hoy
           </p>
-          <p className="mt-1 font-mono text-[28px] font-black leading-none text-[var(--primary)]">
+          <p className="mt-2 font-mono text-titulo font-black leading-none text-[var(--primary)]">
             {conAvance}{" "}
-            <span className="text-[14px] font-bold text-[var(--text-muted)]">
+            <span className="text-cuerpo font-bold text-[var(--text-muted)]">
               / {totalPartidas} partidas
             </span>
           </p>
@@ -94,7 +94,7 @@ export function AvanceTab() {
             x="26"
             y="30"
             textAnchor="middle"
-            className="font-mono text-[11px] font-black"
+            className="font-mono text-caption font-black"
             fill="var(--text-primary)"
           >
             {pctAvanceDia}%
@@ -102,7 +102,7 @@ export function AvanceTab() {
         </svg>
       </B2BPanel>
 
-      <p className="pl-1 text-[12px] text-[var(--text-muted)]">
+      <p className="pl-1 text-caption text-[var(--text-muted)]">
         Ingresa la{" "}
         <strong className="text-[var(--text-primary)]">cantidad</strong>{" "}
         ejecutada hoy por cada partida.
@@ -141,7 +141,7 @@ export function AvanceTab() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <B2BBadge tono="neutro">{p.especialidad}</B2BBadge>
-                      <p className="mt-1 text-[13px] font-bold leading-tight text-[var(--text-primary)]">
+                      <p className="mt-2 text-caption font-bold leading-tight text-[var(--text-primary)]">
                         {p.nombre}
                       </p>
                     </div>
@@ -160,9 +160,9 @@ export function AvanceTab() {
                     )}
                   </div>
 
-                  <div className="mt-3">
-                    <div className="mb-1 flex justify-between gap-2">
-                      <span className="text-[10px] text-[var(--text-muted)]">
+                  <div className="mt-4">
+                    <div className="mb-2 flex justify-between gap-2">
+                      <span className="text-caption text-[var(--text-muted)]">
                         {cantidadTotalValida
                           ? `Acumulado: ${formatNumeroDecimal(acumulado, 1)} ${p.unidad} / ${formatNumeroDecimal(p.cantidadTotal, 1)} ${p.unidad}`
                           : "Sin cantidad de contrato registrada"}
@@ -170,10 +170,10 @@ export function AvanceTab() {
                       <span
                         className={
                           superado
-                            ? "font-mono text-[10px] font-bold tabular-nums text-[var(--status-warning)]"
+                            ? "font-mono text-caption font-bold tabular-nums text-[var(--status-warning)]"
                             : pctAcumulado >= 100
-                            ? "font-mono text-[10px] font-bold tabular-nums text-[var(--status-success)]"
-                            : "font-mono text-[10px] font-bold tabular-nums text-[var(--text-secondary)]"
+                            ? "font-mono text-caption font-bold tabular-nums text-[var(--status-success)]"
+                            : "font-mono text-caption font-bold tabular-nums text-[var(--text-secondary)]"
                         }
                       >
                         {pctAcumulado}%
@@ -187,7 +187,7 @@ export function AvanceTab() {
                       />
                     </div>
                     {superado && (
-                      <p role="status" className="mt-2 text-xs text-[var(--text-primary)]">
+                      <p role="status" className="mt-2 text-caption text-[var(--text-primary)]">
                         <strong>
                           Supera en {formatNumeroDecimal(exceso, 2)} {p.unidad} la
                           cantidad del presupuesto.
@@ -199,12 +199,12 @@ export function AvanceTab() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-end justify-between gap-3 border-t border-[var(--border-subtle)] px-4 pb-4 pt-3">
+                <div className="flex flex-wrap items-end justify-between gap-4 border-t border-[var(--border-subtle)] px-4 pb-4 pt-4">
                   <div className="min-w-0">
-                    <p className="mb-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <p className="mb-2 font-mono text-caption font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                       Cantidad hoy ({p.unidad})
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Restante: {formatNumeroDecimal(restante, 1)} {p.unidad}
                     </p>
                   </div>
@@ -235,7 +235,7 @@ export function AvanceTab() {
                         }
                         placeholder="0"
                         inputMode="decimal"
-                        className="h-11 py-0 text-center text-[18px] font-black tabular-nums"
+                        className="h-11 py-0 text-center text-titulo font-black tabular-nums"
                       />
                     </div>
 

@@ -45,18 +45,18 @@ export default function DeclaracionTierraServicio({
   const actual = valor ?? {};
   return (
     <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         Tierra de servicio sobre 20 Ω · excepción RIC N°06 6.2
       </p>
-      <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+      <p className="mt-2 text-caption text-[var(--text-secondary)]">
         Solo se acepta hasta 80 Ω con todas las condiciones declaradas «sí». Los
         diferenciales ≤ 30 mA de cada circuito se toman de la lista de
         circuitos.
       </p>
-      <div className="mt-3 grid grid-cols-1 gap-3 @3xl:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         {CONDICIONES.map(({ k, l }) => (
-          <label key={k} className="flex flex-col gap-1">
-            <span className="text-[11px] text-[var(--text-primary)]">{l}</span>
+          <label key={k} className="flex flex-col gap-2">
+            <span className="text-caption text-[var(--text-primary)]">{l}</span>
             <B2BSelect
               value={aTexto(actual[k])}
               onChange={(e) => {

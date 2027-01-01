@@ -43,7 +43,7 @@ export function SelectorPartida({
         border: "1px solid var(--border-default)",
         borderRadius: 7,
         color: "var(--text-primary)",
-        fontSize: 12,
+        fontSize: "var(--tipo-caption)",
         outline: "none",
         minWidth: 160,
         ...style,

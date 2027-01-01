@@ -372,21 +372,21 @@ export default function APUPage() {
   return (
     <div className="pb-40 bg-[var(--bg-base)] text-[var(--text-primary)]">
       {/* ══ CONTENIDO ══════════════════════════════════════════════════════════ */}
-      <div className="px-4 md:px-6 pt-2 space-y-3">
+      <div className="px-4 md:px-6 pt-2 space-y-4">
         <EncabezadoPagina
           seccion="Presupuesto · NCh 353"
           icono={Calculator}
           titulo="APU Detallado"
           descripcion="Análisis de precios unitarios por partida: materiales, mano de obra con leyes sociales y herramientas."
           acciones={
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-baseline gap-2">
-                <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                <span className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                   Costo Directo
                 </span>
                 <span
                   style={{ fontFamily: MONO }}
-                  className="text-[13px] font-black tabular-nums text-[var(--primary)]"
+                  className="text-caption font-black tabular-nums text-[var(--primary)]"
                 >
                   {pesos(totales.costoDirecto)}
                 </span>
@@ -411,17 +411,17 @@ export default function APUPage() {
         />
         <div
           style={{ background: "var(--bg-surface)" }}
-          className="border border-[var(--border-default)] px-4 py-3 space-y-3"
+          className="border border-[var(--border-default)] px-4 py-4 space-y-4"
         >
           {/* Factor Leyes Sociales — único punto de edición */}
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap">
             <div
               style={{ background: "var(--bg-base)" }}
-              className="flex items-center gap-1.5 px-2 py-1 border border-[var(--border-default)]"
+              className="flex items-center gap-2 px-2 py-1 border border-[var(--border-default)]"
               title="Gratificación, cotizaciones del empleador, feriado e indemnización, más lo que decida tu empresa. No hay un porcentaje oficial."
             >
               <Users size={11} className="text-[var(--primary)]" />
-              <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              <span className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                 Factor Leyes Sociales
               </span>
               <input
@@ -432,16 +432,16 @@ export default function APUPage() {
                 step={5}
                 value={Math.round(leyesPct * 100)}
                 onChange={(e) => onChangeLeyes(Number(e.target.value))}
-                className="text-[12.5px] font-bold text-center border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none w-11"
+                className="text-caption font-bold text-center border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none w-11"
                 style={{ fontFamily: MONO, background: "var(--bg-surface)" }}
               />
-              <span className="text-[10.5px] font-bold text-[var(--text-muted)]">
+              <span className="text-caption font-bold text-[var(--text-muted)]">
                 %
               </span>
             </div>
             <span
               className={cn(
-                "text-[10.5px] font-semibold",
+                "text-caption font-semibold",
                 leyesPct < LEYES_SOCIALES.minProfesional
                   ? "text-[var(--status-warning)]"
                   : "text-[var(--text-muted)]"
@@ -454,15 +454,15 @@ export default function APUPage() {
           </div>
 
           {/* Clasificación */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] mr-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] mr-1">
               Capítulo:
             </span>
             <button
               onClick={() => setCapituloFiltro("")}
               style={!capituloFiltro ? undefined : { background: "var(--bg-surface)" }}
               className={cn(
-                "px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider border transition-colors",
+                "px-2 py-1 text-caption font-bold uppercase tracking-wider border transition-colors",
                 !capituloFiltro
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]"
                   : "text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]"
@@ -478,7 +478,7 @@ export default function APUPage() {
                   onClick={() => setCapituloFiltro(c.id)}
                   style={active ? undefined : { background: "var(--bg-surface)" }}
                   className={cn(
-                    "px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider border transition-colors",
+                    "px-2 py-1 text-caption font-bold uppercase tracking-wider border transition-colors",
                     active
                       ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]"
                       : "text-[var(--text-muted)] border-[var(--border-default)] hover:text-[var(--text-primary)]"
@@ -488,7 +488,7 @@ export default function APUPage() {
                 </button>
               );
             })}
-            <span className="text-[9.5px] ml-1 text-[var(--text-muted)]">
+            <span className="text-caption ml-1 text-[var(--text-muted)]">
               El código de cada partida inicia con el número del capítulo (ej:
               1.1, 2.3…) — filtra la lista de abajo por capítulo.
             </span>
@@ -510,7 +510,7 @@ export default function APUPage() {
         {partidasVisibles.length === 0 && (
           <div
             style={{ background: "var(--bg-surface)" }}
-            className="border border-[var(--border-default)] px-5 py-4 text-center text-[11px] font-semibold text-[var(--text-muted)]"
+            className="border border-[var(--border-default)] px-6 py-4 text-center text-caption font-semibold text-[var(--text-muted)]"
           >
             Sin partidas en este capítulo. Usa “Agregar Partida APU” para crear
             una o selecciona “Todas” para ver el resto.
@@ -531,7 +531,7 @@ export default function APUPage() {
         ))}
 
         {/* ══ BOTONES ACCIÓN ═══════════════════════════════════════════════════ */}
-        <div className="flex flex-col @md:flex-row gap-3">
+        <div className="flex flex-col @md:flex-row gap-4">
           <B2BButton
             onClick={addPartida}
             tamano="md"

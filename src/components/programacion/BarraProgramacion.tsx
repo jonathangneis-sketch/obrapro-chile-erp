@@ -36,24 +36,24 @@ export function BarraProgramacion({
 }) {
   return (
     <div
-      className="px-4 @xl:px-8 py-5 flex flex-col gap-4 @4xl:flex-row @4xl:items-center justify-between shrink-0 sticky top-0 z-10"
+      className="px-4 @xl:px-8 py-6 flex flex-col gap-4 @4xl:flex-row @4xl:items-center justify-between shrink-0 sticky top-0 z-10"
       style={{ background: "var(--bg-surface)", borderBottom: "1px solid var(--border-subtle)" }}
     >
       <div className="min-w-0">
         <h1
-          className="text-2xl @xl:text-3xl font-bold tracking-tight flex items-center gap-3 break-words"
+          className="text-titulo @xl:text-titulo font-bold tracking-tight flex items-center gap-4 break-words"
           style={{ color: "var(--text-primary)" }}
         >
           <Calendar className="w-8 h-8 shrink-0" style={{ color: "var(--accent)" }} />
           Programación de Obra
         </h1>
-        <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
+        <p className="text-cuerpo mt-2" style={{ color: "var(--text-muted)" }}>
           Fechas, dependencias y ruta crítica en días hábiles de Chile
         </p>
       </div>
 
       {simulando ? (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <B2BButton variant="outline" icon={X} onClick={onDescartar}>
             Descartar simulación
           </B2BButton>
@@ -62,7 +62,7 @@ export function BarraProgramacion({
           </B2BButton>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <B2BButton variant="outline" icon={Download} onClick={onImportar} disabled={cargando} cargando={importando}>
             Importar presupuesto
           </B2BButton>

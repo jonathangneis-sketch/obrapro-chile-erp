@@ -12,7 +12,7 @@ export default function BillingError({ reset }: { reset: () => void }) {
         color: "var(--text-secondary)",
       }}
     >
-      <p style={{ fontSize: 14 }}>
+      <p style={{ fontSize: "var(--tipo-cuerpo)" }}>
         No se pudo cargar la página de suscripción.
       </p>
       <button
@@ -23,7 +23,7 @@ export default function BillingError({ reset }: { reset: () => void }) {
           color: "#fff",
           border: "none",
           borderRadius: 8,
-          fontSize: 13,
+          fontSize: "var(--tipo-caption)",
           fontWeight: 600,
           cursor: "pointer",
         }}

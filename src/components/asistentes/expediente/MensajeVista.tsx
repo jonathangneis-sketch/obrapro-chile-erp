@@ -12,9 +12,9 @@ export function MensajeVista({ mensaje, proyectoId }: { mensaje: MensajeChat; pr
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.175 }}
-        className="ml-auto max-w-[92%] break-words bg-[var(--ink)] px-4 py-3 text-sm leading-relaxed text-[var(--bg-surface)] @md:max-w-[80%]"
+        className="ml-auto max-w-[92%] break-words bg-[var(--ink)] px-4 py-4 text-cuerpo leading-relaxed text-[var(--bg-surface)] @md:max-w-[80%]"
       >
-        <p className="mb-1 font-mono text-[9.5px] font-bold uppercase tracking-widest opacity-70">
+        <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest opacity-70">
           {mensaje.tipo === "comparar" ? "Comparar" : "Tú"}
         </p>
         {mensaje.texto}
@@ -26,9 +26,9 @@ export function MensajeVista({ mensaje, proyectoId }: { mensaje: MensajeChat; pr
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
-      className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @md:p-4"
+      className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-4"
     >
-      <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Asistente del expediente</p>
+      <p className="mb-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Asistente del expediente</p>
       {mensaje.tipo === "respuesta" ? (
         <RespuestaVista respuesta={mensaje.respuesta} proyectoId={proyectoId} desdeCache={mensaje.desdeCache} />
       ) : (

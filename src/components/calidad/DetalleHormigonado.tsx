@@ -87,7 +87,7 @@ export function DetalleHormigonado({
         />
         <PendienteDeEnviar visible={h.pendienteDeEnviar} />
       </div>
-      <dl className="mb-6 grid grid-cols-2 gap-3 text-xs">
+      <dl className="mb-6 grid grid-cols-2 gap-4 text-caption">
         <Dato t="Partida" v={etiquetaPartida(h)} />
         <Dato t="Elemento o lugar" v={h.ubicacion} />
         <Dato t="Tipo de hormigón" v={h.tipoHormigon} />
@@ -99,9 +99,9 @@ export function DetalleHormigonado({
         {h.observaciones && <Dato t="Observaciones" v={h.observaciones} />}
       </dl>
 
-      <h3 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">Probetas</h3>
+      <h3 className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">Probetas</h3>
       {probetas.length === 0 && editando === null && (
-        <p className="mb-3 text-xs text-[var(--text-secondary)]">Sin probetas registradas en este camión.</p>
+        <p className="mb-4 text-caption text-[var(--text-secondary)]">Sin probetas registradas en este camión.</p>
       )}
       <ul className="space-y-2" aria-label="Probetas">
         {probetas.map((p) => {
@@ -123,27 +123,27 @@ export function DetalleHormigonado({
             <li key={p.id}>
               <B2BPanel relleno="compacto" className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 break-words text-sm font-semibold text-[var(--text-primary)]">{p.codigo}</span>
+                  <span className="min-w-0 break-words text-cuerpo font-semibold text-[var(--text-primary)]">{p.codigo}</span>
                   <StatusBadge status={BADGE[estado]} label={estado} />
                   {bajo && <B2BBadge tono="alerta">Bajo lo especificado</B2BBadge>}
                 </div>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   Ensayo a {p.edadDias} días: {formatFechaCL(fechaEnsayo(h.fecha, p.edadDias))}
                   {p.laboratorio ? ` · ${p.laboratorio}` : ""}
                   {p.certificado ? ` · Certificado ${p.certificado}` : ""}
                 </p>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   Especificada {formatUnidad(p.resistenciaEspecificada, "MPa", "sin dato")} · Obtenida{" "}
                   {formatUnidad(p.resistenciaObtenida, "MPa", "sin resultado")}
                   {p.fechaResultado ? ` (${formatFechaCL(p.fechaResultado)})` : ""}
                 </p>
                 {bajo && (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     Es una comparación simple de los dos números. No reemplaza la evaluación estadística de la norma ni el
                     criterio del profesional a cargo.
                   </p>
                 )}
-                {nc && <p className="text-xs font-semibold text-[var(--text-primary)]">No conformidad {nc}</p>}
+                {nc && <p className="text-caption font-semibold text-[var(--text-primary)]">No conformidad {nc}</p>}
                 {!soloLectura && (
                   <div className="flex flex-wrap gap-2">
                     <B2BButton variant="outline" className="whitespace-normal" onClick={() => setEditando(p.id)}>
@@ -183,7 +183,7 @@ export function DetalleHormigonado({
       ) : (
         !soloLectura &&
         editando === null && (
-          <B2BButton variant="outline" icon={Plus} className="mt-3 w-full" onClick={() => setEditando("nueva")}>
+          <B2BButton variant="outline" icon={Plus} className="mt-4 w-full" onClick={() => setEditando("nueva")}>
             Agregar probeta
           </B2BButton>
         )

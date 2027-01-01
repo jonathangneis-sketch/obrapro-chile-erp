@@ -28,8 +28,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -158,7 +158,7 @@ function DirectorioModule() {
             aria-label="Buscar por acuerdo"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <B2BButton
@@ -175,44 +175,44 @@ function DirectorioModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6"
         >
           <div>
-            <label htmlFor="directorio-fecha" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
+            <label htmlFor="directorio-fecha" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
             <input id="directorio-fecha"
               type="date"
               value={form.fecha}
               onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="directorio-tipo-de-sesion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Sesión</label>
+            <label htmlFor="directorio-tipo-de-sesion" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Sesión</label>
             <select id="directorio-tipo-de-sesion"
               value={form.tipoSesion}
               onChange={(e) => setForm((f) => ({ ...f, tipoSesion: e.target.value as TipoSesion }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             >
               <option value="Ordinaria">Ordinaria</option>
               <option value="Extraordinaria">Extraordinaria</option>
             </select>
           </div>
           <div>
-            <label htmlFor="directorio-asistentes" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Asistentes</label>
+            <label htmlFor="directorio-asistentes" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Asistentes</label>
             <input id="directorio-asistentes"
               type="text"
               value={form.asistentes}
               onChange={(e) => setForm((f) => ({ ...f, asistentes: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
-            <label htmlFor="directorio-acuerdos-de-la-sesion" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Acuerdos de la Sesión</label>
+            <label htmlFor="directorio-acuerdos-de-la-sesion" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Acuerdos de la Sesión</label>
             <textarea id="directorio-acuerdos-de-la-sesion"
               value={form.acuerdos}
               onChange={(e) => setForm((f) => ({ ...f, acuerdos: e.target.value }))}
               rows={3}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             />
           </div>
@@ -242,19 +242,19 @@ function DirectorioModule() {
         )}
         {!loading && filtered.map((a) => (
           <B2BPanel key={a.id} relleno="normal">
-            <div className="flex items-start justify-between gap-3 mb-3">
+            <div className="flex items-start justify-between gap-4 mb-4">
               <div className="min-w-0">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {a.tipoSesion} · {formatFechaCL(a.fecha)}
                 </span>
                 {a.asistentes && (
-                  <p className="break-words text-[12px] text-[var(--text-secondary)] mt-1">Asistentes: {a.asistentes}</p>
+                  <p className="break-words text-caption text-[var(--text-secondary)] mt-2">Asistentes: {a.asistentes}</p>
                 )}
               </div>
               <select
                 value={a.estado}
                 onChange={(e) => cambiarEstado(a, e.target.value as EstadoActa)}
-                className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent flex-shrink-0 ${
+                className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent flex-shrink-0 ${
                   a.estado === "Firmada"
                     ? "text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     : a.estado === "Aprobada"
@@ -267,11 +267,11 @@ function DirectorioModule() {
                 <option value="Firmada">Firmada</option>
               </select>
             </div>
-            <p className="break-words text-[13px] text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">{a.acuerdos}</p>
+            <p className="break-words text-caption text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">{a.acuerdos}</p>
           </B2BPanel>
         ))}
         {!loading && filtered.length === 0 && (
-          <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+          <div className="p-8 text-center text-[var(--text-muted)] text-caption">
             {items.length === 0
               ? "No hay actas de directorio registradas."
               : "No se encontraron resultados con esos filtros."}

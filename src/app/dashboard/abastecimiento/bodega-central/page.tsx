@@ -477,7 +477,7 @@ export default function BodegaCentralPage() {
                   placeholder="Buscar material o SKU..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="bg-transparent border-none focus:ring-0 text-sm"
+                  className="bg-transparent border-none focus:ring-0 text-cuerpo"
                 />
               </InputGroup>
             </div>

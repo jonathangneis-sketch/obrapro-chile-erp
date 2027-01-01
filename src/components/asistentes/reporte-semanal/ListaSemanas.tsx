@@ -29,18 +29,18 @@ export function ListaSemanas({
               type="button"
               onClick={() => onElegir(r.clave)}
               aria-current={activa ? "true" : undefined}
-              className={`flex min-h-14 w-full flex-col gap-1.5 border-l-[3px] px-3 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] ${
+              className={`flex min-h-14 w-full flex-col gap-2 border-l-[3px] px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] ${
                 activa ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]" : "border-transparent"
               }`}
             >
               <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[12px] font-bold uppercase tracking-wide text-[var(--text-primary)]">{etiquetaSemana(r.semana)}</span>
-                <span className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-caption font-bold uppercase tracking-wide text-[var(--text-primary)]">{etiquetaSemana(r.semana)}</span>
+                <span className="flex flex-wrap items-center gap-2">
                   {r.nuevoSinRevisar ? <B2BBadge tono="alerta">Nuevo</B2BBadge> : null}
                   <B2BBadge tono="neutro">{ETIQUETA_ESTADO[r.estado]}</B2BBadge>
                 </span>
               </span>
-              <span className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+              <span className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                 Real {pct(r.indicadores.realAcumulado)} · SPI {spi(r.indicadores.spiAcumulado)} · PPC {r.ppc === null ? "—" : `${r.ppc} %`}
               </span>
             </button>

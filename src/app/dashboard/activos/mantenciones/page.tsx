@@ -1059,7 +1059,7 @@ export default function MantencionesPage() {
       >
         <label
           htmlFor="costo-real-mantencion"
-          className="block text-sm font-bold mb-2"
+          className="block text-cuerpo font-bold mb-2"
           style={{ color: "var(--text-primary)" }}
         >
           Costo real (CLP, neto)
@@ -1076,7 +1076,7 @@ export default function MantencionesPage() {
               void confirmarCompletada();
             }
           }}
-          className="w-full p-3 border text-sm"
+          className="w-full p-4 border text-cuerpo"
           style={{
             borderRadius: "var(--radius-md)",
             background: "var(--bg-elevated)",

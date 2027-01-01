@@ -122,15 +122,15 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
         {avatarUrl ? (
           <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full bg-[var(--bg-relleno)] flex items-center justify-center text-[var(--text-secondary)] text-4xl font-semibold">
+          <div className="w-full h-full bg-[var(--bg-relleno)] flex items-center justify-center text-[var(--text-secondary)] text-titulo font-semibold">
             {initials}
           </div>
         )}
         
         {/* Hover Overlay */}
         <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity text-[var(--bg-surface)]">
-          <Camera size={24} className="mb-1" />
-          <span className="text-[10px] font-bold uppercase tracking-widest">Cambiar</span>
+          <Camera size={24} className="mb-2" />
+          <span className="text-caption font-bold uppercase tracking-widest">Cambiar</span>
         </div>
       </div>
       
@@ -142,14 +142,14 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
         className="hidden" 
       />
 
-      <h2 className="max-w-full break-words text-[22px] font-black text-[var(--text-primary)] mb-1 tracking-tight text-center">
+      <h2 className="max-w-full break-words text-titulo font-black text-[var(--text-primary)] mb-2 tracking-tight text-center">
         {name || "Usuario"}
       </h2>
-      <p className="max-w-full break-all text-[14px] text-[var(--text-secondary)] font-medium mb-4 text-center">
+      <p className="max-w-full break-all text-cuerpo text-[var(--text-secondary)] font-medium mb-4 text-center">
         {email || "Sin correo"}
       </p>
 
-      <div className="flex items-center gap-1.5 text-[var(--status-success)] font-bold text-[13px] mb-6 px-3 py-1 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
+      <div className="flex items-center gap-2 text-[var(--status-success)] font-bold text-caption mb-6 px-4 py-1 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-full border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]">
         <CheckCircle2 size={14} strokeWidth={3} /> Activo
       </div>
 
@@ -158,13 +158,13 @@ export function ProfileUserCard({ name, email, onEdit }: ProfileUserCardProps) {
             if(onEdit) onEdit();
             handleUploadClick();
         }}
-        className="w-full max-w-[200px] py-3 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold transition-opacity disabled:opacity-50"
+        className="w-full max-w-[200px] py-4 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold transition-opacity disabled:opacity-50"
         disabled={isUploading}
       >
         {isUploading ? "Subiendo..." : "Subir Foto"}
       </button>
       
-      <p className="text-[10px] text-[var(--text-muted)] mt-4 text-center">
+      <p className="text-caption text-[var(--text-muted)] mt-4 text-center">
         Formatos JPG/PNG, máximo 5 MB.<br/>Recomendado 400×400 px.
       </p>
 

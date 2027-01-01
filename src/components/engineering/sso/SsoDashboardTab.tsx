@@ -142,7 +142,7 @@ export default function SsoDashboardTab({
 
   return (
     <div>
-      <B2BPanel relleno="normal" className="mb-5">
+      <B2BPanel relleno="normal" className="mb-6">
         <B2BSectionTitle numero="01" titulo="Parámetros del período" />
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {campos.map((campo) => (
@@ -166,14 +166,14 @@ export default function SsoDashboardTab({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <B2BSectionTitle numero="02" titulo="Indicadores de accidentabilidad" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <B2BKpi
           etiqueta="Tasa de frecuencia (IF)"
           valor={sinHoras ? "—" : formatNumeroDecimal(tasas.IF, 1)}
           icono={Activity}
           alerta={tasas.clasificacionIF === "alto" || tasas.clasificacionIF === "critico"}
           nota={
-            <span className="inline-flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex flex-wrap items-center gap-2">
               {sinHoras ? (
                 "Ingresa las horas-hombre"
               ) : (
@@ -221,7 +221,7 @@ export default function SsoDashboardTab({
           nota={`${formatNumeroDecimal(tasas.resumen.diasPerdidosPorAccidente, 1)} días / accidente`}
         />
       </div>
-      <p className="mt-2 text-xs text-[var(--text-secondary)]">
+      <p className="mt-2 text-caption text-[var(--text-secondary)]">
         Cálculo interno con todos los accidentes registrados en la obra, tengan o
         no días perdidos. No suma los días cargo por muerte o incapacidad
         permanente que sí exige la tasa de gravedad oficial. La clasificación y
@@ -231,13 +231,13 @@ export default function SsoDashboardTab({
       {tasas.observaciones.length > 0 && (
         <B2BPanel
           relleno="normal"
-          className="mt-5 border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_7%,var(--bg-surface))]"
+          className="mt-6 border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_7%,var(--bg-surface))]"
         >
-          <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">
+          <p className="flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--status-error)]">
             <AlertTriangle size={13} aria-hidden />
             Avisos de prevención
           </p>
-          <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-[var(--text-primary)]">
+          <ul className="mt-2 space-y-2 text-caption leading-relaxed text-[var(--text-primary)]">
             {tasas.observaciones.map((obs) => (
               <li key={obs} className="flex gap-2">
                 <span aria-hidden>•</span>
@@ -248,19 +248,19 @@ export default function SsoDashboardTab({
         </B2BPanel>
       )}
 
-      <div className="mt-5">
+      <div className="mt-6">
         <B2BPanel relleno="normal">
           <B2BSectionTitle numero="03" titulo="Resumen matriz IPER" />
           <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
             {resumenIPER.map((item) => (
               <div key={item.label} className="min-w-0">
                 <dd
-                  className="font-mono text-[24px] font-black leading-none tabular-nums"
+                  className="font-mono text-titulo font-black leading-none tabular-nums"
                   style={{ color: item.color }}
                 >
                   {item.count}
                 </dd>
-                <dt className="mt-1 font-mono text-[10px] uppercase tracking-wide text-[var(--text-secondary)]">
+                <dt className="mt-2 font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                   {item.label}
                 </dt>
               </div>

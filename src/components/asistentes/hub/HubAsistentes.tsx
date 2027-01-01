@@ -39,15 +39,15 @@ export function HubAsistentes({ proyectoId }: { proyectoId: string }) {
             role="status"
             className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4"
           >
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+            <p className="font-mono text-caption font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
               Plan actual
             </p>
-            <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-primary)]">
+            <p className="mt-2 text-caption leading-relaxed text-[var(--text-primary)]">
               Los asistentes no están incluidos en el plan de tu organización.
             </p>
             <Link
               href={HREF_PLANES}
-              className="mt-3 inline-flex min-h-11 items-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              className="mt-4 inline-flex min-h-11 items-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
             >
               Ver planes en Facturación
             </Link>
@@ -56,9 +56,9 @@ export function HubAsistentes({ proyectoId }: { proyectoId: string }) {
           <PanelCuota estado={cuota} />
         )}
 
-        <B2BPanel relleno="normal" className="flex items-start gap-3">
-          <Info size={16} className="mt-0.5 shrink-0 text-[var(--text-muted)]" aria-hidden />
-          <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="flex items-start gap-4">
+          <Info size={16} className="mt-2 shrink-0 text-[var(--text-muted)]" aria-hidden />
+          <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
             {AVISO_BORRADORES} Nada se envía solo: tú revisas y confirmas.
           </p>
         </B2BPanel>

@@ -10,7 +10,7 @@ export interface ExternoConRut { rut: string; nombre: string; empresa: string }
 export interface EppElegido { bodegaItemId: string; cantidad: string }
 
 const reemplazar = <T,>(lista: T[], i: number, cambio: Partial<T>) => lista.map((x, j) => (j === i ? { ...x, ...cambio } : x));
-const LEYENDA = "text-xs font-semibold text-[var(--text-primary)]";
+const LEYENDA = "text-caption font-semibold text-[var(--text-primary)]";
 
 export function PersonasQueFirman({ dotacion, aviso, elegidos, onElegidos, externos, onExternos }: {
   dotacion: Opcion[];
@@ -22,9 +22,9 @@ export function PersonasQueFirman({ dotacion, aviso, elegidos, onElegidos, exter
 }) {
   const marcados = new Set(elegidos);
   return (
-    <fieldset className="min-w-0 space-y-3 sm:col-span-2">
+    <fieldset className="min-w-0 space-y-4 sm:col-span-2">
       <legend className={LEYENDA}>Quiénes tienen que firmar: {elegidos.length + externos.length}</legend>
-      {aviso && <p className="text-xs text-[var(--text-secondary)]">{aviso}</p>}
+      {aviso && <p className="text-caption text-[var(--text-secondary)]">{aviso}</p>}
       {dotacion.length > 0 && (
         <>
           <B2BButton type="button" variant="outline" tamano="sm" onClick={() => onElegidos(marcados.size === dotacion.length ? [] : dotacion.map((p) => p.id))}>
@@ -33,7 +33,7 @@ export function PersonasQueFirman({ dotacion, aviso, elegidos, onElegidos, exter
           <ul className="grid max-h-64 grid-cols-1 gap-x-4 overflow-y-auto sm:grid-cols-2">
             {dotacion.map((p) => (
               <li key={p.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--text-primary)]">
+                <label className="flex min-h-11 cursor-pointer items-center gap-4 text-cuerpo text-[var(--text-primary)]">
                   <input
                     type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--ink)]" checked={marcados.has(p.id)}
                     onChange={() => onElegidos(marcados.has(p.id) ? elegidos.filter((x) => x !== p.id) : [...elegidos, p.id])}
@@ -54,14 +54,14 @@ export function PersonasQueFirman({ dotacion, aviso, elegidos, onElegidos, exter
         </div>
       ))}
       <B2BButton type="button" variant="outline" icon={Plus} onClick={() => onExternos([...externos, { rut: "", nombre: "", empresa: "" }])}>Agregar persona de subcontrato</B2BButton>
-      <p className="text-xs text-[var(--text-secondary)]">Quien no esté en la lista también puede firmar con el QR; queda marcado aparte.</p>
+      <p className="text-caption text-[var(--text-secondary)]">Quien no esté en la lista también puede firmar con el QR; queda marcado aparte.</p>
     </fieldset>
   );
 }
 
 export function EppEntrega({ bodega, epp, onEpp }: { bodega: Opcion[]; epp: EppElegido[]; onEpp: (v: EppElegido[]) => void }) {
   return (
-    <fieldset className="min-w-0 space-y-3 sm:col-span-2">
+    <fieldset className="min-w-0 space-y-4 sm:col-span-2">
       <legend className={LEYENDA}>Elementos que recibe cada persona</legend>
       {epp.map((e, i) => (
         <div key={i} className="grid grid-cols-[1fr_6rem_auto] gap-2">
@@ -74,7 +74,7 @@ export function EppEntrega({ bodega, epp, onEpp }: { bodega: Opcion[]; epp: EppE
         </div>
       ))}
       <B2BButton type="button" variant="outline" icon={Plus} disabled={bodega.length === 0} onClick={() => onEpp([...epp, { bodegaItemId: "", cantidad: "1" }])}>Agregar elemento</B2BButton>
-      <p className="text-xs text-[var(--text-secondary)]">
+      <p className="text-caption text-[var(--text-secondary)]">
         {bodega.length === 0
           ? "Esta obra no tiene materiales en Bodega. Puedes describir lo entregado en el contenido; no se descontará stock."
           : "Al cerrar, se descuenta de Bodega lo entregado a quienes firmaron."}

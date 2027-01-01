@@ -143,8 +143,8 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-lg font-bold text-[var(--text-primary)]">Contratos</h3>
-            <p className="text-sm text-[var(--text-secondary)]">Listado de contratos</p>
+            <h3 className="text-titulo font-bold text-[var(--text-primary)]">Contratos</h3>
+            <p className="text-cuerpo text-[var(--text-secondary)]">Listado de contratos</p>
           </div>
           {contratoVigente && (
             <B2BButton variant="outline" tamano="sm" onClick={() => setCartaAbierta(true)}>
@@ -153,25 +153,25 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
           )}
         </div>
         
-        <h4 className="text-sm font-bold text-[var(--text-primary)] uppercase mb-2 tracking-wider">CONTRATOS ({contratos.length})</h4>
+        <h4 className="text-cuerpo font-bold text-[var(--text-primary)] uppercase mb-2 tracking-wider">CONTRATOS ({contratos.length})</h4>
         
         <B2BPanel className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
+            <table className="w-full text-left text-cuerpo whitespace-nowrap">
               <thead className="bg-[var(--bg-base)]/80 border-b border-[var(--border-default)]">
                 <tr>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Núm.</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Documento</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Cargo</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Contrato</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Fec. Inicio Contrato</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Fec. Fin Contrato</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Formato Contrato</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Sueldo Base</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Colación</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Movilización</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)]">Firma</th>
-                  <th className="px-4 py-3 font-bold text-[var(--text-primary)] text-right">Opción</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Núm.</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Documento</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Cargo</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Contrato</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Fec. Inicio Contrato</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Fec. Fin Contrato</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Formato Contrato</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Sueldo Base</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Colación</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Movilización</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)]">Firma</th>
+                  <th className="px-4 py-4 font-bold text-[var(--text-primary)] text-right">Opción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -180,31 +180,31 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                   const borrador = c.estadoContrato === "borrador";
                   return (
                   <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="px-4 py-3 font-medium text-[var(--text-secondary)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-semibold text-[var(--status-info)]">{c.tipoContrato.replace("_", " ")}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">{c.cargo || "—"}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)] capitalize">{c.tipoContrato.replace("_", " ")}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums">{fechaCL(c.fechaInicio)}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums">{c.fechaTermino ? fechaCL(c.fechaTermino) : "—"}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">Documento PDF</td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">{c.sueldoBase?.toLocaleString("es-CL") ?? "—"}</td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">{c.bonoColacion?.toLocaleString("es-CL") ?? 0}</td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">{c.bonoMovilizacion?.toLocaleString("es-CL") ?? 0}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-4 font-medium text-[var(--text-secondary)]">{i + 1}</td>
+                    <td className="px-4 py-4 font-semibold text-[var(--status-info)]">{c.tipoContrato.replace("_", " ")}</td>
+                    <td className="px-4 py-4 text-[var(--text-secondary)]">{c.cargo || "—"}</td>
+                    <td className="px-4 py-4 text-[var(--text-secondary)] capitalize">{c.tipoContrato.replace("_", " ")}</td>
+                    <td className="px-4 py-4 text-[var(--text-secondary)] tabular-nums">{fechaCL(c.fechaInicio)}</td>
+                    <td className="px-4 py-4 text-[var(--text-secondary)] tabular-nums">{c.fechaTermino ? fechaCL(c.fechaTermino) : "—"}</td>
+                    <td className="px-4 py-4 text-[var(--text-secondary)]">Documento PDF</td>
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">{c.sueldoBase?.toLocaleString("es-CL") ?? "—"}</td>
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">{c.bonoColacion?.toLocaleString("es-CL") ?? 0}</td>
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">{c.bonoMovilizacion?.toLocaleString("es-CL") ?? 0}</td>
+                    <td className="px-4 py-4">
                       {firmado ? (
                         <span
                           title={c.firmadaEn ? `Firmado el ${formatFechaCL(c.firmadaEn)}` : "Firmado"}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)] text-[11px] font-bold"
+                          className="inline-flex items-center gap-2 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-success)_14%,transparent)] text-[var(--status-success)] text-caption font-bold"
                         >
                           <CheckCircle2 size={12} /> Firmado
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_14%,transparent)] text-[var(--status-warning)] text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-2 px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_14%,transparent)] text-[var(--status-warning)] text-caption font-bold">
                           <Clock size={12} /> {borrador ? "Borrador" : "Por firmar"}
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-4 text-right">
                       <div className="inline-flex items-center gap-2">
                       {borrador && (
                         <B2BButton
@@ -226,7 +226,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                           onClick={() => handleNotificar(c)}
                           disabled={notificandoId === c.id}
                           title="Avisar al trabajador por correo que su contrato está disponible para firma en el portal"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors text-xs font-bold disabled:opacity-50"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors text-caption font-bold disabled:opacity-50"
                         >
                           {notificandoId === c.id ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />} Notificar
                         </button>
@@ -234,7 +234,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                       <button 
                         onClick={() => handleGenerarOVerPDF(c)}
                         disabled={generandoId === c.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded border border-[var(--border-default)] hover:bg-[var(--bg-base)] transition-colors text-xs font-bold disabled:opacity-50"
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded border border-[var(--border-default)] hover:bg-[var(--bg-base)] transition-colors text-caption font-bold disabled:opacity-50"
                       >
                         {generandoId === c.id ? (
                           <><Loader2 size={14} className="animate-spin" /> Generando...</>
@@ -250,7 +250,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                   );
                 }) : (
                   <tr>
-                    <td colSpan={12} className="px-4 py-10 text-center text-[var(--text-secondary)] text-sm">
+                    <td colSpan={12} className="px-4 py-10 text-center text-[var(--text-secondary)] text-cuerpo">
                       Este trabajador todavía no tiene contratos registrados.
                     </td>
                   </tr>
@@ -259,8 +259,8 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
             </table>
           </div>
           
-          <div className="px-5 py-3 border-t border-[var(--border-default)] flex items-center justify-between gap-4 bg-[var(--bg-base)]/50">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="px-6 py-4 border-t border-[var(--border-default)] flex items-center justify-between gap-4 bg-[var(--bg-base)]/50">
+            <div className="text-caption font-medium text-[var(--text-secondary)]">
               {contratos.length === 0
                 ? "Sin registros"
                 : `Mostrando ${contratos.length} de ${contratos.length} registros`}

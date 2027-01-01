@@ -35,11 +35,11 @@ export function PantallaError({
           size={28}
           className="mx-auto mb-4 text-[var(--primary)]"
         />
-        <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+        <p className="mb-2 font-mono text-caption font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
           Algo no salió como esperábamos
         </p>
-        <h1 className="mb-3 text-2xl">{titulo}</h1>
-        <p className="mb-6 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <h1 className="mb-4 text-titulo">{titulo}</h1>
+        <p className="mb-6 text-caption leading-relaxed text-[var(--text-secondary)]">
           {mensaje ??
             "Tus datos están a salvo. Intenta de nuevo; si sigue pasando, avísanos con el código de abajo."}
         </p>
@@ -51,13 +51,13 @@ export function PantallaError({
           )}
           <Link
             href="/dashboard"
-            className="inline-flex min-h-12 items-center justify-center gap-2 border border-[var(--text-primary)] px-6 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+            className="inline-flex min-h-12 items-center justify-center gap-2 border border-[var(--text-primary)] px-6 font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
           >
             Ir al inicio <ArrowRight size={14} aria-hidden />
           </Link>
         </div>
         {codigo && (
-          <p className="mt-5 font-mono text-[11px] text-[var(--text-muted)]">
+          <p className="mt-6 font-mono text-caption text-[var(--text-muted)]">
             Código de soporte: {codigo}
           </p>
         )}

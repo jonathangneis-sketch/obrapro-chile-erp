@@ -93,7 +93,7 @@ export default function PasoDocumentosSanitario({
   return (
     <div className="grid gap-6">
       {bloqueo && (
-        <B2BPanel relleno="normal" className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs text-[var(--status-error)]">
+        <B2BPanel relleno="normal" className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-caption text-[var(--status-error)]">
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
             <span>{bloqueo}</span>
@@ -109,17 +109,17 @@ export default function PasoDocumentosSanitario({
               <FileText size={20} className="text-[var(--primary)]" />
               <B2BBadge tono="ok">Disponible</B2BBadge>
             </div>
-            <h4 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h4 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Memoria Técnica Sanitaria (RIDAA)
             </h4>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               Memoria de cálculo de agua potable (QI/QMP), alcantarillado (UEH y pendientes),
               y verificación de los artículos del RIDAA DS MOP N°50.
             </p>
           </div>
 
-          <div className="mt-5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Formato: PDF oficial
             </span>
             <B2BButton
@@ -145,31 +145,31 @@ export default function PasoDocumentosSanitario({
               <Layers size={20} className="text-[var(--primary)]" />
               <B2BBadge tono="neutro">En herramienta</B2BBadge>
             </div>
-            <h4 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h4 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Planilla de Cámaras y Materiales (BOM)
             </h4>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               Resumen de cotas de radier/terreno en cámaras CI, longitud de colectores
               y lista de tuberías y fittings.
             </p>
           </div>
 
-          <div className="mt-5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               {artefactosAguaCount} art. AP · {tramosAlcantarilladoCount} tramos AS
             </span>
-            <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+            <span className="font-mono text-caption text-[var(--text-secondary)]">
               Exportable desde el paso Agua/Alcantarillado
             </span>
           </div>
         </B2BPanel>
       </div>
 
-      <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <B2BPanel relleno="normal" className="text-cuerpo text-[var(--text-secondary)]">
+        <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Requisitos para presentación municipal (DOM / Empresa Sanitaria)
         </p>
-        <p className="mt-2 text-xs">
+        <p className="mt-2 text-caption">
           La aprobación del proyecto informativo o definitivo ante la empresa sanitaria
           (Aguas Andinas, Esval, Essbio, etc.) y la DOM requiere la firma de un Ingeniero
           Civil o Constructor Civil con patrocinio profesional vigente.

@@ -27,8 +27,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -159,7 +159,7 @@ function AuditoriaModule() {
             aria-label="Buscar por área"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <B2BButton
@@ -176,24 +176,24 @@ function AuditoriaModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6"
         >
           <div>
-            <label htmlFor="auditoria-area-auditada" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Área Auditada</label>
+            <label htmlFor="auditoria-area-auditada" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Área Auditada</label>
             <input id="auditoria-area-auditada"
               type="text"
               value={form.area}
               onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             />
           </div>
           <div>
-            <label htmlFor="auditoria-tipo-de-auditoria" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Auditoría</label>
+            <label htmlFor="auditoria-tipo-de-auditoria" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Tipo de Auditoría</label>
             <select id="auditoria-tipo-de-auditoria"
               value={form.tipoAuditoria}
               onChange={(e) => setForm((f) => ({ ...f, tipoAuditoria: e.target.value as TipoAuditoria }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             >
               <option value="Calidad ISO 9001">Calidad ISO 9001</option>
               <option value="Seguridad">Seguridad</option>
@@ -202,30 +202,30 @@ function AuditoriaModule() {
             </select>
           </div>
           <div>
-            <label htmlFor="auditoria-fecha" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
+            <label htmlFor="auditoria-fecha" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</label>
             <input id="auditoria-fecha"
               type="date"
               value={form.fecha}
               onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="auditoria-responsable" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
+            <label htmlFor="auditoria-responsable" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
             <input id="auditoria-responsable"
               type="text"
               value={form.responsable}
               onChange={(e) => setForm((f) => ({ ...f, responsable: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="@xl:col-span-2">
-            <label htmlFor="auditoria-hallazgos" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Hallazgos</label>
+            <label htmlFor="auditoria-hallazgos" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Hallazgos</label>
             <input id="auditoria-hallazgos"
               type="text"
               value={form.hallazgos}
               onChange={(e) => setForm((f) => ({ ...f, hallazgos: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             />
           </div>
@@ -252,7 +252,7 @@ function AuditoriaModule() {
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Área", "Tipo", "Fecha", "Responsable", "Hallazgos", "Resultado"].map((h) => (
-                  <th key={h} className="whitespace-nowrap px-6 py-4 font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="whitespace-nowrap px-6 py-4 font-mono text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -269,18 +269,18 @@ function AuditoriaModule() {
               )}
               {!loading && filtered.map((a) => (
                 <tr key={a.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{a.area}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{a.tipoAuditoria}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                  <td className="px-6 py-4 text-caption font-bold text-[var(--text-primary)]">{a.area}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)]">{a.tipoAuditoria}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)] font-mono">
                     {formatFechaCL(a.fecha)}
                   </td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{a.responsable || "—"}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] max-w-xs truncate">{a.hallazgos}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)]">{a.responsable || "—"}</td>
+                  <td className="px-6 py-4 text-caption text-[var(--text-secondary)] max-w-xs truncate">{a.hallazgos}</td>
                   <td className="px-6 py-4">
                     <select
                       value={a.resultado}
                       onChange={(e) => cambiarResultado(a, e.target.value as Resultado)}
-                      className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
+                      className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
                         a.resultado === "Conforme"
                           ? "text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : a.resultado === "No Conforme"
@@ -298,7 +298,7 @@ function AuditoriaModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {items.length === 0
                 ? "No hay auditorías internas registradas."
                 : "No se encontraron resultados con esos filtros."}

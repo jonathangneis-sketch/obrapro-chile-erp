@@ -45,7 +45,7 @@ export class ModuleErrorBoundary extends React.Component<
       return (
         <div
           role="alert"
-          className="p-6 m-6 flex gap-3 items-start"
+          className="p-6 m-6 flex gap-4 items-start"
           style={{
             background:
               "color-mix(in srgb, var(--status-error) 8%, var(--bg-surface))",
@@ -57,13 +57,13 @@ export class ModuleErrorBoundary extends React.Component<
           <AlertTriangle
             size={20}
             style={{ color: "var(--status-error)" }}
-            className="shrink-0 mt-0.5"
+            className="shrink-0 mt-2"
           />
           <div>
-            <h2 className="font-mono font-black text-base uppercase tracking-tight">
+            <h2 className="font-mono font-black text-cuerpo uppercase tracking-tight">
               {this.props.title ?? "Error en el módulo"}
             </h2>
-            <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-cuerpo mt-2" style={{ color: "var(--text-secondary)" }}>
               {mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}
             </p>
           </div>

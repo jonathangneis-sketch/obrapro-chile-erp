@@ -297,14 +297,14 @@ export const SECCIONES_GLOBALES: SeccionNavCard[] = [
 
 /** Menú que sale del panel: el de cada sección (angosto) y el de la cuenta. */
 const CLASE_MENU =
-  "vidrio vidrio-denso w-64 p-1.5 rounded-xl border border-[var(--border-default)] text-[var(--text-primary)] shadow-xl";
+  "vidrio vidrio-denso w-64 p-2 rounded-xl border border-[var(--border-default)] text-[var(--text-primary)] shadow-xl";
 
 const CLASE_ACCION_CUENTA =
-  "flex w-full items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-left text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]";
+  "flex w-full items-center gap-2 px-4 py-2 rounded-lg text-caption text-left text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]";
 
 const CLASES_ENLACE = (activo: boolean) =>
   cn(
-    "relative flex items-center justify-between min-h-9 px-3 rounded-lg text-[13.5px] transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
+    "relative flex items-center justify-between min-h-9 px-4 rounded-lg text-cuerpo transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
     activo
       ? "bg-[var(--bg-relleno)] font-semibold text-[var(--text-primary)]"
       : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
@@ -316,7 +316,7 @@ function InsigniaPro() {
   return (
     <span
       title="Tu plan actual no incluye este módulo"
-      className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 tracking-wider uppercase shrink-0 bg-transparent text-[var(--text-primary)] border border-[var(--border-strong)]"
+      className="text-caption font-mono font-semibold px-2 py-0.5 tracking-wider uppercase shrink-0 bg-transparent text-[var(--text-primary)] border border-[var(--border-strong)]"
     >
       PRO
     </span>
@@ -357,7 +357,7 @@ function EnlaceDestino({
           className="absolute inset-y-1.5 left-0 w-[2px] bg-[var(--primary)] rounded-full"
         />
       )}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         <IconoSub
           size={15}
           strokeWidth={activo ? 2.2 : 1.75}
@@ -605,7 +605,7 @@ export default function Sidebar() {
         )}
       >
         {/* ── Cabecera: Logotipo + Toggle ── */}
-        <div className="sb-cabecera flex h-[var(--shell-header-h)] shrink-0 items-center justify-between border-b border-[var(--border-default)] px-5">
+        <div className="sb-cabecera flex h-[var(--shell-header-h)] shrink-0 items-center justify-between border-b border-[var(--border-default)] px-6">
           <Link
             href="/dashboard"
             onClick={() => setMobileOpen(false)}
@@ -620,7 +620,7 @@ export default function Sidebar() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <SidebarToggle className="sb-toggle-cabecera" />
 
             <button
@@ -640,7 +640,7 @@ export default function Sidebar() {
         <nav
           aria-label="Secciones corporativas"
           data-recorrido="menu"
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-2.5 space-y-2"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 space-y-2"
         >
           {/* Master Item: Centro de Operaciones (Dashboard Ejecutivo Global) */}
           <Link
@@ -648,7 +648,7 @@ export default function Sidebar() {
             onClick={() => setMobileOpen(false)}
             title="Centro de Operaciones"
             className={cn(
-              "sb-fila w-full flex min-h-10 items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer group",
+              "sb-fila w-full flex min-h-10 items-center justify-between px-2 py-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer group",
               pathname === "/dashboard"
                 ? "bg-[var(--bg-relleno)] text-[var(--text-primary)]"
                 : "hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -656,7 +656,7 @@ export default function Sidebar() {
           >
             {/* Estilo sereno: ícono suelto y una sola línea de texto; el
                 resaltado de la fila basta para saber dónde estoy. */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-4 min-w-0">
               <span
                 className={cn(
                   "flex w-6 shrink-0 items-center justify-center transition-colors",
@@ -667,7 +667,7 @@ export default function Sidebar() {
               >
                 <LayoutDashboard size={19} strokeWidth={pathname === "/dashboard" ? 2.1 : 1.8} />
               </span>
-              <div className="sidebar-label flex-1 min-w-0 truncate text-left text-[14px] font-medium leading-tight text-[var(--text-primary)]">
+              <div className="sidebar-label flex-1 min-w-0 truncate text-left text-cuerpo font-medium leading-tight text-[var(--text-primary)]">
                 Centro de Operaciones
               </div>
             </div>
@@ -684,14 +684,14 @@ export default function Sidebar() {
             const tieneSubActivo = seccion.sub.some(esSubActivo);
             const IconoSeccion = seccion.icon;
             const clasesFila = cn(
-                    "sb-fila w-full flex min-h-10 items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
+                    "sb-fila w-full flex min-h-10 items-center justify-between px-2 py-2 rounded-xl transition-colors duration-200 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
                     tieneSubActivo && !abierta
                       ? "bg-[var(--bg-relleno)] text-[var(--text-primary)]"
                       : "hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                   );
             const contenidoFila = (
               <>
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-4 min-w-0">
                     {/* Ícono suelto, sin caja: el acento solo en la sección activa. */}
                     <span
                       className={cn(
@@ -705,7 +705,7 @@ export default function Sidebar() {
                     </span>
 
                     {/* Una sola línea: el nombre. La descripción queda como ayuda al pasar el mouse. */}
-                    <div className="sidebar-label flex-1 min-w-0 truncate text-left text-[14px] font-medium leading-tight text-[var(--text-primary)]">
+                    <div className="sidebar-label flex-1 min-w-0 truncate text-left text-cuerpo font-medium leading-tight text-[var(--text-primary)]">
                       {seccion.name}
                     </div>
                   </div>
@@ -745,9 +745,9 @@ export default function Sidebar() {
                       align="start"
                       sideOffset={12}
                       data-testid={`menu-flotante-${seccion.id}`}
-                      className={cn(CLASE_MENU, "gap-1")}
+                      className={cn(CLASE_MENU, "gap-2")}
                     >
-                      <p className="px-3 pt-1.5 pb-1 text-[13px] font-semibold text-[var(--text-muted)]">
+                      <p className="px-4 pt-2 pb-1 text-caption font-semibold text-[var(--text-muted)]">
                         {seccion.name}
                       </p>
                       {seccion.sub.map((sub) => (
@@ -775,7 +775,7 @@ export default function Sidebar() {
 
                 {/* ── Subítems al expandir con línea vertical y badges ── */}
                 {abierta && !angosto && (
-                  <div className="sb-subitems mt-1 mb-2 ml-6 space-y-0.5">
+                  <div className="sb-subitems mt-2 mb-2 ml-6 space-y-2">
                     {seccion.sub.map((sub) => (
                       <EnlaceDestino
                         key={sub.id}
@@ -795,7 +795,7 @@ export default function Sidebar() {
 
         {/* ── Dentro de una obra: el menú de la obra reemplaza al global ── */}
         {proyectoId && (
-          <div className="flex min-h-0 flex-1 flex-col px-3.5 py-2.5">
+          <div className="flex min-h-0 flex-1 flex-col px-4 py-2">
             <NavegacionObra
               proyectoId={proyectoId}
               pathname={pathname}
@@ -808,7 +808,7 @@ export default function Sidebar() {
         )}
 
         {/* ── Footer Corporativo Alta Gama ── */}
-        <div className="shrink-0 border-t border-[var(--border-default)] p-3.5">
+        <div className="shrink-0 border-t border-[var(--border-default)] p-4">
           {/* Tarjeta de Usuario con Popover */}
           <Popover
             open={userDropdownAbierto}
@@ -816,22 +816,22 @@ export default function Sidebar() {
           >
             <PopoverTrigger
               className={cn(
-                "sb-fila w-full flex items-center gap-3 p-2 rounded-lg text-left transition-colors duration-200 outline-none foco-visible cursor-pointer border border-transparent",
+                "sb-fila w-full flex items-center gap-4 p-2 rounded-lg text-left transition-colors duration-200 outline-none foco-visible cursor-pointer border border-transparent",
                 "hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)] focus-visible:bg-[var(--bg-subtle)]",
               )}
               aria-label={`Menú de ${nombreUsuario}`}
               data-recorrido="cuenta"
             >
               {/* Avatar sobrio ejecutivo de alta gama */}
-              <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center shrink-0 font-mono text-[11px] font-bold">
+              <div className="w-8 h-8 bg-[var(--text-primary)] text-[var(--bg-surface)] border border-[var(--text-primary)] flex items-center justify-center shrink-0 font-mono text-caption font-bold">
                 <User size={15} strokeWidth={1.8} />
               </div>
 
               <div className="sidebar-label flex-1 min-w-0">
-                <div className="text-[12px] font-bold text-[var(--text-primary)] truncate leading-tight">
+                <div className="text-caption font-bold text-[var(--text-primary)] truncate leading-tight">
                   {nombreUsuario}
                 </div>
-                <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 font-medium">
+                <div className="text-caption text-[var(--text-muted)] truncate mt-2 font-medium">
                   {emailUsuario}
                 </div>
               </div>
@@ -851,8 +851,8 @@ export default function Sidebar() {
               // se abría detrás y no se podía usar.
               positionerClassName="z-[90]"
             >
-              <div className="px-3 py-2 border-b border-[var(--border-subtle)]">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="px-4 py-2 border-b border-[var(--border-subtle)]">
+                <div className="text-caption font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
                   Espacios de trabajo
                 </div>
               </div>
@@ -865,7 +865,7 @@ export default function Sidebar() {
                       void switchWorkspace(org.id);
                     }}
                     className={cn(
-                      "w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12px] transition-colors",
+                      "w-full flex items-center justify-between px-4 py-2 rounded-lg text-caption transition-colors",
                       org.id === workspaceActivo?.id
                         ? "bg-[var(--bg-subtle)] font-bold text-[var(--primary)]"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
@@ -880,7 +880,7 @@ export default function Sidebar() {
                 <Link
                   href="/dashboard/perfil"
                   onClick={cerrarTodo}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-caption text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                 >
                   <Hexagon size={14} />
                   <span>Mi cuenta</span>
@@ -888,7 +888,7 @@ export default function Sidebar() {
                 <Link
                   href="/dashboard/empresa"
                   onClick={cerrarTodo}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-caption text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                 >
                   <Building2 size={14} />
                   <span>Organización</span>
@@ -920,15 +920,15 @@ export default function Sidebar() {
           </Popover>
 
           {/* Fila Inferior: Versión + Paleta de Temas + Logout */}
-          <div className="sidebar-label flex items-center justify-between pt-3 px-1 text-[var(--text-muted)]">
-            <div className="font-mono text-[9.5px] font-semibold tracking-wider uppercase text-[var(--text-muted)] leading-tight">
+          <div className="sidebar-label flex items-center justify-between pt-4 px-1 text-[var(--text-muted)]">
+            <div className="font-mono text-caption font-semibold tracking-wider uppercase text-[var(--text-muted)] leading-tight">
               OBRAPRO CHILE{" "}
               <span className="font-normal" suppressHydrationWarning>
                 © {new Date().getFullYear()}
               </span>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setTemaAbierto(true)}

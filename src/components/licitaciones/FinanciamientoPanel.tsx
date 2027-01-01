@@ -16,8 +16,8 @@ interface Props {
   onCambiar: (v: Valores) => void;
 }
 
-const TH = "px-3 py-2 text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]";
-const TITULO = "mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+const TH = "px-4 py-2 text-left font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]";
+const TITULO = "mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 const num = (v: string): number | undefined => {
   if (v.trim() === "") return undefined;
   const n = Number(v.replace(",", "."));
@@ -59,21 +59,21 @@ export default function FinanciamientoPanel({ costoPropio, precioSugerido, valor
   const r = useMemo(() => (entrada ? evaluarFinanciamiento(entrada) : null), [entrada]);
 
   return (
-    <section aria-label="Financiamiento" className="space-y-3">
+    <section aria-label="Financiamiento" className="space-y-4">
       <h4 className={TITULO}>5 · Financiamiento: capital de trabajo y garantías</h4>
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         Cuánto dinero hay que poner antes de cobrar y cuánto cuesta financiarlo. Nada viene precargado: los plazos, retenciones y tasas salen de las
         bases y de tu banco.
       </p>
-      <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
         {CAMPOS.map((c) => (
-          <label key={c.k} className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+          <label key={c.k} className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
             {c.t}
             <B2BInput inputMode="decimal" value={v[c.k] ?? ""} onChange={(e) => set({ [c.k]: num(e.target.value) } as Partial<Valores>)} />
             <span className="font-normal text-[var(--text-muted)]">{c.ayuda}</span>
           </label>
         ))}
-        <label className="grid gap-1 text-xs font-semibold text-[var(--text-primary)]">
+        <label className="grid gap-2 text-caption font-semibold text-[var(--text-primary)]">
           Curva de avance
           <B2BSelect value={v.curva ?? "LINEAL"} onChange={(e) => set({ curva: e.target.value as CurvaAvance })}>
             <option value="LINEAL">Lineal</option>
@@ -93,10 +93,10 @@ export default function FinanciamientoPanel({ costoPropio, precioSugerido, valor
       ) : !r ? (
         <B2BEmptyState titulo="Faltan datos para calcular" detalle="Completa todos los campos (usa 0 donde no aplique); solo la liquidez es opcional." />
       ) : r.errores.length > 0 ? (
-        <ul className="space-y-1">{r.errores.map((x, i) => (<li key={i}><B2BBadge tono="alerta">{x}</B2BBadge></li>))}</ul>
+        <ul className="space-y-2">{r.errores.map((x, i) => (<li key={i}><B2BBadge tono="alerta">{x}</B2BBadge></li>))}</ul>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
             <B2BKpi etiqueta="Capital de trabajo" valor={formatCLP(r.capitalDeTrabajo)} nota={r.mesDelPico === null ? "Nunca hay déficit" : `Pico en el mes ${r.mesDelPico}`} alerta={r.cubiertoPorLiquidez === false} />
             <B2BKpi etiqueta="Costo financiero" valor={formatCLP(r.costoFinanciamiento)} />
             <B2BKpi etiqueta="Boletas" valor={formatCLP(r.costoGarantias)} nota={`Garantizado ${formatCLP(r.montoGarantia)}`} />
@@ -108,7 +108,7 @@ export default function FinanciamientoPanel({ costoPropio, precioSugerido, valor
             </B2BBadge>
           )}
           <B2BTable className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse text-sm">
+            <table className="w-full min-w-[520px] border-collapse text-cuerpo">
               <thead>
                 <tr className="border-b border-[var(--text-primary)] bg-[var(--bg-elevated)]">
                   <th className={TH}>Mes</th><th className={TH}>Gasto</th><th className={TH}>Cobro</th><th className={TH}>Neto</th><th className={TH}>Acumulado</th>
@@ -117,17 +117,17 @@ export default function FinanciamientoPanel({ costoPropio, precioSugerido, valor
               <tbody>
                 {r.flujo.map((m) => (
                   <tr key={m.mes} className="border-b border-[var(--border-subtle)]">
-                    <td className="px-3 py-2 font-mono">{m.mes}</td>
-                    <td className="px-3 py-2 font-mono">{formatCLP(m.gasto)}</td>
-                    <td className="px-3 py-2 font-mono">{formatCLP(m.cobro)}</td>
-                    <td className="px-3 py-2 font-mono">{formatCLP(m.neto)}</td>
-                    <td className="px-3 py-2 font-mono">{formatCLP(m.acumulado)}</td>
+                    <td className="px-4 py-2 font-mono">{m.mes}</td>
+                    <td className="px-4 py-2 font-mono">{formatCLP(m.gasto)}</td>
+                    <td className="px-4 py-2 font-mono">{formatCLP(m.cobro)}</td>
+                    <td className="px-4 py-2 font-mono">{formatCLP(m.neto)}</td>
+                    <td className="px-4 py-2 font-mono">{formatCLP(m.acumulado)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </B2BTable>
-          <ul className="list-disc space-y-0.5 pl-5 text-xs text-[var(--text-muted)]">
+          <ul className="list-disc space-y-2 pl-5 text-caption text-[var(--text-muted)]">
             {r.supuestos.map((s) => (<li key={s}>{s}</li>))}
           </ul>
         </>

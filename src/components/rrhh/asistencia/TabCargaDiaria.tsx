@@ -363,13 +363,13 @@ export default function TabCargaDiaria() {
             style={{ color: "var(--text-muted)" }}
           />
           <h2
-            className="text-base font-bold mb-2"
+            className="text-cuerpo font-bold mb-2"
             style={{ color: "var(--text-primary)" }}
           >
             Ningún proyecto activo
           </h2>
           <p
-            className="text-[12px] mb-5"
+            className="text-caption mb-6"
             style={{ color: "var(--text-secondary)" }}
           >
             Selecciona un proyecto para registrar la asistencia diaria de su
@@ -441,14 +441,14 @@ export default function TabCargaDiaria() {
                 <div
                   style={{
                     overflowWrap: "anywhere",
-                    fontSize: 13,
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 700,
                     color: "var(--text-primary)",
                   }}
                 >
                   QR de Marcaje — {proyecto?.nombre ?? "Proyecto"}
                 </div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                <div style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}>
                   {qrToken
                     ? "QR activo — trabajadores pueden escanear para marcar"
                     : "Sin QR generado — configura y genera uno"}
@@ -466,7 +466,7 @@ export default function TabCargaDiaria() {
               {qrToken && (
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 700,
                     color: "var(--status-success)",
                     background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
@@ -478,7 +478,7 @@ export default function TabCargaDiaria() {
                   Activo
                 </span>
               )}
-              <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+              <span style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}>
                 {qrExpandido ? "▲ Cerrar" : "▼ Ver QR"}
               </span>
             </div>
@@ -520,7 +520,7 @@ export default function TabCargaDiaria() {
                       <div>
                         <label htmlFor="tab-carga-diaria-radio-geocerca-m"
                           style={{
-                            fontSize: 10,
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 800,
                             letterSpacing: "0.1em",
                             textTransform: "uppercase" as const,
@@ -545,7 +545,7 @@ export default function TabCargaDiaria() {
                             border: "1px solid var(--border-default)",
                             borderRadius: 7,
                             color: "var(--text-primary)",
-                            fontSize: 13,
+                            fontSize: "var(--tipo-caption)",
                             outline: "none",
                           }}
                         />
@@ -553,7 +553,7 @@ export default function TabCargaDiaria() {
                       <div>
                         <label htmlFor="tab-carga-diaria-latitud"
                           style={{
-                            fontSize: 10,
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 800,
                             letterSpacing: "0.1em",
                             textTransform: "uppercase" as const,
@@ -576,7 +576,7 @@ export default function TabCargaDiaria() {
                             border: "1px solid var(--border-default)",
                             borderRadius: 7,
                             color: "var(--text-primary)",
-                            fontSize: 13,
+                            fontSize: "var(--tipo-caption)",
                             outline: "none",
                           }}
                         />
@@ -584,7 +584,7 @@ export default function TabCargaDiaria() {
                       <div>
                         <label htmlFor="tab-carga-diaria-longitud"
                           style={{
-                            fontSize: 10,
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 800,
                             letterSpacing: "0.1em",
                             textTransform: "uppercase" as const,
@@ -607,7 +607,7 @@ export default function TabCargaDiaria() {
                             border: "1px solid var(--border-default)",
                             borderRadius: 7,
                             color: "var(--text-primary)",
-                            fontSize: 13,
+                            fontSize: "var(--tipo-caption)",
                             outline: "none",
                           }}
                         />
@@ -633,7 +633,7 @@ export default function TabCargaDiaria() {
                           color: "var(--text-inverse)",
                           border: "none",
                           borderRadius: "999px",
-                          fontSize: 12,
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 700,
                           cursor: "pointer",
                         }}
@@ -662,7 +662,7 @@ export default function TabCargaDiaria() {
                                 : "var(--bg-elevated)",
                               border: `1px solid ${qrCopiado ? "color-mix(in srgb, var(--status-success) 30%, transparent)" : "var(--border-default)"}`,
                               borderRadius: "999px",
-                              fontSize: 12,
+                              fontSize: "var(--tipo-caption)",
                               fontWeight: 700,
                               color: qrCopiado
                                 ? "var(--status-success)"
@@ -686,7 +686,7 @@ export default function TabCargaDiaria() {
                               background: "var(--bg-elevated)",
                               border: "1px solid var(--border-default)",
                               borderRadius: "999px",
-                              fontSize: 12,
+                              fontSize: "var(--tipo-caption)",
                               fontWeight: 700,
                               color: "var(--text-secondary)",
                               textDecoration: "none",
@@ -700,7 +700,7 @@ export default function TabCargaDiaria() {
                     </div>
                     <p
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                         marginTop: 12,
                       }}
@@ -742,7 +742,7 @@ export default function TabCargaDiaria() {
                       </div>
                       <span
                         style={{
-                          fontSize: 10,
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-muted)",
                           textAlign: "center",
                         }}
@@ -758,16 +758,16 @@ export default function TabCargaDiaria() {
         </div>
 
         {/* ── Header ────────────────────────────────────────────────────── */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div className="min-w-0">
             <p
-              className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5"
+              className="text-caption font-bold uppercase tracking-[0.18em] mb-2"
               style={{ color: "var(--text-muted)" }}
             >
               Capital Humano — Asistencia Diaria
             </p>
             <h2
-              className="text-xl font-bold break-words"
+              className="text-titulo font-bold break-words"
               style={{
                 color: "var(--text-primary)",
                 fontFamily: "var(--font-sora)",
@@ -777,9 +777,9 @@ export default function TabCargaDiaria() {
             </h2>
           </div>
 
-          <label className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-2">
             <span
-              className="text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+              className="text-caption font-bold uppercase tracking-wider flex items-center gap-2"
               style={{ color: "var(--text-muted)" }}
             >
               <CalendarDays size={11} /> Fecha
@@ -796,7 +796,7 @@ export default function TabCargaDiaria() {
 
         {error && (
           <div
-            className="flex items-center gap-2.5 rounded-xl px-4 py-3 mb-6 text-[12px]"
+            className="flex items-center gap-2 rounded-xl px-4 py-4 mb-6 text-caption"
             style={{
               background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
               border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
@@ -822,11 +822,11 @@ export default function TabCargaDiaria() {
           >
             <UsersIcon
               size={28}
-              className="mx-auto mb-3"
+              className="mx-auto mb-4"
               style={{ color: "var(--text-muted)" }}
             />
             <p
-              className="text-[13px]"
+              className="text-caption"
               style={{ color: "var(--text-secondary)" }}
             >
               Este proyecto no tiene trabajadores asignados todavía.
@@ -835,7 +835,7 @@ export default function TabCargaDiaria() {
         ) : (
           <>
             {/* ── Resumen del día ─────────────────────────────────────────── */}
-            <div className="grid grid-cols-2 @xl:grid-cols-5 gap-3 mb-6">
+            <div className="grid grid-cols-2 @xl:grid-cols-5 gap-4 mb-6">
               {[
                 {
                   label: "Presentes",
@@ -868,17 +868,17 @@ export default function TabCargaDiaria() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2, delay: i * 0.03 }}
-                  className="kpi-card p-3.5"
+                  className="kpi-card p-4"
                   style={{ backdropFilter: "blur(12px)" }}
                 >
                   <p
-                    className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5"
+                    className="text-caption font-bold uppercase tracking-[0.1em] mb-2"
                     style={{ color: "var(--text-muted)" }}
                   >
                     {kpi.label}
                   </p>
                   <p
-                    className="font-mono text-lg font-semibold tabular-nums"
+                    className="font-mono text-titulo font-semibold tabular-nums"
                     style={{ color: kpi.color }}
                   >
                     {kpi.value}
@@ -893,11 +893,11 @@ export default function TabCargaDiaria() {
               style={{ backdropFilter: "blur(12px)" }}
             >
               <div
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
+                className="flex flex-wrap items-center justify-between gap-2 px-6 py-4"
                 style={{ borderBottom: "1px solid var(--border-subtle)" }}
               >
                 <h2
-                  className="text-[12px] font-bold uppercase tracking-wider"
+                  className="text-caption font-bold uppercase tracking-wider"
                   style={{ color: "var(--text-primary)" }}
                 >
                   Cuadrilla — {trabajadores.length} trabajador
@@ -905,7 +905,7 @@ export default function TabCargaDiaria() {
                 </h2>
                 {guardadoOk && (
                   <span
-                    className="inline-flex items-center gap-1.5 text-[11px] font-medium"
+                    className="inline-flex items-center gap-2 text-caption font-medium"
                     style={{ color: "var(--status-success)" }}
                   >
                     <CheckCircle2 size={12} /> Asistencia guardada
@@ -962,7 +962,7 @@ export default function TabCargaDiaria() {
                           </td>
                           <td>
                             <select aria-label="Partida"
-                              className="input-enterprise text-xs"
+                              className="input-enterprise text-caption"
                               style={{
                                 width: 180,
                                 color: esPresente
@@ -1057,7 +1057,7 @@ export default function TabCargaDiaria() {
             {/* ── Acciones ──────────────────────────────────────────────────── */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p
-                className="text-[11px] flex items-center gap-1.5"
+                className="text-caption flex items-center gap-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 <Clock size={12} className="shrink-0" /> Jornada ordinaria

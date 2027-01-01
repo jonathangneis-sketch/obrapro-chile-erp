@@ -98,7 +98,7 @@ export function AvisoConexion({ enLinea, enCola, sincronizados }: AvisoConexionP
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-3"
+      className="pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4"
       style={{ top: "calc(var(--shell-header-h, 56px) + 8px)" }}
     >
       <div role="status" aria-live="polite" className="flex w-full flex-col items-center">
@@ -110,7 +110,7 @@ export function AvisoConexion({ enLinea, enCola, sincronizados }: AvisoConexionP
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.175 }}
-              className="vidrio vidrio-filo flex min-h-8 max-w-full items-center gap-2 border px-3 py-1.5 text-[12px] font-medium"
+              className="vidrio vidrio-filo flex min-h-8 max-w-full items-center gap-2 border px-4 py-2 text-caption font-medium"
               style={{
                 color: "var(--text-primary)",
                 borderColor: "var(--border-default)",
@@ -135,7 +135,7 @@ export function AvisoConexion({ enLinea, enCola, sincronizados }: AvisoConexionP
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.175 }}
-              className="pointer-events-auto flex w-full max-w-md items-center gap-2 border py-1 pl-3 pr-1 text-[12px]"
+              className="pointer-events-auto flex w-full max-w-md items-center gap-2 border py-1 pl-3 pr-1 text-caption"
               style={{
                 borderRadius: "var(--radius-lg)",
                 background: "var(--bg-surface)",

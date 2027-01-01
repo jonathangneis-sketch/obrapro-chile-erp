@@ -182,7 +182,7 @@ export default function DashboardReportesPage() {
         <button
           type="button"
           onClick={() => setReintento((n) => n + 1)}
-          className="px-5 py-2 border border-[var(--text-primary)] text-[var(--text-primary)] text-sm font-bold hover:bg-[var(--bg-elevated)] transition-colors"
+          className="px-6 py-2 border border-[var(--text-primary)] text-[var(--text-primary)] text-cuerpo font-bold hover:bg-[var(--bg-elevated)] transition-colors"
         >
           Reintentar
         </button>
@@ -234,7 +234,7 @@ export default function DashboardReportesPage() {
         {avisoUF && (
           <div
             role="status"
-            className="p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium"
+            className="p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-caption font-medium"
           >
             {avisoUF}
           </div>
@@ -243,7 +243,7 @@ export default function DashboardReportesPage() {
         {fuentesFallidas.length > 0 && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-[13px] font-medium"
+            className="flex flex-wrap items-center justify-between gap-4 p-4 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-[var(--text-primary)] text-caption font-medium"
           >
             <span className="min-w-0">
               No se pudieron cargar: {fuentesFallidas.join(", ")}. Las cifras de
@@ -252,7 +252,7 @@ export default function DashboardReportesPage() {
             <button
               type="button"
               onClick={() => setReintento((n) => n + 1)}
-              className="px-3 py-1 border border-[var(--text-primary)] text-[12px] font-bold hover:bg-[var(--bg-elevated)] transition-colors"
+              className="px-4 py-1 border border-[var(--text-primary)] text-caption font-bold hover:bg-[var(--bg-elevated)] transition-colors"
             >
               Reintentar
             </button>
@@ -296,10 +296,10 @@ export default function DashboardReportesPage() {
         <BentoGrid className="grid-cols-1 @5xl:grid-cols-3">
           {/* Proyectos Table */}
           <BentoGridItem className="@5xl:col-span-3 min-w-0">
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col">
               <div className="bg-[var(--bg-surface)] overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)]">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                  <h2 className="text-titulo font-bold text-[var(--text-primary)] tracking-tight">
                     Estado de Proyectos
                   </h2>
                 </div>
@@ -307,22 +307,22 @@ export default function DashboardReportesPage() {
                   <table className="w-full text-left border-collapse min-w-[760px]">
                     <thead>
                       <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)]">
                           Nombre
                         </th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)]">
                           Tipo
                         </th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)]">
                           Cliente
                         </th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)]">
                           Presupuesto
                         </th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)] min-w-[150px]">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)] min-w-[150px]">
                           Avance %
                         </th>
-                        <th className="p-4 text-[13px] font-bold text-[var(--text-secondary)]">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)]">
                           Estado
                         </th>
                       </tr>
@@ -332,7 +332,7 @@ export default function DashboardReportesPage() {
                         <tr>
                           <td
                             colSpan={6}
-                            className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
+                            className="p-8 text-center text-[var(--text-muted)] font-medium text-cuerpo"
                           >
                             No hay proyectos registrados
                           </td>
@@ -345,36 +345,36 @@ export default function DashboardReportesPage() {
                               key={p.id}
                               className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors"
                             >
-                              <td className="max-w-[280px] break-words p-4 text-[13px] font-bold text-[var(--text-primary)]">
+                              <td className="max-w-[280px] break-words p-4 text-caption font-bold text-[var(--text-primary)]">
                                 {p.nombre}
                               </td>
-                              <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">
+                              <td className="p-4 text-caption font-medium text-[var(--text-secondary)]">
                                 {p.tipo || "Sin registro"}
                               </td>
-                              <td className="max-w-[220px] break-words p-4 text-[13px] font-medium text-[var(--text-primary)]">
+                              <td className="max-w-[220px] break-words p-4 text-caption font-medium text-[var(--text-primary)]">
                                 {p.cliente || "Sin registro"}
                               </td>
-                              <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                              <td className="p-4 text-caption font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                                 {p.moneda === "UF"
                                   ? formatUF(p.presupuesto)
                                   : formatCLP(p.presupuesto)}
                               </td>
                               <td className="p-4">
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-4">
                                   <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
                                     <div
                                       className="h-full bg-[var(--status-info)] rounded-full"
                                       style={{ width: `${avance}%` }}
                                     />
                                   </div>
-                                  <span className="text-[12px] font-bold text-[var(--text-secondary)] min-w-[30px] text-right tabular-nums">
+                                  <span className="text-caption font-bold text-[var(--text-secondary)] min-w-[30px] text-right tabular-nums">
                                     {avance}%
                                   </span>
                                 </div>
                               </td>
                               <td className="p-4">
                                 <span
-                                  className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${getProyBadgeColor(p.fase)}`}
+                                  className={`px-2 py-1 rounded-md text-caption font-black uppercase tracking-wider border whitespace-nowrap ${getProyBadgeColor(p.fase)}`}
                                 >
                                   {p.etiquetaFase}
                                 </span>
@@ -392,10 +392,10 @@ export default function DashboardReportesPage() {
 
           {/* Fuerza Laboral Table */}
           <BentoGridItem className="@5xl:col-span-2 min-w-0">
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col h-full">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col h-full">
               <div className="bg-[var(--bg-surface)] overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                  <h2 className="text-titulo font-bold text-[var(--text-primary)] tracking-tight">
                     Fuerza Laboral (Top 10)
                   </h2>
                 </div>
@@ -403,13 +403,13 @@ export default function DashboardReportesPage() {
                   <table className="w-full text-left border-collapse min-w-[480px]">
                     <thead>
                       <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
                           Nombre
                         </th>
-                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
                           Cargo
                         </th>
-                        <th className="p-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-wider text-right whitespace-nowrap">
+                        <th className="p-4 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider text-right whitespace-nowrap">
                           Sueldo Base
                         </th>
                       </tr>
@@ -419,7 +419,7 @@ export default function DashboardReportesPage() {
                         <tr>
                           <td
                             colSpan={3}
-                            className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
+                            className="p-8 text-center text-[var(--text-muted)] font-medium text-cuerpo"
                           >
                             Los datos de personal y remuneraciones solo están
                             disponibles para quienes tienen acceso al módulo de
@@ -430,7 +430,7 @@ export default function DashboardReportesPage() {
                         <tr>
                           <td
                             colSpan={3}
-                            className="p-8 text-center text-[var(--text-muted)] font-medium text-sm"
+                            className="p-8 text-center text-[var(--text-muted)] font-medium text-cuerpo"
                           >
                             No hay trabajadores activos
                           </td>
@@ -442,17 +442,17 @@ export default function DashboardReportesPage() {
                             className="border-b border-[var(--border-subtle)] last:border-none hover:bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] transition-colors"
                           >
                             <td className="p-4">
-                              <div className="break-words text-[13px] font-bold text-[var(--text-primary)]">
+                              <div className="break-words text-caption font-bold text-[var(--text-primary)]">
                                 {`${t.nombres} ${t.apellidos}`.trim()}
                               </div>
-                              <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5 whitespace-nowrap">
+                              <div className="font-mono text-caption text-[var(--text-muted)] mt-2 whitespace-nowrap">
                                 {t.rut || "Sin registro"}
                               </div>
                             </td>
-                            <td className="p-4 text-[13px] font-medium text-[var(--text-secondary)]">
+                            <td className="p-4 text-caption font-medium text-[var(--text-secondary)]">
                               {t.cargoId || "Sin registro"}
                             </td>
-                            <td className="p-4 text-[13px] font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">
+                            <td className="p-4 text-caption font-bold text-[var(--text-primary)] text-right whitespace-nowrap tabular-nums">
                               {formatCLP(t.sueldoBase)}
                             </td>
                           </tr>
@@ -467,19 +467,19 @@ export default function DashboardReportesPage() {
 
           {/* Alertas */}
           <BentoGridItem className="@5xl:col-span-1 min-w-0">
-            <div className="p-1.5 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col h-full">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] shadow-sm flex flex-col h-full">
               <div className="bg-[var(--bg-surface)] overflow-hidden border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] h-full flex flex-col">
-                <div className="p-4 @md:p-6 border-b border-[var(--border-subtle)] flex items-center gap-3">
+                <div className="p-4 @md:p-6 border-b border-[var(--border-subtle)] flex items-center gap-4">
                   <AlertTriangle
                     size={20}
                     aria-hidden
                     className="text-[var(--status-warning)] shrink-0"
                   />
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                  <h2 className="text-titulo font-bold text-[var(--text-primary)] tracking-tight">
                     Alertas Activas
                   </h2>
                 </div>
-                <div className="p-4 flex flex-col gap-3 flex-1 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
+                <div className="p-4 flex flex-col gap-4 flex-1 bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]">
                   {alertSubcontratos.length === 0 &&
                   alertProyectos.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_5%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl">
@@ -488,8 +488,8 @@ export default function DashboardReportesPage() {
                         className="mb-2 opacity-50"
                         aria-hidden
                       />
-                      <p className="text-sm font-bold">Todo en orden</p>
-                      <p className="text-xs mt-1 opacity-70">
+                      <p className="text-cuerpo font-bold">Todo en orden</p>
+                      <p className="text-caption mt-2 opacity-70">
                         No hay alertas financieras u operativas pendientes.
                       </p>
                     </div>
@@ -504,10 +504,10 @@ export default function DashboardReportesPage() {
                             className="absolute top-0 left-0 w-1 h-full bg-[var(--status-error)]"
                             aria-hidden
                           />
-                          <p className="text-[12px] font-black uppercase text-[var(--status-error)] mb-1">
+                          <p className="text-caption font-black uppercase text-[var(--status-error)] mb-2">
                             Subcontrato Riesgoso
                           </p>
-                          <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
+                          <p className="text-caption text-[var(--text-primary)] font-medium leading-relaxed">
                             <span className="font-bold">{s.razonSocial}</span>{" "}
                             tiene F30/F30-1 vencido
                             {s.vencimientoF30
@@ -527,12 +527,12 @@ export default function DashboardReportesPage() {
                             className="absolute top-0 left-0 w-1 h-full bg-[var(--status-warning)]"
                             aria-hidden
                           />
-                          <p className="text-[12px] font-black uppercase text-[var(--status-warning)] mb-1">
+                          <p className="text-caption font-black uppercase text-[var(--status-warning)] mb-2">
                             {esFechaVencida(p.fechaTermino)
                               ? "Plazo Vencido"
                               : "Cierre Próximo"}
                           </p>
-                          <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
+                          <p className="text-caption text-[var(--text-primary)] font-medium leading-relaxed">
                             <span className="font-bold">{p.nombre}</span>{" "}
                             {esFechaVencida(p.fechaTermino)
                               ? "debió finalizar el"

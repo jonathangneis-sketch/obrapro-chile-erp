@@ -81,19 +81,19 @@ export function PestanaHormigones({ ctx, partidas, cargandoPartidas, soloLectura
         />
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
             <B2BKpi etiqueta="Aceptados" valor={formatUnidad(m3Aceptados(lista), "")} unidad="m³" />
             <B2BKpi etiqueta={`Por ensayar en ${DIAS_AVISO_ENSAYO} días`} valor={resumen.porEnsayar} />
             <B2BKpi etiqueta="Vencidas sin resultado" valor={resumen.vencidas} alerta={resumen.vencidas > 0} />
             <B2BKpi etiqueta="Bajo lo especificado" valor={resumen.bajo} alerta={resumen.bajo > 0} />
           </div>
           <B2BPanel relleno="compacto" className="mb-4">
-            <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
               m³ aceptados por partida
             </p>
-            <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+            <ul className="space-y-2 text-caption text-[var(--text-secondary)]">
               {volumenes.map((v) => (
-                <li key={v.clave} className="flex flex-wrap justify-between gap-x-3">
+                <li key={v.clave} className="flex flex-wrap justify-between gap-x-4">
                   <span className="min-w-0 break-words">{v.etiqueta}</span>
                   <span className="font-mono tabular-nums text-[var(--text-primary)]">
                     {v.total === null
@@ -126,15 +126,15 @@ export function PestanaHormigones({ ctx, partidas, cargandoPartidas, soloLectura
               const total = Object.keys(h.probetas ?? {}).length;
               return (
                 <li key={h.id}>
-                  <B2BPanel relleno="normal" className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+                  <B2BPanel relleno="normal" className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
                     <div className="min-w-0">
-                      <p className="break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                      <p className="break-words font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                         {formatFechaCL(h.fecha)} {h.hora} · {etiquetaPartida(h)}
                       </p>
-                      <p className="mt-1 break-words text-sm font-semibold text-[var(--text-primary)]">
+                      <p className="mt-2 break-words text-cuerpo font-semibold text-[var(--text-primary)]">
                         Guía {h.guia} · {formatUnidad(h.volumenM3, "m³")} · {h.ubicacion}
                       </p>
-                      <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">
+                      <p className="mt-2 break-words text-caption text-[var(--text-secondary)]">
                         {h.proveedor} · {total === 0 ? "Sin probetas" : total === 1 ? "1 probeta" : `${total} probetas`}
                       </p>
                     </div>
@@ -156,7 +156,7 @@ export function PestanaHormigones({ ctx, partidas, cargandoPartidas, soloLectura
             })}
           </ul>
           {visibles.length > tope && (
-            <B2BButton variant="outline" className="mt-3 w-full" onClick={() => setTope((n) => n + POR_PAGINA)}>
+            <B2BButton variant="outline" className="mt-4 w-full" onClick={() => setTope((n) => n + POR_PAGINA)}>
               Ver más
             </B2BButton>
           )}

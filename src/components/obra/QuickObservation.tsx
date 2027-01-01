@@ -95,7 +95,7 @@ export function QuickObservation() {
   return (
     <div className="w-full max-w-lg mx-auto bg-[var(--bg-surface)] border border-[var(--text-primary)] ">
       <div className="bg-[var(--text-primary)] text-[var(--bg-surface)] p-4 flex items-center justify-between border-b border-[var(--text-primary)]">
-        <h2 className="font-mono font-black text-xl uppercase tracking-tighter flex items-center gap-2 min-w-0 break-words">
+        <h2 className="font-mono font-black text-titulo uppercase tracking-tighter flex items-center gap-2 min-w-0 break-words">
           <Camera size={20} className="shrink-0" /> Levantar Observación
         </h2>
       </div>
@@ -110,8 +110,8 @@ export function QuickObservation() {
               className="w-full h-48 bg-[var(--bg-elevated)] border-2 border-dashed border-[var(--text-primary)] flex flex-col items-center justify-center cursor-pointer hover:bg-[var(--bg-base)] transition-colors"
             >
               <ImagePlus size={40} className="text-[var(--text-muted)] mb-2" />
-              <span className="font-mono font-bold text-xs uppercase text-[var(--text-muted)]">Tocar para tomar foto</span>
-              <span className="font-mono text-[10px] uppercase text-[var(--text-muted)] mt-1">(Se abrirá la cámara)</span>
+              <span className="font-mono font-bold text-caption uppercase text-[var(--text-muted)]">Tocar para tomar foto</span>
+              <span className="font-mono text-caption uppercase text-[var(--text-muted)] mt-2">(Se abrirá la cámara)</span>
             </div>
           ) : (
             <div className="relative w-full h-48 bg-[var(--text-primary)] border border-[var(--text-primary)]">
@@ -142,13 +142,13 @@ export function QuickObservation() {
 
         {/* Ubicacion */}
         <div>
-          <label htmlFor="quick-observation-ubicacion" className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+          <label htmlFor="quick-observation-ubicacion" className="flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
             <MapPin size={12} /> Ubicación
           </label>
           <select id="quick-observation-ubicacion"
             value={ubicacion}
             onChange={(e) => setUbicacion(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--text-primary)] p-3 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--text-primary)] p-4 font-mono text-cuerpo focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
           >
             <option value="">Selecciona área...</option>
             <option value="Instalacion">Instalación de Faena</option>
@@ -160,7 +160,7 @@ export function QuickObservation() {
 
         {/* Descripcion */}
         <div>
-          <label htmlFor="quick-observation-descripcion-falla" className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+          <label htmlFor="quick-observation-descripcion-falla" className="flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
             <HardHat size={12} /> Descripción / Falla
           </label>
           <textarea id="quick-observation-descripcion-falla"
@@ -168,7 +168,7 @@ export function QuickObservation() {
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
             placeholder="Describe la no conformidad o trabajo pendiente..."
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--text-primary)] p-3 font-mono text-sm focus:outline-none resize-none"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--text-primary)] p-4 font-mono text-cuerpo focus:outline-none resize-none"
           />
         </div>
 

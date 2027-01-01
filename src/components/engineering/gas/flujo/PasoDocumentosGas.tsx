@@ -120,7 +120,7 @@ export default function PasoDocumentosGas({
   return (
     <div className="grid gap-6">
       {bloqueo && (
-        <B2BPanel relleno="normal" className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-xs text-[var(--status-error)]">
+        <B2BPanel relleno="normal" className="border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-caption text-[var(--status-error)]">
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
             <span>{bloqueo}</span>
@@ -137,17 +137,17 @@ export default function PasoDocumentosGas({
               <FileText size={20} className="text-[var(--primary)]" />
               <B2BBadge tono="ok">Disponible</B2BBadge>
             </div>
-            <h4 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h4 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Memoria Técnica de Gas (DS N°66)
             </h4>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               Cálculo de red interior, caída de presión Renouard, diámetros y accesorios
               según DS N°66/2007 SEC.
             </p>
           </div>
 
-          <div className="mt-5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Formato: PDF oficial
             </span>
             <B2BButton
@@ -173,21 +173,21 @@ export default function PasoDocumentosGas({
               <Layers size={20} className="text-[var(--primary)]" />
               <B2BBadge tono="neutro">En herramienta</B2BBadge>
             </div>
-            <h4 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h4 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Isométrico y Lista de Materiales (BOM)
             </h4>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               La memoria incluye la lista de materiales de la red declarada:
               cañerías por diámetro (Cobre/PE), llaves de paso, codos y tees.
               El isométrico se exporta desde el paso Red.
             </p>
           </div>
 
-          <div className="mt-5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               {tramosCount} tramos · {artefactosCount} artefactos
             </span>
-            <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+            <span className="font-mono text-caption text-[var(--text-secondary)]">
               Incluida en la memoria
             </span>
           </div>
@@ -195,11 +195,11 @@ export default function PasoDocumentosGas({
       </div>
 
       {/* Nota de presentación oficial ante SEC */}
-      <B2BPanel relleno="normal" className="text-sm text-[var(--text-secondary)]">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <B2BPanel relleno="normal" className="text-cuerpo text-[var(--text-secondary)]">
+        <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Requisitos para presentación en la SEC
         </p>
-        <p className="mt-2 text-xs">
+        <p className="mt-2 text-caption">
           La inscripción de instalaciones de gas ante la Superintendencia de Electricidad y
           Combustibles (SEC) requiere formulario oficial TC6 / TE2 y la firma y número de
           licencia del instalador de gas clase A, B o C según corresponda a la potencia y etapa.

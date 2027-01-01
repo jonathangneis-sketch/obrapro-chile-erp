@@ -52,14 +52,14 @@ export function TarjetaObraEjemplo({
 
   return (
     <B2BPanel relleno="normal" className="min-w-0">
-      <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <HardHat size={20} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" aria-hidden />
+      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-center @3xl:justify-between">
+        <div className="flex min-w-0 items-start gap-4">
+          <HardHat size={20} strokeWidth={1.75} className="mt-2 shrink-0 text-[var(--text-secondary)]" aria-hidden />
           <div className="min-w-0">
-            <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)]">
+            <h2 className="font-display text-cuerpo font-semibold text-[var(--text-primary)]">
               {existe ? "Tienes cargada la obra de ejemplo" : "¿Quieres ver ObraPro funcionando antes de cargar tus datos?"}
             </h2>
-            <p className="mt-1 break-words text-[12.5px] text-[var(--text-secondary)]">
+            <p className="mt-2 break-words text-caption text-[var(--text-secondary)]">
               {existe
                 ? AVISO_OBRA_EJEMPLO
                 : "Carga una obra de ejemplo con presupuesto, partidas, avance y un estado de pago. Son datos ficticios, no cuentan para tu plan y la borras con un clic."}
@@ -72,7 +72,7 @@ export function TarjetaObraEjemplo({
               {id && (
                 <Link
                   href={`/dashboard/proyectos/${id}/resumen`}
-                  className="inline-flex min-h-10 items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 text-[12px] font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-10 items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 text-caption font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90"
                 >
                   Ver obra de ejemplo
                 </Link>

@@ -26,9 +26,9 @@ export default function TablaXIXGLP({ cilindros }: { cilindros: number }) {
   const { filas, contrastada } = filasTablaXIX(cilindros);
   const { notas } = distanciasSeguridadGLP(cilindros);
   return (
-    <B2BPanel relleno="normal" className="flex flex-col gap-3">
+    <B2BPanel relleno="normal" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Tabla XIX · distancias mínimas (Art. 65)
         </span>
         {!contrastada && (
@@ -36,11 +36,11 @@ export default function TablaXIXGLP({ cilindros }: { cilindros: number }) {
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] border-collapse font-mono text-[11px]">
+        <table className="w-full min-w-[480px] border-collapse font-mono text-caption">
           <thead>
-            <tr className="border-b border-[var(--border-default)] text-left text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">
+            <tr className="border-b border-[var(--border-default)] text-left text-caption uppercase tracking-widest text-[var(--text-muted)]">
               {COLUMNAS.map((c) => (
-                <th key={c} scope="col" className="px-2 py-1.5 font-bold">
+                <th key={c} scope="col" className="px-2 py-2 font-bold">
                   {c}
                 </th>
               ))}
@@ -63,7 +63,7 @@ export default function TablaXIXGLP({ cilindros }: { cilindros: number }) {
                     : { color: "var(--text-secondary)" }
                 }
               >
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-2">
                   {f.rango}
                   {f.aplica && (
                     <B2BBadge tono="pro" className="ml-2">
@@ -71,28 +71,28 @@ export default function TablaXIXGLP({ cilindros }: { cilindros: number }) {
                     </B2BBadge>
                   )}
                 </td>
-                <td className="px-2 py-1.5">{m(f.aberturasM)}</td>
-                <td className="px-2 py-1.5">{m(f.conductoresMenor380VM)}</td>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-2">{m(f.aberturasM)}</td>
+                <td className="px-2 py-2">{m(f.conductoresMenor380VM)}</td>
+                <td className="px-2 py-2">
                   {m(f.conductoresMayorIgual380VM)}
                 </td>
-                <td className="px-2 py-1.5">{m(f.camarasViasM)}</td>
-                <td className="px-2 py-1.5">{m(f.chispasM)}</td>
+                <td className="px-2 py-2">{m(f.camarasViasM)}</td>
+                <td className="px-2 py-2">{m(f.chispasM)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {!filas.some((f) => f.aplica) && (
-        <p className="text-[11px] text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Sin fila para {cilindros} cilindros: verificar.
         </p>
       )}
-      <details className="text-[10px] leading-snug text-[var(--text-secondary)]">
-        <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <details className="text-caption leading-snug text-[var(--text-secondary)]">
+        <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
           Notas del Art. 65 y reglas 65.1 a 65.5
         </summary>
-        <ul className="mt-2 flex flex-col gap-1">
+        <ul className="mt-2 flex flex-col gap-2">
           {notas.map((n) => (
             <li key={n.ref}>
               <span className="font-mono font-bold text-[var(--text-muted)]">

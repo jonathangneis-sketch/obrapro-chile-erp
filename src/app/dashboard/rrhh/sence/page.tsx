@@ -182,14 +182,14 @@ export default function SencePage() {
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
     color: "var(--text-primary)",
-    fontSize: "13px",
+    fontSize: "var(--tipo-caption)",
     outline: "none",
   };
 
   const labelStyle = {
     display: "block",
     marginBottom: "6px",
-    fontSize: "11px",
+    fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
@@ -206,7 +206,7 @@ export default function SencePage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando franquicias SENCE...
         </p>
       </div>
@@ -233,7 +233,7 @@ export default function SencePage() {
               border: "none",
               borderRadius: "999px",
               padding: "10px 22px",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               cursor: "pointer",
             }}
@@ -258,7 +258,7 @@ export default function SencePage() {
             border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
             background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
             color: "var(--status-error)",
-            fontSize: "13px",
+            fontSize: "var(--tipo-caption)",
             fontWeight: 700,
           }}
         >
@@ -274,7 +274,7 @@ export default function SencePage() {
               border: "1px solid var(--status-error)",
               borderRadius: "8px",
               padding: "6px 12px",
-              fontSize: "12px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               cursor: "pointer",
             }}
@@ -307,10 +307,10 @@ export default function SencePage() {
                 padding: "16px 20px",
               }}
             >
-              <div style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" }}>
+              <div style={{ fontSize: "var(--tipo-caption)", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" }}>
                 {k.label}
               </div>
-              <div style={{ fontSize: "22px", fontWeight: 900, color: k.color, marginTop: "4px" }}>{k.valor}</div>
+              <div style={{ fontSize: "var(--tipo-titulo)", fontWeight: 900, color: k.color, marginTop: "4px" }}>{k.valor}</div>
             </div>
           ))}
         </div>
@@ -346,7 +346,7 @@ export default function SencePage() {
         >
           <h2
             style={{
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
               margin: "0 0 20px 0",
@@ -476,7 +476,7 @@ export default function SencePage() {
                 border: "1px solid var(--border-default)",
                 borderRadius: "999px",
                 padding: "9px 18px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 700,
                 cursor: "pointer",
               }}
@@ -492,7 +492,7 @@ export default function SencePage() {
                 border: "none",
                 borderRadius: "999px",
                 padding: "9px 18px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 700,
                 cursor: saving ? "not-allowed" : "pointer",
                 opacity: saving ? 0.7 : 1,
@@ -520,7 +520,7 @@ export default function SencePage() {
             style={{ margin: "0 auto 12px" }}
           />
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             No hay cursos SENCE registrados en este ejercicio contable.
           </p>
@@ -557,7 +557,7 @@ export default function SencePage() {
                         style={{
                           padding: "12px 16px",
                           textAlign: "left",
-                          fontSize: "10px",
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
                           color: "var(--text-muted)",
                           textTransform: "uppercase",
@@ -605,7 +605,7 @@ export default function SencePage() {
                           <div>
                             <div
                               style={{
-                                fontSize: "13px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 600,
                                 color: "var(--text-primary)",
                               }}
@@ -614,7 +614,7 @@ export default function SencePage() {
                             </div>
                             <div
                               style={{
-                                fontSize: "11px",
+                                fontSize: "var(--tipo-caption)",
                                 color: "var(--text-secondary)",
                               }}
                             >
@@ -626,7 +626,7 @@ export default function SencePage() {
                       <td
                         style={{
                           padding: "14px 16px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-secondary)",
                         }}
                       >
@@ -643,7 +643,7 @@ export default function SencePage() {
                       <td
                         style={{
                           padding: "14px 16px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                           fontWeight: 500,
                         }}
@@ -653,7 +653,7 @@ export default function SencePage() {
                       <td
                         style={{
                           padding: "14px 16px",
-                          fontSize: "12px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-primary)",
                         }}
                       >
@@ -662,7 +662,7 @@ export default function SencePage() {
                       <td
                         style={{
                           padding: "14px 16px",
-                          fontSize: "13px",
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--status-success)",
                           fontWeight: 700,
                         }}
@@ -700,7 +700,7 @@ export default function SencePage() {
                                   : "var(--text-secondary)",
                             border: "1px solid var(--border-subtle)",
                             borderRadius: "4px",
-                            fontSize: "11px",
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 700,
                             cursor: actualizandoId === item.id ? "wait" : "pointer",
                           }}
@@ -715,7 +715,7 @@ export default function SencePage() {
                 </tbody>
               </table>
               {filteredItems.length === 0 && (
-                <p style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>
+                <p style={{ padding: "32px", textAlign: "center", color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}>
                   No se encontraron cursos con esa búsqueda.
                 </p>
               )}

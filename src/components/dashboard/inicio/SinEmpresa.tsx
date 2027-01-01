@@ -13,17 +13,17 @@ export function SinEmpresa({ esInvitado }: { esInvitado: boolean }) {
         <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
           <Building2 size={28} className="text-[var(--primary)]" />
         </div>
-        <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
+        <h1 className="mb-4 font-mono text-titulo font-black uppercase tracking-tight text-[var(--text-primary)]">
           {esInvitado ? "Recorrido guiado" : "Configura tu empresa"}
         </h1>
-        <p className="mb-8 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="mb-8 text-caption leading-relaxed text-[var(--text-secondary)]">
           {esInvitado
             ? "Estás usando ObraPro sin cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo."
             : "Falta un paso: dinos si trabajas por tu cuenta o con una empresa, y el nombre que usarás. Toma un minuto."}
         </p>
         <Link
           href={esInvitado ? "/dashboard/proyectos/nuevo" : "/onboarding"}
-          className="inline-flex min-h-11 items-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+          className="inline-flex min-h-11 items-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
         >
           {esInvitado ? "Crear primer proyecto" : "Completar registro"} <ArrowRight size={16} />
         </Link>

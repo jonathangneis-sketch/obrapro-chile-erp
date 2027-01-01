@@ -32,19 +32,19 @@ export function EsqueletoPagina({
       <span className="sr-only">{mensaje}</span>
 
       {/* Encabezado */}
-      <div className="flex flex-col gap-3 border-b border-[var(--border-default)] pb-5">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-default)] pb-6">
         <Bloque className="h-3 w-24" />
         <Bloque className="h-8 w-full max-w-md" />
         <Bloque className="h-4 w-full max-w-sm" />
       </div>
 
       {/* Indicadores */}
-      <div className="grid grid-cols-2 gap-3 @xl:gap-4 @5xl:grid-cols-4 @5xl:gap-6">
+      <div className="grid grid-cols-2 gap-4 @xl:gap-4 @5xl:grid-cols-4 @5xl:gap-6">
         {[0, 1, 2, 3].map((i) => (
           <B2BPanel
             key={i}
             relleno="normal"
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-4"
           >
             <Bloque className="h-3 w-2/3" />
             <Bloque className="h-6 w-1/2" />
@@ -59,7 +59,7 @@ export function EsqueletoPagina({
           <div
             key={i}
             className={cn(
-              "flex min-h-40 flex-col gap-3 border border-[var(--border-default)] bg-[var(--bg-surface)] p-5",
+              "flex min-h-40 flex-col gap-4 border border-[var(--border-default)] bg-[var(--bg-surface)] p-6",
               i === 1 && "@5xl:col-span-2",
             )}
           >

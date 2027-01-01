@@ -226,20 +226,20 @@ export default function RatPage() {
         ) : errorCarga ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center gap-3 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm"
+            className="flex flex-wrap items-center gap-4 rounded-xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-cuerpo"
           >
             {errorCarga}
             <B2BButton
               variant="outline"
               tamano="sm"
               onClick={() => void cargar()}
-              className="ml-auto text-xs"
+              className="ml-auto text-caption"
             >
               Reintentar
             </B2BButton>
           </div>
         ) : !rat ? (
-          <p className="text-sm text-[var(--text-muted)]">Sin datos del RAT.</p>
+          <p className="text-cuerpo text-[var(--text-muted)]">Sin datos del RAT.</p>
         ) : (
           <>
             {/* Veredicto de presentabilidad */}
@@ -250,33 +250,33 @@ export default function RatPage() {
                   : "border-[color-mix(in_srgb,var(--status-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)]"
               }`}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-4">
                 {listo ? (
                   <CheckCircle2
                     size={20}
-                    className="text-[var(--status-success)] shrink-0 mt-0.5"
+                    className="text-[var(--status-success)] shrink-0 mt-2"
                   />
                 ) : (
                   <AlertTriangle
                     size={20}
-                    className="text-[var(--status-warning)] shrink-0 mt-0.5"
+                    className="text-[var(--status-warning)] shrink-0 mt-2"
                   />
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-bold">
+                  <p className="text-cuerpo font-bold">
                     {listo
                       ? "El RAT tiene todos los campos declarados."
                       : `Faltan ${faltantes.length} ${faltantes.length === 1 ? "campo" : "campos"} para poder presentarlo.`}
                   </p>
                   {!listo && (
-                    <ul className="mt-2 space-y-1 text-xs text-[var(--text-secondary)] list-disc pl-4">
+                    <ul className="mt-2 space-y-2 text-caption text-[var(--text-secondary)] list-disc pl-4">
                       {faltantes.map((f) => (
                         <li key={f}>{f}</li>
                       ))}
                     </ul>
                   )}
                   {!listo && (
-                    <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                    <p className="mt-2 text-caption text-[var(--text-muted)]">
                       El nombre y el RUT se editan en{" "}
                       <Link
                         href="/dashboard/empresa/perfil"
@@ -292,30 +292,30 @@ export default function RatPage() {
             </div>
 
             {/* KPIs */}
-            <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 mb-6">
+            <div className="grid grid-cols-2 @md:grid-cols-4 gap-4 mb-6">
               <B2BPanel relleno="normal">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
                   Actividades
                 </span>
-                <p className="text-2xl font-black">{rat.actividades.length}</p>
+                <p className="text-titulo font-black">{rat.actividades.length}</p>
               </B2BPanel>
               <B2BPanel relleno="normal">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
                   Con datos sensibles
                 </span>
-                <p className="text-2xl font-black">{sensibles}</p>
+                <p className="text-titulo font-black">{sensibles}</p>
               </B2BPanel>
               <B2BPanel relleno="normal">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
                   Versión
                 </span>
-                <p className="text-2xl font-black">{rat.version}</p>
+                <p className="text-titulo font-black">{rat.version}</p>
               </B2BPanel>
               <B2BPanel relleno="normal">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-1">
+                <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block mb-2">
                   Generado
                 </span>
-                <p className="text-sm font-bold mt-1">
+                <p className="text-cuerpo font-bold mt-2">
                   {formatFechaCL(rat.generadoEn)}
                 </p>
               </B2BPanel>
@@ -327,7 +327,7 @@ export default function RatPage() {
                 variant="primary"
                 onClick={() => void descargar("csv")}
                 disabled={exportando !== null}
-                className="text-sm font-bold"
+                className="text-cuerpo font-bold"
               >
                 {exportando === "csv" ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -340,7 +340,7 @@ export default function RatPage() {
                 variant="outline"
                 onClick={() => void descargar("txt")}
                 disabled={exportando !== null}
-                className="text-sm font-bold"
+                className="text-cuerpo font-bold"
               >
                 {exportando === "txt" ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -352,7 +352,7 @@ export default function RatPage() {
               <B2BButton
                 variant="outline"
                 onClick={() => void copiarTexto()}
-                className="text-sm font-bold"
+                className="text-cuerpo font-bold"
               >
                 <Copy size={15} />
                 Copiar
@@ -360,7 +360,7 @@ export default function RatPage() {
               <B2BButton
                 variant="outline"
                 onClick={() => window.print()}
-                className="text-sm font-bold"
+                className="text-cuerpo font-bold"
               >
                 <Printer size={15} />
                 Imprimir
@@ -370,15 +370,15 @@ export default function RatPage() {
             {/* Declaración de campos faltantes */}
             <form
               onSubmit={guardarDeclaracion}
-              className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5 mb-6"
+              className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-4 @md:p-6 mb-6"
             >
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-2">
                 <Lock size={15} className="text-[var(--text-muted)]" />
-                <h2 className="text-sm font-bold">
+                <h2 className="text-cuerpo font-bold">
                   Datos de la empresa responsable
                 </h2>
               </div>
-              <p className="text-xs text-[var(--text-muted)] mb-4">
+              <p className="text-caption text-[var(--text-muted)] mb-4">
                 Se guardan en la ficha de la organización y quedan registrados
                 en la bitácora de auditoría.
               </p>
@@ -386,7 +386,7 @@ export default function RatPage() {
                 {(Object.keys(ETIQUETAS) as (keyof Declaracion)[]).map(
                   (campo) => (
                     <label key={campo} className="block">
-                      <span className="block text-xs font-semibold mb-1">
+                      <span className="block text-caption font-semibold mb-2">
                         {ETIQUETAS[campo].label}
                       </span>
                       <input
@@ -398,12 +398,12 @@ export default function RatPage() {
                             [campo]: e.target.value,
                           }))
                         }
-                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-[var(--primary)]"
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 px-4 text-cuerpo focus:outline-none focus:border-[var(--primary)]"
                         placeholder={
                           campo.startsWith("dpo") ? "Requerido por ley" : ""
                         }
                       />
-                      <span className="block text-[11px] text-[var(--text-muted)] mt-1">
+                      <span className="block text-caption text-[var(--text-muted)] mt-2">
                         {ETIQUETAS[campo].ayuda}
                       </span>
                     </label>
@@ -415,7 +415,7 @@ export default function RatPage() {
                   type="submit"
                   variant="primary"
                   disabled={guardando}
-                  className="text-sm font-bold"
+                  className="text-cuerpo font-bold"
                 >
                   {guardando && <Loader2 size={15} className="animate-spin" />}
                   Guardar declaración
@@ -424,27 +424,27 @@ export default function RatPage() {
             </form>
 
             {/* Actividades */}
-            <div className="space-y-3">
+            <div className="space-y-4">
               {rat.actividades.map((a) => (
                 <article
                   key={a.categoria}
-                  className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5"
+                  className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-4 @md:p-6"
                 >
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className="text-[11px] font-black text-[var(--text-muted)]">
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <span className="text-caption font-black text-[var(--text-muted)]">
                       {String(a.numero).padStart(2, "0")}
                     </span>
-                    <h3 className="text-sm font-bold">{a.actividad}</h3>
+                    <h3 className="text-cuerpo font-bold">{a.actividad}</h3>
                     {a.datosSensibles && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]">
+                      <span className="text-caption font-bold uppercase tracking-wider rounded-full px-2 py-0.5 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]">
                         Dato sensible
                       </span>
                     )}
                   </div>
 
-                  <dl className="grid gap-x-6 gap-y-3 @md:grid-cols-2 text-xs">
+                  <dl className="grid gap-x-6 gap-y-4 @md:grid-cols-2 text-caption">
                     <div>
-                      <dt className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)] mb-0.5">
+                      <dt className="font-bold uppercase tracking-wider text-caption text-[var(--text-muted)] mb-2">
                         Finalidad
                       </dt>
                       <dd className="text-[var(--text-secondary)] leading-relaxed">
@@ -452,18 +452,18 @@ export default function RatPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)] mb-0.5">
+                      <dt className="font-bold uppercase tracking-wider text-caption text-[var(--text-muted)] mb-2">
                         Base de licitud
                       </dt>
                       <dd className="text-[var(--text-secondary)] leading-relaxed">
                         {a.baseLicitud}
-                        <span className="block text-[11px] text-[var(--text-muted)] mt-0.5">
+                        <span className="block text-caption text-[var(--text-muted)] mt-2">
                           {a.fundamentoLegal}
                         </span>
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)] mb-0.5">
+                      <dt className="font-bold uppercase tracking-wider text-caption text-[var(--text-muted)] mb-2">
                         Datos tratados
                       </dt>
                       <dd className="text-[var(--text-secondary)] leading-relaxed">
@@ -471,7 +471,7 @@ export default function RatPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)] mb-0.5">
+                      <dt className="font-bold uppercase tracking-wider text-caption text-[var(--text-muted)] mb-2">
                         Destinatarios
                       </dt>
                       <dd className="text-[var(--text-secondary)] leading-relaxed">
@@ -481,7 +481,7 @@ export default function RatPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)] mb-0.5">
+                      <dt className="font-bold uppercase tracking-wider text-caption text-[var(--text-muted)] mb-2">
                         Conservación
                       </dt>
                       <dd className="text-[var(--text-secondary)] leading-relaxed">
@@ -489,7 +489,7 @@ export default function RatPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-bold uppercase tracking-wider text-[10px] text-[var(--text-muted)] mb-0.5">
+                      <dt className="font-bold uppercase tracking-wider text-caption text-[var(--text-muted)] mb-2">
                         Transferencia internacional
                       </dt>
                       <dd className="text-[var(--text-secondary)] leading-relaxed">
@@ -503,16 +503,16 @@ export default function RatPage() {
 
             {/* Encargado y subencargados */}
             <B2BPanel relleno="normal" className="mt-6">
-              <h2 className="text-sm font-bold mb-1">
+              <h2 className="text-cuerpo font-bold mb-2">
                 Encargado del tratamiento
               </h2>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
                 {rat.encargado.nombre} — {rat.encargado.rol}
               </p>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-4 mb-1">
+              <p className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] mt-4 mb-2">
                 Subencargados
               </p>
-              <ul className="text-xs text-[var(--text-secondary)] space-y-1 list-disc pl-4">
+              <ul className="text-caption text-[var(--text-secondary)] space-y-2 list-disc pl-4">
                 {rat.encargado.subencargados.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
@@ -521,12 +521,12 @@ export default function RatPage() {
 
             {/* Advertencia legal */}
             <B2BPanel relleno="normal" className="mt-6">
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-4">
                 <AlertTriangle
                   size={18}
-                  className="text-[var(--status-warning)] shrink-0 mt-0.5"
+                  className="text-[var(--status-warning)] shrink-0 mt-2"
                 />
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
                   {rat.advertencia}
                 </p>
               </div>

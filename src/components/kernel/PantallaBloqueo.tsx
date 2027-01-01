@@ -83,15 +83,15 @@ export function PantallaBloqueo({
         </div>
         <h1
           id="titulo-bloqueo"
-          className="text-lg font-semibold text-[var(--text-primary)] mb-2 font-display"
+          className="text-titulo font-semibold text-[var(--text-primary)] mb-2 font-display"
         >
           Sesión bloqueada
         </h1>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-6">
+        <p className="text-caption text-[var(--text-secondary)] leading-relaxed mb-6">
           {explicacion}
         </p>
-        <p className="text-[12px] text-[var(--text-muted)] mb-1 font-mono">Cuenta</p>
-        <p className="text-[13px] font-bold text-[var(--text-primary)] mb-6 font-mono break-all">
+        <p className="text-caption text-[var(--text-muted)] mb-2 font-mono">Cuenta</p>
+        <p className="text-caption font-bold text-[var(--text-primary)] mb-6 font-mono break-all">
           {email || "tu cuenta"}
         </p>
 
@@ -107,30 +107,30 @@ export function PantallaBloqueo({
           onChange={(e) => setContrasena(e.target.value)}
           placeholder="Contraseña"
           disabled={enviando}
-          className="w-full h-[46px] mb-3 px-3 text-[14px] border bg-transparent text-[var(--text-primary)] disabled:opacity-60"
+          className="w-full h-[46px] mb-4 px-4 text-cuerpo border bg-transparent text-[var(--text-primary)] disabled:opacity-60"
           style={{ borderColor: "var(--border-default)" }}
         />
         {error && (
-          <p role="alert" className="text-[12px] text-[var(--status-error)] mb-3">
+          <p role="alert" className="text-caption text-[var(--status-error)] mb-4">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={!contrasena || enviando}
-          className="w-full h-[46px] mb-4 bg-[var(--text-primary)] text-[var(--text-inverse)] font-semibold text-[13px] disabled:opacity-60 transition-colors"
+          className="w-full h-[46px] mb-4 bg-[var(--text-primary)] text-[var(--text-inverse)] font-semibold text-caption disabled:opacity-60 transition-colors"
         >
           {enviando ? "Verificando…" : "Desbloquear"}
         </button>
         <button
           type="button"
           onClick={olvide}
-          className="text-[12px] text-[var(--text-secondary)] underline underline-offset-4"
+          className="text-caption text-[var(--text-secondary)] underline underline-offset-4"
         >
           Olvidé mi contraseña
         </button>
         {recuperacion && (
-          <p className="text-[12px] text-[var(--text-muted)] mt-4">{recuperacion}</p>
+          <p className="text-caption text-[var(--text-muted)] mt-4">{recuperacion}</p>
         )}
         <B2BButton type="button" variant="outline" className="w-full mt-6" onClick={() => void signOut()}>
           Cerrar sesión

@@ -189,36 +189,36 @@ export default function HistorialParteDiarioPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 p-4 @md:p-6 @3xl:p-8">
+    <main className="mx-auto max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8">
       <EncabezadoPagina
         seccion="Ejecución"
         titulo="Historial de reportes diarios"
         descripcion="Consulta, filtra y descarga los RDO de la obra."
       />
       <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-6">
-        <div className="grid gap-3 @md:grid-cols-4">
-          <label className="text-xs text-[var(--text-secondary)]">
+        <div className="grid gap-4 @md:grid-cols-4">
+          <label className="text-caption text-[var(--text-secondary)]">
             Desde
             <input
-              className="mt-1 block w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-sm text-[var(--text-primary)]"
+              className="mt-2 block w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-cuerpo text-[var(--text-primary)]"
               type="date"
               value={desde}
               onChange={(e) => setDesde(e.target.value)}
             />
           </label>
-          <label className="text-xs text-[var(--text-secondary)]">
+          <label className="text-caption text-[var(--text-secondary)]">
             Hasta
             <input
-              className="mt-1 block w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-sm text-[var(--text-primary)]"
+              className="mt-2 block w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-cuerpo text-[var(--text-primary)]"
               type="date"
               value={hasta}
               onChange={(e) => setHasta(e.target.value)}
             />
           </label>
-          <label className="text-xs text-[var(--text-secondary)]">
+          <label className="text-caption text-[var(--text-secondary)]">
             Estado
             <select
-              className="mt-1 block w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-sm text-[var(--text-primary)]"
+              className="mt-2 block w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-cuerpo text-[var(--text-primary)]"
               value={estado}
               onChange={(e) => setEstado(e.target.value)}
             >
@@ -227,12 +227,12 @@ export default function HistorialParteDiarioPage() {
               <option value="borrador">Borradores</option>
             </select>
           </label>
-          <label className="text-xs text-[var(--text-secondary)]">
+          <label className="text-caption text-[var(--text-secondary)]">
             Buscar en parte
-            <div className="mt-1 flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] px-2">
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] px-2">
               <Search size={14} />
               <input
-                className="w-full bg-transparent p-2 text-sm text-[var(--text-primary)] outline-none foco-visible"
+                className="w-full bg-transparent p-2 text-cuerpo text-[var(--text-primary)] outline-none foco-visible"
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 placeholder="Autor, actividad, observación…"
@@ -242,10 +242,10 @@ export default function HistorialParteDiarioPage() {
         </div>
       </section>
       <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-6">
-        <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+        <div className="mb-4 flex items-center gap-2 text-cuerpo font-bold text-[var(--text-primary)]">
           <CalendarDays size={16} /> Calendario del mes
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs text-[var(--text-muted)]">
+        <div className="grid grid-cols-7 gap-2 text-center text-caption text-[var(--text-muted)]">
           {["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"].map((d) => (
             <div key={d} className="py-2">
               {d}
@@ -274,9 +274,9 @@ export default function HistorialParteDiarioPage() {
                   <>
                     <span
                       aria-hidden="true"
-                      className={`mx-auto mt-1 block h-1.5 w-1.5 @sm:hidden ${parte.estado === "cerrado" ? "bg-[var(--status-success)]" : "bg-[var(--status-warning)]"}`}
+                      className={`mx-auto mt-2 block h-1.5 w-1.5 @sm:hidden ${parte.estado === "cerrado" ? "bg-[var(--status-success)]" : "bg-[var(--status-warning)]"}`}
                     />
-                    <span className="mt-1 hidden text-[9.5px] @sm:block">
+                    <span className="mt-2 hidden text-caption @sm:block">
                       {parte.estado === "cerrado" ? "Cerrado" : "Borrador"}
                     </span>
                   </>
@@ -285,35 +285,35 @@ export default function HistorialParteDiarioPage() {
             );
           })}
         </div>
-        <p className="mt-3 text-[11px] text-[var(--text-muted)]">
+        <p className="mt-4 text-caption text-[var(--text-muted)]">
           Los días sin parte se muestran como “Sin parte”; sábados y domingos se
           identifican como fin de semana.
         </p>
       </section>
       <section className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] p-4">
-          <h2 className="text-sm font-bold text-[var(--text-primary)]">
+          <h2 className="text-cuerpo font-bold text-[var(--text-primary)]">
             Reportes ({filtrados.length})
           </h2>
           <div className="flex gap-2">
             <button
               onClick={() => void descargarPeriodo()}
-              className="rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              className="rounded-lg border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-primary)]"
             >
               Descargar período en PDF
             </button>
             <Link
               href={`/dashboard/proyectos/${proyectoId}/ejecucion/parte-diario`}
-              className="px-3 py-2 text-xs font-bold text-[var(--primary)]"
+              className="px-4 py-2 text-caption font-bold text-[var(--primary)]"
             >
               Nuevo reporte
             </Link>
           </div>
         </div>
         {loading ? (
-          <p className="p-5 text-sm text-[var(--text-secondary)]">Cargando…</p>
+          <p className="p-6 text-cuerpo text-[var(--text-secondary)]">Cargando…</p>
         ) : filtrados.length === 0 ? (
-          <p className="p-5 text-sm text-[var(--text-secondary)]">
+          <p className="p-6 text-cuerpo text-[var(--text-secondary)]">
             Sin registros para este filtro.
           </p>
         ) : (
@@ -321,29 +321,29 @@ export default function HistorialParteDiarioPage() {
             {filtrados.map((p) => (
               <li
                 key={p.fecha}
-                className="flex flex-col gap-3 p-4 @md:flex-row @md:items-center @md:justify-between"
+                className="flex flex-col gap-4 p-4 @md:flex-row @md:items-center @md:justify-between"
               >
                 <div>
-                  <p className="font-mono text-sm font-bold text-[var(--text-primary)]">
+                  <p className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
                     {p.fecha} ·{" "}
                     {p.numero
                       ? `RDO-${String(p.numero).padStart(5, "0")}`
                       : "Sin número"}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  <p className="mt-2 text-caption text-[var(--text-secondary)]">
                     {p.estado === "cerrado" ? "Cerrado" : "Borrador"} · Elaboró:{" "}
                     {p.autor}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link
-                    className="rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                    className="rounded-lg border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-primary)]"
                     href={`/dashboard/proyectos/${proyectoId}/ejecucion/parte-diario?fecha=${p.fecha}`}
                   >
                     Ver
                   </Link>
                   <button
-                    className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                    className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-primary)]"
                     onClick={() => void abrirPdf(p.fecha)}
                   >
                     <Download size={13} /> PDF
@@ -351,13 +351,13 @@ export default function HistorialParteDiarioPage() {
                   {p.estado === "cerrado" && (
                     <>
                       <button
-                        className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                        className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-primary)]"
                         onClick={() => void abrirPdf(p.fecha, true)}
                       >
                         <Download size={13} /> PDF + anotaciones
                       </button>
                       <button
-                        className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                        className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-primary)]"
                         onClick={() =>
                           setAnotacion({
                             fecha: p.fecha,
@@ -395,21 +395,21 @@ export default function HistorialParteDiarioPage() {
             </>
           }
         >
-          <div className="space-y-3">
-            <label className="block text-xs text-[var(--text-secondary)]">
+          <div className="space-y-4">
+            <label className="block text-caption text-[var(--text-secondary)]">
               Motivo
               <input
-                className="mt-1 w-full border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
+                className="mt-2 w-full border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
                 value={anotacion.motivo}
                 onChange={(e) =>
                   setAnotacion({ ...anotacion, motivo: e.target.value })
                 }
               />
             </label>
-            <label className="block text-xs text-[var(--text-secondary)]">
+            <label className="block text-caption text-[var(--text-secondary)]">
               Texto
               <textarea
-                className="mt-1 w-full border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
+                className="mt-2 w-full border border-[var(--border-default)] bg-[var(--bg-base)] p-2 text-[var(--text-primary)]"
                 rows={4}
                 value={anotacion.texto}
                 onChange={(e) =>

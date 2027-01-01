@@ -70,10 +70,10 @@ export default function FinanzasProyectoHubPage() {
               />
             </div>
             <div className="mt-auto relative z-10">
-              <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
+              <h3 className="text-titulo md:text-titulo font-bold tracking-tight text-[var(--text-primary)] mb-4">
                 {mod.title}
               </h3>
-              <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
+              <p className="text-cuerpo text-[var(--text-secondary)] font-medium leading-relaxed">
                 {mod.description}
               </p>
             </div>

@@ -109,7 +109,7 @@ export default function EstudioLicitacionesPage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando licitaciones...
         </p>
       </div>
@@ -137,7 +137,7 @@ export default function EstudioLicitacionesPage() {
               color: "var(--primary-foreground, #fff)",
               textDecoration: "none",
               padding: "10px 20px",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
               height: "40px",
@@ -158,7 +158,7 @@ export default function EstudioLicitacionesPage() {
             borderRadius: "10px",
             border: "1px solid var(--status-error)",
             color: "var(--status-error)",
-            fontSize: "13px",
+            fontSize: "var(--tipo-caption)",
           }}
         >
           No se pudieron cargar los estudios. Recarga la página para reintentar.
@@ -202,7 +202,7 @@ export default function EstudioLicitacionesPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
                 textTransform: "uppercase",
@@ -213,7 +213,7 @@ export default function EstudioLicitacionesPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "24px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: "var(--text-primary)",
               }}
@@ -250,7 +250,7 @@ export default function EstudioLicitacionesPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
                 textTransform: "uppercase",
@@ -261,7 +261,7 @@ export default function EstudioLicitacionesPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "24px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: "var(--text-primary)",
               }}
@@ -298,7 +298,7 @@ export default function EstudioLicitacionesPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
                 textTransform: "uppercase",
@@ -309,7 +309,7 @@ export default function EstudioLicitacionesPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "24px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: "var(--text-primary)",
               }}
@@ -340,7 +340,7 @@ export default function EstudioLicitacionesPage() {
               border: "1px solid var(--border-default)",
               borderRadius: "8px",
               color: "var(--text-primary)",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               outline: "none",
             }}
           />
@@ -366,7 +366,7 @@ export default function EstudioLicitacionesPage() {
           <p
             style={{
               color: "var(--text-primary)",
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               margin: "0 0 8px 0",
             }}
@@ -374,7 +374,7 @@ export default function EstudioLicitacionesPage() {
             No hay licitaciones en estudio
           </p>
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             Crea una nueva propuesta para comenzar a cubicar.
           </p>
@@ -429,7 +429,7 @@ export default function EstudioLicitacionesPage() {
                       background: "color-mix(in srgb, var(--primary) 12%, transparent)",
                       color: "var(--primary)",
                       borderRadius: "4px",
-                      fontSize: "11px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 700,
                       textTransform: "uppercase",
                     }}
@@ -438,7 +438,7 @@ export default function EstudioLicitacionesPage() {
                   </span>
                   <span
                     style={{
-                      fontSize: "11px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       color: "var(--text-muted)",
                       textTransform: "uppercase",
@@ -449,7 +449,7 @@ export default function EstudioLicitacionesPage() {
                 </div>
                 <h3
                   style={{
-                    fontSize: "18px",
+                    fontSize: "var(--tipo-titulo)",
                     fontWeight: 700,
                     color: "var(--text-primary)",
                     margin: "0 0 8px 0",
@@ -465,7 +465,7 @@ export default function EstudioLicitacionesPage() {
                     alignItems: "center",
                     gap: "6px",
                     color: "var(--text-secondary)",
-                    fontSize: "13px",
+                    fontSize: "var(--tipo-caption)",
                   }}
                 >
                   <Building size={14} color="var(--primary)" />{" "}
@@ -488,7 +488,7 @@ export default function EstudioLicitacionesPage() {
                     alignItems: "center",
                     gap: "8px",
                     color: "var(--text-secondary)",
-                    fontSize: "12px",
+                    fontSize: "var(--tipo-caption)",
                   }}
                 >
                   <MapPin size={14} color="var(--text-muted)" />{" "}
@@ -500,7 +500,7 @@ export default function EstudioLicitacionesPage() {
                     alignItems: "center",
                     gap: "8px",
                     color: "var(--text-primary)",
-                    fontSize: "14px",
+                    fontSize: "var(--tipo-cuerpo)",
                     fontWeight: 600,
                     marginTop: "4px",
                   }}
@@ -525,7 +525,7 @@ export default function EstudioLicitacionesPage() {
                     alignItems: "center",
                     gap: "4px",
                     color: "var(--primary)",
-                    fontSize: "13px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
                   }}
                 >

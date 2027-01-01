@@ -104,10 +104,10 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
   return (
     <div className="w-full bg-[var(--bg-surface)] border-2 md:border-4 border-[var(--text-primary)]   p-4 md:p-6 font-mono max-w-4xl mx-auto my-8">
       <div className="mb-8 border-b-4 border-[var(--text-primary)] pb-4">
-        <h2 className="text-xl @md:text-2xl font-black uppercase tracking-tighter break-words">
+        <h2 className="text-titulo @md:text-titulo font-black uppercase tracking-tighter break-words">
           Informe de Imágenes (RIC 18 - Art 6.4.2)
         </h2>
-        <p className="text-sm font-bold text-[var(--text-secondary)] mt-2">
+        <p className="text-cuerpo font-bold text-[var(--text-secondary)] mt-2">
           Subida secuencial obligatoria para validación SEC e-Declarador.
         </p>
       </div>
@@ -123,12 +123,12 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
                 key={step.id}
                 onClick={() => setActiveStepId(step.id)}
                 className={cn(
-                  "w-full text-left flex items-center justify-between p-3 border-2 transition-colors",
+                  "w-full text-left flex items-center justify-between p-4 border-2 transition-colors",
                   active ? "border-[var(--text-primary)] bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] font-bold" : "border-transparent text-[var(--text-muted)] hover:border-[var(--text-primary)]",
                   completed && !active ? "bg-[var(--bg-base)] border-[var(--border-default)]" : ""
                 )}
               >
-                <span className="text-xs uppercase truncate pr-2">{step.title}</span>
+                <span className="text-caption uppercase truncate pr-2">{step.title}</span>
                 {completed && <CheckCircle2 size={16} className="text-[var(--text-primary)] shrink-0" />}
               </button>
             );
@@ -141,17 +141,17 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
             if (step.id !== activeStepId) return null;
             return (
               <div key={step.id} className="animate-in fade-in duration-300">
-                <h3 className="text-xl font-black mb-2">{step.title}</h3>
-                <p className="text-sm text-[var(--text-secondary)] mb-6 bg-[var(--bg-base)] p-3 border-l-4 border-[var(--text-primary)]">
+                <h3 className="text-titulo font-black mb-2">{step.title}</h3>
+                <p className="text-cuerpo text-[var(--text-secondary)] mb-6 bg-[var(--bg-base)] p-4 border-l-4 border-[var(--text-primary)]">
                   {step.description}
                 </p>
 
                 <div className="border-4 border-dashed border-[var(--border-default)] p-8 flex flex-col items-center justify-center bg-[var(--bg-elevated)] hover:bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] hover:border-[var(--text-primary)] transition-colors relative group">
                   <Upload size={32} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] mb-4" />
-                  <span className="text-sm font-bold text-center">
+                  <span className="text-cuerpo font-bold text-center">
                     Arrastra imágenes o haz clic para subir
                   </span>
-                  <span className="text-xs text-[var(--text-muted)] mt-2">
+                  <span className="text-caption text-[var(--text-muted)] mt-2">
                     Máximo {step.maxFiles} archivo(s) (.jpg, .png)
                   </span>
                   <input
@@ -165,12 +165,12 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
 
                 {step.files.length > 0 && (
                   <div className="mt-6">
-                    <h4 className="text-xs font-bold uppercase mb-3">Archivos adjuntos:</h4>
-                    <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
+                    <h4 className="text-caption font-bold uppercase mb-4">Archivos adjuntos:</h4>
+                    <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
                       {step.files.map((file, idx) => (
-                        <div key={idx} className="min-w-0 border-2 border-[var(--text-primary)] p-2 flex items-center gap-3 bg-[var(--bg-surface)]">
+                        <div key={idx} className="min-w-0 border-2 border-[var(--text-primary)] p-2 flex items-center gap-4 bg-[var(--bg-surface)]">
                           <ImageIcon size={16} className="text-[var(--text-muted)] shrink-0" />
-                          <span className="min-w-0 text-xs truncate font-bold" title={file.name}>{file.name}</span>
+                          <span className="min-w-0 text-caption truncate font-bold" title={file.name}>{file.name}</span>
                         </div>
                       ))}
                     </div>
@@ -184,12 +184,12 @@ export default function SecImageUploader({ onCompile, disabled }: SecImageUpload
 
       <div className="mt-8 pt-6 border-t-4 border-[var(--text-primary)] flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
         {!isAllComplete ? (
-          <div className="flex items-center gap-2 text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-error)] font-bold text-xs uppercase">
+          <div className="flex items-center gap-2 text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-error)] font-bold text-caption uppercase">
             <AlertTriangle size={16} />
             Secuencia Incompleta
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-success)] font-bold text-xs uppercase">
+          <div className="flex items-center gap-2 text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] px-4 py-2 border-2 border-[var(--status-success)] font-bold text-caption uppercase">
             <CheckCircle2 size={16} />
             Secuencia Lista para SEC
           </div>

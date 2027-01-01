@@ -39,11 +39,11 @@ export function TableroSemanas({ resultado: r, proyectoId, onCrearTarjetas, ocup
 
   return (
     <section aria-labelledby="lh-tablero">
-      <h2 id="lh-tablero" className={`${tituloBloqueClase} mb-3`}>
+      <h2 id="lh-tablero" className={`${tituloBloqueClase} mb-4`}>
         Tablero por semana
       </h2>
 
-      <div role="tablist" aria-label="Semanas de la ventana" className="mb-4 grid grid-cols-2 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:grid-cols-3 @3xl:flex @3xl:flex-wrap">
+      <div role="tablist" aria-label="Semanas de la ventana" className="mb-4 grid grid-cols-2 gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:grid-cols-3 @3xl:flex @3xl:flex-wrap">
         {r.semanas.map((s) => {
           const activa = pestana === s.indice;
           const total = s.conteo.lista + s.conteo.con_restriccion + s.conteo.bloqueada;
@@ -56,13 +56,13 @@ export function TableroSemanas({ resultado: r, proyectoId, onCrearTarjetas, ocup
               aria-selected={activa}
               aria-controls="lh-panel"
               onClick={() => setElegida(s.indice)}
-              className={`min-h-11 min-w-0 px-3 py-1.5 text-left transition-colors @3xl:flex-1 ${
+              className={`min-h-11 min-w-0 px-4 py-2 text-left transition-colors @3xl:flex-1 ${
                 activa ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">Semana {s.indice}</span>
-              <span className="block truncate font-mono text-[10px] opacity-80">{rangoSemana(s.lunes, s.domingo)}</span>
-              <span className="block truncate text-[10px]">
+              <span className="block font-mono text-caption font-bold uppercase tracking-widest">Semana {s.indice}</span>
+              <span className="block truncate font-mono text-caption opacity-80">{rangoSemana(s.lunes, s.domingo)}</span>
+              <span className="block truncate text-caption">
                 {total === 0 ? "sin actividades" : `${total} act. · ${s.conteo.bloqueada} bloq. · ${s.conteo.con_restriccion} c/restr.`}
               </span>
             </button>
@@ -76,12 +76,12 @@ export function TableroSemanas({ resultado: r, proyectoId, onCrearTarjetas, ocup
             aria-selected={pestana === "atrasadas"}
             aria-controls="lh-panel"
             onClick={() => setElegida("atrasadas")}
-            className={`min-h-11 min-w-0 px-3 py-1.5 text-left transition-colors @3xl:flex-1 ${
+            className={`min-h-11 min-w-0 px-4 py-2 text-left transition-colors @3xl:flex-1 ${
               pestana === "atrasadas" ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
             }`}
           >
-            <span className="block font-mono text-[10px] font-bold uppercase tracking-widest">Atrasadas y sin fecha</span>
-            <span className="block text-[10px]">{atrasadas.length} actividad(es)</span>
+            <span className="block font-mono text-caption font-bold uppercase tracking-widest">Atrasadas y sin fecha</span>
+            <span className="block text-caption">{atrasadas.length} actividad(es)</span>
           </button>
         ) : null}
       </div>
@@ -96,12 +96,12 @@ export function TableroSemanas({ resultado: r, proyectoId, onCrearTarjetas, ocup
         transition={{ duration: 0.175 }}
       >
         {pestana === "atrasadas" ? (
-          <p className="mb-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <p className="mb-4 text-caption leading-relaxed text-[var(--text-secondary)]">
             Actividades que según el cronograma ya debieron terminar y no están completas, o que no traen fechas y por eso no se pueden ubicar en una semana.
           </p>
         ) : null}
         {lista.length === 0 ? (
-          <p className="border border-dashed border-[var(--border-default)] p-6 text-center text-sm text-[var(--text-secondary)]">
+          <p className="border border-dashed border-[var(--border-default)] p-6 text-center text-cuerpo text-[var(--text-secondary)]">
             No hay actividades programadas para esta semana.
           </p>
         ) : (

@@ -93,7 +93,7 @@ export default function HistoricoPage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando archivo histórico...
         </p>
       </div>
@@ -126,7 +126,7 @@ export default function HistoricoPage() {
             borderRadius: "10px",
             border: "1px solid var(--status-error)",
             color: "var(--status-error)",
-            fontSize: "13px",
+            fontSize: "var(--tipo-caption)",
           }}
         >
           No se pudo cargar el archivo histórico. Recarga la página para reintentar.
@@ -170,7 +170,7 @@ export default function HistoricoPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
                 textTransform: "uppercase",
@@ -181,7 +181,7 @@ export default function HistoricoPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "24px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: "var(--text-primary)",
               }}
@@ -218,7 +218,7 @@ export default function HistoricoPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
                 textTransform: "uppercase",
@@ -229,7 +229,7 @@ export default function HistoricoPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "24px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: "var(--text-primary)",
               }}
@@ -266,7 +266,7 @@ export default function HistoricoPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 fontWeight: 600,
                 textTransform: "uppercase",
@@ -277,7 +277,7 @@ export default function HistoricoPage() {
             <p
               style={{
                 margin: 0,
-                fontSize: "24px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: "var(--text-primary)",
               }}
@@ -308,7 +308,7 @@ export default function HistoricoPage() {
               border: "1px solid var(--border-default)",
               borderRadius: "8px",
               color: "var(--text-primary)",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               outline: "none",
             }}
           />
@@ -334,7 +334,7 @@ export default function HistoricoPage() {
           <p
             style={{
               color: "var(--text-primary)",
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               margin: "0 0 8px 0",
             }}
@@ -342,7 +342,7 @@ export default function HistoricoPage() {
             Archivo histórico vacío
           </p>
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             Aún no hay obras que hayan finalizado su ciclo completo.
           </p>
@@ -399,7 +399,7 @@ export default function HistoricoPage() {
                       background: "color-mix(in srgb, var(--status-info) 12%, transparent)",
                       color: "var(--status-info)",
                       borderRadius: "4px",
-                      fontSize: "11px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 700,
                       textTransform: "uppercase",
                     }}
@@ -408,7 +408,7 @@ export default function HistoricoPage() {
                   </span>
                   <span
                     style={{
-                      fontSize: "11px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       color: "var(--text-muted)",
                       textTransform: "uppercase",
@@ -419,7 +419,7 @@ export default function HistoricoPage() {
                 </div>
                 <h3
                   style={{
-                    fontSize: "18px",
+                    fontSize: "var(--tipo-titulo)",
                     fontWeight: 700,
                     color: "var(--text-primary)",
                     margin: "0 0 8px 0",
@@ -435,7 +435,7 @@ export default function HistoricoPage() {
                     alignItems: "center",
                     gap: "6px",
                     color: "var(--text-secondary)",
-                    fontSize: "13px",
+                    fontSize: "var(--tipo-caption)",
                   }}
                 >
                   <Building size={14} color="var(--primary)" />{" "}
@@ -458,7 +458,7 @@ export default function HistoricoPage() {
                     alignItems: "center",
                     gap: "8px",
                     color: "var(--text-secondary)",
-                    fontSize: "12px",
+                    fontSize: "var(--tipo-caption)",
                   }}
                 >
                   <MapPin size={14} color="var(--text-muted)" />{" "}
@@ -470,7 +470,7 @@ export default function HistoricoPage() {
                     alignItems: "center",
                     gap: "8px",
                     color: "var(--text-secondary)",
-                    fontSize: "12px",
+                    fontSize: "var(--tipo-caption)",
                   }}
                 >
                   <CalendarCheck size={14} color="var(--text-muted)" />
@@ -483,7 +483,7 @@ export default function HistoricoPage() {
                     alignItems: "center",
                     gap: "8px",
                     color: "var(--text-primary)",
-                    fontSize: "14px",
+                    fontSize: "var(--tipo-cuerpo)",
                     fontWeight: 600,
                     marginTop: "4px",
                   }}
@@ -520,7 +520,7 @@ export default function HistoricoPage() {
                     alignItems: "center",
                     gap: "4px",
                     color: "var(--primary)",
-                    fontSize: "13px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
                   }}
                 >

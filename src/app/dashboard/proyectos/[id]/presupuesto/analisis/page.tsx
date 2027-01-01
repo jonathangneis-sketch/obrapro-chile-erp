@@ -106,9 +106,9 @@ const TONO_CLASE: Record<ClaseABC, B2BBadgeTono> = {
 };
 
 const CABECERA_TABLA =
-  "border-b border-[var(--text-primary)] bg-[var(--bg-elevated)] text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]";
+  "border-b border-[var(--text-primary)] bg-[var(--bg-elevated)] text-left font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]";
 const TITULO_SECCION =
-  "mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+  "mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 const TRANSICION = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
@@ -250,7 +250,7 @@ export default function AnalisisPresupuestoPage() {
         />
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
             <B2BKpi etiqueta="Presupuesto" valor={formatCLP(t.presupuesto)} />
             <B2BKpi
               etiqueta="Costo real"
@@ -304,38 +304,38 @@ export default function AnalisisPresupuestoPage() {
                   Partidas con mayor sobrecosto proyectado
                 </h2>
                 {peores.length === 0 ? (
-                  <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+                  <p className="flex items-center gap-2 text-cuerpo text-[var(--text-primary)]">
                     <CheckCircle2 size={16} style={{ color: "var(--status-success)" }} aria-hidden />
                     Ninguna partida proyecta cerrar sobre su presupuesto con los datos actuales.
                   </p>
                 ) : (
                   <B2BTable className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] border-collapse text-sm">
+                    <table className="w-full min-w-[640px] border-collapse text-cuerpo">
                       <thead>
                         <tr className={CABECERA_TABLA}>
-                          <th className="px-3 py-2">Partida</th>
-                          <th className="px-3 py-2 text-right">Presupuesto</th>
-                          <th className="px-3 py-2 text-right">Real</th>
-                          <th className="px-3 py-2 text-right">Avance</th>
-                          <th className="px-3 py-2 text-right">Cierre estimado</th>
-                          <th className="px-3 py-2 text-right">Desviación</th>
+                          <th className="px-4 py-2">Partida</th>
+                          <th className="px-4 py-2 text-right">Presupuesto</th>
+                          <th className="px-4 py-2 text-right">Real</th>
+                          <th className="px-4 py-2 text-right">Avance</th>
+                          <th className="px-4 py-2 text-right">Cierre estimado</th>
+                          <th className="px-4 py-2 text-right">Desviación</th>
                         </tr>
                       </thead>
                       <tbody>
                         {peores.map((c) => (
                           <tr key={c.id} className="border-b border-[var(--border-subtle)]">
-                            <td className="px-3 py-2">
-                              <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{c.codigo}</span>{" "}
+                            <td className="px-4 py-2">
+                              <span className="whitespace-nowrap font-mono text-caption text-[var(--text-muted)]">{c.codigo}</span>{" "}
                               {c.descripcion}
-                              <div className="mt-1 flex flex-wrap gap-1">
+                              <div className="mt-2 flex flex-wrap gap-2">
                                 <B2BBadge tono={TONO_ESTADO[c.estado]}>{ETIQUETA_ESTADO[c.estado]}</B2BBadge>
                               </div>
                             </td>
-                            <td className="px-3 py-2 text-right font-mono">{formatCLP(c.presupuesto)}</td>
-                            <td className="px-3 py-2 text-right font-mono">{formatCLP(c.costoReal)}</td>
-                            <td className="px-3 py-2 text-right font-mono">{pct(c.avance, 0)}</td>
-                            <td className="px-3 py-2 text-right font-mono">{formatCLP(c.estimadoAlCierre)}</td>
-                            <td className="px-3 py-2 text-right font-mono" style={{ color: "var(--status-error)" }}>
+                            <td className="px-4 py-2 text-right font-mono">{formatCLP(c.presupuesto)}</td>
+                            <td className="px-4 py-2 text-right font-mono">{formatCLP(c.costoReal)}</td>
+                            <td className="px-4 py-2 text-right font-mono">{pct(c.avance, 0)}</td>
+                            <td className="px-4 py-2 text-right font-mono">{formatCLP(c.estimadoAlCierre)}</td>
+                            <td className="px-4 py-2 text-right font-mono" style={{ color: "var(--status-error)" }}>
                               {formatCLP(c.desviacionProyectada)} ({pct(c.desviacionPct)})
                             </td>
                           </tr>
@@ -344,7 +344,7 @@ export default function AnalisisPresupuestoPage() {
                     </table>
                   </B2BTable>
                 )}
-                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                <p className="mt-2 text-caption text-[var(--text-muted)]">
                   Cierre estimado = costo real ÷ avance, y nunca menor a real + comprometido. Una partida es
                   «crítica» si proyecta pasarse más de 10 % (criterio de gestión de ObraPro).
                 </p>
@@ -355,25 +355,25 @@ export default function AnalisisPresupuestoPage() {
                   Por especialidad
                 </h2>
                 <B2BTable className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] border-collapse text-sm">
+                  <table className="w-full min-w-[560px] border-collapse text-cuerpo">
                     <thead>
                       <tr className={CABECERA_TABLA}>
-                        <th className="px-3 py-2">Especialidad</th>
-                        <th className="px-3 py-2 text-right">Presupuesto</th>
-                        <th className="px-3 py-2 text-right">Real</th>
-                        <th className="px-3 py-2 text-right">Avance</th>
-                        <th className="px-3 py-2 text-right">Desviación proyectada</th>
+                        <th className="px-4 py-2">Especialidad</th>
+                        <th className="px-4 py-2 text-right">Presupuesto</th>
+                        <th className="px-4 py-2 text-right">Real</th>
+                        <th className="px-4 py-2 text-right">Avance</th>
+                        <th className="px-4 py-2 text-right">Desviación proyectada</th>
                       </tr>
                     </thead>
                     <tbody>
                       {Object.entries(control.porEspecialidad).map(([nombre, x]) => (
                         <tr key={nombre} className="border-b border-[var(--border-subtle)]">
-                          <td className="px-3 py-2">{nombre}</td>
-                          <td className="px-3 py-2 text-right font-mono">{formatCLP(x.presupuesto)}</td>
-                          <td className="px-3 py-2 text-right font-mono">{formatCLP(x.costoReal)}</td>
-                          <td className="px-3 py-2 text-right font-mono">{pct(x.avance, 0)}</td>
+                          <td className="px-4 py-2">{nombre}</td>
+                          <td className="px-4 py-2 text-right font-mono">{formatCLP(x.presupuesto)}</td>
+                          <td className="px-4 py-2 text-right font-mono">{formatCLP(x.costoReal)}</td>
+                          <td className="px-4 py-2 text-right font-mono">{pct(x.avance, 0)}</td>
                           <td
-                            className="px-3 py-2 text-right font-mono"
+                            className="px-4 py-2 text-right font-mono"
                             style={{ color: x.desviacionProyectada < 0 ? "var(--status-error)" : undefined }}
                           >
                             {formatCLP(x.desviacionProyectada)}
@@ -400,17 +400,17 @@ export default function AnalisisPresupuestoPage() {
                 />
               ) : (
                 <>
-                  <p className="text-sm text-[var(--text-primary)]">
+                  <p className="text-cuerpo text-[var(--text-primary)]">
                     Cubicación «{cubicacion?.nombre || "sin nombre"}», guardada{" "}
                     {formatFechaHoraChile(cubicacion?.updatedAt)}. Se compara su cantidad neta con la cantidad de
                     cada partida y la diferencia se valoriza al precio unitario.
                   </p>
                   {conciliacion.sinAprobar && (
-                    <B2BPanel relleno="compacto" className="border-[var(--status-warning)] text-sm">
+                    <B2BPanel relleno="compacto" className="border-[var(--status-warning)] text-cuerpo">
                       La cubicación incluye líneas que aún no están aprobadas: la comparación es preliminar.
                     </B2BPanel>
                   )}
-                  <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
                     <B2BKpi
                       etiqueta="Partidas que cuadran"
                       valor={`${conciliacion.resumen.cuadran} de ${conciliacion.resumen.partidas}`}
@@ -440,8 +440,8 @@ export default function AnalisisPresupuestoPage() {
                       <ul className="space-y-2">
                         {conciliacion.hallazgos.slice(0, 50).map((h, i) => (
                           <li key={`${h.tipo}-${h.lineaIds.join("-")}-${i}`}>
-                            <B2BPanel relleno="compacto" className="text-sm">
-                              <div className="mb-1">
+                            <B2BPanel relleno="compacto" className="text-cuerpo">
+                              <div className="mb-2">
                                 <B2BBadge tono={h.tipo === "DOBLE_CONTEO" ? "alerta" : "pro"}>
                                   {h.tipo === "LINEA_HUERFANA"
                                     ? "Sin partida"
@@ -461,39 +461,39 @@ export default function AnalisisPresupuestoPage() {
                   )}
 
                   <B2BTable className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] border-collapse text-sm">
+                    <table className="w-full min-w-[720px] border-collapse text-cuerpo">
                       <thead>
                         <tr className={CABECERA_TABLA}>
-                          <th className="px-3 py-2">Partida</th>
-                          <th className="px-3 py-2 text-right">Presupuesto</th>
-                          <th className="px-3 py-2 text-right">Cubicado</th>
-                          <th className="px-3 py-2 text-right">Diferencia</th>
-                          <th className="px-3 py-2 text-right">Impacto</th>
+                          <th className="px-4 py-2">Partida</th>
+                          <th className="px-4 py-2 text-right">Presupuesto</th>
+                          <th className="px-4 py-2 text-right">Cubicado</th>
+                          <th className="px-4 py-2 text-right">Diferencia</th>
+                          <th className="px-4 py-2 text-right">Impacto</th>
                         </tr>
                       </thead>
                       <tbody>
                         {conciliacion.filas.map((f) => (
                           <tr key={f.partidaId} className="border-b border-[var(--border-subtle)]">
-                            <td className="px-3 py-2">
-                              <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{f.codigo}</span>{" "}
+                            <td className="px-4 py-2">
+                              <span className="whitespace-nowrap font-mono text-caption text-[var(--text-muted)]">{f.codigo}</span>{" "}
                               {f.descripcion}
-                              <div className="mt-1">
+                              <div className="mt-2">
                                 <B2BBadge tono={TONO_CONCILIACION[f.estado]}>{ETIQUETA_CONCILIACION[f.estado]}</B2BBadge>
                               </div>
                             </td>
-                            <td className="px-3 py-2 text-right font-mono">
+                            <td className="px-4 py-2 text-right font-mono">
                               {formatNumeroDecimal(f.cantidadPresupuesto, 2)} {f.unidad}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono">
+                            <td className="px-4 py-2 text-right font-mono">
                               {f.lineasAprobadas > 0 ? `${formatNumeroDecimal(f.cantidadAprobada, 2)} ${f.unidad}` : "Sin registro"}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono">
+                            <td className="px-4 py-2 text-right font-mono">
                               {f.lineasAprobadas > 0 && f.diferenciaPct !== null
                                 ? `${formatNumeroDecimal(f.diferencia, 2)} (${pct(f.diferenciaPct)})`
                                 : "Sin registro"}
                             </td>
                             <td
-                              className="px-3 py-2 text-right font-mono"
+                              className="px-4 py-2 text-right font-mono"
                               style={{ color: f.impacto > 0 ? "var(--status-error)" : undefined }}
                             >
                               {f.lineasAprobadas > 0 ? formatCLP(f.impacto) : "Sin registro"}
@@ -503,7 +503,7 @@ export default function AnalisisPresupuestoPage() {
                       </tbody>
                     </table>
                   </B2BTable>
-                  <p className="text-xs text-[var(--text-muted)]">
+                  <p className="text-caption text-[var(--text-muted)]">
                     El vínculo línea → partida es explícito (clave de cubicación); nada se asocia por parecido de
                     nombre. Se usa la cantidad neta: la merma la aplica el APU, por lo que sumarla aquí la cobraría dos
                     veces.
@@ -515,7 +515,7 @@ export default function AnalisisPresupuestoPage() {
 
           {pestana === "pareto" && (
             <motion.section key="pareto" {...TRANSICION} aria-label="Pareto ABC" className="space-y-4">
-              <div className="grid grid-cols-1 @sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 @sm:grid-cols-3 gap-4">
                 {(["A", "B", "C"] as const).map((c) => (
                   <B2BKpi
                     key={c}
@@ -525,41 +525,41 @@ export default function AnalisisPresupuestoPage() {
                   />
                 ))}
               </div>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-caption text-[var(--text-muted)]">
                 Clase A: las partidas que concentran hasta el primer 80 % del costo; B hasta 95 %; C el resto.
                 Es donde conviene cotizar, negociar y controlar primero.
               </p>
               <B2BTable className="overflow-x-auto">
-                <table className="w-full min-w-[560px] border-collapse text-sm">
+                <table className="w-full min-w-[560px] border-collapse text-cuerpo">
                   <thead>
                     <tr className={CABECERA_TABLA}>
-                      <th className="px-3 py-2">Clase</th>
-                      <th className="px-3 py-2">Partida</th>
-                      <th className="px-3 py-2 text-right">Monto</th>
-                      <th className="px-3 py-2 text-right">% del total</th>
-                      <th className="px-3 py-2 text-right">% acumulado</th>
+                      <th className="px-4 py-2">Clase</th>
+                      <th className="px-4 py-2">Partida</th>
+                      <th className="px-4 py-2 text-right">Monto</th>
+                      <th className="px-4 py-2 text-right">% del total</th>
+                      <th className="px-4 py-2 text-right">% acumulado</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pareto.filas.slice(0, 40).map((f) => (
                       <tr key={f.id} className="border-b border-[var(--border-subtle)]">
-                        <td className="px-3 py-2">
+                        <td className="px-4 py-2">
                           <B2BBadge tono={TONO_CLASE[f.clase]}>{f.clase}</B2BBadge>
                         </td>
-                        <td className="px-3 py-2">
-                          <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{f.codigo}</span>{" "}
+                        <td className="px-4 py-2">
+                          <span className="whitespace-nowrap font-mono text-caption text-[var(--text-muted)]">{f.codigo}</span>{" "}
                           {f.descripcion}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono">{formatCLP(f.monto)}</td>
-                        <td className="px-3 py-2 text-right font-mono">{pct(f.pct)}</td>
-                        <td className="px-3 py-2 text-right font-mono">{pct(f.pctAcumulado)}</td>
+                        <td className="px-4 py-2 text-right font-mono">{formatCLP(f.monto)}</td>
+                        <td className="px-4 py-2 text-right font-mono">{pct(f.pct)}</td>
+                        <td className="px-4 py-2 text-right font-mono">{pct(f.pctAcumulado)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </B2BTable>
               {pareto.filas.length > 40 && (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-caption text-[var(--text-muted)]">
                   Se muestran las 40 partidas de mayor monto de {pareto.filas.length}.
                 </p>
               )}
@@ -567,27 +567,27 @@ export default function AnalisisPresupuestoPage() {
           )}
 
           {pestana === "auditoria" && (
-            <motion.section key="auditoria" {...TRANSICION} aria-label="Auditoría del presupuesto" className="space-y-3">
+            <motion.section key="auditoria" {...TRANSICION} aria-label="Auditoría del presupuesto" className="space-y-4">
               {auditoria.hallazgos.length === 0 ? (
-                <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+                <p className="flex items-center gap-2 text-cuerpo text-[var(--text-primary)]">
                   <CheckCircle2 size={16} style={{ color: "var(--status-success)" }} aria-hidden />
                   No se encontraron errores de aritmética, duplicados ni rangos en las {partidas.length} partidas.
                 </p>
               ) : (
                 <>
-                  <p className="text-sm text-[var(--text-primary)]">
+                  <p className="text-cuerpo text-[var(--text-primary)]">
                     {auditoria.errores} errores y {auditoria.advertencias} advertencias en{" "}
                     {auditoria.partidasConHallazgos} partidas.
                   </p>
                   <ul className="space-y-2">
                     {auditoria.hallazgos.slice(0, 100).map((h, i) => (
                       <li key={`${h.partidaId}-${h.regla}-${i}`}>
-                        <B2BPanel relleno="compacto" className="text-sm">
-                        <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <B2BPanel relleno="compacto" className="text-cuerpo">
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
                           <B2BBadge tono={h.severidad === "ERROR" ? "alerta" : "pro"}>
                             {h.severidad === "ERROR" ? "Error" : "Advertencia"}
                           </B2BBadge>
-                          <span className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{h.codigo}</span>
+                          <span className="whitespace-nowrap font-mono text-caption text-[var(--text-muted)]">{h.codigo}</span>
                         </div>
                         {h.mensaje}
                         </B2BPanel>
@@ -596,7 +596,7 @@ export default function AnalisisPresupuestoPage() {
                   </ul>
                 </>
               )}
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-caption text-[var(--text-muted)]">
                 Solo revisa lo verificable con los propios datos: aritmética, duplicados y rangos. No juzga si un
                 precio es «de mercado» ni cita normativa.
               </p>
@@ -605,16 +605,16 @@ export default function AnalisisPresupuestoPage() {
 
           {pestana === "escenarios" && (
             <motion.section key="escenarios" {...TRANSICION} aria-label="Escenarios de precio" className="space-y-4">
-              <p className="text-sm text-[var(--text-primary)]">
+              <p className="text-cuerpo text-[var(--text-primary)]">
                 Indica cuánto sube (+) o baja (−) el precio de cada especialidad y mira el efecto en el costo
                 directo y en el total.
               </p>
-              <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
                 {especialidades.map((e) => (
                   <B2BPanel key={e} relleno="compacto">
-                  <label className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-[var(--text-primary)]">{e}</span>
-                    <span className="flex items-center gap-1">
+                  <label className="flex items-center justify-between gap-4">
+                    <span className="text-cuerpo text-[var(--text-primary)]">{e}</span>
+                    <span className="flex items-center gap-2">
                       <input
                         type="number"
                         inputMode="decimal"
@@ -622,16 +622,16 @@ export default function AnalisisPresupuestoPage() {
                         value={variaciones[e] ?? ""}
                         placeholder="0"
                         onChange={(ev) => setVariaciones((v) => ({ ...v, [e]: ev.target.value }))}
-                        className="min-h-[44px] w-20 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-2 text-right font-mono text-sm font-bold text-[var(--text-primary)]"
+                        className="min-h-[44px] w-20 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-2 text-right font-mono text-cuerpo font-bold text-[var(--text-primary)]"
                         aria-label={`Variación de precio de ${e}, en porcentaje`}
                       />
-                      <span className="font-mono text-sm">%</span>
+                      <span className="font-mono text-cuerpo">%</span>
                     </span>
                   </label>
                   </B2BPanel>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
                 <B2BKpi etiqueta="Costo directo base" valor={formatCLP(sensibilidad.base.costoDirecto)} />
                 <B2BKpi
                   etiqueta="Costo directo con escenario"
@@ -645,7 +645,7 @@ export default function AnalisisPresupuestoPage() {
                 />
                 <B2BKpi etiqueta="Variación del costo directo" valor={pct(sensibilidad.combinado.deltaPct)} />
               </div>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-caption text-[var(--text-muted)]">
                 El total usa la configuración económica por defecto de ObraPro (gastos generales, imprevistos,
                 utilidad e IVA): son valores semilla sin respaldo normativo; ajústalos a tu contrato en el pie de
                 presupuesto.

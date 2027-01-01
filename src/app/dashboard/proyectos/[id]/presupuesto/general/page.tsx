@@ -19,7 +19,7 @@ export default function PresupuestoGeneralPage() {
   return (
     <div className="relative p-4 @3xl:p-8 w-full max-w-7xl mx-auto overflow-hidden">
       {!proyectoId ? (
-        <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+        <p className="text-cuerpo" style={{ color: "var(--text-muted)" }}>
           Selecciona un proyecto para ver su presupuesto maestro.
         </p>
       ) : (

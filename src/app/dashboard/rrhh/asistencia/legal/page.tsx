@@ -38,7 +38,7 @@ export default function AsistenciaLegalPage() {
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 @md:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
           <BackLink href="/dashboard/rrhh/asistencia" label="Volver a Asistencia" />
-          <div className="flex min-w-0 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
+          <div className="flex min-w-0 items-center gap-2 px-4 py-2 rounded-lg text-caption font-bold border bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] border-[color-mix(in_srgb,var(--status-info)_20%,transparent)]">
             <ShieldCheck size={14} className="shrink-0" />
             Registro interno de asistencia
           </div>
@@ -55,9 +55,9 @@ export default function AsistenciaLegalPage() {
 
         <Tabs defaultValue="conciliacion" className="w-full">
           <TabsList className="mb-6 flex w-full max-w-full justify-start overflow-x-auto @xl:inline-flex @xl:w-auto bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">
-            <TabsTrigger value="carga" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Carga Diaria</TabsTrigger>
-            <TabsTrigger value="conciliacion" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Conciliación</TabsTrigger>
-            <TabsTrigger value="reporte" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-sm font-semibold">Reporte Global</TabsTrigger>
+            <TabsTrigger value="carga" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-cuerpo font-semibold">Carga Diaria</TabsTrigger>
+            <TabsTrigger value="conciliacion" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-cuerpo font-semibold">Conciliación</TabsTrigger>
+            <TabsTrigger value="reporte" className="shrink-0 rounded-lg px-4 @md:px-6 py-2 text-cuerpo font-semibold">Reporte Global</TabsTrigger>
           </TabsList>
 
           <TabsContent value="carga" className="mt-0">

@@ -36,44 +36,44 @@ function FilaRestriccion({
   ocupado: boolean;
 }) {
   return (
-    <li className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="border border-[var(--text-primary)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+    <li className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-base)] p-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+        <span className="border border-[var(--text-primary)] px-2 py-0.5 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           {ETIQUETA_TIPO[r.tipo]}
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{ETIQUETA_FUENTE[r.fuente]}</span>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">{ETIQUETA_FUENTE[r.fuente]}</span>
+        <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           {r.bloqueante ? "Impide iniciar" : "No impide iniciar"}
         </span>
         {r.enRiesgo ? (
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">
+          <span className="inline-flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--status-error)]">
             <Clock size={11} aria-hidden /> En riesgo de no llegar
           </span>
         ) : null}
       </div>
-      <p className="mt-2 break-words text-[13px] font-semibold leading-snug text-[var(--text-primary)]">{r.descripcion}</p>
-      {r.detalle ? <p className="mt-0.5 break-words text-xs leading-relaxed text-[var(--text-secondary)]">{r.detalle}</p> : null}
-      <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs @md:grid-cols-2">
+      <p className="mt-2 break-words text-caption font-semibold leading-snug text-[var(--text-primary)]">{r.descripcion}</p>
+      {r.detalle ? <p className="mt-2 break-words text-caption leading-relaxed text-[var(--text-secondary)]">{r.detalle}</p> : null}
+      <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-caption @md:grid-cols-2">
         <div>
-          <dt className="inline font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Quién la libera: </dt>
+          <dt className="inline font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">Quién la libera: </dt>
           <dd className={`inline ${r.responsable ? "text-[var(--text-primary)]" : "italic text-[var(--text-secondary)]"}`}>
             {r.responsable ?? "no está registrado en los datos de origen"}
           </dd>
         </div>
         <div>
-          <dt className="inline font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Cuándo: </dt>
+          <dt className="inline font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">Cuándo: </dt>
           <dd className="inline text-[var(--text-primary)]">{textoLiberacion(r)}</dd>
         </div>
       </dl>
       {r.referencia?.numero ? (
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Origen: {r.referencia.numero}</p>
+        <p className="mt-2 font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">Origen: {r.referencia.numero}</p>
       ) : null}
 
-      <div className="mt-3">
+      <div className="mt-4">
         {r.tarjetaPlanSemanalId ? (
           <Link
             href={`/dashboard/proyectos/${proyectoId}/plan-semanal`}
-            className="inline-flex min-h-11 items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] underline underline-offset-4"
+            className="inline-flex min-h-11 items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] underline underline-offset-4"
           >
             <Link2 size={13} aria-hidden /> Ya tiene tarjeta en el Plan semanal
           </Link>
@@ -107,23 +107,23 @@ export function ActividadCard({ actividad: a, proyectoId, onCrearTarjetas, ocupa
         aria-expanded={abierto}
         aria-controls={panelId}
         onClick={() => setAbierto((v) => !v)}
-        className="flex min-h-11 w-full min-w-0 items-start gap-3 p-3 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+        className="flex min-h-11 w-full min-w-0 items-start gap-4 p-4 text-left transition-colors hover:bg-[var(--bg-elevated)]"
       >
         <span className="min-w-0 flex-1">
-          <span className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             <EstadoMarca estado={a.estado} />
             {a.inicioVencido ? (
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">Inicio ya vencido</span>
+              <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">Inicio ya vencido</span>
             ) : null}
             {a.atrasada && a.diasAtrasoFin !== null ? (
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">Atrasada {a.diasAtrasoFin} día(s)</span>
+              <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">Atrasada {a.diasAtrasoFin} día(s)</span>
             ) : null}
           </span>
-          <span className={`block break-words text-sm leading-snug text-[var(--text-primary)] ${PESO_TITULO_ESTADO[a.estado]}`}>
-            {a.codigo ? <span className="font-mono text-[10px] font-normal text-[var(--text-muted)]">{a.codigo} · </span> : null}
+          <span className={`block break-words text-cuerpo leading-snug text-[var(--text-primary)] ${PESO_TITULO_ESTADO[a.estado]}`}>
+            {a.codigo ? <span className="font-mono text-caption font-normal text-[var(--text-muted)]">{a.codigo} · </span> : null}
             {a.nombre}
           </span>
-          <span className="mt-1 block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+          <span className="mt-2 block font-mono text-caption uppercase tracking-wider text-[var(--text-muted)]">
             {a.sinFecha ? "Sin fechas en el cronograma" : `${fechaOVacio(a.inicio)} a ${fechaOVacio(a.fin)}`}
             {a.avance !== null ? ` · avance ${Math.round(a.avance)}%` : " · avance sin dato"}
             {a.restricciones.length > 0
@@ -131,7 +131,7 @@ export function ActividadCard({ actividad: a, proyectoId, onCrearTarjetas, ocupa
               : ""}
           </span>
         </span>
-        <ChevronDown size={16} aria-hidden className={`mt-1 shrink-0 text-[var(--text-secondary)] transition-transform ${abierto ? "rotate-180" : ""}`} />
+        <ChevronDown size={16} aria-hidden className={`mt-2 shrink-0 text-[var(--text-secondary)] transition-transform ${abierto ? "rotate-180" : ""}`} />
       </button>
 
       <AnimatePresence initial={false}>
@@ -145,10 +145,10 @@ export function ActividadCard({ actividad: a, proyectoId, onCrearTarjetas, ocupa
             transition={{ duration: 0.175 }}
             className="overflow-hidden"
           >
-            <div className="space-y-3 border-t border-[var(--border-subtle)] p-3">
+            <div className="space-y-4 border-t border-[var(--border-subtle)] p-4">
               {a.responsable ? (
-                <p className="text-xs text-[var(--text-secondary)]">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Responsable de la actividad: </span>
+                <p className="text-caption text-[var(--text-secondary)]">
+                  <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">Responsable de la actividad: </span>
                   {a.responsable}
                 </p>
               ) : null}
@@ -172,7 +172,7 @@ export function ActividadCard({ actividad: a, proyectoId, onCrearTarjetas, ocupa
                   ) : null}
                 </>
               ) : (
-                <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
                   {a.estado === "lista"
                     ? "No hay restricciones registradas para esta actividad en los datos cruzados."
                     : "Esta actividad no tiene restricciones puntuales asociadas."}
@@ -181,8 +181,8 @@ export function ActividadCard({ actividad: a, proyectoId, onCrearTarjetas, ocupa
 
               {a.cumplidas.length > 0 ? (
                 <div>
-                  <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Verificado</p>
-                  <ul className="space-y-0.5 text-xs text-[var(--text-secondary)]">
+                  <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Verificado</p>
+                  <ul className="space-y-2 text-caption text-[var(--text-secondary)]">
                     {a.cumplidas.map((c, i) => (
                       <li key={i}>
                         <span className="font-semibold">{ETIQUETA_TIPO[c.tipo]}:</span> {c.descripcion}
@@ -193,13 +193,13 @@ export function ActividadCard({ actividad: a, proyectoId, onCrearTarjetas, ocupa
               ) : null}
 
               {a.fuentesSinCruce.length > 0 ? (
-                <p className="border-l-2 border-[var(--text-secondary)] pl-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p className="border-l-2 border-[var(--text-secondary)] pl-2 text-caption leading-relaxed text-[var(--text-secondary)]">
                   No se pudo verificar con: {a.fuentesSinCruce.map((f) => ETIQUETA_FUENTE[f]).join(", ")}. Falta el dato o el vínculo con esta actividad.
                 </p>
               ) : null}
 
               {a.avisos.map((t, i) => (
-                <p key={i} className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p key={i} className="text-caption leading-relaxed text-[var(--text-secondary)]">
                   {t}
                 </p>
               ))}

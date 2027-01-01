@@ -31,7 +31,7 @@ export default function PartidaCardTabs({
   onAddHerr: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-2">
       {TABS.map((tab) => {
         const active = activeTab === tab.id;
         const Icon = tab.icon;
@@ -42,7 +42,7 @@ export default function PartidaCardTabs({
           <button
             key={tab.id}
             onClick={() => onChangeTab(tab.id)}
-            className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-colors"
+            className="shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-lg text-caption font-black uppercase tracking-wider transition-colors"
             style={{
               background: active ? tab.bg : "transparent",
               border: `1px solid ${active ? tab.border : "var(--border-subtle)"}`,
@@ -52,7 +52,7 @@ export default function PartidaCardTabs({
             <Icon size={9} />
             {tab.label}
             <span
-              className="text-[9.5px] font-black px-1 py-0.5 rounded"
+              className="text-caption font-black px-1 py-0.5 rounded"
               style={{
                 background: active ? tab.border : "var(--border-subtle)",
                 color: active ? tab.color : "var(--text-secondary)",
@@ -64,12 +64,12 @@ export default function PartidaCardTabs({
           </button>
         );
       })}
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-2">
         {/* Botón agregar contextual */}
         {activeTab === "mat" && (
           <button
             onClick={onAddMat}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-transform hover:scale-105"
+            className="flex items-center gap-2 px-2 py-2 rounded-lg text-caption font-black uppercase transition-transform hover:scale-105"
             style={{
               background: "var(--bg-elevated)",
               border: "1px solid var(--border-default)",
@@ -82,7 +82,7 @@ export default function PartidaCardTabs({
         {activeTab === "mo" && (
           <button
             onClick={onAddMO}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-transform hover:scale-105"
+            className="flex items-center gap-2 px-2 py-2 rounded-lg text-caption font-black uppercase transition-transform hover:scale-105"
             style={{
               background: "color-mix(in srgb, var(--primary) 8%, transparent)",
               border: "1px solid color-mix(in srgb, var(--primary) 25%, transparent)",
@@ -95,7 +95,7 @@ export default function PartidaCardTabs({
         {activeTab === "herr" && (
           <button
             onClick={onAddHerr}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10.5px] font-black uppercase transition-transform hover:scale-105"
+            className="flex items-center gap-2 px-2 py-2 rounded-lg text-caption font-black uppercase transition-transform hover:scale-105"
             style={{
               background: "var(--bg-elevated)",
               border: "1px solid var(--border-default)",

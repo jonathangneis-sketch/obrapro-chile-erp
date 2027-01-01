@@ -270,7 +270,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </p>
       </div>
 
-      <p className="mb-4 text-[12px] text-[var(--text-secondary)]">
+      <p className="mb-4 text-caption text-[var(--text-secondary)]">
         Es solo esta obra, como referencia. El F29 que se declara es el de la empresa, en Finanzas, Impuestos (F29): suma
         las demás obras, las facturas y las notas de crédito.
       </p>
@@ -556,7 +556,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                     targetElementId="f29-report-container"
                     filename={`F29_${mesCorte}.pdf`}
                     label="Exportar Borrador F29"
-                    className="bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] border-transparent px-6 py-3"
+                    className="bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] border-transparent px-6 py-4"
                   />
                 </div>
               </div>

@@ -133,9 +133,9 @@ function LibrosModule() {
         titulo="Libros de compras y ventas"
         descripcion="Registro mensual de documentos tributarios, calculado desde tus facturas, gastos de proyecto, estados de pago y notas de crédito/débito (Art. 59 DL 825)."
         acciones={
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-4">
             <div>
-              <label htmlFor="libros-periodo" className="block mb-1 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
+              <label htmlFor="libros-periodo" className="block mb-2 text-caption font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
                 Periodo
               </label>
               <input
@@ -143,7 +143,7 @@ function LibrosModule() {
                 type="month"
                 value={periodo}
                 onChange={(e) => e.target.value && setPeriodo(e.target.value)}
-                className="px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                className="px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
             <B2BButton
@@ -192,11 +192,11 @@ function LibrosModule() {
             key={k.label}
             relleno="normal" className="min-w-0"
           >
-            <p className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="text-caption font-mono font-black uppercase tracking-widest text-[var(--text-muted)]">
               {k.label}
             </p>
             <p
-              className="text-2xl font-mono font-black mt-2 whitespace-nowrap tabular-nums truncate"
+              className="text-titulo font-mono font-black mt-2 whitespace-nowrap tabular-nums truncate"
               style={{ color: loading || k.v === undefined ? "var(--text-muted)" : `var(${k.tok})` }}
             >
               {loading || k.v === undefined ? "--" : fmt(k.v)}
@@ -211,7 +211,7 @@ function LibrosModule() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`shrink-0 whitespace-nowrap px-4 @md:px-6 py-3 text-[12px] font-mono font-black uppercase tracking-widest border-b-2 -mb-px transition-colors ${
+            className={`shrink-0 whitespace-nowrap px-4 @md:px-6 py-4 text-caption font-mono font-black uppercase tracking-widest border-b-2 -mb-px transition-colors ${
               tab === t
                 ? "border-[var(--primary)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -245,7 +245,7 @@ function LibrosModule() {
               ].map((h, i) => (
                 <th
                   key={h}
-                  className={`px-4 py-3 text-[10px] font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${i >= 4 ? "text-right" : ""}`}
+                  className={`px-4 py-4 text-caption font-mono font-black uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap ${i >= 4 ? "text-right" : ""}`}
                 >
                   {h}
                 </th>
@@ -275,7 +275,7 @@ function LibrosModule() {
                     key={`${l.tipoDocumento}-${l.documentoId}`}
                     className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
                   >
-                    <td className="px-4 py-3 text-[12px] font-mono font-bold whitespace-nowrap">
+                    <td className="px-4 py-4 text-caption font-mono font-bold whitespace-nowrap">
                       <span
                         style={
                           l.esAnulacion
@@ -286,27 +286,27 @@ function LibrosModule() {
                         {ETIQUETA[l.tipoDocumento] ?? l.tipoDocumento}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono whitespace-nowrap">
+                    <td className="px-4 py-4 text-caption font-mono whitespace-nowrap">
                       {l.folio}
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-4 text-caption font-mono text-[var(--text-secondary)] whitespace-nowrap tabular-nums">
                       {formatFechaCL(l.fechaEmision)}
                     </td>
-                    <td className="px-4 py-3 text-[12px]">
+                    <td className="px-4 py-4 text-caption">
                       {l.razonSocial}
                       {l.rutContraparte && (
-                        <span className="block text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                        <span className="block text-caption font-mono text-[var(--text-muted)] whitespace-nowrap">
                           {l.rutContraparte}
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono text-right whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-4 text-caption font-mono text-right whitespace-nowrap tabular-nums">
                       {fmt(l.montoNeto * s)}
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono text-right whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-4 text-caption font-mono text-right whitespace-nowrap tabular-nums">
                       {fmt(l.montoIva * s)}
                     </td>
-                    <td className="px-4 py-3 text-[12px] font-mono font-bold text-right whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-4 text-caption font-mono font-bold text-right whitespace-nowrap tabular-nums">
                       {fmt(l.montoTotal * s)}
                     </td>
                   </tr>
@@ -318,17 +318,17 @@ function LibrosModule() {
               <tr>
                 <td
                   colSpan={4}
-                  className="px-4 py-3 text-[11px] font-mono font-black uppercase tracking-widest"
+                  className="px-4 py-4 text-caption font-mono font-black uppercase tracking-widest"
                 >
                   Total · {libro.cantidadDocumentos} documentos
                 </td>
-                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">
+                <td className="px-4 py-4 text-caption font-mono font-black text-right whitespace-nowrap tabular-nums">
                   {fmt(libro.totalNeto)}
                 </td>
-                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">
+                <td className="px-4 py-4 text-caption font-mono font-black text-right whitespace-nowrap tabular-nums">
                   {fmt(libro.totalIva)}
                 </td>
-                <td className="px-4 py-3 text-[12px] font-mono font-black text-right whitespace-nowrap tabular-nums">
+                <td className="px-4 py-4 text-caption font-mono font-black text-right whitespace-nowrap tabular-nums">
                   {fmt(libro.totalGeneral)}
                 </td>
               </tr>
@@ -336,14 +336,14 @@ function LibrosModule() {
           )}
         </table>
         {!loading && libro?.cantidadDocumentos === 0 && (
-          <div className="p-10 text-center text-[13px] text-[var(--text-muted)]">
+          <div className="p-10 text-center text-caption text-[var(--text-muted)]">
             Sin documentos en {periodo} para el libro de {tab}.
           </div>
         )}
       </motion.div>
 
-      <div className="flex gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[12px] text-[var(--text-secondary)]">
-        <Info size={16} className="shrink-0 mt-0.5 text-[var(--status-info)]" />
+      <div className="flex gap-4 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-caption text-[var(--text-secondary)]">
+        <Info size={16} className="shrink-0 mt-2 text-[var(--status-info)]" />
         <p className="min-w-0">
           Las facturas registradas a nivel de organización guardan solo el monto
           total, por lo que su neto e IVA se derivan asumiendo afectas a 19%.

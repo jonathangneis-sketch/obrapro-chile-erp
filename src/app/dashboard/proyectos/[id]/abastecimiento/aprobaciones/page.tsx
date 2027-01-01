@@ -124,7 +124,7 @@ export default function BandejaAprobacionesPage({
 
   if (loading) {
     return (
-      <div className="p-6 text-sm text-[var(--text-secondary)]">
+      <div className="p-6 text-cuerpo text-[var(--text-secondary)]">
         Cargando bandeja...
       </div>
     );
@@ -144,24 +144,24 @@ export default function BandejaAprobacionesPage({
         descripcion="Auditoría y control de Órdenes de Compra retenidas por el Escudo Financiero."
       />
       {errorCarga && (
-        <div className="p-3 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-sm text-[var(--status-error)]">
+        <div className="p-4 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-cuerpo text-[var(--status-error)]">
           {errorCarga}
         </div>
       )}
       {/* KPI */}
       <div className="flex flex-wrap gap-4">
         <Card className="px-4 py-2 bg-[var(--bg-elevated)] border-[var(--border-subtle)]">
-          <div className="text-xs text-[var(--text-muted)] uppercase font-semibold">
+          <div className="text-caption text-[var(--text-muted)] uppercase font-semibold">
             Pendientes
           </div>
-          <div className="text-xl font-bold font-mono">{ordenes.length}</div>
+          <div className="text-titulo font-bold font-mono">{ordenes.length}</div>
         </Card>
         <Card className="px-4 py-2 border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]">
-          <div className="text-xs text-[var(--status-error)] uppercase font-semibold flex items-center gap-1">
+          <div className="text-caption text-[var(--status-error)] uppercase font-semibold flex items-center gap-2">
             <AlertTriangle className="w-3 h-3" aria-hidden />
             Monto en Alerta
           </div>
-          <div className="text-xl font-bold font-mono text-[var(--status-error)]">
+          <div className="text-titulo font-bold font-mono text-[var(--status-error)]">
             {formatearMonto(montoEnAlerta)}
           </div>
         </Card>
@@ -171,10 +171,10 @@ export default function BandejaAprobacionesPage({
       {ordenes.length === 0 ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center border-dashed border-[var(--border-subtle)]">
           <CheckCircle className="w-12 h-12 text-[var(--status-success)] mb-4 opacity-50" />
-          <h3 className="text-lg font-medium text-[var(--text-primary)]">
+          <h3 className="text-titulo font-medium text-[var(--text-primary)]">
             Bandeja limpia
           </h3>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-cuerpo text-[var(--text-secondary)]">
             No hay órdenes de compra pendientes de aprobación.
           </p>
         </Card>
@@ -201,8 +201,8 @@ export default function BandejaAprobacionesPage({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-sm font-semibold truncate">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-cuerpo font-semibold truncate">
                       {oc.proveedorNombre}
                     </span>
                     <Badge
@@ -216,11 +216,11 @@ export default function BandejaAprobacionesPage({
                       {oc.numero}
                     </Badge>
                   </div>
-                  <div className="text-xs text-[var(--text-secondary)] mb-2">
+                  <div className="text-caption text-[var(--text-secondary)] mb-2">
                     {oc.items.length} ítems • {formatearMonto(oc.total, oc.moneda)}
                   </div>
                   {oc.tieneDesviacion && (
-                    <div className="text-xs text-[var(--status-error)] font-medium truncate">
+                    <div className="text-caption text-[var(--status-error)] font-medium truncate">
                       Desviación financiera detectada
                     </div>
                   )}
@@ -236,7 +236,7 @@ export default function BandejaAprobacionesPage({
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-2xl sm:max-w-2xl max-h-[90dvh] overflow-y-auto bg-[var(--bg-surface)] border-[var(--border-subtle)]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg">
+            <DialogTitle className="flex items-center gap-2 text-titulo">
               Auditoría de Orden de Compra {ocSeleccionada?.numero}
             </DialogTitle>
             <DialogDescription>
@@ -247,7 +247,7 @@ export default function BandejaAprobacionesPage({
           {ocSeleccionada && (
             <div className="space-y-4 py-4">
               {ocSeleccionada.tieneDesviacion && (
-                <div className="p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg text-sm text-[var(--status-error)]">
+                <div className="p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg text-cuerpo text-[var(--status-error)]">
                   <div className="font-bold flex items-center gap-2 mb-2">
                     <AlertTriangle className="w-4 h-4" />
                     Alerta de Escudo Financiero
@@ -260,8 +260,8 @@ export default function BandejaAprobacionesPage({
 
               <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[520px] text-sm text-left">
-                    <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
+                  <table className="w-full min-w-[520px] text-cuerpo text-left">
+                    <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-caption uppercase text-[var(--text-muted)]">
                       <tr>
                         <th className="px-4 py-2 font-medium">Descripción</th>
                         <th className="px-4 py-2 font-medium">Cant.</th>
@@ -296,7 +296,7 @@ export default function BandejaAprobacionesPage({
                 </div>
               </div>
 
-              <div className="flex flex-wrap justify-end gap-x-2 text-lg font-bold">
+              <div className="flex flex-wrap justify-end gap-x-2 text-titulo font-bold">
                 Total OC: {formatearMonto(ocSeleccionada.total, ocSeleccionada.moneda)}
               </div>
             </div>
@@ -304,7 +304,7 @@ export default function BandejaAprobacionesPage({
 
           <DialogFooter className="sm:justify-between items-center border-t border-[var(--border-subtle)] pt-4">
             {!esGerencia ? (
-              <p className="text-xs text-[var(--text-muted)] flex-1">
+              <p className="text-caption text-[var(--text-muted)] flex-1">
                 Requiere permisos de administrador para aprobar.
               </p>
             ) : (

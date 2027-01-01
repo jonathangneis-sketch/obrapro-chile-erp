@@ -240,7 +240,7 @@ export function ClimaTab({
           border: "1px solid var(--border-default)",
         }}
       >
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
           <p
             style={{
               fontSize: "11px",
@@ -330,7 +330,7 @@ export function ClimaTab({
               className="overflow-hidden"
             >
               <div
-                className="mt-3 rounded-xl px-3 py-3 flex items-start gap-2"
+                className="mt-4 rounded-xl px-4 py-4 flex items-start gap-2"
                 style={{
                   background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
                   border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
@@ -356,7 +356,7 @@ export function ClimaTab({
         </AnimatePresence>
         {climaActual && (
           <div
-            className="mt-3 flex items-center gap-2"
+            className="mt-4 flex items-center gap-2"
             style={{ color: climaActual.color }}
           >
             {climaActual.icon}
@@ -374,7 +374,7 @@ export function ClimaTab({
           border: "1px solid var(--border-default)",
         }}
       >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-4">
           <p
             style={{
               fontSize: "11px",
@@ -483,7 +483,7 @@ export function ClimaTab({
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-3 grid grid-cols-2 @sm:grid-cols-3 gap-2"
+              className="mt-4 grid grid-cols-2 @sm:grid-cols-3 gap-2"
             >
               {fotos.map((foto) => (
                 <motion.div
@@ -558,7 +558,7 @@ export function ClimaTab({
           Novedades / Observaciones
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 mb-4">
           {(Object.keys(TIPO_NOVEDAD) as NovedadItem["tipo"][]).map((tipo) => {
             const conf = TIPO_NOVEDAD[tipo];
             const activo = novTipo === tipo;
@@ -636,7 +636,7 @@ export function ClimaTab({
 
         <AnimatePresence>
           {novedades.length > 0 && (
-            <div className="mt-3 space-y-2">
+            <div className="mt-4 space-y-2">
               {novedades.map((n) => {
                 const conf = TIPO_NOVEDAD[n.tipo];
                 return (
@@ -645,7 +645,7 @@ export function ClimaTab({
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="rounded-xl px-3 py-3 flex items-start gap-2"
+                    className="rounded-xl px-4 py-4 flex items-start gap-2"
                     style={{
                       background: conf.bg,
                       border: `1px solid color-mix(in srgb, ${conf.color} 30%, transparent)`,

@@ -190,3 +190,96 @@ body.sidebar-collapsed {
     display: none;
   }
 }
+
+/* ── Escena ──────────────────────────────────────────────────────────────────
+   1-ene-2027, pedido del dueño: «imagen completa» y «luz ambiental». La obra
+   ocupa toda la ventana detrás del panel (`EscenaObra`, z-index -1 dentro de la
+   raíz aislada) y todo flota encima en vidrio.
+   · Claro: la obra al amanecer, con un velo de luz que la deja ver arriba
+     (donde va el dato principal) y la aclara hacia abajo (donde se lee).
+   · Oscuro: la misma obra de noche, con las luces cálidas de la propia foto,
+     un reflejo tenue abajo y los bordes apagados. El acento del tema oscuro
+     (`--primary`) sale de esas luces.
+   Modo terreno, contraste alto, «reducir transparencia» e impresión: sin
+   escena, fondo liso de siempre. */
+:root {
+  /* Luz cálida de la foto (luces de la obra): #E9AE72. */
+  --luz-escena: 233 174 114;
+}
+
+.escena-obra {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+.escena-obra__foto,
+.escena-obra__luz {
+  position: absolute;
+  inset: 0;
+}
+.escena-obra__foto {
+  background-image: url("/escena/obra-dia.webp");
+  background-size: cover;
+  /* Encuadre: la grúa y las losas iluminadas, también en el celular vertical. */
+  background-position: 62% 38%;
+  background-repeat: no-repeat;
+  /* Un punto de desenfoque: la escena acompaña, no compite con las cifras. */
+  filter: blur(1.5px) saturate(0.95);
+  transform: scale(1.03);
+}
+.escena-obra__luz {
+  background:
+    /* Sol bajo, del mismo tono que la franja del horizonte. */
+    radial-gradient(70% 55% at 88% 6%, rgb(var(--luz-escena) / 0.22), transparent 70%),
+    /* Velo de lectura: deja ver la obra arriba y aclara hacia abajo. */
+    linear-gradient(
+      180deg,
+      rgb(247 246 243 / 0.50) 0%,
+      rgb(247 246 243 / 0.62) 26%,
+      rgb(245 244 241 / 0.84) 58%,
+      rgb(243 242 239 / 0.92) 100%
+    );
+}
+
+[data-mode="dark"] .escena-obra__foto {
+  background-image: url("/escena/obra-noche.webp");
+  filter: blur(1.5px) saturate(1.05);
+}
+[data-mode="dark"] .escena-obra__luz {
+  background:
+    /* Reflejo: la luz de las losas rebota en el suelo. */
+    linear-gradient(0deg, rgb(var(--luz-escena) / 0.07), transparent 32%),
+    /* Resplandor cálido del edificio iluminado. */
+    radial-gradient(55% 45% at 78% 58%, rgb(var(--luz-escena) / 0.16), transparent 70%),
+    /* Bordes apagados: la mirada va al centro. */
+    radial-gradient(130% 95% at 50% 35%, transparent 52%, rgb(0 0 0 / 0.55) 100%),
+    /* Noche: se ve la obra arriba y se oscurece hacia la lectura. */
+    linear-gradient(
+      180deg,
+      rgb(6 6 8 / 0.42) 0%,
+      rgb(6 6 8 / 0.56) 26%,
+      rgb(6 6 8 / 0.80) 58%,
+      rgb(6 6 8 / 0.88) 100%
+    );
+}
+
+/* La raíz y el área de contenido dejan ver la escena. */
+[data-escena-raiz],
+#contenido-principal,
+.dashboard-content-wrapper,
+.dashboard-content-wrapper:has(> [class~="bg-[var(--bg-surface)]"]:last-child),
+:is(.dashboard-content-wrapper, [data-contenido-obra]) > :is(
+  [class*="bg-[var(--bg-base)]"], [class~="bg-[var(--bg-surface)]"]
+) {
+  background: transparent;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print {
+  .escena-obra { display: none; }
+  [data-escena-raiz], #contenido-principal { background: var(--bg-base); }
+}
+[data-modo="terreno"] .escena-obra { display: none; }
+[data-modo="terreno"] :is([data-escena-raiz], #contenido-principal) { background: var(--bg-base); }

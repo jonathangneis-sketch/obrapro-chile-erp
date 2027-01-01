@@ -313,7 +313,7 @@ function CxcModule() {
           aria-label="Buscar por entidad o referencia"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+          className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
         />
       </div>
 
@@ -337,7 +337,7 @@ function CxcModule() {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
+                    className="px-6 py-4 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
                   >
                     {h}
                   </th>
@@ -368,7 +368,7 @@ function CxcModule() {
                   >
                     <td className="px-6 py-4">
                       <span
-                        className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
+                        className={`px-2 py-1 rounded-md text-caption font-bold uppercase tracking-wider whitespace-nowrap ${
                           f.origen === "EDP Proyecto"
                             ? "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]"
                             : "bg-[var(--primary)]/10 text-[var(--primary)]"
@@ -377,26 +377,26 @@ function CxcModule() {
                         {f.origen}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                    <td className="px-6 py-4 text-caption font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
                       {f.referencia}
                     </td>
-                    <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                    <td className="max-w-[280px] break-words px-6 py-4 text-caption font-bold text-[var(--text-primary)]">
                       {/* Un solo hijo: en celular la celda es flex y los partiría en columnas. */}
                       <div>
                         {deudor(f).principal}
                         {deudor(f).detalle && (
-                          <span className="block text-[12px] font-normal text-[var(--text-secondary)]">{deudor(f).detalle}</span>
+                          <span className="block text-caption font-normal text-[var(--text-secondary)]">{deudor(f).detalle}</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
+                    <td className="px-6 py-4 text-caption text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
                       {formatFechaCL(f.fecha)}
                     </td>
-                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono whitespace-nowrap tabular-nums">
+                    <td className="px-6 py-4 text-caption font-bold text-[var(--status-success)] font-mono whitespace-nowrap tabular-nums">
                       <div>
                         {fmt(f.monto)}
                         {f.retencion > 0 && (
-                          <span className="block text-[11px] font-normal text-[var(--text-secondary)]">
+                          <span className="block text-caption font-normal text-[var(--text-secondary)]">
                             + {fmt(f.retencion)} retenido
                           </span>
                         )}
@@ -404,7 +404,7 @@ function CxcModule() {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
+                        className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                           f.cobrado
                             ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                             : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
@@ -418,7 +418,7 @@ function CxcModule() {
                         <button
                           onClick={() => marcarCobrado(f)}
                           disabled={marcando === f.id}
-                          className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+                          className="flex items-center gap-2 ml-auto whitespace-nowrap px-4 py-2 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-caption font-bold transition-colors disabled:opacity-50"
                         >
                           {marcando === f.id ? (
                             <Loader2
@@ -438,7 +438,7 @@ function CxcModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {todas.length === 0
                 ? "Todavía no hay cuentas por cobrar. Se registran al emitir una factura o al aprobar un Estado de Pago en un proyecto."
                 : "No se encontraron resultados con esos filtros."}

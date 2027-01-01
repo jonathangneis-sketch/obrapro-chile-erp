@@ -107,33 +107,33 @@ export function FinanzasAlertsPanel() {
   // qué vence en los próximos 14 días.
   return (
     <section className="flex h-full w-full flex-col" aria-label="Vencimientos próximos">
-      <h2 className="mb-2 px-1 text-[13px] font-semibold text-[var(--text-muted)]">Vencimientos próximos</h2>
+      <h2 className="mb-2 px-1 text-caption font-semibold text-[var(--text-muted)]">Vencimientos próximos</h2>
       <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-[var(--bg-surface)] shadow-card">
         <dl className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
-          <div className="px-4 py-3">
-            <dt className="text-[12.5px] text-[var(--text-muted)]">Suma por cobrar</dt>
-            <dd className="mt-0.5 truncate text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <div className="px-4 py-4">
+            <dt className="text-caption text-[var(--text-muted)]">Suma por cobrar</dt>
+            <dd className="mt-2 truncate text-cuerpo font-semibold tabular-nums text-[var(--text-primary)]">
               {loading ? "--" : fmt(kpis.porCobrar)}
             </dd>
           </div>
-          <div className="px-4 py-3">
-            <dt className="text-[12.5px] text-[var(--text-muted)]">Suma por pagar</dt>
-            <dd className="mt-0.5 truncate text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <div className="px-4 py-4">
+            <dt className="text-caption text-[var(--text-muted)]">Suma por pagar</dt>
+            <dd className="mt-2 truncate text-cuerpo font-semibold tabular-nums text-[var(--text-primary)]">
               {loading ? "--" : fmt(kpis.porPagar)}
             </dd>
           </div>
         </dl>
 
-        {loading && <p className="px-4 py-6 text-center text-[13px] text-[var(--text-muted)]">Cargando vencimientos…</p>}
+        {loading && <p className="px-4 py-6 text-center text-caption text-[var(--text-muted)]">Cargando vencimientos…</p>}
 
         {!loading && error && (
-          <p role="alert" className="px-4 py-4 text-[13px] text-[var(--status-error)]">
+          <p role="alert" className="px-4 py-4 text-caption text-[var(--status-error)]">
             {error}
           </p>
         )}
 
         {!loading && !error && alertas.length === 0 && (
-          <p className="px-4 py-6 text-center text-[13px] text-[var(--text-secondary)]">
+          <p className="px-4 py-6 text-center text-caption text-[var(--text-secondary)]">
             Sin vencimientos en los próximos 14 días.
           </p>
         )}
@@ -145,22 +145,22 @@ export function FinanzasAlertsPanel() {
               const color = colorPlazo(a.dias);
               return (
                 <li key={a.id}>
-                  <Link href={a.href} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-[var(--bg-subtle)]">
+                  <Link href={a.href} className="flex min-h-14 items-center gap-4 px-4 py-4 hover:bg-[var(--bg-subtle)]">
                     {vencida || a.dias <= 3 ? (
                       <AlertTriangle size={16} aria-hidden className="shrink-0" style={{ color }} />
                     ) : (
                       <span aria-hidden className="w-4 shrink-0" />
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-[var(--text-primary)]">{a.entidad}</span>
-                      <span className="block text-[12.5px] text-[var(--text-muted)]">
+                      <span className="block truncate text-cuerpo font-medium text-[var(--text-primary)]">{a.entidad}</span>
+                      <span className="block text-caption text-[var(--text-muted)]">
                         {a.tipo === "cobro" ? "Cobro" : "Pago"} ·{" "}
                         <span style={{ color }}>
                           {vencida ? `vencida hace ${Math.abs(a.dias)} d` : a.dias === 0 ? "vence hoy" : `vence en ${a.dias} d`}
                         </span>
                       </span>
                     </span>
-                    <span className="shrink-0 whitespace-nowrap text-[14px] font-semibold tabular-nums text-[var(--text-primary)]">
+                    <span className="shrink-0 whitespace-nowrap text-cuerpo font-semibold tabular-nums text-[var(--text-primary)]">
                       {fmt(a.monto)}
                     </span>
                   </Link>

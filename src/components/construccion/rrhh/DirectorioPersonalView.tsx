@@ -580,7 +580,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
           <>
             <Link
               href={`/dashboard/proyectos/${projectId}/ejecucion/rrhh/asistencia`}
-              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
             >
               <CalendarCheck size={14} aria-hidden /> Ver asistencia
             </Link>
