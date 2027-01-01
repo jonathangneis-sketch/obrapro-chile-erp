@@ -94,7 +94,7 @@ describe("POST /api/integraciones/previred/generate", () => {
     expect(cuerpo).toMatchObject({
       codigo: "UF_NO_ACTUALIZADA",
       fechaDato: "2026-10-20",
-      error: "La UF de esta fecha todavía no está cargada; reintenta en unos minutos o avisa a soporte.",
+      error: "No se generó el archivo: la UF del cierre no está cargada. Falta actualizar la UF antes de generar Previred; no basta con reintentar.",
     });
     expect(res.headers.get("Content-Type")).toContain("application/json");
     expect(res.headers.get("X-Uf-Desactualizada-Desde")).toBeNull();
