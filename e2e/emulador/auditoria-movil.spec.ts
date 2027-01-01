@@ -64,12 +64,35 @@ function medirExtra() {
     const fs = getComputedStyle(el).fontSize;
     tamanos.set(fs, (tamanos.get(fs) ?? 0) + 1);
   }
+  // Lo que queda cortado en el borde: #contenido-principal esconde el desborde
+  // lateral, así que la página no se arrastra pero el elemento se ve mocho.
+  const cortados: string[] = [];
+  let totalCortados = 0;
+  for (const el of todos) {
+    if (!visible(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right <= vw + 1 && r.left >= -1) continue;
+    let protegido = false;
+    for (let p = el.parentElement; p && p !== cont; p = p.parentElement) {
+      if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) { protegido = true; break; }
+    }
+    if (protegido) continue;
+    const hijoCortado = Array.from(el.children).some((h) => {
+      const rh = h.getBoundingClientRect();
+      return visible(h) && (rh.right > vw + 1 || rh.left < -1);
+    });
+    if (hijoCortado) continue;
+    totalCortados++;
+    if (cortados.length < 10) cortados.push(`${sel(el)} [${Math.round(r.left)}→${Math.round(r.right)}]`);
+  }
   const interactivos = todos.filter((el) => /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && visible(el)).length;
   const h1 = cont.querySelector('h1');
   const h1r = h1?.getBoundingClientRect();
   return {
     vw,
     desbordeContenido: Math.max(0, cont.scrollWidth - cont.clientWidth),
+    totalCortados,
+    cortadosBorde: cortados,
     tablas,
     scrollLateral,
     tamanosLetra: Array.from(tamanos.entries()).sort((a, b) => parseFloat(b[0]) - parseFloat(a[0])).map(([k, v]) => `${k}×${v}`),
