@@ -27,6 +27,7 @@ import {
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { claveCapitulo, nombreDeCapitulo } from "@/lib/domain/presupuesto/capitulos";
 
 // ─── Paleta ObraPro (Blueprint) ─────────────────────────────────────────────
 const C = {
@@ -247,7 +248,9 @@ function buildPresupuesto(
 
   titleRows(
     ws,
-    `Presupuesto de Obra — NCh 1156`,
+    partidas.some((p) => p.creadoPorImportacion)
+      ? `Presupuesto de Obra`
+      : `Presupuesto de Obra — NCh 1156`,
     `Proyecto: ${proyectoNombre}  ·  Generado: ${formatFechaConOpciones(new Date())}`,
     COLS,
   );
@@ -263,7 +266,7 @@ function buildPresupuesto(
   // Agrupar por prefijo de código (capítulo)
   const capitulos = new Map<string, Partida[]>();
   partidas.forEach((p) => {
-    const cap = p.codigo?.split(".")?.[0] ?? "0";
+    const cap = claveCapitulo(p.codigo);
     if (!capitulos.has(cap)) capitulos.set(cap, []);
     capitulos.get(cap)!.push(p);
   });
@@ -271,11 +274,13 @@ function buildPresupuesto(
   let costoDirecto = 0;
 
   capitulos.forEach((items, cap) => {
+    const nombre = nombreDeCapitulo(cap, items);
     // Fila de capítulo
     const capRow = ws.addRow([]);
     ws.mergeCells(capRow.number, 1, capRow.number, COLS);
     const cc = capRow.getCell(1);
-    cc.value = `Capítulo ${cap}`;
+    cc.value =
+      cap === "CUB" || cap === "O" || nombre === `Capítulo ${cap}` ? nombre : `Capítulo ${cap} · ${nombre}`;
     cc.font = {
       name: "Courier New",
       bold: true,
