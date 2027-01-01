@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Presupuesto: orden de partidas y nombres de capítulo (2027-01-01)
+
+- Las partidas se ordenan por números: «10.1» ya no aparece antes que «2.1».
+- El importador reconoce las filas de título (solo código y nombre) y guarda el
+  nombre del capítulo. Antes las rechazaba como error.
+- «Costo directo por capítulo» y el Excel usan el nombre del archivo. En un
+  presupuesto importado sin títulos dicen «Capítulo N»: ya no le ponen los nombres
+  NCh 1156, que solo aplican a partidas creadas en ObraPro.
+
 ## [Sin publicar] - Seguridad: revisión final (2026-12-31)
 
 - Permisos en la base de datos más estrictos para subcontratos, códigos QR de asistencia, comité paritario, seguimiento de licitaciones y visaciones de pago. Requiere publicar `firestore.rules` después de la aplicación.
