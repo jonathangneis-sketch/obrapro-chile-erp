@@ -378,6 +378,7 @@ export default function MantencionesPage() {
           },
         ].map(({ label, value, color, Icon }) => (
           <motion.div
+            data-kpi
             key={label}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}

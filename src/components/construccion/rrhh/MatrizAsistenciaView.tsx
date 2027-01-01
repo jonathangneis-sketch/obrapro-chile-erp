@@ -434,7 +434,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
         <div style={sty.tableWrap}>
           <div style={sty.tableScroll}>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Matriz de asistencia">
-              <table style={sty.table}>
+              <table data-tabla="matriz" style={sty.table}>
                 <thead style={sty.thead}>
                   <tr>
                     <th style={sty.thNombre}>Trabajador</th>

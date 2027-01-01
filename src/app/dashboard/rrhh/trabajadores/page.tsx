@@ -24,7 +24,7 @@ import {
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { formatearRut } from "@/lib/utils";
-import { B2BButton } from "@/components/b2b/B2BButton";
+import { B2BBotonEnlace, B2BButton } from "@/components/b2b/B2BButton";
 
 const ESTADO_CFG = {
   activo: {
@@ -158,22 +158,17 @@ export default function DirectorioTrabajadoresPage() {
                   ? "No hay trabajadores que exportar con los filtros actuales."
                   : `Exporta ${filtered.length} trabajador(es) a CSV`
               }
-              variant="outline" className="flex"
+              variant="outline"
+              icon={Download}
             >
-              <Download size={14} aria-hidden /> Exportar
+              Exportar
             </B2BButton>
-            <Link
-              href="/dashboard/rrhh/trabajadores/importar"
-              className="flex items-center justify-center gap-2 text-caption font-mono font-bold text-[var(--text-primary)] border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 hover:bg-[var(--bg-elevated)] transition-colors uppercase tracking-widest"
-            >
-              <Upload size={14} aria-hidden /> Importar nómina
-            </Link>
-            <Link
-              href="/dashboard/rrhh/trabajadores/nuevo"
-              className="flex items-center justify-center gap-2 text-caption font-mono font-bold bg-[var(--text-primary)] hover:bg-[var(--text-primary)] text-[var(--bg-surface)] px-4 py-2 border border-[var(--text-primary)] transition-colors uppercase tracking-widest"
-            >
-              <UserPlus size={14} aria-hidden /> Nuevo trabajador
-            </Link>
+            <B2BBotonEnlace href="/dashboard/rrhh/trabajadores/importar" variant="outline" icon={Upload}>
+              Importar nómina
+            </B2BBotonEnlace>
+            <B2BBotonEnlace href="/dashboard/rrhh/trabajadores/nuevo" icon={UserPlus}>
+              Nuevo trabajador
+            </B2BBotonEnlace>
           </>
         }
       />

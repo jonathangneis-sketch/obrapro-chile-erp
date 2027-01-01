@@ -67,3 +67,15 @@ Antes de crear una variante local, revisa `src/components/b2b/index.ts`, `Encabe
 ## Documentos PDF
 
 Los PDF usan la misma paleta de tinta, papel y naranja, con texto legible al imprimir en escala de grises. Los estilos compartidos y reglas de paginación viven en `src/lib/pdf`. Las tablas deben dividirse entre filas y ningún título de sección debe quedar solo al pie de página.
+
+
+## Celular: una sola plantilla (1-ene-2027)
+
+En pantallas de hasta 767 px el panel es uno solo, sin foto ni vidrio:
+
+- Fondo liso del tema y tarjetas sólidas con canto de 1 px.
+- Encabezado (`EncabezadoPagina`): título, una o dos líneas y las acciones en una grilla de dos botones iguales.
+- Formularios en una columna; lo que se toca, 44 px.
+- Tablas: tarjetas con cinco datos y «Ver N datos más». Una planilla de verdad (días × personas) lleva `data-tabla="matriz"` y se desliza de lado.
+- Indicadores (`data-kpi`) de a dos por fila.
+- Lo secundario va en `VerMas`: plegado en celular, siempre abierto desde tablet.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 
 /**
  * Mapa de accesos: todos los módulos de un área a la vista, ordenados por tema,
@@ -12,7 +12,9 @@ import type { LucideIcon } from "lucide-react";
  *
  * Cada acceso es una fila con ícono, nombre y descripción, como los ajustes de
  * un teléfono: en el celular una lista agrupada en una sola tarjeta, y con más
- * ancho una tarjeta por acceso en columnas.
+ * ancho una tarjeta por acceso en columnas. En el celular va solo el nombre
+ * (1-ene-2027, pedido del dueño: menos información por pantalla); la
+ * descripción aparece desde tablet.
  */
 export interface AccesoMapa {
   href: string;
@@ -45,7 +47,7 @@ export function MapaAccesos({
   return (
     <section aria-label={etiquetaSeccion}>
       <h2 className="text-titulo font-bold tracking-[-0.02em] text-[var(--text-primary)]">{titulo}</h2>
-      {descripcion && <p className="mt-2 text-cuerpo text-[var(--text-secondary)]">{descripcion}</p>}
+      {descripcion && <p className="mt-2 hidden text-cuerpo text-[var(--text-secondary)] @lg:block">{descripcion}</p>}
 
       <div className="mt-6 space-y-8">
         {grupos
@@ -64,20 +66,21 @@ export function MapaAccesos({
                     <li key={a.href} className="min-w-0">
                       <Link
                         href={a.href}
-                        className="group flex h-full min-h-14 items-start gap-4 px-4 py-4 transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] @lg:rounded-xl @lg:bg-[var(--bg-surface)] @lg:shadow-card @lg:hover:bg-[var(--bg-elevated)]"
+                        className="group flex h-full min-h-13 items-center gap-4 px-4 py-2 transition-colors @lg:items-start @lg:py-4 hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] @lg:rounded-xl @lg:bg-[var(--bg-surface)] @lg:shadow-card @lg:hover:bg-[var(--bg-elevated)]"
                       >
-                        <Icono size={20} strokeWidth={1.8} aria-hidden className="mt-2 shrink-0 text-[var(--text-secondary)]" />
+                        <Icono size={20} strokeWidth={1.8} aria-hidden className="shrink-0 text-[var(--text-secondary)] @lg:mt-2" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-cuerpo font-semibold leading-snug text-[var(--text-primary)]">
                             {a.etiqueta}
                           </span>
-                          <span className="mt-2 block text-caption leading-snug text-[var(--text-secondary)]">
+                          <span className="mt-2 hidden text-caption leading-snug text-[var(--text-secondary)] @lg:block">
                             {a.descripcion}
                           </span>
                           {a.nota && (
-                            <span className="mt-2 block text-caption text-[var(--text-muted)]">{a.nota}</span>
+                            <span className="mt-2 hidden text-caption text-[var(--text-muted)] @lg:block">{a.nota}</span>
                           )}
                         </span>
+                        <ChevronRight size={16} strokeWidth={2} aria-hidden className="shrink-0 text-[var(--text-muted)] @lg:hidden" />
                       </Link>
                     </li>
                   );

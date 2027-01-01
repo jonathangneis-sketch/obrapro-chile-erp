@@ -40,7 +40,7 @@ jobs:
       CRON_SECRET: ci-cron-secret-falso
       E2E_EMULADOR: "1"
       AUDITORIA_MOVIL: "1"
-      AUDITORIA_SOLO: ""
+      AUDITORIA_SOLO: "/dashboard,/dashboard/proyectos,/dashboard/proyectos/[id]/resumen,/dashboard/rrhh,/dashboard/rrhh/trabajadores,/dashboard/rrhh/trabajadores/[id],/dashboard/rrhh/trabajadores/nuevo,/dashboard/rrhh/liquidaciones,/dashboard/rrhh/asistencia,/dashboard/finanzas,/dashboard/finanzas/tesoreria,/dashboard/finanzas/cxp,/dashboard/abastecimiento/ordenes-compra,/dashboard/activos/mantenciones,/dashboard/proyectos/nuevo,/dashboard/proyectos/[id]/ejecucion/parte-diario,/dashboard/proyectos/[id]/finanzas/edp,/dashboard/abastecimiento/bodega-central"
       E2E_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4

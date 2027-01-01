@@ -297,3 +297,10 @@ body.sidebar-collapsed {
 [data-mode="dark"] [data-escena-raiz]:not(:has([data-dato-principal])) .escena-obra__luz {
   background: radial-gradient(80% 60% at 85% 0%, rgb(var(--luz-escena) / 0.06), transparent 70%);
 }
+
+/* Celular (1-ene-2027, pedido del dueño tras probar en Android): sin foto de
+   fondo. En una pantalla de 360 px la foto competía con tablas, formularios y
+   botones; el fondo liso del tema es el mismo en todas las pantallas. */
+@media (max-width: 767px) {
+  .escena-obra { display: none; }
+}

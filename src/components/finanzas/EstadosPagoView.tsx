@@ -200,7 +200,7 @@ function KpiCard({
   delay: number;
 }) {
   return (
-    <motion.div
+    <motion.div data-kpi
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.2 }}

@@ -427,7 +427,7 @@ export const TelemetryCard = ({
 }) => {
   const c = TELEMETRY_COLORS[color] ?? TELEMETRY_COLORS.navy;
   return (
-    <div
+    <div data-kpi
       style={{
         background: T.bgCard,
         border: `1px solid ${T.border}`,

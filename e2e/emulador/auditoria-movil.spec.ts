@@ -139,7 +139,7 @@ test.describe('Auditoría móvil (emulador)', () => {
     );
     rutas = rutas.filter((r) => !/\/apus\/\[id\]|ordenes-compra\/\[id\]|\[reunionId\]/.test(r.plantilla));
     const solo = (process.env.AUDITORIA_SOLO ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-    if (solo.length) rutas = rutas.filter((r) => solo.some((s) => r.url === s || r.url.startsWith(s + '/')));
+    if (solo.length) rutas = rutas.filter((r) => solo.includes(r.plantilla));
 
     const resultados: unknown[] = [];
     for (const ruta of rutas) {

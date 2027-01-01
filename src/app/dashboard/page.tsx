@@ -33,6 +33,7 @@ import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
 import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
 import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { VerMas } from "@/components/ui/VerMas";
 import {
   formatCLP,
   formatCLPCompacto,
@@ -194,6 +195,10 @@ export default function DashboardPage() {
   // Si la carga de facturas falló no hay cifras que mostrar: ni $0 ni "0 vencidas".
   const finanzasDisponible = !errorFinanzas;
   const { filas, lineaOperativa } = useFilasPorResolver({ tablero, finanzas, riesgos, asistencia });
+  // Al día = leído y en cero. Lo que falla o aún carga se queda a la vista.
+  const alDia = (f: (typeof filas)[number]) => f.lectura.estado === "ok" && f.lectura.cantidad === 0;
+  const filasPendientes = filas.filter((f) => !alDia(f));
+  const filasAlDia = filas.filter(alDia);
   const primerosPasos = usePrimerosPasos({
     totalProyectos,
     idsProyectos,
@@ -630,7 +635,9 @@ export default function DashboardPage() {
             {filas.length === 0 && (
               <p className="px-6 py-4 text-caption text-[var(--text-muted)]">{lineaOperativa}</p>
             )}
-            {filas.map((f) => (
+            {/* Primero lo que pide acción; lo que está en cero va después y, en
+                celular, queda plegado para que la lista no se alargue. */}
+            {filasPendientes.map((f) => (
               <FilaAccion
                 key={f.id}
                 icono={f.icono}
@@ -640,14 +647,37 @@ export default function DashboardPage() {
                 href={f.href}
               />
             ))}
+            {filas.length > 0 && filasPendientes.length === 0 && (
+              <p className="px-6 py-4 text-caption text-[var(--text-muted)] @3xl/main:hidden">Nada pendiente por ahora.</p>
+            )}
+            {filasAlDia.length > 0 && (
+              <div className="p-4 @3xl/main:p-0">
+                <VerMas titulo={`al día (${filasAlDia.length})`}>
+                  <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] @3xl/main:rounded-none @3xl/main:border-0">
+                    {filasAlDia.map((f) => (
+                      <FilaAccion
+                        key={f.id}
+                        icono={f.icono}
+                        etiqueta={f.etiqueta}
+                        detalle={f.detalle}
+                        lectura={f.lectura}
+                        href={f.href}
+                      />
+                    ))}
+                  </div>
+                </VerMas>
+              </div>
+            )}
           </div>
         </B2BPanel>
       </div>
 
       {/* ══ 05 Accesos rápidos ══ */}
-      <div className="order-4 space-y-4 @max-5xl:order-3">
+      {/* En celular no va: la barra inferior y el menú ya llevan a cada módulo
+          (DESIGN.md: sin accesos rápidos que dupliquen el menú). */}
+      <div className="order-4 hidden space-y-4 @3xl/main:block @max-5xl:order-3">
         <B2BSectionTitle numero="05" titulo="Accesos rápidos" />
-        <div className="flex snap-x gap-4 overflow-x-auto pb-1 @md:grid @md:grid-cols-3 @md:overflow-visible @md:pb-0 @3xl:grid-cols-5 @7xl:grid-cols-9">
+        <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @md:gap-4 @3xl:grid-cols-5 @7xl:grid-cols-9">
           <AccesoRapido
             destacado
             icono={QrCode}

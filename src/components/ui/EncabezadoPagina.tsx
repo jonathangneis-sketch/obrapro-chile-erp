@@ -14,7 +14,8 @@ import { DatoPrincipal, type DatoPrincipalProps } from "./DatoPrincipal";
  * compatibilidad y ya no se dibuja (el menú y la barra inferior lo muestran).
  * Todas las páginas lo usan para que ninguna "se lea distinta": sin palabras en
  * cursiva ni de colores dentro del título, sin cajas de distinto estilo arriba.
- * En pantallas angostas las acciones bajan debajo del texto y ocupan el ancho.
+ * En pantallas angostas las acciones bajan debajo del texto, en una grilla de
+ * dos botones iguales (globals.css → «Celular: una sola plantilla»).
  */
 export function EncabezadoPagina({
   seccion,
@@ -59,7 +60,7 @@ export function EncabezadoPagina({
         {children}
       </div>
       {acciones && (
-        <div className="flex flex-wrap items-center gap-2 [&>*]:max-w-full [&>*]:flex-auto @2xl:[&>*]:flex-none">{acciones}</div>
+        <div data-acciones-pagina className="flex flex-wrap items-center gap-2 [&>*]:max-w-full [&>*]:flex-auto @2xl:[&>*]:flex-none">{acciones}</div>
       )}
     </header>
   );
