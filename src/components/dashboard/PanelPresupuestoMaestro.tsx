@@ -55,7 +55,7 @@ import {
   CONFIGURACION_ECONOMICA_DEFAULT,
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
-import { nombreCapituloNCh } from "@/lib/data/apuData";
+import { claveCapitulo, nombreDeCapitulo } from "@/lib/domain/presupuesto/capitulos";
 
 /** Columnas de monto con ancho fijo: con 12 iguales, sobre $100.000 millones se encimaban. */
 const COLUMNAS_PARTIDAS =
@@ -828,17 +828,6 @@ function PartidasTab({
   );
 }
 
-// Nombres de capítulo: fuente única NCh 1156 (la misma de APU, Itemizado y el
-// motor de coherencia). Antes había aquí una lista propia 1–10 que no coincidía
-// con nada (p. ej. el BOM eléctrico, en «7.n», salía como «Carpintería»).
-// Un capítulo fuera de la norma se muestra como «Capítulo N», sin inventar nombre.
-const nombreCapituloResumen = (cap: string): string =>
-  cap === "CUB"
-    ? "Partidas de Cubicación"
-    : cap === "O"
-      ? "Sin clasificar"
-      : nombreCapituloNCh(cap) ?? `Capítulo ${cap}`;
-
 // ─── RESUMEN CD TAB — Vista del Administrador de Obra ──────────────────────────
 function ResumenCDTab({
   partidas,
@@ -858,11 +847,7 @@ function ResumenCDTab({
       }
     >();
     partidas.forEach((p) => {
-      // Partidas de Cubicación (CUB-001) → agrupamos como "CUB"
-      let rawCap = p.codigo.split(".")[0] || "O";
-      if (rawCap.startsWith("CUB")) rawCap = "CUB";
-      if (!rawCap.trim()) rawCap = "O";
-      const cap = rawCap;
+      const cap = claveCapitulo(p.codigo);
 
       const act = map.get(cap) || {
         presupuestado: 0,
@@ -881,7 +866,7 @@ function ResumenCDTab({
     return Array.from(map.entries())
       .map(([cap, data]) => ({
         cap,
-        nombre: nombreCapituloResumen(cap),
+        nombre: nombreDeCapitulo(cap, partidas),
         presupuestado: data.presupuestado,
         incurrido: data.incurrido,
         comprometido: data.comprometido,
