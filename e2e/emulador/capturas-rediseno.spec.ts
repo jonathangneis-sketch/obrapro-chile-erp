@@ -33,7 +33,28 @@ async function esperarContenido(page: Page): Promise<void> {
       { timeout: 20_000 },
     )
     .catch(() => undefined);
+  // Pantallas que muestran un indicador giratorio mientras leen datos.
+  await page
+    .waitForFunction(() => !document.querySelector('#contenido-principal .animate-spin'), undefined, { timeout: 60_000 })
+    .catch(() => undefined);
   await page.waitForTimeout(1_500);
+}
+
+/** Aplica el tema elegido y oculta el indicador de desarrollo de Next antes de la foto. */
+async function prepararFoto(page: Page, oscuro: boolean): Promise<void> {
+  await page.evaluate((o) => {
+    const html = document.documentElement;
+    html.setAttribute('data-theme', o ? 'graphite' : 'obrapro-canvas');
+    html.setAttribute('data-mode', o ? 'dark' : 'light');
+    html.classList.toggle('dark', o);
+    if (!document.getElementById('sin-indicador-dev')) {
+      const st = document.createElement('style');
+      st.id = 'sin-indicador-dev';
+      st.textContent = 'nextjs-portal{display:none!important}';
+      document.head.appendChild(st);
+    }
+  }, oscuro);
+  await page.waitForTimeout(400);
 }
 
 test.describe('Capturas del rediseño (emulador)', () => {
@@ -70,6 +91,12 @@ test.describe('Capturas del rediseño (emulador)', () => {
       ['configuracion', '/dashboard/configuracion'],
     ];
 
+    // Vuelta previa: next dev compila cada pantalla la primera vez que se abre.
+    for (const [, ruta] of pantallas) {
+      await page.goto(ruta, { waitUntil: 'domcontentloaded', timeout: 180_000 }).catch(() => undefined);
+      await esperarContenido(page);
+    }
+
     const resumen: string[] = [];
     for (const tema of TEMAS) {
       await page.evaluate((t) => localStorage.setItem('obrapro:theme', t), tema.valor);
@@ -80,6 +107,7 @@ test.describe('Capturas del rediseño (emulador)', () => {
           try {
             await page.goto(ruta, { waitUntil: 'domcontentloaded', timeout: 120_000 });
             await esperarContenido(page);
+            await prepararFoto(page, tema.nombre === 'oscuro');
             await page.screenshot({ path: path.join(SALIDA, archivo), type: 'jpeg', quality: 78 });
             if (tam.nombre !== 'tablet') {
               await page.screenshot({

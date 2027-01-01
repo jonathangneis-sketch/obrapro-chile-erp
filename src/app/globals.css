@@ -453,8 +453,8 @@
     border-radius: var(--radius-lg);
     font-family: var(--font-mono);
     font-weight: 600;
-    font-size: 13px;
-    padding: 10px 20px;
+    font-size: var(--tipo-cuerpo);
+    padding: 8px 24px;
     cursor: pointer;
     transition: background-color 150ms var(--ease-smooth);
   }
@@ -470,9 +470,9 @@
     border-radius: var(--radius-md);
     color: var(--text-primary);
     font-family: var(--font-mono);
-    font-size: 12px;
-    height: 34px;
-    padding: 0 10px;
+    font-size: var(--tipo-cuerpo);
+    height: 40px;
+    padding: 0 8px;
     transition: border-color 150ms ease;
     outline: none;
     width: 100%;
@@ -486,9 +486,9 @@
   .table-enterprise th {
     background: var(--bg-elevated);
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--tipo-caption);
     font-weight: 600;
-    padding: 10px 12px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border-subtle);
     white-space: nowrap;
     position: sticky;
@@ -497,8 +497,8 @@
   }
   .table-enterprise td {
     font-family: var(--font-mono);
-    font-size: 11px;
-    padding: 8px 12px;
+    font-size: var(--tipo-caption);
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border-subtle);
     color: var(--text-secondary);
     height: 36px;

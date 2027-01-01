@@ -34,7 +34,7 @@ const VARIANTES: Record<Variante, string> = {
 
 export const TAMANOS_BOTON: Record<Tamano, string> = {
   sm: "min-h-8 px-4 text-caption",
-  md: "min-h-10 pointer-coarse:min-h-11 px-6 text-caption",
+  md: "min-h-10 pointer-coarse:min-h-11 px-6 text-cuerpo",
   lg: "min-h-12 px-8 text-cuerpo",
   icono: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 p-0 text-caption",
 };
