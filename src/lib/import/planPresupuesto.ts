@@ -30,6 +30,7 @@
  */
 
 import { calcularSubtotal } from "@/lib/domain/financial/money";
+import { claveCapitulo } from "@/lib/domain/presupuesto/capitulos";
 
 /** Una partida del presupuesto maestro tal como vive hoy en Firestore. */
 export interface PartidaExistente {
@@ -41,6 +42,8 @@ export interface PartidaExistente {
   precioUnitario: number;
   subtotal?: number;
   itemId?: string;
+  /** Título del capítulo tal como venía en el archivo importado. */
+  capituloNombre?: string;
   /** Porcentaje de avance físico ya registrado. NO debe perderse al reimportar. */
   avancePct?: number;
   costoIncurridoTotal?: number;
@@ -109,6 +112,7 @@ export interface PartidaValidada {
   cantidad: number;
   precioUnitario: number;
   subtotal: number;
+  capituloNombre?: string;
 }
 
 export type AccionPartida = "crear" | "actualizar" | "sinCambios";
@@ -126,6 +130,7 @@ export interface PlanImportacion {
       cantidad?: number;
       precioUnitario?: number;
       descripcion?: string;
+      capituloNombre?: string;
     };
     subtotalNuevo: number;
   }>;
@@ -135,6 +140,8 @@ export interface PlanImportacion {
   aRetirar: PartidaExistente[];
   /** Filas que no se pudieron leer. No se ignoran en silencio. */
   errores: ErrorFila[];
+  /** Filas que solo titulan un capítulo o subcapítulo (no son partidas). */
+  titulos: number;
   totalFilas: number;
 }
 
@@ -254,6 +261,38 @@ function claveCodigo(codigo: string): string {
   return codigo.trim().toUpperCase().replace(/\s+/g, "");
 }
 
+/** «2.1.» y « 2.1 » son el mismo tramo al buscar hijos. */
+function codigoSinPunto(codigo: string): string {
+  return claveCodigo(codigo).replace(/\.+$/, "");
+}
+
+/**
+ * Filas de título: tienen código y descripción, no traen unidad, cantidad ni
+ * precio, y otras filas cuelgan de su código. Sin hijos no es un título, es una
+ * partida incompleta y se reporta como error.
+ */
+function detectarTitulos(filas: FilaCruda[], mapeo: MapeoColumnas) {
+  const vacia = (fila: FilaCruda, columna: string) =>
+    !columna || String(fila[columna] ?? "").trim() === "";
+  const codigos = filas.map((f) => codigoSinPunto(String(f[mapeo.codigo] ?? "")));
+  const conHijos = new Set<string>();
+  for (const c of codigos) {
+    const tramos = c.split(".");
+    for (let i = 1; i < tramos.length; i++) conHijos.add(tramos.slice(0, i).join("."));
+  }
+  const indices = new Set<number>();
+  const capitulos = new Map<string, string>();
+  filas.forEach((fila, i) => {
+    const codigo = codigos[i];
+    const descripcion = String(fila[mapeo.descripcion] ?? "").trim();
+    if (!codigo || !descripcion || !conHijos.has(codigo)) return;
+    if (!vacia(fila, mapeo.unidad) || !vacia(fila, mapeo.cantidad) || !vacia(fila, mapeo.precioUnitario)) return;
+    indices.add(i);
+    if (!codigo.includes(".")) capitulos.set(claveCapitulo(codigo), descripcion);
+  });
+  return { indices, capitulos };
+}
+
 /**
  * Construye el plan de importación: valida cada fila, la compara contra lo que
  * ya está en Firestore y clasifica qué se crea, qué se actualiza, qué no se
@@ -279,6 +318,7 @@ export function planearImportacion(
   const aActualizar: PlanImportacion["aActualizar"] = [];
   const sinCambios: PartidaValidada[] = [];
   const vistos = new Set<string>();
+  const titulos = detectarTitulos(filas, mapeo);
 
   filas.forEach((fila, idx) => {
     const numeroFila = idx + 2; // +1 por el encabezado, +1 porque es base 1
@@ -293,6 +333,12 @@ export function planearImportacion(
         mensaje: "La fila no tiene código de partida.",
         valorOriginal: "",
       });
+      return;
+    }
+
+    if (titulos.indices.has(idx)) {
+      // Cuenta como visto: no se propone retirar una partida con ese código.
+      vistos.add(claveCodigo(codigo));
       return;
     }
 
@@ -369,6 +415,8 @@ export function planearImportacion(
       precioUnitario,
       subtotal: calcularSubtotal(cantidad, precioUnitario),
     };
+    const capituloNombre = titulos.capitulos.get(claveCapitulo(codigo));
+    if (capituloNombre) validada.capituloNombre = capituloNombre;
 
     const actual = porCodigo.get(clave);
     if (!actual) {
@@ -380,7 +428,11 @@ export function planearImportacion(
       cantidad?: number;
       precioUnitario?: number;
       descripcion?: string;
+      capituloNombre?: string;
     } = {};
+    // Un archivo sin títulos no borra el nombre que ya tenía la partida.
+    if (capituloNombre && actual.capituloNombre !== capituloNombre)
+      cambios.capituloNombre = capituloNombre;
     if (!casiIgual(actual.cantidad, cantidad)) cambios.cantidad = cantidad;
     if (!casiIgual(actual.precioUnitario, precioUnitario))
       cambios.precioUnitario = precioUnitario;
@@ -413,6 +465,7 @@ export function planearImportacion(
     sinCambios,
     aRetirar,
     errores,
+    titulos: titulos.indices.size,
     totalFilas: filas.length,
   };
 }
@@ -435,6 +488,7 @@ export function camposActualizacionPartida(
       plan.cambios.precioUnitario ?? plan.existente.precioUnitario,
     subtotal: plan.subtotalNuevo,
     itemId: plan.existente.itemId ?? "",
+    ...(plan.cambios.capituloNombre ? { capituloNombre: plan.cambios.capituloNombre } : {}),
   };
 }
 

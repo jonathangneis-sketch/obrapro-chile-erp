@@ -101,7 +101,7 @@ export default function ImportadorPresupuestoPage() {
       <EncabezadoPagina
         seccion="Obra"
         titulo="Importar presupuesto"
-        descripcion="Carga tu presupuesto en Excel (.xlsx) o en CSV (exportado desde Excel, Presto u Ondac). Revisa el plan antes de aplicar: nada se escribe hasta que confirmes."
+        descripcion="Carga tu presupuesto en Excel (.xlsx) o en CSV (exportado desde Excel, Presto u Ondac). Las filas de título (solo código y nombre) dan el nombre a cada capítulo. Revisa el plan antes de aplicar: nada se escribe hasta que confirmes."
       />
 
       <div className="grid grid-cols-1 gap-8">
@@ -201,6 +201,14 @@ export default function ImportadorPresupuestoPage() {
                 </p>
               </B2BPanel>
             </div>
+
+            {plan.titulos > 0 && (
+              <p className="mt-3 text-xs text-[var(--text-secondary)]">
+                {plan.titulos === 1
+                  ? "1 fila de título: se usa como nombre, no como partida."
+                  : `${plan.titulos} filas de título: se usan como nombre, no como partidas.`}
+              </p>
+            )}
 
             {/* Lo que el usuario DEBE saber antes de confirmar */}
             <div className="mt-6 space-y-3">

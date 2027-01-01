@@ -136,6 +136,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
         precioUnitario: Number(t.precioUnitario ?? 0),
         subtotal: Number(t.subtotal ?? 0),
         itemId: (t.itemId as string) ?? "",
+        capituloNombre: t.capituloNombre as string | undefined,
         avancePct: t.avancePct as number | undefined,
         costoIncurridoTotal: t.costoIncurridoTotal as number | undefined,
         costoIncurridoMateriales: t.costoIncurridoMateriales as
@@ -218,6 +219,7 @@ export function useImportadorPresupuesto(proyectoId: string) {
               precioUnitario: p.precioUnitario,
               subtotal: p.subtotal,
               itemId: "",
+              ...(p.capituloNombre ? { capituloNombre: p.capituloNombre } : {}),
               // Solo en partidas NUEVAS: en una obra recién cargada el avance
               // es cero por definición. En las existentes nunca se toca.
               avancePct: 0,

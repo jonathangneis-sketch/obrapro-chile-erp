@@ -10,6 +10,7 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
+import { ordenarPorCodigo } from "@/lib/domain/presupuesto/capitulos";
 
 export interface Partida {
   id: string;
@@ -58,6 +59,10 @@ export interface Partida {
    * sin consultar el dato.
    */
   especialidad?: string;
+
+  /** Título del capítulo del presupuesto importado (ver `domain/presupuesto/capitulos`). */
+  capituloNombre?: string;
+  creadoPorImportacion?: boolean;
 
   /**
    * Metrado físico ejecutado acumulado en la unidad de la partida.
@@ -117,7 +122,8 @@ export const presupuestoMaestroService = {
       q,
       (snapshot) => {
         const data = snapshot.docs.map((doc) => doc.data() as Partida);
-        callback(data);
+        // Firestore ordena el código como texto; se reordena por números.
+        callback(ordenarPorCodigo(data));
       },
       (error) => {
         console.error("Error al suscribirse a partidas:", error);
@@ -141,7 +147,7 @@ export const presupuestoMaestroService = {
     const snap = await getDocs(
       collection(db, `proyectos/${proyectoId}/presupuesto_partidas`),
     );
-    return snap.docs.map((d) => d.data() as Partida);
+    return ordenarPorCodigo(snap.docs.map((d) => d.data() as Partida));
   },
 
   /**
