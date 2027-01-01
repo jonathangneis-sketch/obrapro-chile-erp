@@ -78,7 +78,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
             placeholder="Buscar proyecto..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] py-2.5 pl-10 pr-4 text-sm font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] py-2 pl-10 pr-4 text-cuerpo font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
           />
         </div>
       </div>
@@ -90,7 +90,7 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : filtrados.length === 0 ? (
-          <div className="text-center py-12 text-[var(--text-muted)] text-sm">
+          <div className="text-center py-12 text-[var(--text-muted)] text-cuerpo">
             No se encontraron proyectos.
           </div>
         ) : (
@@ -107,10 +107,10 @@ export default function ProjectPickerModal({ isOpen, onClose, onSelect }: Projec
                 <Briefcase className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">{p.nombre}</h3>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">{(p.descripcion as string) || "Sin descripción"}</p>
+                <h3 className="text-cuerpo font-bold text-[var(--text-primary)] truncate">{p.nombre}</h3>
+                <p className="text-caption text-[var(--text-secondary)] mt-2 truncate">{(p.descripcion as string) || "Sin descripción"}</p>
               </div>
-              <div className="hidden sm:block shrink-0 px-3 py-1 text-[10px] font-black uppercase tracking-wider bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-muted)]">
+              <div className="hidden sm:block shrink-0 px-4 py-1 text-caption font-black uppercase tracking-wider bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-muted)]">
                 Seleccionar
               </div>
             </button>

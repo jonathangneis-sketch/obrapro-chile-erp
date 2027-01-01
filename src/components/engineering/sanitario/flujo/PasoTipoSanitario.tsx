@@ -41,10 +41,10 @@ export default function PasoTipoSanitario({
     <div className="grid gap-6">
       {/* Plantillas típicas de instalación sanitaria */}
       <div>
-        <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] mb-3">
+        <p className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)] mb-4">
           1. Plantillas de proyecto según RIDAA
         </p>
-        <div className="grid gap-3 @md:grid-cols-2">
+        <div className="grid gap-4 @md:grid-cols-2">
           {PLANTILLAS_SANITARIO.map((p) => {
             const activa = plantillaId === p.id;
             return (
@@ -58,16 +58,16 @@ export default function PasoTipoSanitario({
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-default)]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="font-mono text-caption font-bold text-[var(--text-primary)]">
                     {p.nombre}
                   </span>
                   {activa && <B2BBadge tono="ok">Seleccionada</B2BBadge>}
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
                   {p.descripcion}
                 </p>
-                <div className="mt-3 pt-2 border-t border-[var(--border-subtle)] flex items-center gap-3 text-[10px] font-mono text-[var(--text-muted)]">
+                <div className="mt-4 pt-2 border-t border-[var(--border-subtle)] flex items-center gap-4 text-caption font-mono text-[var(--text-muted)]">
                   <span>Clase {p.claseRIDAA}</span>
                   <span>·</span>
                   <span>{p.abastecimiento === "MATRIZ" ? "Red Matriz" : "Mecánico"}</span>
@@ -82,7 +82,7 @@ export default function PasoTipoSanitario({
 
       {/* Configuración manual */}
       <B2BPanel relleno="normal" className="grid gap-4">
-        <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <p className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)]">
           2. Parámetros del sistema
         </p>
 
@@ -91,7 +91,7 @@ export default function PasoTipoSanitario({
           <div>
             <label
               htmlFor="clase-ridaa-select"
-              className="block font-mono text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1"
+              className="block font-mono text-caption font-bold uppercase text-[var(--text-muted)] mb-2"
             >
               Clase RIDAA
             </label>
@@ -108,7 +108,7 @@ export default function PasoTipoSanitario({
                   });
                 }
               }}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 font-mono text-xs text-[var(--text-primary)]"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 font-mono text-caption text-[var(--text-primary)]"
             >
               <option value="">Selecciona clase...</option>
               <option value="1">Clase 1 (Vivienda individual)</option>
@@ -121,7 +121,7 @@ export default function PasoTipoSanitario({
           <div>
             <label
               htmlFor="abastecimiento-select"
-              className="block font-mono text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1"
+              className="block font-mono text-caption font-bold uppercase text-[var(--text-muted)] mb-2"
             >
               Abastecimiento
             </label>
@@ -135,7 +135,7 @@ export default function PasoTipoSanitario({
                   hospitalario,
                 })
               }
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 font-mono text-xs text-[var(--text-primary)]"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 font-mono text-caption text-[var(--text-primary)]"
             >
               <option value="">Selecciona tipo...</option>
               <option value="MATRIZ">Directo desde Matriz</option>
@@ -147,7 +147,7 @@ export default function PasoTipoSanitario({
           <div>
             <label
               htmlFor="hospitalario-select"
-              className="block font-mono text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1"
+              className="block font-mono text-caption font-bold uppercase text-[var(--text-muted)] mb-2"
             >
               Régimen Hospitalario
             </label>
@@ -161,7 +161,7 @@ export default function PasoTipoSanitario({
                   hospitalario: e.target.value === "si",
                 })
               }
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 font-mono text-xs text-[var(--text-primary)]"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] p-2 font-mono text-caption text-[var(--text-primary)]"
             >
               <option value="no">No hospitalario</option>
               <option value="si">Hospitalario / Clínico (RIDAA Art. 47)</option>

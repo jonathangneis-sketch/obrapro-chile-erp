@@ -74,13 +74,13 @@ export default function APUMaestroPage() {
           <>
             <Link
               href="/dashboard/apu/recursos/nuevo"
-              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold px-4 py-2.5 transition-colors text-sm whitespace-nowrap"
+              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold px-4 py-2 transition-colors text-cuerpo whitespace-nowrap"
             >
               <Plus size={16} aria-hidden /> Nuevo recurso
             </Link>
             <Link
               href="/dashboard/apu/nuevo"
-              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold px-4 py-2.5 transition-opacity text-sm whitespace-nowrap"
+              className="flex min-w-0 items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] font-bold px-4 py-2 transition-opacity text-cuerpo whitespace-nowrap"
             >
               <Plus size={16} aria-hidden /> Crear APU
             </Link>
@@ -89,7 +89,7 @@ export default function APUMaestroPage() {
       />
 
       {error && (
-        <div className="max-w-[1400px] mx-auto w-full p-4 text-sm font-medium border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]">
+        <div className="max-w-[1400px] mx-auto w-full p-4 text-cuerpo font-medium border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)]">
           {error}
         </div>
       )}
@@ -101,10 +101,10 @@ export default function APUMaestroPage() {
             <Box size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-bold text-[var(--text-primary)]">
+            <p className="text-titulo font-bold text-[var(--text-primary)]">
               {stats.materiales}
             </p>
-            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+            <p className="text-caption font-medium text-[var(--text-secondary)]">
               Materiales
             </p>
           </div>
@@ -114,10 +114,10 @@ export default function APUMaestroPage() {
             <Hammer size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-bold text-[var(--text-primary)]">
+            <p className="text-titulo font-bold text-[var(--text-primary)]">
               {stats.manoObra}
             </p>
-            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+            <p className="text-caption font-medium text-[var(--text-secondary)]">
               Mano de Obra
             </p>
           </div>
@@ -127,10 +127,10 @@ export default function APUMaestroPage() {
             <Truck size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-bold text-[var(--text-primary)]">
+            <p className="text-titulo font-bold text-[var(--text-primary)]">
               {stats.equipos}
             </p>
-            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+            <p className="text-caption font-medium text-[var(--text-secondary)]">
               Equipos/Maq.
             </p>
           </div>
@@ -140,10 +140,10 @@ export default function APUMaestroPage() {
             <LayoutGrid size={24} aria-hidden />
           </div>
           <div className="min-w-0">
-            <p className="text-2xl font-bold text-[var(--text-primary)]">
+            <p className="text-titulo font-bold text-[var(--text-primary)]">
               {stats.apusActivos}
             </p>
-            <p className="text-[13px] font-medium text-[var(--text-secondary)]">
+            <p className="text-caption font-medium text-[var(--text-secondary)]">
               APUs Ensamblados
             </p>
           </div>
@@ -153,8 +153,8 @@ export default function APUMaestroPage() {
       <div className="max-w-[1400px] mx-auto w-full grid grid-cols-1 @6xl:grid-cols-2 gap-8">
         {/* Catálogo de Recursos (Base) */}
         <B2BPanel className="overflow-hidden flex flex-col">
-          <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
-            <h2 className="text-sm font-bold flex items-center gap-2">
+          <div className="p-6 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
+            <h2 className="text-cuerpo font-bold flex items-center gap-2">
               <Database
                 size={16}
                 className="text-[var(--text-muted)]"
@@ -165,34 +165,34 @@ export default function APUMaestroPage() {
           </div>
           <div className="flex-1 overflow-auto max-h-[600px]">
             {cargando ? (
-              <div className="p-8 text-center text-sm text-[var(--text-muted)]">
+              <div className="p-8 text-center text-cuerpo text-[var(--text-muted)]">
                 Cargando…
               </div>
             ) : recursos.length === 0 ? (
               <div className="p-12 text-center text-[var(--text-muted)]">
                 <Box
                   size={32}
-                  className="mx-auto mb-3 opacity-30"
+                  className="mx-auto mb-4 opacity-30"
                   aria-hidden
                 />
-                <p className="text-sm">
+                <p className="text-cuerpo">
                   No hay materiales ni mano de obra registrados.
                 </p>
               </div>
             ) : (
-              <table className="w-full min-w-[480px] text-sm text-left">
-                <thead className="text-xs text-[var(--text-muted)] bg-[var(--bg-surface)] sticky top-0">
+              <table className="w-full min-w-[480px] text-cuerpo text-left">
+                <thead className="text-caption text-[var(--text-muted)] bg-[var(--bg-surface)] sticky top-0">
                   <tr>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium">
                       Cód.
                     </th>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium">
                       Descripción
                     </th>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium text-center">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium text-center">
                       Unidad
                     </th>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium text-right">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium text-right">
                       Precio Base
                     </th>
                   </tr>
@@ -200,19 +200,19 @@ export default function APUMaestroPage() {
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {recursos.map((r) => (
                     <tr key={r.id} className="hover:bg-[var(--bg-elevated)]">
-                      <td className="px-5 py-3 font-mono text-xs text-[var(--text-muted)]">
+                      <td className="px-6 py-4 font-mono text-caption text-[var(--text-muted)]">
                         {r.codigo}
                       </td>
-                      <td className="px-5 py-3 font-medium text-[var(--text-primary)] break-words">
+                      <td className="px-6 py-4 font-medium text-[var(--text-primary)] break-words">
                         {r.descripcion}
-                        <span className="block text-[10px] text-[var(--text-muted)] uppercase mt-0.5">
+                        <span className="block text-caption text-[var(--text-muted)] uppercase mt-2">
                           {r.categoria}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">
+                      <td className="px-6 py-4 text-center text-[var(--text-muted)]">
                         {r.unidad}
                       </td>
-                      <td className="px-5 py-3 text-right font-mono font-medium text-[var(--status-info)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-right font-mono font-medium text-[var(--status-info)] whitespace-nowrap tabular-nums">
                         {formatMoney(r.precioBase)}
                       </td>
                     </tr>
@@ -225,8 +225,8 @@ export default function APUMaestroPage() {
 
         {/* Listado de APUs (Ensamblados) */}
         <B2BPanel className="overflow-hidden flex flex-col">
-          <div className="p-5 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)]">
-            <h2 className="text-sm font-bold flex items-center gap-2 text-[var(--status-info)]">
+          <div className="p-6 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)]">
+            <h2 className="text-cuerpo font-bold flex items-center gap-2 text-[var(--status-info)]">
               <LayoutGrid
                 size={16}
                 className="text-[var(--status-info)]"
@@ -237,34 +237,34 @@ export default function APUMaestroPage() {
           </div>
           <div className="flex-1 overflow-auto max-h-[600px]">
             {cargando ? (
-              <div className="p-8 text-center text-sm text-[var(--text-muted)]">
+              <div className="p-8 text-center text-cuerpo text-[var(--text-muted)]">
                 Cargando…
               </div>
             ) : apus.length === 0 ? (
               <div className="p-12 text-center text-[var(--text-muted)]">
                 <Activity
                   size={32}
-                  className="mx-auto mb-3 opacity-30"
+                  className="mx-auto mb-4 opacity-30"
                   aria-hidden
                 />
-                <p className="text-sm">
+                <p className="text-cuerpo">
                   No has ensamblado ninguna partida aún.
                 </p>
               </div>
             ) : (
-              <table className="w-full min-w-[480px] text-sm text-left">
-                <thead className="text-xs text-[var(--text-muted)] bg-[var(--bg-surface)] sticky top-0">
+              <table className="w-full min-w-[480px] text-cuerpo text-left">
+                <thead className="text-caption text-[var(--text-muted)] bg-[var(--bg-surface)] sticky top-0">
                   <tr>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium">
                       Partida
                     </th>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium text-center">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium text-center">
                       Unidad
                     </th>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium text-center">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium text-center">
                       Rend.
                     </th>
-                    <th className="px-5 py-3 font-mono uppercase tracking-wider text-[10px] font-medium text-right">
+                    <th className="px-6 py-4 font-mono uppercase tracking-wider text-caption font-medium text-right">
                       Costo Directo
                     </th>
                   </tr>
@@ -275,24 +275,24 @@ export default function APUMaestroPage() {
                       key={a.id}
                       className="hover:bg-[var(--bg-elevated)]"
                     >
-                      <td className="px-5 py-3 min-w-0 break-words">
+                      <td className="px-6 py-4 min-w-0 break-words">
                         <Link
                           href={`/dashboard/apus/${a.id}`}
                           className="font-bold text-[var(--text-primary)] underline-offset-2 hover:underline"
                         >
                           {a.descripcion || "APU sin nombre"}
                         </Link>
-                        <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
+                        <p className="text-caption text-[var(--text-muted)] font-mono mt-2">
                           {a.codigo}
                         </p>
                       </td>
-                      <td className="px-5 py-3 text-center text-[var(--text-muted)]">
+                      <td className="px-6 py-4 text-center text-[var(--text-muted)]">
                         {a.unidad}
                       </td>
-                      <td className="px-5 py-3 text-center text-[var(--text-muted)] text-xs">
+                      <td className="px-6 py-4 text-center text-[var(--text-muted)] text-caption">
                         {a.rendimientoDiario} {a.unidadRendimiento}
                       </td>
-                      <td className="px-5 py-3 text-right font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-right font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                         {formatMoney(a.costoDirecto)}
                       </td>
                     </tr>

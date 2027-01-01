@@ -42,11 +42,11 @@ export function ModuleCard({
       >
         {/* Row superior: N° de lámina + PRO / flecha */}
         <div className="mb-4 flex items-center justify-between">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-[var(--text-muted)]">
+          <span className="font-mono text-caption font-bold tracking-wider text-[var(--text-muted)]">
             {String(sheet).padStart(2, "0")}
           </span>
           {mod.isPro ? (
-            <B2BBadge tono="pro" className="gap-1">
+            <B2BBadge tono="pro" className="gap-2">
               <Crown size={8} aria-hidden />
               PRO
             </B2BBadge>
@@ -69,32 +69,32 @@ export function ModuleCard({
         </div>
 
         <div className="flex flex-1 flex-col">
-          <h3 className="mb-2 font-mono text-[13px] font-bold uppercase tracking-tight text-[var(--text-primary)]">
+          <h3 className="mb-2 font-mono text-caption font-bold uppercase tracking-tight text-[var(--text-primary)]">
             {mod.title}
           </h3>
-          <p className="flex-1 text-[12px] leading-relaxed text-[var(--text-muted)]">
+          <p className="flex-1 text-caption leading-relaxed text-[var(--text-muted)]">
             {mod.description}
           </p>
-          <span className="mt-4 max-w-full self-start break-words border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[10px] font-bold text-[var(--text-secondary)]">
+          <span className="mt-4 max-w-full self-start break-words border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-caption font-bold text-[var(--text-secondary)]">
             {mod.normativa}
           </span>
         </div>
 
-        <div className="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+        <div className="mt-6 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
           <div className="flex items-center gap-2">
             <span className={`h-2 w-2 ${cfg.dot}`} aria-hidden />
             <span
-              className={`font-mono text-[10px] font-bold uppercase tracking-wider ${cfg.color}`}
+              className={`font-mono text-caption font-bold uppercase tracking-wider ${cfg.color}`}
             >
               {cfg.label}
             </span>
           </div>
           {meta?.resumen ? (
-            <span className="max-w-[100px] truncate font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="max-w-[100px] truncate font-mono text-caption text-[var(--text-muted)]">
               {meta.resumen}
             </span>
           ) : meta?.totalElementos ? (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               {meta.totalElementos} elem.
             </span>
           ) : null}

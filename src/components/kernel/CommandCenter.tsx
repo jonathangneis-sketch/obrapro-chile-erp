@@ -273,7 +273,7 @@ export default function CommandCenter() {
 
   return (
     <React.Fragment>
-      <header className="vidrio vidrio-filo relative z-40 flex h-full w-full items-center gap-3 border-b px-4 md:px-6" style={{ borderRadius: 0 }}>
+      <header className="vidrio vidrio-filo relative z-40 flex h-full w-full items-center gap-4 border-b px-4 md:px-6" style={{ borderRadius: 0 }}>
         {/* Bajo lg: solo el logo (el menú se abre desde la barra inferior). */}
         <Link
           href="/dashboard"
@@ -288,15 +288,15 @@ export default function CommandCenter() {
           type="button"
           onClick={abrirBusqueda}
           data-recorrido="buscador"
-          className="group hidden h-9 w-full max-w-md flex-1 items-center justify-between gap-3 border border-transparent bg-[var(--bg-subtle)] px-3 text-[var(--text-muted)] transition-colors hover:border-[var(--border-default)] lg:flex"
+          className="group hidden h-9 w-full max-w-md flex-1 items-center justify-between gap-4 border border-transparent bg-[var(--bg-subtle)] px-4 text-[var(--text-muted)] transition-colors hover:border-[var(--border-default)] lg:flex"
         >
           <span className="flex min-w-0 items-center gap-2">
             <Search size={16} strokeWidth={1.5} className="shrink-0" />
-            <span className="truncate text-[13px]">
+            <span className="truncate text-caption">
               Buscar módulos y proyectos…
             </span>
           </span>
-          <kbd className="flex shrink-0 items-center gap-1 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+          <kbd className="flex shrink-0 items-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-caption">
             <Command size={10} /> K
           </kbd>
         </button>
@@ -306,21 +306,21 @@ export default function CommandCenter() {
               (estilo sereno): el nombre de la empresa ya dice qué es. */}
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="sr-only">Organización:</span>
-            <span className="max-w-[10rem] truncate text-[14px] font-medium text-[var(--text-primary)] md:max-w-[14rem]">
+            <span className="max-w-[10rem] truncate text-cuerpo font-medium text-[var(--text-primary)] md:max-w-[14rem]">
               {nombreOrganizacion}
             </span>
           </div>
 
           {/* Plan: texto gris, sin caja de color */}
           <div className="hidden min-w-0 items-baseline md:flex">
-            <span className="flex items-baseline gap-2 text-[13px]">
+            <span className="flex items-baseline gap-2 text-caption">
               <span className="text-[var(--text-muted)]">
                 Plan {cargandoPlan ? "…" : planConfig(plan).nombre}
               </span>
               {!cargandoPlan && plan === "free" && (
                 <Link
                   href={HREF_PLANES}
-                  className="inline-flex min-h-6 items-center text-[12px] text-[var(--text-primary)] underline underline-offset-2 hover:no-underline"
+                  className="inline-flex min-h-6 items-center text-caption text-[var(--text-primary)] underline underline-offset-2 hover:no-underline"
                 >
                   Mejorar
                 </Link>
@@ -341,7 +341,7 @@ export default function CommandCenter() {
           >
             <Bell size={18} strokeWidth={1.5} />
             {unreadCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center bg-[var(--text-primary)] px-1 text-[10px] font-semibold leading-none text-[var(--text-inverse)]">
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center bg-[var(--text-primary)] px-1 text-caption font-semibold leading-none text-[var(--text-inverse)]">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
@@ -374,15 +374,15 @@ export default function CommandCenter() {
               transition={{ duration: 0.15 }}
               className="vidrio vidrio-denso fixed right-0 top-[var(--shell-header-h)] lg:right-4 lg:top-[calc(var(--shell-header-h)+8px)] z-[95] flex max-h-[calc(100dvh-var(--shell-header-h)-var(--bottom-nav-h)-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden border border-[var(--border-default)] outline-none md:right-4 md:w-[360px] lg:max-h-[min(70dvh,520px)]"
             >
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
-                <span className="text-sm font-semibold text-[var(--text-primary)]">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+                <span className="text-cuerpo font-semibold text-[var(--text-primary)]">
                   Avisos
                 </span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={() => markAllAsRead()}
-                    className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--text-primary)]"
+                    className="flex items-center gap-2 text-caption font-medium text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--text-primary)]"
                   >
                     <CheckCircle2 size={12} />
                     Marcar todo como leído
@@ -393,7 +393,7 @@ export default function CommandCenter() {
                 {errorCarga && (
                   <div
                     role="alert"
-                    className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3 text-[12px] text-[var(--text-secondary)]"
+                    className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-4 text-caption text-[var(--text-secondary)]"
                   >
                     <span>No pudimos cargar tus avisos.</span>
                     <button
@@ -407,7 +407,7 @@ export default function CommandCenter() {
                 )}
                 {notifications.length === 0 ? (
                   errorCarga ? null : (
-                    <p className="px-5 py-10 text-center text-[12px] text-[var(--text-secondary)]">
+                    <p className="px-6 py-10 text-center text-caption text-[var(--text-secondary)]">
                       No tienes avisos pendientes.
                     </p>
                   )
@@ -423,13 +423,13 @@ export default function CommandCenter() {
                           router.push(n.link);
                         }
                       }}
-                      className={`flex w-full flex-col border-b border-[var(--border-subtle)] px-5 py-4 text-left transition-colors hover:bg-[var(--bg-subtle)] ${
+                      className={`flex w-full flex-col border-b border-[var(--border-subtle)] px-6 py-4 text-left transition-colors hover:bg-[var(--bg-subtle)] ${
                         n.read ? "" : "bg-[var(--bg-subtle)]"
                       }`}
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span
-                          className={`text-[13px] ${
+                          className={`text-caption ${
                             n.read
                               ? "font-medium text-[var(--text-secondary)]"
                               : "font-semibold text-[var(--text-primary)]"
@@ -444,13 +444,13 @@ export default function CommandCenter() {
                           />
                         )}
                       </span>
-                      <span className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
+                      <span className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
                         {n.message}
                       </span>
                       {formatFechaHoraChile(n.createdAt, "") && (
                         <time
                           dateTime={n.createdAt.toISOString()}
-                          className="mt-1 text-[11px] text-[var(--text-tertiary,var(--text-secondary))]"
+                          className="mt-2 text-caption text-[var(--text-tertiary,var(--text-secondary))]"
                         >
                           {formatFechaHoraChile(n.createdAt, "")}
                         </time>
@@ -489,7 +489,7 @@ export default function CommandCenter() {
               transition={{ duration: 0.15 }}
               className="vidrio vidrio-denso relative w-full max-w-2xl overflow-hidden border border-[var(--border-default)] shadow-modal"
             >
-              <div className="flex items-center gap-3 border-b border-[var(--border-default)] px-4 py-3">
+              <div className="flex items-center gap-4 border-b border-[var(--border-default)] px-4 py-4">
                 <Search
                   size={18}
                   strokeWidth={1.5}
@@ -512,7 +512,7 @@ export default function CommandCenter() {
                   }}
                   onKeyDown={alTeclearEnBuscador}
                   placeholder="Buscar módulos y proyectos…"
-                  className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none foco-visible placeholder:text-[var(--text-muted)]"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-cuerpo text-[var(--text-primary)] outline-none foco-visible placeholder:text-[var(--text-muted)]"
                 />
                 {consulta && (
                   <button
@@ -530,7 +530,7 @@ export default function CommandCenter() {
                 <button
                   type="button"
                   onClick={cerrarBusqueda}
-                  className="hidden h-8 items-center border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 font-mono text-[10px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] sm:flex"
+                  className="hidden h-8 items-center border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 font-mono text-caption font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] sm:flex"
                 >
                   ESC
                 </button>
@@ -555,19 +555,19 @@ export default function CommandCenter() {
                     <Search
                       size={28}
                       strokeWidth={1.5}
-                      className="mb-3 text-[var(--border-default)]"
+                      className="mb-4 text-[var(--border-default)]"
                     />
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
                       No se encontraron resultados
                     </p>
-                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                    <p className="mt-2 text-caption text-[var(--text-muted)]">
                       Intenta con otra palabra clave.
                     </p>
                   </div>
                 ) : (
                   grupos.map((grupo) => (
                     <div key={grupo} className="mb-2 last:mb-0">
-                      <p className="px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      <p className="px-4 pb-2 pt-4 text-caption font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                         {grupo}
                       </p>
                       {resultados.map((r, i) => {
@@ -583,7 +583,7 @@ export default function CommandCenter() {
                             aria-selected={activo}
                             onMouseEnter={() => setIndiceActivo(i)}
                             onClick={() => irA(r.href)}
-                            className={`relative flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left transition-colors ${
+                            className={`relative flex min-h-11 w-full items-center gap-4 px-4 py-2 text-left transition-colors ${
                               activo ? "bg-[var(--bg-subtle)]" : ""
                             }`}
                           >
@@ -604,7 +604,7 @@ export default function CommandCenter() {
                             />
                             <span className="min-w-0 flex-1">
                               <span
-                                className={`block truncate text-[14px] ${
+                                className={`block truncate text-cuerpo ${
                                   r.bloqueado
                                     ? "text-[var(--text-muted)]"
                                     : "font-medium text-[var(--text-primary)]"
@@ -613,7 +613,7 @@ export default function CommandCenter() {
                                 {r.label}
                               </span>
                               {(r.sublabel || r.bloqueado) && (
-                                <span className="mt-0.5 block truncate text-[11px] text-[var(--text-muted)]">
+                                <span className="mt-2 block truncate text-caption text-[var(--text-muted)]">
                                   {r.bloqueado
                                     ? "No incluido en tu plan"
                                     : r.sublabel}
@@ -644,7 +644,7 @@ export default function CommandCenter() {
                 )}
               </div>
 
-              <div className="hidden items-center gap-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-3 sm:flex">
+              <div className="hidden items-center gap-4 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-6 py-4 sm:flex">
                 {[
                   ["↓↑", "Navegar"],
                   ["↵", "Seleccionar"],
@@ -652,9 +652,9 @@ export default function CommandCenter() {
                 ].map(([tecla, etiqueta]) => (
                   <span
                     key={tecla}
-                    className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]"
+                    className="flex items-center gap-2 text-caption text-[var(--text-muted)]"
                   >
-                    <kbd className="border border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+                    <kbd className="border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-caption font-semibold">
                       {tecla}
                     </kbd>
                     {etiqueta}

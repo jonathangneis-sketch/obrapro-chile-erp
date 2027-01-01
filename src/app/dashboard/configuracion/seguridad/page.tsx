@@ -110,7 +110,7 @@ export default function SeguridadPage() {
 
         {cargando && (
           <p
-            className="text-[0.9375rem]"
+            className="text-cuerpo"
             style={{ color: "var(--text-secondary)" }}
           >
             Cargando tus accesos…
@@ -119,7 +119,7 @@ export default function SeguridadPage() {
 
         {!cargando && error && (
           <div
-            className="rounded-lg border p-4 text-[0.9375rem]"
+            className="rounded-lg border p-4 text-cuerpo"
             style={{
               borderColor: "var(--border-default)",
               color: "var(--text-primary)",
@@ -132,7 +132,7 @@ export default function SeguridadPage() {
 
         {!cargando && !error && accesos.length === 0 && (
           <p
-            className="text-[0.9375rem]"
+            className="text-cuerpo"
             style={{ color: "var(--text-secondary)" }}
           >
             Todavía no hay accesos registrados.
@@ -140,7 +140,7 @@ export default function SeguridadPage() {
         )}
 
         {!cargando && !error && accesos.length > 0 && (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {accesos.map((a, i) => (
               <li
                 key={`${a.fecha}-${i}`}
@@ -152,13 +152,13 @@ export default function SeguridadPage() {
               >
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className="text-[0.9375rem] font-medium"
+                    className="text-cuerpo font-medium"
                     style={{ color: "var(--text-primary)" }}
                   >
                     {i === 0 ? "Acceso más reciente" : "Acceso anterior"}
                   </span>
                   <span
-                    className="text-[0.8125rem] rounded-md px-2 py-0.5"
+                    className="text-caption rounded-md px-2 py-0.5"
                     style={{
                       background: "var(--accent-muted)",
                       color: "var(--text-secondary)",
@@ -171,18 +171,18 @@ export default function SeguridadPage() {
                 </div>
 
                 <div
-                  className="flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-1.5 text-[0.875rem]"
+                  className="flex flex-col sm:flex-row sm:items-center gap-x-6 gap-y-2 text-cuerpo"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <Clock size={14} aria-hidden="true" />
                     {fechaLegible(a.fecha)}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <Globe size={14} aria-hidden="true" />
                     {a.ip ?? "IP no registrada"}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <Monitor size={14} aria-hidden="true" />
                     {resumenDispositivo(a.userAgent)}
                   </span>

@@ -78,9 +78,9 @@ export function ResumenEditor({
       {error && cambio ? <Aviso tono="alerta">{error}</Aviso> : null}
 
       {emitido ? (
-        <p className="text-[12.5px] text-[var(--text-secondary)]">Reporte emitido: el texto ya no se puede modificar.</p>
+        <p className="text-caption text-[var(--text-secondary)]">Reporte emitido: el texto ya no se puede modificar.</p>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <B2BButton
             className={BOTON}
             icon={Save}

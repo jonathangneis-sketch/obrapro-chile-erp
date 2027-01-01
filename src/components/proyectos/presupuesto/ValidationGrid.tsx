@@ -14,8 +14,8 @@ export function ValidationGrid({ previewData, mapeo }: ValidationGridProps) {
     <B2BPanel className="overflow-hidden mt-6">
       <div className="bg-[var(--bg-elevated)] px-6 py-4 border-b border-[var(--border-default)] flex flex-wrap justify-between items-center gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">Previsualización (Primeras 5 filas)</h3>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">
+          <h3 className="text-cuerpo font-bold text-[var(--text-primary)]">Previsualización (Primeras 5 filas)</h3>
+          <p className="text-caption text-[var(--text-secondary)] mt-2">
             Verifica que los datos se extraigan correctamente según tu mapeo.
           </p>
         </div>
@@ -23,7 +23,7 @@ export function ValidationGrid({ previewData, mapeo }: ValidationGridProps) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left border-collapse">
           <thead>
-            <tr className="bg-[var(--bg-base)] text-[10px] uppercase font-black tracking-widest text-[var(--text-secondary)]">
+            <tr className="bg-[var(--bg-base)] text-caption uppercase font-black tracking-widest text-[var(--text-secondary)]">
               <th className="p-4 border-b border-[var(--border-default)]">Código</th>
               <th className="p-4 border-b border-[var(--border-default)]">Descripción</th>
               <th className="p-4 border-b border-[var(--border-default)]">Unidad</th>
@@ -40,8 +40,8 @@ export function ValidationGrid({ previewData, mapeo }: ValidationGridProps) {
               const pu = String(row[mapeo.precioUnitario as string] || '-');
 
               return (
-                <tr key={idx} className="hover:bg-[var(--bg-elevated)] transition-colors text-xs text-[var(--text-primary)]">
-                  <td className="p-4 font-mono text-[11px]">{codigo}</td>
+                <tr key={idx} className="hover:bg-[var(--bg-elevated)] transition-colors text-caption text-[var(--text-primary)]">
+                  <td className="p-4 font-mono text-caption">{codigo}</td>
                   <td className="p-4 truncate max-w-[200px]">{desc}</td>
                   <td className="p-4">{unidad}</td>
                   <td className="p-4 font-mono text-right whitespace-nowrap tabular-nums">{cant}</td>

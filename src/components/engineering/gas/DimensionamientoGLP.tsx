@@ -112,8 +112,8 @@ function Campo({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+    <label className="flex flex-col gap-2">
+      <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {etiqueta}
       </span>
       {children}
@@ -259,7 +259,7 @@ export default function DimensionamientoGLP({
 
       {!r.contrastado && (
         <B2BPanel relleno="compacto" style={{ borderColor: "var(--primary)" }}>
-          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
             <B2BBadge tono="pro">Estimativo</B2BBadge> Las Tablas XVI a XIX, las
             temperaturas por comuna y la fórmula f.7 del DS 66 se publicaron
             como imagen en el Diario Oficial (19-07-2007, pp. 37–38) y aún no se
@@ -271,11 +271,11 @@ export default function DimensionamientoGLP({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* ── Proyecto ─────────────────────────────────────────────── */}
-        <B2BPanel relleno="normal" className="flex flex-col gap-3">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">
+        <B2BPanel relleno="normal" className="flex flex-col gap-4">
+          <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--primary)]">
             Proyecto
           </span>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Campo etiqueta="Comuna (temperatura de cálculo)">
               <B2BSelect
                 value={comunaEfectiva}
@@ -307,7 +307,7 @@ export default function DimensionamientoGLP({
             <Campo
               etiqueta={`Nivel de consumo${nivel ? "" : " (según superficie)"}`}
             >
-              <div className="py-2 font-mono text-[11px] text-[var(--text-primary)]">
+              <div className="py-2 font-mono text-caption text-[var(--text-primary)]">
                 {nivel ?? "—"}
               </div>
             </Campo>
@@ -337,9 +337,9 @@ export default function DimensionamientoGLP({
         </B2BPanel>
 
         {/* ── Artefactos ───────────────────────────────────────────── */}
-        <B2BPanel relleno="normal" className="flex flex-col gap-3">
+        <B2BPanel relleno="normal" className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--primary)]">
+            <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--primary)]">
               Artefactos
             </span>
             <B2BButton
@@ -391,7 +391,7 @@ export default function DimensionamientoGLP({
               <button
                 type="button"
                 aria-label="Quitar artefacto"
-                className="border border-[var(--border-default)] px-2 py-2 font-mono text-[11px] text-[var(--text-muted)]"
+                className="border border-[var(--border-default)] px-2 py-2 font-mono text-caption text-[var(--text-muted)]"
                 onClick={() =>
                   patch({ artefactos: e.artefactos.filter((_, j) => j !== i) })
                 }
@@ -400,7 +400,7 @@ export default function DimensionamientoGLP({
               </button>
             </div>
           ))}
-          <p className="text-[9.5px] text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             Potencias de referencia de tabla; si el artefacto certificado
             declara otra, use la de su placa (63.3.1).
           </p>
@@ -409,7 +409,7 @@ export default function DimensionamientoGLP({
 
       {/* ── Resultado ──────────────────────────────────────────────── */}
       <B2BSectionTitle numero="02" titulo="Resultado" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <B2BKpi
           etiqueta="Potencia instalada"
           valor={r.pitKw.toFixed(1)}
@@ -452,14 +452,14 @@ export default function DimensionamientoGLP({
       {(r.errores.length > 0 || r.avisos.length > 0) && (
         <B2BPanel relleno="normal" className="flex flex-col gap-2">
           {r.errores.map((m, i) => (
-            <p key={`e${i}`} className="text-[11px] text-[var(--status-error)]">
+            <p key={`e${i}`} className="text-caption text-[var(--status-error)]">
               <B2BBadge tono="alerta">Error</B2BBadge> {m}
             </p>
           ))}
           {r.avisos.map((m, i) => (
             <p
               key={`a${i}`}
-              className="text-[11px] text-[var(--text-secondary)]"
+              className="text-caption text-[var(--text-secondary)]"
             >
               <B2BBadge tono="neutro">Aviso</B2BBadge> {m}
             </p>
@@ -471,8 +471,8 @@ export default function DimensionamientoGLP({
       {cil > 0 && gab && dist && (
         <>
           <B2BSectionTitle numero="03" titulo="Ubicación (Art. 64)" />
-          <B2BPanel relleno="normal" className="flex flex-col gap-3">
-            <div className="grid gap-3 sm:grid-cols-3">
+          <B2BPanel relleno="normal" className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-3">
               <Campo etiqueta="Tipo de ubicación">
                 <B2BSelect
                   value={e.ubicacion}
@@ -572,16 +572,16 @@ export default function DimensionamientoGLP({
                 </>
               )}
             </div>
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex flex-col gap-2">
               {ubic.map((h) => (
                 <li
                   key={h.id}
-                  className="flex flex-wrap items-start gap-2 text-[11px] text-[var(--text-secondary)]"
+                  className="flex flex-wrap items-start gap-2 text-caption text-[var(--text-secondary)]"
                 >
                   <B2BBadge tono={TONO_HALLAZGO[h.estado]}>
                     {TEXTO_HALLAZGO[h.estado]}
                   </B2BBadge>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                  <span className="font-mono text-caption text-[var(--text-muted)]">
                     {h.norma}
                   </span>
                   <span className="min-w-0 flex-1 break-words">
@@ -598,7 +598,7 @@ export default function DimensionamientoGLP({
           />
           <div className="grid gap-4 lg:grid-cols-2">
             <B2BPanel relleno="normal" className="flex flex-col gap-2">
-              <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+              <label className="flex items-center gap-2 text-caption text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
                   checked={e.transitoPublico}
@@ -615,15 +615,15 @@ export default function DimensionamientoGLP({
                     : "Gabinete no exigido"}
                 </B2BBadge>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 {gab.motivo}
               </p>
-              <p className="font-mono text-[11px] text-[var(--text-primary)]">
+              <p className="font-mono text-caption text-[var(--text-primary)]">
                 Mín. {gab.dimensionesMinimasM.alto.toFixed(2)} m alto ×{" "}
                 {gab.dimensionesMinimasM.fondo.toFixed(2)} m fondo ×{" "}
                 {gab.dimensionesMinimasM.ancho.toFixed(2)} m ancho
               </p>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 {gab.aberturasVentilacion.total} aberturas de ventilación (2 por
                 cilindro), ≥ {gab.aberturasVentilacion.areaMinimaCm2Cada} cm²
                 cada una
@@ -632,7 +632,7 @@ export default function DimensionamientoGLP({
                   : ""}
                 .
               </p>
-              <p className="text-[9.5px] text-[var(--text-muted)]">
+              <p className="text-caption text-[var(--text-muted)]">
                 El incremento de 0,90 m por par adicional se aplicó al ancho
                 (disposición lineal). Confírmelo si el equipo va en más de una
                 fila.

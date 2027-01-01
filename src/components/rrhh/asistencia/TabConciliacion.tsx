@@ -123,25 +123,25 @@ function KpiCard({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: index * 0.03 }}
-      className="rounded-xl p-3.5"
+      className="rounded-xl p-4"
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border-subtle)",
       }}
     >
       <p
-        className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5"
+        className="text-caption font-bold uppercase tracking-[0.1em] mb-2"
         style={{ color: "var(--text-muted)" }}
       >
         {label}
       </p>
       <p
-        className="font-mono text-lg font-semibold tabular-nums leading-none mb-1.5"
+        className="font-mono text-titulo font-semibold tabular-nums leading-none mb-2"
         style={{ color }}
       >
         {valor}
       </p>
-      <p className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
+      <p className="text-caption" style={{ color: "var(--text-muted)" }}>
         {detalle}
       </p>
     </motion.div>
@@ -152,7 +152,7 @@ function SeveridadBadge({ severidad }: { severidad: SeveridadDiscrepancia }) {
   const cfg = SEVERIDAD[severidad];
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider shrink-0"
+      className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-caption font-bold uppercase tracking-wider shrink-0"
       style={{
         background: `color-mix(in srgb, ${cfg.color} 14%, transparent)`,
         border: `1px solid color-mix(in srgb, ${cfg.color} 30%, transparent)`,
@@ -172,7 +172,7 @@ function ListaDiscrepancias({ items }: { items: Discrepancia[] }) {
   if (items.length === 0) {
     return (
       <span
-        className="inline-flex items-center gap-1.5 text-[10px]"
+        className="inline-flex items-center gap-2 text-caption"
         style={{ color: "var(--status-success)" }}
       >
         <CheckCircle2 size={11} /> Sin diferencias
@@ -180,12 +180,12 @@ function ListaDiscrepancias({ items }: { items: Discrepancia[] }) {
     );
   }
   return (
-    <ul className="flex flex-col gap-1.5">
+    <ul className="flex flex-col gap-2">
       {items.map((d, i) => (
         <li key={`${d.tipo}-${i}`} className="flex items-start gap-2">
           <SeveridadBadge severidad={d.severidad} />
           <span
-            className="text-[10px] leading-snug"
+            className="text-caption leading-snug"
             style={{ color: "var(--text-secondary)" }}
           >
             {d.mensaje}
@@ -218,30 +218,30 @@ function FilaJornada({ fila }: { fila: JornadaConciliadaTrabajador }) {
       }}
     >
       {/* Trabajador */}
-      <td className="px-3 py-3 align-top">
+      <td className="px-4 py-4 align-top">
         <div
-          className="text-[11.5px] font-semibold leading-tight"
+          className="text-caption font-semibold leading-tight"
           style={{ color: "var(--text-primary)" }}
         >
           {fila.trabajadorNombre}
         </div>
         <div
-          className="font-mono text-[9.5px] mt-0.5"
+          className="font-mono text-caption mt-2"
           style={{ color: "var(--text-muted)" }}
         >
           {fila.trabajadorId}
         </div>
-        <div className="mt-1.5">
+        <div className="mt-2">
           {conciliacion.respaldadaPorMarcaje ? (
             <span
-              className="inline-flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider"
+              className="inline-flex items-center gap-2 text-caption font-bold uppercase tracking-wider"
               style={{ color: "var(--status-success)" }}
             >
               <ShieldCheck size={10} /> Con respaldo
             </span>
           ) : (
             <span
-              className="inline-flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider"
+              className="inline-flex items-center gap-2 text-caption font-bold uppercase tracking-wider"
               style={{ color: "var(--status-error)" }}
             >
               <ShieldOff size={10} /> Sin respaldo
@@ -251,78 +251,78 @@ function FilaJornada({ fila }: { fila: JornadaConciliadaTrabajador }) {
       </td>
 
       {/* Marcaje QR — la versión acreditable */}
-      <td className="px-3 py-3 align-top">
+      <td className="px-4 py-4 align-top">
         {marcaje ? (
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-2">
             <span
-              className="font-mono text-[11.5px] tabular-nums"
+              className="font-mono text-caption tabular-nums"
               style={{ color: "var(--text-primary)" }}
             >
               {horas(marcaje.horasOrdinarias)}
             </span>
             <span
-              className="font-mono text-[9.5px] tabular-nums"
+              className="font-mono text-caption tabular-nums"
               style={{ color: "var(--text-muted)" }}
             >
               + {horas(marcaje.horasExtra)} extra · {marcaje.minutosAtraso} min
               atraso
             </span>
-            <span className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
+            <span className="text-caption" style={{ color: "var(--text-muted)" }}>
               {ESTADO_JORNADA_LABEL[marcaje.estadoJornada] ??
                 marcaje.estadoJornada}
             </span>
           </div>
         ) : (
-          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+          <span className="text-caption" style={{ color: "var(--text-muted)" }}>
             Sin marcajes ese día
           </span>
         )}
       </td>
 
       {/* Registro manual — la versión que paga */}
-      <td className="px-3 py-3 align-top">
+      <td className="px-4 py-4 align-top">
         {manual ? (
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-2">
             <span
-              className="font-mono text-[11.5px] tabular-nums"
+              className="font-mono text-caption tabular-nums"
               style={{ color: "var(--text-primary)" }}
             >
               {horas(manual.horasOrdinarias ?? 0)}
             </span>
             <span
-              className="font-mono text-[9.5px] tabular-nums"
+              className="font-mono text-caption tabular-nums"
               style={{ color: "var(--text-muted)" }}
             >
               + {horas(manual.horasExtras ?? 0)} extra ·{" "}
               {manual.atrasoMinutos ?? 0} min atraso
             </span>
-            <span className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
+            <span className="text-caption" style={{ color: "var(--text-muted)" }}>
               {ESTADO_LABEL[manual.estado] ?? manual.estado}
               {manual.partidaId ? ` · partida ${manual.partidaId}` : " · sin partida"}
             </span>
           </div>
         ) : (
-          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+          <span className="text-caption" style={{ color: "var(--text-muted)" }}>
             Nadie registró el día
           </span>
         )}
       </td>
 
       {/* Resultado conciliado */}
-      <td className="px-3 py-3 align-top">
+      <td className="px-4 py-4 align-top">
         <span
-          className="font-mono text-[11.5px] font-semibold tabular-nums"
+          className="font-mono text-caption font-semibold tabular-nums"
           style={{ color: "var(--primary)" }}
         >
           {horas(conciliacion.horasOrdinarias)}
         </span>
         <div
-          className="font-mono text-[9.5px] tabular-nums mt-0.5"
+          className="font-mono text-caption tabular-nums mt-2"
           style={{ color: "var(--text-muted)" }}
         >
           + {horas(conciliacion.horasExtras)} extra
         </div>
-        <div className="text-[9.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+        <div className="text-caption mt-2" style={{ color: "var(--text-muted)" }}>
           {conciliacion.respaldadaPorMarcaje
             ? "Origen: marcaje"
             : "Origen: registro manual"}
@@ -330,7 +330,7 @@ function FilaJornada({ fila }: { fila: JornadaConciliadaTrabajador }) {
       </td>
 
       {/* Discrepancias */}
-      <td className="px-3 py-3 align-top" style={{ minWidth: 320 }}>
+      <td className="px-4 py-4 align-top" style={{ minWidth: 320 }}>
         <ListaDiscrepancias items={conciliacion.discrepancias} />
       </td>
     </tr>
@@ -462,7 +462,7 @@ export default function TabConciliacion() {
             className="mx-auto mb-4"
             style={{ color: "var(--text-muted)" }}
           />
-          <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
             Sesión sin organización resuelta. Vuelve a iniciar sesión para
             consultar la conciliación de jornada.
           </p>
@@ -487,13 +487,13 @@ export default function TabConciliacion() {
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div className="min-w-0">
             <p
-              className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5"
+              className="text-caption font-bold uppercase tracking-[0.18em] mb-2"
               style={{ color: "var(--text-muted)" }}
             >
               Capital Humano — Control de Asistencia
             </p>
             <h2
-              className="text-xl font-bold flex items-center gap-2"
+              className="text-titulo font-bold flex items-center gap-2"
               style={{
                 color: "var(--text-primary)",
                 fontFamily: "var(--font-sora)",
@@ -504,10 +504,10 @@ export default function TabConciliacion() {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3 min-w-0">
-            <label className="flex flex-col gap-1.5 min-w-0 max-w-full">
+          <div className="flex flex-wrap items-end gap-4 min-w-0">
+            <label className="flex flex-col gap-2 min-w-0 max-w-full">
               <span
-                className="text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className="text-caption font-bold uppercase tracking-wider flex items-center gap-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 <FolderOpen size={11} /> Proyecto
@@ -529,9 +529,9 @@ export default function TabConciliacion() {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-2">
               <span
-                className="text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className="text-caption font-bold uppercase tracking-wider flex items-center gap-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 <CalendarDays size={11} /> Fecha
@@ -549,14 +549,14 @@ export default function TabConciliacion() {
 
         {/* ── Regla de precedencia: qué valor manda y por qué ──────────────── */}
         <div
-          className="flex items-start gap-3 rounded-xl px-4 py-3 mb-6"
+          className="flex items-start gap-4 rounded-xl px-4 py-4 mb-6"
           style={{
             background: "color-mix(in srgb, var(--primary) 7%, transparent)",
             border: "1px solid color-mix(in srgb, var(--primary) 25%, transparent)",
           }}
         >
-          <Info size={14} className="mt-0.5 shrink-0" style={{ color: "var(--primary)" }} />
-          <div className="text-[10.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          <Info size={14} className="mt-2 shrink-0" style={{ color: "var(--primary)" }} />
+          <div className="text-caption leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             <strong style={{ color: "var(--text-primary)" }}>
               Prevalecen las horas del marcaje QR.
             </strong>{" "}
@@ -575,7 +575,7 @@ export default function TabConciliacion() {
 
         {error && (
           <div
-            className="flex items-center gap-2.5 rounded-xl px-4 py-3 mb-6 text-[11px]"
+            className="flex items-center gap-2 rounded-xl px-4 py-4 mb-6 text-caption"
             style={{
               background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
               border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
@@ -587,7 +587,7 @@ export default function TabConciliacion() {
         )}
 
         {/* ── KPIs ─────────────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-5 gap-3 mb-6">
+        <div className="grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-5 gap-4 mb-6">
           {kpis.map((k, i) => (
             <KpiCard
               key={k.label}
@@ -603,14 +603,14 @@ export default function TabConciliacion() {
         {/* ── Avisos de contexto ───────────────────────────────────────────── */}
         {marcajeApagado && (
           <div
-            className="flex items-start gap-2.5 rounded-xl px-4 py-3 mb-5 text-[10.5px] leading-relaxed"
+            className="flex items-start gap-2 rounded-xl px-4 py-4 mb-6 text-caption leading-relaxed"
             style={{
               background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
               border: "1px solid color-mix(in srgb, var(--status-warning) 28%, transparent)",
               color: "var(--text-secondary)",
             }}
           >
-            <QrCode size={14} className="mt-0.5 shrink-0" style={{ color: "var(--status-warning)" }} />
+            <QrCode size={14} className="mt-2 shrink-0" style={{ color: "var(--status-warning)" }} />
             <span>
               <strong style={{ color: "var(--text-primary)" }}>
                 Ese día no se registró ningún marcaje en esta obra.
@@ -624,14 +624,14 @@ export default function TabConciliacion() {
 
         {todoCuadra && !marcajeApagado && (
           <div
-            className="flex items-start gap-2.5 rounded-xl px-4 py-3 mb-5 text-[10.5px] leading-relaxed"
+            className="flex items-start gap-2 rounded-xl px-4 py-4 mb-6 text-caption leading-relaxed"
             style={{
               background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
               border: "1px solid color-mix(in srgb, var(--status-success) 28%, transparent)",
               color: "var(--text-secondary)",
             }}
           >
-            <CheckCircle2 size={14} className="mt-0.5 shrink-0" style={{ color: "var(--status-success)" }} />
+            <CheckCircle2 size={14} className="mt-2 shrink-0" style={{ color: "var(--status-success)" }} />
             <span>
               <strong style={{ color: "var(--text-primary)" }}>Todo cuadra.</strong>{" "}
               Las {data?.jornadas.length ?? 0} jornadas del día tienen marcaje y
@@ -650,16 +650,16 @@ export default function TabConciliacion() {
           }}
         >
           <div
-            className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
+            className="flex flex-wrap items-center justify-between gap-2 px-6 py-4"
             style={{ borderBottom: "1px solid var(--border-subtle)" }}
           >
             <h2
-              className="text-[11px] font-bold uppercase tracking-wider"
+              className="text-caption font-bold uppercase tracking-wider"
               style={{ color: "var(--text-primary)" }}
             >
               Detalle por trabajador
             </h2>
-            <span className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
+            <span className="text-caption" style={{ color: "var(--text-muted)" }}>
               Orden: primero lo que requiere revisión
             </span>
           </div>
@@ -678,10 +678,10 @@ export default function TabConciliacion() {
                 <>
                   <ShieldCheck
                     size={26}
-                    className="mx-auto mb-3"
+                    className="mx-auto mb-4"
                     style={{ color: "var(--text-muted)" }}
                   />
-                  <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                  <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
                     Hubo marcajes ese día, pero ninguno corresponde a un
                     trabajador con jornada conciliable.
                   </p>
@@ -690,17 +690,17 @@ export default function TabConciliacion() {
                 <>
                   <QrCode
                     size={26}
-                    className="mx-auto mb-3"
+                    className="mx-auto mb-4"
                     style={{ color: "var(--text-muted)" }}
                   />
                   <p
-                    className="text-[12px] mb-1.5"
+                    className="text-caption mb-2"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     Sin datos del día: no hay ningún marcaje QR{" "}
                     <em>ni</em> ningún registro manual para esta obra.
                   </p>
-                  <p className="text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                  <p className="text-caption" style={{ color: "var(--text-muted)" }}>
                     Esto no significa que la jornada cuadre — significa que nadie
                     la registró.{" "}
                     <Link
@@ -727,21 +727,21 @@ export default function TabConciliacion() {
                     ].map((col) => (
                       <th
                         key={col.label}
-                        className="px-3 py-2.5 align-bottom"
+                        className="px-4 py-2 align-bottom"
                         style={{
                           background: "var(--bg-elevated)",
                           borderBottom: "1px solid var(--border-default)",
                         }}
                       >
                         <div
-                          className="text-[9.5px] font-bold uppercase tracking-wider"
+                          className="text-caption font-bold uppercase tracking-wider"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           {col.label}
                         </div>
                         {col.extra && (
                           <div
-                            className="text-[9.5px] font-normal normal-case mt-0.5"
+                            className="text-caption font-normal normal-case mt-2"
                             style={{ color: "var(--text-muted)" }}
                           >
                             {col.extra}
@@ -762,7 +762,7 @@ export default function TabConciliacion() {
         </div>
 
         <p
-          className="text-[9.5px] mt-4 leading-relaxed"
+          className="text-caption mt-4 leading-relaxed"
           style={{ color: "var(--text-muted)" }}
         >
           Tolerancias del motor de conciliación: 0,05 h (3 min) en horas y 5 min

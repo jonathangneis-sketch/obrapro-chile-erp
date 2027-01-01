@@ -33,7 +33,7 @@ function tamanoCifra(valor: React.ReactNode): React.CSSProperties | undefined {
   const largo = texto.length;
   // Un nombre (proveedor, obra) sí puede bajar de línea.
   if (largo < 8 || /[^\d\s$.,%+−-]/.test(texto)) return undefined;
-  return { fontSize: `clamp(14px, ${(100 / (largo * 0.62)).toFixed(1)}cqi, 32px)`, whiteSpace: "nowrap" };
+  return { fontSize: `clamp(15px, ${(100 / (largo * 0.62)).toFixed(1)}cqi, 22px)`, whiteSpace: "nowrap" };
 }
 
 export function B2BKpi({
@@ -46,9 +46,9 @@ export function B2BKpi({
   className,
 }: B2BKpiProps) {
   return (
-    <B2BPanel relleno="normal" className={className}>
-      <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0 break-words text-[13px] font-medium text-[var(--text-secondary)]">
+    <B2BPanel data-kpi relleno="normal" className={className}>
+      <div className="flex items-start justify-between gap-4">
+        <span className="min-w-0 break-words text-caption font-medium text-[var(--text-secondary)]">
           {etiqueta}
         </span>
         {Icono && (
@@ -59,15 +59,15 @@ export function B2BKpi({
         )}
       </div>
 
-      <div className="mt-3 flex min-w-0 [container-type:inline-size] flex-wrap items-baseline gap-x-2 gap-y-1 @xl:mt-4">
+      <div className="mt-4 flex min-w-0 [container-type:inline-size] flex-wrap items-baseline gap-x-2 gap-y-2 @xl:mt-4">
         <span
           style={tamanoCifra(valor)}
-          className="min-w-0 max-w-full break-words text-[clamp(24px,18cqi,34px)] font-bold leading-none tracking-[-0.02em] tabular-nums text-[var(--text-primary)]"
+          className="min-w-0 max-w-full break-words text-titulo font-semibold leading-none tracking-[-0.02em] tabular-nums text-[var(--text-primary)]"
         >
           {valor}
         </span>
         {unidad && (
-          <span className="text-[13px] text-[var(--text-muted)]">
+          <span className="text-caption text-[var(--text-muted)]">
             {unidad}
           </span>
         )}
@@ -76,7 +76,7 @@ export function B2BKpi({
       {nota && (
         <p
           className={cn(
-            "mt-2 text-[12px] @xl:mt-3",
+            "mt-2 text-caption @xl:mt-4",
             alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
           )}
         >

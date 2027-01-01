@@ -46,17 +46,17 @@ export default function PasoRevisionGas({ projectId, tipoGas }: Props) {
       <TrazabilidadNormativa especialidad="gas" />
       {/* Advertencia de honestidad técnica sobre Tabla VIII */}
       {!LIMITES_PERDIDA_VERIFICADOS_CONTRA_TABLA_VIII && (
-        <B2BPanel relleno="normal" className="border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] text-caption text-[var(--text-secondary)]">
           <div className="flex items-start gap-2">
             <AlertTriangle
               size={16}
-              className="mt-0.5 shrink-0 text-[var(--status-warning)]"
+              className="mt-2 shrink-0 text-[var(--status-warning)]"
             />
             <div>
               <p className="font-bold text-[var(--status-warning)]">
                 Estado de verificación normativa: Verificar
               </p>
-              <p className="mt-1">
+              <p className="mt-2">
                 La Tabla VIII del DS N°66/2007 SEC (pérdidas de presión admisibles por etapa)
                 requiere cotejo con la versión oficial vigente. Los resultados se rotulan
                 como <strong>referencia técnica</strong> y no constituyen inscripción SEC
@@ -68,7 +68,7 @@ export default function PasoRevisionGas({ projectId, tipoGas }: Props) {
       )}
 
       {!cargando && !datos.hayRed && (
-        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="text-caption text-[var(--text-secondary)]">
           Sin registro de red: no hay tramos guardados. Define la red en el paso
           «Red»; hasta entonces los chequeos que dependen de ella quedan en
           «Verificar».

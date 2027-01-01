@@ -138,11 +138,11 @@ function FilaDocumento({
       </div>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <span className="text-[10px] font-bold px-2 py-0.5 bg-[var(--bg-base)] text-[var(--text-secondary)] rounded uppercase tracking-widest">
+        <div className="flex items-center gap-2 mb-2 flex-wrap">
+          <span className="text-caption font-bold px-2 py-0.5 bg-[var(--bg-base)] text-[var(--text-secondary)] rounded uppercase tracking-widest">
             {entidad}
           </span>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${
+          <span className={`text-caption font-bold px-2 py-0.5 rounded uppercase tracking-widest ${
             estado === "vencido" ? "bg-[var(--status-error)] text-[var(--bg-surface)]" :
             estado === "por_vencer" ? "bg-[var(--status-warning)] text-[var(--bg-surface)]" :
             estado === "vigente" ? "bg-[var(--status-success)] text-[var(--bg-surface)]" :
@@ -151,11 +151,11 @@ function FilaDocumento({
             {etiqueta}
           </span>
         </div>
-        <h3 className="text-lg font-black text-[var(--text-primary)] break-words">{nombre}</h3>
-        <p className="text-sm font-medium text-[var(--text-muted)] mt-1 break-words">{descripcion}</p>
+        <h3 className="text-titulo font-black text-[var(--text-primary)] break-words">{nombre}</h3>
+        <p className="text-cuerpo font-medium text-[var(--text-muted)] mt-2 break-words">{descripcion}</p>
 
-        <div className="flex flex-wrap items-center gap-2 mt-3">
-          <label className="text-xs font-mono text-[var(--text-muted)]">Vencimiento:</label>
+        <div className="flex flex-wrap items-center gap-2 mt-4">
+          <label className="text-caption font-mono text-[var(--text-muted)]">Vencimiento:</label>
           <input
             // `key` fuerza que el input vuelva a tomar `defaultValue` cuando el
             // documento persistido cambia (ej. tras recargar la lista) — sin
@@ -166,7 +166,7 @@ function FilaDocumento({
             disabled={!documento?.documentoUrl || guardandoVencimiento}
             onBlur={(e) => void handleVencimientoBlur(e.target.value)}
             title={!documento?.documentoUrl ? "Sube el documento primero" : undefined}
-            className="text-xs font-mono px-2 py-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded outline-none focus:border-[var(--status-info)] disabled:opacity-50"
+            className="text-caption font-mono px-2 py-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded outline-none focus:border-[var(--status-info)] disabled:opacity-50"
           />
         </div>
       </div>
@@ -193,7 +193,7 @@ function FilaDocumento({
             href={documento.documentoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold rounded-xl text-sm transition-colors border border-[var(--border-subtle)]"
+            className="flex items-center justify-center gap-2 w-full py-2 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold rounded-xl text-cuerpo transition-colors border border-[var(--border-subtle)]"
           >
             <FileText size={16} aria-hidden />
             Ver documento
@@ -268,7 +268,7 @@ export default function DocumentosEmpresaPage() {
           descripcion="Documentación corporativa obligatoria ante fiscalizaciones de la DT, Seremi y mandantes. Sube la versión vigente de cada documento y su fecha de vencimiento."
         >
           {alertas > 0 && !errorCarga && (
-            <p className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] font-bold text-sm">
+            <p className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] font-bold text-cuerpo">
               <ShieldAlert size={16} aria-hidden /> {alertas} documento{alertas > 1 ? "s" : ""} vencido{alertas > 1 ? "s" : ""} o sin subir
             </p>
           )}
@@ -279,9 +279,9 @@ export default function DocumentosEmpresaPage() {
             <Loader2 size={20} className="animate-spin inline-block mr-2" aria-hidden /> Cargando documentos...
           </div>
         ) : errorCarga ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-sm">
+          <div role="alert" className="flex flex-wrap items-center gap-4 rounded-2xl p-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] text-cuerpo">
             <AlertTriangle size={18} aria-hidden /> {errorCarga}
-            <button onClick={() => void cargar()} className="ml-auto px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-bold">
+            <button onClick={() => void cargar()} className="ml-auto px-4 py-2 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-caption font-bold">
               Reintentar
             </button>
           </div>

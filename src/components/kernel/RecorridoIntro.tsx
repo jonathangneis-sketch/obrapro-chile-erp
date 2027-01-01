@@ -401,36 +401,36 @@ export default function RecorridoIntro({ servicio = recorridoService }: Props) {
           style={estiloTarjeta}
         >
           <B2BPanel relleno="normal" marcas className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[10px] font-bold tracking-widest text-[var(--primary)]">
+            <div className="flex items-center justify-between gap-4">
+              <span className="font-mono text-caption font-bold tracking-widest text-[var(--primary)]">
                 {String(posicionEnLista + 1).padStart(2, "0")} /{" "}
                 {String(total).padStart(2, "0")}
               </span>
               <button
                 type="button"
                 onClick={() => terminar("omitido")}
-                className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Omitir
               </button>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <h2
                 id={idTitulo}
-                className="font-sora text-[15px] font-semibold leading-snug text-[var(--text-primary)]"
+                className="font-sora text-cuerpo font-semibold leading-snug text-[var(--text-primary)]"
               >
                 {paso.titulo}
               </h2>
               <p
                 id={idTexto}
-                className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]"
+                className="text-caption leading-relaxed text-[var(--text-secondary)]"
               >
                 {paso.texto}
               </p>
             </div>
 
-            <div className="flex gap-1" aria-hidden>
+            <div className="flex gap-2" aria-hidden>
               {disponibles.map((i, n) => (
                 <span
                   key={i}
@@ -481,7 +481,7 @@ export function BotonRecorridoIntro({ onAbrir }: { onAbrir?: () => void }) {
         // Deja cerrar el menú antes de medir el shell.
         setTimeout(lanzarRecorridoIntro, 150);
       }}
-      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+      className="flex w-full items-center gap-2 px-4 py-2 text-left text-caption text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
     >
       <Compass size={14} />
       <span>Recorrido de introducción</span>

@@ -464,12 +464,12 @@ function FlujoCajaModule() {
             </div>
           )}
           {sinSueldoCount > 0 && (
-            <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
+            <div className="mt-4 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-4">
               <AlertTriangle
                 size={16}
                 className="text-[var(--status-warning)] shrink-0"
               />
-              <p className="text-xs font-semibold text-[var(--status-warning)] m-0 min-w-0">
+              <p className="text-caption font-semibold text-[var(--status-warning)] m-0 min-w-0">
                 {sinSueldoCount} trabajador{sinSueldoCount === 1 ? "" : "es"}{" "}
                 sin sueldo registrado — la proyección de nómina no{" "}
                 {sinSueldoCount === 1 ? "lo" : "los"} incluye.
@@ -704,7 +704,7 @@ function FlujoCajaModule() {
         }}
       >
         <div
-          className="flex-wrap gap-x-4 gap-y-1 px-4 @md:px-6"
+          className="flex-wrap gap-x-4 gap-y-2 px-4 @md:px-6"
           style={{
             paddingTop: "18px",
             paddingBottom: "18px",

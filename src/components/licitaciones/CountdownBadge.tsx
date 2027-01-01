@@ -9,7 +9,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   // Fecha ausente o corrupta: antes mostraba "Faltan NaN días".
   if (!(fechaCierre instanceof Date) || Number.isNaN(fechaCierre.getTime())) {
     return (
-      <span className="text-[var(--text-muted)] px-2 py-1 text-xs">
+      <span className="text-[var(--text-muted)] px-2 py-1 text-caption">
         Sin fecha de cierre
       </span>
     );
@@ -21,7 +21,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
 
   if (diferenciaMs <= 0) {
     return (
-      <span className="bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 rounded text-xs">
+      <span className="bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-1 rounded text-caption">
         Cerrada
       </span>
     );
@@ -31,11 +31,11 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   if (horasRestantes < 72) {
     const fechaSugerida = new Date(fechaCierre.getTime() - 24 * 60 * 60 * 1000);
     return (
-      <div className="flex flex-col gap-1 w-full">
-        <span className="bg-[var(--status-error)] text-[var(--bg-surface)] font-bold px-2 py-1 rounded text-xs inline-block w-fit">
-          ⚠️ Faltan {horasRestantes} hrs
+      <div className="flex flex-col gap-2 w-full">
+        <span className="bg-[var(--status-error)] text-[var(--bg-surface)] font-bold px-2 py-1 rounded text-caption inline-block w-fit">
+          Faltan {horasRestantes} hrs
         </span>
-        <span className="text-[10px] text-[var(--status-error)] font-semibold leading-tight">
+        <span className="text-caption text-[var(--status-error)] font-semibold leading-tight">
           Sugerencia: {formatFechaConOpciones(fechaSugerida)} (Evita caídas MP)
         </span>
       </div>
@@ -43,7 +43,7 @@ export const CountdownBadge: React.FC<CountdownProps> = ({ fechaCierre }) => {
   }
 
   return (
-    <span className="bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] px-2 py-1 rounded text-xs font-medium inline-block w-fit">
+    <span className="bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] px-2 py-1 rounded text-caption font-medium inline-block w-fit">
       Faltan {diasRestantes} días
     </span>
   );

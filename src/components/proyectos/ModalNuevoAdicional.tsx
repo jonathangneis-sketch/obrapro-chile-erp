@@ -126,14 +126,14 @@ export function ModalNuevoAdicional({
     >
       <form onSubmit={handleCrearAdicional} className="space-y-4">
         {errorForm && (
-          <div className="flex items-center gap-2 p-3 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[var(--status-error)] text-[var(--status-error)] text-xs">
+          <div className="flex items-center gap-2 p-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[var(--status-error)] text-[var(--status-error)] text-caption">
             <AlertCircle size={14} className="shrink-0" />
             <span>{errorForm}</span>
           </div>
         )}
 
         <div>
-          <label htmlFor="modal-nuevo-adicional-descripcion-de-la-partida-trabajo-adicio" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+          <label htmlFor="modal-nuevo-adicional-descripcion-de-la-partida-trabajo-adicio" className="block text-caption font-mono text-[var(--text-secondary)] mb-2">
             Descripción de la Partida / Trabajo Adicional *
           </label>
           <textarea id="modal-nuevo-adicional-descripcion-de-la-partida-trabajo-adicio"
@@ -142,13 +142,13 @@ export function ModalNuevoAdicional({
             placeholder="Detalla las obras extraordinarias pactadas..."
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-2 text-cuerpo text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="modal-nuevo-adicional-monto-neto-pactado-clp" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="modal-nuevo-adicional-monto-neto-pactado-clp" className="block text-caption font-mono text-[var(--text-secondary)] mb-2">
               Monto Neto Pactado ($ CLP) *
             </label>
             <input id="modal-nuevo-adicional-monto-neto-pactado-clp"
@@ -159,12 +159,12 @@ export function ModalNuevoAdicional({
               placeholder="ej: 3500000"
               value={montoNeto}
               onChange={(e) => setMontoNeto(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2 text-sm font-mono text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-2 text-cuerpo font-mono text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
             />
           </div>
 
           <div>
-            <label htmlFor="modal-nuevo-adicional-fecha-pactada" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="modal-nuevo-adicional-fecha-pactada" className="block text-caption font-mono text-[var(--text-secondary)] mb-2">
               Fecha Pactada *
             </label>
             <input id="modal-nuevo-adicional-fecha-pactada"
@@ -172,13 +172,13 @@ export function ModalNuevoAdicional({
               required
               value={fechaPactada}
               onChange={(e) => setFechaPactada(e.target.value)}
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2 text-sm font-mono text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-2 text-cuerpo font-mono text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="modal-nuevo-adicional-url-del-acta-firmada-o-decreto-de-aument" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+          <label htmlFor="modal-nuevo-adicional-url-del-acta-firmada-o-decreto-de-aument" className="block text-caption font-mono text-[var(--text-secondary)] mb-2">
             URL del Acta Firmada o Decreto de Aumento (Opcional)
           </label>
           <input id="modal-nuevo-adicional-url-del-acta-firmada-o-decreto-de-aument"
@@ -186,7 +186,7 @@ export function ModalNuevoAdicional({
             placeholder="https://storage.obrapro.cl/actas/adicional_1.pdf"
             value={actaPdfUrl}
             onChange={(e) => setActaPdfUrl(e.target.value)}
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2 text-sm font-mono text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-2 text-cuerpo font-mono text-[var(--text-primary)] outline-none focus:border-[var(--primary)]"
           />
         </div>
       </form>

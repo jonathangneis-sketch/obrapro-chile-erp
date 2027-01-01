@@ -16,7 +16,7 @@ export function RevisorContratosWorkspace({ proyectoId }: { proyectoId: string }
 
   if (x.estado === "cargando") {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+      <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
         <Loader2 size={16} className="animate-spin" aria-hidden /> Cargando las revisiones…
       </p>
     );
@@ -25,11 +25,11 @@ export function RevisorContratosWorkspace({ proyectoId }: { proyectoId: string }
     return (
       <B2BPanel relleno="amplio" vacio className="text-center">
         <Lock size={22} className="mx-auto text-[var(--text-muted)]" aria-hidden />
-        <p className="mt-3 font-display text-lg font-semibold text-[var(--text-primary)]">Los asistentes no están incluidos en tu plan</p>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">Actualiza tu plan en Facturación para usar el Revisor de contratos.</p>
+        <p className="mt-4 font-display text-titulo font-semibold text-[var(--text-primary)]">Los asistentes no están incluidos en tu plan</p>
+        <p className="mx-auto mt-2 max-w-md text-cuerpo leading-relaxed text-[var(--text-secondary)]">Actualiza tu plan en Facturación para usar el Revisor de contratos.</p>
         <Link
           href="/dashboard/billing"
-          className="mx-auto mt-4 inline-flex min-h-11 items-center border border-[var(--text-primary)] bg-[var(--ink)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)]"
+          className="mx-auto mt-4 inline-flex min-h-11 items-center border border-[var(--text-primary)] bg-[var(--ink)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)]"
         >
           Ver planes
         </Link>

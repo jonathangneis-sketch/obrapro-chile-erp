@@ -53,7 +53,7 @@ export default function FirmasTab({ proyectoId }: { proyectoId: string }) {
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <B2BSectionTitle numero="01" titulo="Registros con firma" />
         <B2BButton icon={Plus} onClick={() => setCreando(true)}>Nuevo registro</B2BButton>
       </div>
@@ -68,15 +68,15 @@ export default function FirmasTab({ proyectoId }: { proyectoId: string }) {
           const e = estadoVisible(r, ahora);
           return (
             <li key={r.id}>
-              <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
                 <div className="min-w-0 flex-1 basis-60">
-                  <p className="break-words text-sm font-semibold text-[var(--text-primary)]">{r.titulo}</p>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  <p className="break-words text-cuerpo font-semibold text-[var(--text-primary)]">{r.titulo}</p>
+                  <p className="mt-2 text-caption text-[var(--text-secondary)]">
                     {ETIQUETA_TIPO_SESION[r.tipo]} · {formatFechaCL(r.fecha)} · {r.relator}
                     {r.cerradoEn ? ` · Cerrado ${formatFechaHoraChile(r.cerradoEn)}` : ""}
                   </p>
                 </div>
-                <p className="text-sm text-[var(--text-primary)]">
+                <p className="text-cuerpo text-[var(--text-primary)]">
                   <strong>{r.firmas}</strong>{r.esperados > 0 ? ` de ${r.esperados}` : ""} {r.firmas === 1 && !r.esperados ? "firma" : "firmas"}
                   {r.negativas > 0 ? ` · ${r.negativas} no quiso` : ""}
                 </p>

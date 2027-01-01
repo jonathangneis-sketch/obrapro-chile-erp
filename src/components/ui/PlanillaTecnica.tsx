@@ -106,12 +106,12 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
             <div style={{ minWidth: 0 }}>
               <p
                 style={{
-                  fontSize: 10,
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 700,
                   letterSpacing: "0.15em",
                   color: "var(--text-muted)",
                   textTransform: "uppercase",
-                  marginBottom: 4,
+                  marginBottom: 4.0,
                 }}
               >
                 {meta.label}
@@ -119,7 +119,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
               {/* h2: la planilla va incrustada en páginas que ya tienen su <h1>. */}
               <h2
                 style={{
-                  fontSize: 22,
+                  fontSize: "var(--tipo-titulo)",
                   fontWeight: 800,
                   color: "var(--text-primary)",
                   lineHeight: 1.2,
@@ -139,7 +139,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-default)",
                 borderRadius: 8,
-                padding: "10px 16px",
+                padding: "8px 16px",
                 display: "inline-block",
                 maxWidth: "100%",
                 overflowWrap: "anywhere",
@@ -147,17 +147,17 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
             >
               <div
                 style={{
-                  fontSize: 9.5,
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 700,
                   letterSpacing: "0.15em",
                   color: "var(--text-muted)",
                   textTransform: "uppercase",
-                  marginBottom: 6,
+                  marginBottom: 8,
                 }}
               >
                 Referencia Normativa
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>
+              <div style={{ fontSize: "var(--tipo-caption)", fontWeight: 700, color: "var(--text-primary)" }}>
                 {normativa}
               </div>
             </div>
@@ -167,7 +167,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
         {/* Franja inferior de metadatos */}
         <div
           style={{
-            marginTop: 20,
+            marginTop: 24,
             paddingTop: 16,
             borderTop: "1px solid var(--border-subtle)",
             display: "flex",
@@ -224,18 +224,18 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           padding: "12px clamp(16px, 5cqi, 36px)",
           display: "flex",
           flexWrap: "wrap",
-          gap: "4px 16px",
+          gap: "8px 16px",
           justifyContent: "space-between",
           alignItems: "center",
         }}
       >
         <span
-          style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}
+          style={{ fontSize: "var(--tipo-caption)", color: DS.colors.textFaint, fontWeight: 500 }}
         >
           Rev A — Generado por ObraPro Chile · Sistema de Auditoría Normativa
         </span>
         <span
-          style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}
+          style={{ fontSize: "var(--tipo-caption)", color: DS.colors.textFaint, fontWeight: 500 }}
         >
           {fecha}
         </span>
@@ -276,7 +276,7 @@ const MetaItem = ({
     style={{
       display: "flex",
       alignItems: "center",
-      gap: 6,
+      gap: 8,
       minWidth: 0,
       flexWrap: "wrap",
     }}
@@ -284,7 +284,7 @@ const MetaItem = ({
     <span style={{ color: "var(--text-muted)" }}>{icon}</span>
     <span
       style={{
-        fontSize: 10,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 500,
         color: "var(--text-muted)",
         textTransform: "uppercase",
@@ -295,7 +295,7 @@ const MetaItem = ({
     </span>
     <span
       style={{
-        fontSize: 10,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 700,
         color: "var(--text-primary)",
         minWidth: 0,
@@ -326,7 +326,7 @@ export const SeccionPlanilla: React.FC<SeccionProps> = ({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 10,
+          gap: 8,
           marginBottom: description ? 6 : 0,
         }}
       >
@@ -340,7 +340,7 @@ export const SeccionPlanilla: React.FC<SeccionProps> = ({
         />
         <h2
           style={{
-            fontSize: 13,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 800,
             color: DS.colors.primary,
             textTransform: "uppercase",
@@ -353,9 +353,9 @@ export const SeccionPlanilla: React.FC<SeccionProps> = ({
       {descripcion && (
         <p
           style={{
-            fontSize: 12,
+            fontSize: "var(--tipo-caption)",
             color: DS.colors.textMuted,
-            marginLeft: 13,
+            marginLeft: 16,
             lineHeight: 1.6,
           }}
         >

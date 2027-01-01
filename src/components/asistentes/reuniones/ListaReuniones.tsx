@@ -61,7 +61,7 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
 
   if (error && !lista) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <Aviso tono="alerta">{error}</Aviso>
         <B2BButton type="button" className={BTN_SEC} onClick={() => void cargar()}>Reintentar</B2BButton>
       </div>
@@ -69,7 +69,7 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
   }
   if (!lista) {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+      <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
         <Loader2 size={16} className="animate-spin" aria-hidden /> Cargando reuniones…
       </p>
     );
@@ -78,7 +78,7 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
   const c = lista.compromisos;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-5">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-6">
       <Panel
         titulo="Compromisos de la obra"
         nota="Suma de todas las reuniones y los agregados a mano. «Vencido» se calcula por la fecha."
@@ -97,7 +97,7 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
 
       {nueva ? (
         <Panel titulo="Nueva reunión" nota="Se arma la agenda automáticamente con los datos de la obra. Después cargas la transcripción y generas el acta.">
-          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
             <Campo etiqueta="Tipo">
               <select className={INPUT} value={tipo} onChange={(e) => setTipo(e.target.value as TipoReunion)}>
                 {TIPOS_REUNION.map((t) => <option key={t} value={t}>{ETIQUETA_TIPO_REUNION[t]}</option>)}
@@ -105,7 +105,7 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
             </Campo>
             <Campo etiqueta="Fecha"><input type="date" className={INPUT} value={fecha} onChange={(e) => setFecha(e.target.value)} /></Campo>
             <Campo etiqueta="Título (opcional)"><input className={INPUT} value={titulo} maxLength={160} onChange={(e) => setTitulo(e.target.value)} placeholder={ETIQUETA_TIPO_REUNION[tipo]} /></Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Campo etiqueta="Hora"><input type="time" className={INPUT} value={hora} onChange={(e) => setHora(e.target.value)} /></Campo>
               <Campo etiqueta="Lugar"><input className={INPUT} value={lugar} maxLength={160} onChange={(e) => setLugar(e.target.value)} /></Campo>
             </div>
@@ -128,11 +128,11 @@ export function ListaReuniones({ proyectoId }: { proyectoId: string }) {
               <li key={r.id}>
                 <Link
                   href={`/dashboard/proyectos/${proyectoId}/asistentes/reuniones/${r.id}`}
-                  className="flex min-h-11 flex-col gap-1 py-3 hover:bg-[var(--bg-elevated)] @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4 @xl:px-2"
+                  className="flex min-h-11 flex-col gap-2 py-4 hover:bg-[var(--bg-elevated)] @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-4 @xl:px-2"
                 >
                   <div className="min-w-0">
-                    <p className="break-words text-[13.5px] font-medium text-[var(--text-primary)]">{r.titulo}</p>
-                    <p className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+                    <p className="break-words text-caption font-medium text-[var(--text-primary)]">{r.titulo}</p>
+                    <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                       {fechaCL(r.fecha)}
                       {r.hora ? ` · ${r.hora}` : ""} · {ETIQUETA_TIPO_REUNION[r.tipo]} · {r.asistentes} asistente(s)
                     </p>

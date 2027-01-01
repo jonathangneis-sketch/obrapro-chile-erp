@@ -23,32 +23,32 @@ export interface MensajeIA {
 
 const componentesMarkdown: Components = {
   p: ({ children }) => (
-    <p className="mb-2 text-[13.5px] leading-relaxed text-[var(--text-primary)] last:mb-0">
+    <p className="mb-2 text-caption leading-relaxed text-[var(--text-primary)] last:mb-0">
       {children}
     </p>
   ),
   h1: ({ children }) => (
-    <h3 className="mb-2 mt-4 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] first:mt-0">
+    <h3 className="mb-2 mt-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] first:mt-0">
       {children}
     </h3>
   ),
   h2: ({ children }) => (
-    <h3 className="mb-2 mt-4 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] first:mt-0">
+    <h3 className="mb-2 mt-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] first:mt-0">
       {children}
     </h3>
   ),
   h3: ({ children }) => (
-    <h4 className="mb-1.5 mt-3 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-secondary)] first:mt-0">
+    <h4 className="mb-2 mt-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] first:mt-0">
       {children}
     </h4>
   ),
   ul: ({ children }) => (
-    <ul className="mb-2 list-disc space-y-1 pl-5 text-[13.5px] leading-relaxed text-[var(--text-primary)] last:mb-0">
+    <ul className="mb-2 list-disc space-y-2 pl-5 text-caption leading-relaxed text-[var(--text-primary)] last:mb-0">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-2 list-decimal space-y-1 pl-5 text-[13.5px] leading-relaxed text-[var(--text-primary)] last:mb-0">
+    <ol className="mb-2 list-decimal space-y-2 pl-5 text-caption leading-relaxed text-[var(--text-primary)] last:mb-0">
       {children}
     </ol>
   ),
@@ -60,7 +60,7 @@ const componentesMarkdown: Components = {
   ),
   em: ({ children }) => <em className="italic">{children}</em>,
   blockquote: ({ children }) => (
-    <blockquote className="my-3 border-l-2 border-[var(--primary)] pl-3 text-[var(--text-secondary)]">
+    <blockquote className="my-4 border-l-2 border-[var(--primary)] pl-3 text-[var(--text-secondary)]">
       {children}
     </blockquote>
   ),
@@ -68,13 +68,13 @@ const componentesMarkdown: Components = {
     const esBloque = Boolean(className?.includes("language-"));
     if (esBloque) {
       return (
-        <code className="block overflow-x-auto whitespace-pre bg-[var(--bg-base)] p-3 font-mono text-[12px] leading-relaxed text-[var(--text-primary)]">
+        <code className="block overflow-x-auto whitespace-pre bg-[var(--bg-base)] p-4 font-mono text-caption leading-relaxed text-[var(--text-primary)]">
           {children}
         </code>
       );
     }
     return (
-      <code className="bg-[var(--bg-elevated)] px-1 py-0.5 font-mono text-[12px] text-[var(--text-primary)]">
+      <code className="bg-[var(--bg-elevated)] px-1 py-0.5 font-mono text-caption text-[var(--text-primary)]">
         {children}
       </code>
     );
@@ -92,14 +92,14 @@ const componentesMarkdown: Components = {
   ),
   hr: () => <hr className="my-4 border-[var(--border-default)]" />,
   table: ({ children }) => (
-    <div className="my-3 overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[12.5px]">
+    <div className="my-4 overflow-x-auto">
+      <table className="w-full border-collapse text-left text-caption">
         {children}
       </table>
     </div>
   ),
   th: ({ children }) => (
-    <th className="border border-[var(--border-default)] px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)]">
+    <th className="border border-[var(--border-default)] px-2 py-1 font-mono text-caption uppercase tracking-widest text-[var(--text-secondary)]">
       {children}
     </th>
   ),
@@ -128,14 +128,14 @@ export function MensajeAsistente({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.15 }}
         className={cn(
-          "ml-auto max-w-[92%] break-words bg-[var(--ink)] px-4 py-3 text-[var(--bg-surface)] @md:max-w-[82%]",
+          "ml-auto max-w-[92%] break-words bg-[var(--ink)] px-4 py-4 text-[var(--bg-surface)] @md:max-w-[82%]",
           className,
         )}
       >
-        <p className="mb-1 font-mono text-[9.5px] font-bold uppercase tracking-widest opacity-70">
+        <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest opacity-70">
           Tú
         </p>
-        <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed">
+        <p className="whitespace-pre-wrap text-caption leading-relaxed">
           {mensaje.contenido}
         </p>
       </motion.div>
@@ -148,11 +148,11 @@ export function MensajeAsistente({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.15 }}
       className={cn(
-        "min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @md:p-4",
+        "min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-4",
         className,
       )}
     >
-      <p className="mb-2 flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <p className="mb-2 flex items-center gap-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         <Bot size={12} aria-hidden />
         {etiquetaAsistente}
       </p>
@@ -164,12 +164,12 @@ export function MensajeAsistente({
           {mensaje.escribiendo && (
             <span
               aria-hidden
-              className="mt-1 inline-block h-3.5 w-1.5 animate-pulse bg-[var(--text-primary)] align-middle"
+              className="mt-2 inline-block h-3.5 w-1.5 animate-pulse bg-[var(--text-primary)] align-middle"
             />
           )}
         </div>
       ) : (
-        <p className="text-[13px] text-[var(--text-muted)]">Preparando respuesta…</p>
+        <p className="text-caption text-[var(--text-muted)]">Preparando respuesta…</p>
       )}
     </motion.div>
   );

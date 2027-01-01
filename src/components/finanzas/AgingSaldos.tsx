@@ -43,10 +43,10 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
       : "—";
 
   const celdaCifra = {
-    padding: "9px 0",
+    padding: "8px 0",
     textAlign: "right" as const,
     fontFamily: "var(--font-mono)",
-    fontSize: 12,
+    fontSize: "var(--tipo-caption)",
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap" as const,
   };
@@ -59,15 +59,15 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           flexWrap: "wrap",
           alignItems: "flex-end",
           justifyContent: "space-between",
-          gap: 12,
-          marginBottom: 14,
+          gap: 16,
+          marginBottom: 16,
         }}
       >
         <div style={{ minWidth: 0 }}>
           <h3
             style={{
               margin: 0,
-              fontSize: 12,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 800,
               letterSpacing: "0.06em",
               textTransform: "uppercase",
@@ -78,8 +78,8 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           </h3>
           <p
             style={{
-              margin: "4px 0 0",
-              fontSize: 11,
+              margin: "4.0px 0 0",
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-muted)",
             }}
           >
@@ -90,7 +90,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontSize: 9.5,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
@@ -102,7 +102,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           <div
             style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 18,
+              fontSize: "var(--tipo-titulo)",
               fontWeight: 700,
               lineHeight: 1.2,
               color: "var(--text-primary)",
@@ -130,9 +130,9 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                     key={encabezado}
                     scope="col"
                     style={{
-                      padding: "7px 0",
+                      padding: "8px 0",
                       textAlign: indice === 0 ? "left" : "right",
-                      fontSize: 9.5,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 800,
                       letterSpacing: "0.08em",
                       textTransform: "uppercase",
@@ -153,7 +153,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                 key={tramo.tramo}
                 style={{ borderBottom: "1px solid var(--border-subtle)" }}
               >
-                <td style={{ padding: "9px 12px 9px 0", minWidth: 140 }}>
+                <td style={{ padding: "8px 16px 8px 0", minWidth: 140 }}>
                   <span
                     aria-hidden
                     style={{
@@ -167,7 +167,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                   />
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       color: "var(--text-secondary)",
                     }}
@@ -186,7 +186,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                 <td
                   style={{
                     ...celdaCifra,
-                    paddingLeft: 14,
+                    paddingLeft: 16,
                     fontWeight: 700,
                     color:
                       tramo.tramo === "corriente"
@@ -199,7 +199,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                 <td
                   style={{
                     ...celdaCifra,
-                    paddingLeft: 14,
+                    paddingLeft: 16,
                     color: "var(--text-muted)",
                   }}
                 >
@@ -209,7 +209,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
             ))}
             {resumen.sinFecha.cantidad > 0 && (
               <tr style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                <td style={{ padding: "9px 12px 9px 0" }}>
+                <td style={{ padding: "8px 16px 8px 0" }}>
                   <span
                     aria-hidden
                     style={{
@@ -223,7 +223,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                   />
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       color: "var(--text-secondary)",
                     }}
@@ -239,7 +239,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                 <td
                   style={{
                     ...celdaCifra,
-                    paddingLeft: 14,
+                    paddingLeft: 16,
                     fontWeight: 700,
                     color: "var(--text-primary)",
                   }}
@@ -249,7 +249,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
                 <td
                   style={{
                     ...celdaCifra,
-                    paddingLeft: 14,
+                    paddingLeft: 16,
                     color: "var(--text-muted)",
                   }}
                 >
@@ -262,8 +262,8 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
             <tr style={{ borderTop: "2px solid var(--border-default)" }}>
               <td
                 style={{
-                  padding: "10px 12px 0 0",
-                  fontSize: 10,
+                  padding: "8px 16px 0 0",
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 800,
                   letterSpacing: "0.06em",
                   textTransform: "uppercase",
@@ -275,7 +275,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
               <td
                 style={{
                   ...celdaCifra,
-                  paddingTop: 10,
+                  paddingTop: 8,
                   fontWeight: 700,
                   color: "var(--text-primary)",
                 }}
@@ -285,8 +285,8 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
               <td
                 style={{
                   ...celdaCifra,
-                  paddingTop: 10,
-                  paddingLeft: 14,
+                  paddingTop: 8,
+                  paddingLeft: 16,
                   fontWeight: 800,
                   color: "var(--text-primary)",
                 }}
@@ -296,8 +296,8 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
               <td
                 style={{
                   ...celdaCifra,
-                  paddingTop: 10,
-                  paddingLeft: 14,
+                  paddingTop: 8,
+                  paddingLeft: 16,
                   color: "var(--text-muted)",
                 }}
               >
@@ -312,14 +312,14 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
         style={{
           display: "flex",
           flexWrap: "wrap",
-          gap: "6px 16px",
+          gap: "8px 16px",
           alignItems: "baseline",
-          marginTop: 12,
+          marginTop: 16,
         }}
       >
         <span
           style={{
-            fontSize: 11,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 700,
             color: "var(--text-secondary)",
           }}
@@ -327,7 +327,7 @@ export function AgingSaldos({ titulo, resumen, nota }: AgingSaldosProps) {
           Vencido: {formatCLP(resumen.montoVencido)} ·{" "}
           {formatPorcentaje(resumen.porcentajeVencido, 1)} del total
         </span>
-        <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 0 }}>
+        <span style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", minWidth: 0 }}>
           {nota ??
             "Si el documento no trae vencimiento explícito, se usa la emisión + 30 días corridos (Ley 21.131). Sin fecha válida queda fuera de los tramos."}
         </span>

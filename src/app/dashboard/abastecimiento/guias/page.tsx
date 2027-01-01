@@ -65,8 +65,8 @@ function toDate(fecha: unknown): Date | null {
 }
 
 const TH_BASE: React.CSSProperties = {
-  padding: "12px 16px",
-  fontSize: "10px",
+  padding: "16px 16px",
+  fontSize: "var(--tipo-caption)",
   textTransform: "uppercase",
   letterSpacing: "0.12em",
   color: "var(--text-muted)",
@@ -192,12 +192,12 @@ export default function GuiasDespachoPage() {
   const kpi = (valor: string) => (sinProyecto ? "—" : loading ? "…" : valor);
 
   const inputFechaStyle: React.CSSProperties = {
-    padding: "8px 12px",
+    padding: "8px 16px",
     borderRadius: "8px",
     border: "1px solid var(--border-default)",
     background: "var(--bg-base)",
     color: "var(--text-primary)",
-    fontSize: "13px",
+    fontSize: "var(--tipo-caption)",
     maxWidth: "100%",
   };
 
@@ -231,7 +231,7 @@ export default function GuiasDespachoPage() {
               background: "var(--bg-elevated)",
               border: "1px solid var(--border-default)",
               color: "var(--text-primary)",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
               cursor: sinProyecto ? "not-allowed" : "pointer",
               opacity: sinProyecto ? 0.5 : 1,
@@ -246,8 +246,8 @@ export default function GuiasDespachoPage() {
       <div
         style={{
           display: "flex",
-          gap: "12px",
-          padding: "14px 18px",
+          gap: "16px",
+          padding: "16px 16px",
           borderRadius: "14px",
           background: "var(--bg-subtle)",
           border: "1px solid var(--border-subtle)",
@@ -257,12 +257,12 @@ export default function GuiasDespachoPage() {
           aria-hidden
           size={18}
           color="var(--text-muted)"
-          style={{ flexShrink: 0, marginTop: "2px" }}
+          style={{ flexShrink: 0, marginTop: "2.0px" }}
         />
         <p
           style={{
             margin: 0,
-            fontSize: "13px",
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-secondary)",
             lineHeight: 1.6,
           }}
@@ -309,8 +309,8 @@ export default function GuiasDespachoPage() {
         <div
           style={{
             display: "flex",
-            gap: "12px",
-            padding: "16px 18px",
+            gap: "16px",
+            padding: "16px 16px",
             borderRadius: "14px",
             background: "color-mix(in srgb, var(--primary) 8%, transparent)",
             border: "1px solid color-mix(in srgb, var(--primary) 28%, transparent)",
@@ -320,13 +320,13 @@ export default function GuiasDespachoPage() {
             aria-hidden
             size={18}
             color="var(--accent)"
-            style={{ flexShrink: 0, marginTop: "2px" }}
+            style={{ flexShrink: 0, marginTop: "2.0px" }}
           />
           <div>
             <p
               style={{
                 margin: 0,
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 800,
                 color: "var(--text-primary)",
               }}
@@ -336,8 +336,8 @@ export default function GuiasDespachoPage() {
             </p>
             <p
               style={{
-                margin: "6px 0 0",
-                fontSize: "13px",
+                margin: "8px 0 0",
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-secondary)",
                 lineHeight: 1.6,
               }}
@@ -366,7 +366,7 @@ export default function GuiasDespachoPage() {
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
-            gap: "12px",
+            gap: "16px",
             background: "var(--bg-base)",
           }}
         >
@@ -374,7 +374,7 @@ export default function GuiasDespachoPage() {
             <InputGroup>
               <div
                 style={{
-                  paddingLeft: "12px",
+                  paddingLeft: "16px",
                   paddingRight: "8px",
                   display: "flex",
                   alignItems: "center",
@@ -387,13 +387,13 @@ export default function GuiasDespachoPage() {
                 placeholder="Buscar ítem, OC, guía o responsable..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-sm"
+                className="bg-transparent border-none focus:ring-0 text-cuerpo"
               />
             </InputGroup>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-            <label style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+            <label style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}>
               Desde
             </label>
             <input
@@ -403,7 +403,7 @@ export default function GuiasDespachoPage() {
               onChange={(e) => setDesde(e.target.value)}
               style={inputFechaStyle}
             />
-            <label style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+            <label style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}>
               Hasta
             </label>
             <input
@@ -437,12 +437,12 @@ export default function GuiasDespachoPage() {
                 setFiltro("todas");
               }}
               style={{
-                padding: "8px 14px",
+                padding: "8px 16px",
                 background: "var(--bg-elevated)",
                 border: "1px solid var(--border-default)",
                 borderRadius: "8px",
                 color: "var(--text-secondary)",
-                fontSize: "12px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 700,
                 cursor: "pointer",
               }}
@@ -453,7 +453,7 @@ export default function GuiasDespachoPage() {
 
           <span
             style={{
-              fontSize: "12px",
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-muted)",
               marginLeft: "auto",
             }}
@@ -503,7 +503,7 @@ export default function GuiasDespachoPage() {
                         padding: "48px 16px",
                         textAlign: "center",
                         color: "var(--text-muted)",
-                        fontSize: "13px",
+                        fontSize: "var(--tipo-caption)",
                       }}
                     >
                       {sinProyecto
@@ -537,8 +537,8 @@ export default function GuiasDespachoPage() {
                       >
                         <td
                           style={{
-                            padding: "12px 16px",
-                            fontSize: "13px",
+                            padding: "16px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                             whiteSpace: "nowrap",
                           }}
@@ -547,8 +547,8 @@ export default function GuiasDespachoPage() {
                         </td>
                         <td
                           style={{
-                            padding: "12px 16px",
-                            fontSize: "13px",
+                            padding: "16px 16px",
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 600,
                             color: "var(--text-primary)",
                           }}
@@ -557,8 +557,8 @@ export default function GuiasDespachoPage() {
                         </td>
                         <td
                           style={{
-                            padding: "12px 16px",
-                            fontSize: "13px",
+                            padding: "16px 16px",
+                            fontSize: "var(--tipo-caption)",
                             fontFamily: "monospace",
                             fontWeight: 700,
                             textAlign: "right",
@@ -568,11 +568,11 @@ export default function GuiasDespachoPage() {
                         >
                           +{m.cantidad.toLocaleString("es-CL")}
                         </td>
-                        <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
+                        <td style={{ padding: "16px 16px", whiteSpace: "nowrap" }}>
                           {tieneOC ? (
                             <span
                               style={{
-                                fontSize: "13px",
+                                fontSize: "var(--tipo-caption)",
                                 fontFamily: "monospace",
                                 fontWeight: 700,
                                 color: "var(--text-primary)",
@@ -586,8 +586,8 @@ export default function GuiasDespachoPage() {
                         </td>
                         <td
                           style={{
-                            padding: "12px 16px",
-                            fontSize: "13px",
+                            padding: "16px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
                         >
@@ -595,8 +595,8 @@ export default function GuiasDespachoPage() {
                         </td>
                         <td
                           style={{
-                            padding: "12px 16px",
-                            fontSize: "13px",
+                            padding: "16px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: m.observacion
                               ? "var(--text-secondary)"
                               : "var(--text-muted)",

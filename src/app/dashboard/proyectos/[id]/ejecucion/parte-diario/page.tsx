@@ -233,7 +233,7 @@ export default function ParteDiarioPage() {
   if (errorCarga) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="text-cuerpo text-[var(--text-secondary)]">
           No se pudo cargar el parte de este día; el formulario no se abre para no pisar lo guardado.
         </p>
         <B2BButton type="button" variant="primary" onClick={() => setReintento((n) => n + 1)}>Reintentar</B2BButton>
@@ -245,7 +245,7 @@ export default function ParteDiarioPage() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
         <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-        <span className="mt-4 text-[12px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">
+        <span className="mt-4 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-widest">
           Cargando entorno de obra...
         </span>
       </div>
@@ -259,7 +259,7 @@ export default function ParteDiarioPage() {
         titulo="Parte diario de obra"
         acciones={
           soloLectura ? (
-            <span className="text-[12px] text-[var(--text-secondary)]">
+            <span className="text-caption text-[var(--text-secondary)]">
               Solo lectura: tu rol revisa el parte, no lo llena.
             </span>
           ) : (
@@ -293,10 +293,10 @@ export default function ParteDiarioPage() {
           )
         }
       >
-        <div className="mt-2 flex flex-col gap-1 text-[var(--text-secondary)]">
+        <div className="mt-2 flex flex-col gap-2 text-[var(--text-secondary)]">
           <span className="flex flex-wrap items-center gap-2">
             <Calendar size={14} aria-hidden />
-            <span className="text-[13px] font-medium capitalize">
+            <span className="text-caption font-medium capitalize">
               {format(fechaHoy, "EEEE dd 'de' MMMM, yyyy", { locale: es })}
             </span>
             <span className="w-40 max-w-full">
@@ -317,13 +317,13 @@ export default function ParteDiarioPage() {
               />
             </span>
           </span>
-          <span className="text-[11px]">
+          <span className="text-caption">
             Reporte operativo; no reemplaza al Libro de Obras oficial.
           </span>
           {cerrado && (
             <span
               role="status"
-              className="text-[11px] font-bold text-[var(--status-success)]"
+              className="text-caption font-bold text-[var(--status-success)]"
             >
               Cerrado e inmutable. Las correcciones se registran como
               anotaciones.
@@ -336,7 +336,7 @@ export default function ParteDiarioPage() {
         <Link
           href={`/dashboard/proyectos/${id}/ejecucion/parte-diario/historial`}
           prefetch={false}
-          className="inline-flex min-h-10 items-center border border-[var(--border-default)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+          className="inline-flex min-h-10 items-center border border-[var(--border-default)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
         >
           Historial de reportes diarios
         </Link>

@@ -34,7 +34,7 @@ export default function EsquemaEquipoGLP({
     [e.te.cx, e.te.cy - e.te.r - 10],
   ];
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <svg
         viewBox={`0 0 ${e.ancho} ${e.alto}`}
         role="img"
@@ -216,14 +216,14 @@ export default function EsquemaEquipoGLP({
           </text>
         ))}
       </svg>
-      <p className="font-mono text-[9.5px] text-[var(--text-muted)]">
+      <p className="font-mono text-caption text-[var(--text-muted)]">
         {e.leyenda} · esquema sin escala salvo las alturas acotadas.
       </p>
-      <ol className="flex flex-col gap-1">
+      <ol className="flex flex-col gap-2">
         {DISPOSITIVOS_EQUIPO_GLP.map((d) => (
           <li
             key={d.id}
-            className="flex flex-wrap items-baseline gap-2 text-[11px] text-[var(--text-secondary)]"
+            className="flex flex-wrap items-baseline gap-2 text-caption text-[var(--text-secondary)]"
           >
             <span className="font-mono font-bold text-[var(--text-primary)]">
               {d.numero}

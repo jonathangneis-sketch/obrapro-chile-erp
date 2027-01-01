@@ -145,25 +145,25 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
         />
       ) : (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-2 @md:grid-cols-3 @4xl:grid-cols-6">
+          <div className="mb-6 grid grid-cols-2 gap-2 @md:grid-cols-3 @4xl:grid-cols-6">
             {ACCIONES.map((a) => (
               <button
                 key={a.action}
                 type="button"
                 onClick={() => runQuickAction(a.action, a.etiqueta)}
                 disabled={isLoading || bloqueado}
-                className="flex min-h-16 items-start gap-2.5 border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5 text-left transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex min-h-16 items-start gap-2 border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 text-left transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <a.icono
                   size={15}
-                  className="mt-0.5 shrink-0 text-[var(--text-muted)]"
+                  className="mt-2 shrink-0 text-[var(--text-muted)]"
                   aria-hidden
                 />
                 <span className="min-w-0">
-                  <span className="block font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                  <span className="block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                     {a.etiqueta}
                   </span>
-                  <span className="mt-0.5 block text-[11px] leading-snug text-[var(--text-secondary)]">
+                  <span className="mt-2 block text-caption leading-snug text-[var(--text-secondary)]">
                     {a.detalle}
                   </span>
                 </span>
@@ -171,7 +171,7 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
             ))}
           </div>
 
-          <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_300px]">
             <CopilotoChat
               mensajes={messages}
               cargando={isLoading}
@@ -182,7 +182,7 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
 
             <aside className="min-w-0 space-y-4">
               <B2BPanel relleno="normal">
-                <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+                <p className="mb-4 font-mono text-caption font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
                   Salud de la obra
                 </p>
                 <SaludObra
@@ -195,17 +195,17 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
 
               <B2BPanel relleno="normal">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+                  <p className="font-mono text-caption font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
                     Tu plan
                   </p>
                   <B2BBadge tono={planLimits(plan).ia ? "ok" : "neutro"}>
                     {planLimits(plan).ia ? "IA incluida" : "Sin IA"}
                   </B2BBadge>
                 </div>
-                <p className="mt-2 font-display text-lg font-semibold text-[var(--text-primary)]">
+                <p className="mt-2 font-display text-titulo font-semibold text-[var(--text-primary)]">
                   {configPlan.nombre}
                 </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
+                <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
                   {planLimits(plan).ia
                     ? "El copiloto está habilitado para esta organización."
                     : "El copiloto se habilita desde el plan Constructora."}
@@ -213,22 +213,22 @@ export function CopilotoProyecto({ proyectoId }: { proyectoId: string }) {
                 {!planLimits(plan).ia && (
                   <Link
                     href={HREF_PLANES}
-                    className="mt-3 inline-flex min-h-10 items-center gap-2 border border-[var(--text-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+                    className="mt-4 inline-flex min-h-10 items-center gap-2 border border-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     Comparar planes
                     <ArrowRight size={13} aria-hidden />
                   </Link>
                 )}
-                <p className="mt-3 border-t border-[var(--border-default)] pt-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                <p className="mt-4 border-t border-[var(--border-default)] pt-4 text-caption leading-relaxed text-[var(--text-muted)]">
                   Los borradores no se envían solos. Tú revisas y confirmas antes
                   de compartir un informe o correo.
                 </p>
               </B2BPanel>
 
-              <p className="flex items-start gap-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              <p className="flex items-start gap-2 text-caption leading-relaxed text-[var(--text-muted)]">
                 <AlertTriangle
                   size={13}
-                  className="mt-0.5 shrink-0"
+                  className="mt-2 shrink-0"
                   aria-hidden
                 />
                 Si falta un dato en la obra, el copiloto debe decirlo. No

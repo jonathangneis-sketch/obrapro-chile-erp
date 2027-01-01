@@ -41,7 +41,7 @@ const sty = {
   periodBar: {
     display: "flex",
     alignItems: "center",
-    gap: "0.75rem",
+    gap: "1rem",
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.5rem",
@@ -58,7 +58,7 @@ const sty = {
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.375rem",
-    padding: "0.35rem 0.5rem",
+    padding: "0.5rem 0.5rem",
     color: "var(--text-primary)",
     fontSize: "0.875rem",
     outline: "none",
@@ -82,7 +82,7 @@ const sty = {
     overflow: "hidden",
   },
   boxHead: {
-    padding: "0.75rem 1rem",
+    padding: "1rem 1rem",
     borderBottom: "1px solid var(--border-subtle)",
     display: "flex",
     alignItems: "center",
@@ -124,22 +124,22 @@ const sty = {
     overflow: "hidden",
   },
   calcHead: {
-    padding: "0.75rem 1.25rem",
+    padding: "1rem 1.5rem",
     borderBottom: "1px solid var(--border-default)",
   },
   calcBody: {
-    padding: "1.25rem",
+    padding: "1.5rem",
     display: "flex",
     flexDirection: "column" as const,
-    gap: "0.75rem",
+    gap: "1rem",
   },
   calcRow: {
     display: "flex",
     flexWrap: "wrap" as const,
     justifyContent: "space-between",
     alignItems: "center",
-    columnGap: "0.75rem",
-    rowGap: "0.25rem",
+    columnGap: "1rem",
+    rowGap: "0.5rem",
     fontSize: "0.875rem",
   },
   divider: {
@@ -150,7 +150,7 @@ const sty = {
   totalBox: {
     background: "var(--bg-base)",
     borderTop: "1px solid var(--border-default)",
-    padding: "1.25rem",
+    padding: "1.5rem",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
@@ -161,9 +161,9 @@ const sty = {
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
     borderRadius: "0.5rem",
-    padding: "0.75rem 1rem",
+    padding: "1rem 1rem",
     display: "flex",
-    gap: "0.75rem",
+    gap: "1rem",
     alignItems: "flex-start",
     fontSize: "0.75rem",
     color: "var(--text-secondary)",
@@ -270,7 +270,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
         </p>
       </div>
 
-      <p className="mb-4 text-[12px] text-[var(--text-secondary)]">
+      <p className="mb-4 text-caption text-[var(--text-secondary)]">
         Es solo esta obra, como referencia. El F29 que se declara es el de la empresa, en Finanzas, Impuestos (F29): suma
         las demás obras, las facturas y las notas de crédito.
       </p>
@@ -369,7 +369,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
           <div style={sty.infoBox}>
             <Info
               size={16}
-              style={{ color: "var(--primary)", flexShrink: 0, marginTop: 1 }}
+              style={{ color: "var(--primary)", flexShrink: 0, marginTop: 1.0 }}
             />
             <span>
               <strong>Nota:</strong> Cálculo proyectado basado en los Estados de
@@ -556,7 +556,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                     targetElementId="f29-report-container"
                     filename={`F29_${mesCorte}.pdf`}
                     label="Exportar Borrador F29"
-                    className="bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] border-transparent px-6 py-3"
+                    className="bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] border-transparent px-6 py-4"
                   />
                 </div>
               </div>

@@ -4,7 +4,7 @@ import type { ThreeWayMatchResult } from "@/lib/domain/finanzas/threeWayMatch";
 /** Badge del 3-way match (Factura ↔ OC ↔ Recepción). */
 export function MatchBadge({ r }: { r: ThreeWayMatchResult | undefined }) {
   if (!r)
-    return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+    return <span className="text-caption text-[var(--text-muted)]">—</span>;
   const cfg = {
     ok: { tok: "--status-success", Icon: ShieldCheck, label: "Coincide" },
     warning: { tok: "--status-warning", Icon: ShieldAlert, label: "Revisar" },
@@ -17,7 +17,7 @@ export function MatchBadge({ r }: { r: ThreeWayMatchResult | undefined }) {
   return (
     <span
       title={detalle}
-      className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded-md border whitespace-nowrap"
+      className="inline-flex items-center gap-2 px-2 py-1 text-caption font-extrabold uppercase tracking-wider rounded-md border whitespace-nowrap"
       style={{
         color: `var(${cfg.tok})`,
         background: `color-mix(in srgb, var(${cfg.tok}) 10%, transparent)`,

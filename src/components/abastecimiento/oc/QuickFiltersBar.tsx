@@ -32,7 +32,7 @@ export function QuickFiltersBar() {
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
             aria-pressed={isActive}
-            className={`shrink-0 min-h-8 px-3 border font-mono text-[10.5px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap ${
+            className={`shrink-0 min-h-8 px-4 border font-mono text-caption font-bold uppercase tracking-widest transition-colors whitespace-nowrap ${
               isActive
                 ? "bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]"
                 : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-elevated)]"

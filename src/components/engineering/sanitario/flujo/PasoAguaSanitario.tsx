@@ -34,16 +34,16 @@ export default function PasoAguaSanitario({
   return (
     <div className="grid gap-4">
       {/* Resumen */}
-      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-3">
+      <B2BPanel relleno="normal" className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]">
             <Droplet size={20} />
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
               Red de Agua Potable (AP)
             </span>
-            <span className="block font-mono text-lg font-bold text-[var(--text-primary)]">
+            <span className="block font-mono text-titulo font-bold text-[var(--text-primary)]">
               {artefactosCount > 0 ? `${artefactosCount} artefactos declarados` : "—"}
             </span>
           </div>
@@ -58,7 +58,7 @@ export default function PasoAguaSanitario({
           <button
             type="button"
             onClick={() => setExpandido((v) => !v)}
-            className="flex items-center gap-1 border border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            className="flex items-center gap-2 border border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
           >
             {expandido ? (
               <>
@@ -74,7 +74,7 @@ export default function PasoAguaSanitario({
       </B2BPanel>
 
       {!expandido && (
-        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="text-caption text-[var(--text-secondary)]">
           La red de agua potable (agua fría y caliente, fittings y presiones de llegada)
           se gestiona en la herramienta expandible. Expande para editar tramos y diámetros.
         </B2BPanel>

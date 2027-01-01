@@ -56,14 +56,14 @@ import { B2BPanel } from "@/components/b2b/B2BPanel";
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
 
 const inputClasses =
-  "w-full min-w-0 px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors";
+  "w-full min-w-0 px-4 py-4 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors";
 const labelClasses =
-  "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
+  "block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
 const btnPrimary =
-  "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-[13px] transition-colors disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
+  "flex items-center justify-center gap-2 px-6 py-4 bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold text-caption transition-colors disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
 const btnGhost =
-  "flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
+  "flex items-center justify-center gap-2 px-6 py-4 rounded-full font-bold text-caption text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
@@ -437,7 +437,7 @@ export default function FacturacionPage() {
             className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"
             aria-hidden
           />
-          <p className="text-[14px] text-[var(--text-muted)] font-medium">
+          <p className="text-cuerpo text-[var(--text-muted)] font-medium">
             Cargando DTEs y facturación...
           </p>
         </div>
@@ -497,7 +497,7 @@ export default function FacturacionPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 @md:p-8 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-6 @md:p-8 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-[var(--primary)]" />
 
@@ -509,7 +509,7 @@ export default function FacturacionPage() {
               <X size={20} aria-hidden />
             </button>
 
-            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8 pr-12 break-words">
+            <h2 className="text-titulo font-bold text-[var(--text-primary)] mb-8 pr-12 break-words">
               Nuevo Registro Contable
             </h2>
 
@@ -642,7 +642,7 @@ export default function FacturacionPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                  <p className="mt-2 text-caption text-[var(--text-muted)]">
                     Al asociarla se valida la factura contra lo pedido y lo
                     recibido en bodega, y reemplaza la cuenta por pagar
                     provisoria generada por la recepción.
@@ -749,7 +749,7 @@ export default function FacturacionPage() {
                       />
                     </div>
                   </div>
-                  <p className="mt-3 text-[11px] text-[var(--text-muted)] max-w-3xl">
+                  <p className="mt-4 text-caption text-[var(--text-muted)] max-w-3xl">
                     Se valida el dígito verificador. El emisor sale del perfil
                     de la empresa y el folio lo asigna tu proveedor. La fecha de
                     emisión del DTE es la de HOY (el SII no admite fechas
@@ -764,7 +764,7 @@ export default function FacturacionPage() {
               <div className="flex flex-col @3xl:flex-row justify-between items-stretch @3xl:items-center gap-4 pt-6 border-t border-[var(--border-subtle)]">
                 {formData.tipo === "Emitida (Venta)" ? (
                   <label
-                    className={`flex items-center gap-3 p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] transition-colors ${
+                    className={`flex items-center gap-4 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] transition-colors ${
                       dteDisponible
                         ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)]"
                         : "opacity-70 cursor-not-allowed"
@@ -791,10 +791,10 @@ export default function FacturacionPage() {
                       </div>
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[13px] font-bold text-[var(--status-info)] ">
+                      <span className="text-caption font-bold text-[var(--status-info)] ">
                         Emitir DTE Automáticamente
                       </span>
-                      <span className="text-[11px] text-[var(--text-muted)]">
+                      <span className="text-caption text-[var(--text-muted)]">
                         {dteDisponible
                           ? `Tu proveedor certificado genera, timbra y envía el DTE al SII${dteAmbiente === "sandbox" ? " (ambiente de pruebas)" : ""}.`
                           : proveedorDte
@@ -847,7 +847,7 @@ export default function FacturacionPage() {
             className="mx-auto mb-4 text-[var(--text-muted)] opacity-50"
             aria-hidden
           />
-          <p className="text-[14px] font-medium text-[var(--text-muted)] uppercase tracking-wider m-0">
+          <p className="text-cuerpo font-medium text-[var(--text-muted)] uppercase tracking-wider m-0">
             No hay facturas en el sistema contable.
           </p>
         </div>
@@ -869,7 +869,7 @@ export default function FacturacionPage() {
                     ].map((h) => (
                       <th
                         key={h}
-                        className="px-6 py-4 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.1em] whitespace-nowrap"
+                        className="px-6 py-4 text-left text-caption font-black text-[var(--text-muted)] uppercase tracking-[0.1em] whitespace-nowrap"
                       >
                         {h}
                       </th>
@@ -892,7 +892,7 @@ export default function FacturacionPage() {
                           ${item.estado === "Anulada" ? "opacity-50" : ""}
                         `}
                       >
-                        <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                        <td className="px-6 py-4 text-caption font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
                           {item.estadoDTE === "emitiendo" ||
                           item.estadoDTE === "error" ? (
                             <span className="text-[var(--text-muted)]">
@@ -904,21 +904,21 @@ export default function FacturacionPage() {
                             <>F-{item.numeroFactura}</>
                           )}
                         </td>
-                        <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                        <td className="max-w-[280px] break-words px-6 py-4 text-caption font-bold text-[var(--text-primary)]">
                           {item.entidad}
                         </td>
                         <td className="px-6 py-4">
                           {!item.tipo ? (
-                            <span className="text-[11px] font-bold text-[var(--status-warning)]">
+                            <span className="text-caption font-bold text-[var(--status-warning)]">
                               Sin tipo
                             </span>
                           ) : item.tipo.includes("Emitida") ? (
-                            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-success)]">
+                            <span className="flex items-center gap-2 whitespace-nowrap text-caption font-bold text-[var(--status-success)]">
                               <ArrowUpRight size={14} aria-hidden /> Emitida
                               (Por Cobrar)
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--status-error)]">
+                            <span className="flex items-center gap-2 whitespace-nowrap text-caption font-bold text-[var(--status-error)]">
                               <ArrowDownLeft size={14} aria-hidden /> Recibida
                               (Por Pagar)
                             </span>
@@ -927,7 +927,7 @@ export default function FacturacionPage() {
                         <td className="px-6 py-4">
                           <span
                             className={`
-                            flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[12px] font-medium
+                            flex items-center gap-2 whitespace-nowrap tabular-nums text-caption font-medium
                             ${vencida ? "text-[var(--status-error)] font-bold" : "text-[var(--text-secondary)]"}
                           `}
                           >
@@ -936,7 +936,7 @@ export default function FacturacionPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-[13px] font-bold text-[var(--text-primary)] block whitespace-nowrap tabular-nums">
+                          <span className="text-caption font-bold text-[var(--text-primary)] block whitespace-nowrap tabular-nums">
                             {formatCLP(item.monto)}
                           </span>
                           {item.archivoURL && (
@@ -944,23 +944,23 @@ export default function FacturacionPage() {
                               href={item.archivoURL}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-1 flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-2 py-0.5 rounded-full w-fit"
+                              className="mt-2 flex items-center gap-2 text-caption text-[var(--status-info)] font-bold hover:underline bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-2 py-0.5 rounded-full w-fit"
                             >
                               <FileText size={12} aria-hidden /> Archivo adjunto
                             </a>
                           )}
                           {item.origen === "edp" && !item.estadoDTE && (
-                            <div className="mt-1">
-                              <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                            <div className="mt-2">
+                              <span className="px-2 py-0.5 text-caption font-bold uppercase tracking-wider bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
                                 Borrador EDP · sin emitir
                               </span>
                             </div>
                           )}
                           {item.estadoDTE && (
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
                               <span
                                 title={item.dteError ?? undefined}
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                className={`px-2 py-0.5 rounded-full text-caption font-bold uppercase tracking-wider ${
                                   item.estadoDTE === "aceptado"
                                     ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]"
                                     : item.estadoDTE === "rechazado" ||
@@ -979,7 +979,7 @@ export default function FacturacionPage() {
                                 <button
                                   type="button"
                                   onClick={() => void verPdfDte(item)}
-                                  className="flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline"
+                                  className="flex items-center gap-2 text-caption text-[var(--status-info)] font-bold hover:underline"
                                 >
                                   <FileText size={12} aria-hidden /> PDF
                                 </button>
@@ -989,7 +989,7 @@ export default function FacturacionPage() {
                                   type="button"
                                   disabled={dteOcupado === item.id}
                                   onClick={() => void actualizarEstadoDte(item)}
-                                  className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] font-bold hover:underline disabled:opacity-50"
+                                  className="flex items-center gap-2 text-caption text-[var(--text-secondary)] font-bold hover:underline disabled:opacity-50"
                                 >
                                   <RefreshCw size={11} aria-hidden /> Actualizar
                                   estado
@@ -1001,7 +1001,7 @@ export default function FacturacionPage() {
                                   type="button"
                                   disabled={dteOcupado === item.id}
                                   onClick={() => void reintentarEmision(item)}
-                                  className="flex items-center gap-1 text-[11px] text-[var(--status-warning)] font-bold hover:underline disabled:opacity-50"
+                                  className="flex items-center gap-2 text-caption text-[var(--status-warning)] font-bold hover:underline disabled:opacity-50"
                                 >
                                   <RefreshCw size={11} aria-hidden /> Reintentar
                                   emisión
@@ -1012,17 +1012,17 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" && (
-                            <span className="px-2.5 py-1 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] rounded-md text-[10px] font-bold uppercase tracking-wider">
+                            <span className="px-2 py-1 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] rounded-md text-caption font-bold uppercase tracking-wider">
                               {item.liquidacionBorrador ? "Borrador" : "Pendiente"}
                             </span>
                           )}
                           {item.estado === "Pagada" && (
-                            <span className="px-2.5 py-1 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] rounded-md text-[10px] font-bold uppercase tracking-wider">
+                            <span className="px-2 py-1 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] rounded-md text-caption font-bold uppercase tracking-wider">
                               Pagada
                             </span>
                           )}
                           {item.estado === "Anulada" && (
-                            <span className="px-2.5 py-1 bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] rounded-md text-[10px] font-bold uppercase tracking-wider">
+                            <span className="px-2 py-1 bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] rounded-md text-caption font-bold uppercase tracking-wider">
                               Anulada
                             </span>
                           )}
@@ -1046,13 +1046,13 @@ export default function FacturacionPage() {
                                   </B2BButton>
                                 )}
                               {item.liquidacionBorrador ? (
-                                <span className="text-[11px] text-[var(--text-secondary)]">
+                                <span className="text-caption text-[var(--text-secondary)]">
                                   Se paga al emitir la liquidación
                                 </span>
                               ) : (
                                 <button
                                   onClick={() => updateEstado(item, "Pagada")}
-                                  className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
+                                  className="px-4 py-2 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-caption font-bold transition-colors"
                                 >
                                   {contieneTexto(item.tipo, "emitida")
                                     ? "Cobrada"
@@ -1062,13 +1062,13 @@ export default function FacturacionPage() {
                               <button
                                 type="button"
                                 onClick={() => setFacturaAAnular(item)}
-                                className="px-3 py-1.5 border border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--status-error)] hover:text-[var(--status-error)] rounded-lg text-[11px] font-bold transition-colors"
+                                className="px-4 py-2 border border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--status-error)] hover:text-[var(--status-error)] rounded-lg text-caption font-bold transition-colors"
                               >
                                 Anular
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                            <span className="text-caption font-bold text-[var(--text-muted)] uppercase tracking-wider">
                               Cerrada
                             </span>
                           )}

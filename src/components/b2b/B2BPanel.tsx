@@ -15,12 +15,12 @@ import { cn } from "@/lib/utils";
  */
 /**
  * Relleno canónico de paneles y tarjetas. Un solo ritmo en toda la app:
- * compacto (12 px) para listas densas, normal (16 px; 24 px desde md) para
+ * compacto (16 px) para listas densas, normal (16 px; 24 px desde md) para
  * tarjetas y secciones, amplio (24 px; 32 px desde md) para bloques destacados.
  */
 export const RELLENO_PANEL = {
   ninguno: "",
-  compacto: "p-3",
+  compacto: "p-4",
   normal: "p-4 md:p-6",
   amplio: "p-6 md:p-8",
 } as const;

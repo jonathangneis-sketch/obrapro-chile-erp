@@ -40,19 +40,19 @@ export function AvisoIndicadoresRespaldo({
   return (
     <div
       role="alert"
-      className={`flex items-start gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-4 ${className}`}
+      className={`flex items-start gap-4 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] p-4 ${className}`}
     >
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] text-[var(--status-warning)]">
         <AlertTriangle size={16} />
       </div>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-warning)]">
+        <p className="text-caption font-bold uppercase tracking-widest text-[var(--status-warning)]">
           {desactualizado
             ? "UF/UTM desactualizadas"
             : "Sin indicadores del período"}
         </p>
         {desactualizado ? (
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
             Se está usando la UF y la UTM del{" "}
             {formatFechaCL(desactualizadoDesde)}, no las más recientes: el servicio de
             indicadores no ha podido actualizarse.{" "}
@@ -61,7 +61,7 @@ export function AvisoIndicadoresRespaldo({
             </strong>
           </p>
         ) : (
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
             No hay UF ni UTM guardadas
             {periodo ? ` para ${periodo}` : ""}, así que se está usando un valor
             de respaldo: los topes imponibles no se aplican y el impuesto único

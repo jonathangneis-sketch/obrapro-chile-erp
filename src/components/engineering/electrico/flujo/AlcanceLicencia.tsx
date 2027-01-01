@@ -48,7 +48,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
     <B2BPanel relleno="normal" className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Licencia del instalador (DS 92 / SEC)
           </p>
           <B2BBadge tono={licencia ? TONO_ESTADO[evaluacion.estado] : "neutro"}>
@@ -58,7 +58,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
       </div>
 
       {!licencia ? (
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="text-cuerpo text-[var(--text-secondary)]">
           Declara la clase de licencia del profesional (A, B, C o D) para contrastar
           con las exigencias del proyecto.
           {requerida && (
@@ -74,7 +74,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
         </p>
       ) : (
         requerida && (
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-cuerpo text-[var(--text-secondary)]">
             Este proyecto exige como mínimo licencia{" "}
             <strong className="text-[var(--text-primary)]">{requerida}</strong>
             {evaluacion.tipos.length > 0 && (
@@ -88,14 +88,14 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
       {evaluacion.mensaje && (
         <p
           role={evaluacion.estado === "excede" ? "alert" : undefined}
-          className="text-xs text-[var(--status-warning)]"
+          className="text-caption text-[var(--status-warning)]"
         >
           {evaluacion.mensaje}
         </p>
       )}
 
       {evaluacion.detalle.length > 0 && (
-        <ul className="grid gap-1 text-xs text-[var(--text-secondary)]">
+        <ul className="grid gap-2 text-caption text-[var(--text-secondary)]">
           {evaluacion.detalle.map((d) => (
             <li key={d}>{d}</li>
           ))}
@@ -103,7 +103,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[540px] border-collapse text-xs">
+        <table className="w-full min-w-[540px] border-collapse text-caption">
           <caption className="pb-2 text-left text-[var(--text-muted)]">
             Alcance reglamentario por clase de instalador (DS 92/1983 arts. 6°, 7° y 8°).
           </caption>
@@ -112,7 +112,7 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
               <th scope="col" className="py-2 pr-3 text-left font-semibold">
                 Clase
               </th>
-              <th scope="col" className="py-2 px-3 text-left font-semibold">
+              <th scope="col" className="py-2 px-4 text-left font-semibold">
                 Alcance y tipos permitidos (art. 6° y 7°)
               </th>
               <th scope="col" className="py-2 pl-3 text-left font-semibold">
@@ -139,19 +139,19 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
                   >
                     <span>{f.nombre}</span>
                     {esSeleccionada && (
-                      <span className="ml-1.5 inline-block text-[10px] font-normal text-[var(--text-muted)]">
+                      <span className="ml-1.5 inline-block text-caption font-normal text-[var(--text-muted)]">
                         (seleccionada)
                       </span>
                     )}
                     {esMinima && !esSeleccionada && (
-                      <span className="ml-1.5 inline-block text-[10px] font-normal text-[var(--text-secondary)]">
+                      <span className="ml-1.5 inline-block text-caption font-normal text-[var(--text-secondary)]">
                         (mínima exigida)
                       </span>
                     )}
                   </th>
-                  <td className="py-2 px-3 text-[var(--text-secondary)]">
+                  <td className="py-2 px-4 text-[var(--text-secondary)]">
                     <p className="font-medium text-[var(--text-primary)]">{f.alcance}</p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Tipos de instalación: {f.tipos.join(", ")}
                     </p>
                   </td>
@@ -165,11 +165,11 @@ export default function AlcanceLicencia({ licencia, evaluacion }: Props) {
         </table>
       </div>
 
-      <details className="text-xs text-[var(--text-muted)]">
+      <details className="text-caption text-[var(--text-muted)]">
         <summary className="cursor-pointer py-1 font-semibold text-[var(--text-secondary)]">
           Supuestos y fuente legal
         </summary>
-        <ul className="mt-2 grid list-disc gap-1 pl-4">
+        <ul className="mt-2 grid list-disc gap-2 pl-4">
           {evaluacion.supuestos.map((s) => (
             <li key={s}>{s}</li>
           ))}

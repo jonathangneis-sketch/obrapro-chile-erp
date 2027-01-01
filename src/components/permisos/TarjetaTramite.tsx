@@ -19,7 +19,7 @@ import {
 const ESTADOS = Object.keys(ESTADOS_TRAMITE) as EstadoTramite[];
 
 const ESTILO_TEXTO_LARGO =
-  "w-full min-h-20 resize-y border border-[var(--text-primary)] bg-transparent px-3 py-2 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]";
+  "w-full min-h-20 resize-y border border-[var(--text-primary)] bg-transparent px-4 py-2 font-mono text-caption text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]";
 
 interface Props {
   tramite: Tramite;
@@ -58,11 +58,11 @@ export default function TarjetaTramite({
         onClick={onToggle}
         aria-expanded={abierto}
         aria-controls={contenidoId}
-        className="flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] @md:px-4"
+        className="flex min-h-11 w-full items-center gap-4 px-4 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)] @md:px-4"
       >
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 border px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-widest",
+            "inline-flex shrink-0 items-center gap-2 border px-2 py-0.5 font-mono text-caption font-bold uppercase tracking-widest",
             estado.clase,
           )}
         >
@@ -71,16 +71,16 @@ export default function TarjetaTramite({
         </span>
 
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs font-bold text-[var(--text-primary)]">
+          <span className="block truncate text-caption font-bold text-[var(--text-primary)]">
             {tramite.nombre}
           </span>
-          <span className="block truncate text-[10px] text-[var(--text-secondary)]">
+          <span className="block truncate text-caption text-[var(--text-secondary)]">
             {tramite.entidad}
             {tramite.numero ? ` · N° ${tramite.numero}` : ""}
           </span>
         </span>
 
-        <span className="hidden shrink-0 font-mono text-[10px] text-[var(--text-muted)] @md:block">
+        <span className="hidden shrink-0 font-mono text-caption text-[var(--text-muted)] @md:block">
           {tramite.fechaIngreso ? `IN: ${tramite.fechaIngreso}` : "Sin fecha"}
         </span>
 
@@ -108,7 +108,7 @@ export default function TarjetaTramite({
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <div className="grid grid-cols-1 gap-4 border-t border-[var(--border-default)] px-3 pb-4 pt-3 @md:grid-cols-2 @3xl:grid-cols-3 @md:px-4">
+            <div className="grid grid-cols-1 gap-4 border-t border-[var(--border-default)] px-4 pb-4 pt-4 @md:grid-cols-2 @3xl:grid-cols-3 @md:px-4">
               <B2BField
                 id={`${contenidoId}-nombre`}
                 label="Trámite"

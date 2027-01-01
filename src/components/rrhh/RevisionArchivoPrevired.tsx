@@ -16,21 +16,21 @@ export function RevisionArchivoPrevired({
   return (
     <section
       role="alert"
-      className="flex items-start gap-3 border p-4"
+      className="flex items-start gap-4 border p-4"
       style={{
         borderColor: `color-mix(in srgb, ${color} 30%, transparent)`,
         background: `color-mix(in srgb, ${color} 10%, transparent)`,
       }}
     >
-      <AlertTriangle size={18} className="mt-0.5 shrink-0" style={{ color }} aria-hidden />
-      <div className="min-w-0 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-        <h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">
+      <AlertTriangle size={18} className="mt-2 shrink-0" style={{ color }} aria-hidden />
+      <div className="min-w-0 text-caption leading-relaxed text-[var(--text-secondary)]">
+        <h2 className="m-0 text-cuerpo font-bold text-[var(--text-primary)]">
           {incompletos.length > 0
             ? `Archivo incompleto: complétalo en Previred para ${incompletos.length} trabajador(es)`
             : "Revisa esto antes de subir el archivo"}
         </h2>
         {incompletos.length > 0 && (
-          <ul className="mb-0 mt-2 list-disc space-y-1 pl-5">
+          <ul className="mb-0 mt-2 list-disc space-y-2 pl-5">
             {incompletos.map((t) => (
               <li key={t.rut} className="break-words">
                 <strong className="text-[var(--text-primary)]">{t.nombre}</strong> ({t.rut}): {t.motivos.join("; ")}.

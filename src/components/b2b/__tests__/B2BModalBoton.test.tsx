@@ -41,8 +41,9 @@ describe("B2BModal", () => {
     expect(dialogo).not.toBeNull();
     expect(dialogo!.textContent).toContain("Carta de aviso");
     expect(dialogo!.textContent).toContain("Art. 162 CT");
-    expect(dialogo!.innerHTML).toContain("px-5 py-4");
-    expect(dialogo!.innerHTML).toContain("p-5");
+    // Cuadrícula de 8 puntos (1-ene-2027): cabecera y pie 24/16 px, cuerpo 24 px.
+    expect(dialogo!.innerHTML).toContain("px-6 py-4");
+    expect(dialogo!.innerHTML).toContain("p-6");
     expect(dialogo!.className).toMatch(/rounded-3xl/);
     expect(dialogo!.className).toMatch(/shadow-modal/);
   });

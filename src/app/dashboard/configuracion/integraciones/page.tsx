@@ -498,8 +498,8 @@ function StatusBadge({ status }: { status: IntegStatus }) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 4,
-        fontSize: 10,
+        gap: 8,
+        fontSize: "var(--tipo-caption)",
         color,
         fontFamily: "JetBrains Mono,monospace",
         fontWeight: 600,
@@ -524,7 +524,8 @@ function ConfigModal({
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [testResult, setTestResult] = useState<string | null>(null);
+  // Resultado de la prueba: el estado va aparte del texto (antes se marcaba con emojis).
+  const [testResult, setTestResult] = useState<{ tipo: "ok" | "probando" | "error"; texto: string } | null>(null);
   const esProveedorDte = integ.id === PROVEEDOR_DTE_ID;
   const [claveGuardada, setClaveGuardada] = useState<string | null>(null);
 
@@ -589,11 +590,11 @@ function ConfigModal({
   };
 
   const handleTest = async () => {
-    setTestResult("⏳ Probando…");
+    setTestResult({ tipo: "probando", texto: "Probando…" });
     try {
       const idToken = await auth.currentUser?.getIdToken();
       if (!idToken) {
-        setTestResult("❌ Sesión no válida. Vuelve a iniciar sesión.");
+        setTestResult({ tipo: "error", texto: "Sesión no válida. Vuelve a iniciar sesión." });
         return;
       }
       if (esProveedorDte) {
@@ -610,8 +611,8 @@ function ConfigModal({
         const d = (await res.json().catch(() => ({}))) as { ok?: boolean; mensaje?: string; error?: string };
         setTestResult(
           res.ok && d.ok
-            ? `✅ ${d.mensaje ?? "Conexión verificada."}`
-            : `❌ ${d.mensaje ?? d.error ?? "No se pudo verificar la conexión."}`,
+            ? { tipo: "ok", texto: d.mensaje ?? "Conexión verificada." }
+            : { tipo: "error", texto: d.mensaje ?? d.error ?? "No se pudo verificar la conexión." },
         );
         return;
       }
@@ -625,12 +626,12 @@ function ConfigModal({
       });
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.success) {
-        setTestResult(`✅ ${d.message ?? "OK"}`);
+        setTestResult({ tipo: "ok", texto: d.message ?? "OK" });
       } else {
-        setTestResult(`❌ ${d.message ?? d.error ?? "Error al conectar. Verifica las credenciales."}`);
+        setTestResult({ tipo: "error", texto: d.message ?? d.error ?? "Error al conectar. Verifica las credenciales." });
       }
     } catch {
-      setTestResult("❌ Sin conexión al motor de integración.");
+      setTestResult({ tipo: "error", texto: "Sin conexión al motor de integración." });
     }
   };
 
@@ -644,7 +645,7 @@ function ConfigModal({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 20,
+        padding: 24,
       }}
     >
       <motion.div
@@ -667,8 +668,8 @@ function ConfigModal({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
-            marginBottom: 20,
+            gap: 16,
+            marginBottom: 24,
           }}
         >
           <div
@@ -689,7 +690,7 @@ function ConfigModal({
             <h3
               style={{
                 color: "var(--text-primary)",
-                fontSize: 14,
+                fontSize: "var(--tipo-cuerpo)",
                 fontWeight: 700,
                 margin: 0,
                 fontFamily: "Sora,sans-serif",
@@ -700,8 +701,8 @@ function ConfigModal({
             <p
               style={{
                 color: "var(--text-muted)",
-                fontSize: 11,
-                margin: "2px 0 0",
+                fontSize: "var(--tipo-caption)",
+                margin: "2.0px 0 0",
                 fontFamily: "Inter,sans-serif",
               }}
             >
@@ -719,10 +720,10 @@ function ConfigModal({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 6,
+              gap: 8,
               color: "var(--primary)",
-              fontSize: 11,
-              marginBottom: 20,
+              fontSize: "var(--tipo-caption)",
+              marginBottom: 24,
               textDecoration: "none",
             }}
           >
@@ -734,11 +735,11 @@ function ConfigModal({
         {esProveedorDte && claveGuardada && (
           <div
             style={{
-              marginBottom: 14,
-              padding: "8px 12px",
+              marginBottom: 16,
+              padding: "8px 16px",
               background: "var(--bg-elevated)",
               borderRadius: 7,
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               color: "var(--text-secondary)",
               fontFamily: "JetBrains Mono,monospace",
             }}
@@ -748,16 +749,16 @@ function ConfigModal({
         )}
 
         {/* Fields */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {integ.configFields?.map((field) => (
             <label
               key={field.key}
-              style={{ display: "flex", flexDirection: "column", gap: 5 }}
+              style={{ display: "flex", flexDirection: "column", gap: 8 }}
             >
               <span
                 style={{
                   color: "var(--text-secondary)",
-                  fontSize: 11,
+                  fontSize: "var(--tipo-caption)",
                   fontFamily: "Inter,sans-serif",
                   fontWeight: 500,
                 }}
@@ -776,8 +777,8 @@ function ConfigModal({
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 7,
-                    padding: "8px 12px",
-                    fontSize: 12,
+                    padding: "8px 16px",
+                    fontSize: "var(--tipo-caption)",
                   }}
                 >
                   <option value="">Seleccionar...</option>
@@ -807,8 +808,8 @@ function ConfigModal({
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 7,
-                    padding: "8px 12px",
-                    fontSize: 12,
+                    padding: "8px 16px",
+                    fontSize: "var(--tipo-caption)",
                     fontFamily:
                       field.type === "password"
                         ? "JetBrains Mono,monospace"
@@ -820,7 +821,7 @@ function ConfigModal({
                 <span
                   style={{
                     color: "var(--text-muted)",
-                    fontSize: 10,
+                    fontSize: "var(--tipo-caption)",
                     fontFamily: "Inter,sans-serif",
                   }}
                 >
@@ -835,20 +836,20 @@ function ConfigModal({
         {testResult && (
           <div
             style={{
-              marginTop: 14,
-              padding: "8px 12px",
+              marginTop: 16,
+              padding: "8px 16px",
               background: "var(--bg-elevated)",
               borderRadius: 7,
-              fontSize: 11,
-              color: testResult.startsWith("✅")
+              fontSize: "var(--tipo-caption)",
+              color: testResult.tipo === "ok"
                 ? "var(--status-success)"
-                : testResult.startsWith("⏳")
+                : testResult.tipo === "probando"
                   ? "var(--text-muted)"
                   : "var(--status-error)",
               fontFamily: "JetBrains Mono,monospace",
             }}
           >
-            {testResult}
+            {testResult.texto}
           </div>
         )}
 
@@ -858,7 +859,7 @@ function ConfigModal({
             display: "flex",
             flexWrap: "wrap",
             gap: 8,
-            marginTop: 20,
+            marginTop: 24,
             justifyContent: "flex-end",
           }}
         >
@@ -871,7 +872,7 @@ function ConfigModal({
               borderRadius: 7,
               padding: "8px 16px",
               cursor: "pointer",
-              fontSize: 12,
+              fontSize: "var(--tipo-caption)",
             }}
           >
             Cancelar
@@ -885,7 +886,7 @@ function ConfigModal({
               borderRadius: 7,
               padding: "8px 16px",
               cursor: "pointer",
-              fontSize: 12,
+              fontSize: "var(--tipo-caption)",
             }}
           >
             Probar
@@ -898,13 +899,13 @@ function ConfigModal({
               color: "var(--bg-surface)",
               border: "none",
               borderRadius: 7,
-              padding: "8px 20px",
+              padding: "8px 24px",
               cursor: "pointer",
-              fontSize: 12,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               display: "flex",
               alignItems: "center",
-              gap: 6,
+              gap: 8,
             }}
           >
             {saving ? (
@@ -936,11 +937,11 @@ function IntegCard({
       style={{
         background: "var(--bg-surface)",
         borderRadius: 12,
-        padding: 18,
+        padding: 16,
         border: `1px solid ${integ.status === "connected" ? "color-mix(in srgb, var(--status-success) 25%, transparent)" : "var(--border-default)"}`,
         display: "flex",
         alignItems: "flex-start",
-        gap: 14,
+        gap: 16,
         opacity: integ.status === "coming_soon" ? 0.7 : 1,
       }}
     >
@@ -965,14 +966,14 @@ function IntegCard({
             alignItems: "center",
             flexWrap: "wrap",
             gap: 8,
-            marginBottom: 4,
+            marginBottom: 4.0,
           }}
         >
           <span
             style={{
               minWidth: 0,
               color: "var(--text-primary)",
-              fontSize: 13,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               fontFamily: "Sora,sans-serif",
             }}
@@ -984,8 +985,8 @@ function IntegCard({
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 4,
-                fontSize: 10,
+                gap: 8,
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-muted)",
                 fontFamily: "JetBrains Mono,monospace",
                 fontWeight: 600,
@@ -1000,8 +1001,8 @@ function IntegCard({
         <p
           style={{
             color: "var(--text-muted)",
-            fontSize: 11,
-            margin: "0 0 10px",
+            fontSize: "var(--tipo-caption)",
+            margin: "0 0 8px",
             fontFamily: "Inter,sans-serif",
             lineHeight: 1.5,
           }}
@@ -1018,14 +1019,14 @@ function IntegCard({
               color: "var(--bg-surface)",
               border: "none",
               borderRadius: 6,
-              padding: "5px 14px",
+              padding: "8px 16px",
               cursor: integ.proximamente ? "not-allowed" : "pointer",
               opacity: integ.proximamente ? 0.4 : 1,
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               display: "inline-flex",
               alignItems: "center",
-              gap: 5,
+              gap: 8,
             }}
           >
             <Settings size={11} aria-hidden /> {integ.proximamente ? "En preparación" : "Configurar"}
@@ -1040,13 +1041,13 @@ function IntegCard({
                 color: "var(--bg-surface)",
                 border: "none",
                 borderRadius: 6,
-                padding: "5px 14px",
+                padding: "8px 16px",
                 cursor: "pointer",
-                fontSize: 11,
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 5,
+                gap: 8,
                 textDecoration: "none",
               }}
             >
@@ -1059,8 +1060,8 @@ function IntegCard({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 5,
-              fontSize: 11,
+              gap: 8,
+              fontSize: "var(--tipo-caption)",
               color: "var(--status-success)",
               fontFamily: "JetBrains Mono,monospace",
             }}
@@ -1178,7 +1179,7 @@ export default function IntegracionesPage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))",
-          gap: 12,
+          gap: 16,
           marginBottom: 24,
         }}
       >
@@ -1210,7 +1211,7 @@ export default function IntegracionesPage() {
           >
             <div
               style={{
-                fontSize: 24,
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 700,
                 color: k.color,
                 fontFamily: "JetBrains Mono,monospace",
@@ -1220,7 +1221,7 @@ export default function IntegracionesPage() {
             </div>
             <div
               style={{
-                fontSize: 11,
+                fontSize: "var(--tipo-caption)",
                 color: "var(--text-muted)",
                 fontFamily: "Inter,sans-serif",
               }}
@@ -1233,17 +1234,17 @@ export default function IntegracionesPage() {
 
       {/* Filtro categorías */}
       <div
-        style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}
+        style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}
       >
         <button
           onClick={() => setCatActiva(null)}
           style={{
-            padding: "5px 14px",
+            padding: "8px 16px",
             borderRadius: 6,
             border: "1px solid var(--border-default)",
             background: !catActiva ? "var(--primary)" : "transparent",
             color: !catActiva ? "var(--bg-surface)" : "var(--text-secondary)",
-            fontSize: 11,
+            fontSize: "var(--tipo-caption)",
             cursor: "pointer",
           }}
         >
@@ -1254,12 +1255,12 @@ export default function IntegracionesPage() {
             key={cat}
             onClick={() => setCatActiva(cat === catActiva ? null : cat)}
             style={{
-              padding: "5px 14px",
+              padding: "8px 16px",
               borderRadius: 6,
               border: "1px solid var(--border-default)",
               background: catActiva === cat ? "var(--primary)" : "transparent",
               color: catActiva === cat ? "var(--bg-surface)" : "var(--text-secondary)",
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               cursor: "pointer",
             }}
           >
@@ -1273,15 +1274,15 @@ export default function IntegracionesPage() {
         const items = integFiltradas.filter((i) => i.categoria === cat);
         if (!items.length) return null;
         return (
-          <div key={cat} style={{ marginBottom: 28 }}>
+          <div key={cat} style={{ marginBottom: 32 }}>
             <h2
               style={{
                 color: "var(--text-secondary)",
-                fontSize: 11,
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                marginBottom: 12,
+                marginBottom: 16,
                 fontFamily: "JetBrains Mono,monospace",
               }}
             >
@@ -1291,7 +1292,7 @@ export default function IntegracionesPage() {
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fill, minmax(min(380px, 100%), 1fr))",
-                gap: 12,
+                gap: 16,
               }}
             >
               {items.map((integ) => (

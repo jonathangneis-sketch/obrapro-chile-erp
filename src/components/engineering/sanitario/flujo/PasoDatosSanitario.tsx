@@ -39,7 +39,7 @@ export default function PasoDatosSanitario({
 
       {/* Parámetros de consumo RIDAA */}
       <B2BPanel relleno="normal" className="grid gap-4 @xl:grid-cols-2">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] @xl:col-span-2">
+        <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] @xl:col-span-2">
           Población y Consumo (RIDAA Anexo N°3)
         </p>
 

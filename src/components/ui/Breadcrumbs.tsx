@@ -11,7 +11,7 @@ interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
-    <nav className="flex items-center text-[11px] font-mono tracking-widest uppercase mb-4 whitespace-nowrap overflow-x-auto pb-1">
+    <nav className="flex items-center text-caption font-mono tracking-widest uppercase mb-4 whitespace-nowrap overflow-x-auto pb-1">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
 

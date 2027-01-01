@@ -9,12 +9,12 @@ export function SinCronograma({ proyectoId, importador }: { proyectoId: string; 
     <B2BPanel relleno="amplio" vacio className="space-y-4">
       <CalendarRange size={22} className="text-[var(--text-muted)]" aria-hidden />
       <div>
-        <p className="font-display text-lg font-semibold text-[var(--text-primary)]">Esta obra todavía no tiene cronograma</p>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p className="font-display text-titulo font-semibold text-[var(--text-primary)]">Esta obra todavía no tiene cronograma</p>
+        <p className="mt-2 max-w-2xl text-cuerpo leading-relaxed text-[var(--text-secondary)]">
           El lookahead parte de las actividades con fecha de inicio y término. Hoy no hay ninguna cargada, así que no se puede calcular qué está listo, qué tiene restricciones ni qué está bloqueado, y no se inventa un resultado.
         </p>
       </div>
-      <ol className="max-w-2xl list-decimal space-y-1 pl-5 text-sm leading-relaxed text-[var(--text-secondary)]">
+      <ol className="max-w-2xl list-decimal space-y-2 pl-5 text-cuerpo leading-relaxed text-[var(--text-secondary)]">
         <li>
           Crea o edita el cronograma en <strong className="text-[var(--text-primary)]">Programación</strong> (actividades, duraciones y predecesoras), o
         </li>

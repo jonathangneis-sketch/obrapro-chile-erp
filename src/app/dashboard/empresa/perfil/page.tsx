@@ -267,7 +267,7 @@ export default function EmpresaPerfilPage() {
   // escribiendo uno (ver `validarPerfilEmpresa`).
   const identificacionObligatoria = !sinRut(rutGuardado) || !sinRut(data.rut);
 
-  const labelClass = "block mb-2 text-[11px] font-extrabold uppercase tracking-[0.05em] text-[var(--text-secondary)]";
+  const labelClass = "block mb-2 text-caption font-extrabold uppercase tracking-[0.05em] text-[var(--text-secondary)]";
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -281,7 +281,7 @@ export default function EmpresaPerfilPage() {
       {!puedeEditar && (
         <div
           role="note"
-          className="mb-6 flex max-w-4xl items-center gap-2 p-3 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[13px] text-[var(--text-secondary)] rounded-lg"
+          className="mb-6 flex max-w-4xl items-center gap-2 p-4 border border-[var(--border-default)] bg-[var(--bg-elevated)] text-caption text-[var(--text-secondary)] rounded-lg"
         >
           <Lock size={14} className="shrink-0" aria-hidden />
           Solo un administrador de la organización puede modificar el perfil de empresa.
@@ -297,12 +297,12 @@ export default function EmpresaPerfilPage() {
       >
         <fieldset disabled={!puedeEditar || saving} className="contents">
         {/* Identificación Corporativa */}
-        <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 mb-6 @md:mb-8">
-            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] rounded-xl text-[var(--status-info)]">
+        <div className="p-6 @md:p-8 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-4 mb-6 @md:mb-8">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] rounded-xl text-[var(--status-info)]">
               <Building2 size={22} strokeWidth={2.5} aria-hidden />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-titulo font-black tracking-tight text-[var(--text-primary)]">
               Identificación Corporativa
             </h2>
           </div>
@@ -316,7 +316,7 @@ export default function EmpresaPerfilPage() {
                 value={data.razonSocial}
                 onChange={handleChange}
                 required={identificacionObligatoria}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div>
@@ -330,15 +330,15 @@ export default function EmpresaPerfilPage() {
                 required={identificacionObligatoria}
                 onBlur={() => setData((d) => ({ ...d, rut: d.rut ? formatearRut(d.rut) : d.rut }))}
                 disabled={rutEnRevision}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
               {rutEnRevision && (
-                <p className="mt-1.5 text-[12px]" style={{ color: "var(--status-warning)" }}>
+                <p className="mt-2 text-caption" style={{ color: "var(--status-warning)" }}>
                   En revisión: otra empresa tenía este RUT registrado. Te escribiremos a tu correo para confirmarlo.
                 </p>
               )}
               {rutTomado && !rutEnRevision && (
-                <div className="mt-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                <div className="mt-2 text-caption" style={{ color: "var(--text-secondary)" }}>
                   <p>Ese RUT ya lo tiene otra empresa en OBRA PRO. Si es el de tu empresa, reclámalo y te pediremos un documento del SII.</p>
                   <B2BButton
                     type="button"
@@ -356,7 +356,7 @@ export default function EmpresaPerfilPage() {
             {!identificacionObligatoria && puedeEditar && (
               <p
                 role="note"
-                className="@xl:col-span-2 -mt-2 text-[12px] text-[var(--text-secondary)]"
+                className="@xl:col-span-2 -mt-2 text-caption text-[var(--text-secondary)]"
               >
                 Puedes guardar ahora el correo de RR.HH. y los datos de contacto, aunque falten la razón social y el
                 RUT. Los necesitarás para emitir contratos, liquidaciones y documentos.
@@ -369,7 +369,7 @@ export default function EmpresaPerfilPage() {
                 name="giro"
                 value={data.giro}
                 onChange={handleChange}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div className="@xl:col-span-2">
@@ -382,9 +382,9 @@ export default function EmpresaPerfilPage() {
                 placeholder="ej. 410000"
                 inputMode="numeric"
                 maxLength={6}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
-              <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+              <p className="mt-2 text-caption text-[var(--text-muted)] font-medium">
                 Default para todas las obras. Cada obra puede tener el suyo propio en su ficha de proyecto.
               </p>
             </div>
@@ -405,12 +405,12 @@ export default function EmpresaPerfilPage() {
         />
 
         {/* Localización y Contacto */}
-        <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 mb-6 @md:mb-8">
-            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl text-[var(--status-success)]">
+        <div className="p-6 @md:p-8 border-b border-[var(--border-subtle)]">
+          <div className="flex items-center gap-4 mb-6 @md:mb-8">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] rounded-xl text-[var(--status-success)]">
               <MapPin size={22} strokeWidth={2.5} aria-hidden />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-titulo font-black tracking-tight text-[var(--text-primary)]">
               Localización y Contacto
             </h2>
           </div>
@@ -423,7 +423,7 @@ export default function EmpresaPerfilPage() {
                 name="direccion"
                 value={data.direccion}
                 onChange={handleChange}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div>
@@ -433,7 +433,7 @@ export default function EmpresaPerfilPage() {
                 name="comuna"
                 value={data.comuna}
                 onChange={handleChange}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div>
@@ -443,7 +443,7 @@ export default function EmpresaPerfilPage() {
                 name="region"
                 value={data.region}
                 onChange={handleChange}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div>
@@ -456,7 +456,7 @@ export default function EmpresaPerfilPage() {
                   type="tel"
                   value={data.telefono}
                   onChange={handleChange}
-                  className="h-10 pl-9 text-[13px] font-medium"
+                  className="h-10 pl-9 text-caption font-medium"
                 />
               </div>
             </div>
@@ -469,7 +469,7 @@ export default function EmpresaPerfilPage() {
                   type="email"
                   value={data.email}
                   onChange={handleChange}
-                  className="h-10 text-[13px] font-medium"
+                  className="h-10 text-caption font-medium"
                 />
               </div>
               <div className="@xl:col-span-2">
@@ -481,17 +481,17 @@ export default function EmpresaPerfilPage() {
                   value={data.emailRrhh}
                   onChange={handleChange}
                   aria-describedby="empresa-emailRrhh-ayuda"
-                  className="h-10 text-[13px] font-medium"
+                  className="h-10 text-caption font-medium"
                 />
-                <p id="empresa-emailRrhh-ayuda" className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+                <p id="empresa-emailRrhh-ayuda" className="mt-2 text-caption text-[var(--text-muted)] font-medium">
                   Aquí llegan los avisos de contratos y documentos por vencer y de plazos legales.
                 </p>
                 {!data.emailRrhh.trim() && (
                   <div
                     role="note"
-                    className="mt-3 flex items-start gap-2 p-3 border border-[var(--status-warning)] bg-[var(--bg-elevated)] text-[13px] text-[var(--text-primary)]"
+                    className="mt-4 flex items-start gap-2 p-4 border border-[var(--status-warning)] bg-[var(--bg-elevated)] text-caption text-[var(--text-primary)]"
                   >
-                    <TriangleAlert size={14} className="mt-0.5 shrink-0 text-[var(--status-warning)]" aria-hidden />
+                    <TriangleAlert size={14} className="mt-2 shrink-0 text-[var(--status-warning)]" aria-hidden />
                     {hayOtroCorreo
                       ? "No hay correo de RR.HH. cargado: los avisos de vencimientos se enviarán a otro correo de la organización. Cárgalo aquí."
                       : "No hay correo de RR.HH. cargado: los avisos de vencimientos se enviarán al administrador. Cárgalo aquí."}
@@ -509,7 +509,7 @@ export default function EmpresaPerfilPage() {
                     value={data.website}
                     onChange={handleChange}
                     placeholder="https://"
-                    className="h-10 pl-9 text-[13px] font-medium"
+                    className="h-10 pl-9 text-caption font-medium"
                   />
                 </div>
               </div>
@@ -518,12 +518,12 @@ export default function EmpresaPerfilPage() {
         </div>
 
         {/* Representante Legal */}
-        <div className="p-5 @md:p-8">
-          <div className="flex items-center gap-3 mb-6 @md:mb-8">
-            <div className="p-2.5 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] rounded-xl text-[var(--status-warning)]">
+        <div className="p-6 @md:p-8">
+          <div className="flex items-center gap-4 mb-6 @md:mb-8">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] rounded-xl text-[var(--status-warning)]">
               <User size={22} strokeWidth={2.5} aria-hidden />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-titulo font-black tracking-tight text-[var(--text-primary)]">
               Representante Legal
             </h2>
           </div>
@@ -536,7 +536,7 @@ export default function EmpresaPerfilPage() {
                 name="representanteLegal"
                 value={data.representanteLegal}
                 onChange={handleChange}
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div>
@@ -553,7 +553,7 @@ export default function EmpresaPerfilPage() {
                     rutRepresentanteLegal: d.rutRepresentanteLegal ? formatearRut(d.rutRepresentanteLegal) : d.rutRepresentanteLegal,
                   }))
                 }
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
             <div>
@@ -564,22 +564,22 @@ export default function EmpresaPerfilPage() {
                 value={data.cargoRL}
                 onChange={handleChange}
                 placeholder="ej. Gerente General"
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
             </div>
           </div>
-          <p className="mt-4 text-[11.5px] text-[var(--text-muted)] font-medium">
+          <p className="mt-4 text-caption text-[var(--text-muted)] font-medium">
             Nombre y RUT de quien firma por la empresa aparecen en contratos, anexos y finiquitos (Art. 10 N°1 del Código del Trabajo).
           </p>
         </div>
 
         {/* Seguridad social del empleador */}
-        <div className="p-5 @md:p-8 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3 mb-6 @md:mb-8">
-            <div className="p-2.5 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
+        <div className="p-6 @md:p-8 border-t border-[var(--border-subtle)]">
+          <div className="flex items-center gap-4 mb-6 @md:mb-8">
+            <div className="p-2 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
               <ShieldCheck size={22} strokeWidth={2.5} aria-hidden />
             </div>
-            <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-titulo font-black tracking-tight text-[var(--text-primary)]">
               Seguridad Social del Empleador
             </h2>
           </div>
@@ -592,7 +592,7 @@ export default function EmpresaPerfilPage() {
                 name="organismoLey16744"
                 value={data.organismoLey16744}
                 onChange={handleChange}
-                className="h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)]"
+                className="h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-caption font-medium text-[var(--text-primary)]"
               >
                 <option value="">Sin informar</option>
                 {ORGANISMOS_LEY_16744.map((o) => (
@@ -609,9 +609,9 @@ export default function EmpresaPerfilPage() {
                 onChange={handleChange}
                 inputMode="decimal"
                 placeholder="ej. 1,70"
-                className="h-10 text-[13px] font-medium"
+                className="h-10 text-caption font-medium"
               />
-              <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+              <p className="mt-2 text-caption text-[var(--text-muted)] font-medium">
                 La que fija tu mutualidad o el ISL en su resolución (DS 67). Se suma a la básica de 0,93%. Sin dato, las liquidaciones usan un referencial de construcción.
               </p>
             </div>
@@ -622,14 +622,14 @@ export default function EmpresaPerfilPage() {
                 name="cajaCompensacion"
                 value={data.cajaCompensacion}
                 onChange={handleChange}
-                className="h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)]"
+                className="h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-caption font-medium text-[var(--text-primary)]"
               >
                 <option value="">No afiliada</option>
                 {CAJAS_COMPENSACION.map((c) => (
                   <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
                 ))}
               </select>
-              <p className="mt-2 text-[11.5px] text-[var(--text-muted)] font-medium">
+              <p className="mt-2 text-caption text-[var(--text-muted)] font-medium">
                 Con caja, el 4,2% del 7% de salud de los trabajadores Fonasa se entera a la CCAF en Previred (y el 2,8% a Fonasa). No es un costo adicional para la empresa.
               </p>
             </div>
@@ -638,7 +638,7 @@ export default function EmpresaPerfilPage() {
 
         </fieldset>
 
-        <div className="px-5 @md:px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
+        <div className="px-6 @md:px-8 py-6 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap justify-end gap-2">
           <B2BButton
             type="submit"
             disabled={saving || !puedeEditar}
@@ -704,37 +704,37 @@ function LogoDocumentos({
   const bloqueado = !puedeEditar || procesando;
 
   return (
-    <div className="p-5 @md:p-8 border-b border-[var(--border-subtle)]">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2.5 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
+    <div className="p-6 @md:p-8 border-b border-[var(--border-subtle)]">
+      <div className="flex items-center gap-4 mb-6">
+        <div className="p-2 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] rounded-xl text-[var(--primary)]">
           <FileText size={22} strokeWidth={2.5} />
         </div>
         <div className="min-w-0">
-          <h2 className="text-lg font-black tracking-tight text-[var(--text-primary)]">Logo para documentos</h2>
-          <p className="text-[12.5px] text-[var(--text-secondary)] font-medium">
+          <h2 className="text-titulo font-black tracking-tight text-[var(--text-primary)]">Logo para documentos</h2>
+          <p className="text-caption text-[var(--text-secondary)] font-medium">
             Aparece automáticamente en liquidaciones, contratos, finiquitos, certificados, reportes y memorias.
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col @xl:flex-row gap-5 @xl:items-center">
+      <div className="flex flex-col @xl:flex-row gap-6 @xl:items-center">
         {/* Fondo blanco fijo a propósito: es como se verá impreso en el documento. */}
         <div className="flex h-28 w-full @xl:w-72 shrink-0 items-center justify-center border border-dashed border-[var(--border-default)] rounded-xl p-4 bg-[#FFFFFF]">
           {valor ? (
             // eslint-disable-next-line @next/next/no-img-element -- data URL local, no pasa por el optimizador
             <img src={valor} alt="Logo de la empresa" className="max-h-full max-w-full object-contain" />
           ) : (
-            <span className="text-[12px] font-medium text-[#55554F] text-center">
+            <span className="text-caption font-medium text-[#55554F] text-center">
               Sin logo: los documentos muestran el nombre de la empresa
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-3 min-w-0">
+        <div className="flex flex-col gap-4 min-w-0">
           <div className="flex flex-wrap gap-2">
             <label
               htmlFor={inputId}
               aria-disabled={bloqueado}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-caption font-bold bg-[var(--text-primary)] text-[var(--bg-surface)] ${
                 bloqueado ? "opacity-50 pointer-events-none" : "cursor-pointer hover:opacity-90"
               }`}
             >
@@ -757,13 +757,13 @@ function LogoDocumentos({
                 type="button"
                 onClick={() => void quitar()}
                 disabled={bloqueado}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--status-error)] disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-caption font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--status-error)] disabled:opacity-50"
               >
                 <Trash2 size={16} /> Quitar
               </button>
             ) : null}
           </div>
-          <p className="text-[11.5px] text-[var(--text-muted)] font-medium">
+          <p className="text-caption text-[var(--text-muted)] font-medium">
             PNG, JPG, WEBP o SVG de hasta 5 MB. Se recortan los bordes vacíos y el tamaño se ajusta solo. Recomendado: logo horizontal
             sobre fondo transparente.
           </p>

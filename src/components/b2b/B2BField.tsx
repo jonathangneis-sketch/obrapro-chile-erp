@@ -29,10 +29,10 @@ export function B2BField({
       .filter(Boolean)
       .join(" ") || undefined;
   return (
-    <div className={cn("grid gap-1.5", className)} {...props}>
+    <div className={cn("grid gap-2", className)} {...props}>
       <label
         htmlFor={id}
-        className="text-xs font-semibold text-[var(--text-primary)]"
+        className="text-caption font-semibold text-[var(--text-primary)]"
       >
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
@@ -51,7 +51,7 @@ export function B2BField({
           })
         : children}
       {help ? (
-        <p id={`${id}-help`} className="text-xs text-[var(--text-muted)]">
+        <p id={`${id}-help`} className="text-caption text-[var(--text-muted)]">
           {help}
         </p>
       ) : null}
@@ -59,7 +59,7 @@ export function B2BField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-xs text-[var(--status-error)]"
+          className="text-caption text-[var(--status-error)]"
         >
           {error}
         </p>

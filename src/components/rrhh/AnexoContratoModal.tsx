@@ -186,18 +186,18 @@ export default function AnexoContratoModal({
       <form
         id="form-anexo-contrato"
         onSubmit={handleSubmit}
-        className="space-y-5"
+        className="space-y-6"
       >
         {/* Tipo de anexo */}
         <div>
-          <label htmlFor="anexo-contrato-modal-tipo-de-modificacion" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="anexo-contrato-modal-tipo-de-modificacion" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Tipo de modificación
           </label>
           <div className="relative">
             <select id="anexo-contrato-modal-tipo-de-modificacion"
               value={tipo}
               onChange={(e) => setTipo(e.target.value as TipoAnexo)}
-              className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
+              className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
             >
               {TIPOS.map((t) => (
                 <option key={t} value={t}>
@@ -214,7 +214,7 @@ export default function AnexoContratoModal({
 
         {/* Fecha de modificación */}
         <div>
-          <label htmlFor="anexo-contrato-modal-rige-desde" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="anexo-contrato-modal-rige-desde" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Rige desde
           </label>
           <input id="anexo-contrato-modal-rige-desde"
@@ -222,7 +222,7 @@ export default function AnexoContratoModal({
             value={fechaModificacion}
             onChange={(e) => setFechaModificacion(e.target.value)}
             required
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
@@ -230,7 +230,7 @@ export default function AnexoContratoModal({
         {tipo === "cargo" && (
           <>
             <div>
-              <label htmlFor="anexo-contrato-modal-nuevo-cargo" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevo-cargo" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                 Nuevo cargo
               </label>
               <input id="anexo-contrato-modal-nuevo-cargo"
@@ -239,11 +239,11 @@ export default function AnexoContratoModal({
                 onChange={(e) => setCargoNuevo(e.target.value)}
                 required
                 placeholder="ej. Maestro 1°"
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
             <div>
-              <label htmlFor="anexo-contrato-modal-nuevas-funciones-opcional" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevas-funciones-opcional" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                 Nuevas funciones{" "}
                 <span className="font-normal normal-case">(opcional)</span>
               </label>
@@ -252,7 +252,7 @@ export default function AnexoContratoModal({
                 onChange={(e) => setFuncionesNuevas(e.target.value)}
                 rows={3}
                 placeholder="Descripción de las funciones modificadas..."
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
               />
             </div>
           </>
@@ -261,7 +261,7 @@ export default function AnexoContratoModal({
         {tipo === "remuneracion" && (
           <>
             <div>
-              <label htmlFor="anexo-contrato-modal-nuevo-sueldo-base" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevo-sueldo-base" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                 Nuevo sueldo base ($)
               </label>
               <input id="anexo-contrato-modal-nuevo-sueldo-base"
@@ -271,12 +271,12 @@ export default function AnexoContratoModal({
                 required
                 min={0}
                 placeholder="ej. 650000"
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="anexo-contrato-modal-colacion-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-colacion-opc" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                   Colación ($) <span className="font-normal">(opc.)</span>
                 </label>
                 <input id="anexo-contrato-modal-colacion-opc"
@@ -285,11 +285,11 @@ export default function AnexoContratoModal({
                   onChange={(e) => setBonoColacionNuevo(e.target.value)}
                   min={0}
                   placeholder="0"
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
               <div>
-                <label htmlFor="anexo-contrato-modal-movilizacion-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-movilizacion-opc" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                   Movilización ($) <span className="font-normal">(opc.)</span>
                 </label>
                 <input id="anexo-contrato-modal-movilizacion-opc"
@@ -298,7 +298,7 @@ export default function AnexoContratoModal({
                   onChange={(e) => setBonoMovilizacionNuevo(e.target.value)}
                   min={0}
                   placeholder="0"
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
             </div>
@@ -307,9 +307,9 @@ export default function AnexoContratoModal({
 
         {tipo === "jornada" && (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="anexo-contrato-modal-horas-semanales" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-horas-semanales" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                   Horas semanales
                 </label>
                 <input id="anexo-contrato-modal-horas-semanales"
@@ -320,11 +320,11 @@ export default function AnexoContratoModal({
                   min={1}
                   max={45}
                   placeholder="42"
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
               <div>
-                <label htmlFor="anexo-contrato-modal-distribucion" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="anexo-contrato-modal-distribucion" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                   Distribución
                 </label>
                 <input id="anexo-contrato-modal-distribucion"
@@ -333,12 +333,12 @@ export default function AnexoContratoModal({
                   onChange={(e) => setJornadaNueva(e.target.value)}
                   required
                   placeholder="ej. Lunes a sábado"
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="anexo-contrato-modal-nuevo-horario-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+              <label htmlFor="anexo-contrato-modal-nuevo-horario-opc" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                 Nuevo horario <span className="font-normal">(opc.)</span>
               </label>
               <input id="anexo-contrato-modal-nuevo-horario-opc"
@@ -346,7 +346,7 @@ export default function AnexoContratoModal({
                 value={horarioNuevo}
                 onChange={(e) => setHorarioNuevo(e.target.value)}
                 placeholder="ej. 07:30 a 17:00"
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
           </>
@@ -354,7 +354,7 @@ export default function AnexoContratoModal({
 
         {(tipo === "lugar" || tipo === "faena") && (
           <div>
-            <label htmlFor="anexo-contrato-modal-campo-11" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="anexo-contrato-modal-campo-11" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
               {tipo === "faena"
                 ? "Nombre de la obra / faena"
                 : "Nuevo lugar de trabajo"}
@@ -365,14 +365,14 @@ export default function AnexoContratoModal({
               onChange={(e) => setLugarNuevo(e.target.value)}
               required
               placeholder="ej. Edificio Costanera Sur, Las Condes"
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
         )}
 
         {tipo === "plazo" && (
           <div>
-            <label htmlFor="anexo-contrato-modal-nueva-fecha-de-termino" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="anexo-contrato-modal-nueva-fecha-de-termino" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
               Nueva fecha de término
             </label>
             <input id="anexo-contrato-modal-nueva-fecha-de-termino"
@@ -380,14 +380,14 @@ export default function AnexoContratoModal({
               value={fechaTerminoNuevo}
               onChange={(e) => setFechaTerminoNuevo(e.target.value)}
               required
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
         )}
 
         {tipo === "otro" && (
           <div>
-            <label htmlFor="anexo-contrato-modal-texto-de-la-modificacion" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+            <label htmlFor="anexo-contrato-modal-texto-de-la-modificacion" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
               Texto de la modificación
             </label>
             <textarea id="anexo-contrato-modal-texto-de-la-modificacion"
@@ -396,12 +396,12 @@ export default function AnexoContratoModal({
               required
               rows={5}
               placeholder="Describe la modificación convenida entre las partes..."
-              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
+              className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
             />
           </div>
         )}
 
-        <p className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-base)] rounded-lg px-3 py-2">
+        <p className="text-caption text-[var(--text-secondary)] bg-[var(--bg-base)] rounded-lg px-4 py-2">
           Art. 5° inc. 3° CT — toda modificación contractual debe constar por
           escrito y ser firmada por ambas partes dentro de 5 días hábiles. El anexo no cambia
           la ficha: si modifica el sueldo o el plazo, corrígelos ahí también.

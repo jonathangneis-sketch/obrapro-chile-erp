@@ -115,7 +115,7 @@ export function DetalleProtocolo({
           </B2BButton>
         ) : confirmando ? (
           <>
-            <p className="w-full text-xs text-[var(--text-primary)]">
+            <p className="w-full text-caption text-[var(--text-primary)]">
               Al aprobar queda tu nombre y la fecha, y ya no se podrá editar.
             </p>
             <B2BButton variant="ghost" onClick={() => setConfirmando(false)}>
@@ -125,7 +125,7 @@ export function DetalleProtocolo({
           </>
         ) : (
           <>
-            {motivo && form.puntos.length > 0 && <p className="w-full text-xs text-[var(--text-secondary)]">{motivo}</p>}
+            {motivo && form.puntos.length > 0 && <p className="w-full text-caption text-[var(--text-secondary)]">{motivo}</p>}
             <B2BButton variant="outline" onClick={() => validar() && onGuardar(form) && onCerrar()}>
               Guardar
             </B2BButton>
@@ -141,7 +141,7 @@ export function DetalleProtocolo({
           <StatusBadge status={BADGE_PROTOCOLO[estadoProtocolo(actual)]} label={estadoProtocolo(actual)} />
           <PendienteDeEnviar visible={actual.pendienteDeEnviar} />
           {estadoProtocolo(actual) === "Aprobado" && (
-            <span className="text-xs text-[var(--text-secondary)]">
+            <span className="text-caption text-[var(--text-secondary)]">
               Por {actual.aprobadoPorNombre ?? "usuario sin nombre registrado"}, {formatFechaHoraChile(actual.aprobadoEn)}
             </span>
           )}
@@ -149,7 +149,7 @@ export function DetalleProtocolo({
       )}
 
       {bloqueado ? (
-        <dl className="mb-6 grid grid-cols-2 gap-3 text-xs">
+        <dl className="mb-6 grid grid-cols-2 gap-4 text-caption">
           <Dato t="Partida" v={etiquetaPartida(datos)} />
           <Dato t="Elemento o lugar" v={datos.ubicacion} />
         </dl>
@@ -191,9 +191,9 @@ export function DetalleProtocolo({
         </div>
       )}
 
-      <h3 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">Puntos a revisar</h3>
+      <h3 className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">Puntos a revisar</h3>
       {errores.puntos && !bloqueado && (
-        <p role="alert" className="mb-2 text-xs text-[var(--status-error)]">
+        <p role="alert" className="mb-2 text-caption text-[var(--status-error)]">
           {errores.puntos}
         </p>
       )}
@@ -205,17 +205,17 @@ export function DetalleProtocolo({
               <B2BPanel relleno="compacto" className="space-y-2">
                 {bloqueado ? (
                   <>
-                    <p className="break-words text-sm text-[var(--text-primary)]">
+                    <p className="break-words text-cuerpo text-[var(--text-primary)]">
                       {i + 1}. {p.texto}
                     </p>
-                    <p className="text-xs text-[var(--text-secondary)]">
+                    <p className="text-caption text-[var(--text-secondary)]">
                       {RESULTADOS_PUNTO.find((r) => r.id === p.resultado)?.nombre ?? "Sin revisar"}
                       {p.nota ? ` · ${p.nota}` : ""}
                     </p>
                   </>
                 ) : (
                   <>
-                    <div className="flex items-start gap-1">
+                    <div className="flex items-start gap-2">
                       <textarea
                         aria-label={`Punto ${i + 1}`}
                         rows={2}
@@ -232,7 +232,7 @@ export function DetalleProtocolo({
                         onClick={() => poner({ puntos: form.puntos.filter((x) => x.id !== p.id) })}
                       />
                     </div>
-                    <div role="group" aria-label={`Resultado del punto ${i + 1}`} className="grid grid-cols-1 gap-1 min-[300px]:grid-cols-3">
+                    <div role="group" aria-label={`Resultado del punto ${i + 1}`} className="grid grid-cols-1 gap-2 min-[300px]:grid-cols-3">
                       {RESULTADOS_PUNTO.map((r) => (
                         <B2BButton
                           key={r.id}
@@ -254,14 +254,14 @@ export function DetalleProtocolo({
                     />
                   </>
                 )}
-                {nc && <p className="text-xs font-semibold text-[var(--text-primary)]">No conformidad {nc}</p>}
+                {nc && <p className="text-caption font-semibold text-[var(--text-primary)]">No conformidad {nc}</p>}
                 {!bloqueado && !nc && p.resultado === "no_conforme" &&
                   (actual ? (
                     <B2BButton variant="outline" className="w-full whitespace-normal" onClick={() => validar() && onCrearNC(form, p)}>
                       Guardar y crear no conformidad
                     </B2BButton>
                   ) : (
-                    <p className="text-xs text-[var(--text-secondary)]">Guarda el protocolo y ábrelo para crear la no conformidad.</p>
+                    <p className="text-caption text-[var(--text-secondary)]">Guarda el protocolo y ábrelo para crear la no conformidad.</p>
                   ))}
               </B2BPanel>
             </li>
@@ -270,7 +270,7 @@ export function DetalleProtocolo({
       </ol>
 
       {!bloqueado && (
-        <div className="mt-3 grid gap-3">
+        <div className="mt-4 grid gap-4">
           <B2BButton variant="outline" icon={Plus} onClick={() => poner({ puntos: [...form.puntos, { id: nuevoId(), texto: "" }] })}>
             Agregar punto
           </B2BButton>

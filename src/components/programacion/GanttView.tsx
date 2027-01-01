@@ -330,11 +330,11 @@ export default function GanttView({ projectId }: { projectId: string }) {
         ) : displayTareas.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full min-h-[50dvh] gap-4 px-4 py-12 text-center">
             <ListTodo size={48} className="text-[var(--text-muted)]" />
-            <p className="text-lg font-bold">Sin tareas programadas</p>
+            <p className="text-titulo font-bold">Sin tareas programadas</p>
             <button
               onClick={pedirImportacion}
               disabled={importing}
-              className="flex items-center gap-2 px-6 py-3 rounded bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold"
+              className="flex items-center gap-2 px-6 py-4 rounded bg-[var(--text-primary)] text-[var(--bg-surface)] font-bold"
             >
               <Download size={18} />
               {importing ? "Importando..." : "Importar Presupuesto Maestro"}

@@ -178,12 +178,12 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
       <div className="space-y-6">
       {!file && (
         <div className="space-y-4">
-          <div className="bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl p-5">
-            <h3 className="text-sm font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
+          <div className="bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-xl p-6">
+            <h3 className="text-cuerpo font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
               <FileText size={16} className="text-[var(--status-info)]" />
               Instrucciones
             </h3>
-            <ol className="list-decimal pl-5 text-sm text-[var(--text-secondary)] space-y-2">
+            <ol className="list-decimal pl-5 text-cuerpo text-[var(--text-secondary)] space-y-2">
               <li>Descarga la plantilla CSV y complétala con los datos del mes.</li>
               <li>No elimines ni cambies los nombres de las columnas.</li>
               <li>El formato de RUT debe ser con o sin guión, pero válido.</li>
@@ -198,9 +198,9 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
           </div>
 
           <div className="border-2 border-dashed border-[var(--border-default)] rounded-xl p-8 text-center hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
-            <p className="text-sm font-bold text-[var(--text-primary)]">Haz clic para seleccionar el archivo CSV</p>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">.csv (máx. 5MB)</p>
+            <Upload size={32} className="text-[var(--text-muted)] mx-auto mb-4" />
+            <p className="text-cuerpo font-bold text-[var(--text-primary)]">Haz clic para seleccionar el archivo CSV</p>
+            <p className="text-caption text-[var(--text-secondary)] mt-2">.csv (máx. 5MB)</p>
             <input aria-label="Archivo CSV de liquidaciones" type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
           </div>
         </div>
@@ -209,32 +209,32 @@ export default function ImportarCSVLiquidacionesModal({ isOpen, onClose, trabaja
       {preview && (
         <div className="space-y-4 animate-in fade-in">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">Resumen de Importación</h3>
+            <h3 className="text-cuerpo font-bold text-[var(--text-primary)]">Resumen de Importación</h3>
             <B2BButton type="button" variant="ghost" tamano="sm" onClick={handleReset}>Subir otro archivo</B2BButton>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] rounded-xl p-4 flex flex-col justify-center items-center">
-              <CheckCircle size={24} className="text-[var(--status-success)] mb-1" />
-              <p className="text-2xl font-bold text-[var(--status-success)]">{preview.validas.length}</p>
-              <p className="text-xs font-bold text-[var(--status-success)] uppercase tracking-wider">Filas Válidas</p>
+              <CheckCircle size={24} className="text-[var(--status-success)] mb-2" />
+              <p className="text-titulo font-bold text-[var(--status-success)]">{preview.validas.length}</p>
+              <p className="text-caption font-bold text-[var(--status-success)] uppercase tracking-wider">Filas Válidas</p>
             </div>
             <div className={`border rounded-xl p-4 flex flex-col justify-center items-center ${preview.invalidas.length > 0 ? "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]" : "bg-[var(--bg-elevated)] border-[var(--border-subtle)]"}`}>
-              <AlertTriangle size={24} className={preview.invalidas.length > 0 ? "text-[var(--status-error)] mb-1" : "text-[var(--text-muted)] mb-1"} />
-              <p className={`text-2xl font-bold ${preview.invalidas.length > 0 ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}>{preview.invalidas.length}</p>
-              <p className={`text-xs font-bold uppercase tracking-wider ${preview.invalidas.length > 0 ? "text-[var(--status-error)]" : "text-[var(--text-muted)]"}`}>Con Errores</p>
+              <AlertTriangle size={24} className={preview.invalidas.length > 0 ? "text-[var(--status-error)] mb-2" : "text-[var(--text-muted)] mb-2"} />
+              <p className={`text-titulo font-bold ${preview.invalidas.length > 0 ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}>{preview.invalidas.length}</p>
+              <p className={`text-caption font-bold uppercase tracking-wider ${preview.invalidas.length > 0 ? "text-[var(--status-error)]" : "text-[var(--text-muted)]"}`}>Con Errores</p>
             </div>
           </div>
 
           {preview.invalidas.length > 0 && (
             <div className="bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] rounded-xl p-4">
-              <p className="text-xs font-bold text-[var(--status-error)] mb-2 uppercase tracking-wider">Detalle de Errores ({preview.invalidas.length})</p>
-              <ul className="text-xs text-[var(--status-error)] space-y-1 max-h-32 overflow-y-auto">
+              <p className="text-caption font-bold text-[var(--status-error)] mb-2 uppercase tracking-wider">Detalle de Errores ({preview.invalidas.length})</p>
+              <ul className="text-caption text-[var(--status-error)] space-y-2 max-h-32 overflow-y-auto">
                 {preview.invalidas.map((inv, idx) => (
                   <li key={idx} className="break-words"><strong>{inv.rut}:</strong> {inv.motivo}</li>
                 ))}
               </ul>
-              <p className="text-[11px] text-[var(--status-error)] mt-3 font-medium">Los trabajadores con errores serán ignorados en la generación.</p>
+              <p className="text-caption text-[var(--status-error)] mt-4 font-medium">Los trabajadores con errores serán ignorados en la generación.</p>
             </div>
           )}
         </div>

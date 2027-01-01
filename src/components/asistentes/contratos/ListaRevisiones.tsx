@@ -21,28 +21,28 @@ interface Props {
 function FilaRevision({ r, trabajando, onAbrir, onEliminar }: { r: ResumenRevision; trabajando: boolean; onAbrir: Props["onAbrir"]; onEliminar: Props["onEliminar"] }) {
   const [confirmar, setConfirmar] = useState(false);
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.175 }} className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @md:p-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <ScrollText size={20} className="mt-0.5 shrink-0 text-[var(--text-muted)]" aria-hidden />
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.175 }} className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-4">
+      <div className="flex min-w-0 items-start gap-4">
+        <ScrollText size={20} className="mt-2 shrink-0 text-[var(--text-muted)]" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-base font-semibold leading-snug text-[var(--text-primary)]">{r.titulo}</h3>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <h3 className="break-words font-display text-cuerpo font-semibold leading-snug text-[var(--text-primary)]">{r.titulo}</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <B2BBadge tono={r.estado === "borrador" ? "neutro" : "ok"}>{r.estado === "borrador" ? "Borrador" : r.estado === "revisado" ? "Revisado" : "Emitido"}</B2BBadge>
             <B2BBadge>{r.analizada ? "Analizada" : "Sin analizar"}</B2BBadge>
           </div>
-          <p className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <p className="mt-2 font-mono text-caption uppercase tracking-wider text-[var(--text-secondary)]">
             {num(r.documentos)} {r.documentos === 1 ? "documento" : "documentos"}
             {r.analizada && ` · ${num(r.riesgos)} ${r.riesgos === 1 ? "riesgo" : "riesgos"}`} · {fechaLegible(r.actualizadoEn)}
           </p>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
         <B2BButton type="button" className={botonPrimarioClase} disabled={trabajando} onClick={() => void onAbrir(r.id)}>
           Abrir
         </B2BButton>
         {confirmar ? (
           <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={`Confirmar eliminación de ${r.titulo}`}>
-            <span className="text-xs text-[var(--text-secondary)]">¿Eliminar la revisión y el texto guardado de sus documentos?</span>
+            <span className="text-caption text-[var(--text-secondary)]">¿Eliminar la revisión y el texto guardado de sus documentos?</span>
             <B2BButton
               type="button"
               className={botonPrimarioClase}
@@ -79,16 +79,16 @@ export function ListaRevisiones({ revisiones, trabajando, error, onCrear, onAbri
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <p className={avisoClase} role="note">
         {AVISO_IA}
       </p>
 
       <B2BPanel relleno="normal">
-        <form onSubmit={crear} className="space-y-3" aria-label="Nueva revisión de contrato">
+        <form onSubmit={crear} className="space-y-4" aria-label="Nueva revisión de contrato">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">Nueva revisión</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <h2 className="font-display text-titulo font-semibold text-[var(--text-primary)]">Nueva revisión</h2>
+            <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
               Una revisión agrupa los documentos de una misma licitación o contrato (bases, TDR, contrato, expediente, adendas y respuestas a consultas) para revisarlos juntos.
             </p>
           </div>
@@ -115,13 +115,13 @@ export function ListaRevisiones({ revisiones, trabajando, error, onCrear, onAbri
 
       {revisiones.length === 0 ? (
         <B2BPanel relleno="amplio" vacio className="text-center">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Aún no hay revisiones en esta obra</p>
-          <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Aún no hay revisiones en esta obra</p>
+          <p className="mx-auto mt-2 max-w-xl text-caption leading-relaxed text-[var(--text-secondary)]">
             Crea una revisión, sube los documentos y el asistente señalará los riesgos con la cláusula y la página donde están, y lo que los documentos no dicen.
           </p>
         </B2BPanel>
       ) : (
-        <ul className="grid gap-3 @2xl:grid-cols-2" aria-label="Revisiones de la obra">
+        <ul className="grid gap-4 @2xl:grid-cols-2" aria-label="Revisiones de la obra">
           {revisiones.map((r) => (
             <FilaRevision key={r.id} r={r} trabajando={trabajando} onAbrir={onAbrir} onEliminar={onEliminar} />
           ))}

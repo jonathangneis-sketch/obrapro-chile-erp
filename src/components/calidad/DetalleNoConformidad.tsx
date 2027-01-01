@@ -18,7 +18,7 @@ import {
 } from "@/lib/domain/calidad/noConformidades";
 
 export const CAMPO_TEXTO_NC =
-"min-h-24 w-full border border-[var(--text-primary)] bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]";
+"min-h-24 w-full border border-[var(--text-primary)] bg-transparent px-4 py-2 text-cuerpo text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]";
 
 export const fechaCortaNC = (iso?: string) => {
   if (!iso) return "—";
@@ -112,7 +112,7 @@ export function DetalleNoConformidad({
         )
       }
     >
-      <dl className="mb-4 grid grid-cols-2 gap-3 text-xs">
+      <dl className="mb-4 grid grid-cols-2 gap-4 text-caption">
         <Dato t="Origen" v={nombreOrigenNC(nc.origen)} />
         <Dato t="Gravedad" v={nombreGravedadNC(nc.gravedad)} />
         <Dato t="Detectada" v={fechaCorta(nc.fechaDeteccion)} />
@@ -140,8 +140,8 @@ export function DetalleNoConformidad({
         )}
         {(nc.historial?.length ?? 0) > 0 && (
           <div>
-            <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Historial</p>
-            <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+            <p className="mb-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Historial</p>
+            <ul className="space-y-2 text-caption text-[var(--text-secondary)]">
               {nc.historial!.map((h, i) => (
                 <li key={i}>
                   {fechaCorta(h.fecha)}: {h.de} → {h.a}
@@ -159,8 +159,8 @@ export function DetalleNoConformidad({
 function Dato({ t, v }: { t: string; v: string }) {
   return (
     <div>
-      <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t}</dt>
-      <dd className="mt-0.5 text-[var(--text-primary)]">{v}</dd>
+      <dt className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">{t}</dt>
+      <dd className="mt-2 text-[var(--text-primary)]">{v}</dd>
     </div>
   );
 }

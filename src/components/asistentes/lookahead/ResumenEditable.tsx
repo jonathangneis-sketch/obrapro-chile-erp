@@ -37,13 +37,13 @@ function Editor({ resumen, iaDisponible, trabajando, onGenerar, onGuardar }: Pro
   const guardar = (nuevo: EstadoAsistente) => onGuardar({ texto: texto.trim(), accionesSugeridas: listaAcciones, estado: nuevo });
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="border border-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="border border-[var(--text-primary)] px-2 py-0.5 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           {ETIQUETA_ESTADO_RESUMEN[estado]}
         </span>
         {resumen?.editadoEn ? (
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Editado {horaChile(resumen.editadoEn)}</span>
+          <span className="font-mono text-caption uppercase tracking-wider text-[var(--text-muted)]">Editado {horaChile(resumen.editadoEn)}</span>
         ) : null}
       </div>
 
@@ -78,7 +78,7 @@ function Editor({ resumen, iaDisponible, trabajando, onGenerar, onGuardar }: Pro
 
       {resumen?.generadoConIA ? <p className={avisoClase}>{AVISO_IA}</p> : null}
       {resumen && resumen.cifrasNoRespaldadas.length > 0 ? (
-        <p className="border border-[var(--status-warning)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-primary)]">
+        <p className="border border-[var(--status-warning)] bg-[var(--bg-surface)] p-4 text-caption leading-relaxed text-[var(--text-primary)]">
           <strong>Revisa estas cifras:</strong> {resumen.cifrasNoRespaldadas.join(", ")} no aparecen en los datos calculados. Corrígelas o bórralas antes de marcar el resumen como revisado.
         </p>
       ) : null}
@@ -119,7 +119,7 @@ function Editor({ resumen, iaDisponible, trabajando, onGenerar, onGuardar }: Pro
       )}
 
       {iaDisponible && !emitido ? (
-        <div className="border-t border-[var(--border-subtle)] pt-3">
+        <div className="border-t border-[var(--border-subtle)] pt-4">
           <button type="button" disabled={ocupado} onClick={() => onGenerar(!!resumen?.generadoConIA)} className={botonSecundarioClase}>
             {trabajando === "resumen" ? (
               <Loader2 size={13} className="animate-spin" aria-hidden />
@@ -130,7 +130,7 @@ function Editor({ resumen, iaDisponible, trabajando, onGenerar, onGuardar }: Pro
             )}
             {resumen?.generadoConIA ? "Volver a redactar con IA" : "Redactar con IA"}
           </button>
-          <p className="mt-1.5 text-[11px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-2 text-caption leading-snug text-[var(--text-muted)]">
             Usa 1 consulta de tu cuota mensual. La IA solo redacta sobre las cifras ya calculadas; si los datos no cambiaron reutiliza el resumen anterior sin descontar cuota.
           </p>
         </div>
@@ -148,14 +148,14 @@ export function ResumenEditable(props: Props) {
         Resumen para la reunión
       </h2>
       {!props.iaDisponible ? (
-        <p className="mb-3 mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="mb-4 mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
           Tu plan no incluye IA: el tablero, las restricciones y las exportaciones funcionan igual y puedes escribir el resumen a mano.{" "}
           <Link href={HREF_PLANES} className="font-semibold text-[var(--text-primary)] underline underline-offset-4">
             Ver planes
           </Link>
         </p>
       ) : (
-        <p className="mb-3 mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="mb-4 mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
           Opcional. Puedes redactarlo con IA o escribirlo tú; en ambos casos pasa por borrador, revisado y emitido.
         </p>
       )}

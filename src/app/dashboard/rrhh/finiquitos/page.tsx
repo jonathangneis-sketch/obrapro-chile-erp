@@ -62,8 +62,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] rounded-md border border-[var(--status-error)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -180,8 +180,8 @@ function FiniquitosModule() {
               <UserMinus size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Finiquitos Este Mes</p>
-              <p className="text-2xl @6xl:text-3xl font-black tracking-tight mt-1 text-[var(--text-primary)] tabular-nums truncate">{loading ? "—" : kpis.esteMes}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Finiquitos Este Mes</p>
+              <p className="text-titulo @6xl:text-titulo font-black tracking-tight mt-2 text-[var(--text-primary)] tabular-nums truncate">{loading ? "—" : kpis.esteMes}</p>
             </div>
           </div>
         </B2BPanel>
@@ -192,8 +192,8 @@ function FiniquitosModule() {
               <HandCoins size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Indemnizaciones Totales</p>
-              <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-2xl @6xl:text-3xl font-black text-[var(--text-primary)] tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Indemnizaciones Totales</p>
+              <p title={loading ? undefined : fmt(kpis.totalIndemnizaciones)} className="text-titulo @6xl:text-titulo font-black text-[var(--text-primary)] tracking-tight mt-2 tabular-nums truncate">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
           </div>
         </B2BPanel>
@@ -204,8 +204,8 @@ function FiniquitosModule() {
               <FileWarning size={24} />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Pendientes de Firma</p>
-              <p className={`text-2xl @6xl:text-3xl font-black tracking-tight mt-1 tabular-nums truncate ${!loading && kpis.pendientesFirma > 0 ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}>{loading ? "—" : kpis.pendientesFirma}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Pendientes de Firma</p>
+              <p className={`text-titulo @6xl:text-titulo font-black tracking-tight mt-2 tabular-nums truncate ${!loading && kpis.pendientesFirma > 0 ? "text-[var(--status-error)]" : "text-[var(--text-primary)]"}`}>{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
           </div>
         </B2BPanel>
@@ -219,7 +219,7 @@ function FiniquitosModule() {
             placeholder="Buscar por nombre, RUT o causal…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
       </div>
@@ -231,7 +231,7 @@ function FiniquitosModule() {
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Trabajador", "Causal Término", "Fecha", "Total a Pagar", "Estado", ""].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="px-6 py-4 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -253,17 +253,17 @@ function FiniquitosModule() {
                 return (
                   <tr key={f.id} className="group border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="px-6 py-4">
-                      <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
+                      <p className="text-caption font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
                         {nombreMostrar}
                       </p>
                     </td>
-                    <td className="px-6 py-4 text-[12px] font-semibold text-[var(--text-primary)]">{CAUSAL_LABEL[f.causal] ?? f.causal}</td>
-                    <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                    <td className="px-6 py-4 text-caption font-semibold text-[var(--text-primary)]">{CAUSAL_LABEL[f.causal] ?? f.causal}</td>
+                    <td className="px-6 py-4 text-caption text-[var(--text-secondary)] font-mono">
                       {formatFechaCL(f.fechaTermino)}
                     </td>
-                    <td className="px-6 py-4 text-[12px] text-[var(--status-success)] font-bold font-mono">{fmt(f.total)}</td>
+                    <td className="px-6 py-4 text-caption text-[var(--status-success)] font-bold font-mono">{fmt(f.total)}</td>
                     <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
+                      <span className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                         f.firmado
                           ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
@@ -289,7 +289,7 @@ function FiniquitosModule() {
                           }}
                           title="Ver el PDF oficial (generado en el servidor)"
                           aria-label="Ver el PDF oficial del finiquito"
-                          className="p-1.5 rounded-md hover:bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] transition-colors disabled:opacity-50 disabled:cursor-wait"
+                          className="p-2 rounded-md hover:bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] text-[var(--status-info)] transition-colors disabled:opacity-50 disabled:cursor-wait"
                         >
                           {descargando === f.id
                             ? <Loader2 size={16} className="animate-spin" />
@@ -310,14 +310,14 @@ function FiniquitosModule() {
                               p.catch(() => undefined).finally(() => setNotificando(null));
                             }}
                             title="Avisar al trabajador por correo que su finiquito está listo para revisión y firma"
-                            className="p-1.5 rounded-md hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors disabled:opacity-50 disabled:cursor-wait"
+                            className="p-2 rounded-md hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors disabled:opacity-50 disabled:cursor-wait"
                           >
                             {notificando === f.id ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
                           </button>
                         )}
 
                         {(f.firmado || f.firmadaEn) && (
-                          <span title={`Firmado el ${formatFechaCL(f.firmadaEn, "—")}`} className="p-1.5 text-[var(--status-success)]">
+                          <span title={`Firmado el ${formatFechaCL(f.firmadaEn, "—")}`} className="p-2 text-[var(--status-success)]">
                             <CheckCircle2 size={16}/>
                           </span>
                         )}
@@ -329,7 +329,7 @@ function FiniquitosModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {finiquitos.length === 0
                 ? "Todavía no hay finiquitos calculados."
                 : "No se encontraron finiquitos con esos filtros."}

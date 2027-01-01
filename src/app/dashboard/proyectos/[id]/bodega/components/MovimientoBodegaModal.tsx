@@ -210,9 +210,9 @@ export function MovimientoBodegaModal({
         {form.tipo === "SALIDA" && sinPartidas && (
           <p
             role="status"
-            className="flex items-start gap-2 border border-[var(--status-warning)] p-3 text-xs text-[var(--status-warning)]"
+            className="flex items-start gap-2 border border-[var(--status-warning)] p-4 text-caption text-[var(--status-warning)]"
           >
-            <AlertTriangle size={14} aria-hidden className="mt-0.5 shrink-0" />
+            <AlertTriangle size={14} aria-hidden className="mt-2 shrink-0" />
             Este proyecto no tiene partidas en su presupuesto: no se puede
             imputar el consumo.
           </p>
@@ -253,7 +253,7 @@ export function MovimientoBodegaModal({
               setForm((prev) => ({ ...prev, observacion: e.target.value }))
             }
             rows={3}
-            className="w-full resize-none border border-[var(--text-primary)] bg-transparent px-4 py-2 text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
+            className="w-full resize-none border border-[var(--text-primary)] bg-transparent px-4 py-2 text-caption text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)]"
             placeholder="Detalle del movimiento"
           />
         </B2BField>

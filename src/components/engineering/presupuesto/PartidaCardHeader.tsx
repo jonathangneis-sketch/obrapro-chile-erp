@@ -57,7 +57,7 @@ export default function PartidaCardHeader({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-3 px-4 py-3 cursor-pointer select-none transition-colors"
+      className="flex flex-wrap items-center gap-4 px-4 py-4 cursor-pointer select-none transition-colors"
       style={{ background: expanded ? "var(--bg-elevated)" : "var(--bg-surface)" }}
       onClick={onToggleExpanded}
       onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
@@ -73,7 +73,7 @@ export default function PartidaCardHeader({
         <input aria-label="Código"
           value={partida.codigo}
           onChange={(e) => onUpdateField("codigo", e.target.value)}
-          className="rounded px-2 py-0.5 text-[10.5px] font-black focus:outline-none"
+          className="rounded px-2 py-0.5 text-caption font-black focus:outline-none"
           style={{
             background: "var(--bg-elevated)",
             border: "1px solid var(--bg-elevated)",
@@ -88,16 +88,16 @@ export default function PartidaCardHeader({
         <input aria-label="Descripción de la partida"
           value={partida.descripcion}
           onChange={(e) => onUpdateField("descripcion", e.target.value)}
-          className="text-[12.5px] font-black focus:outline-none bg-transparent w-full truncate"
+          className="text-caption font-black focus:outline-none bg-transparent w-full truncate"
           style={{ color: "var(--text-primary)", maxWidth: "260px" }}
           placeholder="Descripción de la partida"
         />
-        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+        <div className="flex flex-wrap items-center gap-2 mt-2">
           <select
             aria-label="Unidad de la partida"
             value={partida.unidad}
             onChange={(e) => onUpdateField("unidad", e.target.value)}
-            className="text-[10.5px] focus:outline-none rounded px-1 py-0.5"
+            className="text-caption focus:outline-none rounded px-1 py-0.5"
             style={{
               background: "var(--border-subtle)",
               border: "1px solid var(--border-subtle)",
@@ -110,7 +110,7 @@ export default function PartidaCardHeader({
               </option>
             ))}
           </select>
-          <span className="text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
+          <span className="text-caption" style={{ color: "var(--text-secondary)" }}>
             Cant:
           </span>
           <input
@@ -118,7 +118,7 @@ export default function PartidaCardHeader({
             aria-label="Cantidad de la partida"
             value={partida.cantidad}
             onChange={(e) => onUpdateField("cantidad", Number(e.target.value))}
-            className="text-[10.5px] text-center rounded px-2 py-0.5 focus:outline-none"
+            className="text-caption text-center rounded px-2 py-0.5 focus:outline-none"
             style={{
               background: "var(--border-subtle)",
               border: "1px solid var(--border-subtle)",
@@ -131,7 +131,7 @@ export default function PartidaCardHeader({
       </div>
 
       {/* Barra distribución mini */}
-      <div className="hidden @5xl:flex flex-col gap-1 flex-shrink-0 w-28">
+      <div className="hidden @5xl:flex flex-col gap-2 flex-shrink-0 w-28">
         <div
           className="flex gap-0 h-1.5 rounded-full overflow-hidden w-full"
           style={{ background: "var(--border-subtle)" }}
@@ -158,7 +158,7 @@ export default function PartidaCardHeader({
             }}
           />
         </div>
-        <div className="flex gap-2 text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
+        <div className="flex gap-2 text-caption" style={{ color: "var(--text-secondary)" }}>
           <span style={{ color: "var(--text-primary)" }}>{pctMat.toFixed(0)}%</span>
           <span style={{ color: "var(--primary)" }}>{pctMO.toFixed(0)}%</span>
           <span style={{ color: "var(--text-secondary)" }}>{pctHerr.toFixed(0)}%</span>
@@ -168,7 +168,7 @@ export default function PartidaCardHeader({
       {/* PU — FLASH */}
       <div className="text-right flex-shrink-0 w-32">
         <p
-          className="text-[9.5px] font-black uppercase tracking-widest mb-0.5"
+          className="text-caption font-black uppercase tracking-widest mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           P. Unitario
@@ -176,7 +176,7 @@ export default function PartidaCardHeader({
         <p
           style={{
             fontFamily: MONO,
-            fontSize: "14px",
+            fontSize: "var(--tipo-cuerpo)",
             fontWeight: 900,
             color: isPuFlash ? "var(--status-success)" : "var(--text-primary)",
             transition: "color 350ms ease",
@@ -185,7 +185,7 @@ export default function PartidaCardHeader({
         >
           {pesos(pu)}
         </p>
-        <p className="text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
+        <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
           {partida.unidad}
         </p>
       </div>
@@ -193,7 +193,7 @@ export default function PartidaCardHeader({
       {/* Total */}
       <div className="text-right flex-shrink-0 w-28">
         <p
-          className="text-[9.5px] font-black uppercase tracking-widest mb-0.5"
+          className="text-caption font-black uppercase tracking-widest mb-2"
           style={{ color: "var(--text-secondary)" }}
         >
           Total Neto
@@ -201,14 +201,14 @@ export default function PartidaCardHeader({
         <p
           style={{
             fontFamily: MONO,
-            fontSize: "12px",
+            fontSize: "var(--tipo-caption)",
             fontWeight: 900,
             color: "var(--status-warning)",
           }}
         >
           {pesos(total)}
         </p>
-        <p className="text-[9.5px]" style={{ color: "var(--text-secondary)" }}>
+        <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
           {partida.cantidad} {partida.unidad}
         </p>
       </div>
@@ -240,7 +240,7 @@ export default function PartidaCardHeader({
               setSendingItemiz(false);
             }
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-opacity hover:opacity-80 disabled:opacity-40"
+          className="flex items-center gap-2 px-2 py-1 rounded-lg text-caption font-black uppercase tracking-wider transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{
             background: "transparent",
             border: "1px solid var(--border-default)",
@@ -278,7 +278,7 @@ export default function PartidaCardHeader({
               setSending(false);
             }
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-opacity hover:opacity-80 disabled:opacity-40"
+          className="flex items-center gap-2 px-2 py-1 rounded-lg text-caption font-black uppercase tracking-wider transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{
             background: "transparent",
             border: "1px solid var(--border-default)",
@@ -297,7 +297,7 @@ export default function PartidaCardHeader({
         <button
           onClick={onRemove}
           aria-label="Eliminar partida"
-          className="p-1.5 min-h-9 min-w-9 @3xl:min-h-0 @3xl:min-w-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
+          className="p-2 min-h-9 min-w-9 @3xl:min-h-0 @3xl:min-w-0 flex items-center justify-center rounded-lg transition-colors hover:bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
           style={{ color: "var(--text-muted)" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "var(--status-error)")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}

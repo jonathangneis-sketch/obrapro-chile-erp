@@ -82,7 +82,7 @@ export const ProjectGuard: React.FC<{ children: React.ReactNode }> = ({
             }}
           />
           <p
-            className="text-sm font-medium"
+            className="text-cuerpo font-medium"
             style={{ color: "var(--text-muted)" }}
           >
             Validando entorno del proyecto...

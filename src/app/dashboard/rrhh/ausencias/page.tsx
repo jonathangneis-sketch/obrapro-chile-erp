@@ -197,8 +197,8 @@ export default function AusenciasPage() {
   };
 
   const campo =
-    "w-full border border-[var(--border-default)] bg-[var(--bg-base)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)]";
-  const etiqueta = "mb-1 block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+    "w-full border border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-2 text-cuerpo text-[var(--text-primary)] outline-none focus:border-[var(--primary)]";
+  const etiqueta = "mb-2 block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8">
@@ -220,7 +220,7 @@ export default function AusenciasPage() {
       />
 
       {mostrarForm && (
-        <form onSubmit={guardar} className="space-y-4 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-5">
+        <form onSubmit={guardar} className="space-y-4 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-6">
           <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-4">
             <div className="@2xl:col-span-2">
               <label className={etiqueta} htmlFor="aus-trabajador">Trabajador</label>
@@ -269,27 +269,27 @@ export default function AusenciasPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border-subtle)] pt-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border-subtle)] pt-4 text-cuerpo">
             <span className="font-mono font-bold">
               {diasCalculados} día{diasCalculados === 1 ? "" : "s"} {regla.computo === "habiles" ? "hábiles" : "corridos"}
             </span>
-            <span style={{ color: EFECTO_ETIQUETA[regla.efecto].color }} className="text-[12px] font-semibold">
+            <span style={{ color: EFECTO_ETIQUETA[regla.efecto].color }} className="text-caption font-semibold">
               {EFECTO_ETIQUETA[regla.efecto].texto}: {EFECTO_ETIQUETA[regla.efecto].ayuda}
             </span>
             {regla.diasLegales && (
-              <span className="text-[12px] text-[var(--text-secondary)]">
+              <span className="text-caption text-[var(--text-secondary)]">
                 La ley da {regla.diasLegales} días {regla.computo === "habiles" ? "hábiles" : "corridos"}.
               </span>
             )}
           </div>
           {[...validacion.errores, ...validacion.advertencias].length > 0 && (
-            <ul className="space-y-1 text-[12px]">
+            <ul className="space-y-2 text-caption">
               {validacion.errores.map((e) => <li key={e} className="text-[var(--status-error)]">{e}</li>)}
               {validacion.advertencias.map((a) => <li key={a} className="text-[var(--status-warning)]">{a}</li>)}
             </ul>
           )}
           {form.tipo === "licencia_medica" && (
-            <p className="text-[12px] text-[var(--text-secondary)]">
+            <p className="text-caption text-[var(--text-secondary)]">
               El empleador no paga los días de licencia: el subsidio lo paga la COMPIN o la CCAF (Fonasa), la Isapre, o la mutual si es
               accidente del trabajo o enfermedad profesional. En licencias de 10 días o menos el subsidio parte el cuarto día.
             </p>
@@ -308,7 +308,7 @@ export default function AusenciasPage() {
         <B2BKpi etiqueta="Días sin goce del mes" valor={cargando ? "—" : kpis.diasSinGoce} nota="Se descuentan en la liquidación" icono={Ban} alerta={kpis.diasSinGoce > 0} />
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-4">
         <div className="w-full @md:w-auto">
           <label className={etiqueta} htmlFor="aus-periodo">Mes</label>
           <input id="aus-periodo" type="month" className={`${campo} font-mono`} value={periodo} onChange={(e) => e.target.value && setPeriodo(e.target.value)} />
@@ -319,73 +319,73 @@ export default function AusenciasPage() {
         </div>
       </div>
 
-      {errorCarga && <div role="alert" className="border border-[var(--status-error)] p-3 text-sm text-[var(--status-error)]">{errorCarga}</div>}
+      {errorCarga && <div role="alert" className="border border-[var(--status-error)] p-4 text-cuerpo text-[var(--status-error)]">{errorCarga}</div>}
 
       <B2BPanel className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[760px] text-cuerpo">
           <thead>
-            <tr className="border-b border-[var(--border-default)] text-left text-[10px] text-[var(--text-muted)]">
-              <th className="px-3 py-2.5">Trabajador</th>
-              <th className="px-3 py-2.5">Tipo</th>
-              <th className="px-3 py-2.5">Desde</th>
-              <th className="px-3 py-2.5">Hasta</th>
-              <th className="px-3 py-2.5 text-right">Días</th>
-              <th className="px-3 py-2.5">Efecto</th>
-              <th className="px-3 py-2.5" aria-label="Acciones" />
+            <tr className="border-b border-[var(--border-default)] text-left text-caption text-[var(--text-muted)]">
+              <th className="px-4 py-2">Trabajador</th>
+              <th className="px-4 py-2">Tipo</th>
+              <th className="px-4 py-2">Desde</th>
+              <th className="px-4 py-2">Hasta</th>
+              <th className="px-4 py-2 text-right">Días</th>
+              <th className="px-4 py-2">Efecto</th>
+              <th className="px-4 py-2" aria-label="Acciones" />
             </tr>
           </thead>
           <tbody>
             {cargando ? (
-              <tr><td colSpan={7} className="px-3 py-8 text-center text-[var(--text-muted)]"><Loader2 className="mx-auto animate-spin" size={18} aria-label="Cargando" /></td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-[var(--text-muted)]"><Loader2 className="mx-auto animate-spin" size={18} aria-label="Cargando" /></td></tr>
             ) : delPeriodo.length === 0 ? (
-              <tr><td colSpan={7} className="px-3 py-8 text-center text-[var(--text-muted)]">Sin licencias ni permisos en este mes.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-[var(--text-muted)]">Sin licencias ni permisos en este mes.</td></tr>
             ) : (
               delPeriodo.map((a) => {
                 const r = REGLAS_AUSENCIA[a.tipo];
                 const anulada = a.estado === "anulada";
                 return (
                   <tr key={a.id} className={`border-b border-[var(--border-subtle)] ${anulada ? "opacity-50" : ""}`}>
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-2">
                       <div className="font-semibold">{a.trabajadorNombre ?? porId.get(a.trabajadorId)?.nombres ?? "—"}</div>
-                      <div className="font-mono text-[11px] text-[var(--text-muted)]">{a.trabajadorRut}</div>
+                      <div className="font-mono text-caption text-[var(--text-muted)]">{a.trabajadorRut}</div>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-2">
                       <div>{r?.etiqueta ?? a.tipo}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
+                      <div className="text-caption text-[var(--text-muted)]">
                         {a.tipo === "licencia_medica"
                           ? [a.folioLicencia ? `Folio ${a.folioLicencia}` : "Sin folio", a.tipoLicencia ? TIPOS_LICENCIA[a.tipoLicencia] : ""].filter(Boolean).join(" · ")
                           : r?.baseLegal}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 font-mono">{fmtFecha(a.fechaInicio)}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 font-mono">{fmtFecha(a.fechaFin)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono font-bold">{a.dias}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="whitespace-nowrap px-4 py-2 font-mono">{fmtFecha(a.fechaInicio)}</td>
+                    <td className="whitespace-nowrap px-4 py-2 font-mono">{fmtFecha(a.fechaFin)}</td>
+                    <td className="px-4 py-2 text-right font-mono font-bold">{a.dias}</td>
+                    <td className="px-4 py-2">
                       {anulada ? (
-                        <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">Anulada</span>
+                        <span className="font-mono text-caption font-bold uppercase text-[var(--text-muted)]">Anulada</span>
                       ) : (
-                        <span className="whitespace-nowrap font-mono text-[10px] font-bold uppercase" style={{ color: r ? EFECTO_ETIQUETA[r.efecto].color : undefined }}>
+                        <span className="whitespace-nowrap font-mono text-caption font-bold uppercase" style={{ color: r ? EFECTO_ETIQUETA[r.efecto].color : undefined }}>
                           {r ? EFECTO_ETIQUETA[r.efecto].texto : "—"}
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-4 py-2 text-right">
                       {!anulada && a.id && (
                         anulando?.id === a.id ? (
                           <div className="flex items-center justify-end gap-2">
                             <input
                               autoFocus
-                              className="w-40 border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-[12px]"
+                              className="w-40 border border-[var(--border-default)] bg-[var(--bg-base)] px-2 py-1 text-caption"
                               placeholder="Motivo"
                               value={anulando.motivo}
                               onChange={(e) => setAnulando({ id: a.id!, motivo: e.target.value })}
                               aria-label="Motivo de la anulación"
                             />
-                            <button type="button" onClick={confirmarAnulacion} className="text-[12px] font-bold text-[var(--status-error)]">Anular</button>
+                            <button type="button" onClick={confirmarAnulacion} className="text-caption font-bold text-[var(--status-error)]">Anular</button>
                             <button type="button" onClick={() => setAnulando(null)} aria-label="Cancelar" className="text-[var(--text-muted)]"><X size={14} /></button>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => setAnulando({ id: a.id!, motivo: "" })} className="text-[12px] font-semibold text-[var(--text-secondary)] hover:text-[var(--status-error)]">
+                          <button type="button" onClick={() => setAnulando({ id: a.id!, motivo: "" })} className="text-caption font-semibold text-[var(--text-secondary)] hover:text-[var(--status-error)]">
                             Anular
                           </button>
                         )

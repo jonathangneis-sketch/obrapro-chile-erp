@@ -124,9 +124,9 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
       }
     >
       {!tieneContrasena ? (
-        <div className="p-4 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_25%,transparent)] flex gap-3 items-start">
-          <ShieldAlert size={18} className="text-[var(--status-info)] shrink-0 mt-0.5" />
-          <p className="text-[11px] text-[var(--text-primary)] font-medium leading-relaxed">
+        <div className="p-4 bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_25%,transparent)] flex gap-4 items-start">
+          <ShieldAlert size={18} className="text-[var(--status-info)] shrink-0 mt-2" />
+          <p className="text-caption text-[var(--text-primary)] font-medium leading-relaxed">
             Tu cuenta inicia sesión con Google, así que el correo es el de tu cuenta de Google
             y no se puede cambiar desde aquí. Para usar otro correo, inicia sesión con esa
             otra cuenta.
@@ -134,20 +134,20 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
         </div>
       ) : (
         <form id="form-cambio-correo" onSubmit={handleSubmit}>
-          <div className="mb-6 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] flex gap-3 items-start">
-            <ShieldAlert size={18} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
-            <p className="text-[11px] text-[var(--text-primary)] font-medium">
+          <div className="mb-6 p-4 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] flex gap-4 items-start">
+            <ShieldAlert size={18} className="text-[var(--status-warning)] shrink-0 mt-2" />
+            <p className="text-caption text-[var(--text-primary)] font-medium">
               Por seguridad, confirma tu contraseña. Se enviará un enlace de verificación a la
               nueva dirección y el cambio se aplica al abrirlo.
             </p>
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div>
-              <label className="block text-[11px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">
+              <label className="block text-caption font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">
                 Correo Actual
               </label>
-              <div className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] px-4 py-3 text-[13px] font-bold text-[var(--text-secondary)] break-all">
+              <div className="w-full bg-[var(--bg-elevated)] border border-[var(--border-default)] px-4 py-4 text-caption font-bold text-[var(--text-secondary)] break-all">
                 {currentEmail}
               </div>
             </div>
@@ -155,7 +155,7 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
             <div>
               <label
                 htmlFor="nuevo-correo"
-                className="block text-[11px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2"
+                className="block text-caption font-black text-[var(--text-muted)] uppercase tracking-wider mb-2"
               >
                 Nuevo Correo
               </label>
@@ -170,7 +170,7 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
                   autoComplete="email"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full bg-transparent border border-[var(--border-default)] focus:border-[var(--primary)] rounded-xl pl-10 pr-4 py-3 text-[14px] font-bold text-[var(--text-primary)] outline-none transition-colors"
+                  className="w-full bg-transparent border border-[var(--border-default)] focus:border-[var(--primary)] rounded-xl pl-10 pr-4 py-4 text-cuerpo font-bold text-[var(--text-primary)] outline-none transition-colors"
                   placeholder="nuevo@empresa.cl"
                 />
               </div>
@@ -179,7 +179,7 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
             <div>
               <label
                 htmlFor="contrasena-actual"
-                className="block text-[11px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2"
+                className="block text-caption font-black text-[var(--text-muted)] uppercase tracking-wider mb-2"
               >
                 Tu Contraseña
               </label>
@@ -194,7 +194,7 @@ export function EmailChangeModal({ onClose, currentEmail }: EmailChangeModalProp
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-transparent border border-[var(--border-default)] focus:border-[var(--primary)] rounded-xl pl-10 pr-4 py-3 text-[14px] font-bold text-[var(--text-primary)] outline-none transition-colors"
+                  className="w-full bg-transparent border border-[var(--border-default)] focus:border-[var(--primary)] rounded-xl pl-10 pr-4 py-4 text-cuerpo font-bold text-[var(--text-primary)] outline-none transition-colors"
                   placeholder="••••••••"
                 />
               </div>

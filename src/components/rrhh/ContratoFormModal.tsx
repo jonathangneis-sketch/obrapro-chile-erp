@@ -448,7 +448,7 @@ export default function ContratoFormModal({
       claseCuerpo="bg-[var(--bg-base)]"
       pie={
         <>
-          <p className="mr-auto text-xs font-semibold text-[var(--text-muted)]">
+          <p className="mr-auto text-caption font-semibold text-[var(--text-muted)]">
             Revisa todos los datos antes de emitir.
           </p>
           <B2BButton type="button" variant="outline" onClick={onClose}>
@@ -476,50 +476,50 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <Building2 size={16} className="text-[var(--text-muted)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                 1. Datos del Empleador
               </h3>
             </div>
             <B2BPanel relleno="normal" className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                <label className="block text-caption font-semibold text-[var(--text-muted)] mb-2">
                   Razón Social
                 </label>
-                <div className="text-sm font-medium text-[var(--text-primary)]">
+                <div className="text-cuerpo font-medium text-[var(--text-primary)]">
                   {organizacion?.razonSocial || "No registrada"}
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                <label className="block text-caption font-semibold text-[var(--text-muted)] mb-2">
                   RUT Empresa
                 </label>
-                <div className="text-sm font-medium text-[var(--text-primary)]">
+                <div className="text-cuerpo font-medium text-[var(--text-primary)]">
                   {organizacion?.rut || "No registrado"}
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                <label className="block text-caption font-semibold text-[var(--text-muted)] mb-2">
                   Giro
                 </label>
-                <div className="text-sm font-medium text-[var(--text-primary)]">
+                <div className="text-cuerpo font-medium text-[var(--text-primary)]">
                   {organizacion?.giro || "No registrado"}
                 </div>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                <label className="block text-caption font-semibold text-[var(--text-muted)] mb-2">
                   Representante Legal
                 </label>
-                <div className="text-sm font-medium text-[var(--text-primary)]">
+                <div className="text-cuerpo font-medium text-[var(--text-primary)]">
                   {organizacion?.representanteLegal
                     ? `${organizacion.representanteLegal}${organizacion.rutRepresentanteLegal ? ` · RUT ${organizacion.rutRepresentanteLegal}` : ""}`
                     : "No registrado — complétalo en Empresa › Perfil"}
                 </div>
               </div>
               <div className="hidden md:block" />
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <label
                   htmlFor="lugarCelebracion"
-                  className="block text-xs font-semibold text-[var(--text-muted)]"
+                  className="block text-caption font-semibold text-[var(--text-muted)]"
                 >
                   Lugar de celebración{" "}
                   <span className="text-[var(--status-error)]">*</span>
@@ -530,13 +530,13 @@ export default function ContratoFormModal({
                   value={lugarCelebracion}
                   onChange={(e) => setLugarCelebracion(e.target.value)}
                   placeholder="Comuna o ciudad"
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <label
                   htmlFor="fechaCelebracion"
-                  className="block text-xs font-semibold text-[var(--text-muted)]"
+                  className="block text-caption font-semibold text-[var(--text-muted)]"
                 >
                   Fecha de celebración{" "}
                   <span className="text-[var(--status-error)]">*</span>
@@ -547,7 +547,7 @@ export default function ContratoFormModal({
                   required
                   value={fechaCelebracion}
                   onChange={(e) => setFechaCelebracion(e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 />
               </div>
             </B2BPanel>
@@ -557,7 +557,7 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <User size={16} className="text-[var(--status-info)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 2. Datos del Trabajador
               </h3>
             </div>
@@ -567,7 +567,7 @@ export default function ContratoFormModal({
                 value={trabajadorId}
                 onChange={(e) => setTrabajadorId(e.target.value)}
                 disabled={loadingOpts}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-colors outline-none"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-4 text-cuerpo font-medium focus:border-[var(--status-info)] focus:ring-1 focus:ring-[var(--status-info)] transition-colors outline-none"
               >
                 <option value="">
                   Selecciona al Trabajador (Buscar por RUT o Nombre)
@@ -580,61 +580,61 @@ export default function ContratoFormModal({
               </select>
 
               {trabajador && (
-                <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-5 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 wrap-anywhere animate-in fade-in zoom-in-95 duration-200">
+                <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 wrap-anywhere animate-in fade-in zoom-in-95 duration-200">
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       RUT
                     </label>
-                    <div className="text-sm font-medium">{trabajador.rut}</div>
+                    <div className="text-cuerpo font-medium">{trabajador.rut}</div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       Nacionalidad
                     </label>
-                    <div className="text-sm font-medium">
+                    <div className="text-cuerpo font-medium">
                       {trabajador.nacionalidad || "No registrada"}
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       Fec. Nacimiento
                     </label>
-                    <div className="text-sm font-medium">
+                    <div className="text-cuerpo font-medium">
                       {trabajador.fechaNacimiento
                         ? toDateString(trabajador.fechaNacimiento)
                         : "No registrada"}
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       Estado Civil
                     </label>
-                    <div className="text-sm font-medium">
+                    <div className="text-cuerpo font-medium">
                       {trabajador.estadoCivil || "No registrado"}
                     </div>
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       Domicilio
                     </label>
-                    <div className="text-sm font-medium">
+                    <div className="text-cuerpo font-medium">
                       {trabajador.direccion || "Sin dirección registrada"}
                       {trabajador.comuna ? `, ${trabajador.comuna}` : ""}
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       AFP
                     </label>
-                    <div className="text-sm font-medium">
+                    <div className="text-cuerpo font-medium">
                       {trabajador.afp || "No registrada"}
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase">
+                    <label className="block text-caption font-bold text-[var(--text-muted)] uppercase">
                       Previsión Salud
                     </label>
-                    <div className="text-sm font-medium">
+                    <div className="text-cuerpo font-medium">
                       {trabajador.prevision || "No registrada"}
                     </div>
                   </div>
@@ -644,7 +644,7 @@ export default function ContratoFormModal({
                 (!trabajador.nacionalidad ||
                   !trabajador.fechaNacimiento ||
                   !trabajador.direccion) && (
-                  <p className="text-[12px] font-medium text-[var(--status-warning)]">
+                  <p className="text-caption font-medium text-[var(--status-warning)]">
                     Faltan datos del trabajador que el contrato debe indicar
                     (Art. 10 N°2 CT: nacionalidad, fecha de nacimiento y
                     domicilio). Complétalos en su ficha antes de firmar.
@@ -657,20 +657,20 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <FileText size={16} className="text-[var(--text-primary)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 3. Tipo de Contrato y Obra
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-tipo-de-contrato" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-tipo-de-contrato" className="text-caption font-bold text-[var(--text-secondary)]">
                   Tipo de Contrato{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
                 <select id="contrato-form-modal-tipo-de-contrato"
                   value={tipoContrato}
                   onChange={(e) => setTipoContrato(e.target.value as Trabajador["tipoContrato"])}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 >
                   {TIPO_CONTRATO_OPTS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -680,7 +680,7 @@ export default function ContratoFormModal({
                 </select>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-centro-de-costo-obra" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-centro-de-costo-obra" className="text-caption font-bold text-[var(--text-secondary)]">
                   Centro de Costo / Obra{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -689,7 +689,7 @@ export default function ContratoFormModal({
                   value={proyectoId}
                   onChange={(e) => setProyectoId(e.target.value)}
                   disabled={loadingOpts}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 >
                   <option value="">Seleccionar obra asignada</option>
                   {proyectos.map((p) => (
@@ -700,7 +700,7 @@ export default function ContratoFormModal({
                 </select>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label htmlFor="contrato-form-modal-lugar-de-prestacion-de-los-servicios" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-lugar-de-prestacion-de-los-servicios" className="text-caption font-bold text-[var(--text-secondary)]">
                   Lugar de prestación de los servicios{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -710,11 +710,11 @@ export default function ContratoFormModal({
                   placeholder="Ej. Av. Los Conquistadores 1234, Providencia"
                   value={direccionObra}
                   onChange={(e) => setDireccionObra(e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 />
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-fecha-de-inicio" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-fecha-de-inicio" className="text-caption font-bold text-[var(--text-secondary)]">
                   Fecha de Inicio{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -728,12 +728,12 @@ export default function ContratoFormModal({
                     required
                     value={fechaInicio}
                     onChange={(e) => setFechaInicio(e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-fecha-de-termino-si-aplica" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-fecha-de-termino-si-aplica" className="text-caption font-bold text-[var(--text-secondary)]">
                   Fecha de Término (Si aplica)
                 </label>
                 <div className="relative">
@@ -749,7 +749,7 @@ export default function ContratoFormModal({
                       setFechaTerminoManual(true);
                     }}
                     disabled={tipoContrato === "indefinido"}
-                    className={`w-full bg-[var(--bg-surface)] border rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)] disabled:opacity-50 ${
+                    className={`w-full bg-[var(--bg-surface)] border rounded-xl pl-10 pr-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)] disabled:opacity-50 ${
                       fechaTerminoSigueLaSugerencia
                         ? "border-[color-mix(in_srgb,var(--status-info)_60%,transparent)]"
                         : "border-[var(--border-subtle)]"
@@ -757,7 +757,7 @@ export default function ContratoFormModal({
                   />
                 </div>
                 {tipoContrato === "por_faena" && !proyecto && (
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-caption text-[var(--text-muted)]">
                     Selecciona la obra para sugerir la fecha desde su entrega
                     estimada.
                   </p>
@@ -765,13 +765,13 @@ export default function ContratoFormModal({
                 {tipoContrato === "por_faena" &&
                   proyecto &&
                   !sugerenciaFechaTermino && (
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Esta obra no tiene fecha de entrega estimada registrada —
                       ingresa la fecha manualmente.
                     </p>
                   )}
                 {fechaTerminoSigueLaSugerencia && (
-                  <p className="text-[11px] text-[var(--status-info)] font-medium">
+                  <p className="text-caption text-[var(--status-info)] font-medium">
                     Sugerida desde la fecha de entrega estimada de{" "}
                     {proyecto?.nombre}.
                   </p>
@@ -780,13 +780,12 @@ export default function ContratoFormModal({
                   sugerenciaFechaTermino &&
                   diasDesviacionFechaTermino !== 0 && (
                     <p
-                      className={`text-[11px] font-medium ${
+                      className={`text-caption font-medium ${
                         Math.abs(diasDesviacionFechaTermino) > 30
                           ? "text-[var(--status-warning)]"
                           : "text-[var(--text-muted)]"
                       }`}
                     >
-                      {Math.abs(diasDesviacionFechaTermino) > 30 ? "⚠ " : ""}
                       Se aparta {Math.abs(diasDesviacionFechaTermino)} día
                       {Math.abs(diasDesviacionFechaTermino) === 1 ? "" : "s"} de
                       la entrega estimada de la obra (
@@ -804,12 +803,12 @@ export default function ContratoFormModal({
                   )}
               </div>
               {tipoContrato === "plazo_fijo" && (
-                <label className="md:col-span-2 flex items-start gap-2 cursor-pointer text-[13px] font-medium text-[var(--text-primary)]">
+                <label className="md:col-span-2 flex items-start gap-2 cursor-pointer text-caption font-medium text-[var(--text-primary)]">
                   <input
                     type="checkbox"
                     checked={esProfesional}
                     onChange={(e) => setEsProfesional(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded"
+                    className="mt-2 w-4 h-4 rounded"
                   />
                   Gerente, profesional o técnico titulado (permite plazo fijo de
                   hasta 2 años, Art. 159 N°4 CT)
@@ -817,7 +816,7 @@ export default function ContratoFormModal({
               )}
               {(validacionPlazo.errores.length > 0 ||
                 validacionPlazo.advertencias.length > 0) && (
-                <ul className="md:col-span-2 space-y-1 text-[12px] font-medium">
+                <ul className="md:col-span-2 space-y-2 text-caption font-medium">
                   {validacionPlazo.errores.map((m) => (
                     <li key={m} className="text-[var(--status-error)]">
                       • {m}
@@ -831,7 +830,7 @@ export default function ContratoFormModal({
                 </ul>
               )}
               {fechaInicio && (
-                <p className="md:col-span-2 text-[11.5px] text-[var(--text-muted)]">
+                <p className="md:col-span-2 text-caption text-[var(--text-muted)]">
                   Plazo para escriturar y firmar: {diasEscrituracion} días
                   corridos desde el ingreso (Art. 9 CT).
                 </p>
@@ -843,13 +842,13 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <Briefcase size={16} className="text-[var(--text-primary)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 4. Cargo y Funciones
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2 md:col-span-1">
-                <label htmlFor="contrato-form-modal-cargo" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-cargo" className="text-caption font-bold text-[var(--text-secondary)]">
                   Cargo <span className="text-[var(--status-error)]">*</span>
                 </label>
                 <input id="contrato-form-modal-cargo"
@@ -858,11 +857,11 @@ export default function ContratoFormModal({
                   value={cargo}
                   onChange={(e) => setCargo(e.target.value)}
                   placeholder="Ej. Capataz"
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label htmlFor="contrato-form-modal-naturaleza-de-los-servicios-funciones" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-naturaleza-de-los-servicios-funciones" className="text-caption font-bold text-[var(--text-secondary)]">
                   Naturaleza de los servicios / funciones{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -871,7 +870,7 @@ export default function ContratoFormModal({
                   onChange={(e) => setFunciones(e.target.value)}
                   placeholder="Describa de manera precisa las labores a desarrollar según el perfil de cargo..."
                   rows={2}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-4 text-cuerpo outline-none focus:border-[var(--status-info)] resize-none"
                 ></textarea>
               </div>
             </div>
@@ -881,7 +880,7 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <Clock size={16} className="text-[var(--text-primary)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 5. Jornada de Trabajo
               </h3>
             </div>
@@ -889,7 +888,7 @@ export default function ContratoFormModal({
               <div className="space-y-2">
                 <label
                   htmlFor="jornadaTipo"
-                  className="text-[13px] font-bold text-[var(--text-secondary)]"
+                  className="text-caption font-bold text-[var(--text-secondary)]"
                 >
                   Tipo de jornada
                 </label>
@@ -899,7 +898,7 @@ export default function ContratoFormModal({
                   onChange={(e) =>
                     setJornadaTipo(e.target.value as TipoJornadaContrato)
                   }
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 >
                   <option value="ordinaria">
                     Ordinaria · {jornadaMaximaLegal} h
@@ -917,10 +916,10 @@ export default function ContratoFormModal({
                     value={horasParcial}
                     onChange={(e) => setHorasParcial(e.target.value)}
                     aria-label="Horas semanales de la jornada parcial"
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                   />
                 )}
-                <p className="text-[10px] text-[var(--text-muted)]">
+                <p className="text-caption text-[var(--text-muted)]">
                   Ley 21.561: 44 h hasta el 25-04-2026, 42 h desde el 26-04-2026
                   y 40 h desde el 26-04-2028.
                 </p>
@@ -930,7 +929,7 @@ export default function ContratoFormModal({
                   <div className="space-y-2">
                     <label
                       htmlFor="distribucionDias"
-                      className="text-[13px] font-bold text-[var(--text-secondary)]"
+                      className="text-caption font-bold text-[var(--text-secondary)]"
                     >
                       Distribución
                     </label>
@@ -938,7 +937,7 @@ export default function ContratoFormModal({
                       id="distribucionDias"
                       value={distribucionDias}
                       onChange={(e) => setDistribucionDias(e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                     >
                       <option value="lunes_a_viernes">
                         Lunes a Viernes (5 días)
@@ -951,7 +950,7 @@ export default function ContratoFormModal({
                       </option>
                     </select>
                     {horasSemanales && diasSemana ? (
-                      <p className="text-[10px] text-[var(--text-muted)]">
+                      <p className="text-caption text-[var(--text-muted)]">
                         {(horasSemanales / diasSemana).toLocaleString("es-CL", {
                           maximumFractionDigits: 2,
                         })}{" "}
@@ -962,7 +961,7 @@ export default function ContratoFormModal({
                   <div className="space-y-2">
                     <label
                       htmlFor="horario"
-                      className="text-[13px] font-bold text-[var(--text-secondary)]"
+                      className="text-caption font-bold text-[var(--text-secondary)]"
                     >
                       Horario{" "}
                       <span className="text-[var(--status-error)]">*</span>
@@ -973,14 +972,14 @@ export default function ContratoFormModal({
                       value={horario}
                       onChange={(e) => setHorario(e.target.value)}
                       placeholder={sugerenciaHorario || "Ej. 08:00 a 16:00"}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                     />
                     {sugerenciaHorario &&
                       horario.trim() !== sugerenciaHorario && (
                         <button
                           type="button"
                           onClick={() => setHorario(sugerenciaHorario)}
-                          className="text-[11px] font-bold text-[var(--status-info)] hover:underline"
+                          className="text-caption font-bold text-[var(--status-info)] hover:underline"
                         >
                           Usar {sugerenciaHorario}
                         </button>
@@ -989,7 +988,7 @@ export default function ContratoFormModal({
                   <div className="space-y-2">
                     <label
                       htmlFor="tiempoColacion"
-                      className="text-[13px] font-bold text-[var(--text-secondary)]"
+                      className="text-caption font-bold text-[var(--text-secondary)]"
                     >
                       Colación (minutos)
                     </label>
@@ -999,9 +998,9 @@ export default function ContratoFormModal({
                       min={30}
                       value={tiempoColacion}
                       onChange={(e) => setTiempoColacion(e.target.value)}
-                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                     />
-                    <p className="text-[10px] text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Mínimo 30 min, no imputable a la jornada (Art. 34).
                     </p>
                   </div>
@@ -1011,7 +1010,7 @@ export default function ContratoFormModal({
             {(horario.trim() || intentoGuardar) &&
               (validacionJornada.errores.length > 0 ||
                 validacionJornada.advertencias.length > 0) && (
-                <ul className="space-y-1 text-[12px] font-medium">
+                <ul className="space-y-2 text-caption font-medium">
                   {validacionJornada.errores.map((m) => (
                     <li key={m} className="text-[var(--status-error)]">
                       • {m}
@@ -1030,13 +1029,13 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <DollarSign size={16} className="text-[var(--status-success)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 6. Condiciones Económicas
               </h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-sueldo-base-legal" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-sueldo-base-legal" className="text-caption font-bold text-[var(--text-secondary)]">
                   Sueldo Base Legal{" "}
                   <span className="text-[var(--status-error)]">*</span>
                 </label>
@@ -1050,12 +1049,12 @@ export default function ContratoFormModal({
                     min={1}
                     value={sueldoBase}
                     onChange={(e) => setSueldoBase(e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl pl-8 pr-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-success)] focus:ring-1 focus:ring-[var(--status-success)]"
+                    className="w-full bg-[var(--bg-base)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl pl-8 pr-4 py-2 text-cuerpo font-bold outline-none focus:border-[var(--status-success)] focus:ring-1 focus:ring-[var(--status-success)]"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-bono-colacion" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-bono-colacion" className="text-caption font-bold text-[var(--text-secondary)]">
                   Bono Colación
                 </label>
                 <div className="relative">
@@ -1066,12 +1065,12 @@ export default function ContratoFormModal({
                     type="number"
                     value={bonoColacion}
                     onChange={(e) => setBonoColacion(e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-bono-movilizacion" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-bono-movilizacion" className="text-caption font-bold text-[var(--text-secondary)]">
                   Bono Movilización
                 </label>
                 <div className="relative">
@@ -1082,12 +1081,12 @@ export default function ContratoFormModal({
                     type="number"
                     value={bonoMovilizacion}
                     onChange={(e) => setBonoMovilizacion(e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-viaticos-terreno" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-viaticos-terreno" className="text-caption font-bold text-[var(--text-secondary)]">
                   Viáticos Terreno
                 </label>
                 <div className="relative">
@@ -1098,18 +1097,18 @@ export default function ContratoFormModal({
                     type="number"
                     value={viaticos}
                     onChange={(e) => setViaticos(e.target.value)}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl pl-8 pr-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-forma-de-pago" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-forma-de-pago" className="text-caption font-bold text-[var(--text-secondary)]">
                   Forma de Pago
                 </label>
                 <select id="contrato-form-modal-forma-de-pago"
                   value={formaPago}
                   onChange={(e) => setFormaPago(e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 >
                   <option>Transferencia electrónica</option>
                   <option>Depósito en cuenta</option>
@@ -1118,7 +1117,7 @@ export default function ContratoFormModal({
                 </select>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-periodo-de-pago" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-periodo-de-pago" className="text-caption font-bold text-[var(--text-secondary)]">
                   Período de Pago
                 </label>
                 <select id="contrato-form-modal-periodo-de-pago"
@@ -1130,18 +1129,18 @@ export default function ContratoFormModal({
                       >,
                     )
                   }
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 >
                   <option value="mensual">Mensual</option>
                   <option value="quincenal">Quincenal</option>
                   <option value="semanal">Semanal</option>
                 </select>
-                <p className="text-[10px] text-[var(--text-muted)]">
+                <p className="text-caption text-[var(--text-muted)]">
                   No puede exceder de un mes (Art. 44 CT).
                 </p>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <label htmlFor="contrato-form-modal-codigo-previred" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-codigo-previred" className="text-caption font-bold text-[var(--text-secondary)]">
                   Código Previred
                 </label>
                 <input id="contrato-form-modal-codigo-previred"
@@ -1149,7 +1148,7 @@ export default function ContratoFormModal({
                   placeholder="Ej. 01"
                   value={codigoPrevired}
                   onChange={(e) => setCodigoPrevired(e.target.value)}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[var(--status-info)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo outline-none focus:border-[var(--status-info)]"
                 />
               </div>
             </div>
@@ -1159,13 +1158,13 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <CheckSquare size={16} className="text-[var(--text-primary)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 7. Cláusulas Especiales
               </h3>
             </div>
-            <B2BPanel relleno="normal" className="space-y-5">
+            <B2BPanel relleno="normal" className="space-y-6">
               <div className="flex gap-6">
-                <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text-primary)]">
+                <label className="flex items-center gap-2 cursor-pointer text-cuerpo font-medium text-[var(--text-primary)]">
                   <input
                     type="checkbox"
                     checked={chkMovilidad}
@@ -1174,7 +1173,7 @@ export default function ContratoFormModal({
                   />
                   Acepta movilidad de Obra (Región)
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text-primary)]">
+                <label className="flex items-center gap-2 cursor-pointer text-cuerpo font-medium text-[var(--text-primary)]">
                   <input
                     type="checkbox"
                     checked={chkEPP}
@@ -1185,7 +1184,7 @@ export default function ContratoFormModal({
                 </label>
               </div>
               <div className="space-y-2">
-                <label htmlFor="contrato-form-modal-otras-clausulas-libres" className="text-[13px] font-bold text-[var(--text-secondary)]">
+                <label htmlFor="contrato-form-modal-otras-clausulas-libres" className="text-caption font-bold text-[var(--text-secondary)]">
                   Otras Cláusulas Libres
                 </label>
                 <textarea id="contrato-form-modal-otras-clausulas-libres"
@@ -1193,7 +1192,7 @@ export default function ContratoFormModal({
                   onChange={(e) => setClausulas(e.target.value)}
                   placeholder="Ej. Pacto horas extras, herramientas a cargo..."
                   rows={3}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--status-info)] resize-none"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-4 text-cuerpo outline-none focus:border-[var(--status-info)] resize-none"
                 ></textarea>
               </div>
             </B2BPanel>
@@ -1203,7 +1202,7 @@ export default function ContratoFormModal({
           <section className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
               <Settings2 size={16} className="text-[var(--text-primary)]" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <h3 className="text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 8. Estado del Contrato
               </h3>
             </div>
@@ -1211,21 +1210,21 @@ export default function ContratoFormModal({
               <select aria-label="Estado del contrato"
                 value={estadoContrato}
                 onChange={(e) => setEstadoContrato(e.target.value as ContratoTrabajo["estadoContrato"])}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-[var(--status-info)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-cuerpo font-bold outline-none focus:border-[var(--status-info)]"
               >
                 <option value="borrador">Borrador / Por Firmar</option>
                 <option value="vigente">Vigente (Aprobado)</option>
               </select>
             </div>
             <B2BPanel relleno="normal" className="mt-4 flex items-start gap-4">
-              <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-8 h-8 rounded-full bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--status-info)] flex items-center justify-center shrink-0 mt-2">
                 <AlertCircle size={16} />
               </div>
               <div>
-                <h4 className="text-[13px] font-bold text-[var(--text-primary)]">
+                <h4 className="text-caption font-bold text-[var(--text-primary)]">
                   Cumplimiento Normativo (Dirección del Trabajo)
                 </h4>
-                <p className="text-[12px] text-[var(--text-secondary)] mt-1">
+                <p className="text-caption text-[var(--text-secondary)] mt-2">
                   Este formulario consolida todos los campos mínimos exigidos
                   por el Art. 10 del CT. Al generar, el contrato quedará
                   disponible para firma electrónica en el expediente del

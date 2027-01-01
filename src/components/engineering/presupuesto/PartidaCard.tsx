@@ -116,7 +116,7 @@ export default function PartidaCard({
             className="overflow-hidden"
             style={{ borderTop: "1px solid var(--border-subtle)" }}
           >
-            <div className="p-4 space-y-3">
+            <div className="p-4 space-y-4">
               {/* ── TABS MAT / MO+LS / HERR ── */}
               <PartidaCardTabs
                 activeTab={activeTab}

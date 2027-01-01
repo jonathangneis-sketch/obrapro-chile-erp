@@ -205,7 +205,7 @@ export default function SSOPage() {
         <div className="px-4 pb-10 sm:px-6">
           <B2BPanel
             relleno="compacto"
-            className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]"
+            className="flex flex-wrap items-center justify-between gap-2 font-mono text-caption uppercase tracking-wide text-[var(--text-muted)]"
           >
             <span>
               Período: {periodoMeses} mes(es) · {trabajadores} trabajador(es)
@@ -213,12 +213,12 @@ export default function SSOPage() {
             <span>{formatNumeroCL(horasHombre)} HH</span>
           </B2BPanel>
 
-          <div className="mt-5">
+          <div className="mt-6">
             <AnimatePresence mode="wait">
               <motion.div key={activeTab} {...transicion}>
                 {faltanAccidentes && !errorAccidentes && <B2BLoadingState mensaje="Cargando accidentes" />}
                 {faltanAccidentes && errorAccidentes && (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <B2BErrorState mensaje={errorAccidentes} />
                     <B2BButton variant="outline" onClick={() => void recargarAccidentes()}>Reintentar</B2BButton>
                   </div>

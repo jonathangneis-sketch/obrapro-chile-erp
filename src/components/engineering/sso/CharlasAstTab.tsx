@@ -204,9 +204,9 @@ export default function CharlasAstTab({
 
   return (
     <div className="space-y-8">
-      <section className="space-y-3">
+      <section className="space-y-4">
         <B2BSectionTitle numero="01" titulo="Charlas de seguridad" />
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           {charlas.estado === "ok" && !(charlas.soloCache && !resumen.charlaHoy) ? (
             <B2BBadge tono={resumen.charlaHoy ? "ok" : "neutro"}>
               {resumen.charlaHoy ? "Charla de hoy registrada" : "Sin charla hoy"}
@@ -224,14 +224,14 @@ export default function CharlasAstTab({
             const faltaron = faltaronDeDotacion(c);
             return (
               <li key={c.id}>
-                <B2BPanel relleno="normal" className="space-y-3">
+                <B2BPanel relleno="normal" className="space-y-4">
                   <Encabezado
                     titulo={c.tema}
                     detalle={`${formatFechaCL(c.fecha)} · ${c.hora} · ${c.duracionMin} min · Relator: ${c.relator}`}
                     partida={c.partidaNombre}
                     pendiente={c.pendiente}
                   />
-                  <p className="text-xs text-[var(--text-primary)]">
+                  <p className="text-caption text-[var(--text-primary)]">
                     {contarAsistentes(c)}.{" "}
                     {faltaron === null
                       ? "Faltas sin calcular: ese día no había dotación disponible."
@@ -242,7 +242,7 @@ export default function CharlasAstTab({
                   <B2BDetail titulo="Contenido y asistentes">
                     <p className="whitespace-pre-line break-words">{c.contenido || "Sin contenido anotado."}</p>
                     <p className="mt-2 break-words">{nombres(c.asistentes, c.externos)}</p>
-                    <p className="mt-2 text-xs">Registro de asistencia, no es firma.</p>
+                    <p className="mt-2 text-caption">Registro de asistencia, no es firma.</p>
                   </B2BDetail>
                   {!soloLectura && (
                     <B2BButton variant="outline" icon={Pencil} onClick={() => setFormCharla({ id: c.id, datos: c })}>
@@ -259,9 +259,9 @@ export default function CharlasAstTab({
         )}
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <B2BSectionTitle numero="02" titulo="AST · Análisis seguro de trabajo" />
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           {asts.estado === "ok" ? (
             <B2BBadge tono={resumen.astAbiertos > 0 ? "pro" : "neutro"}>{resumen.astAbiertos} sin cerrar</B2BBadge>
           ) : (
@@ -277,7 +277,7 @@ export default function CharlasAstTab({
         <ul className="space-y-2" aria-label="Análisis seguros de trabajo">
           {listaAst.slice(0, verAst).map((a) => (
             <li key={a.id}>
-              <B2BPanel relleno="normal" className="space-y-3">
+              <B2BPanel relleno="normal" className="space-y-4">
                 <Encabezado
                   titulo={a.tarea}
                   detalle={`${formatFechaCL(a.fecha)} · Responsable: ${a.responsable || "sin indicar"}`}
@@ -286,7 +286,7 @@ export default function CharlasAstTab({
                   estado={a.estado}
                 />
                 {a.estado === "cerrado" && (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     Cerrado por {a.cerradoPorNombre} el {formatFechaHoraChile(a.cerradoEn)}
                   </p>
                 )}

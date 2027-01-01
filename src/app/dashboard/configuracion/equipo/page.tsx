@@ -585,7 +585,7 @@ export default function EquipoPage() {
         puedeGestionar ? (
           <button
             onClick={() => openModal()}
-            className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold transition-opacity "
+            className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 bg-[var(--text-primary)] hover:opacity-90 text-[var(--bg-surface)] px-4 py-2 text-cuerpo font-semibold transition-opacity "
           >
             <UserPlus size={16} aria-hidden /> Invitar Miembro
           </button>
@@ -601,12 +601,12 @@ export default function EquipoPage() {
         <div
           role="status"
           aria-live="polite"
-          className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-5"
+          className="border border-[var(--border-default)] bg-[var(--bg-surface)] p-6"
         >
-          <p className="text-sm text-[var(--text-secondary)] animate-pulse">
+          <p className="text-cuerpo text-[var(--text-secondary)] animate-pulse">
             Cargando equipo y permisos…
           </p>
-          <div className="mt-4 space-y-3" aria-hidden>
+          <div className="mt-4 space-y-4" aria-hidden>
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
@@ -623,11 +623,11 @@ export default function EquipoPage() {
     return (
       <div className="p-6 max-w-4xl mx-auto">
         <div className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-2xl p-8 text-center">
-          <Users size={28} className="mx-auto mb-3 text-[var(--text-muted)]" />
-          <p className="text-sm font-semibold text-[var(--text-primary)]">
+          <Users size={28} className="mx-auto mb-4 text-[var(--text-muted)]" />
+          <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
             El equipo no está disponible en una sesión de invitado.
           </p>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">
+          <p className="text-caption text-[var(--text-secondary)] mt-2">
             Inicia sesión con tu cuenta para ver e invitar miembros.
           </p>
         </div>
@@ -639,14 +639,14 @@ export default function EquipoPage() {
     return (
       <div className="p-6 max-w-4xl mx-auto">
         <div className="border border-[color-mix(in_srgb,var(--status-error)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] rounded-2xl p-8 text-center">
-          <AlertTriangle size={28} className="mx-auto mb-3 text-[var(--status-error)]" />
-          <p className="text-sm font-semibold text-[var(--text-primary)]">
+          <AlertTriangle size={28} className="mx-auto mb-4 text-[var(--status-error)]" />
+          <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
             No se pudo cargar el equipo
           </p>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">{errorCarga}</p>
+          <p className="text-caption text-[var(--text-secondary)] mt-2">{errorCarga}</p>
           <button
             onClick={() => void cargar()}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border-default)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border-default)] text-caption font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
           >
             <RefreshCw size={13} aria-hidden /> Reintentar
           </button>
@@ -666,9 +666,9 @@ export default function EquipoPage() {
 
       {/* Tabla de miembros activos */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-        <div className="flex items-center gap-2 px-5 py-4 border-b border-[var(--border-default)]">
+        <div className="flex items-center gap-2 px-6 py-4 border-b border-[var(--border-default)]">
           <Users size={16} className="text-[var(--primary)]" aria-hidden />
-          <span className="text-sm font-semibold text-[var(--text-primary)]">
+          <span className="text-cuerpo font-semibold text-[var(--text-primary)]">
             Miembros activos ({miembros.length})
           </span>
         </div>
@@ -676,19 +676,19 @@ export default function EquipoPage() {
           <table className="w-full min-w-[520px]">
             <thead>
               <tr className="border-b border-[var(--border-subtle)]">
-                <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <th className="text-left px-6 py-4 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">
                   Usuario
                 </th>
-                <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <th className="text-left px-6 py-4 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">
                   Rol
                 </th>
-                <th className="px-5 py-3" />
+                <th className="px-6 py-4" />
               </tr>
             </thead>
             <tbody>
               {miembros.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="px-5 py-10 text-center text-sm text-[var(--text-muted)]">
+                  <td colSpan={3} className="px-6 py-10 text-center text-cuerpo text-[var(--text-muted)]">
                     No hay miembros para mostrar.
                   </td>
                 </tr>
@@ -706,10 +706,10 @@ export default function EquipoPage() {
                     key={m.uid}
                     className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors"
                   >
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-4">
                         <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-[var(--bg-surface)] shrink-0"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-caption font-bold text-[var(--bg-surface)] shrink-0"
                           style={{ background: color }}
                         >
                           {esOwner ? (
@@ -719,28 +719,28 @@ export default function EquipoPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                          <p className="text-cuerpo font-medium text-[var(--text-primary)] truncate">
                             {nombre}
                             {isMe && (
-                              <span className="ml-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                              <span className="ml-2 text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                                 Tú
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-[var(--text-muted)] font-mono truncate">
+                          <p className="text-caption text-[var(--text-muted)] font-mono truncate">
                             {m.email || `${m.uid.slice(0, 16)}…`}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-6 py-4">
                       {puedeTocar ? (
                         <select
                           aria-label={`Rol de ${nombre}`}
                           value={m.rolAplicacion}
                           disabled={cambiandoRol === m.uid}
                           onChange={(e) => void cambiarRol(m.uid, e.target.value)}
-                          className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--primary)] disabled:opacity-50 max-w-[210px]"
+                          className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-2 py-2 text-caption font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--primary)] disabled:opacity-50 max-w-[210px]"
                         >
                           {!ROLES_DEF.some((r) => r.id === m.rolAplicacion) &&
                             m.rolAplicacion !== "SUPER_ADMIN" && (
@@ -760,7 +760,7 @@ export default function EquipoPage() {
                         </select>
                       ) : (
                         <span
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+                          className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-caption font-semibold"
                           style={{ background: bgSuave(color), color }}
                         >
                           <Shield size={11} />
@@ -768,7 +768,7 @@ export default function EquipoPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-6 py-4 text-right">
                       {puedeTocar && (
                         <button
                           onClick={() => void removerMiembro(m.uid)}
@@ -778,7 +778,7 @@ export default function EquipoPage() {
                               ? "Perderá acceso inmediatamente — click de nuevo para confirmar"
                               : undefined
                           }
-                          className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 ${
+                          className={`inline-flex items-center gap-2 text-caption font-semibold border px-4 py-2 rounded-lg transition-colors disabled:opacity-50 ${
                             confirmandoUid === m.uid
                               ? "text-[var(--bg-surface)] bg-[var(--status-error)] border-[var(--status-error)] hover:brightness-110"
                               : "text-[var(--status-error)] hover:text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)]"
@@ -803,14 +803,14 @@ export default function EquipoPage() {
 
       {/* Invitaciones pendientes */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-        <div className="flex items-center gap-2 px-5 py-4 border-b border-[var(--border-default)]">
+        <div className="flex items-center gap-2 px-6 py-4 border-b border-[var(--border-default)]">
           <Clock size={16} className="text-[var(--text-muted)]" aria-hidden />
-          <span className="text-sm font-semibold text-[var(--text-primary)]">
+          <span className="text-cuerpo font-semibold text-[var(--text-primary)]">
             Invitaciones pendientes ({pendientes.length})
           </span>
         </div>
         {pendientes.length === 0 ? (
-          <div className="py-12 px-4 text-center text-sm text-[var(--text-muted)]">
+          <div className="py-12 px-4 text-center text-cuerpo text-[var(--text-muted)]">
             No hay invitaciones activas.
             {puedeGestionar && (
               <>
@@ -823,16 +823,16 @@ export default function EquipoPage() {
             <table className="w-full min-w-[520px]">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)]">
-                  <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  <th className="text-left px-6 py-4 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">
                     Correo
                   </th>
-                  <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  <th className="text-left px-6 py-4 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">
                     Rol Asignado
                   </th>
-                  <th className="text-left px-5 py-3 font-mono text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  <th className="text-left px-6 py-4 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-muted)]">
                     Expira
                   </th>
-                  <th className="px-5 py-3" />
+                  <th className="px-6 py-4" />
                 </tr>
               </thead>
               <tbody>
@@ -844,30 +844,30 @@ export default function EquipoPage() {
                       key={p.id}
                       className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors"
                     >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2 text-cuerpo text-[var(--text-primary)]">
                           <Mail size={13} className="shrink-0 text-[var(--text-muted)]" aria-hidden />
                           {p.email ? (
                             <span className="min-w-0 break-all">{p.email}</span>
                           ) : (
                             <span className="min-w-0 text-[var(--status-warning)]">
                               Sin correo — inválida
-                              <span className="block text-[11px] font-normal text-[var(--text-muted)]">
+                              <span className="block text-caption font-normal text-[var(--text-muted)]">
                                 Ya no se puede usar. Reenvíala con el correo de la persona.
                               </span>
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-6 py-4">
                         <span
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+                          className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-caption font-semibold"
                           style={{ background: bgSuave(color), color }}
                         >
                           {rolLabel(rol)}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">
+                      <td className="px-6 py-4 text-caption text-[var(--text-secondary)]">
                         {p.vencida ? (
                           <span className="font-semibold text-[var(--status-warning)]">
                             Vencida el {formatFechaCL(p.expiresAt)}
@@ -879,7 +879,7 @@ export default function EquipoPage() {
                           formatFechaCL(p.expiresAt)
                         )}
                       </td>
-                      <td className="px-5 py-4 text-right">
+                      <td className="px-6 py-4 text-right">
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           {puedeGestionar && !p.email && (
                             <B2BButton
@@ -924,7 +924,7 @@ export default function EquipoPage() {
                             <button
                               onClick={() => void revocar(p.id)}
                               disabled={revocando === p.id}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                              className="inline-flex items-center gap-2 text-caption font-semibold text-[var(--status-error)] hover:text-[var(--status-error)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] hover:border-[color-mix(in_srgb,var(--status-error)_60%,transparent)] px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
                             >
                               <X size={12} />
                               {revocando === p.id ? "Revocando…" : "Revocar"}
@@ -962,9 +962,9 @@ export default function EquipoPage() {
               value={enlaceManual}
               aria-label="Enlace de invitación"
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none foco-visible"
+              className="w-full min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-secondary)] font-mono outline-none foco-visible"
             />
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               Solo funciona con el correo invitado y vale por 7 días.
             </p>
           </div>
@@ -1010,10 +1010,10 @@ export default function EquipoPage() {
             )
           }
         >
-          <div className="space-y-5">
+          <div className="space-y-6">
             {/* Selector de rol */}
             <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
+              <label className="block text-caption font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
                 Rol del nuevo miembro
               </label>
 
@@ -1022,7 +1022,7 @@ export default function EquipoPage() {
                 onClick={() => setShowRolePicker(!showRolePicker)}
                 className="w-full flex items-center justify-between p-4 bg-[var(--bg-base)] border border-[var(--border-default)] hover:border-[var(--primary)] transition-colors text-left"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-4 min-w-0">
                   <div
                     className="w-9 h-9 flex items-center justify-center text-[var(--bg-surface)] shrink-0"
                     style={{ background: selectedRole.color }}
@@ -1030,10 +1030,10 @@ export default function EquipoPage() {
                     {selectedRole.icon}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
                       {selectedRole.label}
                     </p>
-                    <p className="text-xs text-[var(--text-secondary)] truncate">
+                    <p className="text-caption text-[var(--text-secondary)] truncate">
                       {modulosSeleccionado.slice(0, 3).join(", ") || "Sin módulos habilitados"}
                       {modulosSeleccionado.length > 3 ? "…" : ""}
                     </p>
@@ -1059,7 +1059,7 @@ export default function EquipoPage() {
                         setSelectedRole(rol);
                         setShowRolePicker(false);
                       }}
-                      className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-surface)] transition-colors ${
+                      className={`w-full flex items-center gap-4 px-4 py-4 text-left hover:bg-[var(--bg-surface)] transition-colors ${
                         selectedRole.id === rol.id
                           ? "bg-[var(--bg-surface)]"
                           : ""
@@ -1072,10 +1072,10 @@ export default function EquipoPage() {
                         {rol.icon}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-[var(--text-primary)]">
+                        <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
                           {rol.label}
                         </p>
-                        <p className="text-xs text-[var(--text-secondary)] truncate">
+                        <p className="text-caption text-[var(--text-secondary)] truncate">
                           {rol.descripcion}
                         </p>
                       </div>
@@ -1092,16 +1092,16 @@ export default function EquipoPage() {
 
               {/* Módulos del rol seleccionado (derivados de PERMISSIONS) */}
               {!showRolePicker && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2 flex flex-wrap gap-2">
                   {modulosSeleccionado.length === 0 && (
-                    <span className="text-xs text-[var(--text-muted)]">
+                    <span className="text-caption text-[var(--text-muted)]">
                       Este rol no tiene módulos habilitados todavía.
                     </span>
                   )}
                   {modulosSeleccionado.map((m) => (
                     <span
                       key={m}
-                      className="text-xs px-2 py-0.5 font-medium"
+                      className="text-caption px-2 py-0.5 font-medium"
                       style={{
                         background: bgSuave(selectedRole.color),
                         color: selectedRole.color,
@@ -1116,7 +1116,7 @@ export default function EquipoPage() {
 
             {/* Email */}
             <div>
-              <label htmlFor="equipo-correo-electronico-opcional" className="block text-xs font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
+              <label htmlFor="equipo-correo-electronico-opcional" className="block text-caption font-semibold text-[var(--text-secondary)] mb-2 uppercase tracking-widest">
                 Correo Electrónico{" "}
                 <span className="normal-case font-normal">(obligatorio)</span>
               </label>
@@ -1126,27 +1126,27 @@ export default function EquipoPage() {
                 placeholder="juan@constructora.cl"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)] transition-colors placeholder:text-[var(--text-muted)]"
+                className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-4 text-cuerpo text-[var(--text-primary)] outline-none focus:border-[var(--primary)] transition-colors placeholder:text-[var(--text-muted)]"
               />
             </div>
 
             {/* Enlace generado */}
             {generatedLink && (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {emailSentStatus ? (
-                  <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] p-3 flex gap-3 items-start">
-                    <Mail size={16} className="mt-0.5 shrink-0" />
+                  <div className="bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] text-[var(--status-success)] p-4 flex gap-4 items-start">
+                    <Mail size={16} className="mt-2 shrink-0" />
                     <div>
-                      <p className="text-sm font-semibold">
+                      <p className="text-cuerpo font-semibold">
                         Invitación enviada por correo
                       </p>
-                      <p className="text-xs opacity-90 mt-0.5">
+                      <p className="text-caption opacity-90 mt-2">
                         Se envió un correo a {inviteEmail.trim()}. El enlace es válido por 7 días.
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     Enlace generado — válido por <strong>7 días</strong>.{" "}
                     No se pudo enviar el correo automático, pero puedes compartir este
                     enlace: solo funciona con el correo {inviteEmail.trim()}.
@@ -1158,7 +1158,7 @@ export default function EquipoPage() {
                     readOnly
                     value={generatedLink}
                     aria-label="Enlace de invitación"
-                    className="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-3 py-2.5 text-xs text-[var(--text-secondary)] font-mono outline-none foco-visible"
+                    className="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-secondary)] font-mono outline-none foco-visible"
                   />
                   <B2BButton
                     type="button"

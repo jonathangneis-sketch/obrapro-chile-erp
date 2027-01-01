@@ -20,16 +20,16 @@ export function KpisPlanSemanal({ resumen }: { resumen: ResumenPlanSemanal }) {
               className="h-2 w-2 bg-[var(--primary)]"
               aria-hidden
             />
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
               PPC (plan completado)
             </span>
           </div>
-          <p className="mt-4 font-mono text-5xl font-black leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
+          <p className="mt-4 font-mono text-titulo font-black leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
             {formatPorcentaje(ppc, 0)}
           </p>
         </div>
 
-        <div className="mt-6 flex items-center gap-3">
+        <div className="mt-6 flex items-center gap-4">
           <div className="relative h-3 flex-1 border border-[var(--border-default)] bg-[var(--bg-base)]">
             <div
               style={{ width: `${ppc}%` }}
@@ -41,7 +41,7 @@ export function KpisPlanSemanal({ resumen }: { resumen: ResumenPlanSemanal }) {
               )}
             />
           </div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+          <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">
             {tono === "success"
               ? "Óptimo"
               : tono === "warning"

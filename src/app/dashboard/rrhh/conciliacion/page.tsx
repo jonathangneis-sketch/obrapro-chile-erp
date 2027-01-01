@@ -123,7 +123,7 @@ export default function ConciliacionPage() {
           titulo="Conciliador de jornada"
           descripcion="Aprobación de horas extraordinarias reales para liquidaciones de sueldo."
         >
-          <p className="mt-3 inline-flex font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--status-warning)]">
+          <p className="mt-4 inline-flex font-mono text-caption font-bold uppercase tracking-wider text-[var(--status-warning)]">
             Art. 31 y 33 (Código del Trabajo)
           </p>
         </EncabezadoPagina>
@@ -131,36 +131,36 @@ export default function ConciliacionPage() {
         {/* Resumen */}
         <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-4">
           <div 
-            className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
+            className="p-6 rounded-2xl border shadow-sm flex items-center gap-4"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
             <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-info)_12%,transparent)] flex items-center justify-center text-[var(--status-info)]">
               <Clock size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Total Horas Extras</p>
-              <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalHorasExtras.toLocaleString('es-CL', { maximumFractionDigits: 1 })} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>hrs</span></p>
+              <p className="text-cuerpo font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Total Horas Extras</p>
+              <p className="text-titulo font-black" style={{ color: 'var(--text-primary)' }}>{totalHorasExtras.toLocaleString('es-CL', { maximumFractionDigits: 1 })} <span className="text-cuerpo font-medium" style={{ color: 'var(--text-secondary)' }}>hrs</span></p>
             </div>
           </div>
           <div 
-            className="p-5 rounded-2xl border shadow-sm flex items-center gap-4"
+            className="p-6 rounded-2xl border shadow-sm flex items-center gap-4"
             style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
           >
             <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] flex items-center justify-center text-[var(--status-warning)]">
               <AlertTriangle size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Por Aprobar</p>
-              <p className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{totalPendientes} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>registros</span></p>
+              <p className="text-cuerpo font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Por Aprobar</p>
+              <p className="text-titulo font-black" style={{ color: 'var(--text-primary)' }}>{totalPendientes} <span className="text-cuerpo font-medium" style={{ color: 'var(--text-secondary)' }}>registros</span></p>
             </div>
           </div>
-          <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-5 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] shadow-sm flex items-center gap-4">
+          <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] shadow-sm flex items-center gap-4">
             <div className="w-12 h-12 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] flex items-center justify-center text-[var(--status-error)]">
               <ShieldAlert size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[var(--status-error)] uppercase tracking-wider">Alertas Legales (DT)</p>
-              <p className="text-2xl font-black text-[var(--status-error)]">{totalInfracciones} <span className="text-sm font-medium text-[var(--status-error)]">{totalInfracciones === 1 ? 'día sobre el límite' : 'días sobre el límite'}</span></p>
+              <p className="text-cuerpo font-bold text-[var(--status-error)] uppercase tracking-wider">Alertas Legales (DT)</p>
+              <p className="text-titulo font-black text-[var(--status-error)]">{totalInfracciones} <span className="text-cuerpo font-medium text-[var(--status-error)]">{totalInfracciones === 1 ? 'día sobre el límite' : 'días sobre el límite'}</span></p>
             </div>
           </div>
         </div>
@@ -174,11 +174,11 @@ export default function ConciliacionPage() {
             {loading ? (
               <div className="p-12 text-center" style={{ color: 'var(--text-secondary)' }}>Cargando marcajes...</div>
             ) : errorCarga ? (
-              <div className="p-12 text-center space-y-3" role="alert">
+              <div className="p-12 text-center space-y-4" role="alert">
                 <p style={{ color: 'var(--status-error)' }}>{errorCarga}</p>
                 <button
                   onClick={() => void fetchRegistros()}
-                  className="px-4 py-2 rounded-xl text-sm font-bold border"
+                  className="px-4 py-2 rounded-xl text-cuerpo font-bold border"
                   style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                 >
                   Reintentar
@@ -190,11 +190,11 @@ export default function ConciliacionPage() {
             <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
                 <tr className="border-b" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Trabajador / Fecha</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Jornada Ordinaria</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Horas Extras</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Estado</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-right" style={{ color: 'var(--text-secondary)' }}>Aprobación</th>
+                  <th className="px-6 py-4 text-caption font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Trabajador / Fecha</th>
+                  <th className="px-6 py-4 text-caption font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Jornada Ordinaria</th>
+                  <th className="px-6 py-4 text-caption font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Horas Extras</th>
+                  <th className="px-6 py-4 text-caption font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Estado</th>
+                  <th className="px-6 py-4 text-caption font-bold uppercase tracking-wider text-right" style={{ color: 'var(--text-secondary)' }}>Aprobación</th>
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--border-default)' }}>
@@ -202,9 +202,9 @@ export default function ConciliacionPage() {
                   <tr key={r.id} className="hover:bg-[var(--bg-surface)] transition-colors">
                     <td className="px-6 py-4">
                       <p className="font-bold break-words" style={{ color: 'var(--text-primary)' }}>{r.trabajadorNombre}</p>
-                      <p className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{formatFechaCL(r.fecha)}</p>
+                      <p className="text-caption font-mono" style={{ color: 'var(--text-secondary)' }}>{formatFechaCL(r.fecha)}</p>
                       {r.horasExtra > LIMITE_HORAS_EXTRA_DIA && (
-                        <span className="inline-flex mt-2 items-center gap-1 text-[10px] font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
+                        <span className="inline-flex mt-2 items-center gap-2 text-caption font-bold px-2 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
                           <ShieldAlert size={12} aria-hidden /> Excede 2 hrs/día (Art. 31)
                         </span>
                       )}
@@ -214,9 +214,9 @@ export default function ConciliacionPage() {
                       <span className={`font-mono font-bold ${r.horasExtra > LIMITE_HORAS_EXTRA_DIA ? 'text-[var(--status-error)]' : 'text-[var(--status-info)]'}`}>{(r.horasExtra ?? 0).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} hrs</span>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] text-xs font-bold rounded-full">Pendiente</span>}
-                      {r.estadoHorasExtra === "aprobado" && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] text-xs font-bold rounded-full">Aprobado</span>}
-                      {r.estadoHorasExtra === "rechazado" && <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] text-xs font-bold rounded-full">Rechazado</span>}
+                      {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") && <span className="px-4 py-1 bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] text-caption font-bold rounded-full">Pendiente</span>}
+                      {r.estadoHorasExtra === "aprobado" && <span className="px-4 py-1 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] text-caption font-bold rounded-full">Aprobado</span>}
+                      {r.estadoHorasExtra === "rechazado" && <span className="px-4 py-1 bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-[var(--status-error)] text-caption font-bold rounded-full">Rechazado</span>}
                     </td>
                     <td className="px-6 py-4 text-right">
                       {(!r.estadoHorasExtra || r.estadoHorasExtra === "pendiente") ? (
@@ -229,7 +229,7 @@ export default function ConciliacionPage() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>Procesado</span>
+                        <span className="text-caption font-bold" style={{ color: 'var(--text-secondary)' }}>Procesado</span>
                       )}
                     </td>
                   </tr>

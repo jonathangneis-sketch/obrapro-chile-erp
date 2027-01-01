@@ -133,12 +133,13 @@ function KpiCard({
 }) {
   return (
     <motion.div
+      data-kpi
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group relative flex flex-col justify-between overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-card cursor-default"
+      className="group relative flex flex-col justify-between overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-card cursor-default"
     >
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] truncate">
+        <h3 className="text-caption font-black text-[var(--text-muted)] uppercase tracking-[0.2em] truncate">
           {title}
         </h3>
         <div
@@ -148,17 +149,17 @@ function KpiCard({
         </div>
       </div>
       <div className="relative z-10 flex flex-col min-w-0">
-        <div className="text-2xl @2xl:text-3xl font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
+        <div className="text-titulo @2xl:text-titulo font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
           {value}
         </div>
         {sub && (
-          <p className="text-[11px] font-medium text-[var(--text-muted)] mt-1.5 truncate">
+          <p className="text-caption font-medium text-[var(--text-muted)] mt-2 truncate">
             {sub}
           </p>
         )}
         {trend && (
           <div
-            className={`flex items-center gap-1 mt-2 text-[10px] font-bold px-2 py-0.5 rounded-full w-fit ${
+            className={`flex items-center gap-2 mt-2 text-caption font-bold px-2 py-0.5 rounded-full w-fit ${
               trend.value >= 0
                 ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)]"
                 : "bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)]"
@@ -214,19 +215,19 @@ function KanbanCard({
       )}
 
       {/* Header */}
-      <div className="flex justify-between items-start mb-3 gap-2">
+      <div className="flex justify-between items-start mb-4 gap-2">
         <span
           title={op.id}
-          className="min-w-0 text-[10px] font-black px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)] font-mono truncate max-w-[120px]"
+          className="min-w-0 text-caption font-black px-2 py-0.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)] font-mono truncate max-w-[120px]"
         >
           {op.id}
         </span>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[9.5px] uppercase tracking-widest font-black px-1.5 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-caption uppercase tracking-widest font-black px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)]">
             {op.tipo}
           </span>
           <span
-            className={`text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 border ${
+            className={`text-caption font-black px-2 py-0.5 rounded-full flex items-center gap-2 border ${
               op.matchScore >= 90
                 ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                 : "bg-[var(--bg-base)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
@@ -239,22 +240,22 @@ function KanbanCard({
       </div>
 
       {/* Título */}
-      <h4 className="font-bold text-[13px] text-[var(--text-primary)] leading-snug mb-1 line-clamp-2 group-hover:text-[var(--primary)] transition-colors">
+      <h4 className="font-bold text-caption text-[var(--text-primary)] leading-snug mb-2 line-clamp-2 group-hover:text-[var(--primary)] transition-colors">
         {op.objeto}
       </h4>
-      <p className="text-[11px] font-medium text-[var(--text-muted)] line-clamp-1 flex items-center gap-1 mb-3">
+      <p className="text-caption font-medium text-[var(--text-muted)] line-clamp-1 flex items-center gap-2 mb-4">
         <Building2 size={10} className="text-[var(--text-muted)] shrink-0" />
         {op.organismo}
       </p>
 
       {/* Progress bar de tareas */}
       {totalTareas > 0 && (
-        <div className="mb-3">
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-[9.5px] text-[var(--text-muted)] font-bold uppercase tracking-[0.05em]">
+        <div className="mb-4">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-caption text-[var(--text-muted)] font-bold uppercase tracking-[0.05em]">
               Tareas {tareasOk}/{totalTareas}
             </span>
-            <span className="text-[9.5px] font-black text-[var(--text-muted)]">
+            <span className="text-caption font-black text-[var(--text-muted)]">
               {progreso}%
             </span>
           </div>
@@ -274,26 +275,26 @@ function KanbanCard({
       )}
 
       {/* Footer */}
-      <div className="flex flex-wrap items-end justify-between pt-3 border-t border-[var(--border-subtle)] gap-2 mt-auto">
+      <div className="flex flex-wrap items-end justify-between pt-4 border-t border-[var(--border-subtle)] gap-2 mt-auto">
         <div className="min-w-0">
-          <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold tracking-[0.15em] mb-0.5">
+          <p className="text-caption text-[var(--text-muted)] uppercase font-bold tracking-[0.15em] mb-2">
             Presupuesto
           </p>
-          <p className="text-[13px] font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
+          <p className="text-caption font-black text-[var(--text-primary)] font-mono tracking-tight truncate">
             {fmtMillones(op.monto)}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {garantiasActivas > 0 && (
-            <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-1.5 py-0.5 rounded-md">
+            <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-2 py-0.5 rounded-md">
               <ShieldCheck size={10} />
-              <span className="text-[9.5px] font-bold">{garantiasActivas}</span>
+              <span className="text-caption font-bold">{garantiasActivas}</span>
             </div>
           )}
           {hayPagoVencido && (
-            <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-1.5 py-0.5 rounded-md">
+            <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] px-2 py-0.5 rounded-md">
               <AlertTriangle size={10} />
-              <span className="text-[9.5px] font-bold">Cobro</span>
+              <span className="text-caption font-bold">Cobro</span>
             </div>
           )}
           <CountdownBadge fechaCierre={new Date(op.fechaCierre)} />
@@ -311,33 +312,33 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
       onClick={onClick}
       className="group hover:bg-[color-mix(in_srgb,var(--primary)_4%,transparent)] cursor-pointer transition-colors border-b border-[var(--border-subtle)] last:border-0"
     >
-      <td className="px-5 py-4 align-top">
-        <span className="font-mono text-[11px] font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-2 py-1 rounded border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
+      <td className="px-6 py-4 align-top">
+        <span className="font-mono text-caption font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-2 py-1 rounded border border-[color-mix(in_srgb,var(--primary)_20%,transparent)]">
           {op.id}
         </span>
       </td>
-      <td className="px-5 py-4 align-top">
-        <p className="font-bold text-sm text-[var(--text-primary)] max-w-[320px] line-clamp-2 group-hover:text-[var(--primary)] transition-colors leading-snug">
+      <td className="px-6 py-4 align-top">
+        <p className="font-bold text-cuerpo text-[var(--text-primary)] max-w-[320px] line-clamp-2 group-hover:text-[var(--primary)] transition-colors leading-snug">
           {op.objeto}
         </p>
-        <div className="flex items-center gap-1.5 mt-1.5 text-[11px] font-medium text-[var(--text-muted)] truncate max-w-[320px]">
+        <div className="flex items-center gap-2 mt-2 text-caption font-medium text-[var(--text-muted)] truncate max-w-[320px]">
           <Map size={11} className="text-[var(--text-muted)] shrink-0" />
           {op.organismo}
         </div>
       </td>
-      <td className="px-5 py-4 align-top">
-        <span className="text-[10px] font-black px-2 py-1 rounded-md bg-[var(--bg-base)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+      <td className="px-6 py-4 align-top">
+        <span className="text-caption font-black px-2 py-1 rounded-md bg-[var(--bg-base)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
           {op.tipo}
         </span>
       </td>
-      <td className="px-5 py-4 align-top font-black font-mono text-[var(--text-primary)] text-sm tracking-tight whitespace-nowrap">
+      <td className="px-6 py-4 align-top font-black font-mono text-[var(--text-primary)] text-cuerpo tracking-tight whitespace-nowrap">
         {fmtMillones(op.monto)}
       </td>
-      <td className="px-5 py-4 align-top">
-        <div className="flex items-center gap-2 mb-1">
+      <td className="px-6 py-4 align-top">
+        <div className="flex items-center gap-2 mb-2">
           <Clock size={12} className="text-[var(--text-muted)] shrink-0" />
           <span
-            className={`font-mono text-xs font-bold ${
+            className={`font-mono text-caption font-bold ${
               dias <= 1
                 ? "text-[var(--status-error)]"
                 : dias <= 3
@@ -348,16 +349,16 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
             {dias < 0 ? "Cerrada" : `${dias}d`}
           </span>
         </div>
-        <p className="text-[10px] text-[var(--text-muted)] font-mono">
+        <p className="text-caption text-[var(--text-muted)] font-mono">
           {formatFechaConOpciones(new Date(op.fechaCierre), {
             day: "2-digit",
             month: "short",
           })}
         </p>
       </td>
-      <td className="px-5 py-4 align-top">
+      <td className="px-6 py-4 align-top">
         <div className="w-24">
-          <div className="h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden mb-1.5">
+          <div className="h-1.5 bg-[var(--border-subtle)] rounded-full overflow-hidden mb-2">
             <div
               className={`h-full rounded-full transition-[width] ${
                 op.matchScore >= 90
@@ -368,7 +369,7 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
             />
           </div>
           <span
-            className={`text-[10px] font-black ${
+            className={`text-caption font-black ${
               op.matchScore >= 90
                 ? "text-[var(--status-success)]"
                 : "text-[var(--text-muted)]"
@@ -378,8 +379,8 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
           </span>
         </div>
       </td>
-      <td className="px-5 py-4 align-top text-right">
-        <span className="px-2.5 py-1 rounded-md bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold text-[10px] uppercase tracking-widest border border-[var(--border-subtle)]">
+      <td className="px-6 py-4 align-top text-right">
+        <span className="px-2 py-1 rounded-md bg-[var(--bg-base)] text-[var(--text-secondary)] font-bold text-caption uppercase tracking-widest border border-[var(--border-subtle)]">
           {op.etapaLocal}
         </span>
       </td>
@@ -705,6 +706,11 @@ export default function LicitacionesEstudiosPage() {
         icono={Radar}
         titulo="Estudios y licitaciones"
         className="!mb-0"
+        dato={{
+          valor: fmtMillones(montoEnPipeline),
+          etiqueta: "Monto pipeline",
+          nota: "Proyección bruta estimada",
+        }}
         acciones={
           <B2BButton
             variant="outline"
@@ -717,9 +723,9 @@ export default function LicitacionesEstudiosPage() {
         }
       >
         {urgentes > 0 && (
-          <div className="flex items-center gap-2 mt-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] px-3 py-1.5 rounded-lg w-fit max-w-full">
+          <div className="flex items-center gap-2 mt-4 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] text-[var(--status-error)] px-4 py-2 rounded-lg w-fit max-w-full">
             <AlertOctagon size={13} className="shrink-0" />
-            <span className="text-xs font-bold tracking-tight">
+            <span className="text-caption font-bold tracking-tight">
               {urgentes} licitación{urgentes > 1 ? "es" : ""} crítica
               {urgentes > 1 ? "s" : ""} (cierre ≤ 3 días)
             </span>
@@ -728,19 +734,12 @@ export default function LicitacionesEstudiosPage() {
       </EncabezadoPagina>
 
       {/* ── KPIs ── */}
-      <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 @min-[1500px]:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
         <KpiCard
           title="En Estudio"
           value={enEstudio}
           sub="Requieren atención técnica"
           icon={Target}
-          colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
-        />
-        <KpiCard
-          title="Monto Pipeline"
-          value={fmtMillones(montoEnPipeline)}
-          sub="Proyección bruta estimada"
-          icon={TrendingUp}
           colorClass="bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
         />
         <KpiCard
@@ -769,7 +768,7 @@ export default function LicitacionesEstudiosPage() {
           value={fmtMillones(enCobranza)}
           sub={
             pagosVencidos > 0
-              ? `⚠ ${pagosVencidos} vencido(s) — Ley 19.983`
+              ? `${pagosVencidos} vencido(s) — Ley 19.983`
               : "Facturas pendientes de pago"
           }
           icon={CreditCard}
@@ -782,14 +781,14 @@ export default function LicitacionesEstudiosPage() {
       </div>
 
       {/* ── BARRA DE NAVEGACIÓN Y BÚSQUEDA ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2.5 flex flex-col @5xl:flex-row items-center justify-between gap-3 shadow-sm">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2 flex flex-col @5xl:flex-row items-center justify-between gap-4 shadow-sm">
         {/* View tabs */}
-        <div className="flex gap-1 w-full min-w-0 @5xl:w-auto overflow-x-auto custom-scrollbar">
+        <div className="flex gap-2 w-full min-w-0 @5xl:w-auto overflow-x-auto custom-scrollbar">
           {viewTabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setViewMode(tab.id)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors flex items-center gap-2 shrink-0 whitespace-nowrap relative ${
+              className={`px-4 py-2 rounded-xl text-cuerpo font-bold transition-colors flex items-center gap-2 shrink-0 whitespace-nowrap relative ${
                 viewMode === tab.id
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-md"
                   : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -799,7 +798,7 @@ export default function LicitacionesEstudiosPage() {
               {tab.label}
               {tab.badge && (
                 <span
-                  className={`text-[9.5px] font-black px-1.5 py-0.5 rounded ml-1 uppercase tracking-widest ${
+                  className={`text-caption font-black px-2 py-0.5 rounded ml-1 uppercase tracking-widest ${
                     tab.badge === "Pro"
                       ? "bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] text-[var(--primary)]"
                       : tab.badge === "!"
@@ -826,12 +825,12 @@ export default function LicitacionesEstudiosPage() {
               placeholder="Buscar ID, organismo, objeto..."
               value={filtros.buscar}
               onChange={(e) => setFiltros({ buscar: e.target.value })}
-              className="w-full pl-9 pr-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] font-medium transition-colors"
+              className="w-full pl-9 pr-4 py-2 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-cuerpo focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] font-medium transition-colors"
             />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-colors ${
+            className={`flex shrink-0 items-center gap-2 px-4 py-2 rounded-xl border text-cuerpo font-bold transition-colors ${
               showFilters
                 ? "bg-[var(--bg-relleno)] text-[var(--text-primary)] border-transparent"
                 : "bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
@@ -852,15 +851,15 @@ export default function LicitacionesEstudiosPage() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-5 gap-3">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 grid grid-cols-1 @sm:grid-cols-2 @4xl:grid-cols-5 gap-4">
               <div>
-                <label htmlFor="licitaciones-estudios-tipo" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="licitaciones-estudios-tipo" className="text-caption font-black text-[var(--text-muted)] uppercase mb-2 block">
                   Tipo
                 </label>
                 <select id="licitaciones-estudios-tipo"
                   value={filtros.tipo}
                   onChange={(e) => setFiltros({ tipo: e.target.value })}
-                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
+                  className="w-full px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-caption font-bold focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
                 >
                   <option value="todos">Todos</option>
                   <option value="L1">L1 (≤100 UTM)</option>
@@ -872,13 +871,13 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="licitaciones-estudios-region" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="licitaciones-estudios-region" className="text-caption font-black text-[var(--text-muted)] uppercase mb-2 block">
                   Región
                 </label>
                 <select id="licitaciones-estudios-region"
                   value={filtros.region}
                   onChange={(e) => setFiltros({ region: e.target.value })}
-                  className="w-full px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-xs font-bold focus:outline-none"
+                  className="w-full px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg text-caption font-bold focus:outline-none"
                 >
                   <option value="todas">Todas</option>
                   <option value="Metropolitana">RM</option>
@@ -890,7 +889,7 @@ export default function LicitacionesEstudiosPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="licitaciones-estudios-score-minimo" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 flex justify-between">
+                <label htmlFor="licitaciones-estudios-score-minimo" className="text-caption font-black text-[var(--text-muted)] uppercase mb-2 flex justify-between">
                   <span>Score Mínimo</span>
                   <span className="text-[var(--primary)]">
                     {filtros.scoreMin}%
@@ -918,7 +917,7 @@ export default function LicitacionesEstudiosPage() {
                     }
                     className="w-4 h-4 rounded border-[var(--border-default)] text-[var(--primary)] focus:ring-[var(--primary)]"
                   />
-                  <span className="text-sm font-bold text-[var(--text-secondary)]">
+                  <span className="text-cuerpo font-bold text-[var(--text-secondary)]">
                     Solo urgentes (≤3d)
                   </span>
                 </label>
@@ -934,7 +933,7 @@ export default function LicitacionesEstudiosPage() {
                       urgentesOnly: false,
                     })
                   }
-                  className="w-full py-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text-secondary)] border border-[var(--border-subtle)] rounded-xl transition-colors"
+                  className="w-full py-2 text-cuerpo font-bold text-[var(--text-muted)] hover:text-[var(--text-secondary)] border border-[var(--border-subtle)] rounded-xl transition-colors"
                 >
                   Limpiar filtros
                 </button>
@@ -948,12 +947,12 @@ export default function LicitacionesEstudiosPage() {
           VISTA 1: PIPELINE
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "kanban" && (
-        <div className="flex-1 flex flex-col gap-3">
+        <div className="flex-1 flex flex-col gap-4">
           {/* Sub-toggle Layout */}
-          <div className="flex items-center gap-1 self-end bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-1 shadow-sm">
+          <div className="flex items-center gap-2 self-end bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-1 shadow-sm">
             <button
               onClick={() => setLayoutMode("lista")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-caption font-bold transition-colors ${
                 layoutMode === "lista"
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow"
                   : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -963,7 +962,7 @@ export default function LicitacionesEstudiosPage() {
             </button>
             <button
               onClick={() => setLayoutMode("kanban")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-caption font-bold transition-colors ${
                 layoutMode === "kanban"
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow"
                   : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -975,7 +974,7 @@ export default function LicitacionesEstudiosPage() {
 
           {/* ── LISTA AGRUPADA POR ETAPA ── */}
           {layoutMode === "lista" && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {ETAPAS.map((etapa) => {
                 const ops = opsFiltradas.filter((o) => o.etapaLocal === etapa);
                 const config = ETAPA_CONFIG[etapa];
@@ -1000,22 +999,22 @@ export default function LicitacionesEstudiosPage() {
                     {/* Header grupo */}
                     <button
                       onClick={toggleColapso}
-                      className="w-full flex items-center justify-between gap-3 px-4 @md:px-5 py-3.5 hover:bg-[var(--bg-elevated)] transition-colors group"
+                      className="w-full flex items-center justify-between gap-4 px-4 @md:px-6 py-4 hover:bg-[var(--bg-elevated)] transition-colors group"
                     >
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                         <div
                           className={`w-2.5 h-2.5 shrink-0 rounded-full ${config.dot}`}
                         />
                         <span
-                          className={`font-black text-[11px] uppercase tracking-[0.15em] ${config.color}`}
+                          className={`font-black text-caption uppercase tracking-[0.15em] ${config.color}`}
                         >
                           {etapa}
                         </span>
-                        <span className="text-[10px] font-black bg-[var(--bg-base)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
+                        <span className="text-caption font-black bg-[var(--bg-base)] text-[var(--text-secondary)] px-2 py-0.5 rounded-full">
                           {ops.length}
                         </span>
                         {montoEtapa > 0 && (
-                          <span className="text-[10px] font-mono text-[var(--text-muted)] hidden @2xl:block">
+                          <span className="text-caption font-mono text-[var(--text-muted)] hidden @2xl:block">
                             {fmtMillones(montoEtapa)} en pipeline
                           </span>
                         )}
@@ -1039,14 +1038,14 @@ export default function LicitacionesEstudiosPage() {
                           className="overflow-hidden"
                         >
                           {ops.length === 0 ? (
-                            <div className="flex items-center gap-3 px-5 py-4 border-t border-[var(--border-subtle)]">
+                            <div className="flex items-center gap-4 px-6 py-4 border-t border-[var(--border-subtle)]">
                               <div className="w-7 h-7 rounded-lg bg-[var(--bg-base)] flex items-center justify-center shrink-0">
                                 <Target
                                   size={13}
                                   className="text-[var(--text-muted)]"
                                 />
                               </div>
-                              <p className="text-xs text-[var(--text-muted)] font-medium">
+                              <p className="text-caption text-[var(--text-muted)] font-medium">
                                 Sin oportunidades en esta etapa — arrastra desde
                                 otra columna o sincroniza el Radar
                               </p>
@@ -1075,13 +1074,13 @@ export default function LicitacionesEstudiosPage() {
                                 return (
                                   <div
                                     key={op.id}
-                                    className="flex items-start gap-3 @md:gap-4 px-4 @md:px-5 py-4 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer group"
+                                    className="flex items-start gap-4 @md:gap-4 px-4 @md:px-6 py-4 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer group"
                                     onClick={() => setSelectedOp(op)}
                                   >
                                     {/* Score pill */}
-                                    <div className="shrink-0 flex flex-col items-center gap-1 pt-0.5">
+                                    <div className="shrink-0 flex flex-col items-center gap-2 pt-0.5">
                                       <div
-                                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-black border ${
+                                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-caption font-black border ${
                                           op.matchScore >= 90
                                             ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] "
                                             : op.matchScore >= 75
@@ -1095,21 +1094,21 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Info principal */}
                                     <div className="flex-1 min-w-0">
-                                      <div className="flex items-start gap-2 flex-wrap mb-1">
-                                        <span className="font-mono text-[10px] font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-1.5 py-0.5 rounded border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] max-w-full break-all">
+                                      <div className="flex items-start gap-2 flex-wrap mb-2">
+                                        <span className="font-mono text-caption font-black text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] max-w-full break-all">
                                           {op.id}
                                         </span>
-                                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
+                                        <span className="text-caption font-black px-2 py-0.5 rounded bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0">
                                           {op.tipo}
                                         </span>
                                         {hayPagoVencido && (
-                                          <span className="text-[9.5px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-1.5 py-0.5 rounded-full shrink-0">
-                                            ⚠ Cobro
+                                          <span className="text-caption font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full shrink-0">
+                                            Cobro
                                           </span>
                                         )}
                                         {op.redFlags &&
                                           op.redFlags.length > 0 && (
-                                            <span className="text-[9.5px] font-black bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-1.5 py-0.5 rounded-full shrink-0">
+                                            <span className="text-caption font-black bg-[color-mix(in_srgb,var(--status-warning)_12%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] px-2 py-0.5 rounded-full shrink-0">
                                               {op.redFlags.length} alerta
                                               {op.redFlags.length > 1
                                                 ? "s"
@@ -1118,11 +1117,11 @@ export default function LicitacionesEstudiosPage() {
                                           )}
                                       </div>
 
-                                      <h4 className="break-words font-bold text-sm text-[var(--text-primary)] leading-snug mb-1 group-hover:text-[var(--primary)] transition-colors">
+                                      <h4 className="break-words font-bold text-cuerpo text-[var(--text-primary)] leading-snug mb-2 group-hover:text-[var(--primary)] transition-colors">
                                         {op.objeto}
                                       </h4>
 
-                                      <div className="flex items-center gap-1 min-w-0 text-[11px] text-[var(--text-muted)] mb-2">
+                                      <div className="flex items-center gap-2 min-w-0 text-caption text-[var(--text-muted)] mb-2">
                                         <Building2
                                           size={11}
                                           className="text-[var(--text-muted)] shrink-0"
@@ -1161,7 +1160,7 @@ export default function LicitacionesEstudiosPage() {
                                               style={{ width: `${progreso}%` }}
                                             />
                                           </div>
-                                          <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                                          <span className="text-caption text-[var(--text-muted)] font-mono">
                                             {tareasOk}/{totalTareas} tareas
                                           </span>
                                         </div>
@@ -1170,23 +1169,23 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Monto */}
                                     <div className="shrink-0 text-right hidden @md:block">
-                                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
+                                      <p className="text-caption text-[var(--text-muted)] uppercase font-bold mb-2">
                                         Presupuesto
                                       </p>
-                                      <p className="font-black font-mono text-sm text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                                      <p className="font-black font-mono text-cuerpo text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                                         {fmtMillones(op.monto)}
                                       </p>
                                     </div>
 
                                     {/* Col: Cierre */}
                                     <div className="shrink-0 text-right hidden @xl:block">
-                                      <p className="text-[9.5px] text-[var(--text-muted)] uppercase font-bold mb-0.5">
+                                      <p className="text-caption text-[var(--text-muted)] uppercase font-bold mb-2">
                                         Cierre
                                       </p>
                                       <CountdownBadge
                                         fechaCierre={new Date(op.fechaCierre)}
                                       />
-                                      <p className="text-[10px] text-[var(--text-muted)] font-mono mt-0.5">
+                                      <p className="text-caption text-[var(--text-muted)] font-mono mt-2">
                                         {formatFechaConOpciones(
                                           new Date(op.fechaCierre),
                                           {
@@ -1199,10 +1198,10 @@ export default function LicitacionesEstudiosPage() {
 
                                     {/* Col: Garantías */}
                                     {garantiasActivas > 0 && (
-                                      <div className="shrink-0 hidden @3xl:flex flex-col items-center gap-1">
-                                        <div className="flex items-center gap-1 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-2 py-1 rounded-lg">
+                                      <div className="shrink-0 hidden @3xl:flex flex-col items-center gap-2">
+                                        <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--status-warning)] px-2 py-1 rounded-lg">
                                           <ShieldCheck size={11} />
-                                          <span className="text-[10px] font-bold">
+                                          <span className="text-caption font-bold">
                                             {garantiasActivas} gar.
                                           </span>
                                         </div>
@@ -1222,7 +1221,7 @@ export default function LicitacionesEstudiosPage() {
                                             e.target.value as EtapaLicitacion,
                                           )
                                         }
-                                        className="text-[10px] font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_40%,transparent)] cursor-pointer hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors"
+                                        className="text-caption font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_40%,transparent)] cursor-pointer hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors"
                                       >
                                         {ETAPAS.map((e) => (
                                           <option key={e} value={e}>
@@ -1286,17 +1285,17 @@ export default function LicitacionesEstudiosPage() {
                                 className={`w-2 h-2 shrink-0 rounded-full ${config.dot}`}
                               />
                               <h3
-                                className={`font-black text-[11px] uppercase tracking-widest ${config.color}`}
+                                className={`font-black text-caption uppercase tracking-widest ${config.color}`}
                               >
                                 {etapa}
                               </h3>
                             </div>
-                            <span className="shrink-0 text-[10px] font-black bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
+                            <span className="shrink-0 text-caption font-black bg-[var(--text-primary)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
                               {ops.length}
                             </span>
                           </div>
                           {montoEtapa > 0 && (
-                            <p className="text-[10px] text-[var(--text-muted)] font-mono mt-1 ml-4">
+                            <p className="text-caption text-[var(--text-muted)] font-mono mt-2 ml-4">
                               {fmtMillones(montoEtapa)} en esta etapa
                             </p>
                           )}
@@ -1307,7 +1306,7 @@ export default function LicitacionesEstudiosPage() {
                             <div
                               ref={provided.innerRef}
                               {...provided.droppableProps}
-                              className={`flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar transition-colors rounded-b-none ${
+                              className={`flex-1 p-4 overflow-y-auto space-y-4 custom-scrollbar transition-colors rounded-b-none ${
                                 snap.isDraggingOver
                                   ? config.bgDrop +
                                     " ring-1 ring-inset ring-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
@@ -1316,16 +1315,16 @@ export default function LicitacionesEstudiosPage() {
                             >
                               {ops.length === 0 && !snap.isDraggingOver && (
                                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                                  <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center mb-3">
+                                  <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center mb-4">
                                     <Target
                                       size={18}
                                       className="text-[var(--text-muted)]"
                                     />
                                   </div>
-                                  <p className="text-xs font-bold text-[var(--text-muted)]">
+                                  <p className="text-caption font-bold text-[var(--text-muted)]">
                                     Sin oportunidades
                                   </p>
-                                  <p className="text-[10px] text-[var(--text-muted)] mt-1">
+                                  <p className="text-caption text-[var(--text-muted)] mt-2">
                                     Arrastra o sincroniza el radar
                                   </p>
                                 </div>
@@ -1375,7 +1374,7 @@ export default function LicitacionesEstudiosPage() {
       {viewMode === "radar" && (
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm">
           {/* Toolbar radar */}
-          <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[color-mix(in_srgb,var(--bg-elevated)_30%,transparent)]">
+          <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 bg-[color-mix(in_srgb,var(--bg-elevated)_30%,transparent)]">
             <div className="flex min-w-0 gap-2 overflow-x-auto custom-scrollbar">
               {[
                 "MOP",
@@ -1387,19 +1386,19 @@ export default function LicitacionesEstudiosPage() {
               ].map((tag) => (
                 <button
                   key={tag}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
+                  className="px-4 py-2 rounded-lg border border-[var(--border-subtle)] text-caption font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
                 >
                   {tag}
                 </button>
               ))}
             </div>
-            <div className="text-[11px] text-[var(--text-muted)] font-mono font-black uppercase tracking-wider shrink-0 bg-[var(--bg-base)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)]">
+            <div className="text-caption text-[var(--text-muted)] font-mono font-black uppercase tracking-wider shrink-0 bg-[var(--bg-base)] px-4 py-2 rounded-lg border border-[var(--border-subtle)]">
               {opsFiltradas.length} resultados
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm whitespace-nowrap">
+            <table className="w-full min-w-[900px] text-left text-cuerpo whitespace-nowrap">
               <thead className="bg-[var(--bg-surface)] border-b border-[var(--border-strong)]">
                 <tr>
                   {[
@@ -1413,7 +1412,7 @@ export default function LicitacionesEstudiosPage() {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-4 font-black text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)] bg-[var(--bg-base)]"
+                      className="px-6 py-4 font-black text-caption uppercase tracking-[0.2em] text-[var(--text-muted)] bg-[var(--bg-base)]"
                     >
                       {h}
                     </th>
@@ -1423,8 +1422,8 @@ export default function LicitacionesEstudiosPage() {
               <tbody>
                 {opsFiltradas.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-20 text-center">
-                      <p className="text-sm font-medium text-[var(--text-muted)]">
+                    <td colSpan={7} className="px-6 py-20 text-center">
+                      <p className="text-cuerpo font-medium text-[var(--text-muted)]">
                         Sin resultados. Ajusta los filtros o sincroniza con
                         Mercado Público.
                       </p>
@@ -1450,36 +1449,36 @@ export default function LicitacionesEstudiosPage() {
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "documentos" && (
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @xl:p-6 @3xl:p-8 max-w-4xl">
-          <div className="mb-6 @xl:mb-8 flex flex-col @xl:flex-row @xl:items-end justify-between gap-3">
+          <div className="mb-6 @xl:mb-8 flex flex-col @xl:flex-row @xl:items-end justify-between gap-4">
             <div className="min-w-0">
-              <h2 className="text-xl font-black text-[var(--text-primary)] flex items-center gap-2 mb-1">
+              <h2 className="text-titulo font-black text-[var(--text-primary)] flex items-center gap-2 mb-2">
                 <FileSignature
                   className="shrink-0 text-[var(--primary)]"
                   size={20}
                 />
                 Carpeta Administrativa Legal
               </h2>
-              <p className="text-sm text-[var(--text-muted)]">
+              <p className="text-cuerpo text-[var(--text-muted)]">
                 Documentación de empresa obligatoria para no quedar fuera de
                 bases.
               </p>
             </div>
-            <button className="shrink-0 self-start @xl:self-auto bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2 transition-colors">
+            <button className="shrink-0 self-start @xl:self-auto bg-[var(--text-primary)] hover:brightness-110 text-[var(--bg-surface)] font-bold px-4 py-2 rounded-xl text-cuerpo flex items-center gap-2 transition-colors">
               <Upload size={15} /> Subir Documento
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {documentosEmpresa.length === 0 ? (
               <div className="p-8 border-2 border-dashed border-[var(--border-subtle)] rounded-2xl text-center">
                 <FileText
                   size={32}
-                  className="text-[var(--text-muted)] mx-auto mb-3"
+                  className="text-[var(--text-muted)] mx-auto mb-4"
                 />
-                <p className="text-sm font-bold text-[var(--text-muted)]">
+                <p className="text-cuerpo font-bold text-[var(--text-muted)]">
                   Sin documentos registrados
                 </p>
-                <p className="text-xs text-[var(--text-muted)] mt-1">
+                <p className="text-caption text-[var(--text-muted)] mt-2">
                   Sube tus documentos legales para habilitar el módulo de
                   admisibilidad
                 </p>
@@ -1488,7 +1487,7 @@ export default function LicitacionesEstudiosPage() {
               documentosEmpresa.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-3 p-4 border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]"
+                  className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4 p-4 border border-[var(--border-subtle)] rounded-xl hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors bg-[color-mix(in_srgb,var(--bg-elevated)_50%,transparent)]"
                 >
                   <div className="flex items-start gap-4 min-w-0">
                     <div
@@ -1509,15 +1508,15 @@ export default function LicitacionesEstudiosPage() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-sm text-[var(--text-primary)] flex flex-wrap items-center gap-2 break-words">
+                      <h4 className="font-bold text-cuerpo text-[var(--text-primary)] flex flex-wrap items-center gap-2 break-words">
                         {doc.nombre}
                         {doc.req && (
-                          <span className="text-[9.5px] bg-[var(--border-subtle)] px-1.5 py-0.5 rounded uppercase tracking-wider text-[var(--text-secondary)]">
+                          <span className="text-caption bg-[var(--border-subtle)] px-2 py-0.5 rounded uppercase tracking-wider text-[var(--text-secondary)]">
                             Requisito Base
                           </span>
                         )}
                       </h4>
-                      <p className="text-xs text-[var(--text-muted)] mt-1 font-mono">
+                      <p className="text-caption text-[var(--text-muted)] mt-2 font-mono">
                         Vence: {doc.vigencia} •{" "}
                         <span
                           className={`font-bold ${
@@ -1532,11 +1531,11 @@ export default function LicitacionesEstudiosPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2 shrink-0">
-                    <button className="text-xs font-bold text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] px-3 py-1.5 rounded-lg border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors">
+                    <button className="text-caption font-bold text-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] px-4 py-2 rounded-lg border border-[color-mix(in_srgb,var(--primary)_50%,transparent)] transition-colors">
                       Ver Archivo
                     </button>
                     {doc.estado !== "verde" && (
-                      <button className="text-xs font-bold text-[var(--bg-surface)] bg-[var(--status-error)] hover:brightness-110 px-3 py-1.5 rounded-lg shadow-sm transition-colors">
+                      <button className="text-caption font-bold text-[var(--bg-surface)] bg-[var(--status-error)] hover:brightness-110 px-4 py-2 rounded-lg shadow-sm transition-colors">
                         Renovar
                       </button>
                     )}
@@ -1553,16 +1552,16 @@ export default function LicitacionesEstudiosPage() {
          ══════════════════════════════════════════════════════════════════════ */}
       {viewMode === "cobranza" && (
         <div className="space-y-4 max-w-4xl">
-          <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-5 flex items-start gap-4">
+          <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-2xl p-6 flex items-start gap-4">
             <CreditCard
               size={20}
-              className="text-[var(--status-info)] shrink-0 mt-0.5"
+              className="text-[var(--status-info)] shrink-0 mt-2"
             />
             <div>
               <p className="font-black text-[var(--status-info)]">
                 Ley 19.983 — Seguimiento de pago a 30 días corridos
               </p>
-              <p className="text-sm text-[var(--status-info)] mt-1">
+              <p className="text-cuerpo text-[var(--status-info)] mt-2">
                 El Estado debe pagar dentro de 30 días corridos desde que recibe
                 la factura, previa recepción conforme. La mora genera interés
                 corriente y una comisión del 1 % del saldo.
@@ -1582,33 +1581,33 @@ export default function LicitacionesEstudiosPage() {
                 <div
                   key={op.id}
                   onClick={() => setSelectedOp(op)}
-                  className={`bg-[var(--bg-surface)] border rounded-2xl p-5 cursor-pointer hover:shadow-xl transition-colors ${
+                  className={`bg-[var(--bg-surface)] border rounded-2xl p-6 cursor-pointer hover:shadow-xl transition-colors ${
                     hayVencido
                       ? "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] "
                       : "border-[var(--border-subtle)] "
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-start justify-between gap-4 mb-4">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="font-mono text-xs font-black text-[var(--primary)]">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <span className="font-mono text-caption font-black text-[var(--primary)]">
                           {op.id}
                         </span>
                         {hayVencido && (
-                          <span className="text-[10px] font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
-                            ⚠ Pago Vencido
+                          <span className="text-caption font-black bg-[var(--status-error)] text-[var(--bg-surface)] px-2 py-0.5 rounded-full">
+                            Pago vencido
                           </span>
                         )}
                       </div>
-                      <p className="font-bold text-sm text-[var(--text-primary)] line-clamp-1">
+                      <p className="font-bold text-cuerpo text-[var(--text-primary)] line-clamp-1">
                         {op.objeto}
                       </p>
-                      <p className="break-words text-xs text-[var(--text-muted)] mt-0.5">
+                      <p className="break-words text-caption text-[var(--text-muted)] mt-2">
                         {op.organismo}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">
+                      <p className="text-caption text-[var(--text-muted)] uppercase font-bold">
                         Monto Contrato
                       </p>
                       <p className="font-black font-mono text-[var(--text-primary)]">
@@ -1622,7 +1621,7 @@ export default function LicitacionesEstudiosPage() {
                       {op.pagos.map((p, i) => (
                         <span
                           key={i}
-                          className={`text-[10px] font-bold px-2.5 py-1.5 rounded-lg border ${
+                          className={`text-caption font-bold px-2 py-2 rounded-lg border ${
                             p.estado === "pagada"
                               ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] "
                               : p.estado === "vencida"
@@ -1635,13 +1634,13 @@ export default function LicitacionesEstudiosPage() {
                           {p.estado === "pagada"
                             ? "✓ Pagada"
                             : p.estado === "vencida"
-                              ? "⚠ Vencida"
+                              ? "Vencida"
                               : "En plazo"}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-[var(--text-muted)] italic">
+                    <p className="text-caption text-[var(--text-muted)] italic">
                       Sin facturas registradas — Abre el Copiloto para registrar
                     </p>
                   )}
@@ -1659,7 +1658,7 @@ export default function LicitacionesEstudiosPage() {
               <p className="font-bold text-[var(--text-muted)]">
                 Sin contratos adjudicados aún
               </p>
-              <p className="text-sm text-[var(--text-muted)] mt-1">
+              <p className="text-cuerpo text-[var(--text-muted)] mt-2">
                 Cuando adjudiques licitaciones, podrás hacer seguimiento del
                 pago aquí
               </p>

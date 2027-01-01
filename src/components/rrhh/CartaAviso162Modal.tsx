@@ -165,17 +165,17 @@ export default function CartaAviso162Modal({
         </>
       }
     >
-      <form id="carta-form" onSubmit={handleSubmit} className="space-y-5">
+      <form id="carta-form" onSubmit={handleSubmit} className="space-y-6">
         {/* Causal */}
         <div>
-          <label htmlFor="carta-aviso162modal-causal-de-termino" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-causal-de-termino" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Causal de término
           </label>
           <div className="relative">
             <select id="carta-aviso162modal-causal-de-termino"
               value={causal}
               onChange={(e) => setCausal(e.target.value as CausalFiniquito)}
-              className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
+              className="w-full appearance-none bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] pr-8 focus:outline-none focus:border-[var(--primary)]"
             >
               {CAUSALES_CARTA.map((c) => (
                 <option key={c} value={c}>
@@ -192,7 +192,7 @@ export default function CartaAviso162Modal({
 
         {/* Hechos */}
         <div>
-          <label htmlFor="carta-aviso162modal-hechos-en-que-se-funda-la-causal" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-hechos-en-que-se-funda-la-causal" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Hechos en que se funda la causal{" "}
             <span className="text-[var(--status-error)]">*</span>
           </label>
@@ -202,9 +202,9 @@ export default function CartaAviso162Modal({
             required
             rows={5}
             placeholder="Describe los hechos concretos que fundamentan la causal invocada..."
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
           />
-          <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+          <p className="text-caption text-[var(--text-secondary)] mt-2">
             Art. 162 inc. 1°: la carta debe indicar los hechos en que se funda
             la causal. Sin esta descripción el despido puede ser declarado
             injustificado.
@@ -213,7 +213,7 @@ export default function CartaAviso162Modal({
 
         {/* Fecha de término */}
         <div>
-          <label htmlFor="carta-aviso162modal-fecha-efectiva-de-termino" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-fecha-efectiva-de-termino" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Fecha efectiva de término
           </label>
           <input id="carta-aviso162modal-fecha-efectiva-de-termino"
@@ -221,17 +221,17 @@ export default function CartaAviso162Modal({
             value={fechaTermino}
             onChange={(e) => setFechaTermino(e.target.value)}
             required
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
         {/* Aviso previo / sustitutiva (solo Art. 161) */}
         {requiereAviso && (
-          <div className="space-y-3">
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+          <div className="space-y-4">
+            <label className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Aviso previo (Art. 162 inc. 4°)
             </label>
-            <div className="flex gap-3">
+            <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
@@ -239,7 +239,7 @@ export default function CartaAviso162Modal({
                   onChange={() => setPagaIndemnizacion(true)}
                   className="accent-[var(--primary)]"
                 />
-                <span className="text-sm text-[var(--text-primary)]">
+                <span className="text-cuerpo text-[var(--text-primary)]">
                   Pagar indemnización sustitutiva
                 </span>
               </label>
@@ -250,14 +250,14 @@ export default function CartaAviso162Modal({
                   onChange={() => setPagaIndemnizacion(false)}
                   className="accent-[var(--primary)]"
                 />
-                <span className="text-sm text-[var(--text-primary)]">
+                <span className="text-cuerpo text-[var(--text-primary)]">
                   Dar aviso de 30 días
                 </span>
               </label>
             </div>
             {pagaIndemnizacion && (
               <div>
-                <label htmlFor="carta-aviso162modal-monto-sustitutiva" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                <label htmlFor="carta-aviso162modal-monto-sustitutiva" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                   Monto sustitutiva ($)
                 </label>
                 <input id="carta-aviso162modal-monto-sustitutiva"
@@ -266,7 +266,7 @@ export default function CartaAviso162Modal({
                   onChange={(e) => setMontoSustitutiva(e.target.value)}
                   min={0}
                   placeholder={sueldoBase?.toString() ?? "ej. 650000"}
-                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
             )}
@@ -275,10 +275,10 @@ export default function CartaAviso162Modal({
 
         {/* Cotizaciones pagadas */}
         <div>
-          <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+          <label className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Cotizaciones previsionales (Art. 162 inc. 5°)
           </label>
-          <div className="flex gap-3">
+          <div className="flex gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="radio"
@@ -286,7 +286,7 @@ export default function CartaAviso162Modal({
                 onChange={() => setCotizacionesPagadas(true)}
                 className="accent-[var(--primary)]"
               />
-              <span className="text-sm text-[var(--text-primary)]">
+              <span className="text-cuerpo text-[var(--text-primary)]">
                 Pagadas al día
               </span>
             </label>
@@ -297,14 +297,14 @@ export default function CartaAviso162Modal({
                 onChange={() => setCotizacionesPagadas(false)}
                 className="accent-[var(--primary)]"
               />
-              <span className="text-sm text-[var(--text-secondary)]">
+              <span className="text-cuerpo text-[var(--text-secondary)]">
                 Con morosidad
               </span>
             </label>
           </div>
           {!cotizacionesPagadas && (
-            <p className="text-[11px] text-[var(--status-error)] mt-1 font-bold">
-              ⚠ Con cotizaciones morosas el contrato no se da por terminado
+            <p className="text-caption text-[var(--status-error)] mt-2 font-bold">
+              Con cotizaciones morosas el contrato no se da por terminado
               hasta que el empleador acredite el pago (Art. 162 inc. 5°).
             </p>
           )}
@@ -312,7 +312,7 @@ export default function CartaAviso162Modal({
 
         {/* Folio IT */}
         <div>
-          <label htmlFor="carta-aviso162modal-folio-inspeccion-del-trabajo-opc" className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+          <label htmlFor="carta-aviso162modal-folio-inspeccion-del-trabajo-opc" className="block text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
             Folio Inspección del Trabajo{" "}
             <span className="font-normal">(opc.)</span>
           </label>
@@ -321,11 +321,11 @@ export default function CartaAviso162Modal({
             value={folioInspeccion}
             onChange={(e) => setFolioInspeccion(e.target.value)}
             placeholder="ej. 1234-2026"
-            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
           />
         </div>
 
-        <p className="text-[11px] text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-lg px-3 py-2">
+        <p className="text-caption text-[var(--text-secondary)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] rounded-lg px-4 py-2">
           La carta debe entregarse al trabajador y enviarse a la Inspección del
           Trabajo dentro de los 3 días hábiles siguientes al despido (Art. 162
           CT).

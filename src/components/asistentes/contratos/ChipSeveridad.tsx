@@ -9,7 +9,7 @@ export function ChipSeveridad({ severidad }: { severidad: Severidad }) {
         ? "border-[var(--text-primary)] text-[var(--text-primary)]"
         : "border-[var(--border-default)] text-[var(--text-muted)]";
   return (
-    <span className={`inline-flex items-center border px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-widest ${estilo}`}>
+    <span className={`inline-flex items-center border px-2 py-0.5 font-mono text-caption font-bold uppercase tracking-widest ${estilo}`}>
       Severidad {ETIQUETA_SEVERIDAD[severidad].toLowerCase()}
     </span>
   );

@@ -83,7 +83,7 @@ function Estrellas({
 }) {
   const [hover, setHover] = useState(0);
   return (
-    <div style={{ display: "flex", gap: 2 }}>
+    <div style={{ display: "flex", gap: 8 }}>
       {Array.from({ length: max }).map((_, i) => {
         const filled = (interactive ? hover || value : value) > i;
         return (
@@ -121,36 +121,36 @@ const especialidades = Object.keys(
 
 const inputSt: React.CSSProperties = {
   width: "100%",
-  padding: "8px 10px",
+  padding: "8px 8px",
   background: "var(--bg-elevated)",
   border: "1px solid var(--border-default)",
   borderRadius: 7,
   color: "var(--text-primary)",
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   outline: "none",
 };
 const labelSt: React.CSSProperties = {
-  fontSize: 11,
+  fontSize: "var(--tipo-caption)",
   fontWeight: 600,
   color: "var(--text-secondary)",
 };
 const btnPrimSt: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
-  gap: 6,
-  padding: "8px 14px",
+  gap: 8,
+  padding: "8px 16px",
   borderRadius: 8,
   border: "none",
   background: "var(--primary)",
   color: "var(--text-inverse)",
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   fontWeight: 600,
   cursor: "pointer",
 };
 const btnSecSt: React.CSSProperties = {
-  padding: "8px 14px",
+  padding: "8px 16px",
   borderRadius: 8,
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   cursor: "pointer",
   background: "var(--bg-elevated)",
   border: "1px solid var(--border-default)",
@@ -171,9 +171,9 @@ function Field({
   return (
     <div>
       <label style={labelSt}>{label}</label>
-      <div style={{ marginTop: 4 }}>{children}</div>
+      <div style={{ marginTop: 4.0 }}>{children}</div>
       {error && (
-        <p style={{ color: "var(--status-error)", fontSize: 11, marginTop: 3 }}>{error}</p>
+        <p style={{ color: "var(--status-error)", fontSize: "var(--tipo-caption)", marginTop: 3.0 }}>{error}</p>
       )}
     </div>
   );
@@ -192,20 +192,20 @@ function InfoRow({
 }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-      <span style={{ color: "var(--text-muted)", marginTop: 1, flexShrink: 0 }}>{icon}</span>
+      <span style={{ color: "var(--text-muted)", marginTop: 1.0, flexShrink: 0 }}>{icon}</span>
       <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
         <p
           style={{
-            fontSize: 10,
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-muted)",
-            margin: "0 0 1px",
+            margin: "0 0 1.0px",
           }}
         >
           {label}
         </p>
         <p
           style={{
-            fontSize: 13,
+            fontSize: "var(--tipo-caption)",
             color: "var(--text-primary)",
             margin: 0,
             fontFamily: mono ? "var(--font-mono)" : undefined,
@@ -361,8 +361,8 @@ export default function ProveedoresPage() {
       <div
         style={{
           display: "flex",
-          gap: 10,
-          marginBottom: 20,
+          gap: 8,
+          marginBottom: 24,
           flexWrap: "wrap",
         }}
       >
@@ -433,7 +433,7 @@ export default function ProveedoresPage() {
             display: "flex",
             alignItems: "center",
             gap: 8,
-            padding: 12,
+            padding: 16,
             background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
             border: "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
             borderRadius: 8,
@@ -447,7 +447,7 @@ export default function ProveedoresPage() {
 
       {/* Lista */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: 60 }}>
+        <div style={{ display: "flex", justifyContent: "center", padding: 64 }}>
           <Loader2
             size={24}
             style={{
@@ -457,19 +457,19 @@ export default function ProveedoresPage() {
           />
         </div>
       ) : proveedores.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px" }}>
+        <div style={{ textAlign: "center", padding: "64px 24px" }}>
           <PackageSearch
             size={40}
             style={{
               color: "var(--text-muted)",
-              margin: "0 auto 12px",
+              margin: "0 auto 16px",
               display: "block",
             }}
           />
           <p
             style={{
               color: "var(--text-muted)",
-              fontSize: 14,
+              fontSize: "var(--tipo-cuerpo)",
               margin: "0 0 16px",
             }}
           >
@@ -497,11 +497,11 @@ export default function ProveedoresPage() {
                   border: "1px solid var(--border-default)",
                   borderRadius: 16,
                   cursor: "pointer",
-                  padding: "14px 18px",
+                  padding: "16px 16px",
                   boxShadow: "var(--shadow-card)",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                   {/* Ícono */}
                   <div
                     style={{
@@ -522,7 +522,7 @@ export default function ProveedoresPage() {
                   <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                     <div
                       style={{
-                        fontSize: 13,
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 600,
                         color: "var(--text-primary)",
                         whiteSpace: "nowrap",
@@ -534,7 +534,7 @@ export default function ProveedoresPage() {
                     </div>
                     <div
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                         fontFamily: "var(--font-mono)",
                       }}
@@ -547,7 +547,7 @@ export default function ProveedoresPage() {
                   <div
                     style={{
                       display: "flex",
-                      gap: 4,
+                      gap: 8,
                       flexWrap: "wrap",
                       flex: 1,
                       justifyContent: "center",
@@ -557,8 +557,8 @@ export default function ProveedoresPage() {
                       <span
                         key={esp}
                         style={{
-                          fontSize: 10,
-                          padding: "2px 7px",
+                          fontSize: "var(--tipo-caption)",
+                          padding: "2.0px 8px",
                           borderRadius: 99,
                           background: "var(--bg-elevated)",
                           color: "var(--text-secondary)",
@@ -570,7 +570,7 @@ export default function ProveedoresPage() {
                     ))}
                     {prov.especialidades.length > 2 && (
                       <span
-                        style={{ fontSize: 10, color: "var(--text-muted)" }}
+                        style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}
                       >
                         +{prov.especialidades.length - 2}
                       </span>
@@ -582,9 +582,9 @@ export default function ProveedoresPage() {
                     <Estrellas value={prov.evaluacion} />
                     <div
                       style={{
-                        fontSize: 10,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
-                        marginTop: 2,
+                        marginTop: 2.0,
                       }}
                     >
                       {prov.evaluacion > 0
@@ -601,9 +601,9 @@ export default function ProveedoresPage() {
                   {/* Estado */}
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
-                      padding: "3px 8px",
+                      padding: "3.0px 8px",
                       borderRadius: 99,
                       flexShrink: 0,
                       background: `color-mix(in srgb, ${ESTADO_COLOR[prov.estado]} 10%, transparent)`,
@@ -637,7 +637,7 @@ export default function ProveedoresPage() {
           </DialogHeader>
           <form
             onSubmit={onSubmit}
-            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
             <Field label="Razón Social *" error={errors.razonSocial}>
               <input aria-label="Razón social"
@@ -652,7 +652,7 @@ export default function ProveedoresPage() {
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-                gap: 12,
+                gap: 16,
               }}
             >
               <Field label="RUT *" error={errors.rut}>
@@ -684,8 +684,8 @@ export default function ProveedoresPage() {
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
-                  gap: 6,
-                  marginTop: 6,
+                  gap: 8,
+                  marginTop: 8,
                 }}
               >
                 {especialidades.map((esp) => {
@@ -703,9 +703,9 @@ export default function ProveedoresPage() {
                         )
                       }
                       style={{
-                        padding: "4px 10px",
+                        padding: "4.0px 8px",
                         borderRadius: 99,
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 500,
                         cursor: "pointer",
                         border: `1px solid ${sel ? "var(--primary)" : "var(--border-default)"}`,
@@ -721,7 +721,7 @@ export default function ProveedoresPage() {
                 })}
               </div>
               {errors.especialidades && (
-                <p style={{ color: "var(--status-error)", fontSize: 11, marginTop: 4 }}>
+                <p style={{ color: "var(--status-error)", fontSize: "var(--tipo-caption)", marginTop: 4.0 }}>
                   {errors.especialidades}
                 </p>
               )}
@@ -745,16 +745,16 @@ export default function ProveedoresPage() {
             {/* Contacto */}
             <div
               style={{
-                paddingTop: 10,
+                paddingTop: 8,
                 borderTop: "1px solid var(--border-subtle)",
               }}
             >
-              <p style={{ ...labelSt, marginBottom: 10 }}>Contacto</p>
+              <p style={{ ...labelSt, marginBottom: 8 }}>Contacto</p>
               <div
                 style={{
                   display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-                  gap: 12,
+                  gap: 16,
                 }}
               >
                 <Field label="Nombre *" error={errors.contactoNombre}>
@@ -794,7 +794,7 @@ export default function ProveedoresPage() {
             </div>
 
             {saveError && (
-              <p style={{ color: "var(--status-error)", fontSize: 12 }}>{saveError}</p>
+              <p style={{ color: "var(--status-error)", fontSize: "var(--tipo-caption)" }}>{saveError}</p>
             )}
 
             <DialogFooter>
@@ -838,18 +838,18 @@ export default function ProveedoresPage() {
             <>
               <SheetHeader>
                 <SheetTitle
-                  style={{ color: "var(--text-primary)", fontSize: 15, paddingRight: 32, overflowWrap: "anywhere" }}
+                  style={{ color: "var(--text-primary)", fontSize: "var(--tipo-cuerpo)", paddingRight: 32, overflowWrap: "anywhere" }}
                 >
                   {detalle.razonSocial}
                 </SheetTitle>
               </SheetHeader>
               <div
                 style={{
-                  marginTop: 20,
+                  marginTop: 24,
                   padding: "0 16px 16px",
                   display: "flex",
                   flexDirection: "column",
-                  gap: 14,
+                  gap: 16,
                 }}
               >
                 <InfoRow
@@ -887,7 +887,7 @@ export default function ProveedoresPage() {
                 {/* Score medido (cumplimiento de plazo, completitud) */}
                 <div
                   style={{
-                    paddingTop: 14,
+                    paddingTop: 16,
                     borderTop: "1px solid var(--border-subtle)",
                   }}
                 >
@@ -898,9 +898,9 @@ export default function ProveedoresPage() {
                   {!proyectoScorecard && (
                     <p
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
-                        marginTop: 6,
+                        marginTop: 8,
                       }}
                     >
                       Elige un proyecto para calcular el desempeño medido a
@@ -912,7 +912,7 @@ export default function ProveedoresPage() {
                 {/* Evaluación */}
                 <div
                   style={{
-                    paddingTop: 14,
+                    paddingTop: 16,
                     borderTop: "1px solid var(--border-subtle)",
                   }}
                 >
@@ -952,9 +952,9 @@ export default function ProveedoresPage() {
                     />
                     <p
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
-                        marginTop: 4,
+                        marginTop: 4.0,
                       }}
                     >
                       Click para calificar
@@ -962,16 +962,16 @@ export default function ProveedoresPage() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 20 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 24 }}>
                   <button
                     onClick={() => abrirEdicion(detalle)}
                     style={{
-                      padding: "8px 14px",
+                      padding: "8px 16px",
                       borderRadius: 8,
                       border: "1px solid var(--border-default)",
                       background: "transparent",
                       color: "var(--text-primary)",
-                      fontSize: 12,
+                      fontSize: "var(--tipo-caption)",
                       cursor: "pointer",
                     }}
                   >
@@ -982,12 +982,12 @@ export default function ProveedoresPage() {
                       type="button"
                       onClick={() => setProveedorABloquear(detalle)}
                       style={{
-                        padding: "8px 14px",
+                        padding: "8px 16px",
                         borderRadius: 8,
                         border: "1px solid var(--status-error)",
                         background: "transparent",
                         color: "var(--status-error)",
-                        fontSize: 12,
+                        fontSize: "var(--tipo-caption)",
                         cursor: "pointer",
                       }}
                     >
@@ -1007,12 +1007,12 @@ export default function ProveedoresPage() {
                         }
                       }}
                       style={{
-                        padding: "8px 14px",
+                        padding: "8px 16px",
                         borderRadius: 8,
                         border: "1px solid var(--status-success)",
                         background: "transparent",
                         color: "var(--status-success)",
-                        fontSize: 12,
+                        fontSize: "var(--tipo-caption)",
                         cursor: "pointer",
                       }}
                     >

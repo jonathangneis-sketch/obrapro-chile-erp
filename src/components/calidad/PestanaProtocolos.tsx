@@ -95,15 +95,15 @@ export function PestanaProtocolos({ ctx, partidas, cargandoPartidas, soloLectura
               const revisados = p.puntos.filter((x) => x.resultado).length;
               return (
                 <li key={p.id}>
-                  <B2BPanel relleno="normal" className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+                  <B2BPanel relleno="normal" className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
                     <div className="min-w-0">
-                      <p className="break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                      <p className="break-words font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                         {formatFechaCL(p.fecha)} · {etiquetaPartida(p)}
                       </p>
-                      <p className="mt-1 break-words text-sm font-semibold text-[var(--text-primary)]">
+                      <p className="mt-2 break-words text-cuerpo font-semibold text-[var(--text-primary)]">
                         {nombreTipoProtocolo(p)} · {p.ubicacion}
                       </p>
-                      <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">
+                      <p className="mt-2 break-words text-caption text-[var(--text-secondary)]">
                         {estado === "Aprobado"
                           ? `Aprobado por ${p.aprobadoPorNombre ?? "usuario sin nombre registrado"}`
                           : `${revisados} de ${p.puntos.length} puntos revisados`}
@@ -122,7 +122,7 @@ export function PestanaProtocolos({ ctx, partidas, cargandoPartidas, soloLectura
             })}
           </ul>
           {visibles.length > tope && (
-            <B2BButton variant="outline" className="mt-3 w-full" onClick={() => setTope((n) => n + POR_PAGINA)}>
+            <B2BButton variant="outline" className="mt-4 w-full" onClick={() => setTope((n) => n + POR_PAGINA)}>
               Ver más
             </B2BButton>
           )}

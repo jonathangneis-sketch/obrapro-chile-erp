@@ -28,7 +28,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { cn } from "@/lib/utils";
 
 const CLASE_ITEM =
-  "relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]";
+  "relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-2 text-caption font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]";
 
 const CLASE_ACTIVO = "text-[var(--text-primary)] font-semibold";
 
@@ -120,7 +120,7 @@ export default function BarraInferiorMovil({
           {unreadCount > 0 && (
             <span
               data-testid="nav-movil-avisos-contador"
-              className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center bg-[var(--text-primary)] px-1 text-[10px] font-semibold text-[var(--bg-surface)]"
+              className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center bg-[var(--text-primary)] px-1 text-caption font-semibold text-[var(--bg-surface)]"
             >
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>

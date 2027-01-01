@@ -72,11 +72,11 @@ export function InsumoRadarBadge({
       {abierto && (
         <B2BPanel
           relleno="compacto"
-          className="absolute z-30 left-0 sm:left-auto sm:right-0 mt-1 w-64 shadow-xl space-y-2 text-xs"
+          className="absolute z-30 left-0 sm:left-auto sm:right-0 mt-2 w-64 shadow-xl space-y-2 text-caption"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
-            <span className="font-bold text-[10px] uppercase font-mono text-[var(--text-primary)]">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+            <span className="font-bold text-caption uppercase font-mono text-[var(--text-primary)]">
               Radar de Precios Reales
             </span>
             <B2BButton
@@ -90,30 +90,30 @@ export function InsumoRadarBadge({
           </div>
 
           {cargando ? (
-            <div className="py-2 text-center text-[10px] text-[var(--text-muted)] flex items-center justify-center gap-1.5">
+            <div className="py-2 text-center text-caption text-[var(--text-muted)] flex items-center justify-center gap-2">
               <Loader2 className="w-3 h-3 animate-spin text-[var(--primary)]" />
               <span>Buscando en OCs...</span>
             </div>
           ) : !radar || radar.ultimasCompras.length === 0 ? (
-            <div className="py-2 text-center text-[10px] text-[var(--text-muted)]">
+            <div className="py-2 text-center text-caption text-[var(--text-muted)]">
               Sin compras previas registradas para este insumo.
             </div>
           ) : (
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center text-[10.5px]">
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-caption">
                 <span className="text-[var(--text-muted)]">Promedio real:</span>
                 <span className="font-mono font-bold text-[var(--primary)]">
                   {formatCLP(radar.precioPromedioHistorico)}
                 </span>
               </div>
 
-              <div className="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
+              <div className="space-y-2 pt-1 border-t border-[var(--border-subtle)]">
                 {radar.ultimasCompras.map((compra) => (
                   <div
                     key={compra.ocId}
-                    className="p-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex flex-col gap-0.5"
+                    className="p-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex flex-col gap-2"
                   >
-                    <div className="flex justify-between items-center text-[10px]">
+                    <div className="flex justify-between items-center text-caption">
                       <span className="font-mono text-[var(--text-primary)] font-semibold">
                         {compra.ocNumero}
                       </span>
@@ -121,7 +121,7 @@ export function InsumoRadarBadge({
                         {formatCLP(compra.precioUnitario)}
                       </span>
                     </div>
-                    <div className="flex justify-between text-[9.5px] text-[var(--text-muted)]">
+                    <div className="flex justify-between text-caption text-[var(--text-muted)]">
                       <span className="truncate max-w-[120px]">{compra.proveedorNombre}</span>
                       <span>{formatFechaCL(compra.fecha)}</span>
                     </div>

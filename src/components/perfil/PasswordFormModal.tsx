@@ -116,7 +116,7 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
     >
       <form id="form-cambio-contrasena" onSubmit={handleSubmit} className="space-y-4" data-testid="password-modal">
         <div>
-          <label htmlFor="password-form-modal-contrasena-actual" className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Contraseña Actual</label>
+          <label htmlFor="password-form-modal-contrasena-actual" className="block text-cuerpo font-bold text-[var(--text-secondary)] mb-2">Contraseña Actual</label>
           <input id="password-form-modal-contrasena-actual" 
             type="password" 
             data-testid="current-password"
@@ -128,7 +128,7 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
         </div>
 
         <div>
-          <label htmlFor="password-form-modal-nueva-contrasena" className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Nueva Contraseña</label>
+          <label htmlFor="password-form-modal-nueva-contrasena" className="block text-cuerpo font-bold text-[var(--text-secondary)] mb-2">Nueva Contraseña</label>
           <input id="password-form-modal-nueva-contrasena" 
             type="password" 
             data-testid="new-password"
@@ -138,15 +138,15 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
             placeholder="••••••••••••"
           />
           {newPass.length > 0 && (
-            <div className="mt-3" data-testid="password-strength">
-              <div className="h-1.5 w-full bg-[var(--border-subtle)] overflow-hidden flex gap-1">
+            <div className="mt-4" data-testid="password-strength">
+              <div className="h-1.5 w-full bg-[var(--border-subtle)] overflow-hidden flex gap-2">
                 <div className={`h-full flex-1 ${score >= 1 ? strengthColor : "bg-transparent"}`} />
                 <div className={`h-full flex-1 ${score >= 2 ? strengthColor : "bg-transparent"}`} />
                 <div className={`h-full flex-1 ${score >= 3 ? strengthColor : "bg-transparent"}`} />
                 <div className={`h-full flex-1 ${score >= 4 ? strengthColor : "bg-transparent"}`} />
                 <div className={`h-full flex-1 ${score >= 5 ? strengthColor : "bg-transparent"}`} />
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-1 text-xs font-medium">
+              <div className="mt-2 grid grid-cols-2 gap-2 text-caption font-medium">
                 <span className={hasLength ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Mín. 12 caracteres</span>
                 <span className={hasUpper ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Mayúscula</span>
                 <span className={hasLower ? "text-[var(--status-success)]" : "text-[var(--text-muted)]"}>✓ Minúscula</span>
@@ -158,7 +158,7 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
         </div>
 
         <div>
-          <label htmlFor="password-form-modal-confirmar-nueva-contrasena" className="block text-sm font-bold text-[var(--text-secondary)] mb-1">Confirmar Nueva Contraseña</label>
+          <label htmlFor="password-form-modal-confirmar-nueva-contrasena" className="block text-cuerpo font-bold text-[var(--text-secondary)] mb-2">Confirmar Nueva Contraseña</label>
           <input id="password-form-modal-confirmar-nueva-contrasena" 
             type="password" 
             data-testid="confirm-password"
@@ -168,7 +168,7 @@ export function PasswordFormModal({ isOpen, onClose }: PasswordFormModalProps) {
             placeholder="••••••••••••"
           />
           {confirm && newPass !== confirm && (
-            <p className="text-[var(--status-error)] text-xs mt-1 font-medium">Las contraseñas no coinciden.</p>
+            <p className="text-[var(--status-error)] text-caption mt-2 font-medium">Las contraseñas no coinciden.</p>
           )}
         </div>
       </form>

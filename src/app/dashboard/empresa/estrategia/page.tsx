@@ -27,8 +27,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -174,7 +174,7 @@ function EstrategiaModule() {
             aria-label="Buscar objetivo"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <B2BButton
@@ -191,25 +191,25 @@ function EstrategiaModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6"
         >
           <div className="@xl:col-span-2">
-            <label htmlFor="estrategia-titulo-del-objetivo" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Título del Objetivo</label>
+            <label htmlFor="estrategia-titulo-del-objetivo" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Título del Objetivo</label>
             <input id="estrategia-titulo-del-objetivo"
               type="text"
               placeholder="Ej. Aumentar ventas trimestrales"
               value={form.titulo}
               onChange={(e) => setForm((f) => ({ ...f, titulo: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             />
           </div>
           <div>
-            <label htmlFor="estrategia-categoria" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Categoría</label>
+            <label htmlFor="estrategia-categoria" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Categoría</label>
             <select id="estrategia-categoria"
               value={form.categoria}
               onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value as Categoria }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             >
               <option value="Financiero">Financiero</option>
               <option value="Comercial">Comercial</option>
@@ -218,32 +218,32 @@ function EstrategiaModule() {
             </select>
           </div>
           <div>
-            <label htmlFor="estrategia-meta" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Meta</label>
+            <label htmlFor="estrategia-meta" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Meta</label>
             <input id="estrategia-meta"
               type="number"
               value={form.metaValor ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, metaValor: Number(e.target.value) }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
               required
             />
           </div>
           <div>
-            <label htmlFor="estrategia-unidad" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Unidad</label>
+            <label htmlFor="estrategia-unidad" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Unidad</label>
             <input id="estrategia-unidad"
               type="text"
               placeholder="%, UF, unidades…"
               value={form.unidad}
               onChange={(e) => setForm((f) => ({ ...f, unidad: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div>
-            <label htmlFor="estrategia-fecha-limite" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha Límite</label>
+            <label htmlFor="estrategia-fecha-limite" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha Límite</label>
             <input id="estrategia-fecha-limite"
               type="date"
               value={form.fechaLimite}
               onChange={(e) => setForm((f) => ({ ...f, fechaLimite: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
@@ -259,7 +259,7 @@ function EstrategiaModule() {
         </motion.form>
       )}
 
-      <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-6">
         {loading && (
           <div className="@3xl:col-span-2 py-10 text-center text-[var(--text-muted)]">
             <Loader2 size={18} className="animate-spin inline-block mr-2" />
@@ -273,14 +273,14 @@ function EstrategiaModule() {
               key={o.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 @md:p-6"
+              className="min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 @md:p-6"
             >
-              <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="min-w-0">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{o.categoria}</span>
-                  <h3 className="break-words text-[15px] font-bold text-[var(--text-primary)] mt-0.5">{o.titulo}</h3>
+                  <span className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-muted)]">{o.categoria}</span>
+                  <h3 className="break-words text-cuerpo font-bold text-[var(--text-primary)] mt-2">{o.titulo}</h3>
                 </div>
-                <span className={`shrink-0 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md border ${
+                <span className={`shrink-0 px-2 py-0.5 text-caption font-extrabold uppercase tracking-wider rounded-md border ${
                   o.estado === "Cumplido"
                     ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                     : o.estado === "Atrasado"
@@ -290,7 +290,7 @@ function EstrategiaModule() {
                   {o.estado}
                 </span>
               </div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-[12px] text-[var(--text-secondary)] font-mono">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-caption text-[var(--text-secondary)] font-mono">
                 <span>{o.valorActual} / {o.metaValor} {o.unidad}</span>
                 <span>{pct}%</span>
               </div>
@@ -304,7 +304,7 @@ function EstrategiaModule() {
                   const val = Number(e.target.value);
                   if (val !== o.valorActual) actualizarAvance(o, val);
                 }}
-                className="w-full px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
                 placeholder="Actualizar valor actual…"
                 aria-label={`Valor actual de ${o.titulo}`}
               />
@@ -313,7 +313,7 @@ function EstrategiaModule() {
         })}
       </div>
       {!loading && filtered.length === 0 && (
-        <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+        <div className="p-8 text-center text-[var(--text-muted)] text-caption">
           {items.length === 0
             ? "No hay objetivos estratégicos registrados."
             : "No se encontraron resultados con esos filtros."}

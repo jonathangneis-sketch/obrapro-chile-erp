@@ -283,17 +283,17 @@ export default function PlanSemanalPage() {
                 relleno="normal"
                 className="flex w-[320px] min-w-[320px] max-w-[320px] shrink-0 snap-start flex-col"
               >
-                <div className="mb-4 flex items-center justify-between border-b border-[var(--border-default)] pb-3">
-                  <h3 className="font-mono text-base font-bold uppercase tracking-tight text-[var(--text-primary)]">
+                <div className="mb-4 flex items-center justify-between border-b border-[var(--border-default)] pb-4">
+                  <h3 className="font-mono text-cuerpo font-bold uppercase tracking-tight text-[var(--text-primary)]">
                     {columna.titulo}
                   </h3>
-                  <span className="flex h-8 w-8 items-center justify-center border border-[var(--border-default)] font-mono text-sm font-bold text-[var(--text-primary)]">
+                  <span className="flex h-8 w-8 items-center justify-center border border-[var(--border-default)] font-mono text-cuerpo font-bold text-[var(--text-primary)]">
                     {tareasColumna.length}
                   </span>
                 </div>
 
                 <div
-                  className="min-h-[500px] flex-1 space-y-3"
+                  className="min-h-[500px] flex-1 space-y-4"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => handleDrop(e, columna.id)}
                 >
@@ -317,7 +317,7 @@ export default function PlanSemanalPage() {
                       className="flex h-28 flex-col items-center justify-center gap-2 text-[var(--text-muted)]"
                     >
                       <KanbanSquare size={24} aria-hidden />
-                      <span className="font-mono text-xs font-bold uppercase">
+                      <span className="font-mono text-caption font-bold uppercase">
                         Vacío
                       </span>
                     </B2BPanel>

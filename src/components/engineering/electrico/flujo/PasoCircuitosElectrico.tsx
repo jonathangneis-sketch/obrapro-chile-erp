@@ -78,10 +78,10 @@ const BORDE_ESTADO: Record<ComplianceStatus, string> = {
 };
 
 const ETIQUETA_CAMPO =
-  "font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+  "font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 
 const CAMPO =
-  "h-11 w-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 font-mono text-sm tabular-nums text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]";
+  "h-11 w-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 font-mono text-cuerpo tabular-nums text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]";
 
 /** Métodos de las Tablas 4.4/4.5; en 70 °C solo A1, B1 y E tienen capacidad tabulada. */
 const METODOS_INSTALACION = ["A1", "A2", "B1", "B2", "D1", "D2", "E", "F"] as const;
@@ -120,7 +120,7 @@ function EstadoBadge({ estado }: { estado: ComplianceStatus | null }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-widest",
+        "inline-flex shrink-0 items-center border px-2 py-0.5 font-mono text-caption font-bold uppercase tracking-widest",
         estado
           ? CLASE_ESTADO[estado]
           : "border-[var(--border-default)] text-[var(--text-muted)]",
@@ -143,13 +143,13 @@ function DatoResumen({
   className?: string;
 }) {
   return (
-    <div className={cn("bg-[var(--bg-surface)] px-3 py-2.5", className)}>
+    <div className={cn("bg-[var(--bg-surface)] px-4 py-2", className)}>
       <dt className={ETIQUETA_CAMPO}>{etiqueta}</dt>
-      <dd className="mt-1 min-w-0 font-mono text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
+      <dd className="mt-2 min-w-0 font-mono text-caption font-bold tabular-nums text-[var(--text-primary)]">
         {valor}
       </dd>
       {nota && (
-        <p className="mt-0.5 font-mono text-[9.5px] uppercase tracking-wide text-[var(--text-muted)]">
+        <p className="mt-2 font-mono text-caption uppercase tracking-wide text-[var(--text-muted)]">
           {nota}
         </p>
       )}
@@ -175,7 +175,7 @@ function CampoNumero({
   min?: number;
 }) {
   return (
-    <label htmlFor={id} className="grid min-w-0 gap-1">
+    <label htmlFor={id} className="grid min-w-0 gap-2">
       <span className={ETIQUETA_CAMPO}>{etiqueta}</span>
       <div className="relative">
         <input
@@ -192,7 +192,7 @@ function CampoNumero({
         {unidad && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]"
+            className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center font-mono text-caption font-bold uppercase text-[var(--text-muted)]"
           >
             {unidad}
           </span>
@@ -216,7 +216,7 @@ function CampoTexto({
   onChange: (valor: string) => void;
 }) {
   return (
-    <label htmlFor={id} className="grid min-w-0 gap-1">
+    <label htmlFor={id} className="grid min-w-0 gap-2">
       <span className={ETIQUETA_CAMPO}>{etiqueta}</span>
       <input
         id={id}
@@ -246,7 +246,7 @@ function Resultado({
       <dt className={ETIQUETA_CAMPO}>{etiqueta}</dt>
       <dd
         className={cn(
-          "mt-1 break-words font-mono text-[12px] font-bold tabular-nums",
+          "mt-2 break-words font-mono text-caption font-bold tabular-nums",
           alerta
             ? "text-[var(--status-error)]"
             : "text-[var(--text-primary)]",
@@ -254,7 +254,7 @@ function Resultado({
       >
         {valor}
         {nota && (
-          <span className="ml-1 font-mono text-[9.5px] font-normal text-[var(--text-muted)]">
+          <span className="ml-1 font-mono text-caption font-normal text-[var(--text-muted)]">
             {nota}
           </span>
         )}
@@ -295,21 +295,21 @@ function FichaCircuito({
         BORDE_ESTADO[estado],
       )}
     >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-[var(--border-subtle)] p-3 @lg:p-4 @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,15rem)_auto] @2xl:items-end">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-[var(--border-subtle)] p-4 @lg:p-4 @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,15rem)_auto] @2xl:items-end">
         <div
           aria-hidden="true"
           className="flex h-11 w-12 shrink-0 flex-col items-center justify-center self-start bg-[var(--text-primary)] text-[var(--bg-surface)] @2xl:self-end"
         >
-          <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest opacity-70">
+          <span className="font-mono text-caption font-bold uppercase tracking-widest opacity-70">
             CTO
           </span>
-          <span className="font-mono text-base font-black leading-none tabular-nums">
+          <span className="font-mono text-cuerpo font-black leading-none tabular-nums">
             {numero}
           </span>
         </div>
 
         <div className="col-span-3 row-start-2 grid min-w-0 gap-2 @md:grid-cols-2 @2xl:contents">
-          <label htmlFor={`${idBase}-ubicacion`} className="grid min-w-0 gap-1">
+          <label htmlFor={`${idBase}-ubicacion`} className="grid min-w-0 gap-2">
             <span className={ETIQUETA_CAMPO}>Ubicación</span>
             <input
               id={`${idBase}-ubicacion`}
@@ -320,7 +320,7 @@ function FichaCircuito({
               className={cn(CAMPO, "font-sans font-semibold")}
             />
           </label>
-          <label htmlFor={`${idBase}-tipo`} className="grid min-w-0 gap-1">
+          <label htmlFor={`${idBase}-tipo`} className="grid min-w-0 gap-2">
             <span className={ETIQUETA_CAMPO}>Tipo de circuito</span>
             <select
               id={`${idBase}-tipo`}
@@ -352,12 +352,12 @@ function FichaCircuito({
       </div>
 
       <div className="grid @2xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <section className="min-w-0 p-3 @lg:p-4 @2xl:border-r @2xl:border-[var(--border-subtle)]">
-          <h4 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <section className="min-w-0 p-4 @lg:p-4 @2xl:border-r @2xl:border-[var(--border-subtle)]">
+          <h4 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Datos de entrada
           </h4>
 
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-4">
             <CampoNumero
               id={`${idBase}-potencia`}
               etiqueta="Potencia unitaria"
@@ -382,7 +382,7 @@ function FichaCircuito({
               min={1}
               onChange={(valor) => onCambio("quantity", valor)}
             />
-            <label htmlFor={`${idBase}-fase`} className="grid min-w-0 gap-1">
+            <label htmlFor={`${idBase}-fase`} className="grid min-w-0 gap-2">
               <span className={ETIQUETA_CAMPO}>Fase</span>
               <select
                 id={`${idBase}-fase`}
@@ -398,8 +398,8 @@ function FichaCircuito({
 
           {(row.type === CircuitType.Iluminacion ||
             row.type === CircuitType.EnchufesNormales) && (
-            <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-              <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <details className="mt-4 border-t border-dashed border-[var(--border-subtle)] pt-4">
+              <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 Desglose de centros <span className="font-normal">(opcional)</span>
               </summary>
               <div className="mt-2 grid grid-cols-1 @sm:grid-cols-3 gap-2">
@@ -429,8 +429,8 @@ function FichaCircuito({
           )}
 
           {row.type === CircuitType.Fuerza && (
-            <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-              <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <details className="mt-4 border-t border-dashed border-[var(--border-subtle)] pt-4">
+              <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 Datos del motor <span className="font-normal">(opcional)</span>
               </summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -450,7 +450,7 @@ function FichaCircuito({
                   placeholder="7,5"
                   onChange={(valor) => onCambio("motorIn", valor)}
                 />
-                <label htmlFor={`${idBase}-motor-n`} className="grid min-w-0 gap-1">
+                <label htmlFor={`${idBase}-motor-n`} className="grid min-w-0 gap-2">
                   <span className={ETIQUETA_CAMPO}>Motor N°</span>
                   <input
                     id={`${idBase}-motor-n`}
@@ -460,7 +460,7 @@ function FichaCircuito({
                     className={CAMPO}
                   />
                 </label>
-                <label htmlFor={`${idBase}-term`} className="grid min-w-0 gap-1">
+                <label htmlFor={`${idBase}-term`} className="grid min-w-0 gap-2">
                   <span className={ETIQUETA_CAMPO}>Térmico</span>
                   <input
                     id={`${idBase}-term`}
@@ -470,7 +470,7 @@ function FichaCircuito({
                     className={CAMPO}
                   />
                 </label>
-                <label htmlFor={`${idBase}-partida`} className="grid min-w-0 gap-1">
+                <label htmlFor={`${idBase}-partida`} className="grid min-w-0 gap-2">
                   <span className={ETIQUETA_CAMPO}>Partida</span>
                   <select
                     id={`${idBase}-partida`}
@@ -487,13 +487,13 @@ function FichaCircuito({
             </details>
           )}
 
-          <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+          <details className="mt-4 border-t border-dashed border-[var(--border-subtle)] pt-4">
+            <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
               Cuadro de cargas · Anexo 18.4{" "}
               <span className="font-normal">(opcional)</span>
             </summary>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <label htmlFor={`${idBase}-fase`} className="grid min-w-0 gap-1">
+              <label htmlFor={`${idBase}-fase`} className="grid min-w-0 gap-2">
                 <span className={ETIQUETA_CAMPO}>Fase</span>
                 <select
                   id={`${idBase}-fase`}
@@ -508,7 +508,7 @@ function FichaCircuito({
                   <option value="R-S-T">R-S-T</option>
                 </select>
               </label>
-              <label htmlFor={`${idBase}-figura`} className="grid min-w-0 gap-1">
+              <label htmlFor={`${idBase}-figura`} className="grid min-w-0 gap-2">
                 <span className={ETIQUETA_CAMPO}>Cuadro</span>
                 <select
                   id={`${idBase}-figura`}
@@ -525,12 +525,12 @@ function FichaCircuito({
             </div>
           </details>
 
-          <details className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3">
-            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+          <details className="mt-4 border-t border-dashed border-[var(--border-subtle)] pt-4">
+            <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
               Condiciones de instalación · RIC N°04{" "}
               <span className="font-normal">(opcional)</span>
             </summary>
-            <p className="mt-2 text-[11px] leading-snug text-[var(--text-muted)]">
+            <p className="mt-2 text-caption leading-snug text-[var(--text-muted)]">
               Si no las declaras, el cálculo usa 25 °C, aislación 70 °C, método
               B1 y solo los conductores del propio circuito. La ampacidad sale
               de las Tablas 4.4/4.5 × ft (4.7) × fn (4.6).
@@ -552,7 +552,7 @@ function FichaCircuito({
                 min={1}
                 onChange={(valor) => onCambio("numConductoresAgrupados", valor)}
               />
-              <label htmlFor={`${idBase}-aisl`} className="grid min-w-0 gap-1">
+              <label htmlFor={`${idBase}-aisl`} className="grid min-w-0 gap-2">
                 <span className={ETIQUETA_CAMPO}>Aislación</span>
                 <select
                   id={`${idBase}-aisl`}
@@ -564,7 +564,7 @@ function FichaCircuito({
                   <option value="90C">90 °C (Tabla 4.5)</option>
                 </select>
               </label>
-              <label htmlFor={`${idBase}-metodo`} className="grid min-w-0 gap-1">
+              <label htmlFor={`${idBase}-metodo`} className="grid min-w-0 gap-2">
                 <span className={ETIQUETA_CAMPO}>Método de instalación</span>
                 <select
                   id={`${idBase}-metodo`}
@@ -584,9 +584,9 @@ function FichaCircuito({
 
           <details
             open={!proteccionCompleta(prot)}
-            className="mt-3 border-t border-dashed border-[var(--border-subtle)] pt-3"
+            className="mt-4 border-t border-dashed border-[var(--border-subtle)] pt-4"
           >
-            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]">
               Protección del circuito · RIC N°18 6.3.15.3{" "}
               <span className="font-normal">
                 {proteccionCompleta(prot) ? "(declarada)" : "(por declarar)"}
@@ -615,7 +615,7 @@ function FichaCircuito({
                 placeholder="Por declarar"
                 onChange={(valor) => onCambio("protIcuKA", valor)}
               />
-              <label htmlFor={`${idBase}-curva`} className="grid min-w-0 gap-1">
+              <label htmlFor={`${idBase}-curva`} className="grid min-w-0 gap-2">
                 <span className={ETIQUETA_CAMPO}>Curva de disparo</span>
                 <select
                   id={`${idBase}-curva`}
@@ -631,20 +631,20 @@ function FichaCircuito({
                 </select>
               </label>
             </div>
-            <p className="mt-2 text-[11px] leading-snug text-[var(--text-muted)]">
+            <p className="mt-2 text-caption leading-snug text-[var(--text-muted)]">
               Marca, modelo e Icu los declaras tú; el sistema no los supone. La
               curva parte en B (alumbrado) o C (resto) y es editable.
             </p>
           </details>
         </section>
 
-        <section className="min-w-0 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 @lg:p-4 @2xl:border-t-0">
-          <h4 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+        <section className="min-w-0 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 @lg:p-4 @2xl:border-t-0">
+          <h4 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Resultado del cálculo
           </h4>
 
           {calc && estado !== ComplianceStatus.INCOMPLETE ? (
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
               <Resultado
                 etiqueta="Diferencial"
                 valor={calc.spec.diferencialLabel || "—"}
@@ -675,7 +675,7 @@ function FichaCircuito({
               />
             </dl>
           ) : (
-            <p className="mt-3 border border-dashed border-[var(--border-default)] px-3 py-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+            <p className="mt-4 border border-dashed border-[var(--border-default)] px-4 py-2 text-caption leading-relaxed text-[var(--text-muted)]">
               Completa potencia, cantidad y largo para que el motor calcule
               protecciones, conductor y caída de tensión.
             </p>
@@ -684,7 +684,7 @@ function FichaCircuito({
           {alertas.length > 0 && (
             <ul
               className={cn(
-                "mt-3 grid gap-1.5 border-t pt-2.5",
+                "mt-4 grid gap-2 border-t pt-2",
                 estado === ComplianceStatus.CRITICAL
                   ? "border-[color-mix(in_srgb,var(--status-error)_30%,transparent)]"
                   : "border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)]",
@@ -694,7 +694,7 @@ function FichaCircuito({
                 <li
                   key={`${i}-${alerta}`}
                   className={cn(
-                    "flex items-start gap-1.5 text-[11px] leading-snug",
+                    "flex items-start gap-2 text-caption leading-snug",
                     estado === ComplianceStatus.CRITICAL
                       ? "text-[var(--status-error)]"
                       : "text-[var(--status-warning)]",
@@ -703,7 +703,7 @@ function FichaCircuito({
                   <AlertTriangle
                     size={12}
                     aria-hidden="true"
-                    className="mt-0.5 shrink-0"
+                    className="mt-2 shrink-0"
                   />
                   <span className="font-mono">{alerta}</span>
                 </li>
@@ -792,18 +792,18 @@ export default function PasoCircuitosElectrico({
       )}
 
       <section className="@container border border-[var(--border-default)] bg-[var(--bg-surface)]">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] px-3 py-3 @lg:px-4">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] px-4 py-4 @lg:px-4">
+          <div className="flex min-w-0 items-center gap-4">
             <CircuitBoard
               size={20}
               aria-hidden="true"
               className="shrink-0 text-[var(--primary)]"
             />
             <div className="min-w-0">
-              <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+              <h3 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Cuadro de cargas
               </h3>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              <p className="mt-2 text-caption text-[var(--text-secondary)]">
                 {vacio
                   ? "Sin circuitos · RIC N°04 / N°18"
                   : `${rows.length} circuito${rows.length === 1 ? "" : "s"} · RIC N°04 / N°18`}
@@ -841,8 +841,8 @@ export default function PasoCircuitosElectrico({
           )}
         </header>
         {propuestos > 0 && (
-          <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-secondary)] @lg:px-4">
-            <strong className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-primary)]">
+          <p className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 text-caption text-[var(--text-secondary)] @lg:px-4">
+            <strong className="font-mono text-caption uppercase tracking-widest text-[var(--text-primary)]">
               Estimativo
             </strong>{" "}
             · {propuestos} circuito{propuestos === 1 ? "" : "s"} con valores
@@ -892,10 +892,10 @@ export default function PasoCircuitosElectrico({
               <span className="inline-flex h-12 w-12 items-center justify-center bg-[var(--text-primary)] text-[var(--bg-surface)]">
                 <Zap size={22} aria-hidden="true" />
               </span>
-              <h4 className="mt-4 font-mono text-base font-black uppercase tracking-tight text-[var(--text-primary)]">
+              <h4 className="mt-4 font-mono text-cuerpo font-black uppercase tracking-tight text-[var(--text-primary)]">
                 Sin circuitos todavía
               </h4>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-2 max-w-xl text-cuerpo leading-relaxed text-[var(--text-secondary)]">
                 {conPlantilla ? (
                   <>
                     Genera los circuitos desde la superficie (en el paso «Datos»),
@@ -912,7 +912,7 @@ export default function PasoCircuitosElectrico({
                   </>
                 )}
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
+              <div className="mt-6 flex flex-wrap gap-2">
                 {superficieM2 ? (
                   <B2BButton icon={Wand2} onClick={proponer}>
                     Generar circuitos automáticos ({superficieM2} m²)
@@ -941,15 +941,15 @@ export default function PasoCircuitosElectrico({
             </div>
 
             <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-              <p className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                 Cada circuito entrega
               </p>
-              <ul className="mt-3 grid gap-2.5 text-xs text-[var(--text-secondary)]">
+              <ul className="mt-4 grid gap-2 text-caption text-[var(--text-secondary)]">
                 <li className="flex items-start gap-2">
                   <ShieldAlert
                     size={14}
                     aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[var(--primary)]"
+                    className="mt-2 shrink-0 text-[var(--primary)]"
                   />
                   Diferencial y disyuntor según RIC N°04.
                 </li>
@@ -957,7 +957,7 @@ export default function PasoCircuitosElectrico({
                   <CircuitBoard
                     size={14}
                     aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[var(--primary)]"
+                    className="mt-2 shrink-0 text-[var(--primary)]"
                   />
                   Conductor, ducto y caída de tensión.
                 </li>
@@ -965,7 +965,7 @@ export default function PasoCircuitosElectrico({
                   <CheckCircle2
                     size={14}
                     aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[var(--status-success)]"
+                    className="mt-2 shrink-0 text-[var(--status-success)]"
                   />
                   Estado por circuito y alertas normativas.
                 </li>
@@ -973,7 +973,7 @@ export default function PasoCircuitosElectrico({
             </div>
           </div>
         ) : (
-          <div className="grid gap-3 p-3 @lg:p-4">
+          <div className="grid gap-4 p-4 @lg:p-4">
             {rows.map((row, i) => (
               <FichaCircuito
                 key={row.id}
@@ -990,7 +990,7 @@ export default function PasoCircuitosElectrico({
             <button
               type="button"
               onClick={handleAddRow}
-              className="flex min-h-11 w-full items-center justify-center gap-2 border border-dashed border-[var(--border-default)] bg-[var(--bg-base)] px-3 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+              className="flex min-h-11 w-full items-center justify-center gap-2 border border-dashed border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
             >
               <Plus size={14} aria-hidden="true" />
               Agregar otro circuito

@@ -137,7 +137,7 @@ export default function TareasPanel({
               <ClipboardList size={18} className="text-[var(--primary)]" />
               Gestión de Tareas
             </h3>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            <p className="text-caption text-[var(--text-muted)] mt-2">
               {completadas}/{totalTareas} completadas
               {tareasVencidas > 0 && (
                 <span className="ml-2 text-[var(--status-error)] font-bold">
@@ -152,9 +152,9 @@ export default function TareasPanel({
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs font-bold text-[var(--text-muted)] uppercase mb-1">Cierre en</p>
+            <p className="text-caption font-bold text-[var(--text-muted)] uppercase mb-2">Cierre en</p>
             <p
-              className={`text-2xl font-black font-mono ${
+              className={`text-titulo font-black font-mono ${
                 diasAlCierre <= 1
                   ? "text-[var(--status-error)]"
                   : diasAlCierre <= 3
@@ -168,7 +168,7 @@ export default function TareasPanel({
         </div>
 
         {/* Barra de progreso */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="h-2.5 bg-[var(--bg-base)] rounded-full overflow-hidden">
             <motion.div
               className={`h-full rounded-full transition-colors ${
@@ -185,17 +185,17 @@ export default function TareasPanel({
               transition={{ duration: 0.6, ease: "easeOut" }}
             />
           </div>
-          <p className="text-[10px] font-bold text-[var(--text-muted)]">{pct}% completado</p>
+          <p className="text-caption font-bold text-[var(--text-muted)]">{pct}% completado</p>
         </div>
 
         {/* Alertas temporales */}
         {[72, 48, 24, 4].map((h) => {
           if (diasAlCierre * 24 <= h && diasAlCierre * 24 > h - 24) {
             return (
-              <div key={h} className="mt-4 flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg p-3">
+              <div key={h} className="mt-4 flex items-center gap-2 bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-lg p-4">
                 <AlertTriangle size={14} className="text-[var(--status-error)] shrink-0" />
-                <p className="text-xs font-bold text-[var(--status-error)]">
-                  ⚠ Cierre en aprox. {h}h — Verifica que la oferta esté lista para cargar
+                <p className="text-caption font-bold text-[var(--status-error)]">
+                  Cierre en aprox. {h}h — Verifica que la oferta esté lista para cargar
                 </p>
               </div>
             );
@@ -205,7 +205,7 @@ export default function TareasPanel({
       </B2BPanel>
 
       {/* Botones de acción */}
-      <div className="flex gap-3">
+      <div className="flex gap-4">
         <B2BButton
           onClick={handleAgregarAutomaticas}
           className="flex-1 flex"
@@ -215,7 +215,7 @@ export default function TareasPanel({
         </B2BButton>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 py-2.5 px-4 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold text-sm rounded-xl border border-[var(--border-subtle)] transition-colors"
+          className="flex items-center gap-2 py-2 px-4 bg-[var(--bg-base)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] font-bold text-cuerpo rounded-xl border border-[var(--border-subtle)] transition-colors"
         >
           <Plus size={16} />
           Manual
@@ -229,14 +229,14 @@ export default function TareasPanel({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3"
+            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-4"
           >
             <input aria-label="Título de la tarea..."
               type="text"
               placeholder="Título de la tarea..."
               value={nuevaTarea.titulo}
               onChange={(e) => setNuevaTarea({ ...nuevaTarea, titulo: e.target.value })}
-              className="w-full px-3 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
+              className="w-full px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-cuerpo focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select
@@ -247,7 +247,7 @@ export default function TareasPanel({
                     area: e.target.value as TareaLicitacion["area"],
                   })
                 }
-                className="w-full min-w-0 px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
+                className="w-full min-w-0 px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-caption font-bold focus:outline-none"
               >
                 <option value="tecnica">Técnica</option>
                 <option value="economica">Económica</option>
@@ -262,11 +262,11 @@ export default function TareasPanel({
                     prioridad: e.target.value as TareaLicitacion["prioridad"],
                   })
                 }
-                className="w-full min-w-0 px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs font-bold focus:outline-none"
+                className="w-full min-w-0 px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-caption font-bold focus:outline-none"
               >
-                <option value="alta">🔴 Alta</option>
-                <option value="media">🟡 Media</option>
-                <option value="baja">⚪ Baja</option>
+                <option value="alta">Alta</option>
+                <option value="media">Media</option>
+                <option value="baja">Baja</option>
               </select>
               <input
                 type="date"
@@ -274,7 +274,7 @@ export default function TareasPanel({
                 onChange={(e) =>
                   setNuevaTarea({ ...nuevaTarea, vencimiento: e.target.value })
                 }
-                className="w-full min-w-0 px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs focus:outline-none"
+                className="w-full min-w-0 px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-caption focus:outline-none"
               />
             </div>
             <div className="flex gap-2">
@@ -286,7 +286,7 @@ export default function TareasPanel({
               </B2BButton>
               <button
                 onClick={() => setShowForm(false)}
-                className="py-2 px-4 text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-bold text-sm transition-colors"
+                className="py-2 px-4 text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-bold text-cuerpo transition-colors"
               >
                 Cancelar
               </button>
@@ -298,9 +298,9 @@ export default function TareasPanel({
       {/* Lista por área */}
       {tareasPorArea.length === 0 ? (
         <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-xl p-8 text-center">
-          <Target size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
-          <p className="text-sm font-bold text-[var(--text-muted)]">Sin tareas registradas</p>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <Target size={32} className="text-[var(--text-muted)] mx-auto mb-4" />
+          <p className="text-cuerpo font-bold text-[var(--text-muted)]">Sin tareas registradas</p>
+          <p className="text-caption text-[var(--text-muted)] mt-2">
             Genera las tareas automáticas para la etapa actual
           </p>
         </div>
@@ -308,15 +308,15 @@ export default function TareasPanel({
         <div className="space-y-4">
           {tareasPorArea.map(({ area, items }) => {
             const areaLabel = {
-              tecnica: "🔵 Técnica",
-              economica: "🟣 Económica",
-              legal: "🟡 Legal",
-              administrativa: "🟢 Administrativa",
+              tecnica: "Técnica",
+              economica: "Económica",
+              legal: "Legal",
+              administrativa: "Administrativa",
             }[area];
 
             return (
               <div key={area}>
-                <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2 px-1">
+                <h4 className="text-caption font-black text-[var(--text-muted)] uppercase tracking-widest mb-2 px-1">
                   {areaLabel}
                 </h4>
                 <div className="space-y-2">
@@ -331,7 +331,7 @@ export default function TareasPanel({
                       <motion.div
                         key={tarea.id}
                         layout
-                        className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer group ${
+                        className={`flex items-start gap-4 p-4 rounded-xl border transition-colors cursor-pointer group ${
                           tarea.completada
                             ? "bg-[var(--bg-elevated)] border-[var(--border-subtle)] opacity-60"
                             : isVencida
@@ -343,7 +343,7 @@ export default function TareasPanel({
                         onClick={() => toggleTarea(oportunidadId, tarea.id)}
                       >
                         {/* Checkbox visual */}
-                        <div className={`shrink-0 mt-0.5 transition-colors ${tarea.completada ? "text-[var(--status-success)]" : "text-[var(--text-muted)] group-hover:text-[var(--primary)]"}`}>
+                        <div className={`shrink-0 mt-2 transition-colors ${tarea.completada ? "text-[var(--status-success)]" : "text-[var(--text-muted)] group-hover:text-[var(--primary)]"}`}>
                           {tarea.completada ? (
                             <CheckSquare size={18} />
                           ) : (
@@ -352,15 +352,15 @@ export default function TareasPanel({
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-bold leading-snug ${tarea.completada ? "line-through text-[var(--text-muted)]" : "text-[var(--text-primary)] "}`}>
+                          <p className={`text-cuerpo font-bold leading-snug ${tarea.completada ? "line-through text-[var(--text-muted)]" : "text-[var(--text-primary)] "}`}>
                             {tarea.titulo}
                           </p>
-                          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${AREAS_COLOR[tarea.area]}`}>
+                          <div className="flex items-center gap-2 mt-2 flex-wrap">
+                            <span className={`text-caption font-black px-2 py-0.5 rounded-md border ${AREAS_COLOR[tarea.area]}`}>
                               {tarea.area}
                             </span>
                             {tarea.vencimiento && (
-                              <span className={`text-[10px] font-bold flex items-center gap-1 ${isVencida ? "text-[var(--status-error)]" : isUrgente ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"}`}>
+                              <span className={`text-caption font-bold flex items-center gap-2 ${isVencida ? "text-[var(--status-error)]" : isUrgente ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"}`}>
                                 <Clock size={10} />
                                 {isVencida
                                   ? `Venció hace ${Math.abs(diasV!)}d`
@@ -370,7 +370,7 @@ export default function TareasPanel({
                               </span>
                             )}
                             {tarea.responsable && (
-                              <span className="text-[10px] text-[var(--text-muted)] flex items-center gap-1">
+                              <span className="text-caption text-[var(--text-muted)] flex items-center gap-2">
                                 <User size={10} /> {tarea.responsable}
                               </span>
                             )}
@@ -379,7 +379,7 @@ export default function TareasPanel({
 
                         {/* Dot de prioridad */}
                         <div
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1 ${PRIORIDAD_COLOR[tarea.prioridad]}`}
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 mt-2 ${PRIORIDAD_COLOR[tarea.prioridad]}`}
                         />
                       </motion.div>
                     );

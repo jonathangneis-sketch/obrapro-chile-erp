@@ -90,25 +90,25 @@ export function AlertasObra({
   const visibles = alertas.slice(0, 5);
   return (
     <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Requieren acción">
-      <div className="flex min-h-12 items-center gap-3 border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-3">
+      <div className="flex min-h-12 items-center gap-4 border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-4">
         <AlertTriangle size={18} className="shrink-0 text-[var(--status-error)]" />
-        <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
+        <h2 className="flex-1 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-primary)]">
           Requieren acción
         </h2>
         {!cargando && alertas.length > 0 && (
-          <span className="min-w-6 border border-transparent bg-[var(--status-error)] px-1.5 py-0.5 text-center font-mono text-[12px] font-black text-[var(--bg-surface)]">
+          <span className="min-w-6 border border-transparent bg-[var(--status-error)] px-2 py-0.5 text-center font-mono text-caption font-black text-[var(--bg-surface)]">
             {alertas.length}
           </span>
         )}
       </div>
       {cargando || (visibles.length === 0 && vencimientosLaborales === "cargando") ? (
-        <p className="p-4 font-mono text-[12px] text-[var(--text-muted)]">Revisando la obra…</p>
+        <p className="p-4 font-mono text-caption text-[var(--text-muted)]">Revisando la obra…</p>
       ) : visibles.length === 0 && vencimientosLaborales === "sin_leer" ? (
-        <p className="p-4 text-[13px] text-[var(--text-secondary)]">
+        <p className="p-4 text-caption text-[var(--text-secondary)]">
           Sin alertas en lo revisado. No se revisaron los vencimientos laborales.
         </p>
       ) : visibles.length === 0 ? (
-        <p className="flex items-center gap-2 p-4 text-[13px] text-[var(--text-secondary)]">
+        <p className="flex items-center gap-2 p-4 text-caption text-[var(--text-secondary)]">
           <CheckCircle2 size={16} className="shrink-0 text-[var(--status-success)]" />
           Obra al día: sin atrasos, sobrecostos ni pendientes.
         </p>
@@ -116,14 +116,14 @@ export function AlertasObra({
         <ul>
           {visibles.map((a) => (
             <li key={a.id} className="border-b border-[var(--border-subtle)] last:border-b-0">
-              <Link href={rutaAlerta(a, proyectoId)} className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-[var(--bg-base)]">
+              <Link href={rutaAlerta(a, proyectoId)} className="flex min-h-14 items-center gap-4 px-4 py-2 hover:bg-[var(--bg-base)]">
                 <span
                   aria-hidden
                   className={`h-2.5 w-2.5 shrink-0 ${a.nivel === "critico" ? "bg-[var(--status-error)]" : "bg-[var(--status-warning)]"}`}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-bold leading-snug text-[var(--text-primary)]">{a.titulo}</span>
-                  <span className="block text-[12px] leading-snug text-[var(--text-muted)]">{a.detalle}</span>
+                  <span className="block text-caption font-bold leading-snug text-[var(--text-primary)]">{a.titulo}</span>
+                  <span className="block text-caption leading-snug text-[var(--text-muted)]">{a.detalle}</span>
                 </span>
                 <ChevronRight size={16} className="shrink-0 text-[var(--text-muted)]" />
               </Link>
@@ -132,7 +132,7 @@ export function AlertasObra({
         </ul>
       )}
       {!cargando && alertas.length > visibles.length && (
-        <p className="border-t border-[var(--border-subtle)] px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">
+        <p className="border-t border-[var(--border-subtle)] px-4 py-4 font-mono text-caption text-[var(--text-muted)]">
           + {alertas.length - visibles.length} más
         </p>
       )}
@@ -176,29 +176,29 @@ export function CostoObra({
     <section className="border border-[var(--border-default)] bg-[var(--bg-surface)]" aria-label="Costo contra presupuesto">
       <Link
         href={`/dashboard/proyectos/${proyectoId}/finanzas`}
-        className="flex min-h-12 items-center gap-3 border-b border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-3 hover:bg-[var(--bg-elevated)]"
+        className="flex min-h-12 items-center gap-4 border-b border-[var(--border-default)] bg-[var(--bg-base)] px-4 py-4 hover:bg-[var(--bg-elevated)]"
       >
         <Receipt size={18} className="shrink-0 text-[var(--text-primary)]" />
-        <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
+        <h2 className="flex-1 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-primary)]">
           Costo real vs costo presupuestado
         </h2>
         <ChevronRight size={16} className="shrink-0 text-[var(--text-muted)]" />
       </Link>
 
-      <div className="space-y-5 p-4 @2xl:p-5">
+      <div className="space-y-6 p-4 @2xl:p-6">
         {cargando ? (
-          <p className="font-mono text-[12px] text-[var(--text-muted)]">Leyendo el registro de costos…</p>
+          <p className="font-mono text-caption text-[var(--text-muted)]">Leyendo el registro de costos…</p>
         ) : costo === null ? (
-          <p className="flex gap-2 text-[13px] text-[var(--text-secondary)]">
-            <ShieldAlert size={16} className="mt-0.5 shrink-0 text-[var(--text-muted)]" />
+          <p className="flex gap-2 text-caption text-[var(--text-secondary)]">
+            <ShieldAlert size={16} className="mt-2 shrink-0 text-[var(--text-muted)]" />
             Tu rol no tiene acceso al registro de costos de la obra (lo ven Administración, Contabilidad y el Gerente de Proyecto).
           </p>
         ) : (
           <>
             <div>
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="font-mono text-[22px] font-black text-[var(--text-primary)]">{fmt(costo.usado)}</span>
-                <span className="font-mono text-[12px] text-[var(--text-muted)]">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                <span className="font-mono text-titulo font-black text-[var(--text-primary)]">{fmt(costo.usado)}</span>
+                <span className="font-mono text-caption text-[var(--text-muted)]">
                   {costo.presupuesto > 0
                     ? `de ${fmt(costo.presupuesto)} ${costo.base ? ETIQUETA_BASE_COSTO[costo.base] : "presupuestado"}${moneda === "UF" && costo.base === "meta" ? " (UF convertida a pesos)" : ""}`
                     : costo.notaPresupuesto
@@ -207,47 +207,47 @@ export function CostoObra({
                 </span>
               </div>
               {costo.notaPresupuesto && (
-                <p className="font-mono text-[11.5px] text-[var(--text-secondary)]">
+                <p className="font-mono text-caption text-[var(--text-secondary)]">
                   Usado — · {costo.notaPresupuesto}
                 </p>
               )}
               {costo.usadoPct !== null && (
                 <>
                   <Barra pct={costo.usadoPct} marca={avance} alerta={costo.usadoPct > 100} />
-                  <div className="mt-2 flex flex-wrap justify-between gap-2 font-mono text-[11.5px] text-[var(--text-secondary)]">
+                  <div className="mt-2 flex flex-wrap justify-between gap-2 font-mono text-caption text-[var(--text-secondary)]">
                     <span>Usado {costo.usadoPct.toLocaleString("es-CL")} %</span>
                     {avance !== null && (
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-2">
                         <span aria-hidden className="inline-block h-3 w-0.5 bg-[var(--primary)]" /> Avance físico {Math.round(avance)} %
                       </span>
                     )}
                   </div>
                 </>
               )}
-              <dl className="mt-3 grid grid-cols-1 @sm:grid-cols-2 gap-2 font-mono text-[11px]">
+              <dl className="mt-4 grid grid-cols-1 @sm:grid-cols-2 gap-2 font-mono text-caption">
                 {[
                   ["Gastado", costo.incurrido],
                   ["Comprometido", costo.comprometido],
                 ].map(([k, v]) => (
                   <div key={k as string} className="min-w-0 border border-[var(--border-default)] p-2">
                     <dt className="uppercase tracking-wider text-[var(--text-muted)]">{k}</dt>
-                    <dd className="mt-1 truncate font-bold text-[var(--text-primary)]" title={fmt(v as number)}>{fmt(v as number)}</dd>
+                    <dd className="mt-2 truncate font-bold text-[var(--text-primary)]" title={fmt(v as number)}>{fmt(v as number)}</dd>
                   </div>
                 ))}
               </dl>
             </div>
 
             {costo.porCategoria.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 Aún no hay costos imputados a esta obra. Se registran solos al aprobar órdenes de compra, liquidar sueldos o cargar gastos de la obra.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {costo.porCategoria.map((c) => (
                   <li key={c.categoria}>
-                    <div className="mb-1 flex items-baseline justify-between gap-3">
-                      <span className="text-[13px] font-bold text-[var(--text-primary)]">{c.etiqueta}</span>
-                      <span className="font-mono text-[12px] text-[var(--text-secondary)]">{fmt(c.usado)}</span>
+                    <div className="mb-2 flex items-baseline justify-between gap-4">
+                      <span className="text-caption font-bold text-[var(--text-primary)]">{c.etiqueta}</span>
+                      <span className="font-mono text-caption text-[var(--text-secondary)]">{fmt(c.usado)}</span>
                     </div>
                     <Barra pct={costo.usado > 0 ? (c.usado / costo.usado) * 100 : 0} />
                   </li>
@@ -266,16 +266,16 @@ export function CostoObra({
 export function FichaTecnica({ filas }: { filas: [string, string | undefined][] }) {
   return (
     <details className="group border border-[var(--border-default)] bg-[var(--bg-surface)]" open>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-4 border-b border-[var(--border-subtle)] px-4 py-4 [&::-webkit-details-marker]:hidden">
         <HardHat size={18} className="shrink-0 text-[var(--text-primary)]" />
-        <h2 className="flex-1 font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">Ficha técnica</h2>
+        <h2 className="flex-1 font-mono text-caption font-black uppercase tracking-widest text-[var(--text-primary)]">Ficha técnica</h2>
         <ChevronDown size={16} className="shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180" />
       </summary>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4">
         {filas.map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="font-mono text-[10.5px] uppercase tracking-widest text-[var(--text-muted)]">{k}</dt>
-            <dd className="mt-0.5 break-words text-[13px] font-bold text-[var(--text-primary)]">{v || "Sin definir"}</dd>
+            <dt className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">{k}</dt>
+            <dd className="mt-2 break-words text-caption font-bold text-[var(--text-primary)]">{v || "Sin definir"}</dd>
           </div>
         ))}
       </dl>
@@ -298,16 +298,16 @@ export function ProximosHitosObra({
 
   return (
     <B2BPanel relleno="ninguno" aria-label="Próximos hitos del cronograma">
-      <div className="flex min-h-12 items-center justify-between border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-3">
-        <div className="flex items-center gap-3">
+      <div className="flex min-h-12 items-center justify-between border-b border-[var(--text-primary)] bg-[var(--bg-base)] px-4 py-4">
+        <div className="flex items-center gap-4">
           <CalendarDays size={18} className="shrink-0 text-[var(--text-primary)]" />
-          <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
+          <h2 className="font-mono text-caption font-black uppercase tracking-widest text-[var(--text-primary)]">
             Próximos hitos
           </h2>
         </div>
         <Link
           href={`/dashboard/proyectos/${proyectoId}/programacion`}
-          className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]"
         >
           Ver Gantt →
         </Link>
@@ -315,19 +315,19 @@ export function ProximosHitosObra({
 
       <div className="p-4">
         {cargando ? (
-          <p className="font-mono text-[12px] text-[var(--text-muted)]">Leyendo cronograma…</p>
+          <p className="font-mono text-caption text-[var(--text-muted)]">Leyendo cronograma…</p>
         ) : (
-          <ul className="divide-y divide-[var(--border-subtle)] font-mono text-[12px]">
+          <ul className="divide-y divide-[var(--border-subtle)] font-mono text-caption">
             {hitos.map((h) => (
-              <li key={h.id} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
+              <li key={h.id} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
                 <div className="min-w-0 pr-3">
                   <span className="block truncate font-bold text-[var(--text-primary)]">{h.nombre}</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">
+                  <span className="text-caption text-[var(--text-muted)]">
                     {formatFechaCL(h.fechaISO)} {h.esCritico && "· Ruta crítica"}
                   </span>
                 </div>
                 <span
-                  className={`shrink-0 px-2 py-0.5 text-[11px] font-bold ${
+                  className={`shrink-0 px-2 py-0.5 text-caption font-bold ${
                     h.diasRestantes < 0
                       ? "bg-[var(--status-error)] text-[var(--bg-surface)]"
                       : h.diasRestantes <= 7

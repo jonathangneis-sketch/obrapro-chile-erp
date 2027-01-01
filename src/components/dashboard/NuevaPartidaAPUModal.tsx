@@ -585,10 +585,10 @@ export default function NuevaPartidaAPUModal({
               className="shrink-0 text-[var(--text-primary)]"
             />
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
+              <p className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
                 Costo Directo Unitario Neto
               </p>
-              <p className="text-xl font-black font-mono tracking-tighter text-[var(--text-primary)]">
+              <p className="text-titulo font-black font-mono tracking-tighter text-[var(--text-primary)]">
                 {formatMoney(apuCore.precioUnitario || 0)}
               </p>
             </div>
@@ -643,25 +643,25 @@ export default function NuevaPartidaAPUModal({
         <div className="mb-6 max-h-[30dvh] overflow-y-auto bg-[var(--bg-base)] border-2 border-[var(--text-primary)] p-4">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <Bot size={16} className="text-[var(--primary)]" />
-            <h3 className="text-[11px] font-bold uppercase tracking-widest font-mono">
+            <h3 className="text-caption font-bold uppercase tracking-widest font-mono">
               Auditoría IA (Heurística)
             </h3>
             <span
-              className={`ml-auto font-mono text-[11px] font-black px-2 py-0.5 ${auditResult.score === 100 ? "bg-[var(--status-success)] text-[var(--text-primary)]" : "bg-[var(--status-warning)] text-[var(--text-primary)]"}`}
+              className={`ml-auto font-mono text-caption font-black px-2 py-0.5 ${auditResult.score === 100 ? "bg-[var(--status-success)] text-[var(--text-primary)]" : "bg-[var(--status-warning)] text-[var(--text-primary)]"}`}
             >
               SCORE: {auditResult.score}/100
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             {auditResult.warnings.length > 0 && (
-              <div className="space-y-1">
-                <h4 className="text-[9.5px] font-bold uppercase text-[var(--status-error)] flex items-center gap-1">
+              <div className="space-y-2">
+                <h4 className="text-caption font-bold uppercase text-[var(--status-error)] flex items-center gap-2">
                   <AlertTriangle size={10} /> Advertencias
                 </h4>
                 {auditResult.warnings.map((w, i) => (
                   <p
                     key={i}
-                    className="text-[10px] font-mono text-[var(--text-secondary)]"
+                    className="text-caption font-mono text-[var(--text-secondary)]"
                   >
                     • {w}
                   </p>
@@ -669,14 +669,14 @@ export default function NuevaPartidaAPUModal({
               </div>
             )}
             {auditResult.tips.length > 0 && (
-              <div className="space-y-1">
-                <h4 className="text-[9.5px] font-bold uppercase text-[var(--status-info)] flex items-center gap-1">
+              <div className="space-y-2">
+                <h4 className="text-caption font-bold uppercase text-[var(--status-info)] flex items-center gap-2">
                   <Lightbulb size={10} /> Recomendaciones
                 </h4>
                 {auditResult.tips.map((t, i) => (
                   <p
                     key={i}
-                    className="text-[10px] font-mono text-[var(--text-secondary)]"
+                    className="text-caption font-mono text-[var(--text-secondary)]"
                   >
                     • {t}
                   </p>
@@ -685,7 +685,7 @@ export default function NuevaPartidaAPUModal({
             )}
             {auditResult.warnings.length === 0 &&
               auditResult.tips.length === 0 && (
-                <p className="text-[10px] font-mono text-[var(--status-success)]">
+                <p className="text-caption font-mono text-[var(--status-success)]">
                   APU estructurado correctamente según parámetros estándar.
                 </p>
               )}
@@ -697,13 +697,13 @@ export default function NuevaPartidaAPUModal({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* COLUMNA IZQUIERDA: CONFIGURACIÓN GENERAL */}
         <div className="min-w-0 lg:col-span-1 space-y-6">
-          <div className="border-2 border-[var(--text-primary)] p-5 bg-[var(--bg-surface)] dark:bg-transparent">
-            <h2 className="text-[11px] font-bold font-mono uppercase tracking-widest border-b-2 border-[var(--text-primary)] pb-3 mb-4 flex items-center gap-2">
+          <div className="border-2 border-[var(--text-primary)] p-6 bg-[var(--bg-surface)] dark:bg-transparent">
+            <h2 className="text-caption font-bold font-mono uppercase tracking-widest border-b-2 border-[var(--text-primary)] pb-4 mb-4 flex items-center gap-2">
               <Settings size={14} /> Configuración General
             </h2>
             <div className="space-y-4">
               <div>
-                <label htmlFor="nueva-partida-apumodal-nombre-de-la-partida" className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                <label htmlFor="nueva-partida-apumodal-nombre-de-la-partida" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase tracking-widest font-mono">
                   Nombre de la Partida
                 </label>
                 <input id="nueva-partida-apumodal-nombre-de-la-partida"
@@ -713,12 +713,12 @@ export default function NuevaPartidaAPUModal({
                     setApuCore({ ...apuCore, descripcion: e.target.value })
                   }
                   placeholder="Ej: Moldaje de Cimientos"
-                  className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-3 py-2 text-xs font-bold font-mono text-[var(--text-primary)] uppercase transition-colors"
+                  className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-4 py-2 text-caption font-bold font-mono text-[var(--text-primary)] uppercase transition-colors"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="nueva-partida-apumodal-unidad" className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                  <label htmlFor="nueva-partida-apumodal-unidad" className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase tracking-widest font-mono">
                     Unidad
                   </label>
                   <input id="nueva-partida-apumodal-unidad"
@@ -727,17 +727,17 @@ export default function NuevaPartidaAPUModal({
                     onChange={(e) =>
                       setApuCore({ ...apuCore, unidad: e.target.value })
                     }
-                    className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-3 py-2 text-xs font-bold font-mono text-[var(--text-primary)] uppercase text-center transition-colors"
+                    className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-4 py-2 text-caption font-bold font-mono text-[var(--text-primary)] uppercase text-center transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-[var(--text-muted)] mb-1.5 uppercase tracking-widest font-mono">
+                  <label className="block text-caption font-bold text-[var(--text-muted)] mb-2 uppercase tracking-widest font-mono">
                     Rend. Diario
                   </label>
                   <DecimalInput
                     value={rendimientoDiario}
                     onChange={handleRendimientoChange}
-                    className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-3 py-2 text-xs font-bold font-mono text-[var(--text-primary)] uppercase text-center transition-colors"
+                    className="w-full bg-transparent border-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none px-4 py-2 text-caption font-bold font-mono text-[var(--text-primary)] uppercase text-center transition-colors"
                   />
                 </div>
               </div>
@@ -751,8 +751,8 @@ export default function NuevaPartidaAPUModal({
             </div>
           </div>
 
-          <div className="border-2 border-[var(--text-primary)] p-5 bg-[var(--bg-surface)] dark:bg-transparent">
-            <h2 className="text-[11px] font-bold font-mono uppercase tracking-widest border-b-2 border-[var(--text-primary)] pb-3 mb-4 flex items-center gap-2">
+          <div className="border-2 border-[var(--text-primary)] p-6 bg-[var(--bg-surface)] dark:bg-transparent">
+            <h2 className="text-caption font-bold font-mono uppercase tracking-widest border-b-2 border-[var(--text-primary)] pb-4 mb-4 flex items-center gap-2">
               <Database size={14} /> Catálogo Insumos
             </h2>
             <div className="max-h-[250px] overflow-y-auto pr-2 space-y-2">
@@ -760,13 +760,13 @@ export default function NuevaPartidaAPUModal({
                 <button
                   key={r.id}
                   onClick={() => agregarRecurso(r.id)}
-                  className="w-full text-left p-3 border-2 border-[var(--border-subtle)] hover:border-[var(--text-primary)] transition-colors group flex justify-between items-center gap-2"
+                  className="w-full text-left p-4 border-2 border-[var(--border-subtle)] hover:border-[var(--text-primary)] transition-colors group flex justify-between items-center gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold text-[var(--text-primary)] uppercase font-mono line-clamp-1">
+                    <p className="text-caption font-bold text-[var(--text-primary)] uppercase font-mono line-clamp-1">
                       {r.descripcion}
                     </p>
-                    <div className="flex flex-wrap gap-x-2 text-[9.5px] font-bold text-[var(--text-muted)] mt-1 uppercase font-mono tracking-widest">
+                    <div className="flex flex-wrap gap-x-2 text-caption font-bold text-[var(--text-muted)] mt-2 uppercase font-mono tracking-widest">
                       <span>{r.categoria.substring(0, 3)}</span> •{" "}
                       <span>
                         {formatMoney(r.precioBase)}/{r.unidad}
@@ -787,9 +787,9 @@ export default function NuevaPartidaAPUModal({
         <div className="min-w-0 lg:col-span-2 space-y-6">
           {/* MATERIALES */}
           <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-            <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+            <div className="px-4 py-4 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
-                <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
+                <h2 className="text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
                   1. Materiales
                 </h2>
                 <B2BButton
@@ -802,32 +802,32 @@ export default function NuevaPartidaAPUModal({
                   Manual
                 </B2BButton>
               </div>
-              <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
+              <span className="text-caption font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
                 {formatMoney(apuCore.costoMateriales || 0)}
               </span>
             </div>
             {apuCore.materiales.length === 0 ? (
-              <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
+              <div className="p-6 text-center text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
                 Selecciona un material del catálogo
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[700px] text-left font-mono">
-                  <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                  <thead className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                     <tr>
-                      <th className="px-4 py-3">Insumo</th>
-                      <th className="px-4 py-3 text-center">Unidad</th>
-                      <th className="px-4 py-3 text-center">C. Neto</th>
-                      <th className="px-4 py-3 text-center">Pérdida %</th>
-                      <th className="px-4 py-3 text-right">P. Unit.</th>
-                      <th className="px-4 py-3 text-right">Total</th>
+                      <th className="px-4 py-4">Insumo</th>
+                      <th className="px-4 py-4 text-center">Unidad</th>
+                      <th className="px-4 py-4 text-center">C. Neto</th>
+                      <th className="px-4 py-4 text-center">Pérdida %</th>
+                      <th className="px-4 py-4 text-right">P. Unit.</th>
+                      <th className="px-4 py-4 text-right">Total</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y-2 divide-[var(--border-subtle)]">
                     {apuCore.materiales.map((m, idx) => (
-                      <tr key={idx} className="text-[10px] font-bold">
-                        <td className="px-4 py-3">
+                      <tr key={idx} className="text-caption font-bold">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={m.descripcion}
@@ -841,7 +841,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-full bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none uppercase"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={m.unidad || ""}
@@ -851,7 +851,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-12 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center uppercase"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <DecimalInput
                             value={m.consumo}
                             onChange={(v) =>
@@ -860,7 +860,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-16 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <DecimalInput
                             value={m.mermaPct || 0}
                             onChange={(v) =>
@@ -869,7 +869,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-16 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-4 text-right">
                           <DecimalInput
                             value={m.precioComercial}
                             onChange={(v) =>
@@ -878,10 +878,10 @@ export default function NuevaPartidaAPUModal({
                             className="w-20 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-4 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
                           {formatMoney(m.costoUnitario || 0)}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-4 py-4 text-center">
                           <button
                             onClick={() => eliminarMaterial(idx)}
                             className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"
@@ -899,9 +899,9 @@ export default function NuevaPartidaAPUModal({
 
           {/* MAQUINARIAS Y EQUIPOS */}
           <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-            <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+            <div className="px-4 py-4 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
-                <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
+                <h2 className="text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
                   2. Maquinarias y Equipos
                 </h2>
                 <B2BButton
@@ -914,31 +914,31 @@ export default function NuevaPartidaAPUModal({
                   Manual
                 </B2BButton>
               </div>
-              <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
+              <span className="text-caption font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
                 {formatMoney(apuCore.costoHerramientas || 0)}
               </span>
             </div>
             {apuCore.herramientas.length === 0 ? (
-              <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
+              <div className="p-6 text-center text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
                 No hay equipos asignados
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left font-mono">
-                  <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                  <thead className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                     <tr>
-                      <th className="px-4 py-3">Equipo</th>
-                      <th className="px-4 py-3 text-center">Unidad</th>
-                      <th className="px-4 py-3 text-center">F. Desgaste</th>
-                      <th className="px-4 py-3 text-right">P. Unit.</th>
-                      <th className="px-4 py-3 text-right">Total</th>
+                      <th className="px-4 py-4">Equipo</th>
+                      <th className="px-4 py-4 text-center">Unidad</th>
+                      <th className="px-4 py-4 text-center">F. Desgaste</th>
+                      <th className="px-4 py-4 text-right">P. Unit.</th>
+                      <th className="px-4 py-4 text-right">Total</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y-2 divide-[var(--border-subtle)]">
                     {apuCore.herramientas.map((h, idx) => (
-                      <tr key={idx} className="text-[10px] font-bold">
-                        <td className="px-4 py-3">
+                      <tr key={idx} className="text-caption font-bold">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={h.descripcion}
@@ -952,7 +952,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-full bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none uppercase"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={h.unidad || ""}
@@ -967,7 +967,7 @@ export default function NuevaPartidaAPUModal({
                             placeholder="%"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <DecimalInput
                             value={h.factorDesgaste}
                             onChange={(v) =>
@@ -976,7 +976,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-16 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-4 text-right">
                           <DecimalInput
                             value={h.precioHerramienta}
                             onChange={(v) =>
@@ -985,10 +985,10 @@ export default function NuevaPartidaAPUModal({
                             className="w-20 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-4 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
                           {formatMoney(h.costoUnitario || 0)}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-4 py-4 text-center">
                           <button
                             onClick={() => eliminarHerramienta(idx)}
                             className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"
@@ -1006,9 +1006,9 @@ export default function NuevaPartidaAPUModal({
 
           {/* MANO DE OBRA */}
           <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-            <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+            <div className="px-4 py-4 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
-                <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
+                <h2 className="text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
                   3. Mano de Obra (+{Math.round(leyesSociales * 100)}% LS)
                 </h2>
                 <B2BButton
@@ -1021,31 +1021,31 @@ export default function NuevaPartidaAPUModal({
                   Manual
                 </B2BButton>
               </div>
-              <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
+              <span className="text-caption font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
                 {formatMoney(apuCore.costoManoObra || 0)}
               </span>
             </div>
             {apuCore.manoObra.length === 0 ? (
-              <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
+              <div className="p-6 text-center text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
                 Selecciona mano de obra del catálogo
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left font-mono">
-                  <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                  <thead className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                     <tr>
-                      <th className="px-4 py-3">Cargo</th>
-                      <th className="px-4 py-3 text-center">Unidad</th>
-                      <th className="px-4 py-3 text-center">Rend. HD</th>
-                      <th className="px-4 py-3 text-right">Día Bruto</th>
-                      <th className="px-4 py-3 text-right">Total (+LS)</th>
+                      <th className="px-4 py-4">Cargo</th>
+                      <th className="px-4 py-4 text-center">Unidad</th>
+                      <th className="px-4 py-4 text-center">Rend. HD</th>
+                      <th className="px-4 py-4 text-right">Día Bruto</th>
+                      <th className="px-4 py-4 text-right">Total (+LS)</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y-2 divide-[var(--border-subtle)]">
                     {apuCore.manoObra.map((mo, idx) => (
-                      <tr key={idx} className="text-[10px] font-bold">
-                        <td className="px-4 py-3">
+                      <tr key={idx} className="text-caption font-bold">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={mo.cargo}
@@ -1055,7 +1055,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-full bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none uppercase"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={mo.unidad || ""}
@@ -1066,7 +1066,7 @@ export default function NuevaPartidaAPUModal({
                             placeholder="HD"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <DecimalInput
                             value={mo.rendimientoHD || 0}
                             onChange={(v) =>
@@ -1075,7 +1075,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-20 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-4 text-right">
                           <DecimalInput
                             value={mo.sueldoDiarioCLP || 0}
                             onChange={(v) =>
@@ -1084,10 +1084,10 @@ export default function NuevaPartidaAPUModal({
                             className="w-24 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-4 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
                           {formatMoney(mo.costoUnitario || 0)}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-4 py-4 text-center">
                           <button
                             onClick={() => eliminarManoObra(idx)}
                             className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"
@@ -1105,9 +1105,9 @@ export default function NuevaPartidaAPUModal({
 
           {/* SUB-CONTRATOS */}
           <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] dark:bg-transparent">
-            <div className="px-4 py-3 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
+            <div className="px-4 py-4 bg-[var(--bg-base)] border-b-2 border-[var(--text-primary)] flex flex-wrap justify-between items-center gap-2">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
-                <h2 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
+                <h2 className="text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] font-mono">
                   4. Sub-Contratos
                 </h2>
                 <B2BButton
@@ -1120,31 +1120,31 @@ export default function NuevaPartidaAPUModal({
                   Manual
                 </B2BButton>
               </div>
-              <span className="text-[11px] font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
+              <span className="text-caption font-black font-mono tracking-widest text-[var(--primary)] tabular-nums whitespace-nowrap">
                 {formatMoney(apuCore.costoSubcontratos || 0)}
               </span>
             </div>
             {!apuCore.subcontratos || apuCore.subcontratos.length === 0 ? (
-              <div className="p-6 text-center text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
+              <div className="p-6 text-center text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] font-mono">
                 No hay subcontratos asignados
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left font-mono">
-                  <thead className="text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
+                  <thead className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)] border-b-2 border-[var(--border-subtle)]">
                     <tr>
-                      <th className="px-4 py-3">Descripción</th>
-                      <th className="px-4 py-3 text-center">Unidad</th>
-                      <th className="px-4 py-3 text-center">Rendimiento</th>
-                      <th className="px-4 py-3 text-right">P. Unit.</th>
-                      <th className="px-4 py-3 text-right">Total</th>
+                      <th className="px-4 py-4">Descripción</th>
+                      <th className="px-4 py-4 text-center">Unidad</th>
+                      <th className="px-4 py-4 text-center">Rendimiento</th>
+                      <th className="px-4 py-4 text-right">P. Unit.</th>
+                      <th className="px-4 py-4 text-right">Total</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y-2 divide-[var(--border-subtle)]">
                     {apuCore.subcontratos.map((s, idx) => (
-                      <tr key={idx} className="text-[10px] font-bold">
-                        <td className="px-4 py-3">
+                      <tr key={idx} className="text-caption font-bold">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={s.descripcion}
@@ -1158,7 +1158,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-full bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none uppercase"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <input
                             type="text"
                             value={s.unidad || ""}
@@ -1172,7 +1172,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-12 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center uppercase"
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-4">
                           <DecimalInput
                             value={s.cantidad}
                             onChange={(v) =>
@@ -1181,7 +1181,7 @@ export default function NuevaPartidaAPUModal({
                             className="w-16 mx-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-center"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-4 text-right">
                           <DecimalInput
                             value={s.precioUnitario}
                             onChange={(v) =>
@@ -1190,10 +1190,10 @@ export default function NuevaPartidaAPUModal({
                             className="w-20 ml-auto block bg-transparent border-b-2 border-[var(--border-default)] focus:border-[var(--text-primary)] outline-none text-right"
                           />
                         </td>
-                        <td className="px-4 py-3 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
+                        <td className="px-4 py-4 text-right text-[var(--primary)] whitespace-nowrap tabular-nums">
                           {formatMoney(s.costoUnitario || 0)}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-4 py-4 text-center">
                           <button
                             onClick={() => eliminarSubcontrato(idx)}
                             className="inline-flex h-9 w-9 items-center justify-center text-[var(--text-muted)] hover:text-[var(--status-error)]"

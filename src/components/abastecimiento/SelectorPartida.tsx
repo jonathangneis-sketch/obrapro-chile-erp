@@ -38,12 +38,12 @@ export function SelectorPartida({
       onChange={(e) => onChange(e.target.value || undefined)}
       style={{
         width: "100%",
-        padding: "8px 10px",
+        padding: "8px 8px",
         background: "var(--bg-elevated)",
         border: "1px solid var(--border-default)",
         borderRadius: 7,
         color: "var(--text-primary)",
-        fontSize: 12,
+        fontSize: "var(--tipo-caption)",
         outline: "none",
         minWidth: 160,
         ...style,

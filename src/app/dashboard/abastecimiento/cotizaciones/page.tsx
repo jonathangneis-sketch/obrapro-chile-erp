@@ -75,7 +75,7 @@ function formatFecha(d: Date | null | undefined): string {
 
 const inputSt: React.CSSProperties = {
   width: "100%",
-  padding: "8px 10px",
+  padding: "8px 8px",
   background: "var(--bg-elevated)",
   border: "1px solid var(--border-default)",
   borderRadius: 7,
@@ -92,8 +92,8 @@ const labelSt: React.CSSProperties = {
 const btnPrimSt: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
-  gap: 6,
-  padding: "8px 14px",
+  gap: 8,
+  padding: "8px 16px",
   borderRadius: 8,
   border: "none",
   background: "var(--primary)",
@@ -105,8 +105,8 @@ const btnPrimSt: React.CSSProperties = {
 const btnSecSt: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
-  gap: 6,
-  padding: "8px 14px",
+  gap: 8,
+  padding: "8px 16px",
   borderRadius: 8,
   fontSize: 13,
   cursor: "pointer",
@@ -122,7 +122,7 @@ const cardSt: React.CSSProperties = {
   overflow: "hidden",
 };
 const celdaSt: React.CSSProperties = {
-  padding: "8px 12px",
+  padding: "8px 16px",
   fontSize: 12,
   borderBottom: "1px solid var(--border-subtle)",
   whiteSpace: "nowrap",
@@ -150,7 +150,7 @@ function EstadoBadge({ estado }: { estado: EstadoCotizacion }) {
       style={{
         fontSize: 11,
         fontWeight: 600,
-        padding: "3px 9px",
+        padding: "3.0px 8px",
         borderRadius: 99,
         whiteSpace: "nowrap",
         color,
@@ -181,7 +181,7 @@ function DocumentoOfertaLink({
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 4,
+          gap: 8,
           fontSize: 12,
           color: "var(--text-muted)",
         }}
@@ -199,7 +199,7 @@ function DocumentoOfertaLink({
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 4,
+        gap: 8,
         fontSize: 12,
         fontWeight: 600,
         color: "var(--primary)",
@@ -223,7 +223,7 @@ function Field({
   return (
     <div>
       <label style={labelSt}>{label}</label>
-      <div style={{ marginTop: 4 }}>{children}</div>
+      <div style={{ marginTop: 4.0 }}>{children}</div>
     </div>
   );
 }
@@ -299,7 +299,7 @@ function ModalNuevaCotizacion({
 
         <form
           onSubmit={submit}
-          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
           <Field label="Solicitud a cotizar (solo aprobadas) *">
             {solicitudesAprobadas.length === 0 ? (
@@ -329,7 +329,7 @@ function ModalNuevaCotizacion({
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 8,
-                padding: 10,
+                padding: 8,
                 fontSize: 12,
                 color: "var(--text-secondary)",
               }}
@@ -354,7 +354,7 @@ function ModalNuevaCotizacion({
             </label>
             <div
               style={{
-                marginTop: 6,
+                marginTop: 8,
                 maxHeight: 200,
                 overflowY: "auto",
                 border: "1px solid var(--border-default)",
@@ -375,7 +375,7 @@ function ModalNuevaCotizacion({
                       display: "flex",
                       alignItems: "center",
                       gap: 8,
-                      padding: "5px 4px",
+                      padding: "8px 4.0px",
                       fontSize: 12,
                       color: "var(--text-primary)",
                       cursor: "pointer",
@@ -394,7 +394,7 @@ function ModalNuevaCotizacion({
                 ))
               )}
             </div>
-            <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+            <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4.0 }}>
               Con menos de dos ofertas no hay comparación posible: invita al
               menos tres para que el cuadro comparativo tenga sentido.
             </p>
@@ -614,7 +614,7 @@ function ModalRegistrarOferta({
 
         <form
           onSubmit={submit}
-          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
           <Field label="Proveedor invitado *">
             <select
@@ -641,7 +641,7 @@ function ModalRegistrarOferta({
             </p>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 16 }}>
             <Field label="Plazo de entrega (días) *">
               <input
                 type="number"
@@ -676,7 +676,7 @@ function ModalRegistrarOferta({
             <label style={labelSt}>Ítems cotizados</label>
             <div
               style={{
-                marginTop: 6,
+                marginTop: 8,
                 border: "1px solid var(--border-default)",
                 borderRadius: 8,
                 overflow: "hidden",
@@ -751,7 +751,7 @@ function ModalRegistrarOferta({
                 </table>
               </div>
             </div>
-            <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+            <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4.0 }}>
               Marcar &quot;Sin cotizar&quot; excluye la línea del total y deja
               la oferta como incompleta: ese saldo habrá que comprarlo aparte.
             </p>
@@ -764,7 +764,7 @@ function ModalRegistrarOferta({
               alignItems: "center",
               flexWrap: "wrap",
               gap: 8,
-              padding: "10px 12px",
+              padding: "8px 16px",
               borderRadius: 8,
               background: "var(--bg-subtle)",
               border: "1px solid var(--border-subtle)",
@@ -791,11 +791,11 @@ function ModalRegistrarOferta({
           </Field>
 
           <Field label="Documento de la oferta (PDF, JPG o PNG, máx. 10 MB)">
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <label
                 style={{
                   ...btnSecSt,
-                  padding: "7px 12px",
+                  padding: "8px 16px",
                   fontSize: 12,
                 }}
               >
@@ -814,7 +814,7 @@ function ModalRegistrarOferta({
                   color: archivo ? "var(--primary)" : "var(--text-muted)",
                   display: "flex",
                   alignItems: "center",
-                  gap: 4,
+                  gap: 8,
                   minWidth: 0,
                   overflowWrap: "anywhere",
                 }}
@@ -839,7 +839,7 @@ function ModalRegistrarOferta({
                 </B2BButton>
               )}
             </div>
-            <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+            <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4.0 }}>
               Es la evidencia de que el precio ingresado corresponde a lo que
               cotizó el proveedor: recomendado para que la comparación sea
               auditable.
@@ -907,10 +907,10 @@ function ModalAdjudicar({
           </DialogTitle>
         </DialogHeader>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div
             style={{
-              padding: 12,
+              padding: 16,
               borderRadius: 8,
               background: "var(--bg-subtle)",
               border: "1px solid var(--border-subtle)",
@@ -925,7 +925,7 @@ function ModalAdjudicar({
             <div>Plazo: {oferta.plazoEntregaDias} días</div>
             <div>Criterio declarado: {CRITERIO_LABELS[criterio]}</div>
             {!oferta.completa && (
-              <div style={{ color: COLOR_ALERTA, marginTop: 4 }}>
+              <div style={{ color: COLOR_ALERTA, marginTop: 4.0 }}>
                 No cotizó {oferta.itemsNoDisponibles} ítem(s): esas líneas quedan
                 fuera de la OC y requieren una compra aparte.
               </div>
@@ -935,7 +935,7 @@ function ModalAdjudicar({
           {exige ? (
             <div
               style={{
-                padding: 12,
+                padding: 16,
                 borderRadius: 8,
                 border: `1px solid ${COLOR_ALERTA}`,
                 background: `color-mix(in srgb, ${COLOR_ALERTA} 10%, transparent)`,
@@ -945,11 +945,11 @@ function ModalAdjudicar({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 6,
+                  gap: 8,
                   color: COLOR_ALERTA,
                   fontSize: 12,
                   fontWeight: 700,
-                  marginBottom: 6,
+                  marginBottom: 8,
                 }}
               >
                 <AlertTriangle size={14} /> Te estás apartando de la recomendación
@@ -1022,7 +1022,7 @@ function KPI({
       style={{
         flex: 1,
         minWidth: "min(180px, 100%)",
-        padding: 12,
+        padding: 16,
         borderRadius: 10,
         background: "var(--bg-elevated)",
         border: "1px solid var(--border-subtle)",
@@ -1036,14 +1036,14 @@ function KPI({
           fontSize: 20,
           fontWeight: 700,
           color: color ?? "var(--text-primary)",
-          marginTop: 2,
+          marginTop: 2.0,
           overflowWrap: "anywhere",
           fontVariantNumeric: "tabular-nums",
         }}
       >
         {valor}
       </div>
-      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
+      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2.0 }}>
         {detalle}
       </div>
     </div>
@@ -1151,9 +1151,9 @@ function CuadroComparativo({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* Criterio */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Scale size={15} style={{ color: "var(--primary)" }} />
         <span style={{ ...labelSt, fontSize: 12 }}>Criterio de adjudicación</span>
         <select
@@ -1179,7 +1179,7 @@ function CuadroComparativo({
             display: "flex",
             alignItems: "flex-start",
             gap: 8,
-            padding: 12,
+            padding: 16,
             borderRadius: 8,
             color: COLOR_ALERTA,
             border: `1px solid ${COLOR_ALERTA}`,
@@ -1187,7 +1187,7 @@ function CuadroComparativo({
             fontSize: 12,
           }}
         >
-          <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+          <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1.0 }} />
           <span>
             <strong>Sin competencia.</strong> Se recibió una sola oferta válida:
             no se comparó nada. Se puede adjudicar igual, pero no hay evidencia
@@ -1198,7 +1198,7 @@ function CuadroComparativo({
       )}
 
       {/* KPIs */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <KPI
           label="Dispersión de precios"
           valor={formatCLP(resultado.dispersionPrecio)}
@@ -1257,7 +1257,7 @@ function CuadroComparativo({
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 6,
+                          gap: 8,
                           fontSize: 13,
                           color: "var(--text-primary)",
                         }}
@@ -1267,16 +1267,16 @@ function CuadroComparativo({
                         </span>
                         {o.proveedorNombre}
                       </div>
-                      <div style={{ display: "flex", gap: 5, marginTop: 4, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", gap: 8, marginTop: 4.0, flexWrap: "wrap" }}>
                         {esRecomendada && (
                           <span
                             style={{
                               display: "inline-flex",
                               alignItems: "center",
-                              gap: 4,
+                              gap: 8,
                               fontSize: 10,
                               fontWeight: 700,
-                              padding: "2px 7px",
+                              padding: "2.0px 8px",
                               borderRadius: 99,
                               color: COLOR_OK,
                               border: `1px solid ${COLOR_OK}`,
@@ -1291,7 +1291,7 @@ function CuadroComparativo({
                             style={{
                               fontSize: 10,
                               fontWeight: 700,
-                              padding: "2px 7px",
+                              padding: "2.0px 8px",
                               borderRadius: 99,
                               color: COLOR_ERROR,
                               border: `1px solid ${COLOR_ERROR}`,
@@ -1306,7 +1306,7 @@ function CuadroComparativo({
                             style={{
                               fontSize: 10,
                               fontWeight: 700,
-                              padding: "2px 7px",
+                              padding: "2.0px 8px",
                               borderRadius: 99,
                               color: "var(--primary)",
                               border: "1px solid var(--primary)",
@@ -1392,7 +1392,7 @@ function CuadroComparativo({
                         onClick={() => onAdjudicar(o)}
                         style={{
                           ...(esRecomendada ? btnPrimSt : btnSecSt),
-                          padding: "6px 10px",
+                          padding: "8px 8px",
                           fontSize: 12,
                           opacity: !puedeEscribir || cerrada ? 0.5 : 1,
                           cursor: !puedeEscribir || cerrada ? "not-allowed" : "pointer",
@@ -1412,7 +1412,7 @@ function CuadroComparativo({
       {/* Justificación auto-generada: es lo que hace auditable la decisión */}
       <div
         style={{
-          padding: 12,
+          padding: 16,
           borderRadius: 10,
           background: "var(--bg-subtle)",
           border: "1px solid var(--border-subtle)",
@@ -1424,13 +1424,13 @@ function CuadroComparativo({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 6,
+            gap: 8,
             fontSize: 11,
             fontWeight: 700,
             color: "var(--text-secondary)",
             textTransform: "uppercase",
             letterSpacing: "0.06em",
-            marginBottom: 5,
+            marginBottom: 8,
           }}
         >
           <FileText size={13} /> Por qué se recomienda esta oferta
@@ -1450,7 +1450,7 @@ function CuadroComparativo({
       {adjudicada && cotizacion.justificacionAdjudicacion && (
         <div
           style={{
-            padding: 12,
+            padding: 16,
             borderRadius: 10,
             border: `1px solid ${COLOR_OK}`,
             background: `color-mix(in srgb, ${COLOR_OK} 8%, transparent)`,
@@ -1473,8 +1473,8 @@ function CuadroComparativo({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 10,
-            padding: "10px 12px",
+            gap: 8,
+            padding: "8px 16px",
             borderRadius: 8,
             background: "var(--bg-subtle)",
             border: "1px solid var(--border-subtle)",
@@ -1535,15 +1535,15 @@ function PanelCotizacion({
   return (
     <div
       style={{
-        padding: "16px 18px",
+        padding: "16px 16px",
         borderTop: "1px solid var(--border-subtle)",
         background: "var(--bg-surface)",
         display: "flex",
         flexDirection: "column",
-        gap: 14,
+        gap: 16,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <B2BButton
           type="button"
           onClick={onRegistrarOferta}
@@ -1588,7 +1588,7 @@ function PanelCotizacion({
         <div
           style={{
             textAlign: "center",
-            padding: "28px 16px",
+            padding: "32px 16px",
             color: "var(--text-muted)",
             fontSize: 13,
             border: "1px dashed var(--border-default)",
@@ -1782,7 +1782,7 @@ export default function CotizacionesPage() {
         background: "transparent",
         display: "flex",
         flexDirection: "column",
-        gap: 20,
+        gap: 24,
       }}
     >
       <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
@@ -1834,7 +1834,7 @@ export default function CotizacionesPage() {
             display: "flex",
             alignItems: "center",
             gap: 8,
-            padding: 12,
+            padding: 16,
             borderRadius: 8,
             color: COLOR_ERROR,
             border: `1px solid ${COLOR_ERROR}`,
@@ -1848,19 +1848,19 @@ export default function CotizacionesPage() {
 
       {/* Listado */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: 60 }}>
+        <div style={{ display: "flex", justifyContent: "center", padding: 64 }}>
           <Loader2
             size={24}
             style={{ color: "var(--primary)", animation: "spin 1s linear infinite" }}
           />
         </div>
       ) : cotizaciones.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px" }}>
+        <div style={{ textAlign: "center", padding: "64px 24px" }}>
           <PackageSearch
             size={40}
-            style={{ color: "var(--text-muted)", margin: "0 auto 12px", display: "block" }}
+            style={{ color: "var(--text-muted)", margin: "0 auto 16px", display: "block" }}
           />
-          <p style={{ color: "var(--text-muted)", fontSize: 14, margin: "0 0 6px" }}>
+          <p style={{ color: "var(--text-muted)", fontSize: 14, margin: "0 0 8px" }}>
             {filtroEstado
               ? "No hay cotizaciones en ese estado"
               : "Todavía no se ha abierto ninguna cotización"}
@@ -1875,7 +1875,7 @@ export default function CotizacionesPage() {
           )}
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {cotizaciones.map((cot) => {
             const expandida = expandidaId === cot.id;
             const nOfertas = cot.ofertas.length;
@@ -1888,8 +1888,8 @@ export default function CotizacionesPage() {
                     display: "flex",
                     alignItems: "center",
                     flexWrap: "wrap",
-                    gap: 14,
-                    padding: "14px 18px",
+                    gap: 16,
+                    padding: "16px 16px",
                     cursor: "pointer",
                   }}
                 >
@@ -1918,7 +1918,7 @@ export default function CotizacionesPage() {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
+                      gap: 8,
                       fontSize: 12,
                       color:
                         nOfertas === 0 ? "var(--text-muted)" : "var(--text-secondary)",
@@ -1933,7 +1933,7 @@ export default function CotizacionesPage() {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
+                      gap: 8,
                       fontSize: 12,
                       color: "var(--text-secondary)",
                       flexShrink: 0,

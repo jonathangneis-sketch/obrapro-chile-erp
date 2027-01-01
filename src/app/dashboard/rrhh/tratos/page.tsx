@@ -77,8 +77,8 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
     if (this.state.hasError) {
       return (
         <div className="p-6 bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] rounded-md border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)]">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
+          <h2 className="font-bold text-titulo">Error en el módulo</h2>
+          <p className="text-cuerpo">{mensajeErrorUsuario(this.state.error, "Esta sección tuvo un problema al mostrarse. Recarga la página para reintentar.")}</p>
         </div>
       );
     }
@@ -402,8 +402,8 @@ function TratosModule() {
               <Pickaxe size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Tratos en Ejecución</p>
-              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.activos}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Tratos en Ejecución</p>
+              <p className="text-titulo font-black tracking-tight mt-2">{loading ? "—" : kpis.activos}</p>
             </div>
           </div>
         </B2BPanel>
@@ -413,8 +413,8 @@ function TratosModule() {
               <ShieldCheck size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Pactado</p>
-              <p className="text-2xl font-black tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoEjecucion)}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Pactado</p>
+              <p className="text-titulo font-black tracking-tight mt-2 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoEjecucion)}</p>
             </div>
           </div>
         </B2BPanel>
@@ -424,8 +424,8 @@ function TratosModule() {
               <TrendingUp size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Ganado</p>
-              <p className="text-2xl font-black tracking-tight mt-1 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoGanado)}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Ganado</p>
+              <p className="text-titulo font-black tracking-tight mt-2 tabular-nums truncate">{loading ? "—" : fmt(kpis.montoGanado)}</p>
             </div>
           </div>
         </B2BPanel>
@@ -435,17 +435,17 @@ function TratosModule() {
               <Clock size={24} aria-hidden />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Con F30-1 Pendiente</p>
-              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.sinF30}</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Con F30-1 Pendiente</p>
+              <p className="text-titulo font-black text-[var(--status-warning)] tracking-tight mt-2">{loading ? "—" : kpis.sinF30}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Declaración honesta del alcance: qué calcula y qué NO traspasa solo. */}
-      <div className="flex gap-3 items-start bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-l-[3px] border-l-[var(--primary)] rounded-xl px-4 py-3">
-        <Info size={15} aria-hidden className="text-[var(--primary)] mt-0.5 shrink-0" />
-        <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
+      <div className="flex gap-4 items-start bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-l-[3px] border-l-[var(--primary)] rounded-xl px-4 py-4">
+        <Info size={15} aria-hidden className="text-[var(--primary)] mt-2 shrink-0" />
+        <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
           El <strong className="text-[var(--text-primary)]">monto ganado</strong> se calcula como
           precio unitario pactado × cantidad ejecutada, contra la partida del Presupuesto Maestro.
           El pago a cada trabajador se registra abajo, en «Producción por trabajador»: lo validado
@@ -462,12 +462,12 @@ function TratosModule() {
             placeholder="Buscar por contratista, partida o proyecto…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
           />
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] flex-shrink-0"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-caption flex-shrink-0"
         >
           {showForm ? <X size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
           {showForm ? "Cancelar" : "Nuevo Trato"}
@@ -479,14 +479,14 @@ function TratosModule() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleGuardar}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-5"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 @md:p-6 grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-6"
         >
           <div>
-            <label htmlFor="tratos-proyecto" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto</label>
+            <label htmlFor="tratos-proyecto" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto</label>
             <select id="tratos-proyecto"
               value={form.proyectoId}
               onChange={(e) => void seleccionarProyecto(e.target.value)}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             >
               <option value="">Selecciona un proyecto…</option>
@@ -497,14 +497,14 @@ function TratosModule() {
           </div>
 
           <div className="@xl:col-span-2">
-            <label htmlFor="tratos-partida-del-presupuesto" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tratos-partida-del-presupuesto" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Partida del presupuesto
             </label>
             <select id="tratos-partida-del-presupuesto"
               value={form.partidaId}
               onChange={(e) => seleccionarPartida(e.target.value)}
               disabled={!form.proyectoId || cargandoPartidas || sinPartidas}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
               required
             >
               <option value="">
@@ -521,7 +521,7 @@ function TratosModule() {
               ))}
             </select>
             {sinPartidas && (
-              <p className="mt-1.5 text-[11px] text-[var(--status-warning)]">
+              <p className="mt-2 text-caption text-[var(--status-warning)]">
                 Este proyecto no tiene partidas en el Presupuesto Maestro. Cárgalo primero
                 (Proyectos → Presupuesto) para poder pactar tratos contra él.
               </p>
@@ -529,7 +529,7 @@ function TratosModule() {
           </div>
 
           <div>
-            <label htmlFor="tratos-subcontratista-opcional" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Subcontratista (opcional)</label>
+            <label htmlFor="tratos-subcontratista-opcional" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Subcontratista (opcional)</label>
             <select id="tratos-subcontratista-opcional"
               value={form.subcontratoId}
               onChange={(e) => {
@@ -540,7 +540,7 @@ function TratosModule() {
                   contratista: sub ? sub.razonSocial : f.contratista,
                 }));
               }}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             >
               <option value="">Sin vincular (contratista manual)</option>
               {subcontratos.map((s) => (
@@ -549,28 +549,28 @@ function TratosModule() {
             </select>
           </div>
           <div>
-            <label htmlFor="tratos-contratista-cuadrilla" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Contratista / Cuadrilla</label>
+            <label htmlFor="tratos-contratista-cuadrilla" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Contratista / Cuadrilla</label>
             <input id="tratos-contratista-cuadrilla"
               type="text"
               value={form.contratista}
               onChange={(e) => setForm((f) => ({ ...f, contratista: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             />
           </div>
           <div>
-            <label htmlFor="tratos-especialidad" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Especialidad</label>
+            <label htmlFor="tratos-especialidad" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Especialidad</label>
             <input id="tratos-especialidad"
               type="text"
               placeholder="Ej. Obra Gruesa, Instalaciones Sanitarias…"
               value={form.especialidad}
               onChange={(e) => setForm((f) => ({ ...f, especialidad: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
 
           <div>
-            <label htmlFor="tratos-cantidad-pactada" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tratos-cantidad-pactada" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Cantidad pactada {form.unidad ? `(${form.unidad})` : ""}
             </label>
             <input id="tratos-cantidad-pactada"
@@ -579,12 +579,12 @@ function TratosModule() {
               step="any"
               value={form.cantidadPactada ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, cantidadPactada: Number(e.target.value) }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             />
           </div>
           <div>
-            <label htmlFor="tratos-precio-unitario-pactado" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label htmlFor="tratos-precio-unitario-pactado" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Precio unitario pactado
             </label>
             <input id="tratos-precio-unitario-pactado"
@@ -593,42 +593,42 @@ function TratosModule() {
               step="any"
               value={form.precioUnitarioPactado ?? ""}
               onChange={(e) => setForm((f) => ({ ...f, precioUnitarioPactado: Number(e.target.value) }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
               required
             />
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+            <label className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">
               Monto pactado (calculado)
             </label>
-            <div className="w-full px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl text-[13px] font-mono font-bold text-[var(--text-primary)]">
+            <div className="w-full px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl text-caption font-mono font-bold text-[var(--text-primary)]">
               {fmt(previewForm.montoPactado)}
             </div>
           </div>
 
           <div>
-            <label htmlFor="tratos-fecha-de-inicio" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Inicio</label>
+            <label htmlFor="tratos-fecha-de-inicio" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Inicio</label>
             <input id="tratos-fecha-de-inicio"
               type="date"
               value={form.fechaInicio}
               onChange={(e) => setForm((f) => ({ ...f, fechaInicio: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
           <div className="@xl:col-span-2">
-            <label htmlFor="tratos-observaciones" className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
+            <label htmlFor="tratos-observaciones" className="block mb-2 text-caption font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
             <textarea id="tratos-observaciones"
               value={form.observaciones}
               onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
               rows={2}
-              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-caption text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)]"
             />
           </div>
           <div className="@xl:col-span-2 @4xl:col-span-3">
             <button
               type="submit"
               disabled={saving || sinPartidas}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-[13px] disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-6 py-4 bg-[var(--status-warning)] text-[var(--bg-surface)] rounded-xl font-bold text-caption disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Guardar Trato
@@ -647,7 +647,7 @@ function TratosModule() {
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
                 {["Proyecto / Contratista", "Partida", "Pactado", "Ejecutado", "Monto Ganado", "Avance", "Estado"].map((h) => (
-                  <th key={h} className="px-5 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                  <th key={h} className="px-6 py-4 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -656,7 +656,7 @@ function TratosModule() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-[var(--text-muted)]">
+                  <td colSpan={7} className="px-6 py-10 text-center text-[var(--text-muted)]">
                     <Loader2 size={18} className="animate-spin inline-block mr-2" />
                     Cargando tratos...
                   </td>
@@ -671,41 +671,41 @@ function TratosModule() {
                 });
                 return (
                   <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="px-5 py-4">
-                      <p className="text-[13px] font-bold text-[var(--text-primary)]">{t.proyectoNombre}</p>
-                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    <td className="px-6 py-4">
+                      <p className="text-caption font-bold text-[var(--text-primary)]">{t.proyectoNombre}</p>
+                      <p className="text-caption text-[var(--text-secondary)] mt-2">
                         {t.contratista}
                         {t.especialidad ? ` · ${t.especialidad}` : ""}
                       </p>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-6 py-4">
                       {t.partidaId ? (
                         <>
-                          <p className="text-[12px] font-mono font-bold text-[var(--text-primary)]">{t.partidaCodigo}</p>
-                          <p className="text-[11px] text-[var(--text-secondary)] max-w-[200px] truncate" title={t.partidaDescripcion}>
+                          <p className="text-caption font-mono font-bold text-[var(--text-primary)]">{t.partidaCodigo}</p>
+                          <p className="text-caption text-[var(--text-secondary)] max-w-[200px] truncate" title={t.partidaDescripcion}>
                             {t.partidaDescripcion}
                           </p>
                         </>
                       ) : (
                         <span
-                          className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
+                          className="text-caption font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                           title="Trato registrado antes de la vinculación a partida (ago-2026): no tiene base de cálculo. Vuelve a registrarlo contra una partida para calcular el monto ganado."
                         >
                           Sin partida
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <p className="text-[13px] font-bold text-[var(--text-primary)] font-mono">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <p className="text-caption font-bold text-[var(--text-primary)] font-mono">
                         {fmt(montoPactadoDe(t))}
                       </p>
                       {calculable && (
-                        <p className="text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5">
+                        <p className="text-caption text-[var(--text-muted)] font-mono mt-2">
                           {fmtCant(t.cantidadPactada ?? 0)} {t.unidad} × {fmt(t.precioUnitarioPactado ?? 0)}
                         </p>
                       )}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-6 py-4">
                       {calculable ? (
                         <div className="flex items-center gap-2">
                           <input aria-label="Cantidad ejecutada"
@@ -722,38 +722,38 @@ function TratosModule() {
                               }
                               if (val !== (t.cantidadEjecutada ?? 0)) void registrarProduccion(t, val);
                             }}
-                            className="w-24 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
+                            className="w-24 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--status-warning)] disabled:opacity-50"
                           />
-                          <span className="text-[11px] text-[var(--text-muted)]">{t.unidad}</span>
+                          <span className="text-caption text-[var(--text-muted)]">{t.unidad}</span>
                           {guardandoAvance === t.id && <Loader2 size={12} className="animate-spin text-[var(--text-muted)]" />}
                         </div>
                       ) : (
-                        <span className="text-[12px] text-[var(--text-muted)]">—</span>
+                        <span className="text-caption text-[var(--text-muted)]">—</span>
                       )}
                       {calculable && produccion.cantidadExcedente > 0 && (
-                        <p className="text-[10.5px] text-[var(--status-warning)] mt-1 font-mono">
+                        <p className="text-caption text-[var(--status-warning)] mt-2 font-mono">
                           +{fmtCant(produccion.cantidadExcedente)} sobre lo pactado
                         </p>
                       )}
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {calculable ? (
                         <>
-                          <p className="text-[13px] font-bold text-[var(--status-success)] font-mono">{fmt(produccion.montoGanado)}</p>
-                          <p className="text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5">
+                          <p className="text-caption font-bold text-[var(--status-success)] font-mono">{fmt(produccion.montoGanado)}</p>
+                          <p className="text-caption text-[var(--text-muted)] font-mono mt-2">
                             saldo {fmt(produccion.saldoPorGanar)}
                           </p>
                         </>
                       ) : (
                         <span
-                          className="text-[12px] text-[var(--text-muted)]"
+                          className="text-caption text-[var(--text-muted)]"
                           title="Sin precio unitario ni cantidad pactada no hay monto ganado que calcular."
                         >
                           —
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-6 py-4">
                       <div className="flex items-center gap-2 min-w-[120px]">
                         <div className="flex-1 h-2 bg-[var(--bg-elevated)] rounded-full overflow-hidden border border-[var(--border-subtle)] min-w-[70px]">
                           <div
@@ -761,13 +761,13 @@ function TratosModule() {
                             style={{ width: `${Math.min(100, Math.max(0, t.avanceFisico ?? 0))}%` }}
                           />
                         </div>
-                        <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+                        <span className="text-caption font-mono text-[var(--text-secondary)]">
                           {fmtCant(t.avanceFisico ?? 0)}%
                         </span>
                       </div>
                     </td>
-                    <td className="px-5 py-4">
-                      <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md border ${
+                    <td className="px-6 py-4">
+                      <span className={`px-2 py-1 text-caption font-bold uppercase tracking-wider rounded-md border ${
                         t.estado === "Finalizado"
                           ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : t.estado === "Suspendido"
@@ -783,7 +783,7 @@ function TratosModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {items.length === 0
                 ? "No hay tratos registrados todavía."
                 : "No se encontraron resultados con esos filtros."}

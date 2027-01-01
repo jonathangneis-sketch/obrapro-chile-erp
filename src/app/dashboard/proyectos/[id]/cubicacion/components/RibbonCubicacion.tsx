@@ -31,7 +31,7 @@ interface Props {
 }
 
 const ETIQUETA_GRUPO =
-  "mb-1 block font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+  "mb-2 block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 
 /**
  * Cinta de la planilla de cubicación. Las pestañas sin contenido se
@@ -56,15 +56,15 @@ export function RibbonCubicacion({
 }: Props) {
   return (
     <div className="shrink-0 border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-2">
         <div className="flex shrink-0 items-center gap-2">
           <Database size={16} aria-hidden className="text-[var(--primary)]" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Cubicación ERP
           </span>
         </div>
 
-        <div className="flex min-w-0 flex-wrap gap-1">
+        <div className="flex min-w-0 flex-wrap gap-2">
           {TABS.map((tab) => (
             <B2BButton
               key={tab}
@@ -91,7 +91,7 @@ export function RibbonCubicacion({
 
       {activeTab === "Inicio" && (
         <div className="flex items-stretch gap-4 overflow-x-auto border-t border-[var(--border-subtle)] px-2 py-2 [&>div]:shrink-0">
-          <div className="flex flex-col gap-1 border-r border-[var(--border-default)] pr-4">
+          <div className="flex flex-col gap-2 border-r border-[var(--border-default)] pr-4">
             <span className={ETIQUETA_GRUPO}>Especialidad y partida</span>
             <div className="flex gap-2">
               <div className="w-40">
@@ -123,7 +123,7 @@ export function RibbonCubicacion({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1 border-r border-[var(--border-default)] pr-4">
+          <div className="flex flex-col gap-2 border-r border-[var(--border-default)] pr-4">
             <span className={ETIQUETA_GRUPO}>EETT. (especificaciones)</span>
             {isHormigon ? (
               <div className="flex gap-2">
@@ -178,7 +178,7 @@ export function RibbonCubicacion({
                 </div>
               </div>
             ) : (
-              <span className="py-2 text-xs text-[var(--text-muted)]">
+              <span className="py-2 text-caption text-[var(--text-muted)]">
                 No aplica
               </span>
             )}

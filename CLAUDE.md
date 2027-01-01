@@ -161,11 +161,13 @@ Un solo ritmo visual. `npm run coherencia` mide los desvíos (`modalesHechosAMan
 
 | Pieza | Componente | Regla |
 | ----- | ---------- | ----- |
-| Modal / panel lateral | `B2BModal` (`variante="centro" \| "lateral"`, `tamano` sm/md/lg/xl) | Cabecera y pie `px-5 py-4`, cuerpo `p-5`; foco, Escape y scroll los da @base-ui. Nunca `fixed inset-0` a mano. |
+| Modal / panel lateral | `B2BModal` (`variante="centro" \| "lateral"`, `tamano` sm/md/lg/xl) | Cabecera y pie `px-6 py-4`, cuerpo `p-6` (cuadrícula de 8); foco, Escape y scroll los da @base-ui. Nunca `fixed inset-0` a mano. |
 | Botón | `B2BButton` (`tamano` sm 32 px · md 40 px · lg 48 px · icono 40 px; `variant` primary/outline/ghost/peligro; `cargando`) | Acciones de formularios y pies de modal siempre con este botón. |
-| Tarjeta / sección | `B2BPanel relleno="compacto" \| "normal" \| "amplio"` (12 px · 16→20 px · 24 px) | No escribir `p-4`/`p-5` sueltos en `className`. |
+| Tarjeta / sección | `B2BPanel relleno="compacto" \| "normal" \| "amplio"` (16 px · 16→24 px · 24→32 px) | No escribir `p-4`/`p-6` sueltos en `className`. |
 
 ### 3. Tipografía mínima
+
+- **Desde el 1-ene-2027 el panel usa solo cuatro tamaños** (`text-display`, `text-titulo`, `text-cuerpo`, `text-caption` = 12 px) y la cuadrícula de 8 puntos; la escena de obra y el vidrio en capas mandan sobre reglas anteriores que choquen. Ver «Escena y vidrio» en `DESIGN.md`.
 
 - Texto mínimo: **9.5px** — el usuario tiene fatiga visual con UI densa
 - Preferir jerarquía clara por tamaño y peso: en el panel todo va en Inter (títulos incluidos desde el 30-dic-2026; `globals.css` traduce `font-display`/`font-sora` a Inter dentro del panel), números con `font-mono` (Inter con ancho fijo)

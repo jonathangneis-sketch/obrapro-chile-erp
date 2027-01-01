@@ -66,37 +66,37 @@ export default function IngenieriaHubPage() {
           titulo="Ingeniería y especialidades"
           descripcion={`${proyecto?.nombre ? `${proyecto.nombre}. ` : ""}Centro de cálculo y normativa técnica. Gestión de memorias y especificaciones por especialidad.`}
           acciones={
-            <div className="flex items-center gap-1.5 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] px-3 py-1">
+            <div className="flex items-center gap-2 border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] px-4 py-1">
               <Crown size={10} className="text-[var(--primary)]" aria-hidden />
-              <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--primary)]">
+              <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--primary)]">
                 Plan {!planConocido ? "—" : isPro ? "PRO" : plan.toUpperCase()}
               </span>
             </div>
           }
         />
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-5xl font-bold leading-none text-[var(--text-primary)]">
+              <span className="font-mono text-titulo font-bold leading-none text-[var(--text-primary)]">
                 {String(totalCalculados).padStart(2, "0")}
               </span>
-              <span className="font-mono text-xl text-[var(--text-muted)]">
+              <span className="font-mono text-titulo text-[var(--text-muted)]">
                 / {String(MODULES.length).padStart(2, "0")}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2">
                 <div className="h-2 w-2 bg-[var(--status-success)]" />
-                <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                <span className="font-mono text-caption font-bold uppercase text-[var(--text-muted)]">
                   {totalCalculados} Ok
                 </span>
               </div>
               {totalEnProgreso > 0 && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <div className="h-2 w-2 bg-[color-mix(in_srgb,var(--status-warning)_40%,transparent)]" />
-                  <span className="font-mono text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                  <span className="font-mono text-caption font-bold uppercase text-[var(--text-muted)]">
                     {totalEnProgreso} Pendiente
                   </span>
                 </div>
@@ -132,18 +132,18 @@ export default function IngenieriaHubPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: gIdx * 0.1 + 0.2, duration: 0.3 }}
             >
-              <div className="mb-5 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="bg-[var(--text-primary)] px-2 py-1 font-mono text-[10px] font-bold text-[var(--bg-surface)]">
+              <div className="mb-6 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <span className="bg-[var(--text-primary)] px-2 py-1 font-mono text-caption font-bold text-[var(--bg-surface)]">
                     0{gIdx + 1}
                   </span>
                   <div>
-                    <h2 className="font-mono text-[13px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                    <h2 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                       {group.label}
                     </h2>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-[var(--text-muted)]">
+                <div className="flex items-center gap-2 font-mono text-caption font-bold text-[var(--text-muted)]">
                   <TrendingUp size={12} aria-hidden />
                   {String(groupCompleted).padStart(2, "0")}/
                   {String(groupModules.length).padStart(2, "0")}

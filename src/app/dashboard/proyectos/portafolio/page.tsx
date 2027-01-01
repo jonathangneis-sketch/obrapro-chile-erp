@@ -167,7 +167,7 @@ export default function MisProyectosPage() {
   }
 
   const getStatusBadge = (fase: FaseProyecto) => {
-    const baseClasses = "px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-widest border";
+    const baseClasses = "px-2 py-1 text-caption font-mono font-bold uppercase tracking-widest border";
     switch (fase) {
       case "estudio":
         return <span className={cn(baseClasses, "bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-primary)]")}>Estudio</span>;
@@ -202,27 +202,27 @@ export default function MisProyectosPage() {
           <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <Building size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Obras activas</p>
+              <p className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Obras activas</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{totalActivos}</p>
+            <p className="text-titulo font-mono font-black text-[var(--text-primary)] tracking-tight">{totalActivos}</p>
           </div>
 
           {/* KPI 2 */}
           <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <BarChart size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Cartera contratada</p>
+              <p className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Cartera contratada</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight break-words">{formatCLPCompacto(carteraContratada)}</p>
+            <p className="text-titulo font-mono font-black text-[var(--text-primary)] tracking-tight break-words">{formatCLPCompacto(carteraContratada)}</p>
           </div>
 
           {/* KPI 3 */}
           <div className="border-r border-b border-[var(--text-primary)] p-6 min-w-0 @md:col-span-2 @4xl:col-span-1">
             <div className="flex items-center gap-2 mb-2">
               <Activity size={14} className="text-[var(--text-primary)]" />
-              <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Avance promedio</p>
+              <p className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest">Avance promedio</p>
             </div>
-            <p className="text-3xl font-mono font-black text-[var(--text-primary)] tracking-tight">{avancePromedio === null ? "—" : formatPorcentaje(avancePromedio)}</p>
+            <p className="text-titulo font-mono font-black text-[var(--text-primary)] tracking-tight">{avancePromedio === null ? "—" : formatPorcentaje(avancePromedio)}</p>
           </div>
         </div>
 
@@ -259,8 +259,8 @@ export default function MisProyectosPage() {
             <div className="w-12 h-12 border border-[var(--text-primary)] bg-[var(--bg-elevated)] flex items-center justify-center mb-4">
               <FolderOpen size={20} className="text-[var(--text-primary)]" />
             </div>
-            <h3 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest mb-1">No se encontraron proyectos</h3>
-            <p className="text-[11px] font-mono text-[var(--text-muted)] max-w-sm mb-6 uppercase">
+            <h3 className="text-caption font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest mb-2">No se encontraron proyectos</h3>
+            <p className="text-caption font-mono text-[var(--text-muted)] max-w-sm mb-6 uppercase">
               {errorCarga
                 ? "NO SE PUDIERON CARGAR LOS PROYECTOS. RECARGA LA PÁGINA PARA REINTENTAR."
                 : items.length === 0
@@ -290,36 +290,36 @@ export default function MisProyectosPage() {
                   href={`/dashboard/proyectos/${item.id}/resumen`}
                   className="block group"
                 >
-                  <B2BTableRow className="@4xl:grid @4xl:grid-cols-12 @4xl:gap-4 @4xl:px-5 @4xl:py-3.5 @4xl:items-center">
+                  <B2BTableRow className="@4xl:grid @4xl:grid-cols-12 @4xl:gap-4 @4xl:px-6 @4xl:py-4 @4xl:items-center">
                     <div className="col-span-12 @4xl:col-span-3 min-w-0">
-                      <p className="text-[13px] font-mono font-bold text-[var(--text-primary)] group-hover:underline uppercase tracking-wide truncate">
+                      <p className="text-caption font-mono font-bold text-[var(--text-primary)] group-hover:underline uppercase tracking-wide truncate">
                         {item.nombre || "PROYECTO SIN NOMBRE"}
                       </p>
                       {item.esEjemplo && (
-                        <p className="mt-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+                        <p className="mt-2 text-caption font-mono font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                           Obra de ejemplo · no suma a los indicadores
                         </p>
                       )}
-                      <p className="text-[10px] font-mono text-[var(--text-muted)] mt-1 truncate flex items-center gap-1.5 uppercase">
+                      <p className="text-caption font-mono text-[var(--text-muted)] mt-2 truncate flex items-center gap-2 uppercase">
                         <MapPin size={12} className="text-[var(--text-primary)]" /> {[item.comuna, item.region].filter(Boolean).join(", ") || "UBICACIÓN NO DEFINIDA"}
                       </p>
                     </div>
                     
-                    <div className="hidden @4xl:flex @4xl:col-span-3 min-w-0 items-center gap-2 text-[11px] font-mono text-[var(--text-primary)] uppercase">
+                    <div className="hidden @4xl:flex @4xl:col-span-3 min-w-0 items-center gap-2 text-caption font-mono text-[var(--text-primary)] uppercase">
                       <Briefcase size={14} className="text-[var(--text-muted)]" />
                       <span className="truncate">{item.cliente || "NO ESPECIFICADO"}</span>
                     </div>
                     
-                    <div className="hidden @4xl:flex @4xl:col-span-2 min-w-0 items-center text-[11px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
+                    <div className="hidden @4xl:flex @4xl:col-span-2 min-w-0 items-center text-caption font-mono font-bold text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                       {formatMoneda(item.presupuesto, item.moneda)}
                     </div>
 
-                    <div className="col-span-12 @4xl:col-span-2 flex items-center gap-3 min-w-0">
+                    <div className="col-span-12 @4xl:col-span-2 flex items-center gap-4 min-w-0">
                       {item.avance === null ? (
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]" title="Sin partidas con avance cargado">—</span>
+                        <span className="text-caption font-mono text-[var(--text-muted)]" title="Sin partidas con avance cargado">—</span>
                       ) : (
                         <>
-                          <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] w-12 shrink-0 tabular-nums">{formatPorcentaje(item.avance, 0)}</span>
+                          <span className="text-caption font-mono font-bold text-[var(--text-primary)] w-12 shrink-0 tabular-nums">{formatPorcentaje(item.avance, 0)}</span>
                           <div className="h-1.5 w-full max-w-[80px] bg-[var(--border-subtle)] overflow-hidden">
                             <div
                               className="h-full bg-[var(--text-primary)]"

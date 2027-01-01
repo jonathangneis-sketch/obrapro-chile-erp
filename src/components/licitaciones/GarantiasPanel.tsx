@@ -78,41 +78,41 @@ function GarantiaCard({
   const est = ESTADOS_LABEL[garantia.estado];
 
   return (
-    <div className="bg-[var(--text-primary)] rounded-2xl p-5 space-y-4 relative overflow-hidden border border-[var(--border-strong)]">
+    <div className="bg-[var(--text-primary)] rounded-2xl p-6 space-y-4 relative overflow-hidden border border-[var(--border-strong)]">
       <div className="absolute top-0 right-0 w-32 h-32 bg-[color-mix(in_srgb,var(--status-warning)_5%,transparent)] rounded-full blur-3xl" />
 
       <div className="flex items-start justify-between relative z-10">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-2">
             <Shield size={14} className="text-[var(--status-warning)]" />
-            <span className="text-[10px] font-black text-[var(--status-warning)] uppercase tracking-widest">
+            <span className="text-caption font-black text-[var(--status-warning)] uppercase tracking-widest">
               {garantia.tipo === "participacion"
                 ? `Boleta de Seriedad (${garantia.porcentaje}%)`
                 : `Fiel Cumplimiento (${garantia.porcentaje}%)`}
             </span>
           </div>
-          <p className="text-2xl font-black text-[var(--bg-surface)] font-mono">
+          <p className="text-titulo font-black text-[var(--bg-surface)] font-mono">
             {fmtM(garantia.monto)}
           </p>
         </div>
         <span
-          className={`text-[10px] font-black px-2.5 py-1 rounded-full ${est.color}`}
+          className={`text-caption font-black px-2 py-1 rounded-full ${est.color}`}
         >
           {est.label}
         </span>
       </div>
 
       {/* Glosa */}
-      <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-3 relative group">
-        <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase mb-1.5">
+      <div className="bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] rounded-xl p-4 relative group">
+        <p className="text-caption font-bold text-[var(--text-muted)] uppercase mb-2">
           Glosa Exacta (Copiable)
         </p>
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed pr-8">
+        <p className="text-caption text-[var(--text-muted)] leading-relaxed pr-8">
           {garantia.glosa}
         </p>
         <button
           onClick={onCopiar}
-          className="absolute right-3 top-3 p-1.5 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_20%,transparent)] rounded-lg transition-colors"
+          className="absolute right-3 top-3 p-2 bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_20%,transparent)] rounded-lg transition-colors"
         >
           {copiado ? (
             <CheckCircle size={14} className="text-[var(--status-success)]" />
@@ -120,14 +120,14 @@ function GarantiaCard({
             <Copy size={14} className="text-[var(--text-muted)]" />
           )}
         </button>
-        <p className="text-[10px] text-[var(--status-error)] mt-2 flex items-center gap-1">
+        <p className="text-caption text-[var(--status-error)] mt-2 flex items-center gap-2">
           <AlertTriangle size={10} />
           Copia la glosa exactamente como la piden las bases: un error puede dejar la oferta fuera
         </p>
       </div>
 
       {/* Metadatos */}
-      <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-4">
         {[
           {
             label: "Instrumento",
@@ -142,10 +142,10 @@ function GarantiaCard({
           },
         ].map((f) => (
           <div key={f.label} className="min-w-0">
-            <p className="text-[9.5px] text-[var(--text-secondary)] uppercase font-bold mb-0.5">
+            <p className="text-caption text-[var(--text-secondary)] uppercase font-bold mb-2">
               {f.label}
             </p>
-            <p className="break-words text-xs font-bold text-[var(--text-muted)]">
+            <p className="break-words text-caption font-bold text-[var(--text-muted)]">
               {f.value}
             </p>
           </div>
@@ -167,7 +167,7 @@ function GarantiaCard({
             <button
               key={s}
               onClick={() => updateGarantia(opId, { ...garantia, estado: s })}
-              className="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] text-[var(--text-muted)] hover:text-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] transition-colors capitalize"
+              className="text-caption font-bold px-2 py-2 rounded-lg bg-[color-mix(in_srgb,var(--bg-surface)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] text-[var(--text-muted)] hover:text-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--bg-surface)_10%,transparent)] transition-colors capitalize"
             >
               → {ESTADOS_LABEL[s].label}
             </button>
@@ -228,10 +228,10 @@ export default function GarantiasPanel({
             className="text-[var(--status-warning)] shrink-0"
           />
           <div className="min-w-0">
-            <p className="text-xs font-black text-[var(--status-warning)] uppercase">
+            <p className="text-caption font-black text-[var(--status-warning)] uppercase">
               Capital Inmovilizado Activo
             </p>
-            <p className="text-xl font-black text-[var(--status-warning)] font-mono">
+            <p className="text-titulo font-black text-[var(--status-warning)] font-mono">
               {fmtM(totalInmovilizado)}
             </p>
           </div>
@@ -239,14 +239,14 @@ export default function GarantiasPanel({
       )}
 
       {/* Calculadora */}
-      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 space-y-4">
-        <h4 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
+      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-6 space-y-4">
+        <h4 className="text-caption font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
           <ShieldCheck size={14} className="text-[var(--status-warning)]" />{" "}
           Calculadora de Garantías
         </h4>
 
         <div>
-          <label htmlFor="garantias-panel-boleta-de-seriedad" className="text-xs font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
+          <label htmlFor="garantias-panel-boleta-de-seriedad" className="text-caption font-bold text-[var(--text-secondary)] uppercase mb-2 flex justify-between">
             <span>% Boleta de Seriedad</span>
             <span className="text-[var(--status-warning)] font-black">
               {pctParticipacion}%
@@ -265,30 +265,30 @@ export default function GarantiasPanel({
 
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
           <B2BPanel relleno="normal" className="min-w-0">
-            <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
+            <p className="text-caption font-black text-[var(--text-muted)] uppercase mb-2">
               Participación ({pctParticipacion}%)
             </p>
-            <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
+            <p className="break-words text-titulo font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoParticipacion)}
             </p>
             <button
               onClick={() => crearGarantia("participacion")}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] font-bold bg-[var(--status-warning)] hover:brightness-110 text-[var(--bg-surface)] px-3 py-2 rounded-lg transition-colors"
+              className="mt-4 w-full flex items-center justify-center gap-2 text-caption font-bold bg-[var(--status-warning)] hover:brightness-110 text-[var(--bg-surface)] px-4 py-2 rounded-lg transition-colors"
             >
               <Plus size={12} /> Crear Garantía
             </button>
           </B2BPanel>
           <B2BPanel relleno="normal" className="min-w-0">
-            <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
+            <p className="text-caption font-black text-[var(--text-muted)] uppercase mb-2">
               Fiel Cumplimiento (10%)
             </p>
-            <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
+            <p className="break-words text-titulo font-black text-[var(--text-primary)] font-mono">
               {fmtM(montoFiel)}
             </p>
             <B2BButton
               onClick={() => crearGarantia("fiel_cumplimiento")}
               disabled={!["Adjudicadas"].includes(etapa)}
-              className="mt-3 w-full flex"
+              className="mt-4 w-full flex"
             >
               <Plus size={12} /> Crear (Post-Adj.)
             </B2BButton>
@@ -296,10 +296,10 @@ export default function GarantiasPanel({
         </div>
 
         {/* Nota normativa */}
-        <div className="flex items-start gap-2 text-[10px] text-[var(--text-muted)] bg-[var(--bg-base)] p-3 rounded-lg">
+        <div className="flex items-start gap-2 text-caption text-[var(--text-muted)] bg-[var(--bg-base)] p-4 rounded-lg">
           <FileText
             size={12}
-            className="shrink-0 mt-0.5 text-[var(--text-muted)]"
+            className="shrink-0 mt-2 text-[var(--text-muted)]"
           />
           <p>
             Montos, vigencias e instrumentos válidos los fijan las bases y el
@@ -330,11 +330,11 @@ export default function GarantiasPanel({
 
       {garantias.length === 0 && (
         <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-xl p-8 text-center">
-          <Shield size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
-          <p className="text-sm font-bold text-[var(--text-muted)]">
+          <Shield size={32} className="text-[var(--text-muted)] mx-auto mb-4" />
+          <p className="text-cuerpo font-bold text-[var(--text-muted)]">
             Sin garantías registradas
           </p>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <p className="text-caption text-[var(--text-muted)] mt-2">
             Usa la calculadora para crear la boleta de seriedad
           </p>
         </div>

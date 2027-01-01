@@ -27,11 +27,11 @@ function Fila({ a, ahora, onAbrir }: { a: AccidenteObra; ahora: number; onAbrir:
   const faltaAviso = debeAvisarAutoridad(a) && !a.avisoAutoridad;
   const dias = `${a.diasPerdidos} ${a.diasPerdidos === 1 ? "día perdido" : "días perdidos"}`;
   return (
-    <B2BPanel relleno="normal" className="space-y-3">
+    <B2BPanel relleno="normal" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-60">
-          <p className="break-words text-sm font-semibold text-[var(--text-primary)]">{a.descripcion}</p>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          <p className="break-words text-cuerpo font-semibold text-[var(--text-primary)]">{a.descripcion}</p>
+          <p className="mt-2 text-caption text-[var(--text-secondary)]">
             {[formatFechaCL(a.fecha), a.area, dias, a.trayecto ? "Trayecto" : ""].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -45,9 +45,9 @@ function Fila({ a, ahora, onAbrir }: { a: AccidenteObra; ahora: number; onAbrir:
           )}
         </div>
       </div>
-      {a.anulado && <p className="text-xs text-[var(--text-secondary)]">Anulado: {a.anulado.motivo}</p>}
+      {a.anulado && <p className="text-caption text-[var(--text-secondary)]">Anulado: {a.anulado.motivo}</p>}
       {!a.anulado && faltaAviso && (
-        <p role="alert" className="text-sm text-[var(--status-error)]">
+        <p role="alert" className="text-cuerpo text-[var(--status-error)]">
           Suspende la faena afectada y avisa de inmediato a la Inspección del Trabajo y a la SEREMI de Salud: {TELEFONO_ACCIDENTE_GRAVE}.{" "}
           <a className="underline" href={URL_ACCIDENTE_GRAVE} target="_blank" rel="noreferrer">Ver qué exige SUSESO</a>
         </p>
@@ -62,9 +62,9 @@ function Fila({ a, ahora, onAbrir }: { a: AccidenteObra; ahora: number; onAbrir:
         </div>
       )}
       {a.historial.length > 0 && (
-        <details className="text-xs text-[var(--text-secondary)]">
+        <details className="text-caption text-[var(--text-secondary)]">
           <summary className="min-h-8 cursor-pointer content-center">Historial ({a.historial.length})</summary>
-          <ul className="mt-1 space-y-1.5">
+          <ul className="mt-2 space-y-2">
             {a.historial.map((h, i) => (
               <li key={i} className="break-words">{formatFechaHoraChile(h.en)} · {HISTORIAL[h.accion]} por {h.por}{h.detalle ? `. ${h.detalle}` : ""}</li>
             ))}
@@ -100,7 +100,7 @@ export default function AccidentesTab({ proyectoId, datos, onGuardado }: {
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <B2BSectionTitle numero="01" titulo={`Accidentes registrados: ${accidentesVigentes(datos.accidentes).length}`} />
         <B2BButton icon={Plus} onClick={() => setAbierto({ que: "datos", a: null })}>Registrar accidente</B2BButton>
       </div>

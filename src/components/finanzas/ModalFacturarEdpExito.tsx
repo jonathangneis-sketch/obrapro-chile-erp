@@ -30,10 +30,10 @@ export function ModalFacturarEdpExito({
   return (
     <div className="text-center py-6 space-y-4">
       <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--status-success)]" />
-      <h2 className="text-base font-bold font-display text-[var(--text-primary)]">
+      <h2 className="text-cuerpo font-bold font-display text-[var(--text-primary)]">
         {folioDTE ? "Factura Electrónica Emitida" : "Borrador de Factura Creado"}
       </h2>
-      <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
+      <p className="text-caption text-[var(--text-secondary)] max-w-md mx-auto">
         {folioDTE ? (
           <>
             El DTE fue emitido con folio <strong>{folioDTE}</strong>
@@ -57,13 +57,13 @@ export function ModalFacturarEdpExito({
 
       {!folioDTE && (
         <B2BPanel relleno="normal" className="text-left max-w-md mx-auto space-y-2">
-          <p className="text-[11px] text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             El borrador conserva los montos, el receptor y la retención del EDP. Puedes emitirlo
             ahora con confirmación explícita o dejarlo pendiente y emitirlo más tarde desde
             Finanzas → Facturación.
           </p>
           {dteDisponible ? (
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               Proveedor configurado
               {ambienteDTE === "sandbox"
                 ? " (ambiente de pruebas: el documento no tendrá validez tributaria)"
@@ -71,14 +71,14 @@ export function ModalFacturarEdpExito({
               .
             </p>
           ) : (
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               No hay proveedor de facturación configurado. Emite el documento con tu proveedor y
               regístralo manualmente en Facturación.
             </p>
           )}
           {errorEmision && (
-            <div className="p-2.5 border border-[var(--status-error)] text-[var(--status-error)] text-[11px] flex items-start gap-2">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <div className="p-2 border border-[var(--status-error)] text-[var(--status-error)] text-caption flex items-start gap-2">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-2" />
               <span>
                 {errorEmision}
                 {resultadoIncierto && (
@@ -94,7 +94,7 @@ export function ModalFacturarEdpExito({
         </B2BPanel>
       )}
 
-      <div className="pt-4 flex flex-wrap justify-center gap-3">
+      <div className="pt-4 flex flex-wrap justify-center gap-4">
         {!folioDTE && dteDisponible && (
           <B2BButton
             variant="primary"

@@ -68,16 +68,16 @@ export function OperacionTab({
 }) {
   const { operativo, actualizarOperativo } = useParteDiarioStore();
   const input =
-    "w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--primary)]";
+    "w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 text-cuerpo text-[var(--text-primary)] outline-none focus:border-[var(--primary)]";
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CharlaDelDia proyectoId={proyectoId} fecha={fecha} cerrado={cerrado} />
-      <fieldset disabled={cerrado} className="m-0 min-w-0 space-y-5 border-0 p-0">
+      <fieldset disabled={cerrado} className="m-0 min-w-0 space-y-6 border-0 p-0">
       <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
-        <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+        <h2 className="mb-4 text-caption font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Jornada, clima y paralizaciones
         </h2>
-        <div className="grid gap-3 @md:grid-cols-2">
+        <div className="grid gap-4 @md:grid-cols-2">
           {(
             [
               ["horaInicio", "Hora de inicio", "time"],
@@ -88,10 +88,10 @@ export function OperacionTab({
               ["causaParalizacion", "Causa de la paralización", "text"],
             ] as const
           ).map(([key, label, type]) => (
-            <label key={key} className="text-xs text-[var(--text-secondary)]">
+            <label key={key} className="text-caption text-[var(--text-secondary)]">
               {label}
               <input
-                className={`${input} mt-1`}
+                className={`${input} mt-2`}
                 type={type}
                 min={type === "number" ? 0 : undefined}
                 step={type === "number" ? 0.25 : undefined}
@@ -102,18 +102,18 @@ export function OperacionTab({
           ))}
         </div>
       </section>
-      <div className="grid gap-3 @lg:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         {campos.map(({ key, label, hint }) => (
           <label
             key={key}
-            className="block rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-xs font-bold text-[var(--text-primary)]"
+            className="block rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-caption font-bold text-[var(--text-primary)]"
           >
             {label}
-            <span className="mt-1 block font-normal text-[var(--text-muted)]">
+            <span className="mt-2 block font-normal text-[var(--text-muted)]">
               {hint}
             </span>
             <textarea
-              className={`${input} mt-3 min-h-24 resize-y font-normal`}
+              className={`${input} mt-4 min-h-24 resize-y font-normal`}
               value={operativo[key] ?? ""}
               onChange={(e) => actualizarOperativo(key, e.target.value)}
             />

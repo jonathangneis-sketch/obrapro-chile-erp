@@ -50,9 +50,9 @@ export default function MaterialesTable({
                   style={{
                     width: w === "auto" ? undefined : w,
                     minWidth: w === "auto" ? "180px" : w,
-                    padding: "5px 8px",
+                    padding: "8px 8px",
                     textAlign: a as React.CSSProperties["textAlign"],
-                    fontSize: "12px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
                     color: "var(--text-secondary)",
                     borderRight: "1px solid var(--border-subtle)",
@@ -89,8 +89,8 @@ export default function MaterialesTable({
                         : "var(--bg-surface)")
                   }
                 >
-                  <td style={{ padding: "3px 6px" }}>
-                    <div className="flex items-center gap-1">
+                  <td style={{ padding: "3.0px 8px" }}>
+                    <div className="flex items-center gap-2">
                       {isError && (
                         <AlertTriangle
                           size={8}
@@ -119,7 +119,7 @@ export default function MaterialesTable({
                   </td>
                   <td
                     style={{
-                      padding: "3px 6px",
+                      padding: "3.0px 8px",
                       textAlign: "center",
                     }}
                   >
@@ -140,7 +140,7 @@ export default function MaterialesTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       type="number"
                       aria-label="Precio comercial ($)"
@@ -159,7 +159,7 @@ export default function MaterialesTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 6px" }}>
+                  <td style={{ padding: "3.0px 8px" }}>
                     <input
                       type="number"
                       step="0.01"
@@ -185,11 +185,11 @@ export default function MaterialesTable({
                       }
                     />
                   </td>
-                  <td style={{ padding: "3px 8px", textAlign: "right" }}>
+                  <td style={{ padding: "3.0px 8px", textAlign: "right" }}>
                     <span
                       style={{
                         fontFamily: MONO,
-                        fontSize: "12.5px",
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 700,
                         color: isFlash ? "var(--status-success)" : "var(--text-primary)",
                         transition: "color 350ms ease",
@@ -200,7 +200,7 @@ export default function MaterialesTable({
                   </td>
                   <td
                     style={{
-                      padding: "3px 4px",
+                      padding: "3.0px 4.0px",
                       textAlign: "center",
                     }}
                   >
@@ -235,8 +235,8 @@ export default function MaterialesTable({
               <td
                 colSpan={4}
                 style={{
-                  padding: "5px 8px",
-                  fontSize: "9.5px",
+                  padding: "8px 8px",
+                  fontSize: "var(--tipo-caption)",
                   fontWeight: 900,
                   letterSpacing: "0.10em",
                   textTransform: "uppercase",
@@ -245,11 +245,11 @@ export default function MaterialesTable({
               >
                 TOTAL MATERIALES
               </td>
-              <td style={{ padding: "5px 8px", textAlign: "right" }}>
+              <td style={{ padding: "8px 8px", textAlign: "right" }}>
                 <span
                   style={{
                     fontFamily: MONO,
-                    fontSize: "12.5px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 900,
                     color: "var(--text-primary)",
                   }}

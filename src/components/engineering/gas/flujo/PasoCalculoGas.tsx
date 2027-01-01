@@ -47,10 +47,10 @@ export default function PasoCalculoGas({
     <div className="grid gap-6">
       {/* Resumen del motor Renouard */}
       <B2BPanel relleno="normal" className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Calculator size={18} className="text-[var(--primary)]" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+            <h3 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
               Motor de Cálculo Hidráulico (Renouard DS N°66)
             </h3>
           </div>
@@ -59,7 +59,7 @@ export default function PasoCalculoGas({
           </B2BBadge>
         </div>
 
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           La pérdida de presión (ΔP) se acumula por recorrido, desde el punto de
           abastecimiento hasta cada artefacto, y decide el más desfavorable. La
           pérdida admisible (Tabla VIII) queda «verificar» mientras no se
@@ -68,34 +68,34 @@ export default function PasoCalculoGas({
 
         <div className="grid grid-cols-2 gap-4 @md:grid-cols-4 pt-2 border-t border-[var(--border-subtle)]">
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Tipo de Gas
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {tipoGas || "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Tramos en Red
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {tramosCount > 0 ? tramosCount : "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Artefactos
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {artefactosCount > 0 ? artefactosCount : "—"}
             </span>
           </div>
           <div>
-            <span className="block font-mono text-[10px] uppercase text-[var(--text-muted)]">
+            <span className="block font-mono text-caption uppercase text-[var(--text-muted)]">
               Comuna diseño
             </span>
-            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+            <span className="font-mono text-cuerpo font-bold text-[var(--text-primary)]">
               {comuna || "—"}
             </span>
           </div>
@@ -106,13 +106,13 @@ export default function PasoCalculoGas({
 
       {/* Dimensionamiento de Cilindros GLP (si aplica) */}
       {tipoGas === "GLP" && (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
           <B2BPanel relleno="normal" className="flex items-center justify-between">
             <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <p className="font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 Dimensionamiento de Equipo GLP (Cilindros / Batería)
               </p>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 DS N°66/2007 Arts. 62 a 66 — Capacidad de vaporización y
                 distancias de seguridad.
               </p>
@@ -120,7 +120,7 @@ export default function PasoCalculoGas({
             <button
               type="button"
               onClick={() => setExpandidoGLP((v) => !v)}
-              className="flex items-center gap-1 border border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+              className="flex items-center gap-2 border border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
             >
               {expandidoGLP ? (
                 <>

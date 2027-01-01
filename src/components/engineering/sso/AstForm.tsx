@@ -65,10 +65,10 @@ export function AstForm({ inicial, esNuevo, dotacion, partidas, iperItems, onCer
       pie={
         <>
           {error && (
-            <p role="alert" className="w-full text-xs text-[var(--status-error)]">{error}</p>
+            <p role="alert" className="w-full text-caption text-[var(--status-error)]">{error}</p>
           )}
           {confirmando && (
-            <p role="status" className="w-full text-xs text-[var(--text-primary)]">
+            <p role="status" className="w-full text-caption text-[var(--text-primary)]">
               Una vez cerrado no se puede editar. Toca otra vez para confirmar.
             </p>
           )}
@@ -103,7 +103,7 @@ export function AstForm({ inicial, esNuevo, dotacion, partidas, iperItems, onCer
           <B2BInput className={CAMPO_LINEA} maxLength={120} value={d.responsable} onChange={(e) => cambiar({ responsable: e.target.value })} />
         </B2BField>
 
-        <section aria-label="Pasos" className="min-w-0 space-y-3 sm:col-span-2">
+        <section aria-label="Pasos" className="min-w-0 space-y-4 sm:col-span-2">
           {iperItems.length > 0 && (
             <B2BField id="ast-iper" label="Traer desde la matriz IPER" help="Agrega un riesgo que ya escribiste en esta obra.">
               <B2BSelect
@@ -126,7 +126,7 @@ export function AstForm({ inicial, esNuevo, dotacion, partidas, iperItems, onCer
           {d.pasos.map((p, i) => (
             <B2BPanel key={i} relleno="compacto" className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">Paso {i + 1}</p>
+                <p className="text-caption font-semibold text-[var(--text-primary)]">Paso {i + 1}</p>
                 {d.pasos.length > 1 && (
                   <B2BButton
                     type="button"

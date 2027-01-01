@@ -13,7 +13,6 @@ import {
   BookOpen,
   FileMinus2,
   AlertOctagon,
-  Receipt,
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { FinanzasAlertsPanel } from "@/components/finanzas/FinanzasAlertsPanel";
@@ -103,13 +102,19 @@ export default function FinanzasHubPage() {
           seccion="Finanzas"
           titulo="Dirección de finanzas"
           descripcion="Facturación, cuentas por cobrar y pagar, notas de crédito y débito, libros de compras y ventas, presupuestos, flujo de caja y consolidación tributaria en una sola vista."
+          dato={{
+            valor: val(resumen.pendientesCobro),
+            unidad: "facturas",
+            etiqueta: "Por cobrar",
+            nota: "Emitidas pendientes",
+          }}
         />
 
         {/* ── ROW 2: Métricas (datos reales de facturación) ── */}
         {errorCarga && (
           <p
             role="alert"
-            className="text-[12px] px-4 py-2"
+            className="text-caption px-4 py-2"
             style={{
               color: "var(--status-error)",
               border: "1px solid var(--status-error)",
@@ -120,15 +125,7 @@ export default function FinanzasHubPage() {
             revisa tu conexión.
           </p>
         )}
-        <div className="grid grid-cols-2 @3xl:grid-cols-3 gap-3 @xl:gap-4">
-          <B2BKpi
-            className="min-w-0"
-            etiqueta="Por cobrar"
-            icono={Receipt}
-            valor={val(resumen.pendientesCobro)}
-            unidad="fact."
-            nota="Emitidas pendientes"
-          />
+        <div className="grid grid-cols-2 gap-4">
           <B2BKpi
             className="min-w-0"
             etiqueta="Por pagar"
@@ -138,7 +135,7 @@ export default function FinanzasHubPage() {
             nota="Recibidas pendientes"
           />
           <B2BKpi
-            className="col-span-2 min-w-0 @3xl:col-span-1"
+            className="min-w-0"
             etiqueta="Vencidas"
             icono={AlertOctagon}
             valor={val(resumen.vencidas)}

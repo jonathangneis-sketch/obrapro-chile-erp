@@ -41,7 +41,7 @@ export function PendienteDeEnviar({ visible }: { visible?: boolean }) {
 
 export function AvisoSinSenal({ visible }: { visible: boolean }) {
   return visible ? (
-    <p role="status" className="mb-4 border-l-2 border-[var(--primary)] pl-3 text-xs text-[var(--text-secondary)]">
+    <p role="status" className="mb-4 border-l-2 border-[var(--primary)] pl-3 text-caption text-[var(--text-secondary)]">
       Sin conexión: ves lo guardado en este equipo. Puedes seguir registrando; se enviará al volver la señal.
     </p>
   ) : null;
@@ -98,8 +98,8 @@ export function SelectorPartida({
 export function Dato({ t, v }: { t: string; v?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">{t}</dt>
-      <dd className="mt-0.5 break-words text-[var(--text-primary)]">{v || "—"}</dd>
+      <dt className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">{t}</dt>
+      <dd className="mt-2 break-words text-[var(--text-primary)]">{v || "—"}</dd>
     </div>
   );
 }

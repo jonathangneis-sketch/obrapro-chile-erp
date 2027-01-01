@@ -240,7 +240,7 @@ export function ClimaTab({
           border: "1px solid var(--border-default)",
         }}
       >
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
           <p
             style={{
               fontSize: "11px",
@@ -260,13 +260,13 @@ export function ClimaTab({
               fontWeight: 700,
               color: "var(--primary)",
               background: "var(--primary-muted)",
-              padding: "4px 10px",
+              padding: "4.0px 8px",
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "4px",
+              gap: "8px",
               opacity: loadingClima ? 0.6 : 1,
             }}
           >
@@ -289,7 +289,7 @@ export function ClimaTab({
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "4px",
+                  gap: "8px",
                   border: activo
                     ? `2px solid ${c.color}`
                     : "2px solid transparent",
@@ -330,7 +330,7 @@ export function ClimaTab({
               className="overflow-hidden"
             >
               <div
-                className="mt-3 rounded-xl px-3 py-3 flex items-start gap-2"
+                className="mt-4 rounded-xl px-4 py-4 flex items-start gap-2"
                 style={{
                   background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
                   border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
@@ -338,7 +338,7 @@ export function ClimaTab({
               >
                 <AlertCircle
                   size={16}
-                  style={{ color: "var(--status-error)", flexShrink: 0, marginTop: "1px" }}
+                  style={{ color: "var(--status-error)", flexShrink: 0, marginTop: "1.0px" }}
                 />
                 <p
                   style={{
@@ -356,7 +356,7 @@ export function ClimaTab({
         </AnimatePresence>
         {climaActual && (
           <div
-            className="mt-3 flex items-center gap-2"
+            className="mt-4 flex items-center gap-2"
             style={{ color: climaActual.color }}
           >
             {climaActual.icon}
@@ -374,7 +374,7 @@ export function ClimaTab({
           border: "1px solid var(--border-default)",
         }}
       >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-4">
           <p
             style={{
               fontSize: "11px",
@@ -483,7 +483,7 @@ export function ClimaTab({
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-3 grid grid-cols-2 @sm:grid-cols-3 gap-2"
+              className="mt-4 grid grid-cols-2 @sm:grid-cols-3 gap-2"
             >
               {fotos.map((foto) => (
                 <motion.div
@@ -552,13 +552,13 @@ export function ClimaTab({
             fontWeight: 700,
             textTransform: "uppercase",
             letterSpacing: "0.08em",
-            marginBottom: "12px",
+            marginBottom: "16px",
           }}
         >
           Novedades / Observaciones
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 mb-4">
           {(Object.keys(TIPO_NOVEDAD) as NovedadItem["tipo"][]).map((tipo) => {
             const conf = TIPO_NOVEDAD[tipo];
             const activo = novTipo === tipo;
@@ -601,7 +601,7 @@ export function ClimaTab({
               borderRadius: "12px",
               border: "1px solid var(--border-default)",
               background: "var(--bg-elevated)",
-              padding: "10px 12px",
+              padding: "8px 16px",
               fontSize: "13px",
               color: "var(--text-primary)",
               outline: "none",
@@ -636,7 +636,7 @@ export function ClimaTab({
 
         <AnimatePresence>
           {novedades.length > 0 && (
-            <div className="mt-3 space-y-2">
+            <div className="mt-4 space-y-2">
               {novedades.map((n) => {
                 const conf = TIPO_NOVEDAD[n.tipo];
                 return (
@@ -645,7 +645,7 @@ export function ClimaTab({
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="rounded-xl px-3 py-3 flex items-start gap-2"
+                    className="rounded-xl px-4 py-4 flex items-start gap-2"
                     style={{
                       background: conf.bg,
                       border: `1px solid color-mix(in srgb, ${conf.color} 30%, transparent)`,
@@ -660,9 +660,9 @@ export function ClimaTab({
                         color: conf.color,
                         whiteSpace: "nowrap",
                         background: `color-mix(in srgb, ${conf.color} 15%, transparent)`,
-                        padding: "2px 6px",
+                        padding: "2.0px 8px",
                         borderRadius: "6px",
-                        marginTop: "1px",
+                        marginTop: "1.0px",
                       }}
                     >
                       {conf.label}
@@ -681,7 +681,7 @@ export function ClimaTab({
                         style={{
                           fontSize: "10px",
                           color: "var(--text-muted)",
-                          marginTop: "2px",
+                          marginTop: "2.0px",
                         }}
                       >
                         {n.hora}
@@ -695,7 +695,7 @@ export function ClimaTab({
                         cursor: "pointer",
                         color: "var(--text-muted)",
                         flexShrink: 0,
-                        padding: "2px",
+                        padding: "2.0px",
                       }}
                     >
                       <X size={12} />

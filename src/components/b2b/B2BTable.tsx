@@ -52,7 +52,7 @@ export function B2BTableHeader({ children, className }: B2BTableHeaderProps) {
   return (
     <div
       className={cn(
-        "hidden @5xl:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12px] font-medium text-[var(--text-muted)]",
+        "hidden @5xl:grid grid-cols-12 gap-4 px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-caption font-medium text-[var(--text-muted)]",
         className
       )}
     >
@@ -83,7 +83,7 @@ export function B2BTableRow({ children, className }: B2BTableRowProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 p-4 grid-cols-12 @5xl:grid @5xl:gap-4 @5xl:px-5 @5xl:py-4 @5xl:items-center hover:bg-[var(--bg-subtle)] transition-colors group",
+        "flex flex-col gap-4 p-4 grid-cols-12 @5xl:grid @5xl:gap-4 @5xl:px-6 @5xl:py-4 @5xl:items-center hover:bg-[var(--bg-subtle)] transition-colors group",
         className
       )}
     >

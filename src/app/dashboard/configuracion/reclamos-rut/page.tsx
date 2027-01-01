@@ -106,12 +106,12 @@ export default function ReclamosRutPage() {
         {!cargando && error && <B2BErrorState mensaje={error} />}
         {solicitudes && solicitudes.length === 0 && !error && (
           <B2BPanel relleno="normal" vacio>
-            <p className="text-[13px] text-[var(--text-secondary)]">No hay reclamos pendientes.</p>
+            <p className="text-caption text-[var(--text-secondary)]">No hay reclamos pendientes.</p>
           </B2BPanel>
         )}
         {solicitudes?.map((s) => (
-          <B2BPanel key={s.id} relleno="normal" className="space-y-3">
-            <div className="text-[13px] leading-relaxed text-[var(--text-primary)]">
+          <B2BPanel key={s.id} relleno="normal" className="space-y-4">
+            <div className="text-caption leading-relaxed text-[var(--text-primary)]">
               <p className="font-semibold">
                 {s.nombreReclamante} reclama el RUT {formatearRut(s.rut)}
               </p>

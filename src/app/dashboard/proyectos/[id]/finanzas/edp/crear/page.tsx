@@ -31,7 +31,7 @@ import { B2BInput } from "@/components/b2b/B2BInput";
 import { B2BEmptyState, B2BLoadingState } from "@/components/b2b/B2BStates";
 
 const ETIQUETA =
-  "mb-1 block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]";
+  "mb-2 block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]";
 
 function Fila({
   concepto,
@@ -46,7 +46,7 @@ function Fila({
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-3 py-1 font-mono text-xs ${
+      className={`flex items-baseline justify-between gap-4 py-1 font-mono text-caption ${
         fuerte ? "font-bold text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
       }`}
     >
@@ -187,8 +187,8 @@ export default function AsistenteCrearEDP() {
       />
 
       {avisoBorradores && (
-        <B2BPanel relleno="normal" className="mb-6 grid gap-3 border-[var(--status-warning)]">
-          <p role="alert" className="text-sm text-[var(--text-primary)]">
+        <B2BPanel relleno="normal" className="mb-6 grid gap-4 border-[var(--status-warning)]">
+          <p role="alert" className="text-cuerpo text-[var(--text-primary)]">
             {avisoBorradores}
           </p>
           <div>
@@ -203,7 +203,7 @@ export default function AsistenteCrearEDP() {
         <B2BPanel relleno="normal" className="min-w-0">
           <p className={ETIQUETA}>Partidas con avance no cobrado</p>
           {borrador?.respaldoPartesDiarios && (
-            <p className="mb-3 text-xs text-[var(--text-secondary)]">
+            <p className="mb-4 text-caption text-[var(--text-secondary)]">
               Respaldo: partes diarios cerrados del {borrador.respaldoPartesDiarios.desde} al{" "}
               {borrador.respaldoPartesDiarios.hasta} · {borrador.respaldoPartesDiarios.cantidad} parte(s)
               {borrador.respaldoPartesDiarios.referencias.length > 0
@@ -214,14 +214,14 @@ export default function AsistenteCrearEDP() {
             </p>
           )}
           {lineas.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--text-muted)]">
+            <p className="py-8 text-center text-cuerpo text-[var(--text-muted)]">
               No hay avance nuevo por cobrar hasta la fecha de corte.
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-sm">
+              <table className="w-full min-w-[560px] text-cuerpo">
                 <thead>
-                  <tr className="border-b border-[var(--text-primary)] text-left font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--text-primary)] text-left font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
                     <th className="py-2 pr-3">Partida</th>
                     <th className="py-2 pr-3 text-right">Avance del período</th>
                     <th className="py-2 pr-3 text-right">P. unitario (CD)</th>
@@ -232,8 +232,8 @@ export default function AsistenteCrearEDP() {
                   {lineas.map((linea) => (
                     <tr key={linea.partidaId} className="border-b border-[var(--border-subtle)]">
                       <td className="py-2 pr-3">
-                        <div className="font-mono text-xs font-bold">{linea.codigoPartida}</div>
-                        <div className="max-w-[280px] truncate text-xs text-[var(--text-secondary)]">
+                        <div className="font-mono text-caption font-bold">{linea.codigoPartida}</div>
+                        <div className="max-w-[280px] truncate text-caption text-[var(--text-secondary)]">
                           {linea.descripcionPartida}
                         </div>
                       </td>
@@ -273,7 +273,7 @@ export default function AsistenteCrearEDP() {
                 aria-invalid={!retencionValida}
                 className="min-h-10 text-right"
               />
-              <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+              <span className="mt-2 block text-caption text-[var(--text-secondary)]">
                 {!retencionValida
                   ? "Indica la retención pactada en el contrato con el mandante (0 si no hay). Es obligatoria para guardar."
                   : retencionDeEDPAnterior
@@ -284,7 +284,7 @@ export default function AsistenteCrearEDP() {
           </B2BPanel>
 
           {borrador && (
-            <B2BPanel relleno="normal" className="grid gap-1">
+            <B2BPanel relleno="normal" className="grid gap-2">
               <p className={ETIQUETA}>Resumen del cobro</p>
               <Fila concepto="Costo directo del avance" monto={borrador.montoTotalBruto ?? 0} />
               {v ? (
@@ -295,11 +295,11 @@ export default function AsistenteCrearEDP() {
                   <Fila concepto="Utilidad" monto={v.utilidad} />
                 </>
               ) : (
-                <p className="py-1 text-xs text-[var(--status-warning)]">
+                <p className="py-1 text-caption text-[var(--status-warning)]">
                   No se pudo leer la configuración económica de la obra: este borrador cobra solo el costo directo.
                 </p>
               )}
-              <div className="mt-1 border-t border-[var(--text-primary)] pt-1">
+              <div className="mt-2 border-t border-[var(--text-primary)] pt-1">
                 <Fila concepto="Neto a facturar" monto={borrador.montoNetoCobrado} fuerte />
                 <Fila concepto="IVA 19 %" monto={borrador.montoIvaCobrado} />
                 <Fila concepto="Total factura" monto={borrador.montoTotalCobrado} fuerte />
@@ -309,12 +309,12 @@ export default function AsistenteCrearEDP() {
                   negativo
                 />
               </div>
-              <div className="mt-2 flex items-baseline justify-between gap-3 bg-[var(--text-primary)] px-3 py-3 font-mono text-[var(--bg-surface)]">
-                <span className="text-[11px] font-bold uppercase tracking-widest">Líquido a recibir</span>
-                <span className="text-lg font-bold tabular-nums">{formatCLP(borrador.montoLiquidoAPagar)}</span>
+              <div className="mt-2 flex items-baseline justify-between gap-4 bg-[var(--text-primary)] px-4 py-4 font-mono text-[var(--bg-surface)]">
+                <span className="text-caption font-bold uppercase tracking-widest">Líquido a recibir</span>
+                <span className="text-titulo font-bold tabular-nums">{formatCLP(borrador.montoLiquidoAPagar)}</span>
               </div>
               {v && (
-                <p className="mt-2 font-mono text-[10.5px] text-[var(--text-muted)]">
+                <p className="mt-2 font-mono text-caption text-[var(--text-muted)]">
                   Factor de venta {v.factorVenta.toLocaleString("es-CL", { maximumFractionDigits: 3 })} · configuración
                   económica {v.configuracion.ambito === "proyecto" ? "de la obra" : "general de la empresa"} (v
                   {v.configuracion.version}).{" "}

@@ -24,9 +24,9 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
     >
-      <B2BPanel relleno="normal" className="flex flex-col gap-3">
+      <B2BPanel relleno="normal" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
             Tramos y recorrido crítico
           </span>
           {porRecorrido ? (
@@ -36,9 +36,9 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2 font-mono text-[11px] sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 font-mono text-caption sm:grid-cols-3">
           <div>
-            <span className="block text-[9.5px] uppercase text-[var(--text-muted)]">
+            <span className="block text-caption uppercase text-[var(--text-muted)]">
               ΔP recorrido crítico
             </span>
             <span className="font-bold text-[var(--text-primary)]">
@@ -51,7 +51,7 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
             )}
           </div>
           <div>
-            <span className="block text-[9.5px] uppercase text-[var(--text-muted)]">
+            <span className="block text-caption uppercase text-[var(--text-muted)]">
               Admisible (Tabla VIII)
             </span>
             <span className="text-[var(--text-primary)]">
@@ -68,35 +68,35 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
             </span>
           </div>
           <div>
-            <span className="block text-[9.5px] uppercase text-[var(--text-muted)]">
+            <span className="block text-caption uppercase text-[var(--text-muted)]">
               Suma de todos los tramos
             </span>
             <span className="text-[var(--text-secondary)]">
               {pa(red.sumaTodosLosTramosPa ?? red.deltaPTotalPa)}
             </span>
-            <span className="block text-[9.5px] text-[var(--text-muted)]">
+            <span className="block text-caption text-[var(--text-muted)]">
               No es un recorrido: sólo referencia.
             </span>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse font-mono text-[11px]">
+          <table className="w-full min-w-[520px] border-collapse font-mono text-caption">
             <thead>
-              <tr className="border-b border-[var(--border-default)] text-left text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">
-                <th scope="col" className="px-2 py-1.5">
+              <tr className="border-b border-[var(--border-default)] text-left text-caption uppercase tracking-widest text-[var(--text-muted)]">
+                <th scope="col" className="px-2 py-2">
                   Tramo
                 </th>
-                <th scope="col" className="px-2 py-1.5">
+                <th scope="col" className="px-2 py-2">
                   Nodos
                 </th>
-                <th scope="col" className="px-2 py-1.5 text-right">
+                <th scope="col" className="px-2 py-2 text-right">
                   L
                 </th>
-                <th scope="col" className="px-2 py-1.5 text-right">
+                <th scope="col" className="px-2 py-2 text-right">
                   ΔP tramo
                 </th>
-                <th scope="col" className="px-2 py-1.5 text-right">
+                <th scope="col" className="px-2 py-2 text-right">
                   ΔP recorrido
                 </th>
               </tr>
@@ -118,7 +118,7 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
                         : { color: "var(--text-secondary)" }
                     }
                   >
-                    <td className="px-2 py-1.5">
+                    <td className="px-2 py-2">
                       {t.tramo.nombre}
                       {t.esCritico && (
                         <B2BBadge tono="pro" className="ml-2">
@@ -126,16 +126,16 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
                         </B2BBadge>
                       )}
                     </td>
-                    <td className="px-2 py-1.5">
+                    <td className="px-2 py-2">
                       {t.tramo.desde && t.tramo.hasta
                         ? `${t.tramo.desde} → ${t.tramo.hasta}`
                         : "Sin registro"}
                     </td>
-                    <td className="px-2 py-1.5 text-right">
+                    <td className="px-2 py-2 text-right">
                       {mt(t.tramo.longitudFisicaM)}
                     </td>
-                    <td className="px-2 py-1.5 text-right">{pa(t.deltaPPa)}</td>
-                    <td className="px-2 py-1.5 text-right">
+                    <td className="px-2 py-2 text-right">{pa(t.deltaPPa)}</td>
+                    <td className="px-2 py-2 text-right">
                       {pa(t.deltaPAcumPa)}
                     </td>
                   </tr>
@@ -146,11 +146,11 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
         </div>
 
         {porRecorrido && (red.recorridos?.length ?? 0) > 1 && (
-          <details className="text-[11px] text-[var(--text-secondary)]">
-            <summary className="cursor-pointer py-1 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          <details className="text-caption text-[var(--text-secondary)]">
+            <summary className="cursor-pointer py-1 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Recorridos hasta cada artefacto ({red.recorridos?.length})
             </summary>
-            <ul className="mt-2 flex flex-col gap-1 font-mono">
+            <ul className="mt-2 flex flex-col gap-2 font-mono">
               {red.recorridos?.map((r) => (
                 <li key={r.nodoTerminal} className="flex flex-wrap gap-2">
                   <span className="text-[var(--text-primary)]">
@@ -169,13 +169,13 @@ export default function TablaTramosGas({ red }: { red: GasNetworkResult }) {
         )}
 
         {!porRecorrido && red.tramoResults.length > 1 && (
-          <p className="text-[11px] text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             Los tramos no declaran nodos «desde» y «hasta»: se sumaron todos
             como un solo recorrido (resultado conservador). Decláralos en el
             paso «Red» para acumular la pérdida por recorrido.
           </p>
         )}
-        <p className="text-[9.5px] text-[var(--text-muted)]">
+        <p className="text-caption text-[var(--text-muted)]">
           Renouard BP: fórmula de uso habitual; el DS N°66 remite a las fórmulas
           f.1/f.2 y a la Tabla VIII del Diario Oficial del 19-07-2007, sin
           contrastar.

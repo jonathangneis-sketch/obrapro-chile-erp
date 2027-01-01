@@ -47,8 +47,8 @@ export function ChatExpediente({ proyectoId, documentos, mensajes, trabajando, e
   if (documentos.length === 0) {
     return (
       <B2BPanel relleno="amplio" vacio className="text-center">
-        <p className="font-display text-lg font-semibold text-[var(--text-primary)]">Sube especificaciones y planos para empezar</p>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p className="font-display text-titulo font-semibold text-[var(--text-primary)]">Sube especificaciones y planos para empezar</p>
+        <p className="mx-auto mt-2 max-w-md text-cuerpo leading-relaxed text-[var(--text-secondary)]">
           El asistente responde con citas verificadas de los documentos de esta obra. Todavía no hay ninguno en la biblioteca.
         </p>
         <B2BButton className="mx-auto mt-4 min-h-11" onClick={onIrABiblioteca}>
@@ -61,8 +61,8 @@ export function ChatExpediente({ proyectoId, documentos, mensajes, trabajando, e
   if (!hayConsultables) {
     return (
       <B2BPanel relleno="amplio" vacio className="text-center">
-        <p className="font-display text-lg font-semibold text-[var(--text-primary)]">Ningún documento se puede consultar</p>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p className="font-display text-titulo font-semibold text-[var(--text-primary)]">Ningún documento se puede consultar</p>
+        <p className="mx-auto mt-2 max-w-md text-cuerpo leading-relaxed text-[var(--text-secondary)]">
           Los documentos de la biblioteca están escaneados (sin texto, requieren OCR). Sube versiones con texto seleccionable.
         </p>
         <B2BButton className="mx-auto mt-4 min-h-11" onClick={onIrABiblioteca}>
@@ -76,8 +76,8 @@ export function ChatExpediente({ proyectoId, documentos, mensajes, trabajando, e
     <div className="space-y-4">
       {mensajes.length === 0 ? (
         <B2BPanel relleno="normal">
-          <p className="font-display text-lg font-semibold text-[var(--text-primary)]">Pregunta sobre el expediente</p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="font-display text-titulo font-semibold text-[var(--text-primary)]">Pregunta sobre el expediente</p>
+          <p className="mt-2 text-cuerpo leading-relaxed text-[var(--text-secondary)]">
             Cada afirmación llega con la cita textual y la página; el servidor comprueba que la cita exista en el documento. Si el expediente no lo dice, te lo dirá.
           </p>
           <p className={`${etiquetaClase} mt-4`}>Ejemplos</p>
@@ -85,7 +85,7 @@ export function ChatExpediente({ proyectoId, documentos, mensajes, trabajando, e
             {EJEMPLOS.map((ej) => (
               <li key={ej}>
                 <button type="button" className={`${botonSecundarioClase} w-full justify-start text-left normal-case tracking-normal`} onClick={() => setPregunta(ej)}>
-                  <span className="break-words font-sans text-[13px] font-medium">{ej}</span>
+                  <span className="break-words font-sans text-caption font-medium">{ej}</span>
                 </button>
               </li>
             ))}
@@ -100,7 +100,7 @@ export function ChatExpediente({ proyectoId, documentos, mensajes, trabajando, e
       )}
 
       {trabajando && (
-        <p className="flex items-center gap-2 text-sm text-[var(--text-secondary)]" role="status">
+        <p className="flex items-center gap-2 text-cuerpo text-[var(--text-secondary)]" role="status">
           <Loader2 size={16} className="animate-spin" aria-hidden /> Buscando en el expediente y verificando las citas…
         </p>
       )}
@@ -111,7 +111,7 @@ export function ChatExpediente({ proyectoId, documentos, mensajes, trabajando, e
       )}
       <div ref={fin} />
 
-      <form onSubmit={enviar} className="space-y-3 border-t border-[var(--text-primary)] pt-4" aria-label="Preguntar al expediente">
+      <form onSubmit={enviar} className="space-y-4 border-t border-[var(--text-primary)] pt-4" aria-label="Preguntar al expediente">
         <div>
           <label htmlFor="exp-filtro" className={etiquetaClase}>
             Documentos a consultar

@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { B2BButton, B2BPanel } from "@/components/b2b";
 
 export const CAMPO =
-  "w-full min-h-11 border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-[13px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-primary)] focus:outline-none disabled:bg-[var(--bg-elevated)] disabled:text-[var(--text-secondary)]";
+  "w-full min-h-11 border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-caption leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-primary)] focus:outline-none disabled:bg-[var(--bg-elevated)] disabled:text-[var(--text-secondary)]";
 
 /** Botones con objetivo táctil de 44 px (se pasan a `B2BButton`). */
 export const BOTON = "min-h-11 px-4";
@@ -27,10 +27,10 @@ export function Panel({
 }) {
   return (
     <B2BPanel>
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-4">
         <div className="min-w-0">
-          <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--text-primary)]">{titulo}</h2>
-          {nota ? <p className="mt-0.5 text-[12px] text-[var(--text-secondary)]">{nota}</p> : null}
+          <h2 className="font-mono text-caption font-bold uppercase tracking-[0.16em] text-[var(--text-primary)]">{titulo}</h2>
+          {nota ? <p className="mt-2 text-caption text-[var(--text-secondary)]">{nota}</p> : null}
         </div>
         {acciones ? <div className="flex flex-wrap items-center gap-2">{acciones}</div> : null}
       </header>
@@ -42,9 +42,9 @@ export function Panel({
 /** Estado vacío honesto: dice qué falta y qué hacer, sin relleno. */
 export function Vacio({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
-    <div className="border border-dashed border-[var(--border-default)] p-5 text-center">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">{titulo}</p>
-      {children ? <div className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">{children}</div> : null}
+    <div className="border border-dashed border-[var(--border-default)] p-6 text-center">
+      <p className="font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">{titulo}</p>
+      {children ? <div className="mx-auto mt-2 max-w-xl text-caption leading-relaxed text-[var(--text-secondary)]">{children}</div> : null}
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function Aviso({ children, tono = "info" }: { children: ReactNode; tono?:
   return (
     <p
       role={tono === "alerta" ? "alert" : "status"}
-      className={`border-l-2 bg-[var(--bg-elevated)] px-3 py-2 text-[12.5px] leading-relaxed text-[var(--text-primary)] ${
+      className={`border-l-2 bg-[var(--bg-elevated)] px-4 py-2 text-caption leading-relaxed text-[var(--text-primary)] ${
         tono === "alerta" ? "border-[var(--status-error)]" : "border-[var(--primary)]"
       }`}
     >
@@ -65,11 +65,11 @@ export function Aviso({ children, tono = "info" }: { children: ReactNode; tono?:
 export function Etiquetado({ etiqueta, children, ayuda, htmlFor }: { etiqueta: string; children: ReactNode; ayuda?: string; htmlFor?: string }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={htmlFor} className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+      <label htmlFor={htmlFor} className="mb-2 block font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
         {etiqueta}
       </label>
       {children}
-      {ayuda ? <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">{ayuda}</p> : null}
+      {ayuda ? <p className="mt-2 text-caption text-[var(--text-muted)]">{ayuda}</p> : null}
     </div>
   );
 }
@@ -105,8 +105,8 @@ export function Confirmacion({
 }) {
   return (
     <div role="alertdialog" aria-label={titulo} className="border border-[var(--text-primary)] bg-[var(--bg-surface)] p-4">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-primary)]">{titulo}</p>
-      <div className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">{children}</div>
+      <p className="font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-primary)]">{titulo}</p>
+      <div className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">{children}</div>
       <div className="mt-4 flex flex-wrap gap-2">
         <B2BButton className={BOTON} onClick={onConfirmar} disabled={ocupado}>
           {ocupado ? "Procesando…" : confirmar}

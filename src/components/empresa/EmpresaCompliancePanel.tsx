@@ -93,10 +93,10 @@ export function EmpresaCompliancePanel() {
           <ShieldAlert size={20} strokeWidth={2.5} />
         </div>
         <div className="min-w-0">
-          <h2 className="break-words text-sm font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
+          <h2 className="break-words text-cuerpo font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
             Compliance & Auditoría
           </h2>
-          <p className="text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">
+          <p className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2">
             Monitor en Tiempo Real
           </p>
         </div>
@@ -108,33 +108,33 @@ export function EmpresaCompliancePanel() {
           <div className="min-w-0 flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 text-[var(--status-info)]">
               <MapPin size={14} />
-              <span className="text-[10px] font-mono font-black uppercase tracking-widest">
+              <span className="text-caption font-mono font-black uppercase tracking-widest">
                 Sucursales
               </span>
             </div>
-            <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
+            <span className="text-titulo font-mono font-black text-[var(--text-primary)] leading-none">
               {loading || error ? "--" : kpis.sucursales}
             </span>
           </div>
           <div className="min-w-0 flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 text-[var(--status-success)]">
               <FileText size={14} />
-              <span className="text-[10px] font-mono font-black uppercase tracking-widest">
+              <span className="text-caption font-mono font-black uppercase tracking-widest">
                 Docs Legales
               </span>
             </div>
-            <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
+            <span className="text-titulo font-mono font-black text-[var(--text-primary)] leading-none">
               {loading || error ? "--" : kpis.documentos}
             </span>
           </div>
           <div className="min-w-0 flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 text-[var(--status-error)]">
               <AlertTriangle size={14} />
-              <span className="text-[10px] font-mono font-black uppercase tracking-widest">
+              <span className="text-caption font-mono font-black uppercase tracking-widest">
                 Alertas Audit
               </span>
             </div>
-            <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
+            <span className="text-titulo font-mono font-black text-[var(--text-primary)] leading-none">
               {loading || error ? "--" : kpis.auditoriasCriticas}
             </span>
           </div>
@@ -144,13 +144,13 @@ export function EmpresaCompliancePanel() {
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 pb-2 border-b border-[var(--text-primary)]">
             <span className="w-2 h-2 bg-[var(--status-warning)]" />
-            <h3 className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
+            <h3 className="text-caption font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
               Vencimientos Documentales
             </h3>
           </div>
 
           {loading && (
-            <div className="text-[10px] font-mono font-bold text-[var(--text-muted)] text-center py-4 uppercase">
+            <div className="text-caption font-mono font-bold text-[var(--text-muted)] text-center py-4 uppercase">
               Cargando registros...
             </div>
           )}
@@ -160,10 +160,10 @@ export function EmpresaCompliancePanel() {
               role="alert"
               className="text-center py-6 px-4 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)]"
             >
-              <p className="text-xs font-mono font-bold text-[var(--status-error)] uppercase tracking-widest">
+              <p className="text-caption font-mono font-bold text-[var(--status-error)] uppercase tracking-widest">
                 No se pudo cargar el estado de cumplimiento
               </p>
-              <p className="text-[10px] font-mono text-[var(--text-secondary)] mt-2">
+              <p className="text-caption font-mono text-[var(--text-secondary)] mt-2">
                 Recarga la página. Si persiste, revisa tus permisos en la organización.
               </p>
             </div>
@@ -174,7 +174,7 @@ export function EmpresaCompliancePanel() {
               <div className="w-12 h-12 border border-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] flex items-center justify-center mx-auto mb-4 text-[var(--status-success)]">
                 <CheckCircle2 size={24} />
               </div>
-              <p className="text-xs font-mono font-bold text-[var(--status-success)] uppercase tracking-widest">
+              <p className="text-caption font-mono font-bold text-[var(--status-success)] uppercase tracking-widest">
                 Documentos legales al día
               </p>
             </div>
@@ -190,7 +190,7 @@ export function EmpresaCompliancePanel() {
                   href="/dashboard/empresa/documentos"
                   className="flex gap-4 p-4 border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
                 >
-                  <div className="shrink-0 mt-0.5">
+                  <div className="shrink-0 mt-2">
                     <AlertTriangle
                       size={16}
                       className={
@@ -202,16 +202,16 @@ export function EmpresaCompliancePanel() {
                       }
                     />
                   </div>
-                  <div className="flex-1 min-w-0 flex flex-col gap-1">
-                    <p className="text-xs font-mono font-bold text-[var(--text-primary)] truncate">
+                  <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <p className="text-caption font-mono font-bold text-[var(--text-primary)] truncate">
                       {a.nombre}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] text-[var(--text-primary)] uppercase tracking-widest">
+                      <span className="text-caption font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] text-[var(--text-primary)] uppercase tracking-widest">
                         {a.tipo}
                       </span>
                       <span
-                        className={`text-[10px] font-mono font-black uppercase tracking-widest ${
+                        className={`text-caption font-mono font-black uppercase tracking-widest ${
                           vencida
                             ? "text-[var(--status-error)]"
                             : urgente
@@ -239,11 +239,11 @@ export function EmpresaCompliancePanel() {
         <div className="mt-auto pt-4">
           <div className="flex items-center gap-2 pb-2 border-b border-[var(--text-primary)] mb-4">
             <span className="w-2 h-2 bg-[var(--border-strong)]" />
-            <h3 className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
+            <h3 className="text-caption font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
               Accesos de Control
             </h3>
           </div>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {[
               {
                 label: "Auditoría Interna",
@@ -259,13 +259,13 @@ export function EmpresaCompliancePanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between gap-3 p-4 border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
+                className="flex items-center justify-between gap-4 p-4 border border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
               >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <p className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">
+                <div className="flex min-w-0 flex-col gap-2">
+                  <p className="text-caption font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">
                     {item.label}
                   </p>
-                  <p className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
+                  <p className="text-caption font-mono text-[var(--text-muted)] uppercase tracking-widest">
                     {item.desc}
                   </p>
                 </div>

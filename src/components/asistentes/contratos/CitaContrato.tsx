@@ -37,20 +37,20 @@ export function CitaContrato({
 
   return (
     <figure
-      className="min-w-0 border-l-2 bg-[var(--bg-base)] p-3"
+      className="min-w-0 border-l-2 bg-[var(--bg-base)] p-4"
       style={{ borderColor: cita.verificada ? "var(--text-primary)" : "var(--status-error)" }}
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {rotulo && <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">{rotulo}</span>}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+        {rotulo && <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">{rotulo}</span>}
         <B2BBadge tono={cita.verificada ? "ok" : "alerta"}>{cita.verificada ? "Verificada" : "No verificada"}</B2BBadge>
-        <figcaption className="min-w-0 break-words font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+        <figcaption className="min-w-0 break-words font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)]">
           {ubicacionCita(cita, documentos)}
         </figcaption>
       </div>
-      <blockquote className="mt-2 break-words text-[13px] leading-relaxed text-[var(--text-primary)]">«{textoDeCitaParaMostrar(cita)}»</blockquote>
-      {razon && <p className="mt-1.5 text-xs leading-relaxed text-[var(--status-error)]">{razon}</p>}
+      <blockquote className="mt-2 break-words text-caption leading-relaxed text-[var(--text-primary)]">«{textoDeCitaParaMostrar(cita)}»</blockquote>
+      {razon && <p className="mt-2 text-caption leading-relaxed text-[var(--status-error)]">{razon}</p>}
       {!cita.verificada && (
-        <p className="mt-1 text-xs text-[var(--text-muted)]">Esto es lo que citó el asistente; el servidor no pudo comprobarlo en el documento. Contrástalo con el original antes de usarlo.</p>
+        <p className="mt-2 text-caption text-[var(--text-muted)]">Esto es lo que citó el asistente; el servidor no pudo comprobarlo en el documento. Contrástalo con el original antes de usarlo.</p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         <B2BButton type="button" className={botonMiniClase} onClick={() => alternar(cita.pagina)} aria-expanded={verPagina === cita.pagina}>

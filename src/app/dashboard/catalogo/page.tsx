@@ -160,11 +160,11 @@ export default function CatalogoRecursosPage() {
   const esperandoSesion = authLoading || !organizationId;
 
   const fieldCls =
-    "rounded-lg text-[12px] px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors";
+    "rounded-lg text-caption px-4 py-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors";
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
-      <div className="mx-auto w-full max-w-7xl space-y-5 p-4 @md:p-6 @3xl:p-8">
+      <div className="mx-auto w-full max-w-7xl space-y-6 p-4 @md:p-6 @3xl:p-8">
         <EncabezadoPagina
           seccion="Recursos"
           icono={Boxes}
@@ -199,7 +199,7 @@ export default function CatalogoRecursosPage() {
         />
 
         {/* KPIs por categoría */}
-        <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-4">
           {CATEGORIAS.map((cat, i) => (
             <motion.button
               key={cat}
@@ -214,11 +214,11 @@ export default function CatalogoRecursosPage() {
                   : "border-[var(--border-subtle)] hover:border-[var(--border-default)]"
               }`}
             >
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)] mb-1.5">
+              <p className="text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)] mb-2">
                 {CATEGORIA_LABEL[cat]}
               </p>
               <p
-                className={`text-2xl font-black tracking-tighter ${CATEGORIA_ACCENT[cat]}`}
+                className={`text-titulo font-black tracking-tighter ${CATEGORIA_ACCENT[cat]}`}
               >
                 {loading ? "…" : conteoPorCategoria[cat]}
               </p>
@@ -227,7 +227,7 @@ export default function CatalogoRecursosPage() {
         </div>
 
         {/* Filtros */}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-4">
           <div className="relative w-full min-w-0 @md:w-auto @md:flex-1 @md:min-w-[220px]">
             <Search
               size={14}
@@ -261,7 +261,7 @@ export default function CatalogoRecursosPage() {
                 key={s}
                 type="button"
                 onClick={() => setStatus(s)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-caption font-semibold transition-colors ${
                   status === s
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

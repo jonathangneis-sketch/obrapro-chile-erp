@@ -33,10 +33,10 @@ export function CompararExpediente({ proyectoId, documentos, trabajando, error, 
   if (comparables.length === 0) {
     return (
       <B2BPanel relleno="amplio" vacio className="text-center">
-        <p className="font-display text-lg font-semibold text-[var(--text-primary)]">
+        <p className="font-display text-titulo font-semibold text-[var(--text-primary)]">
           {documentos.length === 0 ? "Sube especificaciones y planos para empezar" : "Ningún documento se puede comparar"}
         </p>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p className="mx-auto mt-2 max-w-md text-cuerpo leading-relaxed text-[var(--text-secondary)]">
           {documentos.length === 0
             ? "Para buscar contradicciones hacen falta al menos dos documentos con texto en la biblioteca."
             : "Los documentos de la biblioteca están escaneados (sin texto). Sube versiones con texto seleccionable."}
@@ -70,12 +70,12 @@ export function CompararExpediente({ proyectoId, documentos, trabajando, error, 
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <B2BPanel relleno="normal">
         <form onSubmit={enviar} className="space-y-4" aria-label="Comparar documentos del expediente">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">Buscar contradicciones</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <h2 className="font-display text-titulo font-semibold text-[var(--text-primary)]">Buscar contradicciones</h2>
+            <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
               El asistente compara y cita ambos lados de cada diferencia; el servidor verifica las dos citas. Puedes comparar dos documentos (también una versión anterior contra la vigente) o buscar un tema entre todos.
             </p>
           </div>

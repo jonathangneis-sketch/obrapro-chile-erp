@@ -27,7 +27,7 @@ export function ExpedienteWorkspace({ proyectoId }: { proyectoId: string }) {
 
   if (x.estado === "cargando") {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+      <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
         <Loader2 size={16} className="animate-spin" aria-hidden /> Cargando el expediente…
       </p>
     );
@@ -36,13 +36,13 @@ export function ExpedienteWorkspace({ proyectoId }: { proyectoId: string }) {
     return (
       <B2BPanel relleno="amplio" vacio className="text-center">
         <Lock size={22} className="mx-auto text-[var(--text-muted)]" aria-hidden />
-        <p className="mt-3 font-display text-lg font-semibold text-[var(--text-primary)]">Los asistentes no están incluidos en tu plan</p>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-4 font-display text-titulo font-semibold text-[var(--text-primary)]">Los asistentes no están incluidos en tu plan</p>
+        <p className="mx-auto mt-2 max-w-md text-cuerpo leading-relaxed text-[var(--text-secondary)]">
           Actualiza tu plan en Facturación para usar el Cerebro del expediente.
         </p>
         <Link
           href="/dashboard/billing"
-          className="mx-auto mt-4 inline-flex min-h-11 items-center border border-[var(--text-primary)] bg-[var(--ink)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)]"
+          className="mx-auto mt-4 inline-flex min-h-11 items-center border border-[var(--text-primary)] bg-[var(--ink)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)]"
         >
           Ver planes
         </Link>
@@ -61,9 +61,9 @@ export function ExpedienteWorkspace({ proyectoId }: { proyectoId: string }) {
   const activa: Pestana = pestana ?? (x.documentos.length === 0 ? "biblioteca" : "preguntar");
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
-        <div role="tablist" aria-label="Secciones del expediente" className="grid grid-cols-1 @sm:grid-cols-3 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @2xl:w-auto">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+        <div role="tablist" aria-label="Secciones del expediente" className="grid grid-cols-1 @sm:grid-cols-3 gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @2xl:w-auto">
           {PESTANAS.map(({ id, etiqueta, icono: Icono }) => {
             const seleccionada = activa === id;
             return (
@@ -75,7 +75,7 @@ export function ExpedienteWorkspace({ proyectoId }: { proyectoId: string }) {
                 aria-selected={seleccionada}
                 aria-controls={`panel-${id}`}
                 onClick={() => setPestana(id)}
-                className={`relative flex min-h-11 min-w-0 items-center justify-center gap-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors @2xl:px-5 ${
+                className={`relative flex min-h-11 min-w-0 items-center justify-center gap-2 px-2 font-mono text-caption font-bold uppercase tracking-widest transition-colors @2xl:px-6 ${
                   seleccionada ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -87,7 +87,7 @@ export function ExpedienteWorkspace({ proyectoId }: { proyectoId: string }) {
           })}
         </div>
         {x.cuota && (
-          <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <p className="font-mono text-caption uppercase tracking-wider text-[var(--text-secondary)]">
             Consultas del mes: <span className="font-bold text-[var(--text-primary)]">{num(x.cuota.usado)}</span>
             {x.cuota.limite !== null ? ` de ${num(x.cuota.limite)}` : " · sin tope"}
           </p>

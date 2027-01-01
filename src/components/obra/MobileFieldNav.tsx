@@ -46,14 +46,14 @@ export function MobileFieldNav({ projectId }: MobileFieldNavProps) {
               key={idx}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors border-r border-[var(--text-primary)] last:border-r-0",
+                "flex flex-col items-center justify-center w-full h-full space-y-2 transition-colors border-r border-[var(--text-primary)] last:border-r-0",
                 item.isActive 
                   ? "bg-[var(--text-primary)] text-[var(--bg-base)]" 
                   : "text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]"
               )}
             >
               <Icon size={20} strokeWidth={item.isActive ? 2.5 : 2} />
-              <span className="text-[10px] font-mono font-black uppercase tracking-widest mt-1">
+              <span className="text-caption font-mono font-black uppercase tracking-widest mt-2">
                 {item.label}
               </span>
             </Link>

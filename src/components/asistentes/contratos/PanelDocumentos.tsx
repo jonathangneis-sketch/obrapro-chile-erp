@@ -41,16 +41,16 @@ function FilaSubida({ s, onDescartar }: { s: SubidaEnCurso; onDescartar: (clave:
   const pct = Math.round(s.progreso * 100);
   const enCurso = s.estado === "subiendo" || s.estado === "procesando";
   return (
-    <li className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3" aria-live="polite">
+    <li className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4" aria-live="polite">
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <p className="min-w-0 break-all text-[13px] font-semibold text-[var(--text-primary)]">{s.nombre}</p>
+        <p className="min-w-0 break-all text-caption font-semibold text-[var(--text-primary)]">{s.nombre}</p>
         {s.estado === "error" || s.estado === "listo" ? (
           <B2BButton type="button" variant="ghost" className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]" onClick={() => onDescartar(s.clave)} aria-label={`Quitar aviso de ${s.nombre}`}>
             <X size={16} aria-hidden />
           </B2BButton>
         ) : null}
       </div>
-      <p className={`mt-1 flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider ${s.estado === "error" ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
+      <p className={`mt-2 flex items-center gap-2 font-mono text-caption uppercase tracking-wider ${s.estado === "error" ? "text-[var(--status-error)]" : "text-[var(--text-secondary)]"}`}>
         {enCurso && <Loader2 size={12} className="animate-spin" aria-hidden />}
         {ETIQUETA_SUBIDA[s.estado]}
         {s.estado === "subiendo" ? ` · ${pct} %` : ""}
@@ -67,7 +67,7 @@ function FilaSubida({ s, onDescartar }: { s: SubidaEnCurso; onDescartar: (clave:
           <div className={`h-full bg-[var(--ink)] ${s.estado === "procesando" ? "animate-pulse" : ""}`} style={{ width: `${s.estado === "procesando" ? 100 : pct}%` }} />
         </div>
       )}
-      {s.error && <p className="mt-2 text-xs leading-relaxed text-[var(--status-error)]">{s.error}</p>}
+      {s.error && <p className="mt-2 text-caption leading-relaxed text-[var(--status-error)]">{s.error}</p>}
     </li>
   );
 }
@@ -90,30 +90,30 @@ function TarjetaDocumento({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
-      className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @md:p-4"
+      className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-4"
     >
-      <div className="flex min-w-0 items-start gap-3">
-        <FileText size={20} className="mt-0.5 shrink-0 text-[var(--text-muted)]" aria-hidden />
+      <div className="flex min-w-0 items-start gap-4">
+        <FileText size={20} className="mt-2 shrink-0 text-[var(--text-muted)]" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold leading-snug text-[var(--text-primary)]">{doc.nombre}</h3>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <h3 className="break-words text-cuerpo font-semibold leading-snug text-[var(--text-primary)]">{doc.nombre}</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <B2BBadge>{doc.id}</B2BBadge>
             <B2BBadge>{ETIQUETA_ROL[doc.rol]}</B2BBadge>
             <B2BBadge tono={doc.excluido ? "alerta" : doc.paginasSinTexto.length > 0 ? "pro" : "ok"}>
               {doc.excluido ? "Excluido del análisis" : doc.paginasSinTexto.length > 0 ? "Texto parcial" : "Con texto"}
             </B2BBadge>
           </div>
-          <p className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <p className="mt-2 font-mono text-caption uppercase tracking-wider text-[var(--text-secondary)]">
             {num(doc.paginas)} {doc.origen === "texto" ? (doc.paginas === 1 ? "sección" : "secciones") : doc.paginas === 1 ? "página" : "páginas"}
             {!doc.excluido && ` · ${num(doc.caracteres)} caracteres`}
           </p>
           {doc.excluido && (
-            <p className="mt-2 text-xs leading-relaxed text-[var(--status-error)]">
+            <p className="mt-2 text-caption leading-relaxed text-[var(--status-error)]">
               {doc.motivoExclusion ?? "Sin texto extraíble (PDF escaneado): requiere OCR."} El asistente no lo leyó y nada de lo que diga se considera en el informe.
             </p>
           )}
           {!doc.excluido && doc.paginasSinTexto.length > 0 && (
-            <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
               {doc.paginasSinTexto.length} {doc.paginasSinTexto.length === 1 ? "página sin texto" : "páginas sin texto"} (planos o imágenes): no se analizan. Páginas {doc.paginasSinTexto.slice(0, 12).join(", ")}
               {doc.paginasSinTexto.length > 12 ? "…" : ""}.
             </p>
@@ -121,10 +121,10 @@ function TarjetaDocumento({
         </div>
       </div>
       {editable && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
           {confirmar ? (
             <div className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={`Confirmar que se quita ${doc.nombre}`}>
-              <span className="text-xs text-[var(--text-secondary)]">¿Quitar este documento y su texto?</span>
+              <span className="text-caption text-[var(--text-secondary)]">¿Quitar este documento y su texto?</span>
               <B2BButton
                 type="button"
                 className={botonPrimarioClase}
@@ -209,13 +209,13 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
         <B2BPanel relleno="normal">
           <form onSubmit={enviar} className="space-y-4" aria-label="Agregar documentos a la revisión">
             <div>
-              <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">Agregar documentos</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <h3 className="font-display text-titulo font-semibold text-[var(--text-primary)]">Agregar documentos</h3>
+              <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
                 PDF con texto seleccionable o archivo .txt, de hasta {formatoTamano(MAX_BYTES_ARCHIVO)} cada uno. Hasta {MAX_DOCUMENTOS} documentos y {num(MAX_PAGINAS_TOTALES)} páginas por revisión. Un PDF escaneado (solo imágenes) queda registrado pero <strong>excluido</strong>: no hay OCR y el asistente no lo lee.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:w-fit" role="tablist" aria-label="Forma de agregar el documento">
+            <div className="grid grid-cols-2 gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-1 @md:w-fit" role="tablist" aria-label="Forma de agregar el documento">
               {(["archivos", "texto"] as const).map((m) => (
                 <B2BButton
                   key={m}
@@ -226,7 +226,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
                     setModo(m);
                     setErrorLocal(null);
                   }}
-                  className={`min-h-11 px-4 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${
+                  className={`min-h-11 px-4 font-mono text-caption font-bold uppercase tracking-widest transition-colors ${
                     modo === m ? "bg-[var(--ink)] text-[var(--bg-surface)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -246,7 +246,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">El rol se aplica a todos los archivos de este envío. Una adenda o las respuestas a consultas suelen modificar a las bases.</p>
+              <p className="mt-2 text-caption text-[var(--text-muted)]">El rol se aplica a todos los archivos de este envío. Una adenda o las respuestas a consultas suelen modificar a las bases.</p>
             </div>
 
             {modo === "archivos" ? (
@@ -260,18 +260,18 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
                   type="file"
                   multiple
                   accept="application/pdf,.pdf,text/plain,.txt"
-                  className={`${inputClase} cursor-pointer py-2.5 file:mr-3 file:border-0 file:bg-[var(--ink)] file:px-3 file:py-1.5 file:font-mono file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:text-[var(--bg-surface)]`}
+                  className={`${inputClase} cursor-pointer py-2 file:mr-3 file:border-0 file:bg-[var(--ink)] file:px-4 file:py-2 file:font-mono file:text-caption file:font-bold file:uppercase file:tracking-widest file:text-[var(--bg-surface)]`}
                   onChange={(e) => elegir(e.target.files)}
                   disabled={subiendo || cupo <= 0}
                 />
                 {archivos.length > 0 && (
-                  <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">
+                  <p className="mt-2 break-words text-caption text-[var(--text-secondary)]">
                     {archivos.length} archivo(s): {archivos.map((a) => `${a.name} (${formatoTamano(a.size)})`).join(", ")}
                   </p>
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
                   <label htmlFor="rc-nombre" className={etiquetaClase}>
                     Nombre del documento
@@ -283,7 +283,7 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
                     Texto del documento
                   </label>
                   <textarea id="rc-texto" className={`${inputClase} min-h-40`} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pega aquí el texto de las bases, el contrato o la adenda…" disabled={subiendo} />
-                  <p className="mt-1 text-xs text-[var(--text-muted)]">{num(texto.length)} de {num(MAX_CHARS_TEXTO_PEGADO)} caracteres. El texto se divide en secciones para poder citarlas.</p>
+                  <p className="mt-2 text-caption text-[var(--text-muted)]">{num(texto.length)} de {num(MAX_CHARS_TEXTO_PEGADO)} caracteres. El texto se divide en secciones para poder citarlas.</p>
                 </div>
               </div>
             )}
@@ -315,11 +315,11 @@ export function PanelDocumentos({ documentos, subidas, editable, trabajando, onS
 
       {documentos.length === 0 ? (
         <B2BPanel relleno="normal" vacio className="text-center">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Todavía no hay documentos</p>
-          <p className="mx-auto mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--text-secondary)]">Sube las bases, el contrato, las adendas y las respuestas a consultas para que el asistente los revise juntos.</p>
+          <p className="font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Todavía no hay documentos</p>
+          <p className="mx-auto mt-2 max-w-xl text-caption leading-relaxed text-[var(--text-secondary)]">Sube las bases, el contrato, las adendas y las respuestas a consultas para que el asistente los revise juntos.</p>
         </B2BPanel>
       ) : (
-        <ul className="grid gap-3 @2xl:grid-cols-2" aria-label="Documentos de la revisión">
+        <ul className="grid gap-4 @2xl:grid-cols-2" aria-label="Documentos de la revisión">
           {documentos.map((d) => (
             <TarjetaDocumento key={d.id} doc={d} editable={editable} trabajando={trabajando} onQuitar={onQuitar} />
           ))}

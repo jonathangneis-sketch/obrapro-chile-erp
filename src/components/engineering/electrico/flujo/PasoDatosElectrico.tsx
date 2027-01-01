@@ -28,7 +28,7 @@ export default function PasoDatosElectrico({
 }: Props) {
   return (
     <div className="grid gap-6">
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         Estos datos se comparten con las demás especialidades: se ingresan una
         sola vez.
       </p>
@@ -40,7 +40,7 @@ export default function PasoDatosElectrico({
         prefijo="el"
       />
       <B2BPanel relleno="normal" className="grid gap-4 @2xl:grid-cols-2">
-        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] @2xl:col-span-2">
+        <h3 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] @2xl:col-span-2">
           Empalme
         </h3>
         <B2BField id="el-distribuidora" label="Distribuidora" required>
@@ -148,10 +148,10 @@ export default function PasoDatosElectrico({
       </B2BPanel>
 
       <B2BPanel relleno="normal" className="grid gap-4">
-        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <h3 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
           Designación de los tableros · Anexo 18.4
         </h3>
-        <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+        <p className="text-caption leading-snug text-[var(--text-muted)]">
           Nombre con que cada tablero figura en los planos. Va en la primera
           columna de los cuadros de carga. Sin declarar dice «Sin registro».
         </p>

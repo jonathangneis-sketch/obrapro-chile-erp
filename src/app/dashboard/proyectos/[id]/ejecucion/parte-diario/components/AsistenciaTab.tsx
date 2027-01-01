@@ -76,8 +76,8 @@ export function AsistenciaTab() {
     : trabajadores;
 
   return (
-    <div className="space-y-3">
-      <p className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+    <div className="space-y-4">
+      <p className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 text-caption text-[var(--text-secondary)]">
         Este es un registro operativo y no reemplaza el registro de asistencia
         exigido por la legislación laboral.
       </p>
@@ -86,12 +86,12 @@ export function AsistenciaTab() {
         {ESTADOS.map((e) => (
           <div
             key={e.id}
-            className="rounded-2xl p-3 flex flex-col items-center min-w-0 text-center break-words"
+            className="rounded-2xl p-4 flex flex-col items-center min-w-0 text-center break-words"
             style={{ background: e.bg, border: `1px solid ${e.border}` }}
           >
             <span
               style={{
-                fontSize: "26px",
+                fontSize: "var(--tipo-titulo)",
                 fontWeight: 900,
                 color: e.color,
                 fontFamily: "var(--font-jetbrains)",
@@ -102,12 +102,12 @@ export function AsistenciaTab() {
             </span>
             <span
               style={{
-                fontSize: "10px",
+                fontSize: "var(--tipo-caption)",
                 color: e.color,
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
-                marginTop: "2px",
+                marginTop: "2.0px",
               }}
             >
               {LABEL_FULL[e.id]}
@@ -119,7 +119,7 @@ export function AsistenciaTab() {
       {/* ── Acciones rápidas ── */}
       <div className="flex gap-2">
         <div
-          className="flex-1 min-w-0 flex items-center gap-2 rounded-xl px-3"
+          className="flex-1 min-w-0 flex items-center gap-2 rounded-xl px-4"
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
@@ -141,7 +141,7 @@ export function AsistenciaTab() {
               background: "transparent",
               border: "none",
               outline: "none",
-              fontSize: "14px",
+              fontSize: "var(--tipo-cuerpo)",
               color: "var(--text-primary)",
             }}
           />
@@ -150,12 +150,12 @@ export function AsistenciaTab() {
           onClick={marcarTodosPresente}
           style={{
             minHeight: "44px",
-            padding: "0 14px",
+            padding: "0 16px",
             borderRadius: "12px",
             background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
             border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
             color: "var(--status-success)",
-            fontSize: "12px",
+            fontSize: "var(--tipo-caption)",
             fontWeight: 700,
             cursor: "pointer",
             whiteSpace: "nowrap",
@@ -183,7 +183,7 @@ export function AsistenciaTab() {
               }}
             >
               <div
-                className="flex flex-wrap items-center gap-3 px-4 py-2"
+                className="flex flex-wrap items-center gap-4 px-4 py-2"
                 style={{ minHeight: "60px" }}
               >
                 <div
@@ -193,7 +193,7 @@ export function AsistenciaTab() {
                     height: "40px",
                     background: estadoConf.bg,
                     border: `2px solid ${estadoConf.border}`,
-                    fontSize: "14px",
+                    fontSize: "var(--tipo-cuerpo)",
                     fontWeight: 900,
                     color: estadoConf.color,
                   }}
@@ -208,7 +208,7 @@ export function AsistenciaTab() {
                 <div className="flex-1 min-w-[120px]">
                   <p
                     style={{
-                      fontSize: "14px",
+                      fontSize: "var(--tipo-cuerpo)",
                       fontWeight: 700,
                       color: "var(--text-primary)",
                       whiteSpace: "nowrap",
@@ -218,12 +218,12 @@ export function AsistenciaTab() {
                   >
                     {t.nombre}
                   </p>
-                  <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                  <p style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)" }}>
                     {t.cargo}
                   </p>
                 </div>
 
-                <div className="flex gap-1.5 items-center ml-auto">
+                <div className="flex gap-2 items-center ml-auto">
                   {ESTADOS.map((e) => (
                     <motion.button
                       key={e.id}
@@ -242,7 +242,7 @@ export function AsistenciaTab() {
                           t.estado === e.id ? e.bg : "var(--bg-elevated)",
                         color:
                           t.estado === e.id ? e.color : "var(--text-muted)",
-                        fontSize: "13px",
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 900,
                         cursor: "pointer",
                         display: "flex",
@@ -290,11 +290,11 @@ export function AsistenciaTab() {
                       className="px-4 pb-4 pt-0"
                       style={{ borderTop: "1px solid var(--border-subtle)" }}
                     >
-                      <div className="flex items-center justify-between pt-3">
+                      <div className="flex items-center justify-between pt-4">
                         <div>
                           <p
                             style={{
-                              fontSize: "11px",
+                              fontSize: "var(--tipo-caption)",
                               color: "var(--text-muted)",
                             }}
                           >
@@ -302,7 +302,7 @@ export function AsistenciaTab() {
                           </p>
                           <p
                             style={{
-                              fontSize: "13px",
+                              fontSize: "var(--tipo-caption)",
                               fontWeight: 700,
                               color: "var(--text-primary)",
                               fontFamily: "var(--font-jetbrains)",
@@ -314,7 +314,7 @@ export function AsistenciaTab() {
                         <div>
                           <p
                             style={{
-                              fontSize: "11px",
+                              fontSize: "var(--tipo-caption)",
                               color: "var(--text-muted)",
                             }}
                           >
@@ -322,7 +322,7 @@ export function AsistenciaTab() {
                           </p>
                           <p
                             style={{
-                              fontSize: "13px",
+                              fontSize: "var(--tipo-caption)",
                               fontWeight: 700,
                               color: estadoConf.color,
                             }}
@@ -333,17 +333,17 @@ export function AsistenciaTab() {
                         <button
                           style={{
                             minHeight: "36px",
-                            padding: "0 12px",
+                            padding: "0 16px",
                             borderRadius: "10px",
                             background: "var(--bg-elevated)",
                             border: "1px solid var(--border-default)",
-                            fontSize: "11px",
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 700,
                             color: "var(--text-secondary)",
                             cursor: "pointer",
                             display: "flex",
                             alignItems: "center",
-                            gap: "4px",
+                            gap: "8px",
                           }}
                         >
                           <FileText size={12} /> Nota
@@ -360,7 +360,7 @@ export function AsistenciaTab() {
 
       <p
         style={{
-          fontSize: "10px",
+          fontSize: "var(--tipo-caption)",
           color: "var(--text-muted)",
           textAlign: "center",
           paddingBottom: "8px",

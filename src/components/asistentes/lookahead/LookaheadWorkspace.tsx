@@ -45,14 +45,14 @@ export function LookaheadWorkspace({ proyectoId }: { proyectoId: string }) {
 
   if (x.estado === "cargando" && !x.datos) {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+      <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
         <Loader2 size={16} className="animate-spin" aria-hidden /> Calculando el lookahead con los datos de la obra…
       </p>
     );
   }
   if (x.estado === "error" && !x.datos) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p className={errorClase} role="alert">
           {x.error}
         </p>
@@ -72,7 +72,7 @@ export function LookaheadWorkspace({ proyectoId }: { proyectoId: string }) {
   const advertencias = [...datos.advertenciasLectura, ...r.advertencias];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-5">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-6">
       <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-end @3xl:justify-between">
         <SelectorVentana valor={x.semanas} onCambio={x.setSemanas} deshabilitado={x.estado === "cargando"} />
         <div className="flex flex-col gap-2 @md:flex-row @md:flex-wrap">
@@ -89,7 +89,7 @@ export function LookaheadWorkspace({ proyectoId }: { proyectoId: string }) {
         </div>
       </div>
 
-      <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+      <p className="font-mono text-caption uppercase tracking-wider text-[var(--text-muted)]">
         Ventana {r.semanasSolicitadas} semanas · {r.ventana.desde.split("-").reverse().join("-")} al {r.ventana.hasta.split("-").reverse().join("-")} · {ORIGEN[datos.origenCronograma]} · calculado {horaChile(datos.generadoEn)}
         {datos.snapshot ? ` · guardado hoy ${horaChile(datos.snapshot.guardadoEn)}` : ""}
       </p>
@@ -119,8 +119,8 @@ export function LookaheadWorkspace({ proyectoId }: { proyectoId: string }) {
       ) : null}
       {advertencias.length > 0 ? (
         <div className={avisoClase}>
-          <p className={`${etiquetaClase} !mb-1`}>Avisos del cálculo</p>
-          <ul className="list-disc space-y-0.5 pl-5">
+          <p className={`${etiquetaClase} !mb-2`}>Avisos del cálculo</p>
+          <ul className="list-disc space-y-2 pl-5">
             {advertencias.map((a, i) => (
               <li key={i}>{a}</li>
             ))}
@@ -134,17 +134,17 @@ export function LookaheadWorkspace({ proyectoId }: { proyectoId: string }) {
         <>
           <CifrasLookahead resumen={r.resumen} ejecutarYa={ejecutarYa.length} />
           {r.resumen.actividadesEnVentana === 0 && r.actividades.length === 0 ? (
-            <B2BPanel relleno="amplio" vacio className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            <B2BPanel relleno="amplio" vacio className="text-cuerpo leading-relaxed text-[var(--text-secondary)]">
               El cronograma no tiene actividades que caigan en estas {r.semanasSolicitadas} semanas ({num(r.resumen.completadasOmitidas)} ya completadas, {num(r.resumen.fueraDeVentana)} fuera de la ventana). Prueba con una ventana más larga o revisa las fechas en Programación.
             </B2BPanel>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-5 @5xl:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="min-w-0 space-y-5">
+          <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0 space-y-6">
               <PanelEjecutarYa actividades={ejecutarYa} />
               <TableroSemanas resultado={r} proyectoId={proyectoId} onCrearTarjetas={x.crearTarjetas} ocupado={ocupado} />
             </div>
-            <div className="min-w-0 space-y-5">
+            <div className="min-w-0 space-y-6">
               <PanelResponsables libera={r.liberaPorResponsable} pendientes={r.pendientesDeObra} />
               <CoberturaFuentes cobertura={r.cobertura} />
             </div>

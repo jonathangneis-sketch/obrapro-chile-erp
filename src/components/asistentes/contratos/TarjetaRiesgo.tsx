@@ -91,10 +91,10 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: descartado ? 0.65 : 1, y: 0 }}
       transition={{ duration: 0.175 }}
-      className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 @md:p-4"
+      className="min-w-0 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 @md:p-4"
       aria-label={`Riesgo: ${riesgo.titulo}`}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <ChipSeveridad severidad={riesgo.severidad} />
         <B2BBadge>{ETIQUETA_CATEGORIA[riesgo.categoria]}</B2BBadge>
         <B2BBadge tono={riesgo.estado === "revisado" ? "ok" : "neutro"}>{ETIQUETA_ESTADO_RIESGO[riesgo.estado]}</B2BBadge>
@@ -103,7 +103,7 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
       </div>
 
       {editando ? (
-        <form onSubmit={guardar} className="mt-3 space-y-3" aria-label={`Editar riesgo ${riesgo.titulo}`}>
+        <form onSubmit={guardar} className="mt-4 space-y-4" aria-label={`Editar riesgo ${riesgo.titulo}`}>
           <div>
             <label htmlFor={`t-${riesgo.id}`} className={etiquetaClase}>Título</label>
             <input id={`t-${riesgo.id}`} className={inputClase} value={titulo} maxLength={200} onChange={(e) => setTitulo(e.target.value)} />
@@ -116,7 +116,7 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
             <label htmlFor={`a-${riesgo.id}`} className={etiquetaClase}>Acción sugerida</label>
             <textarea id={`a-${riesgo.id}`} className={`${inputClase} min-h-20`} value={accion} maxLength={1000} onChange={(e) => setAccion(e.target.value)} />
           </div>
-          <div className="grid gap-3 @md:grid-cols-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             <div>
               <label htmlFor={`s-${riesgo.id}`} className={etiquetaClase}>Severidad</label>
               <select id={`s-${riesgo.id}`} className={inputClase} value={severidad} onChange={(e) => setSeveridad(e.target.value as Severidad)}>
@@ -130,7 +130,7 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
               <input id={`n-${riesgo.id}`} className={inputClase} value={nota} maxLength={1000} onChange={(e) => setNota(e.target.value)} placeholder="Opcional" />
             </div>
           </div>
-          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+          <p className="text-caption leading-relaxed text-[var(--text-muted)]">
             La cita y su verificación no se pueden editar. Si la cita está mal, descarta este riesgo.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -144,17 +144,17 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
         </form>
       ) : (
         <>
-          <h3 className="mt-2 break-words font-display text-base font-semibold leading-snug text-[var(--text-primary)]">{riesgo.titulo}</h3>
-          <p className="mt-0.5 break-words font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">{riesgo.clausula}</p>
-          <p className="mt-2 break-words text-[13px] leading-relaxed text-[var(--text-primary)]">{riesgo.descripcion}</p>
+          <h3 className="mt-2 break-words font-display text-cuerpo font-semibold leading-snug text-[var(--text-primary)]">{riesgo.titulo}</h3>
+          <p className="mt-2 break-words font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-secondary)]">{riesgo.clausula}</p>
+          <p className="mt-2 break-words text-caption leading-relaxed text-[var(--text-primary)]">{riesgo.descripcion}</p>
 
-          <dl className="mt-3 space-y-2 text-[13px] leading-relaxed">
+          <dl className="mt-4 space-y-2 text-caption leading-relaxed">
             <div>
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">{ETIQUETA_TIPO_IMPACTO[riesgo.impacto.tipo]}</dt>
+              <dt className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">{ETIQUETA_TIPO_IMPACTO[riesgo.impacto.tipo]}</dt>
               <dd className="break-words text-[var(--text-primary)]">
                 {riesgo.impacto.descripcion || "—"}
                 {penalidad && (
-                  <span className="mt-0.5 block text-[var(--text-secondary)]">
+                  <span className="mt-2 block text-[var(--text-secondary)]">
                     Calculado por el sistema: <ImpactoCalculado p={penalidad} />
                   </span>
                 )}
@@ -162,27 +162,27 @@ export function TarjetaRiesgo({ riesgo, penalidad, documentos, proyectoId, revis
             </div>
             {riesgo.accionSugerida && (
               <div>
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Acción sugerida</dt>
+                <dt className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Acción sugerida</dt>
                 <dd className="break-words text-[var(--text-primary)]">{riesgo.accionSugerida}</dd>
               </div>
             )}
             {riesgo.nota && (
               <div>
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Nota</dt>
+                <dt className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Nota</dt>
                 <dd className="break-words text-[var(--text-primary)]">{riesgo.nota}</dd>
               </div>
             )}
             {riesgo.severidadOriginal && riesgo.severidadOriginal !== riesgo.severidad && (
-              <p className="text-xs text-[var(--text-muted)]">Severidad original del asistente: {ETIQUETA_SEVERIDAD[riesgo.severidadOriginal].toLowerCase()}.</p>
+              <p className="text-caption text-[var(--text-muted)]">Severidad original del asistente: {ETIQUETA_SEVERIDAD[riesgo.severidadOriginal].toLowerCase()}.</p>
             )}
           </dl>
 
-          <div className="mt-3">
+          <div className="mt-4">
             <CitaContrato cita={riesgo.cita} documentos={documentos} proyectoId={proyectoId} revisionId={revisionId} />
           </div>
 
           {editable && (
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-4">
               {descartado ? (
                 <B2BButton type="button" className={botonMiniClase} disabled={trabajando} onClick={() => onCambiar(riesgo.id, { estado: "pendiente" })}>
                   <RotateCcw size={14} aria-hidden /> Restaurar

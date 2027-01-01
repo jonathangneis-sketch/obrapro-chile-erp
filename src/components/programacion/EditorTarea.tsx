@@ -134,7 +134,7 @@ export function EditorTarea({
     >
       <div className="space-y-4">
         {error && (
-          <p role="alert" className="text-sm text-[var(--status-error)]">
+          <p role="alert" className="text-cuerpo text-[var(--status-error)]">
             {error}
           </p>
         )}
@@ -180,10 +180,10 @@ export function EditorTarea({
           />
         </B2BField>
 
-        <fieldset className="space-y-3">
-          <legend className="text-xs font-semibold text-[var(--text-primary)]">Predecesoras</legend>
+        <fieldset className="space-y-4">
+          <legend className="text-caption font-semibold text-[var(--text-primary)]">Predecesoras</legend>
           {filas.map((f, i) => (
-            <div key={f.clave} className="grid gap-2 border border-[var(--border-default)] p-3">
+            <div key={f.clave} className="grid gap-2 border border-[var(--border-default)] p-4">
               <B2BSelect
                 aria-label={`Predecesora ${i + 1}`}
                 value={f.predecesora}
@@ -231,7 +231,7 @@ export function EditorTarea({
             </div>
           ))}
           {filas.length > 0 && (
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               El número es el desfase en días hábiles: 2 espera dos días, -2 adelanta dos.
             </p>
           )}

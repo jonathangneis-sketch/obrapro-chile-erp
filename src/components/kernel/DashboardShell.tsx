@@ -60,7 +60,7 @@ export function LoadingScreen() {
             aria-hidden
           />
           <p
-            className="text-[13px] font-medium"
+            className="text-caption font-medium"
             style={{ color: "var(--text-muted)" }}
           >
             Cargando…
@@ -104,16 +104,16 @@ function VerificacionCorreoScreen({
         >
           <MailCheck className="text-[var(--bg-surface)]" size={28} strokeWidth={2} />
         </div>
-        <h1 className="text-lg font-semibold text-[var(--text-primary)] mb-2 font-display">
+        <h1 className="text-titulo font-semibold text-[var(--text-primary)] mb-2 font-display">
           Verifica tu correo
         </h1>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-1 font-mono">
+        <p className="text-caption text-[var(--text-secondary)] leading-relaxed mb-2 font-mono">
           Te enviamos un enlace de confirmación a
         </p>
-        <p className="text-[13px] font-bold text-[var(--text-primary)] mb-6 font-mono">
+        <p className="text-caption font-bold text-[var(--text-primary)] mb-6 font-mono">
           {email || "tu correo"}
         </p>
-        <p className="text-[12px] text-[var(--text-muted)] leading-relaxed mb-8 font-mono">
+        <p className="text-caption text-[var(--text-muted)] leading-relaxed mb-8 font-mono">
           Ábrelo desde este dispositivo o el que prefieras y luego vuelve
           aquí. Por seguridad de tu organización, no se puede operar el sistema 
           sin confirmar que el correo es real.
@@ -121,21 +121,21 @@ function VerificacionCorreoScreen({
         <button
           onClick={onYaVerifique}
           disabled={verificando}
-          className="w-full h-[46px] mb-3 bg-[var(--text-primary)] text-[var(--text-inverse)] font-semibold text-[13px] disabled:opacity-60 transition-colors hover:bg-[var(--text-secondary)] border border-transparent"
+          className="w-full h-[46px] mb-4 bg-[var(--text-primary)] text-[var(--text-inverse)] font-semibold text-caption disabled:opacity-60 transition-colors hover:bg-[var(--text-secondary)] border border-transparent"
         >
           {verificando ? "Comprobando…" : "Ya verifiqué, continuar"}
         </button>
         <button
           onClick={onReenviar}
           disabled={reenviando}
-          className="w-full h-[42px] mb-4 border font-semibold text-[12.5px] text-[var(--text-secondary)] disabled:opacity-60 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+          className="w-full h-[42px] mb-4 border font-semibold text-caption text-[var(--text-secondary)] disabled:opacity-60 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
           style={{ borderColor: "var(--border-default)" }}
         >
           {reenviando ? "Enviando…" : "Reenviar verificación"}
         </button>
         <button
           onClick={onCerrarSesion}
-          className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mt-4"
+          className="flex items-center gap-2 text-caption font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mt-4"
         >
           <LogOut size={13} /> Cerrar sesión
         </button>

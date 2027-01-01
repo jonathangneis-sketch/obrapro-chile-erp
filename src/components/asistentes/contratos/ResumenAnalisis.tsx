@@ -18,8 +18,8 @@ export function ResumenAnalisis({ revision }: { revision: RevisionContrato }) {
   const cobertura = revision.cobertura;
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 @2xl:grid-cols-4">
         <B2BKpi etiqueta="Riesgos vigentes" valor={num(vigentes)} nota={`${num(sev.alta)} altos · ${num(sev.media)} medios · ${num(sev.baja)} bajos`} alerta={sev.alta > 0} />
         <B2BKpi etiqueta="Conflictos" valor={num(conflictos.length)} nota="entre documentos o cláusulas" alerta={conflictos.some((c) => c.severidad === "alta")} />
         <B2BKpi
@@ -31,14 +31,14 @@ export function ResumenAnalisis({ revision }: { revision: RevisionContrato }) {
         />
         <B2BKpi etiqueta="No está en el doc." valor={num((revision.noEncontrado ?? []).length)} nota="temas de la lista de revisión" />
       </div>
-      <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
+      <p className="font-mono text-caption uppercase tracking-wider text-[var(--text-muted)]">
         Analizado el {fechaLegible(revision.trazabilidad?.creadoEn)} · versión del asistente {revision.trazabilidad?.versionPrompt ?? "—"}
         {cobertura ? ` · ${num(cobertura.paginasAnalizadas)} de ${num(cobertura.paginasTotales)} páginas analizadas` : ""}
       </p>
       {advertencias.length > 0 && (
         <div className={avisoClase} role="note" aria-label="Advertencias del análisis">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">Advertencias del análisis</p>
-          <ul className="mt-1.5 list-disc space-y-1 pl-5">
+          <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">Advertencias del análisis</p>
+          <ul className="mt-2 list-disc space-y-2 pl-5">
             {advertencias.map((a, i) => (
               <li key={i} className="break-words">{a}</li>
             ))}

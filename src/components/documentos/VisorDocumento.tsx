@@ -109,7 +109,7 @@ function Visor({ doc }: { doc: DocumentoEnVisor }) {
       }
     >
       {tipo !== "otro" && (
-        <div className="sticky top-0 z-10 flex justify-end gap-1 bg-[var(--bg-base)] px-3 pt-2" role="group" aria-label="Tamaño">
+        <div className="sticky top-0 z-10 flex justify-end gap-2 bg-[var(--bg-base)] px-4 pt-2" role="group" aria-label="Tamaño">
           <B2BButton
             variant="ghost"
             tamano="icono"
@@ -136,7 +136,7 @@ function Visor({ doc }: { doc: DocumentoEnVisor }) {
 }
 
 function Mensaje({ texto }: { texto: string }) {
-  return <p className="mx-auto max-w-sm px-6 py-16 text-center text-[15px] leading-relaxed text-[var(--text-secondary)]">{texto}</p>;
+  return <p className="mx-auto max-w-sm px-6 py-16 text-center text-cuerpo leading-relaxed text-[var(--text-secondary)]">{texto}</p>;
 }
 
 /** Ancho útil del contenedor, para que la hoja calce con la pantalla. */
@@ -193,9 +193,9 @@ function PaginasPdf({ blob, zoom }: { blob: Blob; zoom: number }) {
   const visibles = Math.min(total, MAX_PAGINAS);
 
   return (
-    <div ref={contenedor} className="flex flex-col items-center gap-3 overflow-x-auto px-3 pb-4 pt-2">
+    <div ref={contenedor} className="flex flex-col items-center gap-4 overflow-x-auto px-4 pb-4 pt-2">
       {!pdf && (
-        <p className="flex items-center gap-2 py-16 text-[15px] text-[var(--text-secondary)]" role="status">
+        <p className="flex items-center gap-2 py-16 text-cuerpo text-[var(--text-secondary)]" role="status">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
           Abriendo documento…
         </p>
@@ -309,7 +309,7 @@ function VistaImagen({ blob, zoom, titulo }: { blob: Blob; zoom: number; titulo:
 
   if (fallo) return <Mensaje texto="No pudimos mostrar esta imagen. Descárgala para abrirla en tu equipo." />;
   return (
-    <div ref={contenedor} className="flex justify-center overflow-x-auto px-3 pb-4 pt-2">
+    <div ref={contenedor} className="flex justify-center overflow-x-auto px-4 pb-4 pt-2">
       {anchoCss > 0 && <Hoja ref={canvas} etiqueta={titulo} anchoCss={anchoCss} altoCss={altoCss} />}
     </div>
   );

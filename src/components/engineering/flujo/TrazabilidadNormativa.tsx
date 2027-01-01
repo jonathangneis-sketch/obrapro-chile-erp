@@ -19,9 +19,9 @@ export function TrazabilidadNormativa({
   const t = TRAZABILIDAD[especialidad];
   const estado = estadoTrazabilidad(t);
   return (
-    <B2BPanel relleno="normal" className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
+    <B2BPanel relleno="normal" className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h3 className="font-mono text-cuerpo font-bold uppercase tracking-wider text-[var(--text-primary)]">
           Trazabilidad normativa — {t.norma}
         </h3>
         <B2BBadge tono={estado === "CONTRASTADO" ? "ok" : "alerta"}>
@@ -31,17 +31,17 @@ export function TrazabilidadNormativa({
         </B2BBadge>
       </div>
       {t.pendientes.length > 0 && (
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Mientras haya artículos sin fuente, el resultado global se muestra
           como «Verificar» y no como «Cumple».
         </p>
       )}
-      <div className="border border-[var(--border-subtle)] p-3 text-xs text-[var(--text-secondary)]">
+      <div className="border border-[var(--border-subtle)] p-4 text-caption text-[var(--text-secondary)]">
         <p>
           <strong className="text-[var(--text-primary)]">Vigencia revisada el {t.vigencia.verificadoEl}:</strong>{" "}
           {t.vigencia.vigente}
         </p>
-        <ul className="mt-2 grid gap-1">
+        <ul className="mt-2 grid gap-2">
           {t.vigencia.sinConfirmar.map((x) => (
             <li key={x}>Sin confirmar: {x}</li>
           ))}
@@ -52,7 +52,7 @@ export function TrazabilidadNormativa({
         </p>
       </div>
       <DetallePlegable titulo={`Pendientes por falta de fuente (${t.pendientes.length})`}>
-        <ul className="grid gap-2 text-xs text-[var(--text-secondary)]">
+        <ul className="grid gap-2 text-caption text-[var(--text-secondary)]">
           {t.pendientes.map((p) => (
             <li key={`${p.articulo}-${p.tema}`}>
               <strong className="text-[var(--text-primary)]">{p.articulo}</strong>
@@ -63,7 +63,7 @@ export function TrazabilidadNormativa({
         </ul>
       </DetallePlegable>
       <DetallePlegable titulo={`Artículos cotejados (${t.cotejados.length})`}>
-        <ul className="grid gap-2 text-xs text-[var(--text-secondary)]">
+        <ul className="grid gap-2 text-caption text-[var(--text-secondary)]">
           {t.cotejados.map((c) => (
             <li key={`${c.articulo}-${c.tema}`}>
               <strong className="text-[var(--text-primary)]">{c.articulo}</strong>

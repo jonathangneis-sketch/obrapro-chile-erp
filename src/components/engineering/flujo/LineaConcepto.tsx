@@ -16,16 +16,16 @@ export function LineaConcepto({
   nota?: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-[var(--border-subtle)] py-3 last:border-b-0">
-      <span className="min-w-[10rem] flex-1 text-sm text-[var(--text-secondary)]">
+    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-2 border-b border-[var(--border-subtle)] py-4 last:border-b-0">
+      <span className="min-w-[10rem] flex-1 text-cuerpo text-[var(--text-secondary)]">
         {concepto}
       </span>
-      <span className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+      <span className="font-mono text-cuerpo font-bold tabular-nums text-[var(--text-primary)]">
         {valor}
       </span>
       {estado && <B2BBadge tono={tono}>{estado}</B2BBadge>}
       {nota && (
-        <span className="w-full text-xs text-[var(--text-muted)]">{nota}</span>
+        <span className="w-full text-caption text-[var(--text-muted)]">{nota}</span>
       )}
     </li>
   );
@@ -41,7 +41,7 @@ export function DetallePlegable({
 }) {
   return (
     <details className="group border border-[var(--border-default)] bg-[var(--bg-surface)]">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">
         {titulo}
         <span
           aria-hidden

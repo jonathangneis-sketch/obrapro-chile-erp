@@ -69,8 +69,8 @@ function CampoProteccion({
   inputMode?: "decimal";
 }) {
   return (
-    <label htmlFor={id} className="grid min-w-0 gap-1">
-      <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+    <label htmlFor={id} className="grid min-w-0 gap-2">
+      <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {etiqueta}
       </span>
       <input
@@ -80,7 +80,7 @@ function CampoProteccion({
         value={valor}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 font-mono text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
+        className="h-11 w-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 font-mono text-cuerpo text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
       />
     </label>
   );
@@ -104,7 +104,7 @@ const DECLARACIONES_TABLERO: {
 
 function TableroDeclaraciones({ electrico }: { electrico: Electrico }) {
   return (
-    <div className="grid gap-3 @lg:grid-cols-3">
+    <div className="grid gap-4 @lg:grid-cols-3">
       {DECLARACIONES_TABLERO.map((d) => (
         <B2BField
           key={d.campo}
@@ -207,7 +207,7 @@ export default function PasoCalculoElectrico({
   const [vista, setVista] = useState<"resumen" | "anexo">("resumen");
   if (calculatedCircuits.length === 0) {
     return (
-      <B2BPanel relleno="amplio" vacio className="text-sm text-[var(--text-secondary)]">
+      <B2BPanel relleno="amplio" vacio className="text-cuerpo text-[var(--text-secondary)]">
         Aún no hay circuitos. Agrégalos en el paso «Circuitos» y el cálculo
         aparece aquí.
       </B2BPanel>
@@ -302,21 +302,21 @@ export default function PasoCalculoElectrico({
       )}
 
       {largoAlimentadorM === null && (
-        <B2BPanel relleno="normal" className="text-sm text-[var(--status-warning)]">
+        <B2BPanel relleno="normal" className="text-cuerpo text-[var(--status-warning)]">
           Falta el largo del alimentador. Decláralo en el paso «Datos»: sin él
           no se verifica su caída de tensión y no se exportan la memoria ni el
           unilineal.
         </B2BPanel>
       )}
 
-      <B2BPanel relleno="normal" className="grid gap-3">
-        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <B2BPanel relleno="normal" className="grid gap-4">
+        <h3 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Protección general · RIC N°18 6.3.15.3{" "}
           <span className="font-normal text-[var(--text-muted)]">
             {proteccionCompleta(general) ? "(declarada)" : "(por declarar)"}
           </span>
         </h3>
-        <div className="grid gap-3 @lg:grid-cols-3">
+        <div className="grid gap-4 @lg:grid-cols-3">
           <CampoProteccion
             id="ig-marca"
             etiqueta="Marca"
@@ -340,22 +340,22 @@ export default function PasoCalculoElectrico({
             onChange={(v) => electrico.handleUpdateProteccionGeneral("icuKA", v)}
           />
         </div>
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-caption text-[var(--text-muted)]">
           Curvas disponibles: {CURVAS_DISPARO.join(", ")} (por circuito, en el
           paso «Circuitos»). El poder de corte necesario depende de la Icc en el
           punto de empalme, que entrega la distribuidora; aquí solo se registra
           el Icu del equipo que declaras.
         </p>
         {debiles.length > 0 && (
-          <p className="text-xs text-[var(--status-warning)]">
+          <p className="text-caption text-[var(--status-warning)]">
             Icu menor que el de la general en: {debiles.join(", ")}. Verifica la
             coordinación (RIC N°02).
           </p>
         )}
       </B2BPanel>
 
-      <B2BPanel relleno="normal" className="grid gap-3">
-        <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+      <B2BPanel relleno="normal" className="grid gap-4">
+        <h3 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
           Cortocircuito · RIC N°18 6.2.3.2.7{" "}
           <span className="font-normal text-[var(--text-muted)]">
             {iccDeclaradaKA(iccEmpalmeKA) === null ? "(por declarar)" : "(estimación)"}
@@ -379,17 +379,17 @@ export default function PasoCalculoElectrico({
           />
         </B2BField>
         {icc && (
-          <p className="text-xs text-[var(--text-secondary)]">{icc.descripcion}</p>
+          <p className="text-caption text-[var(--text-secondary)]">{icc.descripcion}</p>
         )}
         {contraste
           .filter((c) => c.estado === "insuficiente")
           .map((c) => (
-            <p key={c.nombre} className="text-xs text-[var(--status-warning)]">
+            <p key={c.nombre} className="text-caption text-[var(--status-warning)]">
               {c.mensaje}
             </p>
           ))}
         {icc?.iccTableroKA != null && !hayIcuInsuficiente(contraste) && (
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             Los Icu declarados no son menores que la Icc estimada. Es una
             estimación de apoyo: verifica con la Icc que informe la distribuidora.
           </p>
@@ -397,7 +397,7 @@ export default function PasoCalculoElectrico({
         <TableroDeclaraciones electrico={electrico} />
       </B2BPanel>
 
-      <div className="grid gap-3">
+      <div className="grid gap-4">
         <DetallePlegable titulo="Ver cálculo detallado · Alimentador general (RIC N°03)">
           <MemoriaAlimentador
             projectId={projectId}

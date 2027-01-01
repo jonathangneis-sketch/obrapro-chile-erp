@@ -34,17 +34,17 @@ export function AvisoHorasExtraSobrepagadas({
   return (
     <div
       role="alert"
-      className={`flex items-start gap-3 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 ${className}`}
+      className={`flex items-start gap-4 border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] p-4 ${className}`}
     >
       <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-[color-mix(in_srgb,var(--status-error)_18%,transparent)] text-[var(--status-error)]">
         <AlertTriangle size={16} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--status-error)]">
+        <p className="text-caption font-bold uppercase tracking-widest text-[var(--status-error)]">
           {hayCerteza ? "Horas extra pagadas de más" : "Horas extra: confirma la jornada"}
         </p>
         {hayCerteza ? (
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
             {sobrepagadas.length === 1
               ? "1 liquidación de este período tiene"
               : `${sobrepagadas.length} liquidaciones de este período tienen`}{" "}
@@ -69,7 +69,7 @@ export function AvisoHorasExtraSobrepagadas({
             corrección del 12-nov-2026.
           </p>
         ) : (
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
             {revisarJornada.length} liquidación(es) tienen horas extra que solo
             se explican con una jornada menor a la legal del período. Confirma la
             jornada pactada de cada trabajador.
@@ -77,11 +77,11 @@ export function AvisoHorasExtraSobrepagadas({
         )}
 
         {visibles.length > 0 && (
-          <ul className="mt-3 divide-y divide-[var(--border-subtle)] text-[12px]">
+          <ul className="mt-4 divide-y divide-[var(--border-subtle)] text-caption">
             {visibles.map((h) => (
               <li
                 key={h.liquidacionId}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2"
               >
                 <span className="font-bold text-[var(--text-primary)]">
                   {h.trabajadorNombre}
@@ -96,7 +96,7 @@ export function AvisoHorasExtraSobrepagadas({
               </li>
             ))}
             {sobrepagadas.length > visibles.length && (
-              <li className="py-1.5 text-[var(--text-muted)]">
+              <li className="py-2 text-[var(--text-muted)]">
                 y {sobrepagadas.length - visibles.length} más
               </li>
             )}
@@ -104,7 +104,7 @@ export function AvisoHorasExtraSobrepagadas({
         )}
 
         {hayCerteza && (
-          <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+          <p className="mt-4 text-caption leading-relaxed text-[var(--text-muted)]">
             ObraPro no modifica liquidaciones ya emitidas (llevan sello de
             contenido). Cómo regularizar lo pagado de más conviene definirlo con
             tu asesor laboral.

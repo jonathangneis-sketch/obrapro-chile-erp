@@ -82,24 +82,24 @@ function Tarjeta({
   filas: Fila[];
 }) {
   return (
-    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-xl p-5 @md:p-8">
+    <section className="border border-[var(--border-default)] bg-[var(--bg-surface)] rounded-xl p-6 @md:p-8">
       <div className="flex items-center gap-2 mb-6">
         {icono}
-        <h2 className="text-base font-semibold text-[var(--text-primary)] m-0">
+        <h2 className="text-cuerpo font-semibold text-[var(--text-primary)] m-0">
           {titulo}
         </h2>
       </div>
-      <dl className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-5">
+      <dl className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-6">
         {filas.map((f) => (
           <div key={f.etiqueta} className="min-w-0">
-            <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <dt className="text-caption font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               {f.etiqueta}
             </dt>
-            <dd className="m-0 break-words px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm font-bold text-[var(--text-primary)]">
+            <dd className="m-0 break-words px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-cuerpo font-bold text-[var(--text-primary)]">
               {f.valor}
             </dd>
             {f.nota && (
-              <dd className="text-[11px] text-[var(--text-muted)] mt-1">
+              <dd className="text-caption text-[var(--text-muted)] mt-2">
                 {f.nota}
               </dd>
             )}
@@ -236,11 +236,11 @@ export default function ParametrosPage() {
       <div className="w-full max-w-[800px] flex flex-col gap-6">
         <div
           role="note"
-          className="flex items-start gap-3 p-4 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-lg text-[13px] text-[var(--text-primary)] leading-relaxed"
+          className="flex items-start gap-4 p-4 border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-lg text-caption text-[var(--text-primary)] leading-relaxed"
         >
           <Info
             size={16}
-            className="text-[var(--status-info)] shrink-0 mt-0.5"
+            className="text-[var(--status-info)] shrink-0 mt-2"
             aria-hidden
           />
           <p className="m-0">
@@ -252,7 +252,7 @@ export default function ParametrosPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+        <div className="flex items-center gap-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-caption text-[var(--text-secondary)]">
           <RefreshCw
             size={14}
             className="text-[var(--text-muted)] shrink-0"
@@ -299,7 +299,7 @@ export default function ParametrosPage() {
         {reformaVencida && (
           <p
             role="alert"
-            className="text-[12px] text-[var(--status-warning)] font-medium"
+            className="text-caption text-[var(--status-warning)] font-medium"
           >
             Las tasas de la reforma previsional se verificaron por última vez
             para el periodo {REFORMA_VERIFICADA_HASTA_PERIODO}. Confirma que

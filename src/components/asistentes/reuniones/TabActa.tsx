@@ -160,11 +160,11 @@ function CitaEditor({
         <Etiqueta>Sin cita · agregado a mano</Etiqueta>
       )}
       {!disabled ? (
-        <div className="mt-1">
+        <div className="mt-2">
           <B2BButton
             type="button"
             variant="ghost"
-            className="min-h-11 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+            className="min-h-11 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
             onClick={() => (valor ? setEditando((v) => !v) : (onChange({ segmento: 1, cita: "" }), setEditando(true)))}
             aria-expanded={editando}
           >
@@ -213,7 +213,7 @@ function CitaEditor({
 
 function Fila({ children, onQuitar, disabled, etiquetaQuitar }: { children: ReactNode; onQuitar: () => void; disabled: boolean; etiquetaQuitar: string }) {
   return (
-    <li className="space-y-3 border border-[var(--border-subtle)] p-3">
+    <li className="space-y-4 border border-[var(--border-subtle)] p-4">
       {children}
       {!disabled ? (
         <div className="flex justify-end">
@@ -254,7 +254,7 @@ function Seccion({
         ) : undefined
       }
     >
-      {cantidad === 0 ? <p className="text-[12.5px] text-[var(--text-secondary)]">{vacio}</p> : <ul className="space-y-3">{children}</ul>}
+      {cantidad === 0 ? <p className="text-caption text-[var(--text-secondary)]">{vacio}</p> : <ul className="space-y-4">{children}</ul>}
     </Panel>
   );
 }
@@ -368,7 +368,7 @@ export function TabActa({
   // ── Sin acta ──
   if (!acta) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-6">
         <Panel titulo="Acta de la reunión" nota="El asistente propone el acta desde la transcripción; cada ítem trae la cita al segmento donde se dijo, y el servidor verifica que el extracto exista.">
           <Vacio titulo="Todavía no hay acta">
             <p>Genera un borrador con acuerdos, compromisos, riesgos y causas propuestas, o empieza en blanco y escríbela tú. En ambos casos la revisas antes de emitirla.</p>
@@ -379,14 +379,14 @@ export function TabActa({
               <FileText size={14} aria-hidden /> Empezar en blanco
             </B2BButton>
           </div>
-          {motivoSinGenerar ? <p className="mt-2 text-[12.5px] text-[var(--text-secondary)]">{motivoSinGenerar}</p> : null}
+          {motivoSinGenerar ? <p className="mt-2 text-caption text-[var(--text-secondary)]">{motivoSinGenerar}</p> : null}
         </Panel>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {acta.generadaConIA ? <Aviso>{AVISO_IA}</Aviso> : null}
       {acta.editadaPorPersona ? <Aviso>Esta acta tiene ediciones hechas por una persona.</Aviso> : null}
 
@@ -403,18 +403,18 @@ export function TabActa({
         }
       >
         {resumen ? (
-          <p className="flex flex-wrap items-center gap-2 text-[13px]">
+          <p className="flex flex-wrap items-center gap-2 text-caption">
             <Etiqueta tono="ok">{resumen.verificadas} verificadas</Etiqueta>
             <Etiqueta tono={resumen.noVerificadas > 0 ? "alerta" : "neutro"}>{resumen.noVerificadas} no verificadas</Etiqueta>
             <Etiqueta>{resumen.sinCita} sin cita</Etiqueta>
           </p>
         ) : null}
-        {sucio ? <p className="mt-2 text-[12.5px] text-[var(--text-secondary)]">Tienes cambios sin guardar. Al guardar, las citas se verifican de nuevo.</p> : null}
-        {reunion.estado === "revisado" ? <p className="mt-2 text-[12.5px] text-[var(--text-secondary)]">Si guardas cambios, el acta vuelve a «borrador» para una nueva revisión.</p> : null}
-        {emitida ? <p className="mt-2 text-[12.5px] text-[var(--text-secondary)]">El acta está emitida y no se puede editar.</p> : null}
-        {motivoSinGenerar && !emitida ? <p className="mt-2 text-[12.5px] text-[var(--text-muted)]">Generar de nuevo no está disponible: {motivoSinGenerar}</p> : null}
+        {sucio ? <p className="mt-2 text-caption text-[var(--text-secondary)]">Tienes cambios sin guardar. Al guardar, las citas se verifican de nuevo.</p> : null}
+        {reunion.estado === "revisado" ? <p className="mt-2 text-caption text-[var(--text-secondary)]">Si guardas cambios, el acta vuelve a «borrador» para una nueva revisión.</p> : null}
+        {emitida ? <p className="mt-2 text-caption text-[var(--text-secondary)]">El acta está emitida y no se puede editar.</p> : null}
+        {motivoSinGenerar && !emitida ? <p className="mt-2 text-caption text-[var(--text-muted)]">Generar de nuevo no está disponible: {motivoSinGenerar}</p> : null}
         {confirmarReemplazo ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 space-y-2">
             <Aviso tono="alerta">Generar de nuevo reemplaza el acta, incluidas tus ediciones, y consume una consulta de tu plan. ¿Continuar?</Aviso>
             <div className="flex flex-wrap gap-2">
               <B2BButton type="button" className={BTN} onClick={() => void generar(true)}>
@@ -498,14 +498,14 @@ export function TabActa({
               </Campo>
               <Campo etiqueta="Justificación"><input className={INPUT} value={x.justificacion} maxLength={400} disabled={emitida} onChange={(e) => editarItem("causasPropuestas", x.k, { justificacion: e.target.value })} /></Campo>
             </div>
-            <p className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-muted)]">{x.tarjetaId ? `Tarjeta ${x.tarjetaId}` : "Causa general de la semana"} · se confirma en la pestaña PPC</p>
+            <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-muted)]">{x.tarjetaId ? `Tarjeta ${x.tarjetaId}` : "Causa general de la semana"} · se confirma en la pestaña PPC</p>
             <CitaEditor valor={x.cita} guardada={guardadaDe("causasPropuestas", x.id)} disabled={emitida} onVerSegmento={onVerSegmento} onChange={(c) => editarItem("causasPropuestas", x.k, { cita: c })} />
           </Fila>
         ))}
       </Seccion>
 
       <Panel titulo="Lo que no se encontró en la transcripción" nota="Temas que se esperaba ver (por ejemplo, el PPC o un responsable) y que la reunión no menciona. Nada de esto se inventó.">
-        {ed.noEncontrado.length === 0 ? <p className="text-[12.5px] text-[var(--text-secondary)]">Nada pendiente.</p> : null}
+        {ed.noEncontrado.length === 0 ? <p className="text-caption text-[var(--text-secondary)]">Nada pendiente.</p> : null}
         <ul className="space-y-2">
           {ed.noEncontrado.map((n, i) => (
             <li key={i} className="flex gap-2">
@@ -519,7 +519,7 @@ export function TabActa({
           ))}
         </ul>
         {!emitida ? (
-          <B2BButton type="button" className={`${BTN_MINI} mt-3`} onClick={() => cambiar("noEncontrado", (l) => [...l, ""])}>
+          <B2BButton type="button" className={`${BTN_MINI} mt-4`} onClick={() => cambiar("noEncontrado", (l) => [...l, ""])}>
             <Plus size={13} aria-hidden /> Agregar
           </B2BButton>
         ) : null}

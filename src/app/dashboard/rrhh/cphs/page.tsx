@@ -71,10 +71,10 @@ export default function CPHSDashboard() {
       ) : comites.length === 0 ? (
         <div className="text-center py-12 bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)]">
           <Users size={48} className="text-[var(--text-muted)] mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-[var(--text-secondary)]">
+          <h3 className="text-titulo font-bold text-[var(--text-secondary)]">
             No hay comités registrados
           </h3>
-          <p className="text-sm text-[var(--text-muted)]">
+          <p className="text-cuerpo text-[var(--text-muted)]">
             Las empresas con más de 25 trabajadores en una faena deben
             constituir un CPHS (Ley 16.744 Art. 66; el reglamento DS 54 fue reemplazado por el DS 44/2024).
           </p>
@@ -86,16 +86,16 @@ export default function CPHSDashboard() {
               key={cphs.id}
               relleno="normal"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-[var(--border-subtle)]">
+                <div className="flex items-center gap-4 min-w-0">
                   <div className="w-10 h-10 shrink-0 bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] rounded-xl flex items-center justify-center">
                     <Users className="text-[var(--status-info)]" size={20} />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-[var(--text-primary)] break-all">
+                    <h2 className="text-titulo font-bold text-[var(--text-primary)] break-all">
                       CPHS Proyecto {cphs.proyectoId}
                     </h2>
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Constituido el{" "}
                       {cphs.fechaConstitucion?.toDate
                         ? formatFechaConOpciones(
@@ -106,7 +106,7 @@ export default function CPHSDashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] font-bold text-xs rounded-full">
+                  <span className="px-4 py-1 bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)] font-bold text-caption rounded-full">
                     Activo
                   </span>
                 </div>
@@ -114,10 +114,10 @@ export default function CPHSDashboard() {
 
               <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
                 <div>
-                  <h3 className="text-sm font-bold text-[var(--text-secondary)] mb-4 flex items-center gap-2">
+                  <h3 className="text-cuerpo font-bold text-[var(--text-secondary)] mb-4 flex items-center gap-2">
                     Miembros y Cursos 16h
                   </h3>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {cphs.miembros.map((miembro) => {
                       const diasRestantes = calculateDaysRemaining(
                         miembro.cursoPrevencion?.fechaCurso,
@@ -131,27 +131,27 @@ export default function CPHSDashboard() {
                       return (
                         <div
                           key={miembro.id}
-                          className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                          className="flex items-center justify-between gap-4 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
                         >
                           <div className="min-w-0 break-words">
-                            <p className="text-sm font-bold text-[var(--text-primary)]">
+                            <p className="text-cuerpo font-bold text-[var(--text-primary)]">
                               {miembro.nombre}
                             </p>
-                            <p className="text-xs text-[var(--text-muted)] uppercase">
+                            <p className="text-caption text-[var(--text-muted)] uppercase">
                               {miembro.rol} - {miembro.tipo}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <div className="text-right">
-                              <p className="text-[10px] text-[var(--text-muted)]">
+                              <p className="text-caption text-[var(--text-muted)]">
                                 Curso 16h
                               </p>
                               {miembro.cursoPrevencion?.realizado ? (
-                                <p className="text-xs font-bold text-[var(--text-secondary)]">
+                                <p className="text-caption font-bold text-[var(--text-secondary)]">
                                   {diasRestantes} días
                                 </p>
                               ) : (
-                                <p className="text-xs font-bold text-[var(--status-error)]">
+                                <p className="text-caption font-bold text-[var(--status-error)]">
                                   Faltante
                                 </p>
                               )}
@@ -168,7 +168,7 @@ export default function CPHSDashboard() {
 
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-bold text-[var(--text-secondary)] flex items-center gap-2">
+                    <h3 className="text-cuerpo font-bold text-[var(--text-secondary)] flex items-center gap-2">
                       <FileText
                         size={16}
                         className="text-[var(--text-muted)]"
@@ -181,17 +181,17 @@ export default function CPHSDashboard() {
                       size={32}
                       className="text-[var(--status-warning)] mb-2"
                     />
-                    <p className="text-sm font-bold text-[var(--text-secondary)]">
+                    <p className="text-cuerpo font-bold text-[var(--text-secondary)]">
                       Acta de{" "}
                       {new Date().toLocaleString("es-CL", { month: "long" })}{" "}
                       pendiente
                     </p>
-                    <p className="text-xs text-[var(--text-muted)] mb-4">
+                    <p className="text-caption text-[var(--text-muted)] mb-4">
                       El documento debe ser firmado y enviado a la mutual.
                     </p>
                     {/* Sin onClick y sin historial que mostrar: no hay colección de
                         actas. Se declara en vez de fingir un enlace. */}
-                    <span className="text-xs font-bold text-[var(--text-muted)]">
+                    <span className="text-caption font-bold text-[var(--text-muted)]">
                       Historial de actas: sin registro
                     </span>
                   </div>

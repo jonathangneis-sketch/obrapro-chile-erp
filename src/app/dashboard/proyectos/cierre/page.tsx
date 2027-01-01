@@ -134,7 +134,7 @@ export default function CierrePage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando proyectos en recepción...
         </p>
       </div>
@@ -159,13 +159,13 @@ export default function CierrePage() {
         <div
           role="alert"
           style={{
-            marginBottom: "20px",
-            padding: "12px 16px",
+            marginBottom: "24px",
+            padding: "16px 16px",
             borderRadius: "10px",
             border: "1px solid var(--status-error)",
             background: TINTE("--status-error"),
             color: "var(--status-error)",
-            fontSize: "13px",
+            fontSize: "var(--tipo-caption)",
           }}
         >
           No se pudieron cargar los proyectos. Recarga la página para reintentar.
@@ -177,7 +177,7 @@ export default function CierrePage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: "20px",
+          gap: "24px",
           marginBottom: "32px",
         }}
       >
@@ -188,7 +188,7 @@ export default function CierrePage() {
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
               borderRadius: "12px",
-              padding: "20px",
+              padding: "24px",
               display: "flex",
               alignItems: "center",
               gap: "16px",
@@ -212,7 +212,7 @@ export default function CierrePage() {
               <p
                 style={{
                   margin: 0,
-                  fontSize: "12px",
+                  fontSize: "var(--tipo-caption)",
                   color: "var(--text-secondary)",
                   fontWeight: 600,
                   textTransform: "uppercase",
@@ -220,7 +220,7 @@ export default function CierrePage() {
               >
                 {k.label}
               </p>
-              <p style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>
+              <p style={{ margin: 0, fontSize: "var(--tipo-titulo)", fontWeight: 700, color: "var(--text-primary)" }}>
                 {k.valor}
               </p>
             </div>
@@ -244,12 +244,12 @@ export default function CierrePage() {
             onChange={(e) => setSearch(e.target.value)}
             style={{
               width: "100%",
-              padding: "10px 12px 10px 36px",
+              padding: "8px 16px 8px 40px",
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
               borderRadius: "8px",
               color: "var(--text-primary)",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               outline: "none",
             }}
           />
@@ -268,10 +268,10 @@ export default function CierrePage() {
           }}
         >
           <CheckCircle size={48} color="var(--text-muted)" style={{ margin: "0 auto 16px" }} />
-          <p style={{ color: "var(--text-primary)", fontSize: "16px", fontWeight: 600, margin: "0 0 8px 0" }}>
+          <p style={{ color: "var(--text-primary)", fontSize: "var(--tipo-cuerpo)", fontWeight: 600, margin: "0 0 8px 0" }}>
             {items.length > 0 ? "Ninguna obra coincide con la búsqueda" : "No hay proyectos en fase de cierre"}
           </p>
-          <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}>
             {items.length > 0
               ? "Prueba con otro nombre u otro mandante."
               : "Actualmente no hay obras en proceso de recepción o liquidación."}
@@ -305,15 +305,15 @@ export default function CierrePage() {
                 if (e.key === "Enter") router.push(`/dashboard/proyectos/${item.id}/resumen`);
               }}
             >
-              <div style={{ padding: "20px", borderBottom: "1px solid var(--border-subtle)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+              <div style={{ padding: "24px", borderBottom: "1px solid var(--border-subtle)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px", marginBottom: "16px" }}>
                   <span
                     style={{
-                      padding: "4px 8px",
+                      padding: "4.0px 8px",
                       background: TINTE("--status-error"),
                       color: "var(--status-error)",
                       borderRadius: "4px",
-                      fontSize: "11px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 700,
                       textTransform: "uppercase",
                     }}
@@ -321,19 +321,19 @@ export default function CierrePage() {
                     {item.etiquetaFase}
                   </span>
                   {item.codigo && (
-                    <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-muted)" }}>{item.codigo}</span>
+                    <span style={{ fontSize: "var(--tipo-caption)", fontWeight: 600, color: "var(--text-muted)" }}>{item.codigo}</span>
                   )}
                 </div>
-                <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 8px 0", lineHeight: 1.2, overflowWrap: "anywhere" }}>
+                <h3 style={{ fontSize: "var(--tipo-titulo)", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 8px 0", lineHeight: 1.2, overflowWrap: "anywhere" }}>
                   {item.nombre}
                 </h3>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", fontSize: "13px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-secondary)", fontSize: "var(--tipo-caption)" }}>
                   <Building size={14} color="var(--primary)" /> {item.cliente || "Sin cliente"}
                 </div>
               </div>
 
-              <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "12px", flexGrow: 1 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-secondary)", fontSize: "12px" }}>
+              <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "16px", flexGrow: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-secondary)", fontSize: "var(--tipo-caption)" }}>
                   <MapPin size={14} color="var(--text-muted)" />
                   {[item.comuna, item.region].filter(Boolean).join(", ") || "Sin ubicación"}
                 </div>
@@ -350,7 +350,7 @@ export default function CierrePage() {
 
               <div
                 style={{
-                  padding: "16px 20px",
+                  padding: "16px 24px",
                   background: "var(--bg-elevated)",
                   borderTop: "1px solid var(--border-subtle)",
                   display: "flex",
@@ -363,9 +363,9 @@ export default function CierrePage() {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "8px",
                     color: "var(--primary)",
-                    fontSize: "13px",
+                    fontSize: "var(--tipo-caption)",
                     fontWeight: 600,
                     textDecoration: "none",
                   }}
@@ -389,13 +389,13 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
         alignItems: "center",
         justifyContent: "space-between",
         flexWrap: "wrap",
-        gap: "4px 12px",
+        gap: "8px 16px",
         paddingTop: "8px",
         borderTop: "1px dashed var(--border-subtle)",
       }}
     >
-      <span style={{ color: "var(--text-secondary)", fontSize: "12px" }}>{etiqueta}</span>
-      <span style={{ color: "var(--text-primary)", fontSize: "13px", fontWeight: 600 }}>{valor}</span>
+      <span style={{ color: "var(--text-secondary)", fontSize: "var(--tipo-caption)" }}>{etiqueta}</span>
+      <span style={{ color: "var(--text-primary)", fontSize: "var(--tipo-caption)", fontWeight: 600 }}>{valor}</span>
     </div>
   );
 }

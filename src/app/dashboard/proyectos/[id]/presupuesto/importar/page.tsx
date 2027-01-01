@@ -107,15 +107,15 @@ export default function ImportadorPresupuestoPage() {
       <div className="grid grid-cols-1 gap-8">
         {/* Paso 1: Subir Archivo */}
         <section>
-          <h2 className="text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest">
-            <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">
+          <h2 className="text-cuerpo font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest">
+            <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-caption">
               1
             </span>
             Sube tu Archivo
           </h2>
           <DropzoneCSV onFileSelect={handleArchivo} file={file} />
-          <div className="mt-3 flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
-            <p className="min-w-0 text-xs text-[var(--text-muted)]">
+          <div className="mt-4 flex flex-col gap-2 @md:flex-row @md:items-center @md:justify-between">
+            <p className="min-w-0 text-caption text-[var(--text-muted)]">
               ¿No tienes el formato? Descarga la plantilla con las columnas
               Código, Descripción, Unidad, Cantidad y Precio unitario.
             </p>
@@ -137,8 +137,8 @@ export default function ImportadorPresupuestoPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <h2 className="text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest mt-8">
-              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">
+            <h2 className="text-cuerpo font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest mt-8">
+              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-caption">
                 2
               </span>
               Mapea las Columnas
@@ -154,7 +154,7 @@ export default function ImportadorPresupuestoPage() {
               <button
                 onClick={handleSimular}
                 disabled={!isMapeoValido || isProcessing}
-                className="flex items-center gap-2 px-8 py-3.5 border border-[var(--primary)] text-[var(--primary)] rounded-xl text-xs font-black uppercase tracking-widest transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-8 py-4 border border-[var(--primary)] text-[var(--primary)] rounded-xl text-caption font-black uppercase tracking-widest transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Undo2 size={16} /> Revisar antes de importar
               </button>
@@ -168,42 +168,42 @@ export default function ImportadorPresupuestoPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <h2 className="text-sm font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest mt-8">
-              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-xs">
+            <h2 className="text-cuerpo font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2 uppercase tracking-widest mt-8">
+              <span className="w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--bg-surface)] flex items-center justify-center text-caption">
                 3
               </span>
               Revisa y confirma
             </h2>
 
-            <div className="grid grid-cols-2 @md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 @md:grid-cols-4 gap-4">
               <B2BPanel relleno="normal">
-                <p className="text-2xl font-black">{plan.aCrear.length}</p>
-                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-titulo font-black">{plan.aCrear.length}</p>
+                <p className="text-caption uppercase tracking-wider text-[var(--text-muted)]">
                   Nuevas
                 </p>
               </B2BPanel>
               <B2BPanel relleno="normal">
-                <p className="text-2xl font-black">{plan.aActualizar.length}</p>
-                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-titulo font-black">{plan.aActualizar.length}</p>
+                <p className="text-caption uppercase tracking-wider text-[var(--text-muted)]">
                   Actualizadas
                 </p>
               </B2BPanel>
               <B2BPanel relleno="normal">
-                <p className="text-2xl font-black">{plan.sinCambios.length}</p>
-                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-titulo font-black">{plan.sinCambios.length}</p>
+                <p className="text-caption uppercase tracking-wider text-[var(--text-muted)]">
                   Sin cambios
                 </p>
               </B2BPanel>
               <B2BPanel relleno="normal">
-                <p className="text-2xl font-black">{plan.aRetirar.length}</p>
-                <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-titulo font-black">{plan.aRetirar.length}</p>
+                <p className="text-caption uppercase tracking-wider text-[var(--text-muted)]">
                   Faltan en el archivo
                 </p>
               </B2BPanel>
             </div>
 
             {plan.titulos > 0 && (
-              <p className="mt-3 text-xs text-[var(--text-secondary)]">
+              <p className="mt-4 text-caption text-[var(--text-secondary)]">
                 {plan.titulos === 1
                   ? "1 fila de título: se usa como nombre, no como partida."
                   : `${plan.titulos} filas de título: se usan como nombre, no como partidas.`}
@@ -211,10 +211,10 @@ export default function ImportadorPresupuestoPage() {
             )}
 
             {/* Lo que el usuario DEBE saber antes de confirmar */}
-            <div className="mt-6 space-y-3">
-              <div className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--text-primary)]">
-                <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-                <div className="text-xs">
+            <div className="mt-6 space-y-4">
+              <div className="flex items-start gap-4 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] text-[var(--text-primary)]">
+                <CheckCircle2 size={18} className="mt-2 shrink-0" />
+                <div className="text-caption">
                   <strong>Tu avance no se toca.</strong> Las partidas que ya
                   existen se actualizan solo en metrado y precio. El avance
                   físico y los costos incurridos quedan intactos, y los
@@ -225,14 +225,14 @@ export default function ImportadorPresupuestoPage() {
               </div>
 
               {plan.aRetirar.length > 0 && (
-                <label className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] cursor-pointer">
+                <label className="flex items-start gap-4 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={confirmarRetiros}
                     onChange={(e) => setConfirmarRetiros(e.target.checked)}
-                    className="mt-0.5 shrink-0"
+                    className="mt-2 shrink-0"
                   />
-                  <div className="text-xs text-[var(--text-primary)]">
+                  <div className="text-caption text-[var(--text-primary)]">
                     <strong>
                       Quitar {plan.aRetirar.length} partida
                       {plan.aRetirar.length === 1 ? "" : "s"} que no están en el
@@ -245,23 +245,23 @@ export default function ImportadorPresupuestoPage() {
               )}
 
               {plan.errores.length > 0 && (
-                <div className="flex items-start gap-3 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]">
-                  <AlertCircle size={18} className="mt-0.5 shrink-0" />
-                  <div className="text-xs w-full">
+                <div className="flex items-start gap-4 p-4 rounded-xl border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]">
+                  <AlertCircle size={18} className="mt-2 shrink-0" />
+                  <div className="text-caption w-full">
                     <strong>
                       {plan.errores.length} fila
                       {plan.errores.length === 1 ? "" : "s"} no se pueden
                       importar
                     </strong>
-                    <p className="mt-1 text-[var(--text-muted)]">
+                    <p className="mt-2 text-[var(--text-muted)]">
                       No se van a guardar como cero: quedan fuera y te las
                       mostramos para que las corrijas.
                     </p>
-                    <ul className="mt-2 space-y-1 max-h-48 overflow-y-auto">
+                    <ul className="mt-2 space-y-2 max-h-48 overflow-y-auto">
                       {plan.errores.map((e, i) => (
                         <li
                           key={`${e.fila}-${i}`}
-                          className="font-mono text-[11px]"
+                          className="font-mono text-caption"
                         >
                           Fila {e.fila} · {e.codigo} · {e.mensaje}{" "}
                           {e.valorOriginal && `("${e.valorOriginal}")`}
@@ -275,9 +275,9 @@ export default function ImportadorPresupuestoPage() {
               {plan.aCrear.length === 0 &&
                 plan.aActualizar.length === 0 &&
                 plan.errores.length === 0 && (
-                  <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--border-default)]">
-                    <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-                    <div className="text-xs">
+                  <div className="flex items-start gap-4 p-4 rounded-xl border border-[var(--border-default)]">
+                    <AlertTriangle size={18} className="mt-2 shrink-0" />
+                    <div className="text-caption">
                       El archivo no aporta ningún cambio: el presupuesto ya está
                       igual.
                     </div>

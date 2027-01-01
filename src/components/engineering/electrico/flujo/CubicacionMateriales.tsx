@@ -27,7 +27,7 @@ function Bloque({
 }) {
   return (
     <B2BPanel relleno="normal">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {titulo}
       </p>
       <ul>{children}</ul>
@@ -43,7 +43,7 @@ export default function CubicacionMateriales({
   const cub = useMemo(() => (audit ? cubicarTablero(audit) : null), [audit]);
   if (!cub || cub.disyuntores.length === 0) {
     return (
-      <B2BPanel relleno="normal" vacio className="text-sm text-[var(--text-secondary)]">
+      <B2BPanel relleno="normal" vacio className="text-cuerpo text-[var(--text-secondary)]">
         Sin circuitos completos: la cubicación se suma desde el cuadro de
         cargas.
       </B2BPanel>
@@ -55,7 +55,7 @@ export default function CubicacionMateriales({
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.175 }}
-      className="grid gap-3"
+      className="grid gap-4"
     >
       <Bloque titulo="Protecciones">
         {cub.general && (
@@ -103,7 +103,7 @@ export default function CubicacionMateriales({
           />
         ))}
       </Bloque>
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="text-caption text-[var(--text-muted)]">
         {FUENTE_CUBICACION}. Largos tal como se declararon en el cuadro de
         cargas, sin mermas. {cub.pendientes.join(" ")}
       </p>

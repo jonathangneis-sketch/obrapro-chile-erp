@@ -92,19 +92,19 @@ const fmt = (n: number) => formatCLPCanonical(n);
 const inputSt: React.CSSProperties = {
   width: "100%",
   minWidth: 0,
-  padding: "8px 12px",
+  padding: "8px 16px",
   background: "var(--bg-base)",
   border: "1px solid var(--border-default)",
   borderRadius: 7,
   color: "var(--text-primary)",
-  fontSize: 13,
+  fontSize: "var(--tipo-caption)",
   outline: "none",
   boxSizing: "border-box",
 };
 const labelSt: React.CSSProperties = {
   display: "block",
-  marginBottom: 5,
-  fontSize: 10,
+  marginBottom: 8,
+  fontSize: "var(--tipo-caption)",
   fontWeight: 700,
   color: "var(--text-muted)",
   textTransform: "uppercase",
@@ -133,7 +133,7 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: 3,
+                gap: 8,
               }}
             >
               <div
@@ -156,7 +156,7 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
               </div>
               <span
                 style={{
-                  fontSize: 9.5,
+                  fontSize: "var(--tipo-caption)",
                   color: done ? step.color : "var(--text-muted)",
                   fontWeight: done ? 700 : 400,
                   whiteSpace: "nowrap",
@@ -174,7 +174,7 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
                     idx < currentIdx
                       ? "var(--primary)"
                       : "var(--border-subtle)",
-                  marginBottom: 14,
+                  marginBottom: 16,
                   flexShrink: 0,
                 }}
               />
@@ -209,10 +209,10 @@ function KpiCard({
         background: "var(--bg-surface)",
         border: "1px solid var(--border-subtle)",
         borderRadius: 12,
-        padding: "16px 20px",
+        padding: "16px 24px",
         display: "flex",
         alignItems: "center",
-        gap: 14,
+        gap: 16,
       }}
     >
       <div
@@ -233,7 +233,7 @@ function KpiCard({
         <div
           title={value}
           style={{
-            fontSize: 20,
+            fontSize: "var(--tipo-titulo)",
             fontWeight: 700,
             color: "var(--text-primary)",
             fontFamily: "var(--font-mono)",
@@ -246,7 +246,7 @@ function KpiCard({
         >
           {value}
         </div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
+        <div style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", marginTop: 3.0 }}>
           {label}
         </div>
       </div>
@@ -509,7 +509,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           minHeight: 200,
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)" }}>
           Cargando estados de pago…
         </p>
       </div>
@@ -531,7 +531,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
               partida. */}
             <Link
               href={`/dashboard/proyectos/${projectId}/finanzas/edp/crear`}
-              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
             >
               <TrendingUp size={14} aria-hidden="true" />
               Generar desde avance
@@ -552,8 +552,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       <div
         className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4"
         style={{
-          gap: 12,
-          marginBottom: 20,
+          gap: 16,
+          marginBottom: 24,
         }}
       >
         <KpiCard
@@ -601,14 +601,14 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           <ClipboardCheck
             size={28}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 10px" }}
+            style={{ margin: "0 auto 8px" }}
           />
-          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}>
             Sin estados de pago. Crea el primero.
           </p>
         </motion.div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {edps.map((edp, i) => {
             const flujo = edp.flujoEstado ?? "borrador";
             const siguiente = FLUJO_NEXT[flujo];
@@ -627,14 +627,14 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                 }}
               >
                 <div
-                  className="px-4 @md:px-5"
+                  className="px-4 @md:px-6"
                   style={{
-                    paddingTop: 14,
-                    paddingBottom: 14,
+                    paddingTop: 16,
+                    paddingBottom: 16,
                     borderBottom: "1px solid var(--border-subtle)",
                     display: "flex",
                     flexWrap: "wrap",
-                    gap: 10,
+                    gap: 8,
                     justifyContent: "space-between",
                     alignItems: "center",
                   }}
@@ -643,15 +643,15 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 12,
+                      gap: 16,
                       minWidth: 0,
                     }}
                   >
                     <span
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 800,
-                        padding: "3px 8px",
+                        padding: "3.0px 8px",
                         background: "var(--primary-muted)",
                         color: "var(--primary)",
                         borderRadius: 4,
@@ -664,7 +664,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     </span>
                     <span
                       style={{
-                        fontSize: 13,
+                        fontSize: "var(--tipo-caption)",
                         fontWeight: 600,
                         color: "var(--text-primary)",
                         minWidth: 0,
@@ -678,15 +678,15 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 10,
+                      gap: 8,
                       flexShrink: 0,
                     }}
                   >
                     <span
                       style={{
                         whiteSpace: "nowrap",
-                        fontSize: 10,
-                        padding: "3px 8px",
+                        fontSize: "var(--tipo-caption)",
+                        padding: "3.0px 8px",
                         background: `${stepCfg?.color ?? "var(--text-muted)"}18`,
                         color: stepCfg?.color ?? "var(--text-muted)",
                         borderRadius: 4,
@@ -702,12 +702,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 5,
+                          gap: 8,
                           background: "var(--bg-elevated)",
                           border: "1px solid var(--border-default)",
                           borderRadius: 6,
-                          padding: "5px 10px",
-                          fontSize: 11,
+                          padding: "8px 8px",
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 600,
                           color: "var(--text-secondary)",
                           cursor:
@@ -733,12 +733,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: 5,
+                            gap: 8,
                             background: "var(--ink)",
                             border: "none",
                             borderRadius: 6,
-                            padding: "5px 10px",
-                            fontSize: 11,
+                            padding: "8px 8px",
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 600,
                             color: "var(--text-inverse)",
                             cursor: "pointer",
@@ -751,18 +751,18 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   </div>
                 </div>
                 <div
-                  className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_auto] px-4 @md:px-5"
+                  className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_auto] px-4 @md:px-6"
                   style={{
-                    paddingTop: 14,
-                    paddingBottom: 14,
-                    gap: 20,
+                    paddingTop: 16,
+                    paddingBottom: 16,
+                    gap: 24,
                     alignItems: "center",
                   }}
                 >
                   <div
                     style={{
                       display: "flex",
-                      gap: 20,
+                      gap: 24,
                       flexWrap: "wrap",
                       minWidth: 0,
                     }}
@@ -792,7 +792,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       <div key={label}>
                         <div
                           style={{
-                            fontSize: 9.5,
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-muted)",
                             fontWeight: 700,
                             textTransform: "uppercase",
@@ -802,7 +802,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         </div>
                         <div
                           style={{
-                            fontSize: 14,
+                            fontSize: "var(--tipo-cuerpo)",
                             fontWeight: 700,
                             fontFamily: "var(--font-mono)",
                             color,
@@ -817,7 +817,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     <div>
                       <div
                         style={{
-                          fontSize: 9.5,
+                          fontSize: "var(--tipo-caption)",
                           color: "var(--text-muted)",
                           fontWeight: 700,
                           textTransform: "uppercase",
@@ -827,7 +827,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       </div>
                       <div
                         style={{
-                          fontSize: 14,
+                          fontSize: "var(--tipo-cuerpo)",
                           fontWeight: 700,
                           fontFamily: "var(--font-mono)",
                           color: "var(--primary)",
@@ -840,7 +840,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       <div style={{ minWidth: 0 }}>
                         <div
                           style={{
-                            fontSize: 9.5,
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-muted)",
                             fontWeight: 700,
                             textTransform: "uppercase",
@@ -850,7 +850,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         </div>
                         <div
                           style={{
-                            fontSize: 12,
+                            fontSize: "var(--tipo-caption)",
                             fontWeight: 700,
                             color: edp.retencionDevuelta
                               ? "var(--status-success)"
@@ -872,7 +872,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                               tamano="sm"
                               icon={Undo2}
                               onClick={() => abrirDevolucion(edp)}
-                              style={{ marginTop: 6 }}
+                              style={{ marginTop: 8 }}
                             >
                               Registrar devolución
                             </B2BButton>
@@ -883,8 +883,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        gap: 4,
-                        fontSize: 11,
+                        gap: 8,
+                        fontSize: "var(--tipo-caption)",
                         color: "var(--text-muted)",
                       }}
                     >
@@ -939,12 +939,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
             >
               <div
                 style={{
-                  padding: "20px 24px",
+                  padding: "24px 24px",
                   borderBottom: "1px solid var(--border-subtle)",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  gap: 12,
+                  gap: 16,
                   flexShrink: 0,
                 }}
               >
@@ -952,7 +952,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   <h2
                     style={{
                       margin: 0,
-                      fontSize: 16,
+                      fontSize: "var(--tipo-cuerpo)",
                       fontWeight: 700,
                       color: "var(--text-primary)",
                       fontFamily: "var(--font-display)",
@@ -962,8 +962,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   </h2>
                   <p
                     style={{
-                      margin: "3px 0 0",
-                      fontSize: 11,
+                      margin: "3.0px 0 0",
+                      fontSize: "var(--tipo-caption)",
                       color: "var(--text-muted)",
                     }}
                   >
@@ -988,18 +988,18 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                 style={{
                   flex: 1,
                   overflowY: "auto",
-                  padding: "20px 24px",
+                  padding: "24px 24px",
                   display: "flex",
                   flexDirection: "column",
-                  gap: 18,
+                  gap: 16,
                 }}
               >
                 <div>
                   <p
                     style={{
                       ...labelSt,
-                      fontSize: 9.5,
-                      marginBottom: 12,
+                      fontSize: "var(--tipo-caption)",
+                      marginBottom: 16,
                       color: "var(--primary)",
                     }}
                   >
@@ -1008,7 +1008,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   <div
                     className="grid grid-cols-1 sm:grid-cols-2"
                     style={{
-                      gap: 12,
+                      gap: 16,
                     }}
                   >
                     <div className="sm:col-span-2">
@@ -1061,8 +1061,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   <p
                     style={{
                       ...labelSt,
-                      fontSize: 9.5,
-                      marginBottom: 12,
+                      fontSize: "var(--tipo-caption)",
+                      marginBottom: 16,
                       color: "var(--primary)",
                     }}
                   >
@@ -1071,7 +1071,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                   <div
                     className="grid grid-cols-1 sm:grid-cols-2"
                     style={{
-                      gap: 12,
+                      gap: 16,
                     }}
                   >
                     <div>
@@ -1123,7 +1123,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     style={{
                       background: "var(--bg-base)",
                       borderRadius: 10,
-                      padding: 14,
+                      padding: 16,
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1149,13 +1149,13 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
-                          gap: 12,
-                          marginBottom: 5,
+                          gap: 16,
+                          marginBottom: 8,
                         }}
                       >
                         <span
                           style={{
-                            fontSize: 12,
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
                         >
@@ -1163,7 +1163,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         </span>
                         <span
                           style={{
-                            fontSize: 12,
+                            fontSize: "var(--tipo-caption)",
                             fontFamily: "var(--font-mono)",
                             fontWeight: 600,
                             color,
@@ -1181,12 +1181,12 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                         paddingTop: 8,
                         display: "flex",
                         justifyContent: "space-between",
-                        gap: 12,
+                        gap: 16,
                       }}
                     >
                       <span
                         style={{
-                          fontSize: 14,
+                          fontSize: "var(--tipo-cuerpo)",
                           fontWeight: 700,
                           color: "var(--text-primary)",
                         }}
@@ -1195,7 +1195,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       </span>
                       <span
                         style={{
-                          fontSize: 16,
+                          fontSize: "var(--tipo-cuerpo)",
                           fontWeight: 800,
                           fontFamily: "var(--font-mono)",
                           color: "var(--status-success)",
@@ -1213,7 +1213,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                     display: "flex",
                     flexWrap: "wrap",
                     justifyContent: "flex-end",
-                    gap: 10,
+                    gap: 8,
                     paddingTop: 8,
                     borderTop: "1px solid var(--border-subtle)",
                     marginTop: "auto",
@@ -1227,8 +1227,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       color: "var(--text-secondary)",
                       border: "1px solid var(--border-default)",
                       borderRadius: 8,
-                      padding: "9px 16px",
-                      fontSize: 13,
+                      padding: "8px 16px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 600,
                       cursor: "pointer",
                     }}
@@ -1245,8 +1245,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                       color: "var(--text-inverse)",
                       border: "none",
                       borderRadius: 8,
-                      padding: "9px 16px",
-                      fontSize: 13,
+                      padding: "8px 16px",
+                      fontSize: "var(--tipo-caption)",
                       fontWeight: 700,
                       cursor: saving ? "not-allowed" : "pointer",
                     }}
@@ -1295,19 +1295,19 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           <div className="space-y-4">
             <div
               style={{
-                padding: 12,
+                padding: 16,
                 border: "1px solid var(--border-subtle)",
                 background: "var(--bg-elevated)",
                 borderRadius: 8,
               }}
             >
-              <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>
+              <div style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>
                 Monto retenido
               </div>
               <div
                 style={{
                   fontFamily: "var(--font-mono)",
-                  fontSize: 20,
+                  fontSize: "var(--tipo-titulo)",
                   fontWeight: 700,
                   color: "var(--status-warning)",
                   fontVariantNumeric: "tabular-nums",
@@ -1315,7 +1315,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
               >
                 {fmt(edpADevolver.montoRetencionGarantia || 0)}
               </div>
-              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+              <div style={{ fontSize: "var(--tipo-caption)", color: "var(--text-muted)", marginTop: 4.0 }}>
                 {edpADevolver.porcentajeRetencionGarantia}% del neto · EDP N° {edpADevolver.numeroEdp}
               </div>
             </div>
@@ -1334,7 +1334,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
               />
             </div>
 
-            <p style={{ fontSize: 12, color: "var(--text-secondary)", margin: 0, lineHeight: 1.5 }}>
+            <p style={{ fontSize: "var(--tipo-caption)", color: "var(--text-secondary)", margin: 0, lineHeight: 1.5 }}>
               Confirma que la retención fue devuelta y que existe respaldo documental
               (acta de recepción, finiquito o liberación de garantía). Si no tienes el
               respaldo, deja la retención como pendiente.

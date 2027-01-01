@@ -70,7 +70,7 @@ function PanelDatos({
         </B2BButton>
       }
     >
-      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
         <Campo etiqueta="Título">
           <input className={INPUT} value={titulo} onChange={(e) => setTitulo(e.target.value)} disabled={bloqueada} maxLength={160} />
         </Campo>
@@ -86,7 +86,7 @@ function PanelDatos({
         <Campo etiqueta="Fecha">
           <input type="date" className={INPUT} value={fecha} onChange={(e) => setFecha(e.target.value)} disabled={bloqueada} />
         </Campo>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <Campo etiqueta="Hora">
             <input type="time" className={INPUT} value={hora} onChange={(e) => setHora(e.target.value)} disabled={bloqueada} />
           </Campo>
@@ -96,19 +96,19 @@ function PanelDatos({
         </div>
       </div>
 
-      <h3 className="mb-2 mt-5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Asistentes</h3>
+      <h3 className="mb-2 mt-6 font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Asistentes</h3>
       {asistentes.length === 0 ? (
-        <p className="mb-2 text-[12.5px] text-[var(--text-secondary)]">Aún no hay asistentes registrados.</p>
+        <p className="mb-2 text-caption text-[var(--text-secondary)]">Aún no hay asistentes registrados.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {asistentes.map((a, i) => (
-            <li key={i} className="grid grid-cols-1 gap-2 border border-[var(--border-subtle)] p-3 @xl:grid-cols-[1.4fr_1fr_1fr_1.4fr_auto]">
+            <li key={i} className="grid grid-cols-1 gap-2 border border-[var(--border-subtle)] p-4 @xl:grid-cols-[1.4fr_1fr_1fr_1.4fr_auto]">
               <input aria-label="Nombre" placeholder="Nombre" className={INPUT} value={a.nombre} onChange={(e) => cambiarAsistente(i, { nombre: e.target.value })} disabled={bloqueada} maxLength={120} />
               <input aria-label="Cargo" placeholder="Cargo" className={INPUT} value={a.cargo ?? ""} onChange={(e) => cambiarAsistente(i, { cargo: e.target.value })} disabled={bloqueada} maxLength={120} />
               <input aria-label="Empresa" placeholder="Empresa" className={INPUT} value={a.empresa ?? ""} onChange={(e) => cambiarAsistente(i, { empresa: e.target.value })} disabled={bloqueada} maxLength={120} />
               <input aria-label="Correo" type="email" placeholder="Correo" className={INPUT} value={a.email ?? ""} onChange={(e) => cambiarAsistente(i, { email: e.target.value })} disabled={bloqueada} maxLength={254} />
               <div className="flex items-center justify-between gap-2">
-                <label className="flex min-h-11 items-center gap-2 text-[12.5px]">
+                <label className="flex min-h-11 items-center gap-2 text-caption">
                   <input type="checkbox" className="h-5 w-5" checked={a.presente} onChange={(e) => cambiarAsistente(i, { presente: e.target.checked })} disabled={bloqueada} />
                   Asistió
                 </label>
@@ -120,7 +120,7 @@ function PanelDatos({
           ))}
         </ul>
       )}
-      <B2BButton type="button" className={`${BTN_SEC} mt-3`} onClick={() => setAsistentes((l) => [...l, { nombre: "", presente: true }])} disabled={bloqueada}>
+      <B2BButton type="button" className={`${BTN_SEC} mt-4`} onClick={() => setAsistentes((l) => [...l, { nombre: "", presente: true }])} disabled={bloqueada}>
         <Plus size={14} aria-hidden /> Agregar asistente
       </B2BButton>
     </Panel>
@@ -177,7 +177,7 @@ export function TabAgenda({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Panel
         titulo="Agenda automática"
         nota={
@@ -199,21 +199,21 @@ export function TabAgenda({
         ) : (
           <ol className="divide-y divide-[var(--border-subtle)]">
             {generados.map((i, n) => (
-              <li key={i.id} className="flex gap-3 py-3">
-                <span className="w-6 shrink-0 font-mono text-[11px] text-[var(--text-muted)]">{n + 1}.</span>
+              <li key={i.id} className="flex gap-4 py-4">
+                <span className="w-6 shrink-0 font-mono text-caption text-[var(--text-muted)]">{n + 1}.</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Etiqueta tono={i.tipo === "compromiso_vencido" ? "alerta" : "neutro"}>{ETIQUETA_TIPO_AGENDA[i.tipo]}</Etiqueta>
                     {i.prioridad === "alta" ? <Etiqueta tono={PRIORIDAD_TONO.alta}>Prioridad alta</Etiqueta> : null}
                     {i.diasAtraso ? (
-                      <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                      <span className="font-mono text-caption text-[var(--text-secondary)]">
                         {i.diasAtraso} {i.tipo === "partida_atrasada" ? "días hábiles" : "días"} de atraso
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1 break-words text-[13.5px] font-medium text-[var(--text-primary)]">{i.titulo}</p>
-                  {i.detalle ? <p className="break-words text-[12.5px] leading-relaxed text-[var(--text-secondary)]">{i.detalle}</p> : null}
-                  <p className="mt-0.5 font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-muted)]">
+                  <p className="mt-2 break-words text-caption font-medium text-[var(--text-primary)]">{i.titulo}</p>
+                  {i.detalle ? <p className="break-words text-caption leading-relaxed text-[var(--text-secondary)]">{i.detalle}</p> : null}
+                  <p className="mt-2 font-mono text-caption uppercase tracking-wide text-[var(--text-muted)]">
                     {i.responsable ? `Responsable: ${i.responsable}` : "Sin responsable"}
                     {i.fecha ? ` · ${fechaCL(i.fecha)}` : ""}
                   </p>
@@ -226,12 +226,12 @@ export function TabAgenda({
 
       <Panel titulo="Temas agregados a mano" nota="Se conservan al actualizar la agenda.">
         {manuales.length === 0 ? (
-          <p className="mb-3 text-[12.5px] text-[var(--text-secondary)]">Ningún tema agregado.</p>
+          <p className="mb-4 text-caption text-[var(--text-secondary)]">Ningún tema agregado.</p>
         ) : (
-          <ul className="mb-3 divide-y divide-[var(--border-subtle)]">
+          <ul className="mb-4 divide-y divide-[var(--border-subtle)]">
             {manuales.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 break-words text-[13.5px]">{m.titulo}</span>
+              <li key={m.id} className="flex items-center justify-between gap-4 py-2">
+                <span className="min-w-0 break-words text-caption">{m.titulo}</span>
                 <B2BButton type="button" className={BTN_MINI} aria-label={`Quitar tema ${m.titulo}`} onClick={() => void guardarManuales(manuales.filter((x) => x.id !== m.id))} disabled={bloqueada}>
                   <Trash2 size={14} aria-hidden />
                 </B2BButton>

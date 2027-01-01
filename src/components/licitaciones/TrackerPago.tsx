@@ -47,9 +47,9 @@ function SemaforoPago({ dias }: { dias: number }) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
-        <span className={`text-xs font-black ${textColor}`}>{label}</span>
-        <span className="text-xs font-mono text-[var(--text-muted)]">
+      <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+        <span className={`text-caption font-black ${textColor}`}>{label}</span>
+        <span className="text-caption font-mono text-[var(--text-muted)]">
           Día {dias} / 30
         </span>
       </div>
@@ -103,17 +103,17 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
   return (
     <B2BPanel className="overflow-hidden">
       {/* Header */}
-      <div className="p-5 flex items-start justify-between">
+      <div className="p-6 flex items-start justify-between">
         <div>
-          <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
+          <p className="text-caption font-black text-[var(--text-muted)] uppercase mb-2">
             Factura N° {pago.facturaNumero || "Sin número"}
           </p>
-          <p className="text-2xl font-black text-[var(--text-primary)] font-mono">
+          <p className="text-titulo font-black text-[var(--text-primary)] font-mono">
             {fmtM(pago.monto)}
           </p>
         </div>
         <span
-          className={`text-[10px] font-black px-2.5 py-1.5 rounded-full border ${
+          className={`text-caption font-black px-2 py-2 rounded-full border ${
             pago.estado === "pagada"
               ? "bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_30%,transparent)]"
               : pago.estado === "vencida"
@@ -126,7 +126,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
           {pago.estado === "pagada"
             ? "✓ Pagada"
             : pago.estado === "vencida"
-            ? "⚠ Vencida"
+            ? "Vencida"
             : pago.estado === "en_plazo"
             ? "En plazo"
             : "Pendiente"}
@@ -135,21 +135,21 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
 
       {/* Semáforo 30 días */}
       {diasInfo && pago.estado !== "pagada" && (
-        <div className="px-5 pb-4">
+        <div className="px-6 pb-4">
           <SemaforoPago dias={diasInfo.dias} />
         </div>
       )}
 
       {/* Fechas */}
-      <div className="px-5 pb-4 grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 sm:gap-4">
+      <div className="px-6 pb-4 grid grid-cols-1 min-[420px]:grid-cols-3 gap-4 sm:gap-4">
         {[
           { label: "Emisión", value: pago.fechaEmision },
           { label: "Recepción Conforme", value: pago.fechaRecepcionConforme },
           { label: "Límite Pago (30d)", value: pago.fechaLimitePago },
         ].map((f) => (
           <div key={f.label} className="min-w-0">
-            <p className="text-[9.5px] font-black text-[var(--text-muted)] uppercase mb-0.5">{f.label}</p>
-            <p className="text-xs font-bold text-[var(--text-secondary)] font-mono">
+            <p className="text-caption font-black text-[var(--text-muted)] uppercase mb-2">{f.label}</p>
+            <p className="text-caption font-bold text-[var(--text-secondary)] font-mono">
               {formatFechaCL(f.value)}
             </p>
           </div>
@@ -158,30 +158,30 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
 
       {/* Intereses y reclamo si vencida */}
       {diasInfo && diasInfo.dias > 30 && pago.estado !== "pagada" && (
-        <div className="border-t border-[var(--border-subtle)] p-5 space-y-4">
-          <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 space-y-3">
-            <p className="text-xs font-black text-[var(--status-error)] uppercase flex items-center gap-2">
+        <div className="border-t border-[var(--border-subtle)] p-6 space-y-4">
+          <div className="bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] rounded-xl p-4 space-y-4">
+            <p className="text-caption font-black text-[var(--status-error)] uppercase flex items-center gap-2">
               <AlertTriangle size={14} /> Pago vencido — Ley 19.983 (pago a 30 días)
             </p>
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-4 text-center">
               {[
                 { label: "Mora", value: `${diasInfo.dias - 30} días`, color: "text-[var(--status-error)]" },
                 { label: "Interés estimado", value: fmtM(interesesCalc), color: "text-[var(--status-error)]" },
                 { label: "Comisión 1 %", value: fmtM(comision), color: "text-[var(--status-error)]" },
               ].map((f) => (
                 <div key={f.label} className="min-w-0">
-                  <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold">{f.label}</p>
-                  <p className={`break-words text-sm font-black font-mono ${f.color}`}>{f.value}</p>
+                  <p className="text-caption text-[var(--text-muted)] uppercase font-bold">{f.label}</p>
+                  <p className={`break-words text-cuerpo font-black font-mono ${f.color}`}>{f.value}</p>
                 </div>
               ))}
             </div>
             <div className="pt-2 border-t border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] flex flex-wrap justify-between items-center gap-2">
-              <p className="text-xs font-black text-[var(--status-error)]">
+              <p className="text-caption font-black text-[var(--status-error)]">
                 Total a Reclamar: {fmtM(totalReclamar)}
               </p>
               <button
                 onClick={() => setShowReclamo(!showReclamo)}
-                className="text-[11px] font-bold bg-[var(--status-error)] hover:brightness-110 text-[var(--bg-surface)] px-3 py-1.5 rounded-lg transition-colors"
+                className="text-caption font-bold bg-[var(--status-error)] hover:brightness-110 text-[var(--bg-surface)] px-4 py-2 rounded-lg transition-colors"
               >
                 {showReclamo ? "Ocultar" : "Ver Reclamo"}
               </button>
@@ -198,25 +198,25 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
                 className="overflow-hidden"
               >
                 <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4">
-                  <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
-                    <p className="text-xs font-black text-[var(--text-muted)] uppercase">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <p className="text-caption font-black text-[var(--text-muted)] uppercase">
                       Texto de Reclamo (Copiable)
                     </p>
                     <button
                       onClick={() => navigator.clipboard.writeText(textoReclamo)}
-                      className="text-[11px] font-bold text-[var(--primary)] hover:text-[var(--primary)] flex items-center gap-1"
+                      className="text-caption font-bold text-[var(--primary)] hover:text-[var(--primary)] flex items-center gap-2"
                     >
                       Copiar
                     </button>
                   </div>
-                  <pre className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed font-mono max-h-48 overflow-y-auto">
+                  <pre className="text-caption text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed font-mono max-h-48 overflow-y-auto">
                     {textoReclamo}
                   </pre>
                   <a
                     href="https://www.mercadopublico.cl"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 flex items-center gap-2 text-xs font-bold text-[var(--primary)] hover:text-[var(--primary)]"
+                    className="mt-4 flex items-center gap-2 text-caption font-bold text-[var(--primary)] hover:text-[var(--primary)]"
                   >
                     <ExternalLink size={12} /> Ir al Gestor de Reclamos — Mercado Público
                   </a>
@@ -229,7 +229,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
 
       {/* Acciones */}
       {pago.estado !== "pagada" && (
-        <div className="p-5 border-t border-[var(--border-subtle)] flex gap-2">
+        <div className="p-6 border-t border-[var(--border-subtle)] flex gap-2">
           {!pago.fechaRecepcionConforme && (
             <B2BButton
               onClick={() =>
@@ -251,7 +251,7 @@ Se solicita al organismo regularizar el pago en un plazo de 5 días hábiles, ca
             onClick={() =>
               updatePago(opId, { ...pago, estado: "pagada", fechaPago: new Date().toISOString() })
             }
-            className="flex items-center gap-2 py-2 px-4 text-sm font-bold bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl transition-colors"
+            className="flex items-center gap-2 py-2 px-4 text-cuerpo font-bold bg-[var(--status-success)] hover:brightness-110 text-[var(--bg-surface)] rounded-xl transition-colors"
           >
             <CreditCard size={14} /> Marcar Pagado
           </button>
@@ -300,10 +300,10 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
       {/* Resumen */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
         <B2BPanel relleno="normal">
-          <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
+          <p className="text-caption font-black text-[var(--text-muted)] uppercase mb-2">
             Monto Contrato
           </p>
-          <p className="break-words text-xl font-black text-[var(--text-primary)] font-mono">
+          <p className="break-words text-titulo font-black text-[var(--text-primary)] font-mono">
             {fmtM(montoContrato)}
           </p>
         </B2BPanel>
@@ -314,11 +314,11 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
               : "bg-[var(--bg-surface)] border-[var(--border-subtle)] "
           }`}
         >
-          <p className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1">
+          <p className="text-caption font-black text-[var(--text-muted)] uppercase mb-2">
             En Cobranza
           </p>
           <p
-            className={`text-xl font-black font-mono ${
+            className={`text-titulo font-black font-mono ${
               pagosVencidos > 0
                 ? "text-[var(--status-error)] "
                 : "text-[var(--text-primary)] "
@@ -327,7 +327,7 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
             {fmtM(totalPendiente)}
           </p>
           {pagosVencidos > 0 && (
-            <p className="text-[10px] font-bold text-[var(--status-error)] mt-1 flex items-center gap-1">
+            <p className="text-caption font-bold text-[var(--status-error)] mt-2 flex items-center gap-2">
               <AlertTriangle size={10} /> {pagosVencidos} pago(s) vencido(s) — Ley 19.983
             </p>
           )}
@@ -335,13 +335,13 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
       </div>
 
       {/* Nota legal */}
-      <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-4 flex gap-3">
-        <FileText size={16} className="text-[var(--status-info)] shrink-0 mt-0.5" />
+      <div className="bg-[color-mix(in_srgb,var(--status-info)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] rounded-xl p-4 flex gap-4">
+        <FileText size={16} className="text-[var(--status-info)] shrink-0 mt-2" />
         <div>
-          <p className="text-xs font-black text-[var(--status-info)]">
+          <p className="text-caption font-black text-[var(--status-info)]">
             Ley 19.983 (Ley 21.131) — Pago a 30 días corridos
           </p>
-          <p className="text-[11px] text-[var(--status-info)] mt-1 leading-relaxed">
+          <p className="text-caption text-[var(--status-info)] mt-2 leading-relaxed">
             El Estado debe pagar dentro de 30 días corridos desde que recibe la factura, previa recepción conforme.
             Si las bases lo fundan, el plazo puede llegar a 60 días. La mora genera interés corriente y una comisión
             del 1 % del saldo. Aquí los días se cuentan desde la fecha que ingresas: si la factura llegó después
@@ -353,7 +353,7 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
       {/* Botón agregar */}
       <button
         onClick={() => setShowForm(!showForm)}
-        className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] rounded-xl font-bold text-sm transition-colors"
+        className="w-full flex items-center justify-center gap-2 py-4 border-2 border-dashed border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--primary)] hover:border-[color-mix(in_srgb,var(--primary)_50%,transparent)] rounded-xl font-bold text-cuerpo transition-colors"
       >
         <Plus size={16} /> Registrar Factura / Estado de Pago
       </button>
@@ -365,11 +365,11 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 space-y-3"
+            className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-6 space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="tracker-pago-n-factura" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="tracker-pago-n-factura" className="text-caption font-black text-[var(--text-muted)] uppercase mb-2 block">
                   N° Factura
                 </label>
                 <input id="tracker-pago-n-factura"
@@ -379,11 +379,11 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
                   onChange={(e) =>
                     setNuevoPago({ ...nuevoPago, facturaNumero: e.target.value })
                   }
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
+                  className="w-full px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-cuerpo focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
                 />
               </div>
               <div>
-                <label htmlFor="tracker-pago-monto-factura" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+                <label htmlFor="tracker-pago-monto-factura" className="text-caption font-black text-[var(--text-muted)] uppercase mb-2 block">
                   Monto Factura
                 </label>
                 <input id="tracker-pago-monto-factura"
@@ -392,12 +392,12 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
                   onChange={(e) =>
                     setNuevoPago({ ...nuevoPago, monto: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
+                  className="w-full px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-cuerpo font-mono focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="tracker-pago-fecha-de-emision" className="text-[10px] font-black text-[var(--text-muted)] uppercase mb-1.5 block">
+              <label htmlFor="tracker-pago-fecha-de-emision" className="text-caption font-black text-[var(--text-muted)] uppercase mb-2 block">
                 Fecha de Emisión
               </label>
               <input id="tracker-pago-fecha-de-emision"
@@ -406,7 +406,7 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
                 onChange={(e) =>
                   setNuevoPago({ ...nuevoPago, fechaEmision: e.target.value })
                 }
-                className="w-full px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-sm focus:outline-none"
+                className="w-full px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-cuerpo focus:outline-none"
               />
             </div>
             <div className="flex gap-2">
@@ -418,7 +418,7 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
               </B2BButton>
               <button
                 onClick={() => setShowForm(false)}
-                className="py-2 px-4 text-[var(--text-muted)] font-bold text-sm"
+                className="py-2 px-4 text-[var(--text-muted)] font-bold text-cuerpo"
               >
                 Cancelar
               </button>
@@ -436,22 +436,22 @@ export default function TrackerPago({ oportunidadId, montoContrato }: TrackerPag
 
       {pagos.length === 0 && (
         <div className="border-2 border-dashed border-[var(--border-subtle)] rounded-xl p-8 text-center">
-          <Banknote size={32} className="text-[var(--text-muted)] mx-auto mb-3" />
-          <p className="text-sm font-bold text-[var(--text-muted)]">Sin facturas registradas</p>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <Banknote size={32} className="text-[var(--text-muted)] mx-auto mb-4" />
+          <p className="text-cuerpo font-bold text-[var(--text-muted)]">Sin facturas registradas</p>
+          <p className="text-caption text-[var(--text-muted)] mt-2">
             Registra la factura emitida para comenzar el tracking de pago
           </p>
         </div>
       )}
 
       {totalPagado > 0 && (
-        <div className="bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl p-4 flex items-center gap-3">
+        <div className="bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] rounded-xl p-4 flex items-center gap-4">
           <CheckCircle size={18} className="text-[var(--status-success)] shrink-0" />
           <div>
-            <p className="text-xs font-black text-[var(--status-success)]">
+            <p className="text-caption font-black text-[var(--status-success)]">
               Total Cobrado
             </p>
-            <p className="text-lg font-black text-[var(--status-success)] font-mono">
+            <p className="text-titulo font-black text-[var(--status-success)] font-mono">
               {fmtM(totalPagado)}
             </p>
           </div>

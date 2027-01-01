@@ -58,14 +58,14 @@ function SectionTitle({ icon: Icon, title }: { icon: React.ElementType; title: s
       <div className="w-8 h-8 shrink-0 flex items-center justify-center border border-[var(--text-primary)] bg-[var(--text-primary)]">
         <Icon size={14} className="text-[var(--bg-surface)]" />
       </div>
-      <h2 className="text-[11px] font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{title}</h2>
+      <h2 className="text-caption font-mono font-bold text-[var(--text-primary)] uppercase tracking-widest">{title}</h2>
     </div>
   );
 }
 
 function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="block text-[10px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1.5">{children}</label>
+    <label htmlFor={htmlFor} className="block text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-widest mb-2">{children}</label>
   );
 }
 
@@ -432,7 +432,7 @@ export default function NuevoTrabajadorPage() {
                       <option key={a.value} value={a.value}>{a.label.toUpperCase()} ({a.tasa}%)</option>
                     ))}
                   </B2BSelect>
-                  <p className="text-[9.5px] font-mono text-[var(--text-muted)] mt-1 uppercase">
+                  <p className="text-caption font-mono text-[var(--text-muted)] mt-2 uppercase">
                     Tasa cotización: {AFPS.find(a => a.value === formData.afp)?.tasa ?? "—"}%
                   </p>
                 </div>
@@ -482,7 +482,7 @@ export default function NuevoTrabajadorPage() {
                   rows={3} 
                   value={formData.acercaDe} 
                   onChange={handleChange} 
-                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-[11px] font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
+                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
                 />
               </div>
               <div>
@@ -493,7 +493,7 @@ export default function NuevoTrabajadorPage() {
                   rows={3} 
                   value={formData.alergiasEnfermedades} 
                   onChange={handleChange} 
-                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-[11px] font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
+                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
                 />
               </div>
             </div>

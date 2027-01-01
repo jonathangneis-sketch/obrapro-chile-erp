@@ -209,7 +209,7 @@ export function AsistenteNormativo() {
       />
 
       <AvisoPlanNoVerificado />
-      <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           {bloqueado ? (
             <PanelBloqueoPlan
@@ -220,13 +220,13 @@ export function AsistenteNormativo() {
           ) : (
             <>
               <B2BPanel className="flex min-h-[420px] flex-col">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-4">
                   <div className="flex items-center gap-2">
                     <span
                       className="h-2 w-2 bg-[var(--status-success)]"
                       aria-hidden
                     />
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+                    <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                       Asistente en línea
                     </span>
                   </div>
@@ -242,23 +242,23 @@ export function AsistenteNormativo() {
                   role="log"
                   aria-live="polite"
                   aria-label="Conversación con el Asistente IA Normativo"
-                  className="max-h-[min(56dvh,620px)] min-h-[280px] flex-1 space-y-4 overflow-y-auto p-4 @md:p-5"
+                  className="max-h-[min(56dvh,620px)] min-h-[280px] flex-1 space-y-4 overflow-y-auto p-4 @md:p-6"
                 >
                   {mensajes.length === 0 && !enviando ? (
                     <div className="mx-auto flex max-w-2xl flex-col justify-center py-4">
                       <div className="flex h-11 w-11 items-center justify-center border border-[var(--text-primary)] bg-[var(--bg-base)]">
                         <Bot size={20} aria-hidden />
                       </div>
-                      <h2 className="mt-4 font-display text-xl font-semibold text-[var(--text-primary)]">
+                      <h2 className="mt-4 font-display text-titulo font-semibold text-[var(--text-primary)]">
                         Pregunta por la norma, no por el proveedor
                       </h2>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      <p className="mt-2 text-cuerpo leading-relaxed text-[var(--text-secondary)]">
                         Este asistente responde con criterio técnico y cita el
                         artículo o pliego cuando lo conoce. Si la norma no es
                         clara o falta información de la obra, te lo dirá en vez
                         de inventar una cifra.
                       </p>
-                      <p className="mt-5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                      <p className="mt-6 font-mono text-caption font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">
                         Prueba una consulta
                       </p>
                       <ul className="mt-2 grid gap-2 @md:grid-cols-2">
@@ -267,11 +267,11 @@ export function AsistenteNormativo() {
                             <button
                               type="button"
                               onClick={() => usarSugerencia(s)}
-                              className="flex min-h-11 w-full items-start gap-2 border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-left text-[12.5px] leading-snug text-[var(--text-primary)] transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                              className="flex min-h-11 w-full items-start gap-2 border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-left text-caption leading-snug text-[var(--text-primary)] transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                             >
                               <ArrowRight
                                 size={13}
-                                className="mt-0.5 shrink-0 text-[var(--text-muted)]"
+                                className="mt-2 shrink-0 text-[var(--text-muted)]"
                                 aria-hidden
                               />
                               {s}
@@ -292,7 +292,7 @@ export function AsistenteNormativo() {
 
                   {enviando && (
                     <div
-                      className="flex items-center gap-2 border border-dashed border-[var(--border-default)] px-3 py-2.5 text-[13px] text-[var(--text-secondary)]"
+                      className="flex items-center gap-2 border border-dashed border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-secondary)]"
                       role="status"
                     >
                       <Loader2 size={15} className="animate-spin" aria-hidden />
@@ -300,7 +300,7 @@ export function AsistenteNormativo() {
                       <button
                         type="button"
                         onClick={cancelar}
-                        className="ml-auto inline-flex min-h-8 items-center gap-1.5 border border-[var(--border-default)] px-2 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+                        className="ml-auto inline-flex min-h-8 items-center gap-2 border border-[var(--border-default)] px-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
                       >
                         <Square size={10} aria-hidden />
                         Detener
@@ -311,20 +311,20 @@ export function AsistenteNormativo() {
 
                 <form
                   onSubmit={enviar}
-                  className="border-t border-[var(--text-primary)] p-3 @md:p-4"
+                  className="border-t border-[var(--text-primary)] p-4 @md:p-4"
                   aria-label="Consultar al Asistente IA Normativo"
                 >
                   {error && (
                     <p
                       role="alert"
-                      className="mb-3 border border-[var(--status-error)] bg-[var(--bg-surface)] p-3 text-[12.5px] leading-relaxed text-[var(--status-error)]"
+                      className="mb-4 border border-[var(--status-error)] bg-[var(--bg-surface)] p-4 text-caption leading-relaxed text-[var(--status-error)]"
                     >
                       {error}
                     </p>
                   )}
                   <label
                     htmlFor="consulta-normativa"
-                    className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]"
+                    className="mb-2 block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]"
                   >
                     Tu consulta
                   </label>
@@ -343,10 +343,10 @@ export function AsistenteNormativo() {
                     maxLength={MAX_CONSULTA}
                     disabled={enviando}
                     placeholder="Ej.: ¿Qué sección mínima exige la RIC para un circuito de 16 A?"
-                    className="block min-h-20 w-full min-w-0 resize-y border border-[var(--text-primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] disabled:opacity-50"
+                    className="block min-h-20 w-full min-w-0 resize-y border border-[var(--text-primary)] bg-[var(--bg-surface)] px-4 py-2 text-cuerpo leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] disabled:opacity-50"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-caption text-[var(--text-muted)]">
                       Enter envía · Shift + Enter hace un salto de línea ·{" "}
                       {pregunta.length.toLocaleString("es-CL")}/
                       {MAX_CONSULTA.toLocaleString("es-CL")}
@@ -376,10 +376,10 @@ export function AsistenteNormativo() {
                 </form>
               </B2BPanel>
 
-              <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+              <p className="mt-4 flex items-start gap-2 text-caption leading-relaxed text-[var(--text-muted)]">
                 <AlertTriangle
                   size={13}
-                  className="mt-0.5 shrink-0"
+                  className="mt-2 shrink-0"
                   aria-hidden
                 />
                 Es orientación técnica, no un informe firmado. Confirma siempre

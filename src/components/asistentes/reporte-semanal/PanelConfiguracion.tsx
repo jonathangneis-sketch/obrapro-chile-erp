@@ -54,7 +54,7 @@ export function PanelConfiguracion({
       </Aviso>
 
       {!puedeEditar ? (
-        <p className="text-[12.5px] text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Solo quien administra la organización puede cambiar esta configuración.
           {config.destinatarios.length > 0 ? ` Destinatarios actuales: ${config.destinatarios.join(", ")}.` : " No hay destinatarios configurados."}
         </p>
@@ -68,10 +68,10 @@ export function PanelConfiguracion({
             <textarea id="rs-dest" className={CAMPO} rows={4} value={destTxt} onChange={(e) => setDestTxt(e.target.value)} placeholder="residente@empresa.cl" spellCheck={false} autoComplete="off" />
           </Etiquetado>
 
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[13px] text-[var(--text-primary)]">
+          <label className="flex min-h-11 cursor-pointer items-start gap-4 text-caption text-[var(--text-primary)]">
             <input
               type="checkbox"
-              className="mt-1 h-5 w-5 shrink-0 accent-[var(--text-primary)]"
+              className="mt-2 h-5 w-5 shrink-0 accent-[var(--text-primary)]"
               checked={habilitado}
               onChange={(e) => {
                 setHabilitado(e.target.checked);
@@ -81,22 +81,22 @@ export function PanelConfiguracion({
             <span>
               Permitir el envío por correo desde esta pantalla (botón «Enviar»)
               {config.habilitadoPor && config.envioHabilitado ? (
-                <span className="block text-[11.5px] text-[var(--text-muted)]">Habilitado el {fechaHoraCL(config.habilitadoEn)}.</span>
+                <span className="block text-caption text-[var(--text-muted)]">Habilitado el {fechaHoraCL(config.habilitadoEn)}.</span>
               ) : null}
             </span>
           </label>
 
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[13px] text-[var(--text-primary)]">
+          <label className="flex min-h-11 cursor-pointer items-start gap-4 text-caption text-[var(--text-primary)]">
             <input
               type="checkbox"
-              className="mt-1 h-5 w-5 shrink-0 accent-[var(--text-primary)]"
+              className="mt-2 h-5 w-5 shrink-0 accent-[var(--text-primary)]"
               checked={automatico}
               disabled={!habilitado}
               onChange={(e) => setAutomatico(e.target.checked)}
             />
             <span>
               Enviar automáticamente el borrador cada domingo, sin revisión previa
-              <span className="block text-[11.5px] text-[var(--text-muted)]">
+              <span className="block text-caption text-[var(--text-muted)]">
                 El correo dirá que es un borrador sin revisar. Déjalo desactivado si prefieres revisar antes de que algo salga.
                 {config.automaticoPor && config.envioAutomatico ? ` Activado el ${fechaHoraCL(config.automaticoEn)}.` : ""}
               </span>

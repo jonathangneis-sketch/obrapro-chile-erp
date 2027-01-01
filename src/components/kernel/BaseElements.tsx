@@ -98,12 +98,12 @@ export const StatusBadge = ({
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
-        padding: "3px 10px",
+        gap: 8,
+        padding: "3.0px 8px",
         borderRadius: 999,
         background: v.bg,
         border: "1px solid transparent",
-        fontSize: 12,
+        fontSize: "var(--tipo-caption)",
         fontWeight: 500,
         color: v.text,
         lineHeight: 1.4,
@@ -142,7 +142,7 @@ export const HUDFrame = ({
       background: T.bg,
       border: `1px solid ${T.border}`,
       borderRadius: 12,
-      padding: "20px 18px 16px",
+      padding: "24px 16px 16px",
       position: "relative",
     }}
   >
@@ -155,8 +155,8 @@ export const HUDFrame = ({
           background: T.bgCard,
           border: `1px solid ${T.border}`,
           borderRadius: 20,
-          padding: "2px 10px",
-          fontSize: 9.5,
+          padding: "2.0px 8px",
+          fontSize: "var(--tipo-caption)",
           fontWeight: 700,
           color: T.textMid,
           letterSpacing: "0.12em",
@@ -211,10 +211,10 @@ export const DataMetric = ({
           : T.bg;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <p
         style={{
-          fontSize: 10,
+          fontSize: "var(--tipo-caption)",
           fontWeight: 700,
           color: T.textMid,
           textTransform: "uppercase",
@@ -233,7 +233,7 @@ export const DataMetric = ({
       >
         <span
           style={{
-            fontSize: 28,
+            fontSize: "var(--tipo-titulo)",
             fontWeight: 900,
             color: T.navy,
             letterSpacing: "-0.03em",
@@ -245,7 +245,7 @@ export const DataMetric = ({
         {unit && (
           <span
             style={{
-              fontSize: 11,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               color: T.textMid,
               letterSpacing: "0.06em",
@@ -259,12 +259,12 @@ export const DataMetric = ({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 3,
-              padding: "2px 8px",
+              gap: 8,
+              padding: "2.0px 8px",
               borderRadius: 6,
               background: trendBg,
               color: trendColor,
-              fontSize: 10,
+              fontSize: "var(--tipo-caption)",
               fontWeight: 700,
             }}
           >
@@ -274,7 +274,7 @@ export const DataMetric = ({
         )}
       </div>
       {subValue && (
-        <p style={{ fontSize: 10, color: T.textFaint, fontWeight: 500 }}>
+        <p style={{ fontSize: "var(--tipo-caption)", color: T.textFaint, fontWeight: 500 }}>
           {subValue}
         </p>
       )}
@@ -350,19 +350,19 @@ export const EngineeringCard = ({
       {/* Header */}
       <div
         style={{
-          padding: "16px 20px",
+          padding: "16px 24px",
           borderBottom: `1px solid ${T.border}`,
           background: s.headerBg,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-start",
-          gap: 12,
+          gap: 16,
         }}
       >
         <div>
           <h3
             style={{
-              fontSize: 15,
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 800,
               color: s.titleColor,
               letterSpacing: "-0.01em",
@@ -374,10 +374,10 @@ export const EngineeringCard = ({
           {subtitle && (
             <p
               style={{
-                fontSize: 10,
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 500,
                 color: T.textMid,
-                marginTop: 3,
+                marginTop: 3.0,
                 letterSpacing: "0.04em",
               }}
             >
@@ -389,7 +389,7 @@ export const EngineeringCard = ({
       </div>
 
       {/* Body */}
-      <div style={{ padding: "20px" }}>{children}</div>
+      <div style={{ padding: "24px" }}>{children}</div>
     </div>
   );
 };
@@ -432,7 +432,7 @@ export const TelemetryCard = ({
         background: T.bgCard,
         border: `1px solid ${T.border}`,
         borderRadius: 14,
-        padding: "18px 20px",
+        padding: "16px 24px",
         display: "flex",
         alignItems: "center",
         gap: 16,
@@ -467,19 +467,19 @@ export const TelemetryCard = ({
       <div>
         <p
           style={{
-            fontSize: 10,
+            fontSize: "var(--tipo-caption)",
             fontWeight: 600,
             color: T.textMid,
             textTransform: "uppercase",
             letterSpacing: "0.1em",
-            marginBottom: 4,
+            marginBottom: 4.0,
           }}
         >
           {label}
         </p>
         <p
           style={{
-            fontSize: 20,
+            fontSize: "var(--tipo-titulo)",
             fontWeight: 800,
             color: T.navy,
             letterSpacing: "-0.02em",
@@ -489,7 +489,7 @@ export const TelemetryCard = ({
           {value}
         </p>
         {delta && (
-          <p style={{ fontSize: 10, color: T.textFaint, marginTop: 2 }}>
+          <p style={{ fontSize: "var(--tipo-caption)", color: T.textFaint, marginTop: 2.0 }}>
             {delta}
           </p>
         )}

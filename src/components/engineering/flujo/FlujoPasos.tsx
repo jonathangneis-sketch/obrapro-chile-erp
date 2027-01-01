@@ -68,7 +68,7 @@ const MARCA_ESTADO: Record<EstadoPaso, { etiqueta: string; clase: string }> = {
 
 function MarcaPaso({ estado, numero }: { estado: EstadoPaso; numero: number }) {
   const base =
-    "flex h-6 w-6 shrink-0 items-center justify-center border font-mono text-[10px] font-bold";
+    "flex h-6 w-6 shrink-0 items-center justify-center border font-mono text-caption font-bold";
   if (estado === "completo") {
     return (
       <span
@@ -140,7 +140,7 @@ export function FlujoPasos({
         acciones={
           <>
             {guardando && (
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+              <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
                 Guardando…
               </span>
             )}
@@ -151,7 +151,7 @@ export function FlujoPasos({
 
       {intro?.visible && (
         <B2BPanel relleno="normal" className="mb-6 flex items-start justify-between gap-4" role="note">
-          <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="max-w-3xl text-cuerpo leading-relaxed text-[var(--text-secondary)]">
             {intro.texto}
           </p>
           <button
@@ -167,7 +167,7 @@ export function FlujoPasos({
 
       <div className="grid gap-6 @container lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Pasos de la especialidad" className="min-w-0">
-          <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+          <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-2 lg:overflow-visible lg:pb-0">
             {pasos.map((paso, i) => {
               const est = estados[paso.id] ?? "pendiente";
               const activo = paso.id === pasoActual;
@@ -177,7 +177,7 @@ export function FlujoPasos({
                     type="button"
                     onClick={() => onIrA(paso.id)}
                     aria-current={activo ? "step" : undefined}
-                    className={`flex w-full items-center gap-3 border px-3 py-2 text-left transition-colors ${
+                    className={`flex w-full items-center gap-4 border px-4 py-2 text-left transition-colors ${
                       activo
                         ? "border-[var(--text-primary)] bg-[var(--bg-surface)]"
                         : "border-transparent hover:bg-[var(--bg-elevated)]"
@@ -185,11 +185,11 @@ export function FlujoPasos({
                   >
                     <MarcaPaso estado={est} numero={i + 1} />
                     <span className="min-w-0">
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                      <span className="block font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                         {paso.titulo}
                       </span>
                       <span
-                        className={`block font-mono text-[10px] ${MARCA_ESTADO[est].clase}`}
+                        className={`block font-mono text-caption ${MARCA_ESTADO[est].clase}`}
                       >
                         {MARCA_ESTADO[est].etiqueta}
                       </span>
@@ -204,12 +204,12 @@ export function FlujoPasos({
         <section aria-live="polite" className="min-w-0">
           {actual && (
             <div className="mb-4">
-              <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--text-primary)]">
+              <h2 className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Paso {pasos.findIndex((p) => p.id === actual.id) + 1} ·{" "}
                 {actual.titulo}
               </h2>
               {actual.descripcion && (
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                <p className="mt-2 text-cuerpo text-[var(--text-secondary)]">
                   {actual.descripcion}
                 </p>
               )}
@@ -228,7 +228,7 @@ export function FlujoPasos({
             </motion.div>
           </AnimatePresence>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-default)] pt-4">
             <B2BButton
               variant="outline"
               icon={ArrowLeft}
@@ -259,10 +259,10 @@ export function FlujoPasos({
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2 py-2">
           {cifras.map((c) => (
             <div key={c.etiqueta} className="min-w-0">
-              <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+              <span className="block font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
                 {c.etiqueta}
               </span>
-              <span className="block font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+              <span className="block font-mono text-cuerpo font-bold tabular-nums text-[var(--text-primary)]">
                 {c.valor}
               </span>
             </div>
@@ -272,7 +272,7 @@ export function FlujoPasos({
               <B2BBadge tono="ok">Sin pendientes</B2BBadge>
             ) : (
               <details className="relative">
-                <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--status-warning)]">
+                <summary className="flex cursor-pointer list-none items-center gap-2 py-2 px-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--status-warning)]">
                   <AlertTriangle size={14} aria-hidden />
                   {pendientes.length} pendiente
                   {pendientes.length === 1 ? "" : "s"}
@@ -283,11 +283,11 @@ export function FlujoPasos({
                       <button
                         type="button"
                         onClick={() => onIrA(p.pasoId)}
-                        className="flex w-full items-start gap-2 px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                        className="flex w-full items-start gap-2 px-2 py-2 text-left text-caption text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                       >
                         <span
                           aria-hidden
-                          className={`mt-1 h-2 w-2 shrink-0 ${
+                          className={`mt-2 h-2 w-2 shrink-0 ${
                             p.tipo === "problema"
                               ? "bg-[var(--status-error)]"
                               : "bg-[var(--status-warning)]"

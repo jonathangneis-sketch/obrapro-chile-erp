@@ -145,11 +145,11 @@ export function DetalleFirmaModal({ id, onCerrar }: { id: string; onCerrar: () =
 
         {operable && accion === "cerrar" && detalle && (
           <div className="grid gap-4">
-            <p className="text-sm text-[var(--text-primary)]">
+            <p className="text-cuerpo text-[var(--text-primary)]">
               Se sella con {firmas} {firmas === 1 ? "firma" : "firmas"}. Después nadie puede agregar, corregir ni borrar nada.
             </p>
             {desconocidas.length > 0 && (
-              <p role="alert" className="text-sm text-[var(--status-error)]">
+              <p role="alert" className="text-cuerpo text-[var(--status-error)]">
                 {desconocidas.map((r) => r.nombre).join(", ")}: dice que la firma a su nombre no es suya. Si es así, anula el registro y hazlo de nuevo.
               </p>
             )}
@@ -158,8 +158,8 @@ export function DetalleFirmaModal({ id, onCerrar }: { id: string; onCerrar: () =
                 <textarea className={CAMPO_AREA} maxLength={500} value={f.motivo} onChange={(e) => cambiar({ motivo: e.target.value })} />
               </B2BField>
             )}
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-[var(--text-primary)]">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--ink)]" checked={f.presentes} onChange={(e) => cambiar({ presentes: e.target.checked })} />
+            <label className="flex min-h-11 cursor-pointer items-start gap-4 text-cuerpo text-[var(--text-primary)]">
+              <input type="checkbox" className="mt-2 h-5 w-5 shrink-0 accent-[var(--ink)]" checked={f.presentes} onChange={(e) => cambiar({ presentes: e.target.checked })} />
               Confirmo que las personas que firmaron estaban presentes.
             </label>
             <Botones ocupado={ocupado} texto="Cerrar y sellar" bloqueado={!f.presentes} onVolver={() => setAccion(null)} onSeguir={() => void cerrarRegistro()} />
@@ -168,15 +168,15 @@ export function DetalleFirmaModal({ id, onCerrar }: { id: string; onCerrar: () =
 
         {operable && accion === "anular" && (
           <div className="grid gap-4">
-            <p className="text-sm text-[var(--text-primary)]">El QR deja de servir y el registro queda guardado como anulado, con su motivo.</p>
+            <p className="text-cuerpo text-[var(--text-primary)]">El QR deja de servir y el registro queda guardado como anulado, con su motivo.</p>
             <B2BField id="anular-motivo" label="Motivo" required><textarea className={CAMPO_AREA} maxLength={500} value={f.motivo} onChange={(e) => cambiar({ motivo: e.target.value })} /></B2BField>
             <Botones ocupado={ocupado} texto="Anular registro" peligro onVolver={() => setAccion(null)} onSeguir={() => void hacer(() => firmaPrevencionClient.anular(id, f.motivo), "Registro anulado.")} />
           </div>
         )}
 
         {s?.estado === "cerrando" && !accion && (
-          <div className="space-y-3">
-            <p className="text-sm text-[var(--text-primary)]">El cierre no terminó. Si pasaron dos minutos, ciérralo de nuevo o anúlalo. Las firmas están guardadas.</p>
+          <div className="space-y-4">
+            <p className="text-cuerpo text-[var(--text-primary)]">El cierre no terminó. Si pasaron dos minutos, ciérralo de nuevo o anúlalo. Las firmas están guardadas.</p>
             <div className="flex flex-wrap gap-2">
               <B2BButton onClick={() => setAccion("cerrar")}>Cerrar de nuevo</B2BButton>
               <B2BButton variant="outline" onClick={() => setAccion("anular")}>Anular</B2BButton>
@@ -189,7 +189,7 @@ export function DetalleFirmaModal({ id, onCerrar }: { id: string; onCerrar: () =
           </B2BButton>
         )}
         {s?.estado === "anulada" && s.anulacion && (
-          <p className="text-sm text-[var(--text-primary)]">Anulado por {s.anulacion.porNombre} el {formatFechaHoraChile(s.anulacion.en)}. Motivo: {s.anulacion.motivo}</p>
+          <p className="text-cuerpo text-[var(--text-primary)]">Anulado por {s.anulacion.porNombre} el {formatFechaHoraChile(s.anulacion.en)}. Motivo: {s.anulacion.motivo}</p>
         )}
         {s?.cierre && detalle && (
           <ResultadoCierre detalle={detalle} ocupado={ocupado} onReintentar={() => void hacer(() => firmaPrevencionClient.completar(id, true), "")} />
@@ -215,18 +215,18 @@ function PanelQr({ s, vencido, ocupado, onRenovar }: { s: SesionFirma; vencido: 
   const url = `${window.location.origin}/firma/${s.token}`;
   if (vencido) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <B2BBadge tono="alerta">El QR venció el {formatFechaHoraChile(s.venceEn)}</B2BBadge>
-        <p className="text-sm text-[var(--text-primary)]">Ya no recibe firmas. Genera uno nuevo si falta gente, o cierra el registro.</p>
+        <p className="text-cuerpo text-[var(--text-primary)]">Ya no recibe firmas. Genera uno nuevo si falta gente, o cierra el registro.</p>
         <B2BButton variant="outline" icon={QrCode} onClick={onRenovar} cargando={ocupado}>Generar QR nuevo</B2BButton>
       </div>
     );
   }
   return (
-    <div className="space-y-3 text-center">
+    <div className="space-y-4 text-center">
       <CodigoQr url={url} />
-      <p className="text-sm text-[var(--text-primary)]">Escanéalo con la cámara del teléfono para leer y firmar.</p>
-      <p className="text-xs text-[var(--text-secondary)]">Sirve hasta el {formatFechaHoraChile(s.venceEn)}</p>
+      <p className="text-cuerpo text-[var(--text-primary)]">Escanéalo con la cámara del teléfono para leer y firmar.</p>
+      <p className="text-caption text-[var(--text-secondary)]">Sirve hasta el {formatFechaHoraChile(s.venceEn)}</p>
       <B2BButton
         variant="outline" icon={Copy}
         onClick={() => void navigator.clipboard.writeText(url).then(() => toast.success("Enlace copiado."), () => toast.error("No se pudo copiar el enlace."))}

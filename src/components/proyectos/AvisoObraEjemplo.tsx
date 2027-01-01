@@ -37,13 +37,13 @@ export function AvisoObraEjemplo() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 pt-3 md:px-8">
+    <div className="mx-auto w-full max-w-[1400px] px-4 pt-4 md:px-8">
       <div
         role="note"
-        className="flex flex-col gap-2 border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-3 @xl:flex-row @xl:items-center @xl:justify-between"
+        className="flex flex-col gap-2 border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-4 @xl:flex-row @xl:items-center @xl:justify-between"
       >
-        <p className="flex min-w-0 items-start gap-2 break-words text-[12.5px] text-[var(--text-primary)]">
-          <Info size={15} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" aria-hidden />
+        <p className="flex min-w-0 items-start gap-2 break-words text-caption text-[var(--text-primary)]">
+          <Info size={15} className="mt-2 shrink-0 text-[var(--text-secondary)]" aria-hidden />
           <span>{AVISO_OBRA_EJEMPLO}</span>
         </p>
         {puedeBorrar && (

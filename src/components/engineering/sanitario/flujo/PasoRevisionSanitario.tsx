@@ -30,7 +30,7 @@ export default function PasoRevisionSanitario({ projectId }: Props) {
     <div className="grid gap-6">
       <TrazabilidadNormativa especialidad="sanitario" />
       {!cargando && !datos.hayRed && (
-        <B2BPanel relleno="normal" className="text-xs text-[var(--text-secondary)]">
+        <B2BPanel relleno="normal" className="text-caption text-[var(--text-secondary)]">
           Sin registro de red: no hay artefactos ni tramos guardados. Define la
           red en los pasos Agua y Alcantarillado; hasta entonces los chequeos que
           dependen de ella quedan en «Verificar».

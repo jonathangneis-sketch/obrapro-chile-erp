@@ -44,14 +44,14 @@ export class DebugErrorBoundary extends Component<Props, State> {
           <h2 style={{ color: "#ef4444", marginBottom: "8px" }}>
             Error inesperado
           </h2>
-          <p style={{ color: "var(--text-muted, #94a3b8)", fontSize: "14px" }}>
+          <p style={{ color: "var(--text-muted, #94a3b8)", fontSize: "var(--tipo-cuerpo)" }}>
             Algo salió mal. Por favor recarga la página.
           </p>
           {isDev && (
             <pre
               style={{
-                marginTop: "12px",
-                fontSize: "11px",
+                marginTop: "16px",
+                fontSize: "var(--tipo-caption)",
                 opacity: 0.7,
                 whiteSpace: "pre-wrap",
               }}

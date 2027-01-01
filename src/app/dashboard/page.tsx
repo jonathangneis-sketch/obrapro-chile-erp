@@ -104,14 +104,15 @@ function KPI({
 }) {
   return (
     <div
+      data-kpi
       className={cn(
-        "flex min-w-0 flex-col justify-between gap-3 border bg-[var(--bg-surface)] p-3 @xl:gap-4 @xl:p-5",
+        "flex min-w-0 flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-4 @xl:gap-4 @xl:p-6",
         alerta
           ? "border-[color-mix(in_srgb,var(--primary)_50%,transparent)]"
           : "border-[var(--border-default)]",
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-4">
         <div
           className={cn(
             "flex h-7 w-7 shrink-0 items-center justify-center border",
@@ -122,29 +123,29 @@ function KPI({
         >
           <Icono size={14} strokeWidth={1.5} />
         </div>
-        <span className="min-w-0 break-words font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+        <span className="min-w-0 break-words font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
           {etiqueta}
         </span>
       </div>
-      <div className="mt-1 min-w-0 @xl:mt-2">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <div className="mt-2 min-w-0 @xl:mt-2">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2">
           <span
             className={cn(
-              "min-w-0 break-words font-mono text-[22px] font-bold leading-none tracking-tighter tabular-nums @xl:text-[28px]",
+              "min-w-0 break-words font-mono text-titulo font-bold leading-none tracking-tighter tabular-nums @xl:text-titulo",
               alerta ? "text-[var(--primary)]" : "text-[var(--text-primary)]",
             )}
           >
             {valor}
           </span>
           {unidad && (
-            <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+            <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
               {unidad}
             </span>
           )}
         </div>
         <div
           className={cn(
-            "mt-1.5 font-mono text-[11px]",
+            "mt-2 font-mono text-caption",
             alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
           )}
         >
@@ -225,6 +226,11 @@ export default function DashboardPage() {
         seccion="Inicio"
         icono={Box}
         titulo="Centro de operaciones"
+        dato={{
+          valor: fmtM(presupuestoTotal || 0),
+          etiqueta: "Cartera contratada",
+          nota: `${proyectosActivos} en ejecución · ${proyectosEnEstudio} en estudio`,
+        }}
         descripcion={
           <>
             {saludo()}, {nombreUsuario}.{" "}
@@ -235,7 +241,7 @@ export default function DashboardPage() {
           puedeIrA("/dashboard/proyectos/nuevo") ? (
             <Link
               href="/dashboard/proyectos/nuevo"
-              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
+              className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--text-primary)] bg-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--bg-surface)] transition-opacity hover:opacity-90"
             >
               <Plus size={16} strokeWidth={2.5} aria-hidden /> Nuevo Proyecto
             </Link>
@@ -248,13 +254,13 @@ export default function DashboardPage() {
         errorDatos !== "No autenticado" && (
           <div
             role="alert"
-            className="flex items-start gap-3 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-5 py-3"
+            className="flex items-start gap-4 border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-6 py-4"
           >
             <AlertTriangle
               size={16}
-              className="mt-0.5 shrink-0 text-[var(--status-error)]"
+              className="mt-2 shrink-0 text-[var(--status-error)]"
             />
-            <p className="min-w-0 break-words text-[12.5px] text-[var(--text-primary)]">
+            <p className="min-w-0 break-words text-caption text-[var(--text-primary)]">
               No se pudieron cargar los proyectos ({errorDatos}). Las cifras de
               cartera y avance pueden estar incompletas; recarga la página para
               reintentar.
@@ -282,13 +288,9 @@ export default function DashboardPage() {
       )}
 
       {/* ══ KPIs ══ */}
-      <div className="order-1 grid grid-cols-2 gap-3 @xl:gap-4 @5xl:grid-cols-4 @5xl:gap-6">
-        <KPI
-          etiqueta="Cartera contratada"
-          valor={fmtM(presupuestoTotal || 0)}
-          nota={`${proyectosActivos} en ejecución · ${proyectosEnEstudio} en estudio`}
-          icono={LayoutGrid}
-        />
+      {/* Un solo vidrio con divisiones (globals.css, «data-kpi»); la cartera
+          contratada ya es el dato principal del encabezado y no se repite. */}
+      <div className="order-1 grid grid-cols-2 gap-4 @3xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
         <KPI
           etiqueta="Avance global"
           valor={
@@ -345,7 +347,7 @@ export default function DashboardPage() {
             regla del encabezado del archivo. */}
         {asistencia.disponible && (
           <B2BPanel className="min-w-0 @5xl:col-span-1 @max-5xl:order-4">
-            <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <div className="border-b border-[var(--border-subtle)] px-6 py-4">
               <B2BSectionTitle
                 numero="01"
                 titulo="Capital Humano"
@@ -353,30 +355,30 @@ export default function DashboardPage() {
               />
             </div>
 
-            <div className="p-5">
+            <div className="p-6">
               {asistencia.totalMarcas > 0 ? (
                 <>
                   <div className="flex items-baseline justify-between">
-                    <span className="font-mono text-2xl font-black text-[var(--text-primary)]">
+                    <span className="font-mono text-titulo font-black text-[var(--text-primary)]">
                       {asistencia.primeraMarca ?? "—"}
                     </span>
-                    <span className="font-mono text-2xl font-black text-[var(--text-muted)]">
+                    <span className="font-mono text-titulo font-black text-[var(--text-muted)]">
                       {asistencia.ultimaMarca ?? "—"}
                     </span>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
                     <span className="h-px flex-1 bg-[var(--ink)]" />
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                    <span className="font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
                       {asistencia.totalMarcas} marcas
                     </span>
                     <span className="h-px flex-1 bg-[var(--ink)]" />
                   </div>
-                  <div className="mt-1 flex justify-between font-mono text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">
+                  <div className="mt-2 flex justify-between font-mono text-caption uppercase tracking-widest text-[var(--text-muted)]">
                     <span>Primera</span>
                     <span>Última</span>
                   </div>
 
-                  <dl className="mt-6 space-y-2.5">
+                  <dl className="mt-6 space-y-2">
                     {[
                       {
                         etiqueta: "Marcadas por QR en faena",
@@ -401,13 +403,13 @@ export default function DashboardPage() {
                     ].map((f) => (
                       <div
                         key={f.etiqueta}
-                        className="flex items-center justify-between gap-3"
+                        className="flex items-center justify-between gap-4"
                       >
-                        <dt className="flex min-w-0 items-center gap-2.5 text-[12.5px] text-[var(--text-primary)]">
+                        <dt className="flex min-w-0 items-center gap-2 text-caption text-[var(--text-primary)]">
                           <span className={cn("h-2 w-2 shrink-0", f.color)} />
                           {f.etiqueta}
                         </dt>
-                        <dd className="shrink-0 font-mono text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
+                        <dd className="shrink-0 font-mono text-caption font-bold tabular-nums text-[var(--text-primary)]">
                           {f.valor}
                         </dd>
                       </div>
@@ -416,10 +418,10 @@ export default function DashboardPage() {
                 </>
               ) : (
                 <div className="py-8 text-center">
-                  <p className="font-mono text-[12px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                  <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                     Sin marcas hoy
                   </p>
-                  <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+                  <p className="mt-2 text-caption text-[var(--text-muted)]">
                     {asistencia.dotacionEsperada > 0
                       ? `${asistencia.dotacionEsperada} trabajadores activos, ninguno ha registrado asistencia.`
                       : "No hay trabajadores activos registrados."}
@@ -437,7 +439,7 @@ export default function DashboardPage() {
             asistencia.disponible ? "@5xl:col-span-2" : "@5xl:col-span-3",
           )}
         >
-          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+          <div className="border-b border-[var(--border-subtle)] px-6 py-4">
             <B2BSectionTitle
               numero="02"
               titulo="Portafolio de obras"
@@ -459,7 +461,7 @@ export default function DashboardPage() {
                         <th
                           key={h}
                           className={cn(
-                            "whitespace-nowrap px-5 py-3 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
+                            "whitespace-nowrap px-6 py-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]",
                             i > 1 && "text-right",
                           )}
                         >
@@ -480,26 +482,26 @@ export default function DashboardPage() {
                         key={p.id}
                         className="border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-[var(--bg-elevated)]"
                       >
-                        <td className="px-5 py-3">
+                        <td className="px-6 py-4">
                           <Link
                             href={`/dashboard/proyectos/${p.id}/resumen`}
-                            className="inline-flex min-h-6 items-center text-[13px] font-medium text-[var(--text-primary)] hover:underline"
+                            className="inline-flex min-h-6 items-center text-caption font-medium text-[var(--text-primary)] hover:underline"
                           >
                             {p.nombre}
                           </Link>
                         </td>
-                        <td className="px-5 py-3">
-                          <span className="flex items-center gap-2 whitespace-nowrap text-[12px] text-[var(--text-secondary)]">
+                        <td className="px-6 py-4">
+                          <span className="flex items-center gap-2 whitespace-nowrap text-caption text-[var(--text-secondary)]">
                             <span
                               className={cn("h-2 w-2 shrink-0", estado.color)}
                             />
                             {estado.texto}
                           </span>
                         </td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center justify-end gap-3">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center justify-end gap-4">
                             {p.avance === null ? (
-                              <span className="font-mono text-[12px] text-[var(--text-muted)]">
+                              <span className="font-mono text-caption text-[var(--text-muted)]">
                                 —
                               </span>
                             ) : (
@@ -512,14 +514,14 @@ export default function DashboardPage() {
                                     }}
                                   />
                                 </div>
-                                <span className="w-12 shrink-0 whitespace-nowrap text-right font-mono text-[12px] font-bold tabular-nums text-[var(--text-primary)]">
+                                <span className="w-12 shrink-0 whitespace-nowrap text-right font-mono text-caption font-bold tabular-nums text-[var(--text-primary)]">
                                   {formatPorcentaje(p.avance, 0)}
                                 </span>
                               </>
                             )}
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-[12.5px] tabular-nums text-[var(--text-primary)]">
+                        <td className="whitespace-nowrap px-6 py-4 text-right font-mono text-caption tabular-nums text-[var(--text-primary)]">
                           {fmt(p.presupuesto || 0)}
                         </td>
                       </tr>
@@ -529,11 +531,11 @@ export default function DashboardPage() {
               </table>
             </div>
           ) : (
-            <div className="px-5 py-12 text-center">
-              <p className="font-mono text-[12px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+            <div className="px-6 py-12 text-center">
+              <p className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Aún no tienes obras
               </p>
-              <p className="mx-auto mt-2 max-w-[44ch] text-[12.5px] text-[var(--text-muted)]">
+              <p className="mx-auto mt-2 max-w-[44ch] text-caption text-[var(--text-muted)]">
                 Cuando crees la primera con «Nuevo Proyecto», aquí verás su estado,
                 su avance y su presupuesto.
               </p>
@@ -546,7 +548,7 @@ export default function DashboardPage() {
       <div className="order-3 grid grid-cols-1 gap-6 @5xl:grid-cols-3 @max-5xl:contents">
         {puedeVerFinanzas && (
         <B2BPanel className="min-w-0 @5xl:col-span-2 @max-5xl:order-6">
-          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+          <div className="border-b border-[var(--border-subtle)] px-6 py-4">
             <B2BSectionTitle
               numero="03"
               titulo="Finanzas y Tesorería"
@@ -557,7 +559,7 @@ export default function DashboardPage() {
               }
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 p-5 @2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 p-6 @2xl:grid-cols-3">
             {[
               {
                 etiqueta: "Por cobrar",
@@ -595,18 +597,18 @@ export default function DashboardPage() {
                 key={c.etiqueta}
                 className="min-w-0 border border-[var(--border-subtle)] p-4"
               >
-                <div className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                <div className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
                   {c.etiqueta}
                 </div>
                 <div
                   className={cn(
-                    "mt-3 break-words font-mono text-xl font-black tracking-tight tabular-nums",
+                    "mt-4 break-words font-mono text-titulo font-black tracking-tight tabular-nums",
                     c.clase,
                   )}
                 >
                   {c.valor}
                 </div>
-                <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                <div className="mt-2 text-caption text-[var(--text-muted)]">
                   {c.nota}
                 </div>
               </div>
@@ -621,12 +623,12 @@ export default function DashboardPage() {
             puedeVerFinanzas ? "@5xl:col-span-1" : "@5xl:col-span-3",
           )}
         >
-          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+          <div className="border-b border-[var(--border-subtle)] px-6 py-4">
             <B2BSectionTitle numero="04" titulo="Por resolver hoy" />
           </div>
           <div>
             {filas.length === 0 && (
-              <p className="px-5 py-3.5 text-[13px] text-[var(--text-muted)]">{lineaOperativa}</p>
+              <p className="px-6 py-4 text-caption text-[var(--text-muted)]">{lineaOperativa}</p>
             )}
             {filas.map((f) => (
               <FilaAccion
@@ -643,9 +645,9 @@ export default function DashboardPage() {
       </div>
 
       {/* ══ 05 Accesos rápidos ══ */}
-      <div className="order-4 space-y-3 @max-5xl:order-3">
+      <div className="order-4 space-y-4 @max-5xl:order-3">
         <B2BSectionTitle numero="05" titulo="Accesos rápidos" />
-        <div className="flex snap-x gap-3 overflow-x-auto pb-1 @md:grid @md:grid-cols-3 @md:overflow-visible @md:pb-0 @3xl:grid-cols-5 @7xl:grid-cols-9">
+        <div className="flex snap-x gap-4 overflow-x-auto pb-1 @md:grid @md:grid-cols-3 @md:overflow-visible @md:pb-0 @3xl:grid-cols-5 @7xl:grid-cols-9">
           <AccesoRapido
             destacado
             icono={QrCode}

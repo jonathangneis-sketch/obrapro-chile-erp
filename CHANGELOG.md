@@ -22,6 +22,35 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Rediseño del panel: escena de obra, vidrio y cuatro tamaños de letra (2027-01-01)
+
+Pedido del dueño, seis puntos en orden, sin cambiar datos ni funciones:
+
+1. **Jerarquía:** un dato principal arriba y en grande (`DatoPrincipal`, prop
+   `dato` de `EncabezadoPagina`) en Inicio (cartera contratada), Capital Humano
+   (trabajadores activos), Finanzas (por cobrar), CRM (pipeline activo),
+   Licitaciones (monto pipeline), Activos (flota operativa) y Abastecimiento
+   (OC por aprobar). La cifra ya no se repite en los indicadores de abajo. En
+   las demás pantallas el título es el protagonista.
+2. **Cuadrícula de 8 puntos:** márgenes, rellenos y separaciones del panel en
+   múltiplos de 8 (427 archivos). Solo el relleno interno de etiquetas y chips
+   conserva 2 y 4 px.
+3. **Cuatro tamaños de letra:** `text-display`, `text-titulo` (20–22 px),
+   `text-cuerpo` (15 px) y `text-caption` (12 px) reemplazan los 40 tamaños
+   que había (9,5 a 72 px).
+4. **Imagen completa:** la obra de fondo a toda la ventana (`EscenaObra`,
+   `public/escena/`, hecha con la foto propia `public/images/construction-bg.jpg`).
+5. **Vidrio en capas:** las tarjetas de primer nivel son vidrio (desenfoque,
+   canto de 1 px, sombra suave); los indicadores sueltos se juntan en una sola
+   tarjeta con divisiones finas (`data-kpi`).
+6. **Luz ambiental:** amanecer en el tema claro y noche de verdad en el oscuro,
+   con la luz cálida de la foto como acento (`--primary` #E9AE72 en oscuro).
+
+- Sin emojis en la interfaz: los que quedaban (integraciones, licitaciones,
+  contratos, gas) pasan a texto o a ícono fino.
+- Modo terreno, contraste alto, «reducir transparencia» e impresión quedan con
+  superficies sólidas y sin escena.
+
 ## [Sin publicar] - Presupuesto: orden de partidas y nombres de capítulo (2027-01-01)
 
 - Las partidas se ordenan por números: «10.1» ya no aparece antes que «2.1».

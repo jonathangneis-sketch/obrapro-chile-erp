@@ -57,17 +57,17 @@ export default function TabRemuneraciones({
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div>
-          <h3 className="text-lg font-bold text-[var(--text-primary)]">
+          <h3 className="text-titulo font-bold text-[var(--text-primary)]">
             Remuneraciones
           </h3>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-cuerpo text-[var(--text-secondary)]">
             Listado de liquidaciones de sueldo reales
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="text-sm font-semibold text-[var(--text-secondary)]">
+          <span className="text-cuerpo font-semibold text-[var(--text-secondary)]">
             Búsqueda (Periodo):
           </span>
           <div className="relative min-w-0">
@@ -79,7 +79,7 @@ export default function TabRemuneraciones({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none"
+              className="pl-8 pr-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-cuerpo focus:border-[var(--status-info)] outline-none"
               placeholder="Ej: 2026-07"
             />
           </div>
@@ -88,28 +88,28 @@ export default function TabRemuneraciones({
 
       <B2BPanel className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
+          <table className="w-full text-left text-cuerpo whitespace-nowrap">
             <thead className="bg-[var(--bg-base)]/80 border-b border-[var(--border-default)]">
               <tr>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)]">
                   Periodo
                 </th>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)]">
                   Sueldo Base
                 </th>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)]">
                   No Imponible
                 </th>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)]">
                   Días trabajados
                 </th>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)]">
                   Horas Extras (hrs)
                 </th>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)]">
                   Sueldo Líquido
                 </th>
-                <th className="px-4 py-3 font-bold text-[var(--text-primary)] text-right">
+                <th className="px-4 py-4 font-bold text-[var(--text-primary)] text-right">
                   Estado
                 </th>
               </tr>
@@ -130,26 +130,26 @@ export default function TabRemuneraciones({
                     key={liq.id}
                     className="hover:bg-[var(--bg-elevated)] transition-colors"
                   >
-                    <td className="px-4 py-3 font-semibold text-[var(--status-info)]">
+                    <td className="px-4 py-4 font-semibold text-[var(--status-info)]">
                       {liq.periodo}
                     </td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">
                       {fmt(liq.sueldoBase)}
                     </td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">
                       {fmt(liq.totalNoImponible ?? 0)}
                     </td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">
                       {liq.diasTrabajados ?? 30}
                     </td>
-                    <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">
+                    <td className="px-4 py-4 font-bold text-[var(--text-primary)] tabular-nums">
                       {liq.horasExtrasHoras ?? 0}
                     </td>
-                    <td className="px-4 py-3 font-black text-[var(--status-success)] tabular-nums">
+                    <td className="px-4 py-4 font-black text-[var(--status-success)] tabular-nums">
                       {fmt(liq.alcanceLiquido)}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-secondary)] rounded border border-[var(--border-subtle)] text-xs font-bold capitalize">
+                    <td className="px-4 py-4 text-right">
+                      <span className="px-2 py-1 bg-[var(--bg-base)] text-[var(--text-secondary)] rounded border border-[var(--border-subtle)] text-caption font-bold capitalize">
                         {liq.estado}
                       </span>
                     </td>
@@ -160,8 +160,8 @@ export default function TabRemuneraciones({
           </table>
         </div>
 
-        <div className="px-5 py-3 border-t border-[var(--border-default)] flex items-center justify-between gap-4 bg-[var(--bg-base)]/50">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="px-6 py-4 border-t border-[var(--border-default)] flex items-center justify-between gap-4 bg-[var(--bg-base)]/50">
+          <div className="text-caption font-medium text-[var(--text-secondary)]">
             Mostrando {filtered.length} registros
           </div>
         </div>

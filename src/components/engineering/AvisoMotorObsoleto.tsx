@@ -73,18 +73,18 @@ export default function AvisoMotorObsoleto({
   };
 
   return (
-    <B2BPanel relleno="normal" marcas role="alert" className="mb-4 flex flex-col gap-3">
-      <div className="flex items-start gap-3">
+    <B2BPanel relleno="normal" marcas role="alert" className="mb-4 flex flex-col gap-4">
+      <div className="flex items-start gap-4">
         <AlertTriangle
           size={18}
           aria-hidden
-          className="mt-0.5 shrink-0"
+          className="mt-2 shrink-0"
           style={{ color: "var(--status-warning)" }}
         />
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <strong
-              className="text-[12px]"
+              className="text-caption"
               style={{ color: "var(--text-primary)" }}
             >
               {esAfectado
@@ -96,25 +96,25 @@ export default function AvisoMotorObsoleto({
             </B2BBadge>
           </div>
           <p
-            className="text-[12px] leading-relaxed"
+            className="text-caption leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
             {esAfectado
               ? `${correccion} El resultado guardado puede estar desactualizado. Recalcula y reemite la memoria antes de usarla.`
               : "Este estado no tiene un sello de versión reconocible. Verifica la fecha y el origen del resultado; recalcula y reemite si no puedes confirmarlo."}
           </p>
-          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+          <p className="text-caption" style={{ color: "var(--text-muted)" }}>
             Motor: {metadata?.versionMotor ?? "sin sello"} · Guardado:{" "}
             {metadata?.actualizadoEn ?? "fecha no disponible"}
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         <button
           type="button"
           onClick={descartar}
           disabled={guardando}
-          className="min-h-10 border border-[var(--border-default)] px-3 text-[12px] font-semibold disabled:opacity-50"
+          className="min-h-10 border border-[var(--border-default)] px-4 text-caption font-semibold disabled:opacity-50"
           style={{ color: "var(--text-primary)" }}
         >
           {guardando ? "Registrando…" : "Descartar aviso"}
@@ -122,7 +122,7 @@ export default function AvisoMotorObsoleto({
         {error && (
           <p
             role="status"
-            className="text-[12px]"
+            className="text-caption"
             style={{ color: "var(--status-warning)" }}
           >
             {error}

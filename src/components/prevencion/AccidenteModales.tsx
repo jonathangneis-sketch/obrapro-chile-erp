@@ -43,7 +43,7 @@ function Pie({ error, enviando, texto, peligro, onCerrar, onEnviar }: {
 }) {
   return (
     <>
-      {error && <p role="alert" className="w-full text-xs text-[var(--status-error)]">{error}</p>}
+      {error && <p role="alert" className="w-full text-caption text-[var(--status-error)]">{error}</p>}
       <B2BButton variant="ghost" onClick={onCerrar}>Volver</B2BButton>
       <B2BButton variant={peligro ? "peligro" : "primary"} cargando={enviando} onClick={onEnviar}>{texto}</B2BButton>
     </>
@@ -106,7 +106,7 @@ export function DatosAccidenteModal({ proyectoId, accidente, onCerrar, onListo }
           <textarea className={CAMPO_AREA} maxLength={1000} value={d.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} />
         </B2BField>
         {d.tipo !== "enfermedad_profesional" && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--text-primary)] sm:col-span-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-4 text-cuerpo text-[var(--text-primary)] sm:col-span-2">
             <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--ink)]" checked={d.trayecto} onChange={(e) => cambiar({ trayecto: e.target.checked })} />
             Ocurrió en el trayecto entre la casa y el trabajo
           </label>

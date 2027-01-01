@@ -219,10 +219,10 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
   if (error && !lista) {
     const sinPlan = error instanceof ErrorApi && error.status === 402;
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <Aviso tono="alerta">{error.message}</Aviso>
         {sinPlan ? (
-          <Link href={HREF_PLANES} className="inline-flex min-h-11 items-center border border-[var(--text-primary)] px-4 font-mono text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">
+          <Link href={HREF_PLANES} className="inline-flex min-h-11 items-center border border-[var(--text-primary)] px-4 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">
             Ver planes
           </Link>
         ) : (
@@ -235,7 +235,7 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
   }
   if (!lista) {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+      <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
         <Loader2 size={16} className="animate-spin" aria-hidden /> Cargando reportes…
       </p>
     );
@@ -245,7 +245,7 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
   const ocupado = trabajando !== null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {sinRevisar.length > 0 ? (
         <Aviso>
           {sinRevisar.length === 1
@@ -264,7 +264,7 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
           </B2BButton>
         }
       >
-        <div className="grid grid-cols-1 items-end gap-3 @xl:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid grid-cols-1 items-end gap-4 @xl:grid-cols-[minmax(0,1fr)_auto]">
           <Etiquetado etiqueta="Semana" htmlFor="rs-semana">
             <select id="rs-semana" className={CAMPO} value={semanaGenerar} onChange={(e) => { setSemanaGenerar(e.target.value); setReemplazo(false); }} disabled={ocupado}>
               {opcionesSemana.map((o) => (
@@ -279,7 +279,7 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
           </B2BButton>
         </div>
         {existente?.estado === "emitido" ? (
-          <p className="mt-3 text-[12.5px] text-[var(--text-secondary)]">Esa semana ya tiene un reporte emitido: no se puede volver a generar.</p>
+          <p className="mt-4 text-caption text-[var(--text-secondary)]">Esa semana ya tiene un reporte emitido: no se puede volver a generar.</p>
         ) : null}
         {reemplazo ? (
           <div className="mt-4">
@@ -317,7 +317,7 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
           tiene Carta Gantt, parte diario o plan semanal, el reporte lo dirá en vez de inventar cifras. Puedes generar el primero ahora.
         </Vacio>
       ) : (
-        <div className="grid grid-cols-1 gap-5 @4xl:grid-cols-[300px_minmax(0,1fr)] @4xl:items-start">
+        <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[300px_minmax(0,1fr)] @4xl:items-start">
           <div className="max-h-72 overflow-y-auto @4xl:max-h-none">
             <ListaSemanas reportes={lista.reportes} seleccionada={clave} onElegir={elegir} />
           </div>
@@ -333,7 +333,7 @@ export function ReporteSemanalWorkspace({ proyectoId }: { proyectoId: string }) 
             ) : errorDetalle ? (
               <Aviso tono="alerta">{errorDetalle}</Aviso>
             ) : (
-              <p className="flex items-center gap-2 py-10 text-sm text-[var(--text-secondary)]" role="status">
+              <p className="flex items-center gap-2 py-10 text-cuerpo text-[var(--text-secondary)]" role="status">
                 <Loader2 size={16} className="animate-spin" aria-hidden /> Cargando reporte…
               </p>
             )}

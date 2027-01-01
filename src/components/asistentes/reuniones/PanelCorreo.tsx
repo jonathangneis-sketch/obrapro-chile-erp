@@ -112,13 +112,13 @@ export function PanelCorreo({
       }
     >
       {!borrador ? (
-        <p className="text-[12.5px] text-[var(--text-secondary)]">
+        <p className="text-caption text-[var(--text-secondary)]">
           Prepara un borrador con acuerdos, compromisos, riesgos y el PPC
           confirmado. Podrás editarlo y copiarlo antes de decidir si lo envías
           desde aquí.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <Campo
             etiqueta="Destinatarios"
             ayuda="Separados por coma. Se sugieren los asistentes con correo que asistieron."
@@ -131,7 +131,7 @@ export function PanelCorreo({
             />
           </Campo>
           {borrador.destinatariosSugeridos.length === 0 ? (
-            <p className="text-[12px] text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               Ningún asistente tiene correo registrado (ver pestaña Agenda).
             </p>
           ) : null}
@@ -150,7 +150,7 @@ export function PanelCorreo({
           </Campo>
           <Campo etiqueta="Mensaje">
             <textarea
-              className={`${INPUT} min-h-64 text-[13px] leading-relaxed`}
+              className={`${INPUT} min-h-64 text-caption leading-relaxed`}
               value={cuerpo}
               onChange={(e) => setCuerpo(e.target.value)}
             />
@@ -162,7 +162,7 @@ export function PanelCorreo({
             </B2BButton>
           </div>
 
-          <div className="border-t border-[var(--border-subtle)] pt-3">
+          <div className="border-t border-[var(--border-subtle)] pt-4">
             {!puedeEnviar ? (
               <Aviso>
                 Para enviar desde aquí, primero marca el acta como revisada.
@@ -170,10 +170,10 @@ export function PanelCorreo({
               </Aviso>
             ) : (
               <>
-                <label className="flex min-h-11 items-start gap-2 text-[13px]">
+                <label className="flex min-h-11 items-start gap-2 text-caption">
                   <input
                     type="checkbox"
-                    className="mt-1 h-5 w-5"
+                    className="mt-2 h-5 w-5"
                     checked={confirmo}
                     onChange={(e) => setConfirmo(e.target.checked)}
                   />
@@ -204,11 +204,11 @@ export function PanelCorreo({
       )}
 
       {reunion.envios.length > 0 ? (
-        <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
-          <h3 className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
+          <h3 className="mb-2 font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
             Envíos registrados
           </h3>
-          <ul className="space-y-1 text-[12.5px] text-[var(--text-secondary)]">
+          <ul className="space-y-2 text-caption text-[var(--text-secondary)]">
             {reunion.envios.map((e, i) => (
               <li key={i} className="break-words">
                 <Etiqueta>

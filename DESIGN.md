@@ -15,8 +15,8 @@ Interfaz técnica para operación de obras: fondos claros, tinta, grises y un ú
 - Estado: `--status-success`, `--status-warning`, `--status-error`, `--status-info`.
 - Tipografía: Inter en todo el panel, títulos incluidos, desde el 30-dic-2026 (antes Sora en títulos); la jerarquía la dan tamaño y peso. `font-mono` usa Inter con ancho fijo. Los rótulos van en su forma natural, 12 px como mínimo. La portada pública conserva su tipografía.
 - Radios: salen solo de los tokens `--radius-*`: 12 px para botones y campos, 16 px para tarjetas, 24 px para ventanas. El bloque «FORMA» de `globals.css` los aplica por defecto a todo lo que lleva `border`; no escribas radios a mano.
-- Sombras: `--shadow-card` apenas perceptible en tarjetas; `--shadow-modal` solo en ventanas y menús flotantes. Sin degradados.
-- Vidrio (30-dic-2026, decisión del dueño): clase `vidrio` (y `vidrio-denso` si lleva texto chico) en `src/components/kernel/shell.css`, solo para lo que flota sobre el contenido: barra superior, barra inferior, cajón y menús. Nunca en tarjetas, tablas ni formularios. Queda sólido con «reducir transparencia», contraste alto o modo terreno. No la pongas en un ancestro de algo `position: fixed`: lo atrapa.
+- Sombras: dentro del panel `--shadow-card` es el canto y la sombra del vidrio (ver «Escena y vidrio»); `--shadow-modal` solo en ventanas y menús flotantes. Los únicos degradados son los de la luz ambiental de la escena.
+- Vidrio de la barra y los menús: clase `vidrio` (y `vidrio-denso` si lleva texto chico) en `src/components/kernel/shell.css`. Queda sólido con «reducir transparencia», contraste alto o modo terreno. No la pongas en un ancestro de algo `position: fixed`: lo atrapa.
 - Espacio superior: una sola fila «Volver» y un solo margen. Si el panel lateral ya ofrece ese destino, en escritorio la fila no se muestra (`data-fila-volver`).
 
 ## Calma visual (30-dic-2026)
@@ -35,8 +35,8 @@ Pedido del dueño: que el celular y todo el ERP no cansen la vista. Reglas para 
 
 Pedido del dueño: «pantallas antiestrés, todo estilo Apple». Es un diseño propio de ObraPro inspirado en ese orden (sin marcas, íconos ni tipografías de Apple). Reglas, además de «Calma visual»:
 
-- **Tono, no rayas.** Fondo gris claro (`--bg-base` #F2F2F7) y tarjetas blancas sin borde (`--borde-tarjeta` transparente). `globals.css` quita el borde a toda tarjeta de contenido con fondo `--bg-surface` (clase o `style`) dentro de `#contenido-principal`. Conservan el borde: una tarjeta dentro de otra blanca, la punteada (vacío), la que marca estado o acento y lo que flota. Modo terreno y contraste alto lo devuelven.
-- **Títulos grandes.** El `<h1>` de página va solo, sin ícono (`EncabezadoPagina` ya no dibuja `icono`), de 28 a 36 px, peso 700 y letra apretada. Títulos de sección (`B2BSectionTitle`) de 20 px.
+- **Tono, no rayas.** (Desde el 1-ene-2027 el fondo es la escena y las tarjetas son vidrio; ver «Escena y vidrio».) Fondo gris claro (`--bg-base` #F2F2F7) y tarjetas blancas sin borde (`--borde-tarjeta` transparente). `globals.css` quita el borde a toda tarjeta de contenido con fondo `--bg-surface` (clase o `style`) dentro de `#contenido-principal`. Conservan el borde: una tarjeta dentro de otra blanca, la punteada (vacío), la que marca estado o acento y lo que flota. Modo terreno y contraste alto lo devuelven.
+- **Títulos grandes.** El `<h1>` de página va solo, sin ícono (`EncabezadoPagina` ya no dibuja `icono`), en `text-display` (o en título si la pantalla tiene dato principal), peso 700 y letra apretada. Títulos de sección (`B2BSectionTitle`) en `text-titulo`.
 - **Botón secundario relleno.** `B2BButton variant="outline"` es un relleno gris suave (`--bg-relleno`) sin borde; el principal sigue en tinta y va uno por pantalla.
 - **Etiquetas suaves.** `StatusBadge` y `B2BBadge`: cápsula de tono tenue sin borde, 12 px, peso medio.
 - **Tablas tranquilas.** Encabezados en gris y peso medio, sin franja de color; filas separadas por una línea fina.
@@ -46,6 +46,19 @@ Pedido del dueño: «pantallas antiestrés, todo estilo Apple». Es un diseño p
 - **Menús de módulo como lista agrupada.** `PremiumModuleCard` dibuja el título del grupo en gris sobre una lista blanca con filas de ícono, nombre y una línea de apoyo (el `badge`), separadas por una línea fina. Sin cápsulas ni íconos en cajas de color.
 - **Pestañas en segmento.** `TabsList`/`TabsTrigger` (`src/components/ui/tabs.tsx`) y los cambios de vista hechos a mano: carril gris (`--bg-relleno`) y la pestaña elegida en blanco con sombra leve. El naranja no rellena pestañas, filtros ni avatares; un filtro elegido va en tinta.
 - **Oscuro de verdad.** `graphite` parte en negro (#000) y sube por capas (#1C1C1E, #2C2C2E).
+
+## Escena y vidrio (1-ene-2027)
+
+Pedido del dueño, seis puntos que mandan sobre las reglas anteriores donde choquen:
+
+1. **Jerarquía.** Un dato principal por pantalla, arriba y en `text-display`: prop `dato` de `EncabezadoPagina` (componente `DatoPrincipal`). Con dato, el título baja a tamaño título; sin dato, el título es el protagonista. La cifra principal no se repite en los indicadores.
+2. **Cuadrícula de 8.** Márgenes, rellenos y separaciones en 8, 16, 24, 32, 40 (`p-2`, `p-4`, `p-6`, `gap-4`…). Nada de `p-3`, `gap-5` ni `mt-1`. Solo el relleno interno de una etiqueta o chip puede ser 2 o 4 px.
+3. **Cuatro tamaños de letra.** `text-display` (el dato principal), `text-titulo` (20–22 px), `text-cuerpo` (15 px) y `text-caption` (12 px). Nada de `text-sm`, `text-[11px]` ni `fontSize: 13`. La diferencia la dan el peso y el tono (`--text-secondary`, `--text-muted`).
+4. **Imagen completa.** `EscenaObra` (en el layout del panel) pone la obra de fondo: amanecer en claro, noche en oscuro. Las páginas no pintan fondo propio.
+5. **Vidrio en capas.** Dentro de `#contenido-principal`, `--bg-surface` es translúcido y toda tarjeta de primer nivel desenfoca la escena con canto de 1 px y sombra suave. Los indicadores van en una sola tarjeta: marca cada uno con `data-kpi` (ya lo hace `B2BKpi`) y la grilla se vuelve un vidrio con divisiones. Lo que se abre encima (menús, globos) va opaco (`--superficie-solida`). Para un contenedor nuevo, clase `vidrio-tarjeta`.
+6. **Luz ambiental.** El velo de la escena deja verla arriba y la aclara u oscurece hacia la lectura; el texto directo sobre la escena lleva un halo leve. En oscuro el acento (`--primary` #E9AE72) sale de las luces de la foto.
+
+Modo terreno, contraste alto, «reducir transparencia» e impresión: sin escena ni vidrio, superficies sólidas.
 
 ## Componentes
 

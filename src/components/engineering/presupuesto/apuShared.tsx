@@ -23,22 +23,22 @@ export function SectionHeader({
   hint?: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5 pt-4 pb-1 px-1 min-w-0">
+    <div className="flex items-center gap-2 pt-4 pb-1 px-1 min-w-0">
       <span
-        className="w-5 h-5 rounded-full flex items-center justify-center text-[10.5px] font-black flex-shrink-0"
+        className="w-5 h-5 rounded-full flex items-center justify-center text-caption font-black flex-shrink-0"
         style={{ background: "var(--text-primary)", color: "var(--bg-surface)" }}
       >
         {step}
       </span>
       <h2
-        className="text-[12.5px] font-black uppercase tracking-widest"
+        className="text-caption font-black uppercase tracking-widest"
         style={{ color: "var(--text-primary)" }}
       >
         {title}
       </h2>
       {hint && (
         <span
-          className="text-[10.5px] font-semibold truncate min-w-0"
+          className="text-caption font-semibold truncate min-w-0"
           style={{ color: "var(--text-secondary)" }}
         >
           {hint}

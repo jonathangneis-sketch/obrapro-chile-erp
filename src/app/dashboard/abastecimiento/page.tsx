@@ -124,60 +124,58 @@ export default function AbastecimientoHubPage() {
           icono={ShoppingCart}
           titulo="Abastecimiento y OC"
           descripcion="Gestión centralizada de compras para obras: órdenes de compra, control de proveedores y administración de inventario en tiempo real."
+          dato={{
+            valor: cargando ? "…" : ocPendientes,
+            etiqueta: "OC pendientes de aprobación",
+          }}
         />
 
         {errorOC && (
-          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm">
+          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-4 text-cuerpo">
             No se pudieron cargar las órdenes de compra. {errorOC} Los indicadores de esta página pueden estar incompletos.
           </div>
         )}
 
-        {/* ── ROW 2: Métricas (KPIs) ── */}
-        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
+        {/* ── ROW 2: indicadores secundarios (un solo vidrio; las OC por aprobar
+            son el dato principal del encabezado) ── */}
+        <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
           
           {/* Proveedores Activos + Escudo */}
-          <B2BPanel relleno="amplio" className="border-[var(--border-default)] flex flex-wrap items-center justify-between gap-4 hover:border-[var(--border-strong)] transition-colors duration-300">
+          <B2BPanel data-kpi relleno="amplio" className="border-[var(--border-default)] flex flex-wrap items-center justify-between gap-4 hover:border-[var(--border-strong)] transition-colors duration-300">
             <div className="flex flex-col gap-2 min-w-0">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
+              <span className="text-caption font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
                 <Users size={14} aria-hidden /> Proveedores
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)]">
+              <div className="text-titulo font-mono font-black text-[var(--text-primary)]">
                 {cargando ? "…" : proveedoresActivos}
-                <span className="text-lg text-[var(--text-muted)]">/{cargando ? "…" : proveedores.length}</span>
+                <span className="text-titulo text-[var(--text-muted)]">/{cargando ? "…" : proveedores.length}</span>
               </div>
             </div>
             <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
+              <span className="text-caption font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
                 Escudo Financiero
               </span>
               {cargando ? (
-                <div className="text-xs font-mono font-bold text-[var(--text-muted)]">Cargando…</div>
+                <div className="text-caption font-mono font-bold text-[var(--text-muted)]">Cargando…</div>
               ) : ocConDesviacion > 0 ? (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-caption font-mono font-bold text-[var(--text-primary)] transition-colors">
                   <AlertTriangle size={14} aria-hidden /> {ocConDesviacion} Desviaciones
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
+                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-caption font-mono font-bold text-[var(--text-primary)] transition-colors">
                   <CheckCircle2 size={14} aria-hidden /> Sin desviaciones
                 </div>
               )}
             </div>
           </B2BPanel>
-          {/* Aprobaciones Pendientes */}
-          <B2BPanel relleno="amplio" className="border-[var(--border-default)] flex flex-col justify-center gap-2 hover:border-[var(--border-strong)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">Aprobaciones</span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--text-primary)] transition-colors w-fit">
-              <ShoppingCart size={14} aria-hidden /> {cargando ? "…" : ocPendientes} OC Pendientes
-            </div>
-          </B2BPanel>
           {/* OC en tránsito */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
-            <div className="text-4xl font-mono font-black text-[var(--text-primary)] tabular-nums">{cargando ? "…" : ocEnTransito}</div>
+          <div data-kpi className="bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card p-6 flex items-center gap-6">
+            <div className="text-titulo font-mono font-black text-[var(--text-primary)] tabular-nums">{cargando ? "…" : ocEnTransito}</div>
             <div className="flex flex-col">
-              <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              <span className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 OC en
               </span>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
+              <span className="text-caption font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Tránsito
               </span>
             </div>
@@ -228,17 +226,17 @@ export default function AbastecimientoHubPage() {
 
           {/* Gráfico 1: Backlog de OC por estado */}
           <B2BPanel relleno="normal" className="flex flex-col min-h-[350px] min-w-0">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-4 mb-6">
               <span className="shrink-0 text-[var(--text-secondary)]"><TrendingUp size={20} aria-hidden /></span>
-              <h3 className="text-[17px] font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
+              <h3 className="text-cuerpo font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
                 Órdenes de Compra por Estado
               </h3>
             </div>
             <div className="h-64 w-full flex-1">
               {cargando ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Cargando…</div>
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">Cargando…</div>
               ) : ocPorEstado.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm text-[var(--text-muted)]">Aún no hay Órdenes de Compra.</div>
+                <div className="h-full flex items-center justify-center text-cuerpo text-[var(--text-muted)]">Aún no hay Órdenes de Compra.</div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ocPorEstado} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
@@ -259,15 +257,15 @@ export default function AbastecimientoHubPage() {
           {/* Gráfico 2: Proveedores por especialidad */}
           <B2BPanel relleno="normal" className="flex flex-col gap-6 min-h-[350px] min-w-0">
             <div className="w-full flex flex-col gap-4 min-w-0">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-4">
                 <span className="shrink-0 text-[var(--text-secondary)]"><PieChartIcon size={20} aria-hidden /></span>
-                <h3 className="text-[17px] font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
+                <h3 className="text-cuerpo font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
                   Proveedores por Especialidad
                 </h3>
               </div>
-              <div className="flex flex-col gap-3 pl-2 max-h-40 overflow-y-auto">
+              <div className="flex flex-col gap-4 pl-2 max-h-40 overflow-y-auto">
                 {proveedoresPorEspecialidad.map((item) => (
-                  <div key={item.name} className="flex items-center gap-3 text-xs font-mono font-bold text-[var(--text-primary)]">
+                  <div key={item.name} className="flex items-center gap-4 text-caption font-mono font-bold text-[var(--text-primary)]">
                     <div className="w-2.5 h-2.5 border border-[var(--text-primary)] shrink-0" style={{ backgroundColor: item.color }} />
                     {item.name}
                   </div>
@@ -276,9 +274,9 @@ export default function AbastecimientoHubPage() {
             </div>
             <div className="h-64 w-full min-w-0">
               {cargando ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Cargando…</div>
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">Cargando…</div>
               ) : proveedoresPorEspecialidad.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">Sin datos.</div>
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">Sin datos.</div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>

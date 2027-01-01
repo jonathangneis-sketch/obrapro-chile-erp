@@ -35,18 +35,18 @@ export interface PremiumModuleCardProps {
 }
 
 const CLASE_FILA =
-  "group/link flex min-h-14 items-center gap-3 px-4 py-3 text-[var(--text-primary)] transition-colors duration-200";
+  "group/link flex min-h-14 items-center gap-4 px-4 py-4 text-[var(--text-primary)] transition-colors duration-200";
 
 function Contenido({ link }: { link: ModuleLinkItem }) {
   return (
     <>
       {link.icon && <span className="flex w-5 shrink-0 justify-center text-[var(--text-secondary)]">{link.icon}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-medium leading-snug" title={link.label}>
+        <span className="block truncate text-cuerpo font-medium leading-snug" title={link.label}>
           {link.label}
         </span>
         {link.badge && (
-          <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-[var(--text-muted)]">{link.badge}</span>
+          <span className="mt-2 block truncate text-caption leading-snug text-[var(--text-muted)]">{link.badge}</span>
         )}
       </span>
     </>
@@ -58,7 +58,7 @@ export function PremiumModuleCard({ title, links }: PremiumModuleCardProps) {
   if (links.length === 0) return null;
   return (
     <section className="flex h-full flex-col" aria-label={title}>
-      <h2 className="mb-2 px-1 text-[13px] font-semibold text-[var(--text-muted)]">{title}</h2>
+      <h2 className="mb-2 px-1 text-caption font-semibold text-[var(--text-muted)]">{title}</h2>
       <ul className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl bg-[var(--bg-surface)] shadow-card">
         {links.map((link, i) => {
           if (link.disabled) {

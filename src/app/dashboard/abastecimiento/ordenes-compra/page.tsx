@@ -70,7 +70,7 @@ const emptyWizard = (): WizardData => ({
 
 const inputSt: React.CSSProperties = {
   width: "100%",
-  padding: "8px 10px",
+  padding: "8px 8px",
   background: "var(--bg-elevated)",
   border: "1px solid var(--border-default)",
   color: "var(--text-primary)",
@@ -128,7 +128,7 @@ function Field({
   return (
     <div>
       <label style={labelSt}>{label}</label>
-      <div style={{ marginTop: 4 }}>{children}</div>
+      <div style={{ marginTop: 4.0 }}>{children}</div>
     </div>
   );
 }
@@ -139,8 +139,8 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       style={{
         display: "flex",
         justifyContent: "space-between",
-        gap: 12,
-        padding: "4px 0",
+        gap: 16,
+        padding: "4.0px 0",
         borderBottom: "1px solid var(--border-subtle)",
       }}
     >
@@ -384,7 +384,7 @@ export default function OrdenesCompraPage() {
   };
 
   const thStyle: React.CSSProperties = {
-    padding: "6px 8px",
+    padding: "8px 8px",
     textAlign: "left",
     color: "var(--text-muted)",
     fontWeight: 600,
@@ -413,7 +413,7 @@ export default function OrdenesCompraPage() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-          gap: 12,
+          gap: 16,
           marginBottom: 24,
         }}
       >
@@ -441,7 +441,7 @@ export default function OrdenesCompraPage() {
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
               borderRadius: 12,
-              padding: "16px 18px",
+              padding: "16px 16px",
               minWidth: 0,
             }}
           >
@@ -449,7 +449,7 @@ export default function OrdenesCompraPage() {
               style={{
                 fontSize: 11,
                 color: "var(--text-muted)",
-                margin: "0 0 6px",
+                margin: "0 0 8px",
                 fontWeight: 600,
               }}
             >
@@ -473,7 +473,7 @@ export default function OrdenesCompraPage() {
                 style={{
                   fontSize: 11,
                   color: "var(--text-muted)",
-                  margin: "2px 0 0",
+                  margin: "2.0px 0 0",
                 }}
               >
                 {kpi.unit}
@@ -516,7 +516,7 @@ export default function OrdenesCompraPage() {
             display: "flex",
             alignItems: "center",
             gap: 8,
-            padding: 12,
+            padding: 16,
             background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
             borderRadius: 8,
             color: "var(--status-error)",
@@ -606,7 +606,7 @@ export default function OrdenesCompraPage() {
 
           {/* Paso 1: Proveedor + configuración */}
           {step === 1 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <Field label="Proveedor *">
                 <select
                   value={wizard.proveedorId}
@@ -705,7 +705,7 @@ export default function OrdenesCompraPage() {
                     <tbody>
                       {wizard.items.map((item, idx) => (
                         <tr key={idx}>
-                          <td style={{ padding: "4px" }}>
+                          <td style={{ padding: "4.0px" }}>
                             <input aria-label="Descripción"
                               value={item.descripcion}
                               onChange={(e) =>
@@ -715,7 +715,7 @@ export default function OrdenesCompraPage() {
                               style={{ ...inputSt, minWidth: 140 }}
                             />
                           </td>
-                          <td style={{ padding: "4px" }}>
+                          <td style={{ padding: "4.0px" }}>
                             <SelectorPartida
                               partidas={partidas}
                               loading={cargandoPartidas}
@@ -729,7 +729,7 @@ export default function OrdenesCompraPage() {
                               }
                             />
                           </td>
-                          <td style={{ padding: "4px" }}>
+                          <td style={{ padding: "4.0px" }}>
                             <input
                               value={item.unidad}
                               onChange={(e) =>
@@ -738,7 +738,7 @@ export default function OrdenesCompraPage() {
                               style={{ ...inputSt, width: 50 }}
                             />
                           </td>
-                          <td style={{ padding: "4px" }}>
+                          <td style={{ padding: "4.0px" }}>
                             <input
                               type="number"
                               min={0}
@@ -753,7 +753,7 @@ export default function OrdenesCompraPage() {
                               style={{ ...inputSt, width: 70 }}
                             />
                           </td>
-                          <td style={{ padding: "4px" }}>
+                          <td style={{ padding: "4.0px" }}>
                             <input
                               type="number"
                               min={0}
@@ -768,7 +768,7 @@ export default function OrdenesCompraPage() {
                               style={{ ...inputSt, width: 100 }}
                             />
                           </td>
-                          <td style={{ padding: "4px" }}>
+                          <td style={{ padding: "4.0px" }}>
                             <input
                               type="number"
                               min={0}
@@ -786,7 +786,7 @@ export default function OrdenesCompraPage() {
                           </td>
                           <td
                             style={{
-                              padding: "4px 8px",
+                              padding: "4.0px 8px",
                               fontFamily: "var(--font-mono)",
                               fontSize: 12,
                               color: "var(--text-primary)",
@@ -804,7 +804,7 @@ export default function OrdenesCompraPage() {
                                 border: "none",
                                 cursor: "pointer",
                                 color: "var(--text-muted)",
-                                padding: 4,
+                                padding: 4.0,
                               }}
                             >
                               <Trash2 size={13} />
@@ -820,11 +820,11 @@ export default function OrdenesCompraPage() {
               <button
                 onClick={addItem}
                 style={{
-                  marginTop: 10,
+                  marginTop: 8,
                   ...btnSecSt,
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: 6,
+                  gap: 8,
                   fontSize: 12,
                 }}
               >
@@ -835,12 +835,12 @@ export default function OrdenesCompraPage() {
               <div
                 style={{
                   marginTop: 16,
-                  padding: "12px 16px",
+                  padding: "16px 16px",
                   background: "var(--bg-elevated)",
                   borderRadius: 8,
                   display: "flex",
                   flexDirection: "column",
-                  gap: 6,
+                  gap: 8,
                   alignItems: "flex-end",
                 }}
               >
@@ -874,7 +874,7 @@ export default function OrdenesCompraPage() {
                     display: "flex",
                     gap: 32,
                     borderTop: "1px solid var(--border-default)",
-                    paddingTop: 6,
+                    paddingTop: 8,
                   }}
                 >
                   <span
@@ -903,7 +903,7 @@ export default function OrdenesCompraPage() {
 
           {/* Paso 3: Condiciones */}
           {step === 3 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <Field label="Condiciones de Pago">
                 <select
                   value={wizard.condicionesPago}
@@ -954,7 +954,7 @@ export default function OrdenesCompraPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div
                 style={{
-                  padding: "14px 16px",
+                  padding: "16px 16px",
                   background: "var(--bg-elevated)",
                   borderRadius: 8,
                 }}
@@ -996,7 +996,7 @@ export default function OrdenesCompraPage() {
 
               <div
                 style={{
-                  padding: "12px 16px",
+                  padding: "16px 16px",
                   background: "var(--bg-elevated)",
                   borderRadius: 8,
                   display: "flex",
@@ -1033,7 +1033,7 @@ export default function OrdenesCompraPage() {
                 <p style={{ color: "var(--status-error)", fontSize: 12 }}>
                   <AlertCircle
                     size={12}
-                    style={{ display: "inline", marginRight: 4 }}
+                    style={{ display: "inline", marginRight: 4.0 }}
                   />
                   {saveError}
                 </p>
@@ -1041,7 +1041,7 @@ export default function OrdenesCompraPage() {
             </div>
           )}
 
-          <DialogFooter style={{ marginTop: 20 }}>
+          <DialogFooter style={{ marginTop: 24 }}>
             {step > 1 && (
               <button onClick={() => setStep((s) => s - 1)} style={btnSecSt}>
                 Atrás

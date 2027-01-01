@@ -67,21 +67,21 @@ export function ActiveSessionsPanel() {
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] p-5 @md:p-8 h-full flex flex-col">
-      <div className="flex items-center gap-2 text-[11px] font-black text-[var(--status-error)] uppercase tracking-widest mb-6">
+    <div className="bg-[var(--bg-surface)] border border-[color-mix(in_srgb,var(--ink)_3%,transparent)] p-6 @md:p-8 h-full flex flex-col">
+      <div className="flex items-center gap-2 text-caption font-black text-[var(--status-error)] uppercase tracking-widest mb-6">
         <Globe size={16} /> Dispositivos y Sesiones
       </div>
 
-      <div className="flex items-start gap-3 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] mb-6">
-        <Info size={16} className="text-[var(--text-muted)] shrink-0 mt-0.5" />
-        <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+      <div className="flex items-start gap-4 p-4 rounded-2xl bg-[color-mix(in_srgb,var(--ink)_2%,transparent)] border border-[color-mix(in_srgb,var(--ink)_4%,transparent)] mb-6">
+        <Info size={16} className="text-[var(--text-muted)] shrink-0 mt-2" />
+        <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
           No podemos mostrarte un listado por dispositivo: el proveedor de identidad
           no expone las sesiones abiertas. Lo que sí puedes hacer es cerrarlas todas
           de una vez.
         </p>
       </div>
 
-      <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] mb-6">
+      <p className="text-caption leading-relaxed text-[var(--text-secondary)] mb-6">
         Úsalo si crees que alguien más entró a tu cuenta. Cada dispositivo pierde el
         acceso en menos de una hora, y este se cerrará de inmediato. Cambia también tu
         contraseña.
@@ -91,7 +91,7 @@ export function ActiveSessionsPanel() {
         type="button"
         onClick={solicitarCierre}
         disabled={cerrando}
-        className="mt-auto w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-[14px] border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-[var(--status-error)]"
+        className="mt-auto w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl font-bold text-cuerpo border border-[color-mix(in_srgb,var(--status-error)_30%,transparent)] text-[var(--status-error)] hover:bg-[var(--status-error)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-[var(--status-error)]"
       >
         {cerrando ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />}
         {cerrando ? "Cerrando sesiones…" : "Cerrar sesión en todos los dispositivos"}

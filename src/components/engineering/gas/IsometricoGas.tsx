@@ -89,7 +89,7 @@ export function IsometricoGas({
         ctx.fillStyle = "#ea580c";
         ctx.font = "bold 12px Inter, sans-serif";
         ctx.fillText(
-          `🔥 ${seg.artefacto}`,
+          `${seg.artefacto}`,
           nextX + (isRight ? 10 : -100),
           nextY + 15,
         );
@@ -116,14 +116,14 @@ export function IsometricoGas({
 
   return (
     <B2BPanel relleno="normal" className="mt-6 mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <h3 className="text-cuerpo font-black text-[var(--text-primary)] uppercase tracking-widest flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[var(--status-warning)]" />
           Esquema Isométrico Autogenerado
         </h3>
         <button
           onClick={downloadImage}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-lg text-xs font-bold transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-lg text-caption font-bold transition-colors"
         >
           <Download size={14} /> Descargar PNG
         </button>
@@ -135,7 +135,7 @@ export function IsometricoGas({
           style={{ width: "800px", minWidth: "800px", height: "400px" }}
         />
       </div>
-      <p className="text-[10px] text-[var(--text-muted)] mt-3 text-center uppercase tracking-wider">
+      <p className="text-caption text-[var(--text-muted)] mt-4 text-center uppercase tracking-wider">
         Esquema referencial isométrico generado automáticamente para Memoria TC6
         — DS N°66/2007 SEC.
       </p>

@@ -235,39 +235,39 @@ export default function ImportarNominaPage() {
         {/* Resultado final */}
         {resultadoFinal && (
           <div className="rounded-xl border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_8%,transparent)] p-4 mb-6">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4">
               <CheckCircle2
                 size={20}
-                className="text-[var(--status-success)] shrink-0 mt-0.5"
+                className="text-[var(--status-success)] shrink-0 mt-2"
               />
               <div>
-                <p className="text-sm font-bold">
+                <p className="text-cuerpo font-bold">
                   Carga terminada: {resultadoFinal.creados ?? 0} trabajadores
                   nuevos.
                 </p>
-                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                <p className="text-caption text-[var(--text-secondary)] mt-2">
                   {resultadoFinal.omitidos ?? 0} ya existían por RUT ·{" "}
                   {resultadoFinal.errores.length} con error ·{" "}
                   {resultadoFinal.totalFilas} filas leídas.
                 </p>
                 {sinObra && (
-                  <p className="text-xs text-[var(--status-warning)] mt-2">
+                  <p className="text-caption text-[var(--status-warning)] mt-2">
                     Quedaron sin obra asignada. Asígnalos desde la ficha de cada
                     trabajador cuando la obra exista; la nómina y las
                     liquidaciones ya funcionan sin ese dato.
                   </p>
                 )}
-                <div className="flex flex-wrap gap-2 mt-3">
+                <div className="flex flex-wrap gap-2 mt-4">
                   <Link
                     href="/dashboard/rrhh/trabajadores"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-3 py-2 text-xs font-bold"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground,#fff)] px-4 py-2 text-caption font-bold"
                   >
                     Ver nómina
                   </Link>
                   <button
                     type="button"
                     onClick={() => setResultadoFinal(null)}
-                    className="rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs font-bold"
+                    className="rounded-lg border border-[var(--border-default)] px-4 py-2 text-caption font-bold"
                   >
                     Cargar otro archivo
                   </button>
@@ -280,22 +280,22 @@ export default function ImportarNominaPage() {
         {!resultadoFinal && (
           <>
             {/* Paso 1: archivo */}
-            <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5 mb-4">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground,#fff)] text-[10px] font-black grid place-items-center">
+            <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-6 mb-4">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground,#fff)] text-caption font-black grid place-items-center">
                   1
                 </span>
-                <h2 className="text-sm font-bold">Sube la planilla</h2>
+                <h2 className="text-cuerpo font-bold">Sube la planilla</h2>
                 <button
                   type="button"
                   onClick={descargarPlantilla}
-                  className="ml-auto inline-flex min-h-6 items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="ml-auto inline-flex min-h-6 items-center gap-2 text-caption font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <Download size={14} />
                   Descargar plantilla
                 </button>
               </div>
-              <p className="text-xs text-[var(--text-muted)] mb-4">
+              <p className="text-caption text-[var(--text-muted)] mb-4">
                 Acepta .xlsx o .csv. Si tu planilla viene de Excel, guárdala
                 como CSV UTF-8 o súbela directamente en .xlsx.
               </p>
@@ -323,7 +323,7 @@ export default function ImportarNominaPage() {
                       size={22}
                       className="animate-spin text-[var(--text-muted)]"
                     />
-                    <span className="text-sm text-[var(--text-secondary)]">
+                    <span className="text-cuerpo text-[var(--text-secondary)]">
                       Leyendo archivo…
                     </span>
                   </>
@@ -333,22 +333,22 @@ export default function ImportarNominaPage() {
                       size={24}
                       className="text-[var(--status-success)]"
                     />
-                    <span className="text-sm font-bold">{nombreArchivo}</span>
-                    <span className="text-xs text-[var(--text-muted)]">
+                    <span className="text-cuerpo font-bold">{nombreArchivo}</span>
+                    <span className="text-caption text-[var(--text-muted)]">
                       {archivo.filas.length} filas ·{" "}
                       {archivo.encabezados.length} columnas
                     </span>
-                    <span className="text-[11px] text-[var(--text-muted)] underline underline-offset-2">
+                    <span className="text-caption text-[var(--text-muted)] underline underline-offset-2">
                       Elegir otro archivo
                     </span>
                   </>
                 ) : (
                   <>
                     <Upload size={24} className="text-[var(--text-muted)]" />
-                    <span className="text-sm font-semibold">
+                    <span className="text-cuerpo font-semibold">
                       Haz click o arrastra el archivo acá
                     </span>
-                    <span className="text-xs text-[var(--text-muted)]">
+                    <span className="text-caption text-[var(--text-muted)]">
                       .xlsx o .csv, hasta 5.000 filas
                     </span>
                   </>
@@ -358,26 +358,26 @@ export default function ImportarNominaPage() {
 
             {/* Paso 2: mapeo y destino */}
             {archivo && mapeo && (
-              <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5 mb-4">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground,#fff)] text-[10px] font-black grid place-items-center">
+              <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-6 mb-4">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground,#fff)] text-caption font-black grid place-items-center">
                     2
                   </span>
-                  <h2 className="text-sm font-bold">
+                  <h2 className="text-cuerpo font-bold">
                     Revisa las columnas y el destino
                   </h2>
                 </div>
-                <p className="text-xs text-[var(--text-muted)] mb-4">
+                <p className="text-caption text-[var(--text-muted)] mb-4">
                   Detectamos las columnas por su nombre. Si alguna quedó mal,
                   cámbiala acá. Las marcadas con * son obligatorias.
                 </p>
 
-                <div className="grid gap-3 @md:grid-cols-2">
+                <div className="grid gap-4 @md:grid-cols-2">
                   {(
                     Object.keys(ETIQUETAS_CAMPO) as Array<keyof MapeoNómina>
                   ).map((campo) => (
                     <label key={campo} className="block">
-                      <span className="block text-xs font-semibold mb-1">
+                      <span className="block text-caption font-semibold mb-2">
                         {ETIQUETAS_CAMPO[campo]}
                         {CAMPOS_OBLIGATORIOS.includes(campo) && (
                           <span className="text-[var(--status-error)]"> *</span>
@@ -390,7 +390,7 @@ export default function ImportarNominaPage() {
                             prev ? { ...prev, [campo]: e.target.value } : prev,
                           )
                         }
-                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-[var(--primary)]"
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 px-4 text-cuerpo focus:outline-none focus:border-[var(--primary)]"
                       >
                         <option value="">— Sin usar —</option>
                         {archivo.encabezados.map((h) => (
@@ -404,20 +404,20 @@ export default function ImportarNominaPage() {
                 </div>
 
                 {faltantes.length > 0 && (
-                  <div className="mt-4 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-3 text-xs">
+                  <div className="mt-4 rounded-lg border border-[color-mix(in_srgb,var(--status-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 text-caption">
                     Falta asignar: <strong>{faltantes.join(", ")}</strong>.
                   </div>
                 )}
 
                 <label className="block mt-4">
-                  <span className="block text-xs font-semibold mb-1">
+                  <span className="block text-caption font-semibold mb-2">
                     Obra de destino
                   </span>
                   <select
                     value={proyectoId}
                     onChange={(e) => setProyectoId(e.target.value)}
                     disabled={cargandoProyectos}
-                    className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-[var(--primary)] disabled:opacity-60"
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg py-2 px-4 text-cuerpo focus:outline-none focus:border-[var(--primary)] disabled:opacity-60"
                   >
                     <option value="">
                       {cargandoProyectos
@@ -430,7 +430,7 @@ export default function ImportarNominaPage() {
                       </option>
                     ))}
                   </select>
-                  <span className="block text-[11px] text-[var(--text-muted)] mt-1">
+                  <span className="block text-caption text-[var(--text-muted)] mt-2">
                     Opcional. Si todavía no creaste la obra, deja este campo
                     vacío: la nómina queda cargada en la empresa y puedes
                     asignar a cada trabajador más adelante.
@@ -455,48 +455,48 @@ export default function ImportarNominaPage() {
 
             {/* Paso 3: resultado del dry-run */}
             {resultadoRevision && (
-              <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-5">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground,#fff)] text-[10px] font-black grid place-items-center">
+              <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 @md:p-6">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground,#fff)] text-caption font-black grid place-items-center">
                     3
                   </span>
-                  <h2 className="text-sm font-bold">Confirma la carga</h2>
+                  <h2 className="text-cuerpo font-bold">Confirma la carga</h2>
                 </div>
-                <p className="text-xs text-[var(--text-muted)] mb-4">
+                <p className="text-caption text-[var(--text-muted)] mb-4">
                   La revisión no escribió nada. Revisa los números antes de
                   confirmar.
                 </p>
 
-                <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 mb-4">
-                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                <div className="grid grid-cols-2 @md:grid-cols-4 gap-4 mb-4">
+                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-4">
+                    <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       Filas leídas
                     </span>
-                    <p className="text-xl font-black">
+                    <p className="text-titulo font-black">
                       {resultadoRevision.totalFilas}
                     </p>
                   </div>
-                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-4">
+                    <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       Se crearán
                     </span>
-                    <p className="text-xl font-black text-[var(--status-success)]">
+                    <p className="text-titulo font-black text-[var(--status-success)]">
                       {resultadoRevision.aCrear ?? 0}
                     </p>
                   </div>
-                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-4">
+                    <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       Ya existen
                     </span>
-                    <p className="text-xl font-black">
+                    <p className="text-titulo font-black">
                       {resultadoRevision.yaExistentes ?? 0}
                     </p>
                   </div>
-                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                  <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg p-4">
+                    <span className="text-caption font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                       Con error
                     </span>
-                    <p className="text-xl font-black text-[var(--status-error)]">
+                    <p className="text-titulo font-black text-[var(--status-error)]">
                       {resultadoRevision.errores.length}
                     </p>
                   </div>
@@ -504,29 +504,29 @@ export default function ImportarNominaPage() {
 
                 {resumenErrores.length > 0 && (
                   <div className="mb-4">
-                    <p className="text-xs font-bold mb-2 flex items-center gap-1.5">
+                    <p className="text-caption font-bold mb-2 flex items-center gap-2">
                       <AlertTriangle
                         size={14}
                         className="text-[var(--status-warning)]"
                       />
                       {resultadoRevision.errores.length} filas no se importarán
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)] mb-2">
+                    <p className="text-caption text-[var(--text-muted)] mb-2">
                       {resumenErrores
                         .map(([campo, n]) => `${campo}: ${n}`)
                         .join(" · ")}
                     </p>
                     <div className="max-h-56 overflow-auto rounded-lg border border-[var(--border-default)]">
-                      <table className="w-full text-xs">
+                      <table className="w-full text-caption">
                         <thead className="bg-[var(--bg-base)] sticky top-0">
                           <tr>
-                            <th className="text-left px-3 py-2 font-bold">
+                            <th className="text-left px-4 py-2 font-bold">
                               Fila
                             </th>
-                            <th className="text-left px-3 py-2 font-bold">
+                            <th className="text-left px-4 py-2 font-bold">
                               Campo
                             </th>
-                            <th className="text-left px-3 py-2 font-bold">
+                            <th className="text-left px-4 py-2 font-bold">
                               Problema
                             </th>
                           </tr>
@@ -539,11 +539,11 @@ export default function ImportarNominaPage() {
                                 key={`${e.fila}-${e.campo}-${i}`}
                                 className="border-t border-[var(--border-default)]"
                               >
-                                <td className="px-3 py-1.5 font-mono">
+                                <td className="px-4 py-2 font-mono">
                                   {e.fila}
                                 </td>
-                                <td className="px-3 py-1.5">{e.campo}</td>
-                                <td className="px-3 py-1.5 text-[var(--text-secondary)]">
+                                <td className="px-4 py-2">{e.campo}</td>
+                                <td className="px-4 py-2 text-[var(--text-secondary)]">
                                   {e.mensaje}
                                   {e.valorOriginal
                                     ? ` («${e.valorOriginal}»)`
@@ -555,15 +555,15 @@ export default function ImportarNominaPage() {
                       </table>
                     </div>
                     {resultadoRevision.errores.length > 200 && (
-                      <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                      <p className="text-caption text-[var(--text-muted)] mt-2">
                         Mostrando los primeros 200 errores.
                       </p>
                     )}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-[var(--text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     Se importarán{" "}
                     <strong>{resultadoRevision.aCrear ?? 0}</strong>{" "}
                     trabajadores

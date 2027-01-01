@@ -15,7 +15,7 @@ export function B2BLoadingState({
         className="animate-spin text-[var(--text-secondary)]"
         size={20}
       />
-      <p className="text-sm text-[var(--text-secondary)]">{mensaje}</p>
+      <p className="text-cuerpo text-[var(--text-secondary)]">{mensaje}</p>
     </div>
   );
 }
@@ -30,11 +30,11 @@ export function B2BEmptyState({
   return (
     <div className={base} role="status">
       <SearchX aria-hidden className="text-[var(--text-muted)]" size={20} />
-      <p className="text-sm font-semibold text-[var(--text-primary)]">
+      <p className="text-cuerpo font-semibold text-[var(--text-primary)]">
         {titulo}
       </p>
       {detalle ? (
-        <p className="max-w-prose text-xs text-[var(--text-secondary)]">
+        <p className="max-w-prose text-caption text-[var(--text-secondary)]">
           {detalle}
         </p>
       ) : null}
@@ -54,7 +54,7 @@ export function B2BErrorState({
         className="text-[var(--status-error)]"
         size={20}
       />
-      <p className="text-sm text-[var(--status-error)]">{mensaje}</p>
+      <p className="text-cuerpo text-[var(--status-error)]">{mensaje}</p>
     </div>
   );
 }
@@ -67,11 +67,11 @@ export function B2BDetail({
   children: React.ReactNode;
 }) {
   return (
-    <details className="border border-[var(--border-default)] p-3 open:bg-[var(--bg-elevated)]">
-      <summary className="cursor-pointer py-1 text-sm font-semibold text-[var(--text-primary)]">
+    <details className="border border-[var(--border-default)] p-4 open:bg-[var(--bg-elevated)]">
+      <summary className="cursor-pointer py-1 text-cuerpo font-semibold text-[var(--text-primary)]">
         {titulo}
       </summary>
-      <div className="pt-3 text-sm text-[var(--text-secondary)]">
+      <div className="pt-4 text-cuerpo text-[var(--text-secondary)]">
         {children}
       </div>
     </details>

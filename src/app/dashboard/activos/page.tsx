@@ -11,7 +11,6 @@ import {
   Package,
   TrendingUp,
   PieChart as PieChartIcon,
-  AlertTriangle,
   CheckCircle2,
   BarChart3,
   ClipboardList,
@@ -201,77 +200,52 @@ export default function ActivosHubPage() {
           icono={Tractor}
           titulo="Activos y Maquinaria"
           descripcion="Control centralizado de flota, herramientas pesadas y equipos: disponibilidad operativa, mantenciones preventivas y traslados en faena en tiempo real."
+          dato={{
+            valor: loading ? "…" : operativos,
+            unidad: `/ ${loading ? "…" : totalEquipos}`,
+            etiqueta: "Flota de maquinaria operativa",
+            // Sin equipos no hay disponibilidad que medir: dato neutro, no «100 %».
+            nota: loading
+              ? "Cargando…"
+              : totalEquipos === 0
+                ? "Sin registro"
+                : enTaller > 0
+                  ? `${enTaller} en taller (${disponibilidadPct}%)`
+                  : `${disponibilidadPct}% operativo`,
+          }}
         />
 
         {error && (
-          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-3 text-sm">
+          <div className="border border-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] text-[var(--status-error)] p-4 text-cuerpo">
             No se pudieron cargar los datos de la flota. {error} Los
             indicadores de esta página pueden estar incompletos.
           </div>
         )}
 
-        {/* ── ROW 2: Métricas (KPIs Brutalistas de Alta Gama) ── */}
-        <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3 gap-4">
-          {/* Equipos Operativos + Escudo de Disponibilidad */}
-          <B2BPanel relleno="amplio" className="border-[var(--border-default)] flex flex-wrap items-center justify-between gap-4 hover:border-[var(--border-strong)] transition-colors duration-300">
-            <div className="flex flex-col gap-2 min-w-0">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
-                <Tractor size={14} aria-hidden /> Flota de Maquinaria
-              </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)]">
-                {loading ? "…" : operativos}
-                <span className="text-lg text-[var(--text-muted)]">
-                  /{loading ? "…" : totalEquipos}
-                </span>
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
-                Disponibilidad
-              </span>
-              {loading ? (
-                <div className="text-xs font-mono font-bold text-[var(--text-muted)]">
-                  Cargando…
-                </div>
-              ) : totalEquipos === 0 ? (
-                // Sin equipos no hay disponibilidad que medir: dato neutro, no «100 %».
-                <div className="text-xs font-mono font-bold text-[var(--text-muted)]">
-                  Sin registro
-                </div>
-              ) : enTaller > 0 ? (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
-                  <AlertTriangle size={14} aria-hidden /> {enTaller} en taller (
-                  {disponibilidadPct}%)
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] text-[10px] font-mono font-bold text-[var(--text-primary)] transition-colors">
-                  <CheckCircle2 size={14} aria-hidden /> {disponibilidadPct}% operativo
-                </div>
-              )}
-            </div>
-          </B2BPanel>
-
+        {/* ── ROW 2: indicadores secundarios (un solo vidrio; la flota operativa
+            es el dato principal del encabezado) ── */}
+        <div className="grid grid-cols-1 @xl:grid-cols-2 gap-4">
           {/* Mantenimientos Pendientes */}
-          <B2BPanel relleno="amplio" className="border-[var(--border-default)] flex flex-col justify-center gap-2 hover:border-[var(--border-strong)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
+          <B2BPanel data-kpi relleno="amplio" className="border-[var(--border-default)] flex flex-col justify-center gap-2 hover:border-[var(--border-strong)] transition-colors duration-300">
+            <span className="text-caption font-mono font-black text-[var(--text-muted)] uppercase tracking-widest">
               Mantenimiento
             </span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-xs font-mono font-bold text-[var(--text-primary)] transition-colors w-fit">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-caption font-mono font-bold text-[var(--text-primary)] transition-colors w-fit">
               <Wrench size={14} aria-hidden />{" "}
               {loading ? "…" : mantencionesPendientes} Servicios Programados
             </div>
           </B2BPanel>
 
           {/* Equipos en Faena / Despliegue */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card p-6 flex items-center gap-6 @xl:col-span-2 @4xl:col-span-1">
-            <div className="text-4xl font-mono font-black text-[var(--text-primary)] tabular-nums">
+          <div data-kpi className="bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card p-6 flex items-center gap-6">
+            <div className="text-titulo font-mono font-black text-[var(--text-primary)] tabular-nums">
               {loading ? "…" : trasladosActivos}
             </div>
             <div className="flex flex-col">
-              <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              <span className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">
                 Equipos en
               </span>
-              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
+              <span className="text-caption font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Faena / Traslado
               </span>
             </div>
@@ -370,19 +344,19 @@ export default function ActivosHubPage() {
         <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-6">
           {/* Gráfico 1: Estado Operativo de la Flota */}
           <B2BPanel relleno="amplio" className="flex flex-col min-h-[350px] min-w-0">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-4 mb-6">
               <span className="shrink-0 text-[var(--text-secondary)]"><TrendingUp size={20} aria-hidden /></span>
-              <h3 className="text-[17px] font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
+              <h3 className="text-cuerpo font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
                 Estado Operativo de la Flota
               </h3>
             </div>
             <div className="h-64 w-full flex-1">
               {loading ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">
                   Cargando…
                 </div>
               ) : flotaPorEstado.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">
                   Aún no hay equipos registrados.
                 </div>
               ) : (
@@ -443,22 +417,22 @@ export default function ActivosHubPage() {
           {/* Gráfico 2: Composición por Tipo de Maquinaria */}
           <B2BPanel relleno="amplio" className="flex flex-col gap-6 min-h-[350px] min-w-0">
             <div className="w-full flex flex-col gap-4 min-w-0">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-4">
                 <span className="shrink-0 text-[var(--text-secondary)]"><PieChartIcon size={20} aria-hidden /></span>
-                <h3 className="text-[17px] font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
+                <h3 className="text-cuerpo font-semibold text-[var(--text-primary)] tracking-tight min-w-0 break-words">
                   Composición por Categoría
                 </h3>
               </div>
-              <div className="flex flex-col gap-3 pl-2 max-h-40 overflow-y-auto">
+              <div className="flex flex-col gap-4 pl-2 max-h-40 overflow-y-auto">
                 {flotaPorTipo.length === 0 ? (
-                  <div className="text-xs font-mono text-[var(--text-muted)]">
+                  <div className="text-caption font-mono text-[var(--text-muted)]">
                     Sin datos registrados.
                   </div>
                 ) : (
                   flotaPorTipo.map((item) => (
                     <div
                       key={item.name}
-                      className="flex items-center gap-3 text-xs font-mono font-bold text-[var(--text-primary)]"
+                      className="flex items-center gap-4 text-caption font-mono font-bold text-[var(--text-primary)]"
                     >
                       <div
                         className="w-2.5 h-2.5 border border-[var(--text-primary)] shrink-0"
@@ -475,11 +449,11 @@ export default function ActivosHubPage() {
             </div>
             <div className="h-64 w-full min-w-0">
               {loading ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">
                   Cargando…
                 </div>
               ) : flotaPorTipo.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-mono text-[var(--text-muted)]">
+                <div className="h-full flex items-center justify-center text-cuerpo font-mono text-[var(--text-muted)]">
                   Sin datos.
                 </div>
               ) : (

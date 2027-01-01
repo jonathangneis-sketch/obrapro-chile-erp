@@ -33,13 +33,13 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
   const upToDate = analizada && !desactualizada;
 
   return (
-    <B2BPanel relleno="normal" className="space-y-3">
-      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+    <B2BPanel relleno="normal" className="space-y-4">
+      <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
         <div className="min-w-0">
-          <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+          <h3 className="font-display text-titulo font-semibold text-[var(--text-primary)]">
             {!analizada ? "Analizar los documentos" : desactualizada ? "El análisis quedó desactualizado" : "Análisis al día"}
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-caption leading-relaxed text-[var(--text-secondary)]">
             {!analizada
               ? "El asistente lee todos los documentos juntos y arma riesgos, conflictos y lo que no está. Cada cita se comprueba después contra el texto original."
               : desactualizada
@@ -70,8 +70,8 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
       </div>
 
       {confirmarForzar && (
-        <div className="flex flex-wrap items-center gap-2 border border-[var(--border-default)] p-3" role="alertdialog" aria-label="Confirmar nuevo análisis">
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-2 border border-[var(--border-default)] p-4" role="alertdialog" aria-label="Confirmar nuevo análisis">
+          <p className="min-w-0 flex-1 text-caption leading-relaxed text-[var(--text-secondary)]">
             Se generará un análisis nuevo y <strong>se perderán las ediciones y descartes</strong> que hiciste a los riesgos. Consume una consulta del plan.
           </p>
           <B2BButton
@@ -92,7 +92,7 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
       )}
 
       {!puedeAnalizar && motivoBloqueo && !upToDate && (
-        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{motivoBloqueo}</p>
+        <p className="text-caption leading-relaxed text-[var(--text-secondary)]">{motivoBloqueo}</p>
       )}
 
       {analizando && (
@@ -100,7 +100,7 @@ export function BarraAnalisis({ analizada, desactualizada, analizando, puedeAnal
           <div className="h-1.5 w-full overflow-hidden bg-[var(--border-default)]">
             <div className="h-full w-1/3 animate-pulse bg-[var(--ink)]" />
           </div>
-          <p className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <p className="font-mono text-caption uppercase tracking-wider text-[var(--text-secondary)]">
             Leyendo los documentos y verificando las citas · <Cronometro /> · puede tardar unos minutos; no cierres esta página.
           </p>
         </div>

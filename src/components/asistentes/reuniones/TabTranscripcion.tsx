@@ -44,7 +44,7 @@ export function TabTranscripcion({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Panel
         titulo={t ? "Reemplazar transcripción" : "Cargar transcripción"}
         nota="Archivos .txt, .vtt, .srt o .docx (máx. 5 MB), o texto pegado. El asistente trabaja sobre texto: no transcribe audio ni video."
@@ -71,12 +71,12 @@ export function TabTranscripcion({
               </label>
             </div>
             <div>
-              <label htmlFor="texto-transcripcion" className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+              <label htmlFor="texto-transcripcion" className="mb-2 block font-mono text-caption font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                 O pegar el texto
               </label>
               <textarea
                 id="texto-transcripcion"
-                className={`${INPUT} min-h-40 font-mono text-[12.5px]`}
+                className={`${INPUT} min-h-40 font-mono text-caption`}
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
                 placeholder={"[00:01:10] Lucía Vera: Me comprometo a entregar los planos el viernes…"}
@@ -100,12 +100,12 @@ export function TabTranscripcion({
           nota={`${t.segmentos} segmento(s) · ${t.caracteres.toLocaleString("es-CL")} caracteres · formato ${t.formato}${t.nombreArchivo ? ` · ${t.nombreArchivo}` : ""}`}
         >
           {t.hablantes.length > 0 ? (
-            <p className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
+            <p className="mb-4 flex flex-wrap items-center gap-2 text-caption text-[var(--text-secondary)]">
               Hablantes detectados: {t.hablantes.map((h) => <Etiqueta key={h}>{h}</Etiqueta>)}
             </p>
           ) : null}
           {t.advertencias.map((a) => (
-            <div key={a} className="mb-3">
+            <div key={a} className="mb-4">
               <Aviso>{a}</Aviso>
             </div>
           ))}
@@ -114,19 +114,19 @@ export function TabTranscripcion({
               <li
                 key={s.n}
                 id={`seg-${s.n}`}
-                className={`flex gap-3 py-3 ${segmentoDestacado === s.n ? "bg-[var(--bg-elevated)] outline outline-2 outline-[var(--primary)]" : ""}`}
+                className={`flex gap-4 py-4 ${segmentoDestacado === s.n ? "bg-[var(--bg-elevated)] outline outline-2 outline-[var(--primary)]" : ""}`}
               >
-                <span className="flex w-10 shrink-0 items-start gap-1 font-mono text-[11px] text-[var(--text-muted)]">
-                  <FileText size={12} className="mt-0.5" aria-hidden />
+                <span className="flex w-10 shrink-0 items-start gap-2 font-mono text-caption text-[var(--text-muted)]">
+                  <FileText size={12} className="mt-2" aria-hidden />
                   {s.n}
                 </span>
                 <div className="min-w-0 flex-1">
                   {s.hablante || s.inicio ? (
-                    <p className="font-mono text-[10.5px] uppercase tracking-wide text-[var(--text-secondary)]">
+                    <p className="font-mono text-caption uppercase tracking-wide text-[var(--text-secondary)]">
                       {[s.hablante, s.inicio].filter(Boolean).join(" · ")}
                     </p>
                   ) : null}
-                  <p className="break-words text-[13.5px] leading-relaxed text-[var(--text-primary)]">{s.texto}</p>
+                  <p className="break-words text-caption leading-relaxed text-[var(--text-primary)]">{s.texto}</p>
                 </div>
               </li>
             ))}

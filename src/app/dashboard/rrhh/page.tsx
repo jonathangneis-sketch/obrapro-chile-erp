@@ -55,14 +55,15 @@ export default function RrhhHubPage() {
   const alertas = vencimientos.loading ? "…" : vencimientos.error ? "N/D" : String(vencimientos.pendientes);
   const proximos = resumirProximos(vencimientos.alertas);
 
+  // Dato principal: la dotación activa (antes, la primera celda de la franja).
+  const datoDotacion = {
+    href: "/dashboard/rrhh/trabajadores",
+    valor: valor(dotacion),
+    etiqueta: "Trabajadores activos",
+    nota: subcontratos === null || subcontratos === "error" ? undefined : `${subcontratos} subcontrato${subcontratos === 1 ? "" : "s"}`,
+  };
+
   const kpis: CeldaKpi[] = [
-    {
-      href: "/dashboard/rrhh/trabajadores",
-      icono: Users,
-      valor: valor(dotacion),
-      etiqueta: "Activos",
-      detalle: subcontratos === null || subcontratos === "error" ? undefined : `${subcontratos} subcontrato${subcontratos === 1 ? "" : "s"}`,
-    },
     {
       href: "/dashboard/rrhh/asistencia",
       icono: Clock,
@@ -83,7 +84,7 @@ export default function RrhhHubPage() {
   return (
     <div className="flex min-h-full flex-col bg-[var(--bg-base)] p-4 @md:p-6 @4xl:p-8">
       <div className="mx-auto w-full max-w-[1400px] space-y-4 @md:space-y-6">
-        <EncabezadoPagina icono={Users} titulo="Capital Humano" descripcion="Personal, contratos y remuneraciones" />
+        <EncabezadoPagina icono={Users} titulo="Capital Humano" descripcion="Personal, contratos y remuneraciones" dato={datoDotacion} />
 
         {/* En escritorio ancho: columna principal + columna lateral de alertas.
             En celular y tablet: una columna en orden KPI → alertas → accesos →

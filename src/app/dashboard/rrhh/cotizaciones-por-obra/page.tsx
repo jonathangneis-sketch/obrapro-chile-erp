@@ -146,7 +146,7 @@ export default function CotizacionesPorObraPage() {
     return (
       <div className="flex items-center justify-center py-24 px-4">
         <div className="rounded-2xl p-10 max-w-md text-center" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
-          <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
             Sesión sin organización resuelta. Vuelve a iniciar sesión.
           </p>
         </div>
@@ -157,10 +157,10 @@ export default function CotizacionesPorObraPage() {
   if (!puedeVer) {
     return (
       <div className="flex items-center justify-center py-24 px-4">
-        <div className="rounded-2xl p-10 max-w-md text-center flex flex-col items-center gap-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
+        <div className="rounded-2xl p-10 max-w-md text-center flex flex-col items-center gap-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
           <ShieldOff size={28} style={{ color: "var(--text-muted)" }} />
-          <p className="text-[13px] font-bold" style={{ color: "var(--text-primary)" }}>No tienes acceso a este reporte</p>
-          <p className="text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-caption font-bold" style={{ color: "var(--text-primary)" }}>No tienes acceso a este reporte</p>
+          <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
             Las cotizaciones pagadas por obra requieren permisos de RRHH.
           </p>
         </div>
@@ -179,31 +179,31 @@ export default function CotizacionesPorObraPage() {
           titulo="Cotizaciones previsionales pagadas por obra"
           descripcion="AFP, Salud y AFC efectivamente enterados (trabajador + empleador) por obra y periodo, desde liquidaciones reales."
           acciones={
-              <div className="flex w-full flex-wrap items-end gap-3">
-                <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+              <div className="flex w-full flex-wrap items-end gap-4">
+                <label className="flex flex-col gap-2 text-caption font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                   Desde
                   <input
                     type="month"
                     value={periodoDesde}
                     onChange={(e) => setPeriodoDesde(e.target.value)}
-                    className="rounded-lg py-1.5 px-3 text-xs"
+                    className="rounded-lg py-2 px-4 text-caption"
                     style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                <label className="flex flex-col gap-2 text-caption font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                   Hasta
                   <input
                     type="month"
                     value={periodoHasta}
                     onChange={(e) => setPeriodoHasta(e.target.value)}
-                    className="rounded-lg py-1.5 px-3 text-xs"
+                    className="rounded-lg py-2 px-4 text-caption"
                     style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
                   />
                 </label>
                 <button
                   onClick={() => void cargar(organizationId, periodoDesde, periodoHasta)}
                   disabled={loading}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-opacity disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-caption font-bold transition-opacity disabled:opacity-50"
                   style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }}
                 >
                   {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
@@ -212,7 +212,7 @@ export default function CotizacionesPorObraPage() {
                 <button
                   onClick={handleExportarPDF}
                   disabled={loading || exportando || filas.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold transition-opacity disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-caption font-bold transition-opacity disabled:opacity-50"
                   style={{ background: "var(--primary)", color: "var(--text-inverse)" }}
                 >
                   {exportando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
@@ -224,14 +224,14 @@ export default function CotizacionesPorObraPage() {
 
         {/* Honestidad sobre fuente y cobertura */}
         <div
-          className="flex items-start gap-3 rounded-xl px-4 py-3"
+          className="flex items-start gap-4 rounded-xl px-4 py-4"
           style={{
             background: "color-mix(in srgb, var(--status-warning) 8%, transparent)",
             border: "1px solid color-mix(in srgb, var(--status-warning) 25%, transparent)",
           }}
         >
-          <Info size={14} className="mt-0.5 shrink-0" style={{ color: "var(--status-warning)" }} />
-          <div className="text-[10.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          <Info size={14} className="mt-2 shrink-0" style={{ color: "var(--status-warning)" }} />
+          <div className="text-caption leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             <strong style={{ color: "var(--text-primary)" }}>Fuente: liquidaciones emitidas, no el Cost Ledger.</strong>{" "}
             Este comprobante suma las cotizaciones de liquidaciones con estado &quot;emitida&quot; o &quot;pagada&quot;
             (nunca borrador) dentro del rango elegido. El cargo empleador (SIS/Mutual/AFC/CCAF) solo existe en
@@ -253,7 +253,7 @@ export default function CotizacionesPorObraPage() {
 
         {error && (
           <div
-            className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-[11px]"
+            className="flex items-center gap-2 rounded-xl px-4 py-4 text-caption"
             style={{
               background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
               border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
@@ -266,7 +266,7 @@ export default function CotizacionesPorObraPage() {
 
         {hayIncompletas && (
           <div
-            className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-[11px]"
+            className="flex items-center gap-2 rounded-xl px-4 py-4 text-caption"
             style={{
               background: "color-mix(in srgb, var(--status-warning) 10%, transparent)",
               border: "1px solid color-mix(in srgb, var(--status-warning) 25%, transparent)",
@@ -278,28 +278,28 @@ export default function CotizacionesPorObraPage() {
         )}
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 @xl:grid-cols-3 gap-3">
-          <div className="rounded-xl p-3.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>Cotización trabajador</p>
-            <p className="font-mono text-lg font-semibold tabular-nums truncate" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.trabajador)}</p>
+        <div className="grid grid-cols-1 @xl:grid-cols-3 gap-4">
+          <div className="rounded-xl p-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+            <p className="text-caption font-bold uppercase tracking-[0.1em] mb-2" style={{ color: "var(--text-muted)" }}>Cotización trabajador</p>
+            <p className="font-mono text-titulo font-semibold tabular-nums truncate" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.trabajador)}</p>
           </div>
-          <div className="rounded-xl p-3.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>Cotización empleador</p>
-            <p className="font-mono text-lg font-semibold tabular-nums truncate" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.empleador)}</p>
+          <div className="rounded-xl p-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+            <p className="text-caption font-bold uppercase tracking-[0.1em] mb-2" style={{ color: "var(--text-muted)" }}>Cotización empleador</p>
+            <p className="font-mono text-titulo font-semibold tabular-nums truncate" style={{ color: "var(--text-primary)" }}>{loading ? "—" : fmt(totales.empleador)}</p>
           </div>
-          <div className="rounded-xl p-3.5" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>Total enterado</p>
-            <p className="font-mono text-lg font-semibold tabular-nums truncate" style={{ color: "var(--primary)" }}>{loading ? "—" : fmt(totales.general)}</p>
+          <div className="rounded-xl p-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+            <p className="text-caption font-bold uppercase tracking-[0.1em] mb-2" style={{ color: "var(--text-muted)" }}>Total enterado</p>
+            <p className="font-mono text-titulo font-semibold tabular-nums truncate" style={{ color: "var(--primary)" }}>{loading ? "—" : fmt(totales.general)}</p>
           </div>
         </div>
 
         {/* Tabla */}
         <div className="rounded-2xl overflow-hidden" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-            <h2 className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+            <h2 className="text-caption font-bold uppercase tracking-wider flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
               <Building2 size={14} /> Cotizaciones por obra y periodo
             </h2>
-            <span className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>Orden: periodo más reciente primero</span>
+            <span className="text-caption" style={{ color: "var(--text-muted)" }}>Orden: periodo más reciente primero</span>
           </div>
 
           {loading ? (
@@ -308,14 +308,14 @@ export default function CotizacionesPorObraPage() {
             </div>
           ) : error ? (
             <div className="px-6 py-16 text-center">
-              <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
                 No se pudo calcular el resumen. Usa «Actualizar» para reintentar.
               </p>
             </div>
           ) : filas.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <ShieldCheck size={26} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-              <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+              <ShieldCheck size={26} className="mx-auto mb-4" style={{ color: "var(--text-muted)" }} />
+              <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
                 No hay liquidaciones emitidas en el rango {periodoDesde} — {periodoHasta}.
               </p>
             </div>
@@ -327,7 +327,7 @@ export default function CotizacionesPorObraPage() {
                     {["Obra", "Periodo", "Trabajadores", "Cotiz. trabajador", "Cotiz. empleador", "Total"].map((h) => (
                       <th
                         key={h}
-                        className="px-3 py-2.5 align-bottom text-[9.5px] font-bold uppercase tracking-wider"
+                        className="px-4 py-2 align-bottom text-caption font-bold uppercase tracking-wider"
                         style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-default)", color: "var(--text-secondary)" }}
                       >
                         {h}
@@ -344,24 +344,24 @@ export default function CotizacionesPorObraPage() {
                       transition={{ duration: 0.2, delay: i * 0.03 }}
                       style={{ borderTop: "1px solid var(--border-subtle)" }}
                     >
-                      <td className="px-3 py-3 align-top">
-                        <div className="text-[12px] font-semibold" style={{ color: "var(--text-primary)" }}>{f.obraNombre}</div>
+                      <td className="px-4 py-4 align-top">
+                        <div className="text-caption font-semibold" style={{ color: "var(--text-primary)" }}>{f.obraNombre}</div>
                         {f.rutObra && (
-                          <div className="text-[9.5px] mt-0.5 font-mono" style={{ color: "var(--text-muted)" }}>RUT obra: {f.rutObra}</div>
+                          <div className="text-caption mt-2 font-mono" style={{ color: "var(--text-muted)" }}>RUT obra: {f.rutObra}</div>
                         )}
                       </td>
-                      <td className="px-3 py-3 align-top font-mono text-[11.5px]" style={{ color: "var(--text-secondary)" }}>{f.periodo}</td>
-                      <td className="px-3 py-3 align-top font-mono text-[11.5px]" style={{ color: "var(--text-secondary)" }}>{f.cantidadTrabajadores}</td>
-                      <td className="px-3 py-3 align-top font-mono text-[12px] font-bold" style={{ color: "var(--text-primary)" }}>{fmt(f.totalTrabajador)}</td>
-                      <td className="px-3 py-3 align-top font-mono text-[12px]" style={{ color: "var(--text-primary)" }}>
+                      <td className="px-4 py-4 align-top font-mono text-caption" style={{ color: "var(--text-secondary)" }}>{f.periodo}</td>
+                      <td className="px-4 py-4 align-top font-mono text-caption" style={{ color: "var(--text-secondary)" }}>{f.cantidadTrabajadores}</td>
+                      <td className="px-4 py-4 align-top font-mono text-caption font-bold" style={{ color: "var(--text-primary)" }}>{fmt(f.totalTrabajador)}</td>
+                      <td className="px-4 py-4 align-top font-mono text-caption" style={{ color: "var(--text-primary)" }}>
                         {fmt(f.totalEmpleador)}
                         {f.costoEmpleadorIncompleto && (
-                          <span className="inline-flex items-center gap-1 ml-2 text-[9.5px] font-bold" style={{ color: "var(--status-warning)" }}>
+                          <span className="inline-flex items-center gap-2 ml-2 text-caption font-bold" style={{ color: "var(--status-warning)" }}>
                             <AlertTriangle size={10} /> incompleto
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-3 align-top font-mono text-[12.5px] font-bold" style={{ color: "var(--primary)" }}>{fmt(f.totalGeneral)}</td>
+                      <td className="px-4 py-4 align-top font-mono text-caption font-bold" style={{ color: "var(--primary)" }}>{fmt(f.totalGeneral)}</td>
                     </motion.tr>
                   ))}
                 </tbody>
@@ -370,7 +370,7 @@ export default function CotizacionesPorObraPage() {
           )}
         </div>
 
-        <p className="text-[9.5px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+        <p className="text-caption leading-relaxed" style={{ color: "var(--text-muted)" }}>
           Fuente: <code>resumenCotizacionesPorObra</code> (dominio) sobre liquidaciones emitidas de la organización.
           &quot;Cotiz. trabajador&quot; = AFP + Salud + AFC descontados del líquido. &quot;Cotiz. empleador&quot; = SIS + Mutual +
           AFC empleador + CCAF + cotización Ley 21.735 cuando la liquidación registra `costoEmpleador`.

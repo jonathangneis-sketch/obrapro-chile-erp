@@ -27,9 +27,9 @@ function Campo({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1">
+    <label className="flex min-w-0 flex-col gap-2">
       <span
-        className="text-[10px] font-medium"
+        className="text-caption font-medium"
         style={{ color: "var(--text-secondary)" }}
       >
         {etiqueta}
@@ -130,9 +130,9 @@ function Bloque({
   children: React.ReactNode;
 }) {
   return (
-    <details className="border-b border-[var(--border-subtle)] py-3 last:border-b-0">
+    <details className="border-b border-[var(--border-subtle)] py-4 last:border-b-0">
       <summary
-        className="cursor-pointer py-1 text-[12px] font-semibold"
+        className="cursor-pointer py-1 text-caption font-semibold"
         style={{ color: "var(--text-primary)" }}
       >
         {titulo}{" "}
@@ -143,7 +143,7 @@ function Bloque({
           {cita}
         </span>
       </summary>
-      <div className="mt-3 grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         {children}
       </div>
     </details>
@@ -230,13 +230,13 @@ export default function PliegosRICDeclaraciones({
     <B2BPanel relleno="normal" marcas>
       <div className="mb-2">
         <h3
-          className="text-[13px] font-semibold"
+          className="text-caption font-semibold"
           style={{ color: "var(--text-primary)" }}
         >
           Declaraciones adicionales por pliego
         </h3>
         <p
-          className="mt-1 text-[11px] leading-relaxed"
+          className="mt-2 text-caption leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
           Completa solo los bloques aplicables. Los datos se guardan en esta
@@ -658,9 +658,9 @@ export default function PliegosRICDeclaraciones({
             })
           }
         />
-        <div className="col-span-full border-t border-[var(--border-subtle)] pt-3">
+        <div className="col-span-full border-t border-[var(--border-subtle)] pt-4">
           <p
-            className="mb-2 text-[11px] font-semibold"
+            className="mb-2 text-caption font-semibold"
             style={{ color: "var(--text-primary)" }}
           >
             Áreas clasificadas
@@ -754,7 +754,7 @@ export default function PliegosRICDeclaraciones({
               <button
                 type="button"
                 onClick={agregarZona}
-                className="min-h-10 border border-[var(--border-default)] px-3 text-[11px] font-semibold"
+                className="min-h-10 border border-[var(--border-default)] px-4 text-caption font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Agregar zona
@@ -981,9 +981,9 @@ export default function PliegosRICDeclaraciones({
           valor={irve.sgcInstalado}
           onChange={(v) => patchBlock("irve", { sgcInstalado: v })}
         />
-        <div className="col-span-full border-t border-[var(--border-subtle)] pt-3">
+        <div className="col-span-full border-t border-[var(--border-subtle)] pt-4">
           <p
-            className="mb-2 text-[11px] font-semibold"
+            className="mb-2 text-caption font-semibold"
             style={{ color: "var(--text-primary)" }}
           >
             SAVE declarados
@@ -1085,7 +1085,7 @@ export default function PliegosRICDeclaraciones({
               <button
                 type="button"
                 onClick={agregarSave}
-                className="min-h-10 border border-[var(--border-default)] px-3 text-[11px] font-semibold"
+                className="min-h-10 border border-[var(--border-default)] px-4 text-caption font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Agregar SAVE

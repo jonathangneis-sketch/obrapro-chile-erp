@@ -152,7 +152,7 @@ function KpiCard({
         background: "var(--bg-surface)",
         border: "1px solid var(--border-default)",
         borderRadius: 16,
-        padding: "18px 20px",
+        padding: "16px 24px",
       }}
     >
       <div
@@ -160,7 +160,7 @@ function KpiCard({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: 12,
+          marginBottom: 16,
         }}
       >
         <span
@@ -201,7 +201,7 @@ function KpiCard({
         {value}
       </div>
       {sub && (
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4.0 }}>
           {sub}
         </div>
       )}
@@ -475,7 +475,7 @@ export default function TabReporteGlobal() {
 
   // ─── Estilos reutilizables ──────────────────────────────────────────────────
   const inputStyle: React.CSSProperties = {
-    padding: "9px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: 8,
@@ -491,7 +491,7 @@ export default function TabReporteGlobal() {
     textTransform: "uppercase",
     color: "var(--text-muted)",
     display: "block",
-    marginBottom: 6,
+    marginBottom: 8,
   };
 
   const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
@@ -511,8 +511,8 @@ export default function TabReporteGlobal() {
           justifyContent: "space-between",
           alignItems: "flex-end",
           flexWrap: "wrap",
-          gap: 20,
-          marginBottom: 36,
+          gap: 24,
+          marginBottom: 40,
         }}
       >
         <div
@@ -554,7 +554,7 @@ export default function TabReporteGlobal() {
               style={{
                 color: "var(--text-secondary)",
                 fontSize: 13,
-                margin: "4px 0 0",
+                margin: "4.0px 0 0",
               }}
             >
               Registro interno · Hash SHA-256 · Ley 40 Horas
@@ -573,11 +573,11 @@ export default function TabReporteGlobal() {
       <div
         style={{
           display: "flex",
-          gap: 2,
+          gap: 8,
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
           borderRadius: 12,
-          padding: 4,
+          padding: 4.0,
           marginBottom: 32,
           width: "fit-content",
           maxWidth: "100%",
@@ -593,8 +593,8 @@ export default function TabReporteGlobal() {
               alignItems: "center",
               flexShrink: 0,
               whiteSpace: "nowrap",
-              gap: 7,
-              padding: "9px 18px",
+              gap: 8,
+              padding: "8px 16px",
               borderRadius: 8,
               border: "none",
               cursor: "pointer",
@@ -624,7 +624,7 @@ export default function TabReporteGlobal() {
             <div
               style={{
                 display: "flex",
-                gap: 12,
+                gap: 16,
                 marginBottom: 24,
                 flexWrap: "wrap",
                 alignItems: "flex-end",
@@ -661,8 +661,8 @@ export default function TabReporteGlobal() {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 6,
-                  padding: "9px 16px",
+                  gap: 8,
+                  padding: "8px 16px",
                   background: "var(--bg-elevated)",
                   border: "1px solid var(--border-default)",
                   borderRadius: 8,
@@ -689,8 +689,8 @@ export default function TabReporteGlobal() {
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: 14,
-                marginBottom: 28,
+                gap: 16,
+                marginBottom: 32,
               }}
             >
               <KpiCard
@@ -785,7 +785,7 @@ export default function TabReporteGlobal() {
                   <Clock
                     size={32}
                     color="var(--text-muted)"
-                    style={{ margin: "0 auto 12px", display: "block" }}
+                    style={{ margin: "0 auto 16px", display: "block" }}
                   />
                   <p
                     style={{
@@ -826,7 +826,7 @@ export default function TabReporteGlobal() {
                             <th
                               key={h}
                               style={{
-                                padding: "12px 16px",
+                                padding: "16px 16px",
                                 fontSize: 10,
                                 fontWeight: 900,
                                 color: "var(--text-muted)",
@@ -859,7 +859,7 @@ export default function TabReporteGlobal() {
                               (e.currentTarget.style.background = "transparent")
                             }
                           >
-                            <td style={{ padding: "13px 16px" }}>
+                            <td style={{ padding: "16px 16px" }}>
                               <div
                                 style={{
                                   fontSize: 13,
@@ -881,7 +881,7 @@ export default function TabReporteGlobal() {
                             </td>
                             <td
                               style={{
-                                padding: "13px 16px",
+                                padding: "16px 16px",
                                 fontFamily: "monospace",
                                 fontSize: 13,
                                 fontWeight: 700,
@@ -890,13 +890,13 @@ export default function TabReporteGlobal() {
                             >
                               {formatHora(m.timestamp)}
                             </td>
-                            <td style={{ padding: "13px 16px" }}>
+                            <td style={{ padding: "16px 16px" }}>
                               <span
                                 style={{
                                   display: "inline-flex",
                                   alignItems: "center",
-                                  gap: 5,
-                                  padding: "3px 8px",
+                                  gap: 8,
+                                  padding: "3.0px 8px",
                                   borderRadius: 6,
                                   background: `color-mix(in srgb, ${tipoColor(m.tipo)} 12%, transparent)`,
                                   border: `1px solid color-mix(in srgb, ${tipoColor(m.tipo)} 30%, transparent)`,
@@ -918,14 +918,14 @@ export default function TabReporteGlobal() {
                             </td>
                             <td
                               style={{
-                                padding: "13px 16px",
+                                padding: "16px 16px",
                                 fontSize: 11,
                                 color: "var(--text-secondary)",
                               }}
                             >
                               {METODO_LABELS[m.metodo]}
                             </td>
-                            <td style={{ padding: "13px 16px" }}>
+                            <td style={{ padding: "16px 16px" }}>
                               {m.dentroGeocerca === null ? (
                                 <span
                                   style={{
@@ -940,7 +940,7 @@ export default function TabReporteGlobal() {
                                   style={{
                                     display: "inline-flex",
                                     alignItems: "center",
-                                    gap: 4,
+                                    gap: 8,
                                       fontSize: 11,
                                       color: "var(--status-success)",
                                       fontWeight: 600,
@@ -953,7 +953,7 @@ export default function TabReporteGlobal() {
                                     style={{
                                       display: "inline-flex",
                                       alignItems: "center",
-                                      gap: 4,
+                                      gap: 8,
                                       fontSize: 11,
                                       color: "var(--status-warning)",
                                       fontWeight: 600,
@@ -966,10 +966,10 @@ export default function TabReporteGlobal() {
                                   </span>
                                 )}
                               </td>
-                              <td style={{ padding: "13px 16px" }}>
+                              <td style={{ padding: "16px 16px" }}>
                                 <span
                                   style={{
-                                    padding: "3px 8px",
+                                    padding: "3.0px 8px",
                                     borderRadius: 4,
                                     background:
                                       m.estado === "valido"
@@ -989,7 +989,7 @@ export default function TabReporteGlobal() {
                             </td>
                             <td
                               style={{
-                                padding: "13px 16px",
+                                padding: "16px 16px",
                                 fontFamily: "monospace",
                                 fontSize: 10,
                                 color: "var(--text-muted)",
@@ -1024,7 +1024,7 @@ export default function TabReporteGlobal() {
             >
               {/* Config */}
               <div
-                style={{ display: "flex", flexDirection: "column", gap: 20 }}
+                style={{ display: "flex", flexDirection: "column", gap: 24 }}
               >
                 <div
                   style={{
@@ -1039,7 +1039,7 @@ export default function TabReporteGlobal() {
                       fontSize: 14,
                       fontWeight: 700,
                       color: "var(--text-primary)",
-                      margin: "0 0 20px",
+                      margin: "0 0 24px",
                     }}
                   >
                     Configurar QR por Proyecto
@@ -1079,7 +1079,7 @@ export default function TabReporteGlobal() {
                       style={{
                         fontSize: 11,
                         color: "var(--text-muted)",
-                        marginTop: 4,
+                        marginTop: 4.0,
                       }}
                     >
                       250m urbano · 500m faena remota
@@ -1088,8 +1088,8 @@ export default function TabReporteGlobal() {
                   <div
                     className="grid grid-cols-1 @md:grid-cols-2"
                     style={{
-                      gap: 12,
-                      marginBottom: 20,
+                      gap: 16,
+                      marginBottom: 24,
                     }}
                   >
                     <div>
@@ -1128,7 +1128,7 @@ export default function TabReporteGlobal() {
                     disabled={!proyectoQR || qrLoading}
                     style={{
                       width: "100%",
-                      padding: "11px",
+                      padding: "8px",
                       borderRadius: "999px",
                       background: "var(--primary)",
                       color: "var(--text-inverse)",
@@ -1156,8 +1156,8 @@ export default function TabReporteGlobal() {
                   {qrToken && (
                     <div
                       style={{
-                        marginTop: 12,
-                        padding: "10px 14px",
+                        marginTop: 16,
+                        padding: "8px 16px",
                         background: "color-mix(in srgb, var(--status-error) 8%, transparent)",
                         border: "1px solid color-mix(in srgb, var(--status-error) 25%, transparent)",
                         borderRadius: 8,
@@ -1165,7 +1165,7 @@ export default function TabReporteGlobal() {
                         color: "var(--status-error)",
                       }}
                     >
-                      ⚠ Regenerar invalida el QR anterior impreso en obra.
+                      Regenerar invalida el QR anterior impreso en obra.
                     </div>
                   )}
                 </div>
@@ -1197,7 +1197,7 @@ export default function TabReporteGlobal() {
                   ].map((paso, i) => (
                     <div
                       key={i}
-                      style={{ display: "flex", gap: 10, marginBottom: 10 }}
+                      style={{ display: "flex", gap: 8, marginBottom: 8 }}
                     >
                       <div
                         style={{
@@ -1213,7 +1213,7 @@ export default function TabReporteGlobal() {
                           fontWeight: 900,
                           color: "var(--primary)",
                           flexShrink: 0,
-                          marginTop: 1,
+                          marginTop: 1.0,
                         }}
                       >
                         {i + 1}
@@ -1272,7 +1272,7 @@ export default function TabReporteGlobal() {
                           color: "var(--text-muted)",
                           textTransform: "uppercase",
                           letterSpacing: "0.1em",
-                          marginBottom: 4,
+                          marginBottom: 4.0,
                         }}
                       >
                         QR Activo
@@ -1313,14 +1313,14 @@ export default function TabReporteGlobal() {
                     <div
                       style={{
                         width: "100%",
-                        padding: "10px 14px",
+                        padding: "8px 16px",
                         background: "var(--bg-elevated)",
                         borderRadius: 10,
                         fontFamily: "monospace",
                         fontSize: 10,
                         color: "var(--text-muted)",
                         wordBreak: "break-all",
-                        marginBottom: 12,
+                        marginBottom: 16,
                         textAlign: "center",
                       }}
                     >
@@ -1331,7 +1331,7 @@ export default function TabReporteGlobal() {
                         onClick={copiarQR}
                         style={{
                           flex: 1,
-                          padding: "9px",
+                          padding: "8px",
                           borderRadius: 8,
                           cursor: "pointer",
                           background: qrCopiado
@@ -1346,7 +1346,7 @@ export default function TabReporteGlobal() {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: 6,
+                          gap: 8,
                         }}
                       >
                         <Copy size={12} />
@@ -1359,7 +1359,7 @@ export default function TabReporteGlobal() {
                         rel="noreferrer"
                         style={{
                           flex: 1,
-                          padding: "9px",
+                          padding: "8px",
                           borderRadius: 8,
                           background: "var(--primary)",
                           color: "var(--text-inverse)",
@@ -1368,7 +1368,7 @@ export default function TabReporteGlobal() {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: 6,
+                          gap: 8,
                           textDecoration: "none",
                         }}
                       >
@@ -1378,7 +1378,7 @@ export default function TabReporteGlobal() {
                     </div>
                     <div
                       style={{
-                        marginTop: 10,
+                        marginTop: 8,
                         textAlign: "center",
                         fontSize: 11,
                         color: "var(--text-muted)",
@@ -1424,8 +1424,8 @@ export default function TabReporteGlobal() {
                 <div
                   style={{
                     display: "flex",
-                    gap: 12,
-                    marginBottom: 20,
+                    gap: 16,
+                    marginBottom: 24,
                     flexWrap: "wrap",
                     alignItems: "flex-end",
                   }}
@@ -1454,7 +1454,7 @@ export default function TabReporteGlobal() {
                           )
                         }
                         style={{
-                          padding: "9px 14px",
+                          padding: "8px 16px",
                           borderRadius: 8,
                           border: "1px solid var(--border-default)",
                           background: "var(--bg-elevated)",
@@ -1469,7 +1469,7 @@ export default function TabReporteGlobal() {
                       <button
                         onClick={() => setSeleccionados(new Set())}
                         style={{
-                          padding: "9px 14px",
+                          padding: "8px 16px",
                           borderRadius: 8,
                           border: "1px solid var(--border-default)",
                           background: "var(--bg-elevated)",
@@ -1496,7 +1496,7 @@ export default function TabReporteGlobal() {
                     <Users
                       size={32}
                       color="var(--text-muted)"
-                      style={{ margin: "0 auto 12px", display: "block" }}
+                      style={{ margin: "0 auto 16px", display: "block" }}
                     />
                     <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
                       Selecciona un proyecto
@@ -1513,7 +1513,7 @@ export default function TabReporteGlobal() {
                   >
                     <div
                       style={{
-                        padding: "13px 20px",
+                        padding: "16px 24px",
                         borderBottom: "1px solid var(--border-default)",
                       }}
                     >
@@ -1543,8 +1543,8 @@ export default function TabReporteGlobal() {
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: 14,
-                          padding: "13px 20px",
+                          gap: 16,
+                          padding: "16px 24px",
                           cursor: "pointer",
                           borderBottom: "1px solid var(--border-subtle)",
                           background: seleccionados.has(t.id)
@@ -1628,7 +1628,7 @@ export default function TabReporteGlobal() {
                     fontSize: 14,
                     fontWeight: 700,
                     color: "var(--text-primary)",
-                    margin: "0 0 20px",
+                    margin: "0 0 24px",
                   }}
                 >
                   Marcar cuadrilla
@@ -1648,10 +1648,10 @@ export default function TabReporteGlobal() {
                       onClick={() => setTipoCapataz(tipo)}
                       style={{
                         width: "100%",
-                        padding: "10px 14px",
+                        padding: "8px 16px",
                         borderRadius: 8,
                         textAlign: "left",
-                        marginBottom: 6,
+                        marginBottom: 8,
                         background:
                           tipoCapataz === tipo
                             ? `color-mix(in srgb, ${tipoColor(tipo)} 12%, transparent)`
@@ -1671,7 +1671,7 @@ export default function TabReporteGlobal() {
                     </button>
                   ))}
                 </div>
-                <div style={{ marginBottom: 20 }}>
+                <div style={{ marginBottom: 24 }}>
                   <label htmlFor="tab-reporte-global-motivo-observacion" style={labelStyle}>Motivo / Observación</label>
                   <textarea id="tab-reporte-global-motivo-observacion"
                     value={motivoCapataz}
@@ -1688,7 +1688,7 @@ export default function TabReporteGlobal() {
                 {resultadoCapataz && (
                   <div
                     style={{
-                      padding: "10px 14px",
+                      padding: "8px 16px",
                       borderRadius: 8,
                       fontSize: 12,
                       fontWeight: 600,
@@ -1710,7 +1710,7 @@ export default function TabReporteGlobal() {
                   }
                   style={{
                     width: "100%",
-                    padding: "12px",
+                    padding: "16px",
                     borderRadius: "999px",
                     background: "var(--primary)",
                     color: "var(--text-inverse)",
@@ -1746,7 +1746,7 @@ export default function TabReporteGlobal() {
                     textAlign: "center",
                     fontSize: 10,
                     color: "var(--text-muted)",
-                    marginTop: 10,
+                    marginTop: 8,
                   }}
                 >
                   Queda en audit log con tu usuario y timestamp servidor
@@ -1777,7 +1777,7 @@ export default function TabReporteGlobal() {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: 12,
+                    gap: 16,
                     marginBottom: 24,
                   }}
                 >
@@ -1811,7 +1811,7 @@ export default function TabReporteGlobal() {
                       style={{
                         fontSize: 12,
                         color: "var(--text-muted)",
-                        margin: "2px 0 0",
+                        margin: "2.0px 0 0",
                       }}
                     >
                       CSV con todos los campos requeridos por la DT
@@ -1822,7 +1822,7 @@ export default function TabReporteGlobal() {
                   className="grid grid-cols-1 @md:grid-cols-2"
                   style={{
                     gap: 16,
-                    marginBottom: 20,
+                    marginBottom: 24,
                   }}
                 >
                   <div>
@@ -1860,8 +1860,8 @@ export default function TabReporteGlobal() {
                       style={{
                         fontSize: 11,
                         color: "var(--text-muted)",
-                        marginTop: -12,
-                        marginBottom: 20,
+                        marginTop: -16,
+                        marginBottom: 24,
                       }}
                     >
                       Filtrando por RUT de obra {rutObra} — incluye{" "}
@@ -1874,7 +1874,7 @@ export default function TabReporteGlobal() {
                   style={{
                     background: "var(--bg-elevated)",
                     borderRadius: 12,
-                    padding: "16px 20px",
+                    padding: "16px 24px",
                     marginBottom: 24,
                   }}
                 >
@@ -1885,7 +1885,7 @@ export default function TabReporteGlobal() {
                       color: "var(--text-muted)",
                       textTransform: "uppercase" as const,
                       letterSpacing: "0.1em",
-                      marginBottom: 10,
+                      marginBottom: 8,
                     }}
                   >
                     Campos incluidos
@@ -1905,7 +1905,7 @@ export default function TabReporteGlobal() {
                         display: "flex",
                         alignItems: "center",
                         gap: 8,
-                        marginBottom: 6,
+                        marginBottom: 8,
                       }}
                     >
                       <CheckCircle2 size={11} color="var(--status-success)" />
@@ -1922,7 +1922,7 @@ export default function TabReporteGlobal() {
                   disabled={exportando}
                   style={{
                     width: "100%",
-                    padding: "13px",
+                    padding: "16px",
                     borderRadius: "999px",
                     background: "var(--status-success)",
                     color: "var(--text-inverse)",
@@ -1956,7 +1956,7 @@ export default function TabReporteGlobal() {
                     textAlign: "center",
                     fontSize: 11,
                     color: "var(--text-muted)",
-                    marginTop: 12,
+                    marginTop: 16,
                   }}
                 >
                   UTF-8 con BOM · Separador ; · Compatible Excel Chile

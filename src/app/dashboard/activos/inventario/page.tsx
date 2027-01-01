@@ -152,19 +152,19 @@ export default function InventarioPage() {
 
   const inputStyle = {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: "6px",
     color: "var(--text-primary)",
-    fontSize: "13px",
+    fontSize: "var(--tipo-caption)",
     outline: "none",
   };
 
   const labelStyle = {
     display: "block",
-    marginBottom: "6px",
-    fontSize: "11px",
+    marginBottom: "8px",
+    fontSize: "var(--tipo-caption)",
     fontWeight: 600,
     color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
@@ -192,7 +192,7 @@ export default function InventarioPage() {
           alignItems: "center",
         }}
       >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "var(--tipo-cuerpo)" }}>
           Cargando inventario de bodegas...
         </p>
       </div>
@@ -218,7 +218,7 @@ export default function InventarioPage() {
               color: "var(--text-inverse)",
               border: "none",
               padding: "8px 16px",
-              fontSize: "13px",
+              fontSize: "var(--tipo-caption)",
               fontWeight: 600,
               cursor: "pointer",
               height: "36px",
@@ -259,10 +259,10 @@ export default function InventarioPage() {
         >
           <h2
             style={{
-              fontSize: "16px",
+              fontSize: "var(--tipo-cuerpo)",
               fontWeight: 600,
               color: "var(--text-primary)",
-              margin: "0 0 20px 0",
+              margin: "0 0 24px 0",
             }}
           >
             Registrar Insumo/Herramienta
@@ -272,8 +272,8 @@ export default function InventarioPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -319,8 +319,8 @@ export default function InventarioPage() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
+              gap: "24px",
+              marginBottom: "24px",
             }}
           >
             <div>
@@ -366,7 +366,7 @@ export default function InventarioPage() {
           </div>
 
           <div
-            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "12px" }}
+            style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "16px" }}
           >
             <button
               type="button"
@@ -377,7 +377,7 @@ export default function InventarioPage() {
                 border: "1px solid var(--border-default)",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -393,7 +393,7 @@ export default function InventarioPage() {
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
-                fontSize: "13px",
+                fontSize: "var(--tipo-caption)",
                 fontWeight: 600,
                 cursor: saving ? "not-allowed" : "pointer",
                 opacity: saving ? 0.7 : 1,
@@ -419,10 +419,10 @@ export default function InventarioPage() {
             aria-hidden
             size={32}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
+            style={{ margin: "0 auto 16px" }}
           />
           <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+            style={{ color: "var(--text-muted)", fontSize: "var(--tipo-caption)", margin: 0 }}
           >
             El inventario está vacío. Ingresa el primer material o herramienta.
           </p>
@@ -453,9 +453,9 @@ export default function InventarioPage() {
                       <th
                         key={h}
                         style={{
-                          padding: "10px 14px",
+                          padding: "8px 16px",
                           textAlign: "left",
-                          fontSize: "9.5px",
+                          fontSize: "var(--tipo-caption)",
                           fontWeight: 900,
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-muted)",
@@ -485,8 +485,8 @@ export default function InventarioPage() {
                       >
                         <td
                           style={{
-                            padding: "10px 14px",
-                            fontSize: "12px",
+                            padding: "8px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                             fontFamily: "monospace",
                             whiteSpace: "nowrap",
@@ -496,8 +496,8 @@ export default function InventarioPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
-                            fontSize: "13px",
+                            padding: "8px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                             fontWeight: 600,
                             overflowWrap: "anywhere",
@@ -507,8 +507,8 @@ export default function InventarioPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
-                            fontSize: "12px",
+                            padding: "8px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-primary)",
                           }}
                         >
@@ -516,8 +516,8 @@ export default function InventarioPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
-                            fontSize: "14px",
+                            padding: "8px 16px",
+                            fontSize: "var(--tipo-cuerpo)",
                             color: quiebre ? "var(--status-error)" : "var(--text-primary)",
                             fontWeight: 800,
                             whiteSpace: "nowrap",
@@ -528,27 +528,27 @@ export default function InventarioPage() {
                         </td>
                         <td
                           style={{
-                            padding: "10px 14px",
-                            fontSize: "12px",
+                            padding: "8px 16px",
+                            fontSize: "var(--tipo-caption)",
                             color: "var(--text-secondary)",
                           }}
                         >
                           {item.unidad}
                         </td>
-                        <td style={{ padding: "10px 14px" }}>
+                        <td style={{ padding: "8px 16px" }}>
                           {quiebre ? (
                             <span
                               style={{
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
                                 color: "var(--status-error)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                                 display: "inline-flex",
                                 alignItems: "center",
-                                gap: "4px",
+                                gap: "8px",
                               }}
                             >
                               <AlertTriangle size={10} aria-hidden /> Quiebre Inminente
@@ -556,11 +556,11 @@ export default function InventarioPage() {
                           ) : (
                             <span
                               style={{
-                                padding: "4px 8px",
+                                padding: "4.0px 8px",
                                 background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
                                 color: "var(--status-success)",
                                 borderRadius: "4px",
-                                fontSize: "10px",
+                                fontSize: "var(--tipo-caption)",
                                 fontWeight: 700,
                                 textTransform: "uppercase",
                               }}
@@ -569,8 +569,8 @@ export default function InventarioPage() {
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: "10px 14px" }}>
-                          <div style={{ display: "flex", gap: "4px" }}>
+                        <td style={{ padding: "8px 16px" }}>
+                          <div style={{ display: "flex", gap: "8px" }}>
                             <button
                               onClick={() => adjustStock(item.id, -1)}
                               aria-label={`Restar 1 a ${item.descripcion}`}

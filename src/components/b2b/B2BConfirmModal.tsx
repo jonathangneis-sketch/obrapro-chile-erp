@@ -74,7 +74,7 @@ export function B2BConfirmModal({
         </>
       }
     >
-      <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+      <p className="text-cuerpo leading-relaxed text-[var(--text-secondary)]">
         {mensaje}
       </p>
     </B2BModal>

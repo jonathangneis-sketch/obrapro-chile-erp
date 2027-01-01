@@ -55,7 +55,7 @@ export function VisorPagina({
   if (error) return <p className={`${errorClase} mt-2`}>{error}</p>;
   if (!datos) {
     return (
-      <p className="mt-2 flex items-center gap-2 text-xs text-[var(--text-muted)]" role="status">
+      <p className="mt-2 flex items-center gap-2 text-caption text-[var(--text-muted)]" role="status">
         <Loader2 size={14} className="animate-spin" aria-hidden /> Cargando página…
       </p>
     );
@@ -64,10 +64,10 @@ export function VisorPagina({
   const rango = extracto ? localizarExtracto(datos.texto, extracto) : null;
   return (
     <B2BPanel className="mt-2">
-      <p className="border-b border-[var(--border-default)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <p className="border-b border-[var(--border-default)] px-4 py-2 font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {datos.titulo} (v{datos.version}) · página {datos.pagina} de {datos.totalPaginas}
       </p>
-      <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words px-3 py-2 font-sans text-[12.5px] leading-relaxed text-[var(--text-primary)]">
+      <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words px-4 py-2 font-sans text-caption leading-relaxed text-[var(--text-primary)]">
         {rango ? (
           <>
             {datos.texto.slice(0, rango.inicio)}
@@ -81,7 +81,7 @@ export function VisorPagina({
         )}
       </pre>
       {datos.recortada && (
-        <p className="border-t border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-secondary)]">
+        <p className="border-t border-[var(--border-default)] px-4 py-2 text-caption text-[var(--text-secondary)]">
           El texto de esta página era demasiado largo y se recortó al guardarlo.
         </p>
       )}

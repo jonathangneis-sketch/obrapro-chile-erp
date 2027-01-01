@@ -44,7 +44,7 @@ const TAB_STYLE = {
     borderBottom: "2px solid var(--accent)",
     color: "var(--text-primary)",
     paddingInline: "24px",
-    paddingBlock: "12px",
+    paddingBlock: "16px",
     fontSize: "14px",
     fontWeight: 700,
     background: "none",
@@ -54,7 +54,7 @@ const TAB_STYLE = {
     borderBottom: "2px solid transparent",
     color: "var(--text-secondary)",
     paddingInline: "24px",
-    paddingBlock: "12px",
+    paddingBlock: "16px",
     fontSize: "14px",
     fontWeight: 700,
     background: "none",
@@ -361,7 +361,7 @@ export default function BodegaCentralPage() {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "8px",
-                padding: "8px 20px",
+                padding: "8px 24px",
                 background: "var(--accent)",
                 color: "var(--text-inverse)",
                 fontSize: "13px",
@@ -380,7 +380,7 @@ export default function BodegaCentralPage() {
         <div
           role="alert"
           style={{
-            padding: 12,
+            padding: 16,
             borderRadius: 8,
             fontSize: 13,
             color: "var(--status-error)",
@@ -464,7 +464,7 @@ export default function BodegaCentralPage() {
               <InputGroup>
                 <div
                   style={{
-                    paddingLeft: "12px",
+                    paddingLeft: "16px",
                     paddingRight: "8px",
                     display: "flex",
                     alignItems: "center",
@@ -477,7 +477,7 @@ export default function BodegaCentralPage() {
                   placeholder="Buscar material o SKU..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="bg-transparent border-none focus:ring-0 text-sm"
+                  className="bg-transparent border-none focus:ring-0 text-cuerpo"
                 />
               </InputGroup>
             </div>
@@ -499,7 +499,7 @@ export default function BodegaCentralPage() {
                 value={familiaFiltro}
                 onChange={(e) => setFamiliaFiltro(e.target.value)}
                 style={{
-                  padding: "8px 12px",
+                  padding: "8px 16px",
                   background: "var(--bg-elevated)",
                   border: "1px solid var(--border-default)",
                   color: "var(--text-primary)",
@@ -548,7 +548,7 @@ export default function BodegaCentralPage() {
                       <th
                         key={h}
                         style={{
-                          padding: "12px 16px",
+                          padding: "16px 16px",
                           fontSize: "10px",
                           textTransform: "uppercase",
                           letterSpacing: "0.12em",
@@ -727,7 +727,7 @@ export default function BodegaCentralPage() {
                       <th
                         key={h}
                         style={{
-                          padding: "12px 16px",
+                          padding: "16px 16px",
                           fontSize: "10px",
                           textTransform: "uppercase",
                           letterSpacing: "0.12em",
@@ -774,25 +774,25 @@ export default function BodegaCentralPage() {
                         key={m.id}
                         style={{ borderBottom: "1px solid var(--border-subtle)" }}
                       >
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+                        <td style={{ padding: "16px 16px", fontSize: "13px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
                           {fmtFecha(m.fecha)}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
+                        <td style={{ padding: "16px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
                           {m.itemNombre}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "var(--status-success)" : "var(--status-error)", whiteSpace: "nowrap" }}>
+                        <td style={{ padding: "16px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "var(--status-success)" : "var(--status-error)", whiteSpace: "nowrap" }}>
                           {tab === "ingresos" ? "+" : "−"}
                           {m.cantidad}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                        <td style={{ padding: "16px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                           {m.stockResultante}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                        <td style={{ padding: "16px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
                           {tab === "ingresos"
                             ? m.ocNumero ?? "—"
                             : m.partidaCodigo ?? "—"}
                         </td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                        <td style={{ padding: "16px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
                           {m.responsableNombre}
                         </td>
                       </tr>
@@ -818,7 +818,7 @@ export default function BodegaCentralPage() {
             onSubmit={handleRegistrar}
             style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="bodega-central-material-sku"
                 style={{
                   fontSize: 13,
@@ -833,7 +833,7 @@ export default function BodegaCentralPage() {
                 onChange={(e) => setForm({ ...form, item: e.target.value, partidaId: "" })}
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -858,7 +858,7 @@ export default function BodegaCentralPage() {
                 gap: 16,
               }}
             >
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <label htmlFor="bodega-central-tipo-de-movimiento"
                   style={{
                     fontSize: 13,
@@ -873,7 +873,7 @@ export default function BodegaCentralPage() {
                   onChange={(e) => setForm({ ...form, tipo: e.target.value })}
                   style={{
                     width: "100%",
-                    padding: "10px 12px",
+                    padding: "8px 16px",
                     borderRadius: 8,
                     border: "1px solid var(--border-default)",
                     background: "var(--bg-base)",
@@ -885,7 +885,7 @@ export default function BodegaCentralPage() {
                   <option value="Egreso">Egreso (Consumo)</option>
                 </select>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <label htmlFor="bodega-central-cantidad"
                   style={{
                     fontSize: 13,
@@ -905,7 +905,7 @@ export default function BodegaCentralPage() {
                   }
                   style={{
                     width: "100%",
-                    padding: "10px 12px",
+                    padding: "8px 16px",
                     borderRadius: 8,
                     border: "1px solid var(--border-default)",
                     background: "var(--bg-base)",
@@ -919,7 +919,7 @@ export default function BodegaCentralPage() {
             </div>
 
             {form.tipo === "Egreso" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <label
                   style={{
                     fontSize: 13,
@@ -935,7 +935,7 @@ export default function BodegaCentralPage() {
                   value={form.partidaId || undefined}
                   placeholder="Seleccione partida..."
                   onChange={(pid) => setForm({ ...form, partidaId: pid ?? "" })}
-                  style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg-base)", fontSize: 14 }}
+                  style={{ padding: "8px 16px", borderRadius: 8, background: "var(--bg-base)", fontSize: 14 }}
                 />
                 {!cargandoPartidas && partidas.length === 0 && (
                   <p style={{ fontSize: 12, color: "var(--status-warning)", margin: 0 }}>
@@ -946,7 +946,7 @@ export default function BodegaCentralPage() {
               </div>
             )}
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <label htmlFor="bodega-central-observaciones"
                 style={{
                   fontSize: 13,
@@ -963,7 +963,7 @@ export default function BodegaCentralPage() {
                 }
                 style={{
                   width: "100%",
-                  padding: "10px 12px",
+                  padding: "8px 16px",
                   borderRadius: 8,
                   border: "1px solid var(--border-default)",
                   background: "var(--bg-base)",
@@ -980,7 +980,7 @@ export default function BodegaCentralPage() {
                 display: "flex",
                 flexWrap: "wrap",
                 justifyContent: "flex-end",
-                gap: 12,
+                gap: 16,
                 marginTop: 16,
               }}
             >
@@ -1030,7 +1030,7 @@ export default function BodegaCentralPage() {
           </DialogHeader>
           <form
             onSubmit={handleCrearMaterial}
-            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
             {(
               [
@@ -1041,7 +1041,7 @@ export default function BodegaCentralPage() {
                 ["precioUnitarioRef", "Precio de referencia neto (CLP)", "0", "number"],
               ] as const
             ).map(([campo, etiqueta, ph, tipo]) => (
-              <div key={campo} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div key={campo} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <label style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>
                   {etiqueta}
                 </label>
@@ -1054,7 +1054,7 @@ export default function BodegaCentralPage() {
                   placeholder={ph}
                   style={{
                     width: "100%",
-                    padding: "10px 12px",
+                    padding: "8px 16px",
                     borderRadius: 8,
                     border: "1px solid var(--border-default)",
                     background: "var(--bg-base)",
@@ -1068,7 +1068,7 @@ export default function BodegaCentralPage() {
               El stock parte en 0: se mueve solo con ingresos (recepción de OC o ingreso manual) y
               queda auditado en el kardex.
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 16 }}>
               <button
                 type="button"
                 onClick={() => setModalMaterial(false)}

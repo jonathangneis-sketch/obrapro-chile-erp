@@ -124,11 +124,11 @@ export function OCSlideOver({
       }
     >
       {oc.tieneDesviacion && (
-        <div className="flex gap-2 p-3 border border-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]">
-          <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0 mt-0.5" />
+        <div className="flex gap-2 p-4 border border-[color-mix(in_srgb,var(--status-warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)]">
+          <AlertTriangle size={16} className="text-[var(--status-warning)] shrink-0 mt-2" />
           <div>
-            <div className="text-xs font-bold text-[var(--status-warning)] uppercase tracking-wider">Desviación presupuestaria</div>
-            <div className="text-sm text-[var(--text-primary)] mt-1">
+            <div className="text-caption font-bold text-[var(--status-warning)] uppercase tracking-wider">Desviación presupuestaria</div>
+            <div className="text-cuerpo text-[var(--text-primary)] mt-2">
               {oc.mensajeDesviacion || "La OC supera el presupuesto de al menos una partida."}
             </div>
           </div>
@@ -138,20 +138,20 @@ export function OCSlideOver({
       {/* Resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <B2BPanel relleno="compacto">
-          <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Monto Total (con IVA)</div>
-          <div className="text-lg font-bold text-[var(--text-primary)] mt-1 tabular-nums break-words">
+          <div className="text-caption font-semibold text-[var(--text-muted)] uppercase tracking-wider">Monto Total (con IVA)</div>
+          <div className="text-titulo font-bold text-[var(--text-primary)] mt-2 tabular-nums break-words">
             {formatearMonto(oc.total ?? 0, oc.moneda ?? "CLP")}
           </div>
-          <div className="text-xs text-[var(--text-muted)] mt-1">
+          <div className="text-caption text-[var(--text-muted)] mt-2">
             Neto {formatearMonto(oc.subtotal ?? 0, oc.moneda ?? "CLP")} · IVA {formatearMonto(oc.iva ?? 0, oc.moneda ?? "CLP")}
           </div>
         </B2BPanel>
         <B2BPanel relleno="compacto">
-          <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Proyecto</div>
-          <div className="text-sm text-[var(--text-primary)] mt-1 truncate">
+          <div className="text-caption font-semibold text-[var(--text-muted)] uppercase tracking-wider">Proyecto</div>
+          <div className="text-cuerpo text-[var(--text-primary)] mt-2 truncate">
             {nombreProyecto || oc.proyectoId || "—"}
           </div>
-          <div className="text-xs text-[var(--text-muted)] mt-1">
+          <div className="text-caption text-[var(--text-muted)] mt-2">
             Pago: {oc.condicionesPago || "—"} · Entrega: {formatFechaCL(oc.fechaEntregaEsperada)}
           </div>
         </B2BPanel>
@@ -159,13 +159,13 @@ export function OCSlideOver({
 
       {/* Ítems */}
       <div>
-        <h3 className="text-sm font-bold text-[var(--text-primary)] mb-3 flex items-center gap-2">
+        <h3 className="text-cuerpo font-bold text-[var(--text-primary)] mb-4 flex items-center gap-2">
           <FileText size={16} className="text-[var(--primary)]" />
           Ítems de la Orden
         </h3>
         <B2BPanel className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-left text-sm">
+            <table className="w-full min-w-[420px] text-left text-cuerpo">
               <thead className="bg-[var(--bg-subtle)]">
                 <tr>
                   <th className="p-2 font-semibold text-[var(--text-secondary)]">Descripción</th>

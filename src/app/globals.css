@@ -94,6 +94,20 @@
   --shadow-lifted: 0 8px 28px rgb(0 0 0 / 0.08);
   --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.18);
 
+  /* ── Escala tipográfica del panel (1-ene-2027): solo cuatro tamaños ──
+        display (el dato principal), título, cuerpo y caption. La diferencia
+        la dan el peso y el tono, no doce tamaños distintos. Valores en
+        `--tipo-*` (más abajo); estas entradas crean `text-display`,
+        `text-titulo`, `text-cuerpo` y `text-caption`. */
+  --text-display:                var(--tipo-display);
+  --text-display--line-height:   1.04;
+  --text-titulo:                 var(--tipo-titulo);
+  --text-titulo--line-height:    1.27;
+  --text-cuerpo:                 var(--tipo-cuerpo);
+  --text-cuerpo--line-height:    1.47;
+  --text-caption:                var(--tipo-caption);
+  --text-caption--line-height:   1.34;
+
   /* ── Duraciones ─────────────────────────────────────────────── */
   --duration-fast:   100ms;
   --duration-normal: 175ms;
@@ -108,6 +122,12 @@
    ══════════════════════════════════════════════════════════════════ */
 :root {
   color-scheme: light;
+
+  /* Cuatro tamaños de letra (ver @theme): 12 · 15 · 20–22 · 36–64 px. */
+  --tipo-caption: 0.75rem;
+  --tipo-cuerpo:  0.9375rem;
+  --tipo-titulo:  clamp(1.25rem, 1.1rem + 0.35vw, 1.375rem);
+  --tipo-display: clamp(2.25rem, 1.25rem + 3.4vw, 4rem);
 
   /* Superficies. Estilo sereno (30-dic-2026): fondo gris claro agrupado y
      tarjetas blancas que se separan por el tono, no por una raya. */
@@ -236,10 +256,11 @@
   --text-muted:     #98989D;
   --text-inverse:   #050505;
 
-  /* Acento primario: el mismo naranja de la marca */
-  --primary:        #F97316;
-  --primary-hover:  #FB8A3C;
-  --primary-muted:  rgba(249,115,22,0.14);
+  /* Acento primario (1-ene-2027): de noche sale de la propia escena, la luz
+     cálida de las losas iluminadas (#E9AE72), de la familia del naranja. */
+  --primary:        #E9AE72;
+  --primary-hover:  #F2C190;
+  --primary-muted:  rgba(233,174,114,0.16);
   --primary-glow:   rgba(255,255,255,0.15);
 
   /* Acento secundario: gris */
@@ -432,8 +453,8 @@
     border-radius: var(--radius-lg);
     font-family: var(--font-mono);
     font-weight: 600;
-    font-size: 13px;
-    padding: 10px 20px;
+    font-size: var(--tipo-cuerpo);
+    padding: 8px 24px;
     cursor: pointer;
     transition: background-color 150ms var(--ease-smooth);
   }
@@ -449,9 +470,9 @@
     border-radius: var(--radius-md);
     color: var(--text-primary);
     font-family: var(--font-mono);
-    font-size: 12px;
-    height: 34px;
-    padding: 0 10px;
+    font-size: var(--tipo-cuerpo);
+    height: 40px;
+    padding: 0 8px;
     transition: border-color 150ms ease;
     outline: none;
     width: 100%;
@@ -465,9 +486,9 @@
   .table-enterprise th {
     background: var(--bg-elevated);
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--tipo-caption);
     font-weight: 600;
-    padding: 10px 12px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border-subtle);
     white-space: nowrap;
     position: sticky;
@@ -476,8 +497,8 @@
   }
   .table-enterprise td {
     font-family: var(--font-mono);
-    font-size: 11px;
-    padding: 8px 12px;
+    font-size: var(--tipo-caption);
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border-subtle);
     color: var(--text-secondary);
     height: 36px;
@@ -868,11 +889,8 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   overflow-wrap: break-word;
   color: var(--text-primary);
 }
-#contenido-principal h1:is(
-  [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"],
-  [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"]
-) {
-  font-size: clamp(1.375rem, 1.1rem + 1.6cqi, 1.875rem);
+#contenido-principal h1:is([class*="text-titulo"], [class*="text-display"], :not([class*="text-"])) {
+  font-size: var(--tipo-display);
 }
 /* Encabezados de tabla: discretos, en su forma natural. */
 #contenido-principal th {
@@ -890,12 +908,12 @@ input::placeholder, textarea::placeholder { text-transform: none; }
 @container main (max-width: 479px) {
   #contenido-principal [class~="p-6"] { padding: 1rem; }
   #contenido-principal [class~="p-8"],
-  #contenido-principal [class~="p-10"] { padding: 1.25rem; }
+  #contenido-principal [class~="p-10"] { padding: 1.5rem; }
   #contenido-principal [class~="px-6"] { padding-left: 1rem; padding-right: 1rem; }
-  #contenido-principal [class~="py-8"] { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+  #contenido-principal [class~="py-8"] { padding-top: 1.5rem; padding-bottom: 1.5rem; }
   #contenido-principal [class~="gap-6"] { gap: 1rem; }
-  #contenido-principal [class~="gap-8"] { gap: 1.25rem; }
-  #contenido-principal [class~="space-y-8"] > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+  #contenido-principal [class~="gap-8"] { gap: 1.5rem; }
+  #contenido-principal [class~="space-y-8"] > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
 }
 
 /* ── Raíz de cada página del panel ───────────────────────────────────────────
@@ -1082,11 +1100,8 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
-#contenido-principal h1:is(
-  [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"],
-  [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"]
-) {
-  font-size: clamp(1.75rem, 1.35rem + 1.9cqi, 2.25rem);
+#contenido-principal h1:is([class*="text-titulo"], [class*="text-display"], :not([class*="text-"])) {
+  font-size: var(--tipo-display);
 }
 #contenido-principal :is(h2, h3) {
   letter-spacing: -0.015em;
@@ -1139,4 +1154,197 @@ input::placeholder, textarea::placeholder { text-transform: none; }
 
 @media (prefers-contrast: more) {
   :root, [data-theme="graphite"], [data-mode="dark"] { --borde-tarjeta: var(--border-default); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ESCENA, VIDRIO EN CAPAS Y LUZ AMBIENTAL (1-ene-2027, pedido del dueño)
+   Seis pedidos, en orden:
+   1. Jerarquía: un dato principal por pantalla, arriba y en display
+      (`DatoPrincipal`, prop `dato` de `EncabezadoPagina`). Si la pantalla lo
+      tiene, el título baja a tamaño título; si no, el título es el protagonista.
+   2. Cuadrícula de 8 puntos: márgenes, rellenos y separaciones en 8, 16, 24,
+      32, 40. Solo el relleno interno de etiquetas y chips conserva 2 y 4 px.
+   3. Cuatro tamaños de letra: display, título (20–22), cuerpo (15), caption (12).
+   4. Imagen completa: la obra de fondo a toda la ventana (`EscenaObra`).
+   5. Vidrio en capas: toda tarjeta de primer nivel es vidrio (desenfoque,
+      canto de 1 px, transparencia medida y sombra suave). Los indicadores
+      sueltos se juntan en UNA tarjeta de vidrio con divisiones finas.
+   6. Luz ambiental: velo de día o de noche sobre la escena, acento del tema
+      oscuro sacado de la foto, y un halo leve al texto que va directo sobre
+      la escena para que se lea sobre cualquier zona de la foto.
+   Contraste: el vidrio queda entre 74 % (claro) y 78 % (oscuro) de opacidad
+   sobre una escena ya velada; el texto secundario cumple 4,5:1.
+   Modo terreno, contraste alto, «reducir transparencia» e impresión vuelven a
+   las superficies sólidas (bloque final).
+   ══════════════════════════════════════════════════════════════════ */
+
+#contenido-principal {
+  /* Superficie opaca de referencia: menús y listas que se abren encima. */
+  --superficie-solida: #FFFFFF;
+  /* Vidrio: la superficie del sistema se vuelve translúcida en el contenido. */
+  --bg-surface:   rgb(255 255 255 / 0.74);
+  --bg-elevated:  rgb(255 255 255 / 0.55);
+  --bg-base:      rgb(255 255 255 / 0.40);
+  --vidrio-canto: rgb(255 255 255 / 0.70);
+  --vidrio-brillo: rgb(255 255 255 / 0.85);
+  --vidrio-linea: rgb(0 0 0 / 0.08);
+  --shadow-card:
+    inset 0 0 0 1px var(--vidrio-canto),
+    inset 0 1px 0 var(--vidrio-brillo),
+    0 1px 2px rgb(40 30 20 / 0.05),
+    0 12px 32px rgb(40 30 20 / 0.10);
+  /* Halo del texto que va directo sobre la escena. Se hereda; las tarjetas lo
+     apagan (dentro del vidrio no hace falta). */
+  text-shadow: 0 0 14px rgb(255 255 255 / 0.85), 0 0 2px rgb(255 255 255 / 0.6);
+}
+[data-mode="dark"] #contenido-principal {
+  --superficie-solida: #1C1C1E;
+  --bg-surface:   rgb(28 28 30 / 0.78);
+  --bg-elevated:  rgb(44 44 46 / 0.60);
+  --bg-base:      rgb(0 0 0 / 0.28);
+  --vidrio-canto: rgb(255 255 255 / 0.10);
+  --vidrio-brillo: rgb(255 255 255 / 0.08);
+  --vidrio-linea: rgb(255 255 255 / 0.09);
+  --text-muted:   #A1A1A6;
+  --shadow-card:
+    inset 0 0 0 1px var(--vidrio-canto),
+    inset 0 1px 0 var(--vidrio-brillo),
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 16px 40px rgb(0 0 0 / 0.45);
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.65), 0 0 2px rgb(0 0 0 / 0.5);
+}
+
+/* Tarjeta de primer nivel = vidrio de verdad: desenfoca la escena de atrás.
+   Solo el primer nivel, para que el celular no desenfoque capas sobre capas. */
+#contenido-principal :is(div, section, article, aside, li, form, a, table):is(
+  [class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"],
+  [style*="background:var(--bg-surface)"], [style*="background-color: var(--bg-surface)"]
+):not([class*="absolute"], [class*="fixed"], [style*="position: absolute"], [style*="position: fixed"]):not(
+  :is([class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"], [style*="background:var(--bg-surface)"]) *
+) {
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: var(--shadow-card);
+}
+/* El halo es solo para texto directo sobre la escena: todo lo que tiene fondo
+   propio (botones de tinta, chips, tarjetas) lo apaga, también para sus hijos.
+   Se excluyen las raíces de página, que pintan --bg-base y quedan transparentes. */
+#contenido-principal :is([class*="bg-["], [style*="background"]):not(
+  [class*="bg-[var(--bg-base)]"], [style*="background: var(--bg-base)"],
+  :is(.dashboard-content-wrapper, [data-contenido-obra]) > *
+) {
+  text-shadow: none;
+}
+/* Dentro del vidrio el texto no lleva halo. */
+#contenido-principal :is(
+  [class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"],
+  [style*="background:var(--bg-surface)"], [style*="background-color: var(--bg-surface)"],
+  [class*="bg-[var(--bg-elevated)]"], [data-vidrio], table, input, select, textarea, button
+) {
+  text-shadow: none;
+}
+/* Lo que se abre encima (menús, listas, globos) va opaco: se lee sobre lo que
+   haya debajo, sin depender del desenfoque. */
+#contenido-principal :is([class*="absolute"], [class*="fixed"], [style*="position: absolute"], [style*="position: fixed"]):is(
+  [class*="bg-[var(--bg-surface)]"], [style*="background: var(--bg-surface)"], [style*="background:var(--bg-surface)"]
+) {
+  background-color: var(--superficie-solida);
+}
+/* Encabezado de tabla fijo: vidrio propio para que las filas no se lean a través. */
+#contenido-principal thead :is(tr, th) {
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+/* Clase `vidrio-tarjeta`: la misma capa para contenedores nuevos. */
+.vidrio-tarjeta {
+  background-color: var(--bg-surface);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-3xl);
+  text-shadow: none;
+}
+
+/* ── Una sola tarjeta de vidrio para los indicadores ─────────────────────────
+   Una grilla que solo trae indicadores (`data-kpi`) deja de ser 4 a 6 cajitas
+   sueltas: es un vidrio con divisiones de 1 px. Las líneas se dibujan a la
+   izquierda y arriba de cada celda; el borde exterior queda recortado. */
+#contenido-principal :is(div, section)[class*="grid"]:has(> [data-kpi]):not(:has(> :not([data-kpi]))) {
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--radius-3xl);
+  background-color: var(--bg-surface);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: var(--shadow-card);
+  text-shadow: none;
+}
+#contenido-principal :is(div, section)[class*="grid"]:has(> [data-kpi]):not(:has(> :not([data-kpi]))) > [data-kpi] {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: -1px 0 0 0 var(--vidrio-linea), 0 -1px 0 0 var(--vidrio-linea);
+}
+
+/* ── Jerarquía: el dato principal y el título ───────────────────────────────
+   Display es el tamaño del protagonista. Con dato principal en la pantalla, el
+   título de la página baja a tamaño título: nada compite con el dato. */
+#contenido-principal:has([data-dato-principal]) h1:is([class*="text-titulo"], [class*="text-display"], :not([class*="text-"])) {
+  font-size: var(--tipo-titulo);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.27;
+}
+#contenido-principal :is(h2, h3):not([class*="text-"]) {
+  font-size: var(--tipo-titulo);
+}
+.dato-principal__valor {
+  font-size: var(--tipo-display);
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Fallas de legibilidad: sin escena, superficies sólidas ─────────────── */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print {
+  #contenido-principal, [data-mode="dark"] #contenido-principal {
+    --bg-surface: var(--superficie-solida);
+    --bg-elevated: var(--superficie-solida);
+    --bg-base: transparent;
+    text-shadow: none;
+  }
+  #contenido-principal * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+[data-modo="terreno"] #contenido-principal {
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F4F4F0;
+  --bg-base: #FFFFFF;
+  text-shadow: none;
+}
+[data-mode="dark"][data-modo="terreno"] #contenido-principal {
+  --bg-surface: #000000;
+  --bg-elevated: #0A0A0A;
+  --bg-base: #000000;
+}
+[data-modo="terreno"] #contenido-principal * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Bandeja de indicadores en dos columnas con cantidad impar: el último ocupa
+   la fila entera, sin hueco vacío dentro del vidrio. */
+@container main (max-width: 767px) {
+  #contenido-principal :is(div, section)[class*="grid"]:has(> [data-kpi]):not(:has(> :not([data-kpi]))) > [data-kpi]:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+/* Indicador envuelto en un contenedor (la tarjeta vive un nivel más adentro):
+   también pierde su caja propia dentro de la bandeja. */
+#contenido-principal :is(div, section)[class*="grid"]:has(> [data-kpi]):not(:has(> :not([data-kpi]))) > [data-kpi] > :only-child {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

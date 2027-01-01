@@ -44,15 +44,15 @@ export function MapaAccesos({
 }) {
   return (
     <section aria-label={etiquetaSeccion}>
-      <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">{titulo}</h2>
-      {descripcion && <p className="mt-1 text-[14px] text-[var(--text-secondary)]">{descripcion}</p>}
+      <h2 className="text-titulo font-bold tracking-[-0.02em] text-[var(--text-primary)]">{titulo}</h2>
+      {descripcion && <p className="mt-2 text-cuerpo text-[var(--text-secondary)]">{descripcion}</p>}
 
-      <div className="mt-5 space-y-7">
+      <div className="mt-6 space-y-8">
         {grupos
           .filter((g) => g.accesos.length > 0)
           .map((g) => (
             <div key={g.id} role="group" aria-labelledby={`mapa-${g.id}`}>
-              <h3 id={`mapa-${g.id}`} className="mb-2.5 text-[13px] font-semibold text-[var(--text-muted)]">
+              <h3 id={`mapa-${g.id}`} className="mb-2 text-caption font-semibold text-[var(--text-muted)]">
                 {g.titulo}
               </h3>
               {/* Celular: una lista agrupada (una tarjeta con líneas finas entre filas).
@@ -64,18 +64,18 @@ export function MapaAccesos({
                     <li key={a.href} className="min-w-0">
                       <Link
                         href={a.href}
-                        className="group flex h-full min-h-14 items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] @lg:rounded-xl @lg:bg-[var(--bg-surface)] @lg:shadow-card @lg:hover:bg-[var(--bg-elevated)]"
+                        className="group flex h-full min-h-14 items-start gap-4 px-4 py-4 transition-colors hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle)] @lg:rounded-xl @lg:bg-[var(--bg-surface)] @lg:shadow-card @lg:hover:bg-[var(--bg-elevated)]"
                       >
-                        <Icono size={20} strokeWidth={1.8} aria-hidden className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
+                        <Icono size={20} strokeWidth={1.8} aria-hidden className="mt-2 shrink-0 text-[var(--text-secondary)]" />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[14px] font-semibold leading-snug text-[var(--text-primary)]">
+                          <span className="block text-cuerpo font-semibold leading-snug text-[var(--text-primary)]">
                             {a.etiqueta}
                           </span>
-                          <span className="mt-0.5 block text-[13px] leading-snug text-[var(--text-secondary)]">
+                          <span className="mt-2 block text-caption leading-snug text-[var(--text-secondary)]">
                             {a.descripcion}
                           </span>
                           {a.nota && (
-                            <span className="mt-1 block text-[12px] text-[var(--text-muted)]">{a.nota}</span>
+                            <span className="mt-2 block text-caption text-[var(--text-muted)]">{a.nota}</span>
                           )}
                         </span>
                       </Link>

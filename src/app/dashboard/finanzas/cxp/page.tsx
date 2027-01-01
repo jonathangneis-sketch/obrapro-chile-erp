@@ -228,7 +228,7 @@ function CxpModule() {
           aria-label="Buscar por proveedor o folio"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
+          className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-caption font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors shadow-inner text-[var(--text-primary)]"
         />
       </div>
 
@@ -252,7 +252,7 @@ function CxpModule() {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
+                    className="px-6 py-4 text-caption font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap"
                   >
                     {h}
                   </th>
@@ -285,10 +285,10 @@ function CxpModule() {
                       key={f.id}
                       className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors ${vencida ? "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]" : ""}`}
                     >
-                      <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
+                      <td className="px-6 py-4 text-caption font-mono font-bold text-[var(--text-primary)] whitespace-nowrap">
                         F-{f.numeroFactura}
                       </td>
-                      <td className="max-w-[280px] break-words px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                      <td className="max-w-[280px] break-words px-6 py-4 text-caption font-bold text-[var(--text-primary)]">
                         {f.entidad}
                         {f.origen === "nomina" && (
                           <span
@@ -297,37 +297,37 @@ function CxpModule() {
                                 ? `Generada automáticamente al cerrar la nómina de ${f.periodo}`
                                 : "Generada automáticamente desde nómina"
                             }
-                            className="ml-2 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider rounded-md bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 align-middle"
+                            className="ml-2 px-2 py-0.5 text-caption font-extrabold uppercase tracking-wider rounded-md bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 align-middle"
                           >
                             Nómina
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-caption text-[var(--text-secondary)] font-mono whitespace-nowrap tabular-nums">
                         {formatFechaCL(f.fechaVencimiento)}
                       </td>
-                      <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-error)] font-mono whitespace-nowrap tabular-nums">
+                      <td className="px-6 py-4 text-caption font-bold text-[var(--status-error)] font-mono whitespace-nowrap tabular-nums">
                         {fmt(f.monto)}
                       </td>
                       <td className="px-6 py-4">
                         {f.origen === "recepcion_oc" ? (
                           <span
                             title="Generada por la recepción en bodega. Registra la factura real del proveedor en Facturación y asócialo a la OC para validar y reemplazarla."
-                            className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]"
+                            className="text-caption font-extrabold uppercase tracking-wider text-[var(--text-muted)]"
                           >
                             Provisoria · falta factura
                           </span>
                         ) : f.ocId ? (
                           <MatchBadge r={matches[f.id]} />
                         ) : (
-                          <span className="text-[11px] text-[var(--text-muted)]">
+                          <span className="text-caption text-[var(--text-muted)]">
                             Sin OC
                           </span>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
+                          className={`px-2 py-1 text-caption font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                             f.estado === "Pagada"
                               ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                               : f.estado === "Anulada"
@@ -340,7 +340,7 @@ function CxpModule() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         {f.estado === "Pendiente" && f.liquidacionBorrador && (
-                          <span className="text-[11px] text-[var(--text-secondary)]">
+                          <span className="text-caption text-[var(--text-secondary)]">
                             Se paga al emitir la liquidación
                           </span>
                         )}
@@ -348,7 +348,7 @@ function CxpModule() {
                           <button
                             onClick={() => marcarPagada(f)}
                             disabled={pagando === f.id}
-                            className="flex items-center gap-1.5 ml-auto whitespace-nowrap px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+                            className="flex items-center gap-2 ml-auto whitespace-nowrap px-4 py-2 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-caption font-bold transition-colors disabled:opacity-50"
                           >
                             {pagando === f.id ? (
                               <Loader2
@@ -369,7 +369,7 @@ function CxpModule() {
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
-            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+            <div className="p-8 text-center text-[var(--text-muted)] text-caption">
               {facturas.length === 0
                 ? "Todavía no hay facturas recibidas registradas. Se registran desde Facturación."
                 : "No se encontraron resultados con esos filtros."}

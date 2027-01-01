@@ -50,7 +50,7 @@ const fmtCLP = (n: number) => (n ? formatCLPCanonical(n) : "—");
 const st = {
   input: {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: 7,
@@ -61,7 +61,7 @@ const st = {
   } as React.CSSProperties,
   label: {
     display: "block",
-    marginBottom: 5,
+    marginBottom: 8,
     fontSize: 10,
     fontWeight: 700,
     color: "var(--text-muted)",
@@ -70,7 +70,7 @@ const st = {
   } as React.CSSProperties,
   textarea: {
     width: "100%",
-    padding: "8px 12px",
+    padding: "8px 16px",
     background: "var(--bg-base)",
     border: "1px solid var(--border-default)",
     borderRadius: 7,
@@ -98,7 +98,7 @@ const emptyForm = (): Omit<Mantencion, "id" | "organizationId"> => ({
 });
 
 const accionBtnSt: React.CSSProperties = {
-  padding: "4px 10px",
+  padding: "4.0px 8px",
   fontSize: 11,
   fontWeight: 700,
   borderRadius: 6,
@@ -329,7 +329,7 @@ export default function MantencionesPage() {
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              padding: "8px 18px",
+              padding: "8px 16px",
               background: "var(--primary)",
               color: "var(--text-inverse)",
               border: "none",
@@ -347,7 +347,7 @@ export default function MantencionesPage() {
       <div
         className="grid grid-cols-1 @md:grid-cols-2 @5xl:grid-cols-4"
         style={{
-          gap: 12,
+          gap: 16,
           marginBottom: 24,
         }}
       >
@@ -385,10 +385,10 @@ export default function MantencionesPage() {
               background: "var(--bg-surface)",
               border: "1px solid var(--border-subtle)",
               borderRadius: 12,
-              padding: "16px 18px",
+              padding: "16px 16px",
               display: "flex",
               alignItems: "center",
-              gap: 12,
+              gap: 16,
               minWidth: 0,
             }}
           >
@@ -422,7 +422,7 @@ export default function MantencionesPage() {
                 style={{
                   fontSize: 10.5,
                   color: "var(--text-muted)",
-                  marginTop: 2,
+                  marginTop: 2.0,
                 }}
               >
                 {label}
@@ -434,7 +434,7 @@ export default function MantencionesPage() {
 
       {/* Filtros */}
       <div
-        style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}
+        style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}
       >
         <div className="w-full @md:w-72" style={{ position: "relative" }}>
           <Search
@@ -448,16 +448,16 @@ export default function MantencionesPage() {
             placeholder="Buscar por equipo, técnico..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            style={{ ...st.input, width: "100%", paddingLeft: 30 }}
+            style={{ ...st.input, width: "100%", paddingLeft: 32 }}
           />
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {ESTADOS.map((e) => (
             <button
               key={e}
               onClick={() => setFiltroEstado(e)}
               style={{
-                padding: "6px 14px",
+                padding: "8px 16px",
                 borderRadius: 6,
                 fontSize: 11,
                 fontWeight: 700,
@@ -503,7 +503,7 @@ export default function MantencionesPage() {
             aria-hidden
             size={30}
             color="var(--text-muted)"
-            style={{ margin: "0 auto 10px" }}
+            style={{ margin: "0 auto 8px" }}
           />
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
             {items.length === 0
@@ -544,7 +544,7 @@ export default function MantencionesPage() {
                     <th
                       key={h}
                       style={{
-                        padding: "9px 13px",
+                        padding: "8px 16px",
                         textAlign: "left",
                         fontSize: 9.5,
                         fontWeight: 900,
@@ -583,12 +583,12 @@ export default function MantencionesPage() {
                           i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-base)",
                       }}
                     >
-                      <td style={{ padding: "10px 13px" }}>
+                      <td style={{ padding: "8px 16px" }}>
                         <div
                           style={{
                             display: "flex",
                             alignItems: "center",
-                            gap: 7,
+                            gap: 8,
                           }}
                         >
                           <Truck
@@ -612,7 +612,7 @@ export default function MantencionesPage() {
                                 style={{
                                   fontSize: 10.5,
                                   color: "var(--text-muted)",
-                                  marginTop: 1,
+                                  marginTop: 1.0,
                                 }}
                               >
                                 {item.descripcion}
@@ -621,12 +621,12 @@ export default function MantencionesPage() {
                           </div>
                         </div>
                       </td>
-                      <td style={{ padding: "10px 13px" }}>
+                      <td style={{ padding: "8px 16px" }}>
                         <span
                           style={{
                             fontSize: 10,
                             fontWeight: 700,
-                            padding: "3px 8px",
+                            padding: "3.0px 8px",
                             borderRadius: 4,
                             background: "var(--bg-elevated)",
                             color: "var(--text-secondary)",
@@ -637,7 +637,7 @@ export default function MantencionesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 13px",
+                          padding: "8px 16px",
                           fontSize: 12,
                           color: "var(--text-secondary)",
                         }}
@@ -646,7 +646,7 @@ export default function MantencionesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 13px",
+                          padding: "8px 16px",
                           fontSize: 12,
                           color: "var(--text-secondary)",
                           whiteSpace: "nowrap",
@@ -656,7 +656,7 @@ export default function MantencionesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 13px",
+                          padding: "8px 16px",
                           fontSize: 12,
                           color: "var(--text-secondary)",
                           whiteSpace: "nowrap",
@@ -666,7 +666,7 @@ export default function MantencionesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 13px",
+                          padding: "8px 16px",
                           fontSize: 12,
                           fontFamily: "var(--font-mono)",
                           color: "var(--text-primary)",
@@ -676,15 +676,15 @@ export default function MantencionesPage() {
                       >
                         {fmtCLP(item.costoEstimado)}
                       </td>
-                      <td style={{ padding: "10px 13px" }}>
+                      <td style={{ padding: "8px 16px" }}>
                         <span
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
-                            gap: 5,
+                            gap: 8,
                             fontSize: 10,
                             fontWeight: 800,
-                            padding: "3px 9px",
+                            padding: "3.0px 8px",
                             borderRadius: 4,
                             background: `color-mix(in srgb, ${cfg.color} 10%, transparent)`,
                             color: cfg.color,
@@ -696,7 +696,7 @@ export default function MantencionesPage() {
                       </td>
                       <td
                         style={{
-                          padding: "10px 13px",
+                          padding: "8px 16px",
                           fontSize: 11,
                           fontWeight: 700,
                           fontFamily: "var(--font-mono)",
@@ -713,10 +713,10 @@ export default function MantencionesPage() {
                               : `${dias}d`}
                       </td>
                       <td
-                        style={{ padding: "10px 13px", whiteSpace: "nowrap" }}
+                        style={{ padding: "8px 16px", whiteSpace: "nowrap" }}
                       >
                         {item.estado !== "Completada" && (
-                          <div style={{ display: "flex", gap: 6 }}>
+                          <div style={{ display: "flex", gap: 8 }}>
                             {item.estado === "Programada" && (
                               <button
                                 onClick={() =>
@@ -782,7 +782,7 @@ export default function MantencionesPage() {
                     background: "var(--bg-surface)",
                     border: "1px solid var(--border-default)",
                     borderRadius: 14,
-                    padding: 28,
+                    padding: 32,
                     width: "100%",
                     maxWidth: 640,
                     maxHeight: "90dvh",
@@ -794,7 +794,7 @@ export default function MantencionesPage() {
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      marginBottom: 20,
+                      marginBottom: 24,
                     }}
                   >
                     <h2
@@ -825,8 +825,8 @@ export default function MantencionesPage() {
                     <div
                       className="grid grid-cols-1 sm:grid-cols-2"
                       style={{
-                        gap: 14,
-                        marginBottom: 14,
+                        gap: 16,
+                        marginBottom: 16,
                       }}
                     >
                       <div className="sm:col-span-2">
@@ -849,7 +849,7 @@ export default function MantencionesPage() {
                             style={{
                               fontSize: 11,
                               color: "var(--text-muted)",
-                              marginTop: 4,
+                              marginTop: 4.0,
                             }}
                           >
                             Registra equipos en Activos → Maquinaria primero.
@@ -978,8 +978,8 @@ export default function MantencionesPage() {
                         display: "flex",
                         flexWrap: "wrap",
                         justifyContent: "flex-end",
-                        gap: 10,
-                        paddingTop: 14,
+                        gap: 8,
+                        paddingTop: 16,
                         borderTop: "1px solid var(--border-subtle)",
                       }}
                     >
@@ -1003,7 +1003,7 @@ export default function MantencionesPage() {
                         type="submit"
                         disabled={saving}
                         style={{
-                          padding: "8px 20px",
+                          padding: "8px 24px",
                           background: "var(--primary)",
                           color: "var(--text-inverse)",
                           border: "none",
@@ -1059,7 +1059,7 @@ export default function MantencionesPage() {
       >
         <label
           htmlFor="costo-real-mantencion"
-          className="block text-sm font-bold mb-2"
+          className="block text-cuerpo font-bold mb-2"
           style={{ color: "var(--text-primary)" }}
         >
           Costo real (CLP, neto)
@@ -1076,7 +1076,7 @@ export default function MantencionesPage() {
               void confirmarCompletada();
             }
           }}
-          className="w-full p-3 border text-sm"
+          className="w-full p-4 border text-cuerpo"
           style={{
             borderRadius: "var(--radius-md)",
             background: "var(--bg-elevated)",

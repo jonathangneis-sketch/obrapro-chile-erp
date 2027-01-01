@@ -55,13 +55,13 @@ export default function FichaObraPage() {
       <div className="flex min-h-[60vh] items-center justify-center p-4">
         <B2BPanel relleno="amplio" className="w-full max-w-[420px] text-center">
           <ShieldAlert size={28} className="mx-auto mb-4 text-[var(--primary)]" />
-          <h1 className="mb-3 text-2xl">Sin acceso a esta obra</h1>
-          <p className="mb-6 text-[13px] text-[var(--text-secondary)]">
+          <h1 className="mb-4 text-titulo">Sin acceso a esta obra</h1>
+          <p className="mb-6 text-caption text-[var(--text-secondary)]">
             La obra no existe o tu cuenta no tiene acceso a ella.
           </p>
           <Link
             href="/dashboard/proyectos"
-            className="inline-flex min-h-11 items-center gap-2 border border-[var(--text-primary)] px-5 font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]"
+            className="inline-flex min-h-11 items-center gap-2 border border-[var(--text-primary)] px-6 font-mono text-caption font-bold uppercase tracking-wider text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-surface)]"
           >
             Ver todas las obras <ArrowRight size={14} />
           </Link>
@@ -177,12 +177,12 @@ export default function FichaObraPage() {
           seccion="Ficha de obra"
           titulo={p.nombre}
           descripcion={
-            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {lugar && (
-                <span className="inline-flex items-center gap-1.5"><MapPin size={13} className="shrink-0" aria-hidden />{lugar}</span>
+                <span className="inline-flex items-center gap-2"><MapPin size={13} className="shrink-0" aria-hidden />{lugar}</span>
               )}
               {plazo && (
-                <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="shrink-0" aria-hidden />{plazo.texto}</span>
+                <span className="inline-flex items-center gap-2"><CalendarDays size={13} className="shrink-0" aria-hidden />{plazo.texto}</span>
               )}
               {plazo?.diasRestantes != null && (
                 <span className={plazo.diasRestantes < 0 ? "font-bold text-[var(--status-error)]" : ""}>
@@ -215,7 +215,7 @@ export default function FichaObraPage() {
         <div className="grid gap-4 @md:gap-6 @5xl:grid-cols-[minmax(0,1fr)_380px] @5xl:items-start">
           <div className="order-1 min-w-0 @5xl:col-start-1 @5xl:row-start-1">
             <FranjaKpi celdas={kpis} />
-            <div className="mt-3">
+            <div className="mt-4">
               <FranjaKpi celdas={kpisEVM} />
             </div>
           </div>
@@ -245,8 +245,8 @@ export default function FichaObraPage() {
                 ]}
               />
               {p.descripcion && (
-                <p className="mt-3 flex gap-2 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-                  <Building2 size={14} className="mt-0.5 shrink-0" /> {p.descripcion}
+                <p className="mt-4 flex gap-2 text-caption leading-relaxed text-[var(--text-secondary)]">
+                  <Building2 size={14} className="mt-2 shrink-0" /> {p.descripcion}
                 </p>
               )}
             </div>

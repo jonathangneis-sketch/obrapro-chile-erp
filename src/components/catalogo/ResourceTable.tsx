@@ -99,23 +99,23 @@ export default function ResourceTable({
         style={{ color: "var(--text-secondary)" }}
       >
         <PackageOpen
-          className="w-12 h-12 mb-3"
+          className="w-12 h-12 mb-4"
           style={{ color: "var(--border-default)" }}
         />
         <p
-          className="text-lg font-medium"
+          className="text-titulo font-medium"
           style={{ color: "var(--text-primary)" }}
         >
           No hay recursos
         </p>
-        <p className="text-sm">No se encontraron recursos en esta vista.</p>
+        <p className="text-cuerpo">No se encontraron recursos en esta vista.</p>
       </div>
     );
   }
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm text-left">
+      <table className="w-full min-w-[720px] text-cuerpo text-left">
         <thead
           className="font-medium"
           style={{
@@ -125,12 +125,12 @@ export default function ResourceTable({
           }}
         >
           <tr>
-            <th className="px-4 py-3">Código</th>
-            <th className="px-4 py-3">Descripción</th>
-            <th className="px-4 py-3">Categoría</th>
-            <th className="px-4 py-3 text-right">Precio Base</th>
-            <th className="px-4 py-3 text-center">Unidad</th>
-            <th className="px-4 py-3 text-right">Acciones</th>
+            <th className="px-4 py-4">Código</th>
+            <th className="px-4 py-4">Descripción</th>
+            <th className="px-4 py-4">Categoría</th>
+            <th className="px-4 py-4 text-right">Precio Base</th>
+            <th className="px-4 py-4 text-center">Unidad</th>
+            <th className="px-4 py-4 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -155,12 +155,12 @@ export default function ResourceTable({
                 }
               >
                 <td
-                  className="px-4 py-3 font-mono text-xs"
+                  className="px-4 py-4 font-mono text-caption"
                   style={{ color: "var(--text-muted)" }}
                 >
                   {res.codigo}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-4">
                   <p
                     className="font-medium"
                     style={{ color: "var(--text-primary)" }}
@@ -169,16 +169,16 @@ export default function ResourceTable({
                   </p>
                   {res.proveedor && (
                     <p
-                      className="text-xs"
+                      className="text-caption"
                       style={{ color: "var(--text-muted)" }}
                     >
                       Prov: {res.proveedor}
                     </p>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-4">
                   <span
-                    className="px-2 py-1 rounded-full text-xs font-medium"
+                    className="px-2 py-1 rounded-full text-caption font-medium"
                     style={{
                       background:
                         CATEGORY_COLORS[res.categoria]?.bg ??
@@ -192,22 +192,22 @@ export default function ResourceTable({
                   </span>
                 </td>
                 <td
-                  className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums"
+                  className="px-4 py-4 text-right font-medium whitespace-nowrap tabular-nums"
                   style={{ color: "var(--text-primary)" }}
                 >
                   {formatPrecioRecurso(res.precioBase, res.moneda)}
                 </td>
                 <td
-                  className="px-4 py-3 text-center"
+                  className="px-4 py-4 text-center"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {res.unidad}
                 </td>
-                <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                <td className="px-4 py-4 text-right space-x-2 whitespace-nowrap">
                   <button
                     onClick={() => onEdit(res)}
                     disabled={soloLectura}
-                    className="p-1.5 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                    className="p-2 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none"
                     style={{ color: "var(--text-muted)" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.color = "var(--primary)";
@@ -224,7 +224,7 @@ export default function ResourceTable({
                   <button
                     onClick={() => requestToggleStatus(res)}
                     disabled={soloLectura}
-                    className="p-1.5 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                    className="p-2 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none"
                     style={{ color: "var(--text-muted)" }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.color = res.activo
@@ -292,7 +292,7 @@ export default function ResourceTable({
       >
         {pending && (
           <div className="break-words">
-            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
               {pending.descripcion}{" "}
               <span style={{ color: "var(--text-muted)" }}>
                 ({pending.codigo})
@@ -300,7 +300,7 @@ export default function ResourceTable({
             </p>
             {pending.activo && (
               <p
-                className="text-xs mt-2"
+                className="text-caption mt-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 No se borra: queda disponible para reactivar cuando quieras.

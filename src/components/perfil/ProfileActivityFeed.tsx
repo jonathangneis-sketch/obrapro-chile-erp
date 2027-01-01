@@ -39,7 +39,7 @@ export function ProfileActivityFeed({
   const [expandido, setExpandido] = useState(false);
 
   const getIcon = (iconName: string, color: string) => {
-    const props = { size: 16, className: "mt-0.5 shrink-0", style: { color } };
+    const props = { size: 16, className: "mt-2 shrink-0", style: { color } };
     switch (iconName) {
       case "ShieldCheck":
         return <KeyRound {...props} />;
@@ -52,7 +52,7 @@ export function ProfileActivityFeed({
 
   if (cargando) {
     return (
-      <div className="flex justify-center items-center py-8 text-[var(--text-muted)] text-[11px] font-mono uppercase tracking-widest">
+      <div className="flex justify-center items-center py-8 text-[var(--text-muted)] text-caption font-mono uppercase tracking-widest">
         Cargando actividad...
       </div>
     );
@@ -62,7 +62,7 @@ export function ProfileActivityFeed({
     return (
       <div
         role="alert"
-        className="py-6 text-[11px] font-mono text-[var(--status-error)] leading-relaxed"
+        className="py-6 text-caption font-mono text-[var(--status-error)] leading-relaxed"
       >
         {error}
       </div>
@@ -71,7 +71,7 @@ export function ProfileActivityFeed({
 
   if (actividades.length === 0) {
     return (
-      <div className="flex justify-center items-center py-8 text-[var(--text-muted)] text-[11px] font-mono">
+      <div className="flex justify-center items-center py-8 text-[var(--text-muted)] text-caption font-mono">
         No hay actividad reciente.
       </div>
     );
@@ -85,16 +85,16 @@ export function ProfileActivityFeed({
       {visibles.map((item, idx) => (
         <div
           key={item.id}
-          className={`flex items-start gap-3 py-3 ${
+          className={`flex items-start gap-4 py-4 ${
             idx !== visibles.length - 1 ? "border-b border-[var(--border-subtle)]" : ""
           }`}
         >
           {getIcon(item.icon, COLOR_TOKEN[item.color])}
           <div className="flex flex-col min-w-0">
-            <span className="text-[11px] font-mono font-bold text-[var(--text-primary)] break-words">
+            <span className="text-caption font-mono font-bold text-[var(--text-primary)] break-words">
               {item.action}
             </span>
-            <span className="text-[10px] font-mono text-[var(--text-muted)] break-words">
+            <span className="text-caption font-mono text-[var(--text-muted)] break-words">
               {item.date}
               {item.detail ? ` - ${item.detail}` : ""}
             </span>
@@ -103,11 +103,11 @@ export function ProfileActivityFeed({
       ))}
 
       {hayMas && (
-        <div className="pt-3 flex justify-end">
+        <div className="pt-4 flex justify-end">
           <button
             type="button"
             onClick={() => setExpandido((v) => !v)}
-            className="text-[var(--primary)] text-[10px] font-mono font-bold uppercase tracking-widest flex items-center gap-1 cursor-pointer"
+            className="text-[var(--primary)] text-caption font-mono font-bold uppercase tracking-widest flex items-center gap-2 cursor-pointer"
           >
             {expandido ? (
               <>

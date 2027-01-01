@@ -150,8 +150,8 @@ function Campo({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+    <label className="flex flex-col gap-2">
+      <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">
         {etiqueta}
       </span>
       {children}
@@ -361,12 +361,12 @@ export default function VerificacionDS66({
         <B2BSectionTitle numero="05" titulo="Verificación contra el DS N°66" />
         <div className="flex items-center gap-2">
           {!projectId && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Sin proyecto: los datos no se guardan
             </span>
           )}
           {guardando && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-caption text-[var(--text-muted)]">
               Guardando…
             </span>
           )}
@@ -456,7 +456,7 @@ export default function VerificacionDS66({
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-4">
-          <label className="flex items-center gap-2 text-[11px] text-[var(--text-primary)]">
+          <label className="flex items-center gap-2 text-caption text-[var(--text-primary)]">
             <input
               type="checkbox"
               checked={interior}
@@ -465,7 +465,7 @@ export default function VerificacionDS66({
             />
             Red de polietileno dentro de edificio
           </label>
-          <label className="flex items-center gap-2 text-[11px] text-[var(--text-primary)]">
+          <label className="flex items-center gap-2 text-caption text-[var(--text-primary)]">
             <input
               type="checkbox"
               checked={enterrada}
@@ -475,7 +475,7 @@ export default function VerificacionDS66({
             Polietileno enterrado
           </label>
         </div>
-        <p className="mt-3 text-[10px] text-[var(--text-muted)]">
+        <p className="mt-4 text-caption text-[var(--text-muted)]">
           Potencia instalada: {potenciaTotalKw.toFixed(1)} kW · {tramos.length}{" "}
           tramo(s).
         </p>
@@ -486,20 +486,20 @@ export default function VerificacionDS66({
           {filas.map((f) => (
             <li
               key={f.id}
-              className="flex flex-col gap-1 p-4 @3xl:flex-row @3xl:items-start @3xl:gap-4"
+              className="flex flex-col gap-2 p-4 @3xl:flex-row @3xl:items-start @3xl:gap-4"
             >
               <div className="w-28 shrink-0">
                 <B2BBadge tono={TONO[f.estado]}>{TEXTO[f.estado]}</B2BBadge>
               </div>
               <div className="flex-1">
-                <p className="text-[12px] font-semibold text-[var(--text-primary)]">
+                <p className="text-caption font-semibold text-[var(--text-primary)]">
                   {f.titulo}
                 </p>
-                <p className="text-[11px] text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   {f.detalle}
                 </p>
               </div>
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="font-mono text-caption text-[var(--text-muted)]">
                 {f.ref}
               </span>
             </li>
