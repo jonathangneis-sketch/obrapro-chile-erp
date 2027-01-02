@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
  * acceso separadas por líneas finas, como los ajustes de un teléfono. La
  * etiqueta (`badge`) ya no es una cápsula en mayúsculas: se lee como una línea
  * corta bajo el nombre que dice de qué trata. Menos ruido, misma información.
+ * En el celular va solo el nombre (1-ene-2027): la pista aparece desde tablet.
  */
 export interface ModuleLinkItem {
   icon?: React.ReactNode;
@@ -35,7 +36,7 @@ export interface PremiumModuleCardProps {
 }
 
 const CLASE_FILA =
-  "group/link flex min-h-14 items-center gap-4 px-4 py-4 text-[var(--text-primary)] transition-colors duration-200";
+  "group/link flex min-h-13 items-center gap-4 px-4 py-2 text-[var(--text-primary)] transition-colors duration-200 @lg:min-h-14 @lg:py-4";
 
 function Contenido({ link }: { link: ModuleLinkItem }) {
   return (
@@ -46,7 +47,7 @@ function Contenido({ link }: { link: ModuleLinkItem }) {
           {link.label}
         </span>
         {link.badge && (
-          <span className="mt-2 block truncate text-caption leading-snug text-[var(--text-muted)]">{link.badge}</span>
+          <span className="mt-2 hidden truncate text-caption leading-snug text-[var(--text-muted)] @lg:block">{link.badge}</span>
         )}
       </span>
     </>

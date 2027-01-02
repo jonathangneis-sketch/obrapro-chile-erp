@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Activity, ArrowRight, Building2, CalendarDays, Gauge, MapPin, ShieldAlert, Timer, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { VerMas } from "@/components/ui/VerMas";
 import { useFichaObra } from "@/hooks/useFichaObra";
 import { useIndicadoresEVM } from "@/hooks/useIndicadoresEVM";
 import { ETIQUETA_BASE_COSTO } from "@/lib/domain/proyectos/fichaObra";
@@ -194,29 +195,36 @@ export default function FichaObraPage() {
             </span>
           }
           acciones={
-          <div className="flex flex-wrap items-center gap-2">
+            <>
+              {p.fase !== "finalizado" && p.fase !== "historico" && (
+                <EditarDatosObra proyectoId={id} onCambio={() => window.location.reload()} />
+              )}
+              <ControlArchivarProyecto
+                proyectoId={id}
+                archivado={p.fase === "finalizado" || p.fase === "historico"}
+                onCambio={() => window.location.reload()}
+                tamano="sm"
+              />
+            </>
+          }
+        >
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <B2BBadge tono={tonoFase(p.fase)}>{p.etiquetaFase || "Sin estado"}</B2BBadge>
             {p.tipo && <B2BBadge>{p.tipo}</B2BBadge>}
-            {p.fase !== "finalizado" && p.fase !== "historico" && (
-              <EditarDatosObra proyectoId={id} onCambio={() => window.location.reload()} />
-            )}
-            <ControlArchivarProyecto
-              proyectoId={id}
-              archivado={p.fase === "finalizado" || p.fase === "historico"}
-              onCambio={() => window.location.reload()}
-              tamano="sm"
-            />
           </div>
-          }
-        />
+        </EncabezadoPagina>
 
         {/* Celular/tablet: KPI → alertas → accesos → costo → ficha.
             Escritorio ancho: columna principal + columna lateral (alertas y ficha). */}
         <div className="grid gap-4 @md:gap-6 @5xl:grid-cols-[minmax(0,1fr)_380px] @5xl:items-start">
           <div className="order-1 min-w-0 @5xl:col-start-1 @5xl:row-start-1">
             <FranjaKpi celdas={kpis} />
+            {/* En celular, los indicadores de valor ganado quedan plegados: lo que
+                se usa para operar a diario es avance, costo y gente en obra. */}
             <div className="mt-4">
-              <FranjaKpi celdas={kpisEVM} />
+              <VerMas titulo="indicadores de control">
+                <FranjaKpi celdas={kpisEVM} />
+              </VerMas>
             </div>
           </div>
 
@@ -231,6 +239,7 @@ export default function FichaObraPage() {
               <ProximosHitosObra proyectoId={id} hitos={evm.kpis?.proximosHitos ?? []} cargando={evm.cargando} />
             </div>
             <div className="order-5 min-w-0">
+              <VerMas titulo="ficha técnica">
               <FichaTecnica
                 filas={[
                   ["Mandante", p.mandante],
@@ -249,6 +258,7 @@ export default function FichaObraPage() {
                   <Building2 size={14} className="mt-2 shrink-0" /> {p.descripcion}
                 </p>
               )}
+              </VerMas>
             </div>
           </div>
 
@@ -257,7 +267,9 @@ export default function FichaObraPage() {
           </div>
 
           <div className="order-4 min-w-0 @5xl:col-start-1 @5xl:row-start-3">
-            <CostoObra proyectoId={id} costo={f.costo} moneda={p.moneda} avance={p.avance} cargando={f.cargando} />
+            <VerMas titulo="detalle del costo">
+              <CostoObra proyectoId={id} costo={f.costo} moneda={p.moneda} avance={p.avance} cargando={f.cargando} />
+            </VerMas>
           </div>
         </div>
       </div>

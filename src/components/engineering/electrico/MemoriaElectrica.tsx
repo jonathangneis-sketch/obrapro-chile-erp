@@ -116,7 +116,7 @@ function KpiCard({
   accent: string;
 }) {
   return (
-    <B2BPanel relleno="normal" className="min-w-0 flex flex-col gap-2">
+    <B2BPanel data-kpi relleno="normal" className="min-w-0 flex flex-col gap-2">
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center justify-center">
           <Icon size={16} className="text-[var(--primary)]" />

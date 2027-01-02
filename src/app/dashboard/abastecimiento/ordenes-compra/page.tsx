@@ -410,6 +410,7 @@ export default function OrdenesCompraPage() {
 
       {/* KPIs */}
       <div
+        className="grid"
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
@@ -436,6 +437,7 @@ export default function OrdenesCompraPage() {
           { label: "Recibidas total", value: String(recibidas), unit: "OC" },
         ].map((kpi) => (
           <div
+            data-kpi
             key={kpi.label}
             style={{
               background: "var(--bg-surface)",

@@ -22,6 +22,18 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Celular: una sola plantilla, móvil primero, menos información (2027-01-01)
+
+- En celular (hasta 767 px) no hay foto ni vidrio: fondo liso del tema y tarjetas sólidas con canto de 1 px.
+- Encabezado igual en todas las pantallas: las acciones van en una grilla de dos botones del mismo tamaño.
+- Formularios en una columna y todo lo que se toca mide 44 px.
+- Tablas anchas: cada tarjeta muestra cinco datos y «Ver N datos más». La matriz de asistencia se desliza de lado.
+- Indicadores de a dos por fila, también los hechos a mano (`data-kpi`).
+- Letra escrita a mano (en línea o `text-[13px]`) llevada a los cuatro tamaños; botones principales naranjos o grises hechos a mano, al botón de tinta.
+- `VerMas`: lo secundario plegado en celular (ficha de obra: indicadores de control, costo y ficha técnica; Inicio: lo que está al día).
+- Menús de módulos (RRHH, Finanzas, Obras): en celular solo el nombre.
+- `B2BBotonEnlace`: enlace con la forma del botón canónico.
+
 ## [Sin publicar] - La foto de obra solo con cifra grande; títulos a tamaño título (2027-01-01)
 
 Ajuste del dueño sobre el rediseño del mismo día:

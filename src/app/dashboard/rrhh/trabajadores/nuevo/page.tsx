@@ -482,7 +482,7 @@ export default function NuevoTrabajadorPage() {
                   rows={3} 
                   value={formData.acercaDe} 
                   onChange={handleChange} 
-                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
+                  className="w-full rounded-lg bg-transparent px-4 py-2 text-cuerpo text-[var(--text-primary)] ring-1 ring-inset ring-[var(--border-strong)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-[var(--text-primary)] resize-none uppercase" 
                 />
               </div>
               <div>
@@ -493,7 +493,7 @@ export default function NuevoTrabajadorPage() {
                   rows={3} 
                   value={formData.alergiasEnfermedades} 
                   onChange={handleChange} 
-                  className="w-full bg-transparent border border-[var(--text-primary)] p-4 text-caption font-mono text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-primary)] resize-none uppercase" 
+                  className="w-full rounded-lg bg-transparent px-4 py-2 text-cuerpo text-[var(--text-primary)] ring-1 ring-inset ring-[var(--border-strong)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-[var(--text-primary)] resize-none uppercase" 
                 />
               </div>
             </div>

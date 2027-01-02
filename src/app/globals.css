@@ -815,9 +815,9 @@ input::placeholder, textarea::placeholder { text-transform: none; }
     min-width: 0 !important;
     max-width: none !important;
     height: auto;
-    padding: 8px 12px;
+    padding: 8px 16px !important;
     text-align: right;
-    white-space: normal;
+    white-space: normal !important;
     overflow-wrap: anywhere;
     position: static;
     border: 0;
@@ -850,6 +850,29 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   /* Los hijos que traían ancho fijo para la tabla no deben desbordar la tarjeta. */
   table:not([data-tabla="matriz"], .htCore) td > * {
     max-width: 100%;
+  }
+  /* Tablas anchas: cinco datos a la vista y el resto tras «Ver N datos más»
+     (etiquetarTablas.ts → marcarExtras; el toque lo maneja TablasAdaptables). */
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr:not([data-abierta]) > [data-extra] {
+    display: none;
+  }
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr[data-extras]::after {
+    content: "Ver " attr(data-extras) " datos más";
+    display: block;
+    min-height: 44px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: var(--tipo-caption);
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr[data-extras][data-abierta]::after {
+    content: "Ver menos";
+  }
+  table:not([data-tabla="matriz"], .htCore) > tbody > tr {
+    margin-bottom: 8px;
   }
 }
 
@@ -1347,4 +1370,211 @@ input::placeholder, textarea::placeholder { text-transform: none; }
   box-shadow: none !important;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   CELULAR: UNA SOLA PLANTILLA (1-ene-2027, pedido del dueño)
+   Probado en Android, el panel se veía distinto de una pantalla a otra, se
+   descompaginaba y costaba operar. En pantallas de hasta 767 px:
+   1. Superficies sólidas, sin foto ni vidrio: fondo gris claro (negro en
+      oscuro), tarjetas blancas (grafito en oscuro) con canto de 1 px.
+   2. Encabezado igual en todas: título, una o dos líneas de descripción y las
+      acciones en una grilla de dos botones del mismo tamaño.
+   3. Formularios en una columna.
+   4. Todo lo que se toca mide al menos 44 px de alto.
+   Las tablas ya se dibujan como tarjetas (bloque «Tablas adaptables»).
+   ══════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  #contenido-principal {
+    --bg-surface:   var(--superficie-solida);
+    --bg-elevated:  #F5F5F7;
+    --bg-base:      transparent;
+    --shadow-card:  0 0 0 1px var(--vidrio-linea);
+    text-shadow: none;
+  }
+  [data-mode="dark"] #contenido-principal {
+    --bg-surface:   var(--superficie-solida);
+    --bg-elevated:  #2C2C2E;
+    --bg-base:      transparent;
+    --shadow-card:  0 0 0 1px var(--vidrio-linea);
+    text-shadow: none;
+  }
+  #contenido-principal,
+  #contenido-principal * {
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@container main (max-width: 767px) {
+  /* Encabezado de la plantilla */
+  #contenido-principal header[data-sobre-escena] {
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+  }
+  #contenido-principal [data-acciones-pagina] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  /* Un envoltorio sin función propia (un div que solo agrupa botones) se
+     disuelve para que sus botones entren a la grilla. */
+  #contenido-principal [data-acciones-pagina] > :is(div, span):only-child:not([class*="relative"], [role]) {
+    display: contents;
+  }
+  #contenido-principal [data-acciones-pagina] > :is(div, span):only-child:not([class*="relative"], [role]) > *,
+  #contenido-principal [data-acciones-pagina] > * {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    justify-content: center;
+  }
+  #contenido-principal [data-acciones-pagina] > :only-child:not(:is(div, span):not([class*="relative"], [role])),
+  #contenido-principal [data-acciones-pagina] > :last-child:nth-child(odd),
+  #contenido-principal [data-acciones-pagina] > :is(div, span):only-child:not([class*="relative"], [role]) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* Indicadores: de a dos por fila (antes, una tarjeta alta por indicador). */
+  #contenido-principal :is(div, section):is([class*="grid"], [style*="display: grid"]):has(> [data-kpi]):not(:has(> :not([data-kpi]))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    margin-bottom: 1.5rem;
+  }
+  #contenido-principal [data-kpi] {
+    padding: 1rem !important;
+    min-width: 0;
+  }
+
+  /* <Link><Botón/></Link>: el botón llena el enlace. */
+  #contenido-principal [data-acciones-pagina] a > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Formularios en una columna: toda grilla cuyas celdas traen campos. */
+  #contenido-principal :is(div, fieldset, section, form)[class*="grid-cols-"]:has(> * :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea)),
+  #contenido-principal :is(div, fieldset, section, form)[class*="grid-cols-"]:has(> :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #contenido-principal :is(div, fieldset, section, form)[class*="grid-cols-"]:has(> * :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea)) > [class*="col-span-"],
+  #contenido-principal :is(div, fieldset, section, form)[class*="grid-cols-"]:has(> :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea)) > [class*="col-span-"] {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* Lo que se toca, a la medida del dedo (44 px). */
+@media (max-width: 767px) and (pointer: coarse) {
+  #contenido-principal :is(
+    button, [role="button"], select,
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]),
+    a[class*="inline-flex"], a[class*="rounded"]
+  ):not([role="switch"], [role="tab"] *) {
+    min-height: 2.75rem;
+  }
+  #contenido-principal button:has(> svg:only-child),
+  #contenido-principal a:has(> svg:only-child) {
+    min-width: 2.75rem;
+  }
+}
+
+/* ── Cuatro tamaños también en lo escrito a mano (1-ene-2027) ───────────────
+   Muchas pantallas fijaban su letra en línea (style=font-size: 10px) o con
+   text-[13px], y en el celular se veían de 6 a 9 tamaños distintos. Se llevan a
+   la escala: hasta 12,8 px → caption; de 13 a 16 px → cuerpo; de 18 a 24 px →
+   título. Quedan fuera los gráficos (svg), las matrices y la planilla. */
+#contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 9px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[9px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 9.5px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[9.5px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 10px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[10px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 10.5px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[10.5px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 11px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[11px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 11.5px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[11.5px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 12px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[12px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 12.5px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[12.5px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.6rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.6rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.625rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.625rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.65rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.65rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.7rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.7rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.75rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.75rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.8rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.8rem]"] {
+  font-size: var(--tipo-caption) !important;
+}
+#contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 13px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[13px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 13.5px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[13.5px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 14px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[14px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 14.5px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[14.5px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 15px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[15px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 16px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[16px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.8125rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.8125rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.85rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.85rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.875rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.875rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.9rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.9rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 0.9375rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[0.9375rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 1rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[1rem]"] {
+  font-size: var(--tipo-cuerpo) !important;
+}
+#contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 18px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[18px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 20px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[20px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 22px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[22px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 24px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[24px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 26px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[26px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 28px"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[28px]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 1.125rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[1.125rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 1.25rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[1.25rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 1.375rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[1.375rem]"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[style*="font-size: 1.5rem"],
+  #contenido-principal :not(svg, svg *, [data-tabla="matriz"] *, .htCore *)[class*="text-[1.5rem]"] {
+  font-size: var(--tipo-titulo) !important;
+}
+
+/* ── Botón principal hecho a mano (1-ene-2027) ─────────────────────────────
+   Algunas pantallas pintaban su acción principal en naranja o gris con estilos
+   en línea; el botón principal del ERP es uno solo (tinta, esquinas de 8 px,
+   letra caption semibold). El naranja queda para señales y acentos. */
+#contenido-principal :is(button, a, label):is([style*="background: var(--primary)"], [style*="background-color: var(--primary)"], [class~="bg-[var(--primary)]"]):not([role="tab"], [role="switch"], [aria-pressed], [aria-selected]) {
+  background: var(--text-primary) !important;
+  color: var(--bg-surface) !important;
+  border: 1px solid var(--text-primary) !important;
+  border-radius: var(--radius-lg, 8px) !important;
+  font-size: var(--tipo-caption) !important;
+  font-weight: 600 !important;
+  min-height: 2.5rem;
+}
+#contenido-principal :is(button, a):is([style*="background: var(--primary)"], [style*="background-color: var(--primary)"]):disabled {
+  opacity: 0.4;
 }

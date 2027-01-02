@@ -158,12 +158,7 @@ export default function NuevoProyectoPage() {
       <div className="relative z-10 mx-auto w-full max-w-7xl p-4 @md:p-6 @3xl:p-8">
         <BackLink href="/dashboard/proyectos" label="Volver a Proyectos" />
 
-        <EncabezadoPagina seccion="Proyectos" icono={Building2} titulo="Nuevo proyecto">
-          <div className="mt-4 inline-flex items-center gap-4 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2">
-            <div className="h-2 w-2 bg-[var(--status-success)]" aria-hidden />
-            <span className="text-caption font-bold uppercase tracking-widest text-[var(--text-muted)]">Conectado a ERP</span>
-          </div>
-        </EncabezadoPagina>
+        <EncabezadoPagina seccion="Proyectos" icono={Building2} titulo="Nuevo proyecto" />
 
         <AvisoCupoProyectos />
 
@@ -200,7 +195,7 @@ export default function NuevoProyectoPage() {
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-10 text-center max-w-2xl mx-auto"
+          className="mb-6 max-w-2xl"
         >
           <h2 className="text-titulo font-bold tracking-tight mb-4">
             {isLicitacion ? "Preparación de Licitación" : "Registro de Línea Base de Obra"}

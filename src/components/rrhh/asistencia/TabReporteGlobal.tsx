@@ -147,7 +147,7 @@ function KpiCard({
   sub?: string;
 }) {
   return (
-    <div
+    <div data-kpi
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border-default)",

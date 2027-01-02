@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +88,41 @@ function varianteInferida(style: React.CSSProperties | undefined): Variante {
   return "primary";
 }
 
+const CLASE_BASE_BOTON =
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40";
+
+/** Clases del botón canónico, para un enlace que debe verse igual que un botón. */
+export function claseBoton(variant: Variante = "primary", tamano: Tamano = "md"): string {
+  return cn(CLASE_BASE_BOTON, VARIANTES[variant], TAMANOS_BOTON[tamano]);
+}
+
+/**
+ * Enlace con forma de botón (navega a otra pantalla). Antes cada pantalla lo
+ * armaba a mano con su propio relleno y tipografía; ahora es el mismo botón.
+ */
+export function B2BBotonEnlace({
+  href,
+  variant = "primary",
+  tamano = "md",
+  icon: Icon,
+  className,
+  children,
+}: {
+  href: string;
+  variant?: Variante;
+  tamano?: Tamano;
+  icon?: React.ElementType;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className={cn(claseBoton(variant, tamano), className)}>
+      {Icon && <Icon size={tamano === "lg" ? 16 : 14} aria-hidden />}
+      {children}
+    </Link>
+  );
+}
+
 export const B2BButton = React.forwardRef<HTMLButtonElement, B2BButtonProps>(
   (
     { className, variant: varianteProp, tamano = "md", icon: Icon, cargando = false, disabled, children, style, ...props },
@@ -102,7 +138,7 @@ export const B2BButton = React.forwardRef<HTMLButtonElement, B2BButtonProps>(
         disabled={disabled || cargando}
         aria-busy={cargando || undefined}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40",
+          CLASE_BASE_BOTON,
           VARIANTES[variant],
           TAMANOS_BOTON[tamano],
           className,
