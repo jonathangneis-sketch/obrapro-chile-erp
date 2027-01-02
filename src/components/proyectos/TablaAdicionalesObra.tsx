@@ -18,13 +18,17 @@ import { toast } from "sonner";
 
 export interface TablaAdicionalesObraProps {
   proyectoId: string;
-  presupuestoBaseTotal?: number;
+  /**
+   * Precio de CONTRATO en pesos (no el costo directo de las partidas). null o
+   * sin dato: no hay precio confiable y «Contrato vigente» muestra «—».
+   */
+  presupuestoBaseTotal?: number | null;
   puedeAprobar?: boolean;
 }
 
 export function TablaAdicionalesObra({
   proyectoId,
-  presupuestoBaseTotal = 0,
+  presupuestoBaseTotal = null,
   puedeAprobar = false,
 }: TablaAdicionalesObraProps) {
   const { user } = useAuth();
@@ -55,7 +59,11 @@ export function TablaAdicionalesObra({
     void cargarAdicionales();
   }, [cargarAdicionales]);
 
-  const resumen = calcularTotalConAdicionales(presupuestoBaseTotal, adicionales);
+  const baseContrato =
+    typeof presupuestoBaseTotal === "number" && Number.isFinite(presupuestoBaseTotal) && presupuestoBaseTotal > 0
+      ? presupuestoBaseTotal
+      : null;
+  const resumen = calcularTotalConAdicionales(baseContrato ?? 0, adicionales);
 
   const handleCambiarEstado = async (adicionalId: string, nuevoEstado: EstadoAdicional) => {
     if (!user) return;
@@ -131,10 +139,10 @@ export function TablaAdicionalesObra({
 
         <div className="p-4 bg-[var(--bg-base)] border border-[var(--border-default)]">
           <span className="text-caption text-[var(--text-muted)] uppercase tracking-wider block">
-            Monto Total Proyectado
+            Contrato vigente
           </span>
           <span className="text-titulo font-black text-[var(--text-primary)]">
-            {formatCLP(resumen.totalFinalConAdicionales)}
+            {baseContrato === null ? "—" : formatCLP(resumen.totalFinalConAdicionales)}
           </span>
         </div>
       </div>

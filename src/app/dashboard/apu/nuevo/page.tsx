@@ -29,6 +29,7 @@ import {
   MaterialAPU,
   LEYES_SOCIALES_PCT,
 } from "@/lib/engines/apuEngine";
+import { aplicarRendimientoDiario, detallesEquipoDeHerramientas } from "@/lib/apu/apuNuevoDetalles";
 
 export default function NuevoApuEditorPage() {
   const router = useRouter();
@@ -175,6 +176,9 @@ export default function NuevoApuEditorPage() {
           factorAjuste: 1,
           subtotal: mo.costoUnitario || 0,
         })),
+        // El precio unitario incluye herramientas/equipos: se guardan también,
+        // para que lo guardado cuadre con lo cobrado.
+        ...detallesEquipoDeHerramientas(apuCore.herramientas),
       ];
 
       const nuevoApuDB: Omit<
@@ -193,6 +197,7 @@ export default function NuevoApuEditorPage() {
         recursosIds: [
           ...apuCore.materiales.map((m) => m.id),
           ...apuCore.manoObra.map((m) => m.id),
+          ...apuCore.herramientas.map((h) => h.id),
         ],
         costoDirecto: apuCore.precioUnitario || 0,
       };
@@ -303,9 +308,14 @@ export default function NuevoApuEditorPage() {
                       min="0.1"
                       aria-label="Rendimiento diario"
                       value={rendimientoDiario}
-                      onChange={(e) =>
-                        setRendimientoDiario(Number(e.target.value))
-                      }
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        // ≤ 0 daría rendimiento infinito: se mantiene el anterior.
+                        const manoObra = aplicarRendimientoDiario(apuDraft.manoObra, v);
+                        if (manoObra === null) return;
+                        setRendimientoDiario(v);
+                        setApuCore((prev) => ({ ...prev, manoObra: aplicarRendimientoDiario(prev.manoObra, v) ?? prev.manoObra }));
+                      }}
                       className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg px-4 py-2 text-cuerpo text-center font-mono"
                     />
                   </div>

@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 export function KpisPlanSemanal({ resumen }: { resumen: ResumenPlanSemanal }) {
   const { ppc, bloqueadas, enCurso } = resumen;
-  const tono = ppc >= 80 ? "success" : ppc >= 50 ? "warning" : "error";
+  // Sin tarjetas comprometidas esta semana no hay PPC: «—», ni 0 % ni 100 %.
+  const tono = ppc === null ? null : ppc >= 80 ? "success" : ppc >= 50 ? "warning" : "error";
 
   return (
     <div className="mb-8 grid grid-cols-1 gap-4 @xl:grid-cols-3">
@@ -25,14 +26,14 @@ export function KpisPlanSemanal({ resumen }: { resumen: ResumenPlanSemanal }) {
             </span>
           </div>
           <p className="mt-4 font-mono text-titulo font-black leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
-            {formatPorcentaje(ppc, 0)}
+            {ppc === null ? "—" : formatPorcentaje(ppc, 0)}
           </p>
         </div>
 
         <div className="mt-6 flex items-center gap-4">
           <div className="relative h-3 flex-1 border border-[var(--border-default)] bg-[var(--bg-base)]">
             <div
-              style={{ width: `${ppc}%` }}
+              style={{ width: `${ppc ?? 0}%` }}
               className={cn(
                 "absolute left-0 top-0 h-full",
                 tono === "success" && "bg-[var(--status-success)]",
@@ -42,11 +43,13 @@ export function KpisPlanSemanal({ resumen }: { resumen: ResumenPlanSemanal }) {
             />
           </div>
           <span className="font-mono text-caption font-bold uppercase tracking-widest text-[var(--text-secondary)]">
-            {tono === "success"
-              ? "Óptimo"
-              : tono === "warning"
-                ? "Regular"
-                : "Crítico"}
+            {tono === null
+              ? "Sin compromisos"
+              : tono === "success"
+                ? "Óptimo"
+                : tono === "warning"
+                  ? "Regular"
+                  : "Crítico"}
           </span>
         </div>
       </B2BPanel>

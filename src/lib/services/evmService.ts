@@ -94,10 +94,26 @@ export interface EVMKpis {
   eac: number | null;
   /** Margen o variación de costo proyectada al término (BAC - EAC) */
   desviacionCostoTermino: number | null;
-  /** Margen proyectado como porcentaje de variación respecto del presupuesto contratado */
+  /**
+   * Desviación de costo al término, en % del presupuesto de costo: (1 − 1/CPI).
+   * NO es el margen de la obra (no considera precio de contrato ni GG/utilidad):
+   * se rotula «Desviación de costo al término». El nombre del campo se conserva
+   * por compatibilidad.
+   */
   margenProyectadoPct: number | null;
   /** Próximos hitos o actividades del cronograma */
   proximosHitos: HitoProximo[];
+}
+
+/** Subtotal usable para ponderar: solo montos positivos y finitos. */
+function subtotalValido(subtotal: number | undefined): number {
+  return typeof subtotal === "number" && Number.isFinite(subtotal) && subtotal > 0 ? subtotal : 0;
+}
+
+/** Avance de una partida acotado a 0-100 %. */
+function avanceAcotado(avancePct: number | undefined): number {
+  const v = typeof avancePct === "number" && Number.isFinite(avancePct) ? avancePct : 0;
+  return Math.min(100, Math.max(0, v));
 }
 
 function claseEstado(
@@ -143,9 +159,12 @@ export const evmService = {
     const programaSinEnlazar = !sinProgramacion && !sinPresupuesto && curvaPlan.length === 0;
 
     // ── EV / AC / BAC a partir de presupuesto_partidas ──
-    const presupuestoTotal = partidas.reduce((s, p) => s + (p.subtotal || 0), 0);
+    // Mismo criterio que `avancePonderado` (domain/proyectos): solo subtotales
+    // positivos y avance acotado a 0-100 %. Un avance de 150 % o un subtotal
+    // negativo inflaban el valor ganado (y con él SPI y CPI).
+    const presupuestoTotal = partidas.reduce((s, p) => s + subtotalValido(p.subtotal), 0);
     const valorGanado = partidas.reduce(
-      (s, p) => s + (p.subtotal || 0) * ((p.avancePct || 0) / 100),
+      (s, p) => s + subtotalValido(p.subtotal) * (avanceAcotado(p.avancePct) / 100),
       0,
     );
     const costoSinPartida =
@@ -165,7 +184,8 @@ export const evmService = {
     const avancePlaneado = Math.round(planeadoExacto * 100) / 100;
     const programadas = new Set(base.idsProgramadas);
     const ganadoProgramado = partidas.reduce(
-      (s, p) => (programadas.has(p.id) ? s + (p.subtotal || 0) * ((p.avancePct || 0) / 100) : s),
+      (s, p) =>
+        programadas.has(p.id) ? s + subtotalValido(p.subtotal) * (avanceAcotado(p.avancePct) / 100) : s,
       0,
     );
     const realExacto = base.montoProgramado > 0 ? (ganadoProgramado / base.montoProgramado) * 100 : 0;
@@ -200,13 +220,13 @@ export const evmService = {
         nombre: p.descripcion,
         peso:
           presupuestoTotal > 0
-            ? Math.round(((p.subtotal || 0) / presupuestoTotal) * 1000) / 10
+            ? Math.round((subtotalValido(p.subtotal) / presupuestoTotal) * 1000) / 10
             : 0,
-        avance: Math.round(p.avancePct || 0),
-        estado: claseEstado(p.avancePct || 0, avancePlaneado),
+        avance: Math.round(avanceAcotado(p.avancePct)),
+        estado: claseEstado(avanceAcotado(p.avancePct), avancePlaneado),
       }));
 
-    // ── Margen / Desviación proyectada al término (EAC) ──
+    // ── Desviación de costo al término (EAC). No es margen: compara costo con costo. ──
     const eac = cpi && cpi > 0 && presupuestoTotal > 0 ? Math.round(presupuestoTotal / cpi) : null;
     const desviacionCostoTermino = eac !== null ? Math.round(presupuestoTotal - eac) : null;
     const margenProyectadoPct = cpi && cpi > 0 ? Math.round((1 - 1 / cpi) * 1000) / 10 : null;

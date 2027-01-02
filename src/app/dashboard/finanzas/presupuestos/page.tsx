@@ -14,7 +14,7 @@ import { esProyectoEjemplo } from "@/lib/domain/proyectos/obraEjemploId";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
-import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleObra";
+import { calcularResumenCostos, esObraSobrepasada } from "@/components/finanzas/ResumenDisponibleObra";
 import {
   PieChart,
   AlertTriangle,
@@ -116,9 +116,9 @@ function PresupuestosModule() {
   const kpis = useMemo(() => {
     const totalPresupuestado = filas.reduce((s, f) => s + f.presupuestado, 0);
     const totalIncurrido = filas.reduce((s, f) => s + f.incurrido, 0);
-    const sobrepasados = filas.filter(
-      (f) => f.incurrido > f.presupuestado,
-    ).length;
+    // Mismo criterio que el «disponible» de `calcularResumenCostos`: incurrido +
+    // comprometido sobre lo presupuestado.
+    const sobrepasados = filas.filter(esObraSobrepasada).length;
     return { totalPresupuestado, totalIncurrido, sobrepasados };
   }, [filas]);
 

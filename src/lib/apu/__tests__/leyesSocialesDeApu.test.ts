@@ -92,3 +92,30 @@ describe("leyes sociales una sola vez", () => {
     }
   });
 });
+
+describe("APUCanvas recalcula la mano de obra al cambiar las leyes sociales", () => {
+  // Auditoría obra.md, arreglo 8: cambiar el porcentaje dejaba los subtotales
+  // de mano de obra con el porcentaje anterior. Todo cambio del porcentaje
+  // (campo, calculadora o encabezado) debe pasar por `aplicarLeyesSociales`.
+  const fuente = readFileSync("src/components/apus/APUCanvas.tsx", "utf8");
+
+  it("ningún control escribe `leyesSocialesPct` sin recalcular", () => {
+    expect(fuente).not.toMatch(/\.\.\.prev,\s*leyesSocialesPct\s*:/);
+    expect(fuente).toMatch(/field === "leyesSocialesPct"[\s\S]{0,120}aplicarLeyesSociales\(prev/);
+    expect((fuente.match(/aplicarLeyesSociales\(prev, pct\)/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("al subir las leyes, el subtotal de mano de obra y el costo directo cambian", () => {
+    const base = {
+      leyesSocialesPct: 0.5,
+      costoDirecto: 250_000,
+      detalles: [
+        { id: "a", recurso: { categoria: "MANO_OBRA", precioSnapshot: 100_000 }, rendimiento: 1, factorAjuste: 1, subtotal: 150_000 },
+        { id: "b", recurso: { categoria: "MATERIAL", precioSnapshot: 100_000 }, rendimiento: 1, factorAjuste: 1, subtotal: 100_000 },
+      ],
+    } as unknown as APU;
+    const r = aplicarLeyesSociales(base, 0.7);
+    expect(r.detalles[0].subtotal).toBe(170_000);
+    expect(r.costoDirecto).toBe(270_000);
+  });
+});

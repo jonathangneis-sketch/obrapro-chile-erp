@@ -37,6 +37,8 @@ import {
   indicePartidasPorClave,
   contarPartidasSinPrecio,
   textoPartidasSinPrecio,
+  motivoNoBorrarPartida,
+  PartidaNoBorrableError,
 } from "@/lib/domain/presupuesto";
 import { APURepository } from "@/lib/repositories/APURepository";
 import EditarPartidaAPUModal from "./EditarPartidaAPUModal";
@@ -211,7 +213,13 @@ function PartidasTab({
       itemId: apu.id, // Guardamos el ID del APU aquí para referencia
       avancePct: 0,
     };
-    await presupuestoMaestroService.savePartida(proyectoId, nueva);
+    try {
+      await presupuestoMaestroService.savePartida(proyectoId, nueva);
+    } catch (error) {
+      console.error("[presupuesto] no se pudo importar el APU", error);
+      toast.error("No se pudo importar el APU. Inténtalo de nuevo.");
+      return; // el modal queda abierto y la partida no pasa a edición
+    }
     setShowImportApu(false);
     setEditId(nueva.id);
     setEditData(nueva);
@@ -231,7 +239,13 @@ function PartidasTab({
       itemId: apu.id,
       avancePct: 0,
     };
-    await presupuestoMaestroService.savePartida(proyectoId, nueva);
+    try {
+      await presupuestoMaestroService.savePartida(proyectoId, nueva);
+    } catch (error) {
+      console.error("[presupuesto] no se pudo crear la partida", error);
+      toast.error("No se pudo crear la partida. Inténtalo de nuevo.");
+      return; // el modal queda abierto y la partida no pasa a edición
+    }
     setShowNuevaPartidaApu(false);
     setEditId(nueva.id);
     setEditData(nueva);
@@ -261,8 +275,26 @@ function PartidasTab({
     setEditData({});
   };
 
+  // Una partida con avance, costo o cobros no se borra: dejaría huérfanos el
+  // costo incurrido, las OC y los EDP. El servicio repite la regla leyendo el
+  // documento (la fila puede estar desactualizada).
   const deletePartida = async (id: string) => {
-    await presupuestoMaestroService.deletePartida(proyectoId, id);
+    const p = partidas.find((x) => x.id === id);
+    const motivo = p ? motivoNoBorrarPartida(p) : null;
+    if (motivo) {
+      toast.error(motivo);
+      return;
+    }
+    try {
+      await presupuestoMaestroService.deletePartida(proyectoId, id);
+    } catch (error) {
+      if (error instanceof PartidaNoBorrableError) {
+        toast.error(error.motivo);
+        return;
+      }
+      console.error("[presupuesto] no se pudo eliminar la partida", error);
+      toast.error("No se pudo eliminar la partida. Inténtalo de nuevo.");
+    }
   };
 
   const total = partidas.reduce(
@@ -285,6 +317,8 @@ function PartidasTab({
   // que consume PDFService.generateBudgetPDF.
   // jsPDF y ExcelJS pesan cientos de KB: se cargan al pulsar el botón, no al abrir la pantalla.
   const exportarPdf = async () => {
+    // Sin la configuración económica el PDF saldría con GG y utilidad por defecto.
+    if (configEconomica === null) return;
     const { PDFService } = await import("@/lib/services/pdfService");
     void PDFService.generateBudgetPDF(
       {
@@ -346,6 +380,8 @@ function PartidasTab({
           {partidas.length > 0 && (
             <B2BButton variant="outline" tamano="sm"
               onClick={() => pedirExportar(exportarPdf)}
+              disabled={configEconomica === null}
+              title={configEconomica === null ? "Cargando gastos generales y utilidad de la obra…" : undefined}
               className="flex"
             >
               <FileText size={14} /> Exportar PDF
@@ -642,6 +678,11 @@ function PartidasTab({
                           <button
                             aria-label={`Eliminar ${p.descripcion}`}
                             onClick={() => {
+                              const motivo = motivoNoBorrarPartida(p);
+                              if (motivo) {
+                                toast.error(motivo);
+                                return;
+                              }
                               toast("¿Eliminar partida?", {
                                 description:
                                   "Esta acción no se puede deshacer.",
@@ -1219,9 +1260,17 @@ export function PanelPresupuestoMaestro({
   useEffect(() => {
     if (!proyectoId) return;
     let cancelado = false;
-    configuracionEconomicaService.getVigente(proyectoId).then((cfg) => {
-      if (!cancelado) setConfigEconomica(cfg);
-    });
+    configuracionEconomicaService
+      .getVigente(proyectoId)
+      .then((cfg) => {
+        if (!cancelado) setConfigEconomica(cfg);
+      })
+      .catch((error) => {
+        // Sin configuración, PDF y Excel siguen desactivados: exportar con los
+        // porcentajes por defecto daría un total de contrato falso.
+        console.error("[presupuesto] no se pudo cargar la configuración económica", error);
+        if (!cancelado) toast.error("No se pudo cargar la configuración económica. Recarga la página para exportar.");
+      });
     return () => {
       cancelado = true;
     };
@@ -1267,6 +1316,8 @@ export function PanelPresupuestoMaestro({
 
   const handleExcelExport = async () => {
     setConfirmarExcel(false);
+    // Sin la configuración económica el Excel saldría con GG y utilidad por defecto.
+    if (configEconomica === null) return;
     setExportingXlsx(true);
     try {
       const { exportarPresupuestoMaestroExcel } =
@@ -1317,8 +1368,12 @@ export function PanelPresupuestoMaestro({
                 if (sinPrecioExcel > 0) setConfirmarExcel(true);
                 else void handleExcelExport();
               }}
-              disabled={partidas.length === 0}
-              title="Exporta el presupuesto y el control de costos por partida. Los estados de pago se ven y exportan desde Finanzas."
+              disabled={partidas.length === 0 || configEconomica === null}
+              title={
+                configEconomica === null
+                  ? "Cargando gastos generales y utilidad de la obra…"
+                  : "Exporta el presupuesto y el control de costos por partida. Los estados de pago se ven y exportan desde Finanzas."
+              }
             >
               {exportingXlsx ? "Generando…" : "Exportar Excel"}
             </B2BButton>

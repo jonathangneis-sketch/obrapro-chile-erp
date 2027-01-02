@@ -23,6 +23,7 @@ import {
   siguienteEstadoMovil,
 } from "@/lib/domain/lean/ppc";
 import type { EstadoTarjetaLean, TarjetaLean } from "@/types/leanTypes";
+import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { ChecklistMovilPlanSemanal } from "./components/ChecklistMovilPlanSemanal";
 import { KpisPlanSemanal } from "./components/KpisPlanSemanal";
 import { ModalNuevaTareaPlanSemanal } from "./components/ModalNuevaTareaPlanSemanal";
@@ -243,7 +244,8 @@ export default function PlanSemanalPage() {
     );
   }
 
-  const resumen = calcularResumenPlanSemanal(tarjetas);
+  // PPC de la semana en curso (hora de Chile), igual que el reporte semanal.
+  const resumen = calcularResumenPlanSemanal(tarjetas, fechaISOChile());
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] pb-24">
