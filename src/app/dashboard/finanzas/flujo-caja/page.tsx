@@ -1,4 +1,5 @@
 "use client";
+import { AvisoPlanillaCelular } from "@/components/ui/AvisoPlanillaCelular";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
@@ -758,6 +759,7 @@ function FlujoCajaModule() {
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
+            <AvisoPlanillaCelular que="El flujo de caja" />
             <div className="overflow-x-auto">
               <table
                 data-tabla="matriz"

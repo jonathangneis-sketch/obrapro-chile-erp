@@ -206,10 +206,13 @@ function LibrosModule() {
       </div>
 
       {/* Pestañas */}
-      <div className="flex gap-0 overflow-x-auto border-b border-[var(--border-default)]">
+      <div role="tablist" aria-label="Libros" className="flex gap-0 overflow-x-auto border-b border-[var(--border-default)]">
         {(["compras", "ventas"] as const).map((t) => (
           <button
             key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
             onClick={() => setTab(t)}
             className={`shrink-0 whitespace-nowrap px-4 @md:px-6 py-4 text-caption font-mono font-black uppercase tracking-widest border-b-2 -mb-px transition-colors ${
               tab === t

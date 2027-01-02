@@ -167,7 +167,7 @@ export function FlujoPasos({
 
       <div className="grid gap-6 @container lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Pasos de la especialidad" className="min-w-0">
-          <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-2 lg:overflow-visible lg:pb-0">
+          <ol data-fila-ajustable className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-2 lg:overflow-visible lg:pb-0">
             {pasos.map((paso, i) => {
               const est = estados[paso.id] ?? "pendiente";
               const activo = paso.id === pasoActual;

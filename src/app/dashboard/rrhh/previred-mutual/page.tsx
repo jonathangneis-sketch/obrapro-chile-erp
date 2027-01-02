@@ -1,5 +1,6 @@
 "use client";
 
+import { VerMas } from "@/components/ui/VerMas";
 import { toast } from "sonner";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BPanel } from "@/components/b2b/B2BPanel";
@@ -385,13 +386,27 @@ export default function PreviredMutualPage() {
 
   return (
     <div className="p-4 @md:p-6 @3xl:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
-        <AvisoIndicadoresRespaldo
-          periodo={periodo}
-          desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
-        />
+      {/* Avisos del período: en el celular tras un botón con la cantidad; el
+          texto legal completo se abre al tocarlo. En tablet y PC, siempre a la vista. */}
+      {avisosPeriodo.length + (indicadoresEnRespaldo || indicadorDesactualizadoDesde ? 1 : 0) > 0 && (
+        <VerMas
+          tono="aviso"
+          titulo={(() => {
+            const n = avisosPeriodo.length + (indicadoresEnRespaldo || indicadorDesactualizadoDesde ? 1 : 0);
+            return `${n} ${n === 1 ? "aviso" : "avisos"} del período`;
+          })()}
+        >
+          <div className="space-y-4">
+            {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+              <AvisoIndicadoresRespaldo
+                periodo={periodo}
+                desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+              />
+            )}
+            <AvisosLegales avisos={avisosPeriodo} />
+          </div>
+        </VerMas>
       )}
-      <AvisosLegales avisos={avisosPeriodo} />
       {revision && (revision.incompletos.length > 0 || revision.advertencias.length > 0) && (
         <RevisionArchivoPrevired incompletos={revision.incompletos} advertencias={revision.advertencias} />
       )}

@@ -395,6 +395,7 @@ export default function ComercialHubPage() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
+            data-tablero
             className="flex overflow-x-auto snap-x gap-4 pb-2"
           >
             <PipelineStage estado="EN_PREPARACION" propuestas={borradores} />

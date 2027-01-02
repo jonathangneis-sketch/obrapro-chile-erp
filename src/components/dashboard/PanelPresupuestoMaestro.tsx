@@ -82,6 +82,9 @@ function TabButton({
 }) {
   return (
     <button
+      type="button"
+      role="tab"
+      aria-selected={active}
       onClick={onClick}
       className={cn(
         "flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-4 @xl:px-6 text-caption font-bold uppercase tracking-widest transition-colors font-mono border-b-4",
@@ -1435,7 +1438,7 @@ export function PanelPresupuestoMaestro({
       </div>
 
       {/* Tabs — Partidas CD → Resumen Capítulos → Pie */}
-      <div className="flex overflow-x-auto border-b-2 border-[var(--text-primary)]">
+      <div role="tablist" aria-label="Secciones del presupuesto" className="flex overflow-x-auto border-b-2 border-[var(--text-primary)]">
         <TabButton
           id="partidas"
           label="Partidas y APU"

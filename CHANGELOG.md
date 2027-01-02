@@ -22,6 +22,13 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Celular: pestañas, tableros, planillas y avisos (2027-01-02)
+
+- Pestañas en el celular: un solo estilo (segmento gris, la elegida en blanco), de a dos por fila; ya no se deslizan de lado. Se marcaron como `role="tablist"` las barras que no lo eran (presupuesto, Ley Karin, libros, bodega, licitaciones).
+- Filtros en fila (`data-fila-ajustable`) bajan a otra línea; tableros por etapa (`data-tablero`: CRM, aprobaciones de obra, licitaciones) van en una columna.
+- Planillas de verdad (Gantt, cubicación, flujo de caja, matriz de asistencia, tramos de gas y sanitario): aviso `AvisoPlanillaCelular` de que se leen mejor en tablet o PC y se deslizan de lado.
+- Liquidaciones y Previred: los avisos del período quedan tras un botón con la cantidad (`VerMas` tono aviso); el texto legal completo se abre al tocarlo.
+
 ## [Sin publicar] - Celular: una sola plantilla, móvil primero, menos información (2027-01-01)
 
 - En celular (hasta 767 px) no hay foto ni vidrio: fondo liso del tema y tarjetas sólidas con canto de 1 px.

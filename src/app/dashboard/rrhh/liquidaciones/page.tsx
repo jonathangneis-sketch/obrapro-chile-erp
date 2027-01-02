@@ -1,5 +1,6 @@
 "use client";
 
+import { VerMas } from "@/components/ui/VerMas";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { contieneTexto } from "@/lib/utils/contieneTexto";
 import React, {
@@ -1671,6 +1672,9 @@ function LiquidacionesInner() {
   const pagadas = liquidacionesEnFiltro.filter(
     (i) => i.estado === "pagada",
   ).length;
+  const avisosDelPeriodo = avisosParametrosLegales({ periodo: filtroPeriodo, vivos: parametrosVivos });
+  const cantidadAvisosPeriodo =
+    avisosDelPeriodo.length + (indicadoresEnRespaldo || indicadorDesactualizadoDesde ? 1 : 0);
 
   if (loading)
     return (
@@ -1730,18 +1734,23 @@ function LiquidacionesInner() {
         }
       />
 
-      {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
-        <AvisoIndicadoresRespaldo
-          periodo={filtroPeriodo}
-          desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
-        />
+      {/* Avisos del período (indicadores de respaldo y parámetros legales sin
+          cargar o arrastrados de otro mes, p. ej. el ingreso mínimo de enero
+          2027): en el celular quedan tras un botón con la cantidad; el texto
+          legal completo se abre al tocarlo. En tablet y PC se ven siempre. */}
+      {cantidadAvisosPeriodo > 0 && (
+        <VerMas titulo={`${cantidadAvisosPeriodo} ${cantidadAvisosPeriodo === 1 ? "aviso" : "avisos"} del período`} tono="aviso">
+          <div className="space-y-4">
+            {(indicadoresEnRespaldo || indicadorDesactualizadoDesde) && (
+              <AvisoIndicadoresRespaldo
+                periodo={filtroPeriodo}
+                desactualizadoDesde={indicadoresEnRespaldo ? null : indicadorDesactualizadoDesde}
+              />
+            )}
+            <AvisosLegales avisos={avisosDelPeriodo} />
+          </div>
+        </VerMas>
       )}
-
-      {/* Parámetros legales sin cargar o arrastrados de otro mes (p. ej. el
-          ingreso mínimo de enero 2027, pendiente de decreto): se ven antes de cerrar. */}
-      <AvisosLegales
-        avisos={avisosParametrosLegales({ periodo: filtroPeriodo, vivos: parametrosVivos })}
-      />
 
       <AvisoHorasExtraSobrepagadas
         resumen={auditarHorasExtraPeriodo(liquidacionesEnFiltro)}

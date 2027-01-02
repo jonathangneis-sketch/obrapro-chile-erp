@@ -1,4 +1,5 @@
 "use client";
+import { AvisoPlanillaCelular } from "@/components/ui/AvisoPlanillaCelular";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useGanttSimulator } from "@/hooks/useGanttSimulator";
 import { Download, ListTodo } from "lucide-react";
@@ -283,6 +284,9 @@ export default function GanttView({ projectId }: { projectId: string }) {
       className="flex flex-col h-full"
       style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}
     >
+      <div className="px-4 pt-4">
+        <AvisoPlanillaCelular que="La carta Gantt" />
+      </div>
       <BarraProgramacion
         simulando={modoSimulacion}
         sinTareas={tareas.length === 0}

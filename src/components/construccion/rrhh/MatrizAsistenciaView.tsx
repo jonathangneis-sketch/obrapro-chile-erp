@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoPlanillaCelular } from "@/components/ui/AvisoPlanillaCelular";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { listarDotacion } from "@/lib/services/dotacionClient";
 import { esErrorPorPlan } from "@/lib/utils/errorConsultaApi";
@@ -432,6 +433,7 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
         </div>
       ) : (
         <div style={sty.tableWrap}>
+          <AvisoPlanillaCelular que="La matriz de asistencia" />
           <div style={sty.tableScroll}>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Matriz de asistencia">
               <table data-tabla="matriz" style={sty.table}>
