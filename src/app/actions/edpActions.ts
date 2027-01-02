@@ -66,18 +66,38 @@ type Armador = (
 ) => Promise<EdpNuevo>;
 
 /**
- * EDP de monto manual: el neto es dato del usuario; IVA, total, retención y
- * líquido los calcula `calcularMontosEdp`.
+ * Configuración económica vigente de la obra: proyecto → global → semilla,
+ * igual que `configuracionEconomicaService.getVigente`. La comparten el EDP
+ * manual y el de avance para que ambos apliquen el mismo IVA.
  */
-function armadorManual(
+async function leerConfiguracionEconomica(
+  db: Db,
+  proyectoRef: DocumentReference,
+): Promise<ConfiguracionEconomica> {
+  const propia = await proyectoRef.collection("configuracion").doc("economica").get();
+  if (propia.exists) return propia.data() as ConfiguracionEconomica;
+  const global = await db.collection("configuracion_economica").doc("global").get();
+  return global.exists ? (global.data() as ConfiguracionEconomica) : CONFIGURACION_ECONOMICA_DEFAULT;
+}
+
+/**
+ * EDP de monto manual: el neto es dato del usuario; IVA, total, retención y
+ * líquido los calcula `calcularMontosEdp`. El IVA sigue la configuración
+ * económica de la obra (una obra exenta, `ivaPct: 0`, no cobra IVA), igual que
+ * el EDP por avance: antes el manual cobraba 19% siempre.
+ */
+async function armadorManual(
+  db: Db,
+  proyectoRef: DocumentReference,
   solicitud: Extract<SolicitudEdp, { origen: "manual" }>,
   acceso: AccesoProyecto,
-  proyectoId: string,
-): Armador {
+): Promise<Armador> {
+  const config = await leerConfiguracionEconomica(db, proyectoRef);
+  const afectaIva = config.ivaPct > 0;
   return async (_tx, numeroEdp) =>
     armarEdpManual({
       organizationId: acceso.organizationId,
-      projectId: proyectoId,
+      projectId: proyectoRef.id,
       numeroEdp,
       nombreCorto: solicitud.nombreCorto,
       fechaCorte: solicitud.fechaCorte,
@@ -87,6 +107,7 @@ function armadorManual(
       porcentajeRetencionGarantia: solicitud.porcentajeRetencionGarantia,
       mandanteId: solicitud.mandanteId,
       creadoPor: acceso.uid,
+      afectaIva,
     });
 }
 
@@ -103,17 +124,12 @@ async function armadorAvance(
   solicitud: Extract<SolicitudEdp, { origen: "avance" }>,
   acceso: AccesoProyecto,
 ): Promise<Armador> {
-  const [partesSnap, propia] = await Promise.all([
+  const [partesSnap, config] = await Promise.all([
     // Todos los partes: los cerrados respaldan el cobro; los demás (borrador,
     // sin campo `estado` al guardarse) solo sirven para avisar.
     proyectoRef.collection("partes_diarios").get(),
-    proyectoRef.collection("configuracion").doc("economica").get(),
+    leerConfiguracionEconomica(db, proyectoRef),
   ]);
-  let config: ConfiguracionEconomica | null = propia.exists ? (propia.data() as ConfiguracionEconomica) : null;
-  if (!config) {
-    const global = await db.collection("configuracion_economica").doc("global").get();
-    config = global.exists ? (global.data() as ConfiguracionEconomica) : CONFIGURACION_ECONOMICA_DEFAULT;
-  }
   const todosLosPartes: ParteDiarioLectura[] = partesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const partesDiarios = todosLosPartes.filter((p) => p.estado === "cerrado");
 
@@ -198,7 +214,7 @@ export async function crearEdpAction(
     const armar =
       solicitud.origen === "avance"
         ? await armadorAvance(db, proyectoRef, solicitud, acceso)
-        : armadorManual(solicitud, acceso, proyectoId);
+        : await armadorManual(db, proyectoRef, solicitud, acceso);
 
     const edp = await db.runTransaction(async (tx) => {
       // Lecturas (todas antes de escribir). El contador y el EDP de mayor

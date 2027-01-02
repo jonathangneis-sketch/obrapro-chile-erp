@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildLibroCompras, buildLibroVentas } from "../libroComprasVentas";
+import { buildLibroCompras, buildLibroVentas, documentoDaCreditoIva, dteNoValido } from "../libroComprasVentas";
 import { libroToCsv } from "../libroCsv";
 import type { Gasto, EstadoDePago, NotaDTE } from "@/types/finanzas";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
@@ -104,6 +104,42 @@ describe("buildLibroCompras", () => {
     );
     expect(l.cantidadDocumentos).toBe(1);
   });
+
+  it("ignora notas con DTE no válido (emitiendo, error o rechazado)", () => {
+    const l = buildLibroCompras(
+      "2026-09",
+      [gasto()],
+      [],
+      [
+        nota({ id: "n1", estadoDTE: "emitiendo" }),
+        nota({ id: "n2", estadoDTE: "error" }),
+        nota({ id: "n3", estadoDTE: "rechazado" }),
+        nota({ id: "n4", estadoDTE: "aceptado" }),
+      ],
+    );
+    // gasto + solo la nota aceptada
+    expect(l.cantidadDocumentos).toBe(2);
+    expect(l.totalIva).toBe(1900 - 190);
+  });
+
+  it("solo la factura electrónica aporta IVA crédito (boleta, voucher, exenta, otro no)", () => {
+    const l = buildLibroCompras(
+      "2026-09",
+      [
+        gasto({ id: "fe" }),
+        gasto({ id: "b", tipoDocumento: "boleta" }),
+        gasto({ id: "v", tipoDocumento: "voucher_transbank" }),
+        gasto({ id: "o", tipoDocumento: "otro" }),
+        gasto({ id: "x", tipoDocumento: "factura_exenta" }),
+        gasto({ id: "h", tipoDocumento: "boleta_honorarios" }),
+      ],
+      [],
+      [],
+    );
+    // Datos ya guardados con IVA en una boleta no generan crédito fiscal.
+    expect(l.totalIva).toBe(1900);
+    expect(l.lineas.find((x) => x.documentoId === "b")?.montoIva).toBe(0);
+  });
 });
 
 describe("buildLibroVentas", () => {
@@ -140,6 +176,35 @@ describe("buildLibroVentas", () => {
     );
     expect(l.totalIva).toBe(19000 - 1900);
     expect(l.cantidadDocumentos).toBe(2);
+  });
+
+  it("una NC de ventas rechazada por el SII no rebaja el IVA débito", () => {
+    const l = buildLibroVentas(
+      "2026-09",
+      [edp()],
+      [],
+      [nota({ ambito: "ventas", montoIva: 1900, montoNeto: 10000, montoTotal: 11900, estadoDTE: "rechazado" })],
+    );
+    expect(l.totalIva).toBe(19000);
+    expect(l.cantidadDocumentos).toBe(1);
+  });
+});
+
+describe("documentoDaCreditoIva / dteNoValido", () => {
+  it("solo la factura electrónica da crédito IVA (lo usa también el formulario de gastos)", () => {
+    expect(documentoDaCreditoIva("factura_electronica")).toBe(true);
+    for (const t of ["boleta", "voucher_transbank", "otro", "factura_exenta", "boleta_honorarios"] as const) {
+      expect(documentoDaCreditoIva(t)).toBe(false);
+    }
+  });
+
+  it("un documento manual (sin estadoDTE) es válido; emitiendo/error/rechazado no", () => {
+    expect(dteNoValido(undefined)).toBe(false);
+    expect(dteNoValido("aceptado")).toBe(false);
+    expect(dteNoValido("pendiente")).toBe(false);
+    expect(dteNoValido("emitiendo")).toBe(true);
+    expect(dteNoValido("error")).toBe(true);
+    expect(dteNoValido("rechazado")).toBe(true);
   });
 });
 

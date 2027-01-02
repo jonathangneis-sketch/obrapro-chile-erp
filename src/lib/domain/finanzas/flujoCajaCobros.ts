@@ -50,6 +50,16 @@ export interface CuentaEdpParaFlujo {
 export interface FacturaCubreEdp {
   edpId?: string;
   estado: string;
+  estadoDTE?: string;
+}
+
+/**
+ * Factura emitida que NO se cobra: anulada, o con DTE fallido (`error`) o
+ * rechazado por el SII. Mismo criterio que CxC (`facturaFueraDeCobro`) y el
+ * Libro de Ventas: el mandante no la reconoce como documento.
+ */
+export function facturaNoCobrable(f: { estado?: string; estadoDTE?: string }): boolean {
+  return f.estado === "Anulada" || f.estadoDTE === "error" || f.estadoDTE === "rechazado";
 }
 
 export interface IngresoEdpEsperado {
@@ -75,7 +85,7 @@ export function ingresosEdpEsperados(
   facturas: FacturaCubreEdp[],
 ): IngresoEdpEsperado[] {
   const edpsConFactura = new Set(
-    facturas.filter((f) => f.edpId && f.estado !== "Anulada").map((f) => f.edpId as string),
+    facturas.filter((f) => f.edpId && !facturaNoCobrable(f)).map((f) => f.edpId as string),
   );
   const salida: IngresoEdpEsperado[] = [];
   for (const c of cuentas) {

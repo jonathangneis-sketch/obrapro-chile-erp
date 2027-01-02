@@ -318,14 +318,27 @@ export class FinanzasRepository {
   static subscribeCuentasPorCobrar(
     orgId: string,
     callback: (docs: DocumentData[]) => void,
+    /**
+     * Falla de la suscripción (permisos, red, índice). Sin este callback el
+     * error de Firestore se perdía y la pantalla mostraba CxC sin los EDP,
+     * como si no hubiera nada por cobrar.
+     */
+    onError?: (error: unknown) => void,
   ): () => void {
     const q = query(
       collection(db, COL_CXC),
       where("organizationId", "==", orgId),
     );
-    return onSnapshot(q, (snap) => {
-      callback(snap.docs);
-    });
+    return onSnapshot(
+      q,
+      (snap) => {
+        callback(snap.docs);
+      },
+      (error) => {
+        if (onError) onError(error);
+        else console.error("Error en la suscripción a cuentas por cobrar:", error);
+      },
+    );
   }
 
   /** Crea una factura nueva (addDoc — Firestore asigna el id) */

@@ -25,7 +25,7 @@ import type {
   MotivoNotaCredito,
   MotivoNotaDebito,
 } from "@/types/finanzas";
-import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { montosNota, netoAnulacionTotal } from "@/lib/domain/finanzas/notasAjuste";
 import { validarRUT } from "@/lib/security/rut";
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 import {
@@ -170,8 +170,9 @@ function NotasModule() {
     dteDisponible && !!factura && motivoNoElectronica === null;
   const emitiendo = emitirElectronica && puedeElectronica;
 
-  const iva = Math.round(neto * IVA_TASA);
-  const total = neto + iva;
+  // Factura exenta (DTE 34): la nota corrige un monto exento, sin IVA.
+  const exenta = factura?.tipoDTE === 34;
+  const { iva, total } = montosNota(neto, exenta);
 
   const cambiarTipo = (t: TipoNotaDTE) => {
     setTipo(t);
@@ -185,9 +186,9 @@ function NotasModule() {
       motivo === "anulacion_total" &&
       vigente !== null
     ) {
-      setNeto(Math.round(vigente / (1 + IVA_TASA)));
+      setNeto(netoAnulacionTotal(vigente, exenta));
     }
-  }, [tipo, motivo, vigente]);
+  }, [tipo, motivo, vigente, exenta]);
 
   const reset = () => {
     setFacturaId("");
@@ -448,7 +449,7 @@ function NotasModule() {
               </div>
               <div className="flex flex-col justify-end text-caption font-mono text-[var(--text-secondary)]">
                 <span className="whitespace-nowrap tabular-nums">
-                  IVA 19%: {fmt(iva)}
+                  {exenta ? "IVA (factura exenta)" : "IVA 19%"}: {fmt(iva)}
                 </span>
                 <span className="font-black text-[var(--text-primary)] whitespace-nowrap tabular-nums">
                   Total: {fmt(total)}

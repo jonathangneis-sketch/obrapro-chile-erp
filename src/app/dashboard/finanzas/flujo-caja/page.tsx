@@ -11,6 +11,7 @@ import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas, CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
 import {
+  facturaNoCobrable,
   ingresosEdpEsperados,
   montoFlujoFactura,
 } from "@/lib/domain/finanzas/flujoCajaCobros";
@@ -248,7 +249,9 @@ function FlujoCajaModule() {
   // ── Pendientes ordenadas por vencimiento ───────────────────────────────────
   const pendientesOrdenadas = useMemo(() => {
     return facturas
-      .filter((f) => f.estado === "Pendiente")
+      // Una factura emitida con DTE fallido o rechazado por el SII no es
+      // cobrable: no se muestra como ingreso pendiente (mismo criterio que CxC).
+      .filter((f) => f.estado === "Pendiente" && !(isEmitida(f.tipo) && facturaNoCobrable(f)))
       .map((f) => ({ ...f, dias: diasHasta(f.fechaVencimiento) }))
       .sort((a, b) => a.dias - b.dias);
   }, [facturas]);
@@ -284,7 +287,7 @@ function FlujoCajaModule() {
   const retencionPorCobrarTotal = useMemo(
     () =>
       facturas
-        .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
+        .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente" && !facturaNoCobrable(f))
         .reduce((s, f) => s + (f.monto - montoFlujoFactura(f)), 0) +
       ingresosEdp.reduce((s, i) => s + i.retencion, 0),
     [facturas, ingresosEdp],
@@ -351,7 +354,7 @@ function FlujoCajaModule() {
       };
       const cobros =
         facturas
-          .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
+          .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente" && !facturaNoCobrable(f))
           .filter((f) => enSemana(f.fechaVencimiento))
           .reduce((s, f) => s + montoFlujoFactura(f), 0) +
         edpConFecha

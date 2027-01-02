@@ -52,6 +52,18 @@ export interface FacturaCobranza {
   montoRetencionGarantia?: number;
   fechaVencimiento?: string;
   edpId?: string;
+  /** Estado del DTE electrónico, si se emitió por el proveedor. */
+  estadoDTE?: string;
+}
+
+/**
+ * Una factura cuyo DTE falló antes de emitirse (`error`) o que el SII rechazó
+ * no es un documento cobrable: el mandante no la reconoce. Se trata como
+ * anulada (mismo criterio que el Libro de Ventas) y, si era de un EDP, la
+ * cuenta del EDP vuelve a mostrarse como lo que sigue por cobrar.
+ */
+export function facturaFueraDeCobro(f: Pick<FacturaCobranza, "estado" | "estadoDTE">): boolean {
+  return f.estado === "Anulada" || f.estadoDTE === "error" || f.estadoDTE === "rechazado";
 }
 
 /** Lo que se lee de `cuentas_por_cobrar`. */
@@ -87,7 +99,7 @@ export function facturaACobranza(f: FacturaCobranza) {
     fecha: f.fechaVencimiento ?? "",
     cobrado: f.estado === "Pagada",
     edpId: f.edpId,
-    anulada: f.estado === "Anulada",
+    anulada: facturaFueraDeCobro(f),
   };
 }
 

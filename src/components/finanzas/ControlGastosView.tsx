@@ -28,6 +28,7 @@ import {
   Link2,
 } from "lucide-react";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { documentoDaCreditoIva } from "@/lib/domain/finanzas/libroComprasVentas";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import type { OrdenCompra, EstadoOC } from "@/types/abastecimiento";
 
@@ -293,9 +294,10 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
   // definición legal (exenta = sin IVA; honorarios tributa con retención, no
   // IVA). Ese IVA fantasma se sumaba a totalIvaCredito en el F29, inflando
   // indebidamente el crédito fiscal declarado ante el SII.
-  const documentoSinIva =
-    form.tipoDocumento === "factura_exenta" ||
-    form.tipoDocumento === "boleta_honorarios";
+  // Lo mismo vale para boleta, voucher Transbank y "otro": no dan derecho a
+  // crédito fiscal (Art. 23 DL 825), así que el monto se registra completo sin
+  // separar IVA. Solo la factura electrónica afecta lleva IVA.
+  const documentoSinIva = !documentoDaCreditoIva(form.tipoDocumento);
   const iva = documentoSinIva ? 0 : Math.round(form.montoNeto * IVA_TASA);
   const total = form.montoNeto + iva;
 

@@ -24,6 +24,7 @@ import {
   montoVigente,
 } from "@/lib/domain/finanzas/notasAjuste";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
+import { AvisoCarga } from "@/components/ui/AvisoCarga";
 import { B2BKpi } from "@/components/b2b";
 import { AgingSaldos } from "@/components/finanzas/AgingSaldos";
 import { calcularAgingSaldos } from "@/lib/domain/finanzas/agingSaldos";
@@ -78,6 +79,10 @@ function CxcModule() {
   const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [marcando, setMarcando] = useState<string | null>(null);
+  // Falla parcial: sin notas de crédito/débito los saldos quedan sin ajustar.
+  const [notasFallaron, setNotasFallaron] = useState(false);
+  // Falla parcial: la suscripción a los EDP por cobrar no respondió.
+  const [cuentasFallaron, setCuentasFallaron] = useState(false);
 
   const claveCarga = !authLoading && !isAnonymous && organizationId ? organizationId : null;
   const loading = claveCarga !== null && cargadoPara !== claveCarga;
@@ -88,12 +93,18 @@ function CxcModule() {
     let cancelado = false;
     Promise.all([
       finanzasApplicationService.listarFacturas(claveCarga),
-      // Notas de crédito/débito: ajustan el saldo por cobrar de la factura.
-      finanzasApplicationService.listarNotasDTE(claveCarga).catch(() => []),
+      // Notas de crédito/débito: ajustan el saldo por cobrar de la factura. Si
+      // no se pueden leer se muestra el monto original, pero con un aviso
+      // visible (mismo patrón que CxP), nunca en silencio.
+      finanzasApplicationService.listarNotasDTE(claveCarga).catch((e) => {
+        console.error("Error cargando notas de crédito/débito:", e);
+        if (!cancelado) setNotasFallaron(true);
+        return null;
+      }),
     ])
-      .then(([docs, notas]) => {
+      .then(([docs, notasRes]) => {
         if (cancelado) return;
-        const ajustes = ajustesPorFactura(notas);
+        const ajustes = ajustesPorFactura(notasRes ?? []);
         const emitidas = docs
           // Una factura anulada ya salió del circuito tributario: no es
           // dinero por cobrar. Antes figuraba "Pendiente" e inflaba el total.
@@ -129,6 +140,13 @@ function CxcModule() {
           };
         });
         setCuentas(filas);
+        setCuentasFallaron(false);
+      },
+      (error) => {
+        console.error("Error en la suscripción a cuentas por cobrar:", error);
+        if (cancelado) return;
+        setCuentasFallaron(true);
+        toast.error("No se pudieron cargar los estados de pago por cobrar. El total puede estar incompleto.");
       },
     );
 
@@ -239,6 +257,18 @@ function CxcModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {cuentasFallaron && (
+        <AvisoCarga>
+          No se pudieron cargar los estados de pago por cobrar; las cifras
+          pueden estar incompletas.
+        </AvisoCarga>
+      )}
+      {notasFallaron && (
+        <AvisoCarga>
+          No se pudieron cargar las notas de crédito/débito; las cifras pueden
+          estar incompletas (saldos sin ajustar).
+        </AvisoCarga>
+      )}
       <div className="grid grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3 gap-4">
         <B2BKpi
           className="min-w-0"
