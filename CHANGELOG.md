@@ -51,6 +51,17 @@ perdió la trazabilidad.
 - **EDP manual:** respeta la configuración económica de la obra; una obra exenta no cobra IVA.
 - **Inicio de Finanzas:** «Vencidas» muestra por separado lo vencido por cobrar y por pagar.
 
+
+## [Sin publicar] - Auditoría, etapa 2: obra y control económico (2027-01-02)
+
+- **Costo de obra:** el material recibido sin partida ya no se cuenta dos veces (al recibirlo y al salir de bodega); entra al costo cuando se consume.
+- **Ficha de obra:** «Margen proyectado» pasa a llamarse «Desviación de costo al término» (es lo que calcula); el total con adicionales se muestra como «Contrato vigente» sobre el precio de contrato.
+- **Presupuesto maestro:** no se puede borrar una partida con avance, costo o cantidad facturada; importar, crear y borrar avisan si fallan; PDF y Excel esperan la configuración económica.
+- **APU nuevo:** los equipos se guardan y el rendimiento diario actualiza la mano de obra.
+- **Plan semanal:** el PPC se calcula por semana y muestra «—» sin compromisos.
+- **Parte diario:** el clima usa las coordenadas de la obra (antes siempre Santiago).
+- **Ejecución:** si falla el cálculo de valor ganado se muestra el error en vez de 0 %; el avance queda entre 0 y 100 %.
+- **Consolidado de presupuestos:** «sobrepasadas» compara costo incurrido más comprometido contra lo presupuestado.
 ## [Sin publicar] - Celular: una sola plantilla, móvil primero, menos información (2027-01-01)
 
 - En celular (hasta 767 px) no hay foto ni vidrio: fondo liso del tema y tarjetas sólidas con canto de 1 px.
