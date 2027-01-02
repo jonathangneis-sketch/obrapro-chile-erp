@@ -49,6 +49,25 @@ function esConflictoVersion(error: unknown): error is ConflictoVersionError {
   return error instanceof Error && error.name === "ConflictoVersionError";
 }
 
+/**
+ * ¿Falla de conexión? Esas no se avisan: el cambio queda en el respaldo local
+ * y se reintenta al volver la señal. Cualquier otra (permiso denegado, datos
+ * rechazados) sí se muestra: antes solo quedaba en la consola y la persona
+ * creía que su cambio estaba guardado.
+ */
+export function esFallaDeRed(error: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "unavailable" || code === "deadline-exceeded" || code === "auth/network-request-failed") return true;
+  const mensaje = error instanceof Error ? error.message.toLowerCase() : "";
+  return mensaje.includes("network") || mensaje.includes("failed to fetch") || mensaje.includes("offline");
+}
+
+export const MENSAJE_NO_GUARDADO =
+  "No se guardó en el servidor: el cambio queda solo en este equipo. Revisa tus permisos o vuelve a intentarlo.";
+export const MENSAJE_NO_CARGADO =
+  "No se pudo cargar lo guardado de esta herramienta: lo que ves puede no ser la última versión.";
+
 export interface ConflictoHerramienta<T> {
   /** Versión que hoy tiene el servidor. */
   versionRemota: number;
@@ -153,8 +172,12 @@ export function useEstadoHerramienta<T>(
           avisarConflicto.current(c);
         } else {
           // Sin red u otro fallo: el cambio sigue en el respaldo; se reintenta
-          // con el próximo cambio o al volver la conexión.
+          // con el próximo cambio o al volver la conexión. Si no es de red
+          // (p. ej. permiso denegado) se avisa a la vista: no es un guardado.
           console.error("Error al guardar en Firestore:", error);
+          if (!esFallaDeRed(error)) {
+            toast.warning(MENSAJE_NO_GUARDADO, { id: `no-guardado-${herramienta}` });
+          }
         }
       } finally {
         enVuelo.current = false;
@@ -231,6 +254,9 @@ export function useEstadoHerramienta<T>(
         // Sin esto, un fallo de carga dejaba `cargando` en true para siempre.
         if (!cancelado) {
           console.error("Error al cargar el estado de la herramienta:", error);
+          if (!esFallaDeRed(error)) {
+            toast.warning(MENSAJE_NO_CARGADO, { id: `no-cargado-${herramienta}` });
+          }
         }
       })
       .finally(() => {

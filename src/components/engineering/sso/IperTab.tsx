@@ -14,7 +14,9 @@ import {
   labelConsecuencia,
   labelClasificacion,
   evaluarIPER,
+  detalleSeguimientoIPER,
 } from "@/lib/engines/sso";
+import { fechaISOChile, formatFechaCL } from "@/lib/utils/fechaChile";
 import type {
   IPERItem,
   ProbabilidadIPER,
@@ -357,7 +359,13 @@ export default function IperTab({
                           key: "riesgo" as const,
                         },
                         { label: "Responsable", key: "responsable" as const },
-                      ].map((f) => (
+                        { label: "Plazo de la medida", key: "plazo" as const, tipo: "date" },
+                        { label: "Fecha de revisión", key: "fechaRevision" as const, tipo: "date" },
+                        {
+                          label: "Riesgo residual (tras las medidas)",
+                          key: "riesgoResidual" as const,
+                        },
+                      ].map((f: { label: string; key: "tarea" | "peligro" | "riesgo" | "responsable" | "plazo" | "fechaRevision" | "riesgoResidual"; tipo?: string }) => (
                         <div key={f.key}>
                           <label
                             style={{
@@ -371,7 +379,8 @@ export default function IperTab({
                             {f.label}
                           </label>
                           <input
-                            value={newIPER[f.key] as string}
+                            type={f.tipo ?? "text"}
+                            value={newIPER[f.key] ?? ""}
                             onChange={(e) =>
                               setNewIPER((prev) => ({
                                 ...prev,
@@ -750,6 +759,10 @@ export default function IperTab({
                             }}
                           >
                             {item.medidasControl}
+                            {(() => {
+                              const detalle = detalleSeguimientoIPER(item, fechaISOChile(), (iso) => formatFechaCL(iso));
+                              return detalle ? ` · ${detalle}` : "";
+                            })()}
                           </td>
                           <td style={{ padding: "8px 16px" }}>
                             <select

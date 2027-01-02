@@ -16,6 +16,7 @@ import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatNumeroCL } from "@/lib/formato";
 import {
+  accidentesDelPeriodo,
   calcularTasasSUSESO,
   evaluarIPER,
   generarMatrizIPER,
@@ -66,7 +67,7 @@ export default function SSOPage() {
 
   // Estado real por proyecto. Los setters conservan la firma de useState para
   // que las pestañas no tengan que conocer la persistencia.
-  const { estado: ssoEstado, setEstado: setSSOEstado } =
+  const { estado: ssoEstado, setEstado: setSSOEstado, cargando: cargandoEstado } =
     useEstadoHerramienta<SSOEstado>(proyectoId || null, "sso", SSO_ESTADO_INICIAL);
 
   const { iperItems, horasHombre, trabajadores, periodoMeses } = ssoEstado;
@@ -120,7 +121,13 @@ export default function SSOPage() {
   });
 
   // ── Cálculos (delegados al motor) ────────────────────────────────────────────
-  const resumen = useMemo(() => resumirAccidentes(accidentesVigentes(accidentes?.accidentes ?? [])), [accidentes]);
+  // Solo los accidentes del período elegido (mismo lapso que las horas-hombre);
+  // los de trayecto quedan fuera de las tasas dentro de `resumirAccidentes`.
+  const resumen = useMemo(() => {
+    const vigentes = accidentesVigentes(accidentes?.accidentes ?? []);
+    const delPeriodo = accidentesDelPeriodo(vigentes, periodoMeses, fechaISOChile());
+    return resumirAccidentes(delPeriodo);
+  }, [accidentes, periodoMeses]);
 
   const tasas = useMemo(
     () =>
@@ -192,6 +199,9 @@ export default function SSOPage() {
   // Sin la lista no se muestran indicadores: un cero falso es peor que esperar.
   const usaAccidentes = activeTab === "dashboard" || activeTab === "accidentes" || activeTab === "memoria";
   const faltanAccidentes = usaAccidentes && !accidentes;
+  // Mientras llega lo guardado (HH, matriz IPER) no se muestran ceros falsos.
+  const usaEstado = activeTab === "dashboard" || activeTab === "iper" || activeTab === "memoria";
+  const esperandoEstado = usaEstado && cargandoEstado;
 
   return (
     <div className="min-h-full bg-[var(--bg-base)] text-[var(--text-primary)]">
@@ -216,6 +226,7 @@ export default function SSOPage() {
           <div className="mt-6">
             <AnimatePresence mode="wait">
               <motion.div key={activeTab} {...transicion}>
+                {esperandoEstado && !faltanAccidentes && <B2BLoadingState mensaje="Cargando datos de prevención" />}
                 {faltanAccidentes && !errorAccidentes && <B2BLoadingState mensaje="Cargando accidentes" />}
                 {faltanAccidentes && errorAccidentes && (
                   <div className="space-y-4">
@@ -223,7 +234,7 @@ export default function SSOPage() {
                     <B2BButton variant="outline" onClick={() => void recargarAccidentes()}>Reintentar</B2BButton>
                   </div>
                 )}
-                {activeTab === "dashboard" && accidentes && (
+                {activeTab === "dashboard" && accidentes && !cargandoEstado && (
                   <SsoDashboardTab
                     horasHombre={horasHombre}
                     setHorasHombre={setHorasHombre}
@@ -244,7 +255,7 @@ export default function SSOPage() {
                 {activeTab === "charlas" && (
                   <CharlasAstTab proyectoId={proyectoId} iperItems={iperItems} />
                 )}
-                {activeTab === "iper" && (
+                {activeTab === "iper" && !cargandoEstado && (
                   <IperTab
                     matrizIPER={matrizIPER}
                     iperConNivel={iperConNivel}
@@ -261,7 +272,7 @@ export default function SSOPage() {
                 {activeTab === "accidentes" && accidentes && (
                   <AccidentesTab proyectoId={proyectoId} datos={accidentes} onGuardado={ponerAccidente} />
                 )}
-                {activeTab === "memoria" && accidentes && (
+                {activeTab === "memoria" && accidentes && !cargandoEstado && (
                   <SsoMemoriaTab
                     proyectoId={proyectoId}
                     tasas={tasas}

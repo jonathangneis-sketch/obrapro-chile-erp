@@ -56,7 +56,12 @@ import { AvisoHorasExtraSobrepagadas } from "@/components/rrhh/AvisoHorasExtraSo
 import { AvisoTerminadosSinLiquidar } from "@/components/rrhh/AvisoTerminadosSinLiquidar";
 import { terminadosSinLiquidar } from "@/lib/domain/hr/terminadosSinLiquidar";
 import { AvisoHorasExtraSinCalcular } from "@/components/rrhh/AvisoHorasExtraSinCalcular";
-import { trabajadoresConHorasExtra } from "@/lib/services/horasExtraPeriodoService";
+import {
+  trabajadoresConHorasExtra,
+  horasExtraAprobadasPorTrabajador,
+  type HorasExtraCierreTrabajador,
+} from "@/lib/services/horasExtraPeriodoService";
+import { asignacionFamiliarParaLiquidacion } from "@/lib/domain/hr/asignacionFamiliar";
 import { auditarHorasExtraPeriodo } from "@/lib/domain/hr/auditoriaHorasExtra";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
@@ -452,10 +457,11 @@ function PreCierreModal({
       <div className="space-y-6">
       <p className="text-cuerpo text-[var(--text-secondary)]">
         El sistema generará en modo <strong>Borrador</strong> la liquidación
-        estándar (mes completo, sin horas extra ni bonos) de los
-        trabajadores activos que aún no tienen una en el período. Las
-        liquidaciones ya existentes no se tocan. Para ajustar un borrador
-        (horas extra, bonos, descuentos), vuelve a guardarlo con «Nueva
+        del mes (días de contrato, licencias, horas extra aprobadas en
+        Asistencia, asignación familiar de la ficha y tratos validados; sin
+        bonos) de los trabajadores activos que aún no tienen una en el
+        período. Las liquidaciones ya existentes no se tocan. Para ajustar un
+        borrador (bonos, descuentos), vuelve a guardarlo con «Nueva
         Liquidación» antes de emitirlo.
       </p>
 
@@ -1009,6 +1015,7 @@ function LiquidacionesInner() {
         valorPlanSaludUF:
           typeof t.valorPlanSalud === "number" ? t.valorPlanSalud : undefined,
         contrato: contratoDelPeriodo(t.id),
+        asignacionFamiliar: t.asignacionFamiliar ?? null,
       }));
       setTrabajadores(trabs);
 
@@ -1232,6 +1239,19 @@ function LiquidacionesInner() {
     let conTratos = 0;
     let costosSinRegistrar = 0;
     let costosSinProyecto = 0;
+    let conHorasExtra = 0;
+    let conHorasExtraPendientes = 0;
+    let conAsignacionPendiente = 0;
+
+    // Horas extra APROBADAS en la conciliación de asistencia (mismo cálculo que
+    // «Calcular desde asistencia real» del modal individual). Si no se pueden
+    // leer, los borradores salen sin horas extra y se avisa a la vista.
+    let horasExtraAprobadas: Map<string, HorasExtraCierreTrabajador> | null = null;
+    try {
+      horasExtraAprobadas = await horasExtraAprobadasPorTrabajador(organizationId, filtroPeriodo);
+    } catch (errHE) {
+      console.error("[Liquidaciones] No se pudieron leer las horas extra aprobadas:", errHE);
+    }
 
     // Licencias y permisos del mes: la licencia y el permiso sin goce no los
     // remunera el empleador. Si no se pueden leer, se avisa y se sigue con los
@@ -1270,6 +1290,7 @@ function LiquidacionesInner() {
             valorPlanSalud: t.valorPlanSaludUF,
             fechaIngresoISO: t.fechaIngresoISO,
             fechaTerminoISO: t.fechaTerminoISO,
+            asignacionFamiliar: t.asignacionFamiliar,
           },
           contrato: t.contrato,
           empleador,
@@ -1326,10 +1347,16 @@ function LiquidacionesInner() {
           continue;
         }
 
+        const horasExtraTrabajador = horasExtraAprobadas?.get(t.id);
+        const horasExtras = horasExtraTrabajador?.aprobadas ?? 0;
+        if (params.asignacionFamiliar.item && params.asignacionFamiliar.estado === "pendiente_decreto") {
+          conAsignacionPendiente++;
+        }
+
         const resultado = calcularLiquidacionCompleta({
           sueldoBase: t.sueldoBase,
           diasTrabajados: params.diasTrabajados,
-          horasExtras: 0,
+          horasExtras,
           itemsHaberesImponibles: itemsTrato,
           itemsHaberesNoImponibles: params.itemsHaberesNoImponiblesContrato,
           tasaAFP: tasaInfo,
@@ -1359,9 +1386,9 @@ function LiquidacionesInner() {
           resultado,
           tasaMutualAdicional: params.tasaMutualAdicional,
           afiliadaCCAF: params.afiliadaCCAF,
-          // El cierre masivo no conoce horas extra: parte de los días de
-          // contrato vigente menos licencias y permisos sin goce, y queda en
-          // borrador para que RRHH ajuste antes de emitir.
+          // Parte de los días de contrato vigente menos licencias y permisos
+          // sin goce, con las horas extra aprobadas en la conciliación, y queda
+          // en borrador para que RRHH ajuste antes de emitir.
           diasTrabajados: params.diasTrabajados,
           proyectoId: t.proyectoId,
           institucionSalud: t.isapre,
@@ -1370,6 +1397,8 @@ function LiquidacionesInner() {
 
         const saved = await hrRepo.saveLiquidacion(payload, user);
         count++;
+        if (horasExtras > 0) conHorasExtra++;
+        if ((horasExtraTrabajador?.pendientes ?? 0) > 0) conHorasExtraPendientes++;
         if (idsTrato.length > 0) {
           conTratos++;
           try {
@@ -1427,6 +1456,29 @@ function LiquidacionesInner() {
         { duration: 12000 },
       );
     }
+    if (count > 0 && horasExtraAprobadas === null) {
+      toast.warning(
+        "No se pudieron leer las horas extra aprobadas en Asistencia: los borradores salieron SIN horas extra. Ábrelos y usa «Calcular desde asistencia real» antes de emitir.",
+        { duration: 15000 },
+      );
+    } else if (conHorasExtra > 0) {
+      toast.info(
+        `${conHorasExtra} borrador(es) incluyen las horas extra aprobadas en Asistencia.`,
+        { duration: 10000 },
+      );
+    }
+    if (conHorasExtraPendientes > 0) {
+      toast.warning(
+        `${conHorasExtraPendientes} trabajador(es) tienen horas extra marcadas SIN aprobar: no entraron al borrador. Apruébalas en Asistencia y vuelve a guardar su liquidación antes de emitir.`,
+        { duration: 15000 },
+      );
+    }
+    if (conAsignacionPendiente > 0) {
+      toast.warning(
+        `${conAsignacionPendiente} borrador(es) pagan asignación familiar con la tabla anterior: el decreto del reajuste de ${filtroPeriodo.slice(0, 4)} aún no está cargado. Revisa el monto antes de emitir.`,
+        { duration: 15000 },
+      );
+    }
     if (fallidos.length === 0) {
       toast.success(
         `${count} borradores de liquidación generados. Revísalos y emítelos desde la tabla.`,
@@ -1474,6 +1526,7 @@ function LiquidacionesInner() {
     let count = 0;
     let costosSinRegistrar = 0;
     let costosSinProyecto = 0;
+    let conAsignacionPendiente = 0;
 
     for (const fila of filas) {
       const t = fila.trabajador;
@@ -1498,6 +1551,17 @@ function LiquidacionesInner() {
           contrato: t.contrato,
           empleador,
         });
+        // Asignación familiar con el tramo y las cargas de la ficha, por los
+        // días que trae el archivo (mismo criterio que el cierre masivo).
+        const asignacionFamiliarCSV = asignacionFamiliarParaLiquidacion({
+          periodo: filtroPeriodo,
+          ficha: t.asignacionFamiliar,
+          diasRemunerados: fila.diasTrabajados,
+          idSufijo: `-${t.id}`,
+        });
+        if (asignacionFamiliarCSV.item && asignacionFamiliarCSV.estado === "pendiente_decreto") {
+          conAsignacionPendiente++;
+        }
 
         const itemsHaberesImponibles: import("@/lib/domain/hr/itemsLiquidacion").ItemLiquidacion[] =
           fila.bonoImponible > 0
@@ -1534,6 +1598,7 @@ function LiquidacionesInner() {
             concepto: "Viáticos",
             monto: fila.viaticos,
           });
+        if (asignacionFamiliarCSV.item) itemsHaberesNoImponibles.push(asignacionFamiliarCSV.item);
 
         const itemsDescuentosAdicionales: import("@/lib/domain/hr/itemsLiquidacion").ItemLiquidacion[] =
           fila.otrosDescuentos > 0
@@ -1617,6 +1682,12 @@ function LiquidacionesInner() {
     if (costosSinRegistrar > 0) {
       toast.warning(
         `${costosSinRegistrar} liquidación(es) quedaron guardadas, pero NO se registró su costo de obra ni la cuenta por pagar. Vuelve a guardarlas para reintentar.`,
+        { duration: 15000 },
+      );
+    }
+    if (conAsignacionPendiente > 0) {
+      toast.warning(
+        `${conAsignacionPendiente} borrador(es) pagan asignación familiar con la tabla anterior: el decreto del reajuste de ${filtroPeriodo.slice(0, 4)} aún no está cargado. Revisa el monto antes de emitir.`,
         { duration: 15000 },
       );
     }

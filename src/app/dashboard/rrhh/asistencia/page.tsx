@@ -11,6 +11,7 @@ import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { Proyecto } from "@/lib/domain/proyectos/models";
 import { ResumenJornada } from "@/types/asistencia";
 import { Trabajador } from "@/types/rrhh";
+import { dotacionParaAsistencia } from "@/lib/domain/hr/asistenciaHoy";
 import type { TimestampLike } from "@/lib/utils/firestoreTimestamp";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,7 @@ export default function AsistenciaPage() {
       asistenciaRepository.getResumenesPorFecha(organizationId, fecha, obraActiva),
     ]).then(([trab, res]) => {
       if (cancelado) return;
-      setTrabajadores(trab);
+      setTrabajadores(dotacionParaAsistencia(trab));
       setResumenes(res);
     }).catch(err => {
       console.error(err);

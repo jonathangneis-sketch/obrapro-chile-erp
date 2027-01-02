@@ -43,6 +43,11 @@ import {
 } from "./previredIndicadores";
 import { periodoARangoMs } from "./contratoVigente";
 import type { ItemLiquidacion } from "./itemsLiquidacion";
+import {
+  REAJUSTE_AF_PENDIENTE,
+  asignacionFamiliarParaLiquidacion,
+  type AsignacionFamiliarLiquidacion,
+} from "./asignacionFamiliar";
 
 // ---------------------------------------------------------------------------
 // Empleador
@@ -272,7 +277,8 @@ export interface AvisoLegal {
     | "utm_arrastrada"
     | "cesantia_sin_fecha_ingreso"
     | "reforma_sin_verificar"
-    | "sis_sin_verificar";
+    | "sis_sin_verificar"
+    | "asignacion_familiar_pendiente_decreto";
   severidad: SeveridadAvisoLegal;
   texto: string;
 }
@@ -482,6 +488,8 @@ export function haberesNoImponiblesDelContrato(
 
 export interface DatosTrabajadorParaLiquidacion {
   prevision?: string;
+  /** `Trabajador.asignacionFamiliar`: tramo y cargas de la ficha (los mismos que van a Previred). */
+  asignacionFamiliar?: { tramo?: string | null; numeroCargas?: number | null } | null;
   /** `Trabajador.valorPlanSalud`, en UF. */
   valorPlanSalud?: number;
   fechaIngresoISO?: string;
@@ -512,7 +520,14 @@ export interface ParametrosLiquidacionTrabajador {
   immMensual: number;
   tasaMutualAdicional: number;
   afiliadaCCAF: boolean;
+  /**
+   * Haberes no imponibles que se derivan solos: colación y movilización del
+   * contrato y la asignación familiar de la ficha (ids `col-contrato`,
+   * `mov-contrato`, `asig-familiar`).
+   */
   itemsHaberesNoImponiblesContrato: ItemLiquidacion[];
+  /** Asignación familiar del período con el tramo y las cargas de la ficha. */
+  asignacionFamiliar: AsignacionFamiliarLiquidacion;
 }
 
 /** Todo lo que el motor necesita de la ficha, el contrato y la empresa, resuelto de una vez. */
@@ -544,6 +559,12 @@ export function parametrosLiquidacionTrabajador(params: {
     tramos: [],
   };
   const diasTrabajados = diasRemunerablesConAusencias(diasVigentes, ausencias);
+  const asignacionFamiliar = asignacionFamiliarParaLiquidacion({
+    periodo,
+    ficha: trabajador.asignacionFamiliar,
+    diasRemunerados: diasTrabajados,
+    idSufijo: params.idSufijo,
+  });
   return {
     periodo,
     fechaIngresoISO: trabajador.fechaIngresoISO,
@@ -567,10 +588,28 @@ export function parametrosLiquidacionTrabajador(params: {
     immMensual: resolverIMMPeriodo(periodo),
     tasaMutualAdicional: empleador.tasaMutualAdicional,
     afiliadaCCAF: empleador.afiliadaCCAF,
-    itemsHaberesNoImponiblesContrato: haberesNoImponiblesDelContrato(
-      contrato,
-      diasTrabajados,
-      params.idSufijo,
-    ),
+    itemsHaberesNoImponiblesContrato: [
+      ...haberesNoImponiblesDelContrato(contrato, diasTrabajados, params.idSufijo),
+      ...(asignacionFamiliar.item ? [asignacionFamiliar.item] : []),
+    ],
+    asignacionFamiliar,
   };
+}
+
+/**
+ * Aviso visible cuando la liquidación paga asignación familiar con la tabla
+ * anterior porque el decreto del reajuste aún no se publica (Ley 21.830 art. 6).
+ */
+export function avisoAsignacionFamiliar(af: Pick<AsignacionFamiliarLiquidacion, "monto" | "estado">): AvisoLegal[] {
+  if (af.monto <= 0 || af.estado !== "pendiente_decreto") return [];
+  return [
+    {
+      codigo: "asignacion_familiar_pendiente_decreto",
+      severidad: "advertencia",
+      texto:
+        `La asignación familiar se calculó con la tabla vigente hasta diciembre 2026: el decreto que reajusta los tramos ` +
+        `desde ${REAJUSTE_AF_PENDIENTE.desdePeriodo} aún no está cargado (debe publicarse a más tardar el ` +
+        `${REAJUSTE_AF_PENDIENTE.cargarAntes.split("-").reverse().join("-")}). Revisa el monto antes de emitir.`,
+    },
+  ];
 }

@@ -1,12 +1,13 @@
 /**
  * OBRAPRO CHILE — Asignación familiar: tabla vigente por período
  *
- * Solo la TABLA y un cálculo puro. NO está conectada a la liquidación: hoy el
- * sistema guarda el tramo y el número de cargas de la ficha
- * (`Trabajador.asignacionFamiliar`) y los envía a Previred, pero no calcula el
- * monto ni lo agrega como haber. Conectarla exige decidir con el contador qué
- * remuneración define el tramo y cómo se prorratea por días trabajados; esa
- * decisión es del dueño y no se inventa aquí.
+ * Tabla por período y cálculo puro. Desde el 1-ene-2027 (decisión del dueño)
+ * se paga en la liquidación como haber NO imponible con el TRAMO y las CARGAS
+ * de la ficha (`Trabajador.asignacionFamiliar`), los mismos que se declaran en
+ * el archivo Previred (campos 18 y 19): ver `asignacionFamiliarParaLiquidacion`.
+ * El tramo no se recalcula con la renta del mes (lo fija la ficha). El monto se
+ * paga en proporción a los días remunerados del mes, como la colación y la
+ * movilización; el contador puede corregir la línea en la liquidación.
  *
  * Tramos desde el 1-may-2026 (Ley 21.830, art. 4; D.O. 22-06-2026), por carga:
  *   A: renta hasta $649.039           → $22.601
@@ -27,6 +28,8 @@
  * `estado = "pendiente_decreto"` y el llamador debe mostrarlo. Al publicarse,
  * agregar la fila nueva a `TABLAS_ASIGNACION_FAMILIAR`.
  */
+
+import type { ItemLiquidacion } from "./itemsLiquidacion";
 
 export type TramoAF = "A" | "B" | "C" | "D";
 
@@ -117,4 +120,77 @@ export function calcularAsignacionFamiliar(params: {
   const montoPorCarga =
     tramo === "A" ? tabla.montoA : tramo === "B" ? tabla.montoB : tramo === "C" ? tabla.montoC : 0;
   return { tramo, montoPorCarga, cargas, monto: montoPorCarga * cargas, estado };
+}
+
+/** Concepto de la línea en la liquidación (el LRE la busca por «familiar»). */
+export const CONCEPTO_ASIGNACION_FAMILIAR = "Asignación Familiar";
+/** Prefijo del id de la línea: permite reemplazarla al recalcular sin tocar las líneas manuales. */
+export const ID_ITEM_ASIGNACION_FAMILIAR = "asig-familiar";
+
+export interface AsignacionFamiliarLiquidacion {
+  /** Línea de haber no imponible a agregar; `null` si no corresponde pagar nada. */
+  item: ItemLiquidacion | null;
+  tramo: TramoAF | null;
+  cargas: number;
+  montoPorCarga: number;
+  /** Monto del mes completo (cargas × monto del tramo), antes de la proporción por días. */
+  montoMesCompleto: number;
+  /** Monto pagado en el período (proporcional a los días remunerados). */
+  monto: number;
+  estado: EstadoTablaAF;
+}
+
+/**
+ * Asignación familiar de una liquidación con el tramo y las cargas de la
+ * ficha. Tramo "NO", "D" o ausente, o cero cargas → sin línea. El monto del
+ * mes se paga en proporción a los días remunerados (máximo 30). Con
+ * `estado = "pendiente_decreto"` usa la última tabla publicada y el llamador
+ * debe mostrar el aviso (ver `avisoAsignacionFamiliar` en parametrosLiquidacion).
+ */
+export function asignacionFamiliarParaLiquidacion(params: {
+  periodo: string;
+  ficha?: { tramo?: string | null; numeroCargas?: number | null } | null;
+  diasRemunerados: number;
+  idSufijo?: string;
+}): AsignacionFamiliarLiquidacion {
+  const { tabla, estado } = resolverTablaAF(params.periodo);
+  const tramoFicha = params.ficha?.tramo;
+  const tramo: TramoAF | null =
+    tramoFicha === "A" || tramoFicha === "B" || tramoFicha === "C" || tramoFicha === "D" ? tramoFicha : null;
+  const cargasNum = Number(params.ficha?.numeroCargas);
+  const cargas = Number.isFinite(cargasNum) ? Math.max(0, Math.trunc(cargasNum)) : 0;
+  const montoPorCarga = !tabla
+    ? 0
+    : tramo === "A"
+      ? tabla.montoA
+      : tramo === "B"
+        ? tabla.montoB
+        : tramo === "C"
+          ? tabla.montoC
+          : 0;
+  const montoMesCompleto = montoPorCarga * cargas;
+  const dias = Number.isFinite(params.diasRemunerados) ? params.diasRemunerados : 0;
+  const proporcion = Math.min(1, Math.max(0, dias / 30));
+  const monto = Math.round(montoMesCompleto * proporcion);
+  const item: ItemLiquidacion | null =
+    monto > 0
+      ? {
+          id: `${ID_ITEM_ASIGNACION_FAMILIAR}${params.idSufijo ?? ""}`,
+          tipo: "haber_no_imponible",
+          concepto: CONCEPTO_ASIGNACION_FAMILIAR,
+          monto,
+        }
+      : null;
+  return { item, tramo, cargas, montoPorCarga, montoMesCompleto, monto, estado };
+}
+
+/** Monto de asignación familiar que trae una liquidación guardada (líneas con ese id o concepto). */
+export function montoAsignacionFamiliarDeLiquidacion(
+  items: readonly Pick<ItemLiquidacion, "id" | "concepto" | "monto">[] | null | undefined,
+): number {
+  return Math.round(
+    (items ?? [])
+      .filter((i) => i.id?.startsWith(ID_ITEM_ASIGNACION_FAMILIAR) || i.concepto === CONCEPTO_ASIGNACION_FAMILIAR)
+      .reduce((acc, i) => acc + Math.max(0, Number(i.monto) || 0), 0),
+  );
 }

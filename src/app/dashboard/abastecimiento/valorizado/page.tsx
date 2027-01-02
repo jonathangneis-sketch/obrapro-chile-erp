@@ -21,7 +21,7 @@ import { contieneTexto } from "@/lib/utils/contieneTexto";
 
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -71,7 +71,11 @@ export default function InventarioValorizadoPage() {
 
   const { activeProject } = useProject();
   const proyectoId = activeProject?.id ?? "";
-  const { items, loading } = useBodega(proyectoId);
+  const { items, loading, error } = useBodega(proyectoId);
+  // Una lectura fallida no puede verse como «0»: se avisa y los indicadores muestran «—».
+  useEffect(() => {
+    if (error) toast.error("No se pudo leer la bodega: los indicadores del inventario no son confiables. Recarga para reintentar.");
+  }, [error]);
   const sinProyecto = !proyectoId;
 
   // Mapeo explícito ItemBodega → ItemValorizable. `costoPromedio` se persiste
@@ -182,7 +186,7 @@ export default function InventarioValorizadoPage() {
     URL.revokeObjectURL(url);
   };
 
-  const kpi = (valor: string) => (sinProyecto ? "—" : loading ? "…" : valor);
+  const kpi = (valor: string) => (sinProyecto || error ? "—" : loading ? "…" : valor);
 
   return (
     <div

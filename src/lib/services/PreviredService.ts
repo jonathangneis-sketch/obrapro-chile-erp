@@ -33,6 +33,7 @@ import {
   type FilaPreviredInput,
 } from "@/lib/domain/hr/previredArchivo";
 import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
+import { montoAsignacionFamiliarDeLiquidacion } from "@/lib/domain/hr/asignacionFamiliar";
 import { aniosCompletosEntre, evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
 
 /**
@@ -347,7 +348,16 @@ export class PreviredService {
       }
       const cargas = trabajador?.asignacionFamiliar;
       if (cargas && ["A", "B", "C"].includes(cargas.tramo) && cargas.numeroCargas > 0) {
-        motivos.push("tiene cargas familiares: falta el monto de la asignación (22 y 73, o 91 con caja)");
+        // La liquidación paga la asignación con este mismo tramo y cargas de la
+        // ficha (línea «Asignación Familiar»); el archivo aún no llena el monto.
+        const montoAF = montoAsignacionFamiliarDeLiquidacion(liq.itemsHaberesNoImponibles);
+        motivos.push(
+          montoAF > 0
+            ? `tiene cargas familiares (tramo ${cargas.tramo}, ${cargas.numeroCargas}): la liquidación pagó $${montoAF.toLocaleString("es-CL")} ` +
+                "de asignación; declara ese monto a mano (22 y 73, o 91 con caja)"
+            : `tiene cargas familiares (tramo ${cargas.tramo}, ${cargas.numeroCargas}), pero su liquidación no trae la asignación: ` +
+                "vuelve a guardarla; el monto va en 22 y 73, o 91 con caja",
+        );
       }
       const nacimiento = fechaIngresoISODeTimestamp(trabajador?.fechaNacimiento);
       if (nacimiento && (aniosCompletosEntre(nacimiento, `${liq.periodo}-01`) ?? 0) >= 65) {

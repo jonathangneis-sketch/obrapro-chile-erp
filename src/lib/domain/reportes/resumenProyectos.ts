@@ -26,8 +26,8 @@ export interface ProyectoReporte {
   moneda: "CLP" | "UF";
   /** Presupuesto en la moneda del proyecto. */
   presupuesto: number;
-  /** 0–100 */
-  avance: number;
+  /** 0–100; `null` si la obra no tiene avance registrado (se muestra «—», no 0 %). */
+  avance: number | null;
   fechaTermino: string;
 }
 
@@ -41,7 +41,7 @@ export function proyectosParaReporte(docs: Array<Record<string, unknown>>): Proy
   // La obra de ejemplo (datos ficticios) no se mezcla con los reportes reales.
   return docs.filter((raw) => !esProyectoEjemplo(raw)).map((raw) => {
     const v = vistaProyecto(raw);
-    const avance = v.avanceDoc ?? numeroONull(raw.avanceFisico) ?? 0;
+    const avance = v.avanceDoc ?? numeroONull(raw.avanceFisico);
     return {
       id: v.id,
       nombre: v.nombre,
@@ -51,7 +51,7 @@ export function proyectosParaReporte(docs: Array<Record<string, unknown>>): Proy
       etiquetaFase: v.etiquetaFase,
       moneda: v.moneda,
       presupuesto: v.presupuesto,
-      avance: Math.min(100, Math.max(0, Math.round(avance))),
+      avance: avance === null ? null : Math.min(100, Math.max(0, Math.round(avance))),
       fechaTermino: v.fechaTermino,
     };
   });

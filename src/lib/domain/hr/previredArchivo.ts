@@ -71,7 +71,8 @@
  * NO se inventa (el archivo lo marca por trabajador como incompleto):
  *  - Licencia médica: 92 (RIMA), 15 a 17, 103/104 y la parte de 29 y 94 sobre la RIMA.
  *  - Isapre: 75 (cuál es), 76 (FUN), 78 y 79 (el formato del plan en UF es ambiguo en [F]).
- *  - Cargas familiares: 22, 73 y 91; la liquidación no calcula la asignación.
+ *  - Cargas familiares: 22, 73 y 91. La liquidación paga la asignación con el tramo y
+ *    las cargas de la ficha (los mismos de 18 y 19), pero el monto no se llena aquí.
  *  - Trabajo pesado: 37 a 39. Sucursal de la mutual: 99.
  *
  * ── Supuestos y datos que el sistema no tiene ───────────────────────────

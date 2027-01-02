@@ -45,6 +45,7 @@ import {
 } from "@/lib/services/email/plazosLegales";
 import {
   calcularPlazoLeyKarin,
+  FERIADOS_PLAZOS_LEGALES,
   describirPlazo,
   esEstadoDenunciaKarin,
 } from "@/lib/domain/hr/plazosLeyKarin";
@@ -148,7 +149,7 @@ async function revisarPlazos(presupuestoMs: number) {
         const estado = esEstadoDenunciaKarin(d.estado) ? d.estado : "ingresada";
         const fecha = comoFecha(d.fechaDenuncia);
         if (!fecha) continue;
-        const plazo = calcularPlazoLeyKarin(fecha, estado, hoy);
+        const plazo = calcularPlazoLeyKarin(fecha, estado, hoy, FERIADOS_PLAZOS_LEGALES);
         if (plazo.cerrado || plazo.severidad === "ok") continue;
         items.push({
           origen: "karin",

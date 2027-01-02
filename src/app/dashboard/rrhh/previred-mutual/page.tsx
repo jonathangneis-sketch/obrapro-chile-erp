@@ -40,7 +40,12 @@ import {
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
 import { evaluarCesantiaOnceAnios, fechaIngresoISODeTimestamp } from "@/lib/domain/hr/antiguedadServicio";
-import { avisosParametrosLegales, type AvisoLegal } from "@/lib/domain/hr/parametrosLiquidacion";
+import {
+  avisosParametrosLegales,
+  parametrosEmpleadorDesdePerfil,
+  type AvisoLegal,
+} from "@/lib/domain/hr/parametrosLiquidacion";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import { reformaSinDeclararEnArchivo } from "@/lib/domain/hr/previredArchivo";
 import { AvisosLegales } from "@/components/rrhh/AvisosLegales";
 import { RevisionArchivoPrevired } from "@/components/rrhh/RevisionArchivoPrevired";
@@ -126,6 +131,34 @@ export default function PreviredMutualPage() {
    * disponible para otros trámites que sí lo pidan (F30, registro DT/SII).
    */
   const [actividadSII, setActividadSII] = useState<{ codigo?: string; origen: string } | null>(null);
+  /** `true` cuando la tasa adicional viene del perfil de la empresa (no la referencial). */
+  const [tasaMutualDelPerfil, setTasaMutualDelPerfil] = useState(false);
+
+  // Misma tasa adicional de mutual que usan las liquidaciones
+  // (`parametrosEmpleadorDesdePerfil`): la del perfil de la empresa. Sin dato
+  // en el perfil queda la referencial de construcción, y se dice.
+  useEffect(() => {
+    const orgId = sesion?.organizationId;
+    if (!orgId || esSesionInvitada(user)) return;
+    let cancelado = false;
+    organizacionRepository
+      .getPerfil(orgId)
+      .then((perfil) => {
+        if (cancelado) return;
+        const empleador = parametrosEmpleadorDesdePerfil(perfil as Record<string, unknown> | null);
+        setTasaMutualAdicional(empleador.tasaMutualAdicional);
+        setTasaMutualDelPerfil(empleador.tasaMutualConocida);
+      })
+      .catch((err) => {
+        console.error("[Previred] No se pudo leer el perfil de la empresa:", err);
+        if (!cancelado) {
+          toast.warning("No se pudo leer la tasa de mutual del perfil de la empresa: la estimación usa la referencial de construcción.");
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [sesion?.organizationId, user]);
 
   useEffect(() => {
     if (!sesion?.organizationId) return;
@@ -585,7 +618,9 @@ export default function PreviredMutualPage() {
                     className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-cuerpo font-bold outline-none focus:border-[var(--primary)]"
                   />
                   <span className="text-caption text-[var(--text-muted)] block">
-                    Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — NO es un valor legal fijo, es solo un supuesto de partida.
+                    {tasaMutualDelPerfil
+                      ? "Tasa adicional tomada del perfil de la empresa (la misma que usan las liquidaciones)."
+                      : `Referencial construcción: ${(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — NO es un valor legal fijo, es solo un supuesto de partida. Registra la tasa de tu mutual en el perfil de la empresa.`}
                     {fuente === "liquidaciones" && (
                       <> Con liquidaciones emitidas se usa la tasa registrada en cada una; este campo solo afecta la estimación.</>
                     )}

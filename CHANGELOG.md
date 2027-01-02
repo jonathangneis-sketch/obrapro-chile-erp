@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Auditoría, etapa 2: RR.HH., apoyo, prevención y reglas (2027-01-02)
+
+- **Asignación familiar:** se paga en la liquidación (individual, cierre masivo e importación CSV) como haber no imponible con el tramo y las cargas de la ficha, los mismos que van a Previred; proporcional a los días remunerados. Desde enero 2027 usa la tabla 2026 y avisa que falta el decreto del reajuste. El aviso de Previred dice el monto pagado a declarar.
+- **Cierre masivo:** los borradores incluyen las horas extra aprobadas en Asistencia; avisa las pendientes de aprobar y si no se pudieron leer.
+- **RR.HH.:** asistencia lista solo activos o con licencia; Previred estima con la tasa de mutual del perfil de la empresa; los plazos de Ley Karin descuentan los feriados nacionales; asistencia y cumpleaños muestran los errores de carga.
+- **Apoyo:** traslado sin tarifa por hora avisa que no se imputó costo; centro de activos, guías, valorizado y CRM muestran «—» y el error en vez de ceros; la propuesta desde el embudo se carga con IVA; F30 vencido ya no sale «Vigente»; el Kardex exporta el historial completo; «Seguridad de la cuenta» la abre cualquier miembro; reportes muestra «—» sin avance.
+- **Prevención:** los indicadores cuentan solo los accidentes del período y excluyen los de trayecto (DS 67); el guardado que falla por permisos se avisa; la matriz IPER pide plazo, fecha de revisión y riesgo residual y marca los vencidos.
+- **Reglas de Firestore (requieren `desplegar-reglas-firestore.bat`):** el perfil de la empresa lo cambia solo el dueño o un administrador; los contadores de folio de OC, solicitudes y cotizaciones solo avanzan de a 1 dentro del año y no se borran.
+
 ## [Sin publicar] - Auditoría, etapa 1: seguridad y datos (2027-01-02)
 
 - **Avisos internos y logs:** ya no los lee ninguna cuenta desde el navegador (antes cualquier dueño de empresa, por ser SUPER_ADMIN, leía los de todas). Solo servidor.

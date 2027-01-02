@@ -32,6 +32,10 @@ import { activosService } from "@/lib/services/activosService";
  * el contrato de `@/types/activos`, que consolida los tipos que las páginas
  * declaraban por separado.
  */
+
+/** Aviso cuando el traslado registra horas de una máquina sin tarifa por hora. */
+export const MENSAJE_SIN_TARIFA_HORA =
+  "La máquina no tiene tarifa por hora: el uso quedó registrado sin costo.";
 export class ActivosRepository {
   // --- Inventario ---
   async listInventario(orgId: string): Promise<ArticuloInventario[]> {
@@ -199,6 +203,10 @@ export class ActivosRepository {
             ? null
             : "No se pudo derivar precioHora desde la ficha de maquinaria.",
         });
+        if (!imputado) {
+          // El uso quedó registrado, pero sin costo: la partida no recibió nada.
+          saved.errorImputacion = MENSAJE_SIN_TARIFA_HORA;
+        }
       }
     } catch (e) {
       console.error("Error imputando costo desde saveTraslado:", e);

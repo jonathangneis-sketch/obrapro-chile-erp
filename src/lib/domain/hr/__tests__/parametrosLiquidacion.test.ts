@@ -229,3 +229,64 @@ describe("rebaja de salud en el impuesto único (Art. 42 N°1 LIR)", () => {
     );
   });
 });
+
+describe("asignación familiar en la liquidación (tramo y cargas de la ficha)", () => {
+  it("entra como haber no imponible junto a colación y no cambia el imponible", async () => {
+    const { avisoAsignacionFamiliar } = await import("../parametrosLiquidacion");
+    const p = parametrosLiquidacionTrabajador({
+      periodo: "2026-12",
+      trabajador: { fechaIngresoISO: "2024-03-01", asignacionFamiliar: { tramo: "A", numeroCargas: 1 } },
+      contrato: { bonoColacion: 50_000 },
+      empleador: parametrosEmpleadorDesdePerfil({}),
+      idSufijo: "-t9",
+    });
+    const af = p.itemsHaberesNoImponiblesContrato.find((i) => i.id === "asig-familiar-t9");
+    expect(af?.monto).toBe(22_601);
+    expect(af?.tipo).toBe("haber_no_imponible");
+    expect(p.asignacionFamiliar.tramo).toBe("A");
+    const base = {
+      sueldoBase: 600_000,
+      diasTrabajados: p.diasTrabajados,
+      horasExtras: 0,
+      tasaAFP: getTasaAFP("habitat"),
+      tipoContrato: "indefinido" as const,
+      valorUF: 39_000,
+      periodo: p.periodo,
+      jornadaSemanalHoras: p.jornadaSemanalHoras,
+    };
+    const con = calcularLiquidacionCompleta({ ...base, itemsHaberesNoImponibles: p.itemsHaberesNoImponiblesContrato });
+    const sin = calcularLiquidacionCompleta({ ...base, itemsHaberesNoImponibles: [] });
+    expect(con.totalImponible).toBe(sin.totalImponible);
+    expect(con.totalNoImponible).toBe(50_000 + 22_601);
+    expect(con.alcanceLiquido - sin.alcanceLiquido).toBe(50_000 + 22_601);
+    expect(avisoAsignacionFamiliar(p.asignacionFamiliar)).toEqual([]);
+  });
+
+  it("licencia de 10 días: la asignación se paga por 20 días", () => {
+    const ausencias = resumenAusenciasPeriodo(
+      [{ organizationId: "o", trabajadorId: "t1", tipo: "licencia_medica", fechaInicio: "2026-10-05", fechaFin: "2026-10-14", dias: 10, estado: "registrada" }],
+      "t1",
+      "2026-10",
+    );
+    const p = parametrosLiquidacionTrabajador({
+      periodo: "2026-10",
+      trabajador: { fechaIngresoISO: "2024-03-01", asignacionFamiliar: { tramo: "B", numeroCargas: 3 } },
+      empleador: parametrosEmpleadorDesdePerfil({}),
+      ausencias,
+    });
+    expect(p.asignacionFamiliar.monto).toBe(Math.round(3 * 13_870 * (20 / 30)));
+  });
+
+  it("enero 2027 muestra el aviso del decreto pendiente", async () => {
+    const { avisoAsignacionFamiliar } = await import("../parametrosLiquidacion");
+    const p = parametrosLiquidacionTrabajador({
+      periodo: "2027-01",
+      trabajador: { fechaIngresoISO: "2024-03-01", asignacionFamiliar: { tramo: "A", numeroCargas: 1 } },
+      empleador: parametrosEmpleadorDesdePerfil({}),
+    });
+    const avisos = avisoAsignacionFamiliar(p.asignacionFamiliar);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].codigo).toBe("asignacion_familiar_pendiente_decreto");
+    expect(avisos[0].severidad).toBe("advertencia");
+  });
+});

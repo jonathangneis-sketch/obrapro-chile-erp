@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
@@ -37,6 +38,10 @@ export default function CumpleanosPage() {
     rrhhDocumentosApplicationService
       .listTrabajadoresActivos(sesion.organizationId)
       .then(setTrabajadores)
+      .catch((e) => {
+        console.error("[Cumpleaños] No se pudo cargar la nómina:", e);
+        toast.error("No se pudo cargar la nómina. La lista vacía no significa que no haya cumpleaños: reintenta.");
+      })
       .finally(() => setLoading(false));
   }, [sesion]);
 
