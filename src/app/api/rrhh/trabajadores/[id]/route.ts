@@ -35,6 +35,7 @@ import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 import {
   filtrarCamposEditables,
+  prepararCambiosParaGuardar,
   validarCambiosTrabajador,
 } from "@/lib/domain/rrhh/edicionTrabajador";
 
@@ -96,7 +97,8 @@ export async function PATCH(
     const actualizado = await liquidacionAdminRepository.actualizarTrabajador(
       id,
       sesion.organizationId,
-      cambios,
+      // Fechas como fecha (Timestamp), no como texto: ver prepararCambiosParaGuardar.
+      prepararCambiosParaGuardar(cambios),
     );
     if (!actualizado) {
       return NextResponse.json({ error: "No se pudo guardar el cambio." }, { status: 409 });

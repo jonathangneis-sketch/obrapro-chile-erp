@@ -56,3 +56,32 @@ export function motivoTransicionEdpInvalida(
     ? "Solo se puede enviar al mandante un estado de pago en Borrador."
     : "Solo se pueden aprobar EDPs en Borrador o Enviado";
 }
+
+// ── Anulación (ene-2027, auditoría P0 n.º 4) ─────────────────────────────────
+//
+// Un EDP que cobra partidas y queda en Borrador o Enviado bloquea el siguiente
+// (ver `motivoBloqueoPorEdpAnterior`). Antes no había cómo salir de eso: el
+// aviso decía «elimínalo», pero un EDP nunca se borra. Ahora se ANULA: el
+// documento queda, con quién, cuándo y por qué. Solo antes de la aprobación
+// del mandante, porque recién ahí se sellan cantidades y nace la cuenta por
+// cobrar; un EDP aprobado o facturado se corrige con nota de crédito.
+
+export const ORIGENES_ANULABLES_EDP: readonly string[] = ["borrador", "enviado"];
+export const LARGO_MINIMO_MOTIVO_ANULACION = 10;
+
+/** `null` si el EDP se puede anular con ese motivo, o el motivo del rechazo. */
+export function motivoAnulacionEdpInvalida(
+  actual: string | undefined | null,
+  motivo: unknown,
+): string | null {
+  const origen = actual || "borrador";
+  if (!ORIGENES_ANULABLES_EDP.includes(origen)) {
+    return "Solo se puede anular un estado de pago en Borrador o Enviado. Uno aprobado o facturado se corrige con una nota de crédito.";
+  }
+  const texto = typeof motivo === "string" ? motivo.trim() : "";
+  if (texto.length < LARGO_MINIMO_MOTIVO_ANULACION) {
+    return `Escribe el motivo de la anulación (al menos ${LARGO_MINIMO_MOTIVO_ANULACION} caracteres).`;
+  }
+  if (texto.length > 500) return "El motivo no puede superar los 500 caracteres.";
+  return null;
+}

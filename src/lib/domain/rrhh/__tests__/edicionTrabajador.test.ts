@@ -3,6 +3,8 @@ import {
   filtrarCamposEditables,
   validarCambiosTrabajador,
   CAMPOS_EDITABLES_TRABAJADOR,
+  fechaCalendarioDe,
+  prepararCambiosParaGuardar,
 } from "../edicionTrabajador";
 
 describe("filtrarCamposEditables", () => {
@@ -147,5 +149,28 @@ describe("validarCambiosTrabajador — sueldo base", () => {
 
   it("acepta un sueldo base válido", () => {
     expect(validarCambiosTrabajador({ sueldoBase: 850000 })).toBeNull();
+  });
+});
+
+describe("fechas de la ficha (ene-2027: ya no se guardan como texto)", () => {
+  it("convierte la fecha que manda el formulario a una fecha real a mediodía UTC", () => {
+    const listos = prepararCambiosParaGuardar({
+      fechaIngreso: "2024-03-01T00:00:00",
+      fechaNacimiento: "1990-07-15",
+      nombres: "Ana",
+    });
+    expect(listos.fechaIngreso).toBeInstanceOf(Date);
+    expect((listos.fechaIngreso as Date).toISOString()).toBe("2024-03-01T12:00:00.000Z");
+    expect((listos.fechaNacimiento as Date).toISOString()).toBe("1990-07-15T12:00:00.000Z");
+    expect(listos.nombres).toBe("Ana");
+  });
+
+  it("rechaza fechas que no existen o con otro formato", () => {
+    expect(validarCambiosTrabajador({ fechaIngreso: "2026-02-30" })).toMatch(/fecha válida/);
+    expect(validarCambiosTrabajador({ fechaIngreso: "01-03-2024" })).toMatch(/fecha válida/);
+    expect(validarCambiosTrabajador({ fechaNacimiento: 20240301 })).toMatch(/fecha válida/);
+    expect(validarCambiosTrabajador({ fechaIngreso: "2024-03-01T00:00:00" })).toBeNull();
+    expect(fechaCalendarioDe("2024-02-29")).not.toBeNull();
+    expect(fechaCalendarioDe("2023-02-29")).toBeNull();
   });
 });

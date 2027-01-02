@@ -10,6 +10,7 @@ import { esIdDocumentoSeguro } from "@/lib/domain/finanzas/cobroEdp";
 import {
   ROLES_AVANZAR_FLUJO_EDP,
   esDestinoFlujoEdp,
+  motivoAnulacionEdpInvalida,
   motivoTransicionEdpInvalida,
 } from "@/lib/domain/finanzas/flujoEdp";
 import type { EstadoDePago } from "@/types/finanzas";
@@ -153,6 +154,72 @@ export async function avanzarFlujoEdpAction(
     return { ok: true, flujoEstado: destino };
   } catch (err) {
     console.error("[avanzarFlujoEdpAction]", err);
+    return { ok: false, error: mensajeParaPantalla(err) };
+  }
+}
+
+export type AnularEdpResultado = { ok: true } | { ok: false; error: string };
+
+/**
+ * Anula un EDP en Borrador o Enviado (ene-2027, auditoría P0 n.º 4). No lo
+ * borra: queda con `flujoEstado: "anulado"`, quién, cuándo y el motivo, y en la
+ * bitácora. Un EDP anulado no bloquea el siguiente ni suma en los totales.
+ * Mismos roles que enviar o aprobar; la organización sale del token.
+ */
+export async function anularEdpAction(
+  idToken: string,
+  proyectoId: string,
+  edpId: string,
+  motivo: string,
+): Promise<AnularEdpResultado> {
+  try {
+    if (!esIdDocumentoSeguro(proyectoId) || !esIdDocumentoSeguro(edpId)) {
+      throw new Error("Parámetros de proyecto o EDP inválidos.");
+    }
+    if (esIdObraEjemplo(proyectoId)) throw new Error(MENSAJE_EDP_BLOQUEADO_EJEMPLO);
+
+    const acceso = await assertAccesoProyecto(idToken, proyectoId, ROLES_AVANZAR_FLUJO_EDP);
+    if (acceso.role === "lector") {
+      throw new Error("No autorizado: tu rol es de solo lectura.");
+    }
+    const motivoLimpio = typeof motivo === "string" ? motivo.trim() : "";
+
+    const db = adminDb();
+    const edpRef = db.collection("proyectos").doc(proyectoId).collection("estados_de_pago").doc(edpId);
+    const anterior = await db.runTransaction(async (tx) => {
+      const edpSnap = await tx.get(edpRef);
+      if (!edpSnap.exists) throw new Error("El estado de pago no existe en este proyecto.");
+      const edp = edpSnap.data() as EstadoDePago;
+      if (edp.organizationId && edp.organizationId !== acceso.organizationId) {
+        throw new Error("El estado de pago pertenece a otra organización.");
+      }
+      const flujoActual = edp.flujoEstado ?? "borrador";
+      const invalido = motivoAnulacionEdpInvalida(flujoActual, motivoLimpio);
+      if (invalido) throw new Error(invalido);
+      tx.update(edpRef, {
+        flujoEstado: "anulado",
+        anuladoPor: acceso.uid,
+        anuladoEn: new Date().toISOString(),
+        motivoAnulacion: motivoLimpio,
+        _ts: FieldValue.serverTimestamp(),
+      });
+      return flujoActual;
+    });
+
+    await registrarAuditoria({
+      organizationId: acceso.organizationId,
+      entidad: "estado_de_pago",
+      entidadId: edpId,
+      accion: "anulado",
+      realizadoPor: acceso.uid,
+      rolUsuario: acceso.rolAplicacion ?? null,
+      valorAnterior: { flujoEstado: anterior },
+      valorNuevo: { flujoEstado: "anulado", proyectoId },
+      motivo: motivoLimpio,
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error("[anularEdpAction]", err);
     return { ok: false, error: mensajeParaPantalla(err) };
   }
 }

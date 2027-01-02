@@ -55,7 +55,7 @@ import {
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { esDatoDesactualizado } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOChile, fechaISOLocal, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
+import { fechaISOChile, fechaISOLocal, fechaCalendarioAMediodiaUTC, aFechaLocal } from "@/lib/utils/fechaChile";
 
 const fmt = formatCLP;
 
@@ -179,11 +179,14 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
     for (const t of trabajadores) {
       const causalElegida = causales[t.id];
       if (!causalElegida) continue; // sin causal no se calcula nada (no se inventa una por defecto)
+      // Fichas editadas antes de ene-2027 pueden traer la fecha como texto.
+      const ingreso = aFechaLocal(t.fechaIngreso);
+      if (!ingreso) continue;
       map.set(
         t.id,
         calcularFiniquitoSugerido({
           sueldoBase: t.sueldoBase,
-          fechaIngreso: t.fechaIngreso.toDate(),
+          fechaIngreso: ingreso,
           fechaTermino: termino,
           causal: causalElegida,
           valorUF,
@@ -243,7 +246,9 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         const causal = causales[t.id];
         if (!causal) throw new Error("Elige la causal de término de este trabajador.");
         const monto = montoFinal(t.id);
-        if (fechaTermino < fechaISOLocal(t.fechaIngreso.toDate())) {
+        const ingreso = aFechaLocal(t.fechaIngreso);
+        if (!ingreso) throw new Error("La ficha no tiene fecha de ingreso válida: corrígela antes del finiquito.");
+        if (fechaTermino < fechaISOLocal(ingreso)) {
           throw new Error("La fecha de término es anterior a su fecha de ingreso.");
         }
         if ([monto.indemnizacion, monto.aviso, monto.feriado].some((n) => !Number.isFinite(n) || n < 0)) {
@@ -262,7 +267,7 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
           trabajadorNombre: `${t.nombres} ${t.apellidos}`.trim(),
           trabajadorRut: t.rut,
           sueldoBaseSnapshot: t.sueldoBase,
-          fechaIngresoSnapshot: fechaISOLocal(t.fechaIngreso.toDate()),
+          fechaIngresoSnapshot: fechaISOLocal(ingreso),
           valorUFSnapshot: valorUF,
         };
         const finiquitoId = await rrhhDocumentosApplicationService.crearFiniquito(organizationId, t.id, data);

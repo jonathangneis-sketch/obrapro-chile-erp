@@ -161,6 +161,16 @@ export function evaluarCesantiaOnceAnios(
  * cambiar el resultado de la regla de 11 años en el mes del aniversario.
  */
 export function fechaIngresoISODeTimestamp(valor: unknown): string | undefined {
+  // Fichas editadas antes de ene-2027 guardaron la fecha como texto
+  // ("2024-03-01T00:00:00"): se toma la fecha calendario tal cual.
+  if (typeof valor === "string") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor.trim());
+    if (!m) return undefined;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3])
+      ? `${m[1]}-${m[2]}-${m[3]}`
+      : undefined;
+  }
   const t = valor as { toDate?: () => Date } | Date | null | undefined;
   const fecha = t instanceof Date ? t : typeof t?.toDate === "function" ? t.toDate() : undefined;
   return fecha && !Number.isNaN(fecha.getTime()) ? fechaISOChile(fecha) : undefined;

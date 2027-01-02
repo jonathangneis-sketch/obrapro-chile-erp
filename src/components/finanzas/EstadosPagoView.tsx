@@ -4,6 +4,7 @@ import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
 import { B2BButton } from "@/components/b2b/B2BButton";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BModal } from "@/components/b2b/B2BModal";
+import { B2BField } from "@/components/b2b/B2BField";
 import { formatCLP as formatCLPCanonical } from "@/lib/formato";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -27,13 +28,14 @@ import {
   ArrowRight,
   Calendar,
   Undo2,
+  Ban,
 } from "lucide-react";
 import { calcularMontosEdp } from "@/lib/domain/finanzas/calcularMontosEdp";
 import { ModalFacturarEdp } from "./ModalFacturarEdp";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { devolverRetencionEdpAction } from "@/app/actions/edpFacturacionActions";
 import { crearEdpAction } from "@/app/actions/edpActions";
-import { avanzarFlujoEdpAction } from "@/app/actions/edpFlujoActions";
+import { anularEdpAction, avanzarFlujoEdpAction } from "@/app/actions/edpFlujoActions";
 import { ROLES_AVANZAR_FLUJO_EDP } from "@/lib/domain/finanzas/flujoEdp";
 import {
   puedeRegistrarDevolucionRetencion,
@@ -43,7 +45,7 @@ import {
 import { fechaISOLocal, formatFechaCL } from "@/lib/utils/fechaChile";
 
 // ─── Flujo de estados EDP ─────────────────────────────────────────────────────
-type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado";
+type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "anulado";
 
 /** Mismos roles que exige la Server Action y la emisión DTE. */
 const ROLES_FACTURACION: readonly string[] = ["SUPER_ADMIN", "ADMIN", "CONTADOR"];
@@ -84,7 +86,11 @@ const FLUJO_NEXT: Record<FlujoEdp, FlujoEdp | null> = {
   enviado: "aprobado_mandante",
   aprobado_mandante: "facturado",
   facturado: null,
+  anulado: null,
 };
+
+/** Estado fuera de la línea de tiempo: se muestra solo como etiqueta. */
+const ETIQUETA_ANULADO = { label: "Anulado", color: "var(--status-danger)" };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: number) => formatCLPCanonical(n);
@@ -267,6 +273,11 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const [advancingId, setAdvancingId] = useState<string | null>(null);
   const [edpAFacturar, setEdpAFacturar] = useState<EdpConFlujo | null>(null);
   const [edpADevolver, setEdpADevolver] = useState<EdpConFlujo | null>(null);
+  // Anulación (ene-2027): un EDP en Borrador o Enviado que quedó mal hecho
+  // bloqueaba el siguiente y no había cómo salir. Se anula con motivo; no se borra.
+  const [edpAAnular, setEdpAAnular] = useState<EdpConFlujo | null>(null);
+  const [motivoAnulacion, setMotivoAnulacion] = useState("");
+  const [anulando, setAnulando] = useState(false);
   const [fechaDevolucion, setFechaDevolucion] = useState("");
   const [devolviendo, setDevolviendo] = useState(false);
 
@@ -432,8 +443,32 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     }
   };
 
-  const totalNeto = edps.reduce((s, e) => s + (e.montoNetoCobrado || 0), 0);
-  const totalLiquido = edps.reduce(
+  const anularEdp = async () => {
+    if (!edpAAnular) return;
+    setAnulando(true);
+    try {
+      const res = await anularEdpAction(await getAuthToken(), projectId, edpAAnular.id, motivoAnulacion);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setEdps((p) =>
+        p.map((e) => (e.id === edpAAnular.id ? { ...e, flujoEstado: "anulado" as const } : e)),
+      );
+      toast.success(`EDP N° ${edpAAnular.numeroEdp} anulado. Ya puedes generar el siguiente.`);
+      setEdpAAnular(null);
+      setMotivoAnulacion("");
+    } catch (err) {
+      toast.error(mensajeErrorUsuario(err, "No se pudo anular el estado de pago."));
+    } finally {
+      setAnulando(false);
+    }
+  };
+
+  // Un EDP anulado no cobró nada: queda en la lista como registro, fuera de los totales.
+  const edpsVigentes = edps.filter((e) => e.flujoEstado !== "anulado");
+  const totalNeto = edpsVigentes.reduce((s, e) => s + (e.montoNetoCobrado || 0), 0);
+  const totalLiquido = edpsVigentes.reduce(
     (s, e) => s + (e.montoLiquidoAPagar || 0),
     0,
   );
@@ -446,7 +481,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     (ROLES_AVANZAR_FLUJO_EDP as readonly string[]).includes(sesion.rolAplicacion);
   const puedeFacturar =
     !!sesion && ROLES_FACTURACION.includes(sesion.rolAplicacion);
-  const retenciones = resumenRetencionesGarantia(edps);
+  const retenciones = resumenRetencionesGarantia(edpsVigentes);
 
   const abrirDevolucion = (edp: EdpConFlujo) => {
     setEdpADevolver(edp);
@@ -612,7 +647,8 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           {edps.map((edp, i) => {
             const flujo = edp.flujoEstado ?? "borrador";
             const siguiente = FLUJO_NEXT[flujo];
-            const stepCfg = FLUJO_STEPS.find((s) => s.id === flujo);
+            const stepCfg =
+              flujo === "anulado" ? ETIQUETA_ANULADO : FLUJO_STEPS.find((s) => s.id === flujo);
             return (
               <motion.div
                 key={edp.id}
@@ -722,6 +758,19 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
                             Avanzar
                           </>
                         )}
+                      </B2BButton>
+                    )}
+                    {(flujo === "borrador" || flujo === "enviado") && puedeAvanzar && (
+                      <B2BButton
+                        variant="ghost"
+                        tamano="sm"
+                        icon={Ban}
+                        onClick={() => {
+                          setMotivoAnulacion("");
+                          setEdpAAnular(edp);
+                        }}
+                      >
+                        Anular
                       </B2BButton>
                     )}
                     {edp.flujoEstado === "aprobado_mandante" &&
@@ -1259,6 +1308,45 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           </>
         )}
       </AnimatePresence>
+      {edpAAnular && (
+        <B2BModal
+          abierto
+          onCerrar={() => {
+            if (!anulando) setEdpAAnular(null);
+          }}
+          titulo={`Anular EDP N° ${edpAAnular.numeroEdp}`}
+          descripcion="El estado de pago no se borra: queda anulado, con tu nombre, la fecha y el motivo. Después puedes generar el siguiente."
+          tamano="sm"
+          cerrarAlClicFuera={!anulando}
+          pie={
+            <>
+              <B2BButton variant="ghost" tamano="md" onClick={() => setEdpAAnular(null)} disabled={anulando}>
+                Cancelar
+              </B2BButton>
+              <B2BButton
+                variant="peligro"
+                tamano="md"
+                icon={Ban}
+                cargando={anulando}
+                disabled={anulando || motivoAnulacion.trim().length < 10}
+                onClick={() => void anularEdp()}
+              >
+                Anular
+              </B2BButton>
+            </>
+          }
+        >
+          <B2BField label="Motivo de la anulación" help="Al menos 10 caracteres. Ejemplo: cantidades mal ingresadas en la partida 3.2." required>
+            <textarea
+              value={motivoAnulacion}
+              onChange={(e) => setMotivoAnulacion(e.target.value)}
+              maxLength={500}
+              rows={3}
+              style={{ ...inputSt, resize: "vertical" }}
+            />
+          </B2BField>
+        </B2BModal>
+      )}
       {edpADevolver && (
         <B2BModal
           abierto
