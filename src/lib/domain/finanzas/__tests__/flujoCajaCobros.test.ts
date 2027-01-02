@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ingresosEdpEsperados, montoFlujoFactura } from "../flujoCajaCobros";
+import { facturaNoCobrable, ingresosEdpEsperados, montoFlujoFactura } from "../flujoCajaCobros";
 import { evaluarCobro, montoEsperadoCobro } from "../cobroEdp";
 import { resumenFacturasVencidas } from "../cobranza";
 import { edpToCxc } from "../edpToCxc";
@@ -41,6 +41,13 @@ describe("flujo de caja: EDP aprobados sin facturar son ingreso esperado", () =>
     expect(ingresosEdpEsperados([cuenta()], [{ edpId: "e1", estado: "Pendiente" }])).toHaveLength(0);
     expect(ingresosEdpEsperados([cuenta()], [{ edpId: "e1", estado: "Pagada" }])).toHaveLength(0);
     expect(ingresosEdpEsperados([cuenta()], [{ edpId: "e1", estado: "Anulada" }])).toHaveLength(1);
+  });
+  it("una factura con DTE fallido o rechazado no cubre al EDP (sigue como ingreso esperado)", () => {
+    expect(ingresosEdpEsperados([cuenta()], [{ edpId: "e1", estado: "Pendiente", estadoDTE: "error" }])).toHaveLength(1);
+    expect(ingresosEdpEsperados([cuenta()], [{ edpId: "e1", estado: "Pendiente", estadoDTE: "rechazado" }])).toHaveLength(1);
+    expect(ingresosEdpEsperados([cuenta()], [{ edpId: "e1", estado: "Pendiente", estadoDTE: "aceptado" }])).toHaveLength(0);
+    expect(facturaNoCobrable({ estado: "Pendiente", estadoDTE: "pendiente" })).toBe(false);
+    expect(facturaNoCobrable({ estado: "Anulada" })).toBe(true);
   });
   it("lo ya cobrado no entra", () => {
     expect(ingresosEdpEsperados([cuenta({ estadoCobranza: "cobrado" })], [])).toHaveLength(0);

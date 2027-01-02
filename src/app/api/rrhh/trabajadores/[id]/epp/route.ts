@@ -39,6 +39,28 @@ const ROLES_QUE_REGISTRAN_EPP: readonly RolObrasPro[] = [
  * quedaba guardada donde ninguna otra pantalla la busca. `fechaEntregaEPP`
  * la pone el servidor: nunca se confía en una fecha que mande el cliente.
  */
+/**
+ * Lista de chequeo que manda la ficha del trabajador (pestaña EPP):
+ * `{ casco, botas, guantes, arnes, otros: ["lentes", ...] }`. Hasta ene-2027
+ * la ruta solo aceptaba texto o lista de textos y respondía 400 a la ficha:
+ * la entrega nunca se guardaba y la alerta «EPP pendiente» no se cerraba.
+ */
+const ELEMENTOS_EPP = ["casco", "botas", "guantes", "arnes"] as const;
+function esChecklistEpp(valor: unknown): boolean {
+  if (!valor || typeof valor !== "object" || Array.isArray(valor)) return false;
+  const obj = valor as Record<string, unknown>;
+  const claves = Object.keys(obj);
+  if (!claves.every((k) => (ELEMENTOS_EPP as readonly string[]).includes(k) || k === "otros")) return false;
+  if (!ELEMENTOS_EPP.every((k) => obj[k] === undefined || typeof obj[k] === "boolean")) return false;
+  const otros = obj.otros;
+  return (
+    otros === undefined ||
+    (Array.isArray(otros) &&
+      otros.length <= 20 &&
+      otros.every((x) => typeof x === "string" && x.length > 0 && x.length <= 60))
+  );
+}
+
 export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -75,7 +97,8 @@ export async function POST(
       (typeof eppDetalle === "string" && eppDetalle.length <= 2000) ||
       (Array.isArray(eppDetalle) &&
         eppDetalle.length <= 100 &&
-        eppDetalle.every((x) => typeof x === "string" && x.length <= 200));
+        eppDetalle.every((x) => typeof x === "string" && x.length <= 200)) ||
+      esChecklistEpp(eppDetalle);
     if (!detalleValido) {
       return NextResponse.json(
         { error: "El detalle de EPP no tiene un formato válido." },

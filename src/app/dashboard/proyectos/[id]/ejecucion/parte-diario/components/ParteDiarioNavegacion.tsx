@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { AvanceTab } from "./AvanceTab";
 import { AsistenciaTab } from "./AsistenciaTab";
 import { ClimaTab } from "./ClimaTab";
+import { useCoordenadasObra } from "@/hooks/useCoordenadasObra";
 import { OperacionTab } from "./OperacionTab";
 
 export type ParteDiarioTab = "clima" | "asistencia" | "avance" | "operacion";
@@ -113,6 +114,7 @@ export function ParteDiarioContenido({
   fecha: string;
   cerrado: boolean;
 }) {
+  const coordsObra = useCoordenadasObra(proyectoId);
   return (
     <AnimatePresence mode="wait">
       {activeTab === "clima" && (
@@ -124,7 +126,7 @@ export function ParteDiarioContenido({
           transition={TRANSICION}
         >
           <SoloLectura activa={cerrado}>
-            <ClimaTab />
+            <ClimaTab coords={coordsObra} />
           </SoloLectura>
         </motion.div>
       )}

@@ -21,6 +21,8 @@ import { Subcontrato } from "@/types/subcontratos";
 import { projectApplicationService } from "@/lib/services/projectApplicationService";
 import { validarRUT } from "@/lib/security/rut";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
+import { f30SubcontratoAlDia } from "@/lib/domain/abastecimiento/f30Subcontrato";
+import { esFechaVencida } from "@/lib/utils/fechaChile";
 import {
   EngineeringCard,
   StatusBadge,
@@ -46,7 +48,7 @@ const getF30Variant = (f30: string) => {
 
 const getEstadoVariant = (estado: string) => {
   if (estado === "Vigente") return "navy" as const;
-  if (estado === "Firma Pendiente") return "orange" as const;
+  if (estado === "F30 pendiente") return "orange" as const;
   if (estado === "Finalizado") return "green" as const;
   return "neutral" as const;
 };
@@ -213,9 +215,9 @@ export default function SubcontratosPage() {
         retencion: Math.round(
           s.montoContratoNeto * (s.porcentajeRetencionGarantia / 100),
         ),
-        f30: s.tieneF30AlDia ? "Al Día" : "Pendiente",
-        estado:
-          s.tieneF30AlDia && s.tieneF30_1AlDia ? "Vigente" : "Firma Pendiente",
+        // Misma regla que Reportes: un F30 vencido por fecha no está al día.
+        f30: s.tieneF30AlDia && !esFechaVencida(s.vencimientoF30) ? "Al Día" : "Pendiente",
+        estado: f30SubcontratoAlDia(s) ? "Vigente" : "F30 pendiente",
       })),
     [subcontratos, proyectos],
   );
@@ -235,9 +237,7 @@ export default function SubcontratosPage() {
     (acc, s) => acc + s.montoContratoNeto,
     0,
   );
-  const kpiAlertasF30 = subcontratos.filter(
-    (s) => !s.tieneF30AlDia || !s.tieneF30_1AlDia,
-  ).length;
+  const kpiAlertasF30 = subcontratos.filter((s) => !f30SubcontratoAlDia(s)).length;
   const kpiRetencion = subcontratos.reduce(
     (acc, s) =>
       acc + Math.round(s.montoContratoNeto * (s.porcentajeRetencionGarantia / 100)),
@@ -259,7 +259,7 @@ export default function SubcontratosPage() {
         seccion="Abastecimiento"
         icono={FileText}
         titulo="Subcontratos"
-        descripcion="Gestión de estados de pago (EDP), retenciones y control laboral (F30/F30-1)."
+        descripcion="Contratos, retenciones y control laboral (F30/F30-1)."
         acciones={
           <button
             onClick={() => setModalOpen(true)}
@@ -374,7 +374,7 @@ export default function SubcontratosPage() {
             >
               <option value="">Todos los estados</option>
               <option value="Vigente">Vigente</option>
-              <option value="Firma Pendiente">Firma Pendiente</option>
+              <option value="F30 pendiente">F30 pendiente</option>
             </select>
           </label>
         </div>

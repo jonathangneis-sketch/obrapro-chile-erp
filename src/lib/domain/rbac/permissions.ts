@@ -126,6 +126,13 @@ export function moduloDeRuta(pathname: string): string | null {
   if (segmento === "empresa" && SUBRUTAS_EMPRESA_RESTRINGIDAS.includes(partes[2] ?? "")) {
     return "empresa";
   }
+  // «Seguridad de la cuenta» muestra solo los accesos propios (la API
+  // `/api/auth/accesos` filtra por el uid del token) y la llegan a abrir todos
+  // desde el aviso de inicio de sesión. Solo esa pantalla, no el resto de
+  // Configuración ni rutas más profundas.
+  if (segmento === "configuracion" && partes[2] === "seguridad" && partes.length === 3) {
+    return "publico";
+  }
   if (MODULOS_PUBLICOS.includes(segmento)) return "publico";
   return ALIAS_MODULO_RUTA[segmento] ?? segmento;
 }

@@ -233,6 +233,18 @@ describe("armarEdpManual", () => {
     expect(e.montoNetoCobrado).toBe(101);
     expect(e.montoTotalCobrado).toBe(e.montoNetoCobrado + e.montoIvaCobrado);
   });
+
+  it("obra exenta (afectaIva false): no cobra IVA; sin el dato sigue siendo afecta", () => {
+    expect(armarEdpManual({ ...base, afectaIva: false })).toMatchObject({
+      montoNetoCobrado: 1_000_000,
+      montoIvaCobrado: 0,
+      montoTotalCobrado: 1_000_000,
+      montoRetencionGarantia: 50_000,
+      montoLiquidoAPagar: 950_000,
+    });
+    expect(armarEdpManual({ ...base, afectaIva: true }).montoIvaCobrado).toBe(190_000);
+    expect(armarEdpManual(base).montoIvaCobrado).toBe(190_000);
+  });
 });
 
 describe("los dos caminos dan el mismo total para los mismos datos", () => {
@@ -430,5 +442,19 @@ describe("partes diarios en borrador del período", () => {
     const base = { origen: "avance", fechaCorte: "2026-11-15", porcentajeRetencionGarantia: 5 };
     expect(validarSolicitudEdp({ ...base, confirmarConBorradores: true })).toMatchObject({ confirmarConBorradores: true });
     expect(validarSolicitudEdp({ ...base, confirmarConBorradores: "true" })).not.toHaveProperty("confirmarConBorradores");
+  });
+});
+
+describe("EDP anulado (ene-2027)", () => {
+  it("no bloquea el siguiente ni delimita su período", () => {
+    const anulado = { numeroEdp: 3, flujoEstado: "anulado", lineas: [{ partidaId: "p1" }], fechaCorte: "2026-12-31" };
+    expect(motivoBloqueoPorEdpAnterior(anulado as never)).toBeNull();
+    expect(corteDelEdpAnterior(anulado as never)).toBeUndefined();
+  });
+  it("el aviso de bloqueo ofrece anular, no eliminar", () => {
+    const pendiente = { numeroEdp: 2, flujoEstado: "enviado", lineas: [{ partidaId: "p1" }] };
+    const msg = motivoBloqueoPorEdpAnterior(pendiente as never) ?? "";
+    expect(msg).toMatch(/anúlalo/);
+    expect(msg).not.toMatch(/elimínalo/);
   });
 });

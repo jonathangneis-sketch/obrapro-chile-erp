@@ -20,7 +20,7 @@
 import { neutralizarFormula } from "@/lib/export/celdaSegura";
 import { fechaISOChile } from "@/lib/utils/fechaChile";
 import { contieneTexto } from "@/lib/utils/contieneTexto";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -90,7 +90,11 @@ export default function GuiasDespachoPage() {
 
   const { activeProject } = useProject();
   const proyectoId = activeProject?.id ?? "";
-  const { movimientos, loading } = useBodega(proyectoId);
+  const { movimientos, loading, error } = useBodega(proyectoId);
+  // Una lectura fallida no puede verse como «0»: se avisa y los indicadores muestran «—».
+  useEffect(() => {
+    if (error) toast.error("No se pudieron leer los movimientos de bodega: los indicadores no son confiables. Recarga para reintentar.");
+  }, [error]);
   const sinProyecto = !proyectoId;
 
   // Universo de la pantalla: sólo entradas. Salidas y ajustes viven en el
@@ -189,7 +193,7 @@ export default function GuiasDespachoPage() {
     URL.revokeObjectURL(url);
   };
 
-  const kpi = (valor: string) => (sinProyecto ? "—" : loading ? "…" : valor);
+  const kpi = (valor: string) => (sinProyecto || error ? "—" : loading ? "…" : valor);
 
   const inputFechaStyle: React.CSSProperties = {
     padding: "8px 16px",
@@ -271,7 +275,8 @@ export default function GuiasDespachoPage() {
           bodega, no de un documento de guía almacenado en el sistema. El
           <strong> número de guía física del proveedor</strong> se captura en la
           observación de la recepción; si esa observación viene vacía, el sistema
-          no tiene forma de saber con qué guía llegó el material.
+          no tiene forma de saber con qué guía llegó el material. Los indicadores
+          y la tabla se calculan sobre los últimos 100 movimientos de la bodega.
         </p>
       </div>
 

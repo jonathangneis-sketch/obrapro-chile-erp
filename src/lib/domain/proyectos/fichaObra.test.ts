@@ -11,6 +11,7 @@ import {
   plazoDeObra,
   presupuestoDeCosto,
   presupuestoParaCosto,
+  precioContratoEnCLP,
   NOTA_UF_NO_CONFIABLE,
   rutaAlerta,
   type DatosAlertasObra,
@@ -215,6 +216,20 @@ describe("presupuestoParaCosto (obra en UF)", () => {
     expect(sinFix).toBe(3_800_000);
     const { presupuestoCLP } = presupuestoParaCosto("UF", 100, { uf: 38_000 });
     expect(resumirCostoObra([{ tipo: "INCURRIDO", categoria: "EQUIPOS", montoNeto: 3_800_000 }], presupuestoCLP).usadoPct).toBe(100);
+  });
+});
+
+describe("precioContratoEnCLP (base de «Contrato vigente» con adicionales)", () => {
+  it("obra en pesos: el precio de contrato tal cual", () => {
+    expect(precioContratoEnCLP("CLP", 10_000_000, null)).toBe(10_000_000);
+  });
+  it("obra en UF con UF al día: convierte a pesos", () => {
+    expect(precioContratoEnCLP("UF", 100, { uf: 38_000 })).toBe(3_800_000);
+  });
+  it("sin precio o con UF no confiable: null («—»), nunca 0 ni el monto en UF como pesos", () => {
+    expect(precioContratoEnCLP("CLP", 0, null)).toBeNull();
+    expect(precioContratoEnCLP("UF", 100, null)).toBeNull();
+    expect(precioContratoEnCLP("UF", 100, { uf: 37_900, desactualizado: true })).toBeNull();
   });
 });
 

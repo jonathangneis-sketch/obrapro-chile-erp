@@ -39,6 +39,14 @@ describe("moduloDeRuta", () => {
     expect(moduloDeRuta("/dashboard/perfil")).toBe("publico");
   });
 
+  it("«Seguridad de la cuenta» es de cada usuario; el resto de Configuración sigue restringido", () => {
+    expect(moduloDeRuta("/dashboard/configuracion/seguridad")).toBe("publico");
+    expect(moduloDeRuta("/dashboard/configuracion/seguridad/otra")).toBe("configuracion");
+    expect(moduloDeRuta("/dashboard/configuracion")).toBe("configuracion");
+    expect(moduloDeRuta("/dashboard/configuracion/equipo")).toBe("configuracion");
+    expect(moduloDeRuta("/dashboard/configuracion/integraciones")).toBe("configuracion");
+  });
+
   it("reserva el gobierno corporativo de Empresa al módulo empresa", () => {
     expect(moduloDeRuta("/dashboard/empresa")).toBe("publico");
     expect(moduloDeRuta("/dashboard/empresa/perfil")).toBe("publico");

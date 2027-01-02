@@ -54,6 +54,10 @@ export interface IPERItem {
   responsable: string;
   plazo: string; // fecha ISO
   estado: "pendiente" | "en_proceso" | "cerrado";
+  /** Fecha ISO de revisión de la matriz para este peligro (DS 44 art. 7 pide revisarla al menos una vez al año). */
+  fechaRevision?: string;
+  /** Riesgo que queda después de aplicar las medidas de control (texto libre). */
+  riesgoResidual?: string;
 }
 
 export interface InputSUSESO {
@@ -374,13 +378,21 @@ export function generarMatrizIPER(): {
 
 /**
  * Calcula estadísticas resumidas de una lista de accidentes
- * para alimentar el formulario de cálculo SUSESO
+ * para alimentar el formulario de cálculo SUSESO.
+ *
+ * Los accidentes de TRAYECTO no entran al total, al desglose ni a los días
+ * perdidos: la tasa de siniestralidad del DS 67 los excluye (ISL). Se cuentan
+ * aparte en `trayecto` para mostrarlos sin mezclarlos en las tasas.
  */
-export function resumirAccidentes(accidentes: AccidenteRegistro[]): {
+export function resumirAccidentes(
+  accidentes: ReadonlyArray<AccidenteRegistro & { trayecto?: boolean }>,
+): {
   total: number;
   porGravedad: Record<GravedadAccidente, number>;
   diasPerdidosTotal: number;
   fatal: boolean;
+  /** Accidentes de trayecto del período, fuera del cálculo. */
+  trayecto: number;
 } {
   const porGravedad: Record<GravedadAccidente, number> = {
     leve: 0,
@@ -390,16 +402,69 @@ export function resumirAccidentes(accidentes: AccidenteRegistro[]): {
   };
 
   let diasPerdidosTotal = 0;
+  let total = 0;
+  let trayecto = 0;
 
   for (const acc of accidentes) {
+    if (acc.trayecto === true) {
+      trayecto += 1;
+      continue;
+    }
+    total += 1;
     porGravedad[acc.tipo] = (porGravedad[acc.tipo] ?? 0) + 1;
     diasPerdidosTotal += acc.diasPerdidos;
   }
 
   return {
-    total: accidentes.length,
+    total,
     porGravedad,
     diasPerdidosTotal,
     fatal: porGravedad.fatal > 0,
+    trayecto,
   };
+}
+
+/**
+ * Accidentes cuya fecha cae en los últimos `periodoMeses` meses hasta `hoyISO`
+ * (inclusive). Así el numerador de las tasas corresponde al mismo lapso que las
+ * horas-hombre del período; antes se sumaban accidentes de cualquier fecha.
+ */
+export function accidentesDelPeriodo<T extends { fecha: string }>(
+  accidentes: readonly T[],
+  periodoMeses: number,
+  hoyISO: string,
+): T[] {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(hoyISO);
+  const meses = Math.max(1, Math.floor(Number(periodoMeses) || 0));
+  if (!m) return [...accidentes];
+  const inicio = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1 - meses, Number(m[3]) + 1));
+  const desde = inicio.toISOString().slice(0, 10);
+  const hasta = hoyISO.slice(0, 10);
+  return accidentes.filter((a) => {
+    const f = typeof a.fecha === "string" ? a.fecha.slice(0, 10) : "";
+    return f >= desde && f <= hasta;
+  });
+}
+
+/** ¿El plazo de la medida ya pasó y el ítem sigue abierto? */
+export function iperVencido(item: Pick<IPERItem, "plazo" | "estado">, hoyISO: string): boolean {
+  const plazo = typeof item.plazo === "string" ? item.plazo.slice(0, 10) : "";
+  return item.estado !== "cerrado" && /^\d{4}-\d{2}-\d{2}$/.test(plazo) && plazo < hoyISO.slice(0, 10);
+}
+
+/**
+ * Seguimiento de un ítem IPER en una línea: plazo (marcado si venció), fecha de
+ * revisión y riesgo residual. Vacío si no hay nada que mostrar.
+ */
+export function detalleSeguimientoIPER(
+  item: Pick<IPERItem, "plazo" | "estado" | "fechaRevision" | "riesgoResidual">,
+  hoyISO: string,
+  formatoFecha: (iso: string) => string,
+): string {
+  const partes: string[] = [];
+  if (item.plazo) partes.push(`Plazo ${formatoFecha(item.plazo)}${iperVencido(item, hoyISO) ? " (vencido)" : ""}`);
+  if (item.fechaRevision) partes.push(`Revisión ${formatoFecha(item.fechaRevision)}`);
+  const residual = item.riesgoResidual?.trim();
+  if (residual) partes.push(`Residual: ${residual}`);
+  return partes.join(" · ");
 }

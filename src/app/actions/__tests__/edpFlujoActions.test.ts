@@ -91,7 +91,7 @@ vi.mock("@/lib/services/auditLogService", () => ({
 }));
 
 import { limpiarCacheRevocacion } from "@/lib/auth/verificacionRevocada";
-import { avanzarFlujoEdpAction } from "../edpFlujoActions";
+import { anularEdpAction, avanzarFlujoEdpAction } from "../edpFlujoActions";
 
 const P = "proyectos/p1";
 const EDP = `${P}/estados_de_pago/e1`;
@@ -319,5 +319,35 @@ describe("usuario autorizado", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/no existe/);
     expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+  });
+});
+
+describe("anularEdpAction (ene-2027)", () => {
+  const motivo = "Cantidades mal ingresadas en la partida 3.2";
+
+  it("anula un EDP enviado con quién, cuándo y motivo, sin borrarlo ni tocar partidas", async () => {
+    sembrarEdp({ flujoEstado: "enviado" });
+    const r = await anularEdpAction("tok-admin", "p1", "e1", `  ${motivo}  `);
+    expect(r).toEqual({ ok: true });
+    const edp = store.get(EDP)!;
+    expect(edp.flujoEstado).toBe("anulado");
+    expect(edp.anuladoPor).toBe("u-admin");
+    expect(edp.motivoAnulacion).toBe(motivo);
+    expect(typeof edp.anuladoEn).toBe("string");
+    expect(store.get(`${P}/presupuesto_partidas/pa1`)?.cantidadFacturada).toBe(0);
+    expect(store.has(CXC)).toBe(false);
+    expect(auditorias).toHaveLength(1);
+    expect(auditorias[0]).toMatchObject({ accion: "anulado", entidadId: "e1", motivo });
+  });
+
+  it("no anula un EDP aprobado ni sin motivo, ni con un rol sin permiso", async () => {
+    sembrarEdp({ flujoEstado: "aprobado_mandante" });
+    expect((await anularEdpAction("tok-admin", "p1", "e1", motivo)).ok).toBe(false);
+    sembrarEdp({ flujoEstado: "borrador" });
+    expect((await anularEdpAction("tok-admin", "p1", "e1", "corto")).ok).toBe(false);
+    expect((await anularEdpAction("tok-bodega", "p1", "e1", motivo)).ok).toBe(false);
+    expect((await anularEdpAction("tok-otra-org", "p1", "e1", motivo)).ok).toBe(false);
+    expect(store.get(EDP)?.flujoEstado).toBe("borrador");
+    expect(auditorias).toHaveLength(0);
   });
 });

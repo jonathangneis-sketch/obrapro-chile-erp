@@ -18,11 +18,13 @@ import { calcularLiquidacionCompleta, type ResultadoLiquidacionCompleta } from "
 import {
   parametrosLiquidacionTrabajador,
   avisosParametrosLegales,
+  avisoAsignacionFamiliar,
   resolverIMMPeriodo,
   type DatosContratoParaLiquidacion,
   type ParametrosEmpleador,
 } from "@/lib/domain/hr/parametrosLiquidacion";
 import type { ItemLiquidacion, TipoItemLiquidacion } from "@/lib/domain/hr/itemsLiquidacion";
+import { ID_ITEM_ASIGNACION_FAMILIAR, resolverTablaAF } from "@/lib/domain/hr/asignacionFamiliar";
 import type { EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenPeriodoAsistencia } from "@/lib/domain/hr/conciliacionJornada";
 import { rrhhApplicationService } from "@/lib/services/rrhhApplicationService";
@@ -77,6 +79,8 @@ export interface TrabajadorOption {
   valorPlanSaludUF?: number;
   /** Datos del contrato vigente que afectan la liquidación (jornada pactada, colación, movilización). */
   contrato?: DatosContratoParaLiquidacion;
+  /** `Trabajador.asignacionFamiliar`: tramo y cargas de la ficha (los mismos que se declaran en Previred). */
+  asignacionFamiliar?: { tramo?: string | null; numeroCargas?: number | null } | null;
 }
 
 export interface LiquidacionFormState {
@@ -148,7 +152,8 @@ interface Props {
   empleador?: ParametrosEmpleador;
 }
 
-const ES_ITEM_DE_CONTRATO = (id: string) => id.startsWith("col-contrato") || id.startsWith("mov-contrato");
+const ES_ITEM_DE_CONTRATO = (id: string) =>
+  id.startsWith("col-contrato") || id.startsWith("mov-contrato") || id.startsWith(ID_ITEM_ASIGNACION_FAMILIAR);
 
 /**
  * Lo que el formulario toma de la ficha, el contrato y la empresa al elegir
@@ -169,6 +174,7 @@ function camposDerivados(
       valorPlanSalud: t.valorPlanSaludUF,
       fechaIngresoISO: t.fechaIngresoISO,
       fechaTerminoISO: t.fechaTerminoISO,
+      asignacionFamiliar: t.asignacionFamiliar,
     },
     contrato: t.contrato,
     empleador: empleador ?? {
@@ -177,7 +183,7 @@ function camposDerivados(
       afiliadaCCAF: p.afiliadaCCAF,
     },
   });
-  const tieneItemsContrato = params.itemsHaberesNoImponiblesContrato.length > 0;
+  const tieneItemsContrato = params.itemsHaberesNoImponiblesContrato.some((it) => !it.id.startsWith(ID_ITEM_ASIGNACION_FAMILIAR));
   const conservados = p.itemsHaberesNoImponibles.filter(
     (it) =>
       !ES_ITEM_DE_CONTRATO(it.id) &&
@@ -515,6 +521,12 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   const tasaCesantiaTrabajador = calc.tasaCesantiaTrabajador;
   const avisosLegales = [
     ...avisosParametrosLegales({ periodo: form.periodo, vivos: parametrosVivos }),
+    ...avisoAsignacionFamiliar({
+      monto: form.itemsHaberesNoImponibles
+        .filter((it) => it.id.startsWith(ID_ITEM_ASIGNACION_FAMILIAR))
+        .reduce((acc, it) => acc + Math.max(0, it.monto || 0), 0),
+      estado: resolverTablaAF(form.periodo).estado,
+    }),
     ...calc.avisosLegales,
   ];
 

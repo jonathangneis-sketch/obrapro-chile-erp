@@ -132,3 +132,12 @@ export function resumirAsistenciaDelDia(
     ultimaMarca: fechas.length > 0 ? horaChile(fechas[fechas.length - 1]) : null,
   };
 }
+
+/**
+ * Dotación que va en el libro de asistencia del día: solo fichas activas o con
+ * licencia (mismo criterio que la identificación por QR). Finiquitados e
+ * inactivos no deben aparecer como «pendiente» ni inflar los totales.
+ */
+export function dotacionParaAsistencia<T extends { estado?: string | null }>(trabajadores: readonly T[]): T[] {
+  return trabajadores.filter((t) => t.estado === "activo" || t.estado === "licencia");
+}

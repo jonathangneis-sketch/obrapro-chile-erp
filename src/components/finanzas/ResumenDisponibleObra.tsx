@@ -77,6 +77,12 @@ export interface ResumenCostos {
   comprometidoImputado: number;
   /** Comprometido de ítems de OC SIN partidaId — dinero real, sin imputar. */
   comprometidoSinImputar: number;
+  /**
+   * Informativo: lo ya recibido de ítems de OC SIN partidaId, que está en bodega
+   * sin imputar a una partida. NO entra al gastado: el costo se reconoce cuando
+   * el material sale de bodega a una partida.
+   */
+  recibidoSinImputar: number;
   /** OC vigentes en UF o dólares: no guardan tipo de cambio y quedan fuera de los montos. */
   ocsEnOtraMoneda: number;
   /** Total comprometido. Alias histórico: `comprometido`. */
@@ -146,9 +152,10 @@ function valorNeto(
  * 3. INCURRIDO = consumo imputado a partida
  *              + facturas SIN `ocId` (servicios, subcontratos, fletes: no
  *                entran por bodega, así que no están en `costoIncurridoTotal`)
- *              + lo ya recibido de ítems de OC SIN `partidaId` (no pueden
- *                imputarse a ninguna partida, y su factura queda filtrada por
- *                tener `ocId` — sin esto se perderían).
+ *    Lo ya recibido de ítems de OC SIN `partidaId` NO es incurrido: queda en
+ *    bodega y entra a `costoIncurridoTotal` al salir hacia una partida. Se
+ *    expone aparte en `recibidoSinImputar` (antes se sumaba aquí y se contaba
+ *    dos veces en cuanto se consumía).
  *    Las facturas CON `ocId` no se suman: su costo ya entró por el consumo de
  *    bodega. Sumarlas sería contar el mismo peso dos veces.
  *
@@ -175,6 +182,7 @@ export function calcularResumenCostos(
 
   let comprometidoImputado = 0;
   let comprometidoSinImputar = 0;
+  let recibidoSinImputar = 0;
 
   // UF 500 sumadas como $500 escondían la compra; se cuentan aparte y se avisa.
   const enOtraMoneda = ordenesEnOtraMoneda(ocs ?? []);
@@ -202,10 +210,12 @@ export function calcularResumenCostos(
           comprometidoImputado += compromiso;
         } else {
           comprometidoSinImputar += compromiso;
-          // Lo ya recibido de un ítem sin partida no llega a `costoIncurridoTotal`
-          // (no hay partida donde imputarlo) y su factura se filtra por tener
-          // `ocId`. Se suma aquí para que no desaparezca del costo real.
-          gastado += valorNeto(recibido, item.precioUnitario, item.descuento);
+          // Lo ya recibido de un ítem sin partida queda EN BODEGA. Su costo entra
+          // a `costoIncurridoTotal` cuando sale de bodega hacia una partida
+          // (`bodegaMovimientoStock`), igual que en el EVM y la ficha. Sumarlo
+          // también aquí lo contaba dos veces en cuanto se consumía. Se informa
+          // aparte, sin entrar al gastado ni al disponible.
+          recibidoSinImputar += valorNeto(recibido, item.precioUnitario, item.descuento);
         }
       }
     }
@@ -232,6 +242,7 @@ export function calcularResumenCostos(
     presupuestado,
     comprometidoImputado,
     comprometidoSinImputar,
+    recibidoSinImputar,
     ocsEnOtraMoneda,
     comprometidoTotal,
     comprometido: comprometidoTotal,
@@ -239,6 +250,20 @@ export function calcularResumenCostos(
     disponible,
     consumidoPct,
   };
+}
+
+/**
+ * Obra sobrepasada: lo incurrido MÁS lo comprometido supera el costo directo
+ * presupuestado. Es el mismo criterio que el «disponible» de
+ * `calcularResumenCostos` (disponible < 0). Mirar solo lo incurrido escondía
+ * las obras cuyas OC aprobadas ya excedían el presupuesto.
+ */
+export function esObraSobrepasada(f: {
+  presupuestado: number;
+  incurrido: number;
+  comprometido: number;
+}): boolean {
+  return f.incurrido + f.comprometido > f.presupuestado;
 }
 
 function formatCLP(n: number): string {

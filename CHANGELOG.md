@@ -22,6 +22,46 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Auditoría, etapa 2: RR.HH., apoyo, prevención y reglas (2027-01-02)
+
+- **Asignación familiar:** se paga en la liquidación (individual, cierre masivo e importación CSV) como haber no imponible con el tramo y las cargas de la ficha, los mismos que van a Previred; proporcional a los días remunerados. Desde enero 2027 usa la tabla 2026 y avisa que falta el decreto del reajuste. El aviso de Previred dice el monto pagado a declarar.
+- **Cierre masivo:** los borradores incluyen las horas extra aprobadas en Asistencia; avisa las pendientes de aprobar y si no se pudieron leer.
+- **RR.HH.:** asistencia lista solo activos o con licencia; Previred estima con la tasa de mutual del perfil de la empresa; los plazos de Ley Karin descuentan los feriados nacionales; asistencia y cumpleaños muestran los errores de carga.
+- **Apoyo:** traslado sin tarifa por hora avisa que no se imputó costo; centro de activos, guías, valorizado y CRM muestran «—» y el error en vez de ceros; la propuesta desde el embudo se carga con IVA; F30 vencido ya no sale «Vigente»; el Kardex exporta el historial completo; «Seguridad de la cuenta» la abre cualquier miembro; reportes muestra «—» sin avance.
+- **Prevención:** los indicadores cuentan solo los accidentes del período y excluyen los de trayecto (DS 67); el guardado que falla por permisos se avisa; la matriz IPER pide plazo, fecha de revisión y riesgo residual y marca los vencidos.
+- **Reglas de Firestore (requieren `desplegar-reglas-firestore.bat`):** el perfil de la empresa lo cambia solo el dueño o un administrador; los contadores de folio de OC, solicitudes y cotizaciones solo avanzan de a 1 dentro del año y no se borran.
+
+## [Sin publicar] - Auditoría, etapa 1: seguridad y datos (2027-01-02)
+
+- **Avisos internos y logs:** ya no los lee ninguna cuenta desde el navegador (antes cualquier dueño de empresa, por ser SUPER_ADMIN, leía los de todas). Solo servidor.
+- **Fechas del trabajador:** editar la ficha guarda fecha de ingreso y nacimiento como fecha, no como texto. El finiquito y la liquidación leen también las fichas ya guardadas como texto. Script `scripts/fechas-trabajadores-texto.ts` (simula por defecto) para dejarlas parejas.
+- **EPP desde la ficha de RR.HH.:** la entrega se guarda (la ruta rechazaba la lista de chequeo con error 400) y cierra la alerta «EPP pendiente».
+- **Estados de pago:** se pueden **anular** en Borrador o Enviado, con motivo, usuario y fecha; no se borran. Un EDP anulado no bloquea el siguiente ni suma en los totales.
+- **Expulsar a un miembro:** si no se pueden borrar sus permisos la ruta ya no responde éxito; reintenta, avisa y un segundo intento termina de cerrar el acceso.
+- **Reglas de Firestore (requieren `desplegar-reglas-firestore.bat`):** no se borran OC aprobadas, contratos de trabajo vigentes, gastos pagados, aprobaciones de pago visadas ni usos de equipo; los adicionales de obra los escribe solo el servidor.
+
+## [Sin publicar] - Auditoría, etapa 2: finanzas (2027-01-02)
+
+- **IVA crédito (cambia cifras):** solo la factura electrónica afecta da crédito fiscal. Boletas, vouchers, facturas exentas, boletas de honorarios y «otro» ya no suman IVA crédito en el Libro de Compras ni en el F29, aunque se hayan guardado con IVA. Empresas con boletas ya registradas verán un IVA crédito menor (el correcto). El formulario de gastos deja de separar IVA en esos documentos.
+- **Notas de crédito/débito con DTE fallido o rechazado** ya no cuentan en los libros, el F29 ni los saldos de CxC/CxP.
+- **Facturas con DTE fallido o rechazado** ya no se muestran como cobrables en CxC, cobros vencidos ni flujo de caja; si eran de un EDP, el EDP vuelve a figurar por cobrar.
+- **CxC:** si no cargan los estados de pago o las notas, la pantalla lo avisa (antes seguía en silencio con cifras incompletas).
+- **Tesorería:** ingresos y egresos del mes y el gráfico se cuentan por fecha de pago, no de emisión. La cartola calza también el líquido de una factura de EDP (total menos retención).
+- **Notas sobre factura exenta (DTE 34):** sin IVA; la anulación total precarga el monto vigente completo.
+- **EDP manual:** respeta la configuración económica de la obra; una obra exenta no cobra IVA.
+- **Inicio de Finanzas:** «Vencidas» muestra por separado lo vencido por cobrar y por pagar.
+
+
+## [Sin publicar] - Auditoría, etapa 2: obra y control económico (2027-01-02)
+
+- **Costo de obra:** el material recibido sin partida ya no se cuenta dos veces (al recibirlo y al salir de bodega); entra al costo cuando se consume.
+- **Ficha de obra:** «Margen proyectado» pasa a llamarse «Desviación de costo al término» (es lo que calcula); el total con adicionales se muestra como «Contrato vigente» sobre el precio de contrato.
+- **Presupuesto maestro:** no se puede borrar una partida con avance, costo o cantidad facturada; importar, crear y borrar avisan si fallan; PDF y Excel esperan la configuración económica.
+- **APU nuevo:** los equipos se guardan y el rendimiento diario actualiza la mano de obra.
+- **Plan semanal:** el PPC se calcula por semana y muestra «—» sin compromisos.
+- **Parte diario:** el clima usa las coordenadas de la obra (antes siempre Santiago).
+- **Ejecución:** si falla el cálculo de valor ganado se muestra el error en vez de 0 %; el avance queda entre 0 y 100 %.
+- **Consolidado de presupuestos:** «sobrepasadas» compara costo incurrido más comprometido contra lo presupuestado.
 ## [Sin publicar] - Celular: una sola plantilla, móvil primero, menos información (2027-01-01)
 
 - En celular (hasta 767 px) no hay foto ni vidrio: fondo liso del tema y tarjetas sólidas con canto de 1 px.

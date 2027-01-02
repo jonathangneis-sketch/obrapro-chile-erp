@@ -27,6 +27,11 @@ describe("reportes — proyectos con las formas que existen en la base", () => {
     expect(r.map((x) => x.fase)).toEqual(["ejecucion", "ejecucion"]);
   });
 
+  it("sin avance registrado queda en null («—»), no en 0 %", () => {
+    const [r] = proyectosParaReporte([{ id: "g", nombre: "Sin avance" }]);
+    expect(r.avance).toBeNull();
+  });
+
   it("el avance se limita entre 0 y 100", () => {
     const r = proyectosParaReporte([
       { id: "e", nombre: "A", avance: 140 },

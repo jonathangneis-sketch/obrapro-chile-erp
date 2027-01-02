@@ -176,8 +176,10 @@ describe("H2/H3 — cifras de la obra", () => {
     await assertFails(setDoc(p(rrhh(), "gastos/g4"), { montoTotal: 1, estadoPago: "pendiente" }));
     await assertFails(updateDoc(p(jefe(), "gastos/g1"), { montoTotal: 1 }));
     await assertFails(deleteDoc(p(bodeguero(), "gastos/g1")));
+    await assertSucceeds(deleteDoc(p(admin(), "gastos/g2")));
     await assertSucceeds(updateDoc(p(contador(), "gastos/g1"), { estadoPago: "pagado" }));
-    await assertSucceeds(deleteDoc(p(admin(), "gastos/g1")));
+    // ene-2027: un gasto pagado es respaldo del costo; ya no se borra.
+    await assertFails(deleteDoc(p(admin(), "gastos/g1")));
   });
 
   it("aprobaciones de pago: nacen «recibido», finanzas aprueba y los montos no cambian", async () => {
@@ -192,6 +194,10 @@ describe("H2/H3 — cifras de la obra", () => {
     );
     await assertSucceeds(updateDoc(p(gerente(), "aprobaciones_pago/ap2"), { estadoActual: "pagado" }));
     await assertFails(deleteDoc(p(jefe(), "aprobaciones_pago/ap1")));
+    // ene-2027: lo visado o pagado es evidencia; solo se borra lo recibido o rechazado.
+    await assertFails(deleteDoc(p(admin(), "aprobaciones_pago/ap2")));
+    await assertSucceeds(setDoc(p(jefe(), "aprobaciones_pago/n3"), { estadoActual: "recibido", montoTotal: 1 }));
+    await assertSucceeds(deleteDoc(p(admin(), "aprobaciones_pago/n3")));
   });
 
   it("subcontratos: el F30-1 solo lo certifica administración o finanzas", async () => {
@@ -243,8 +249,28 @@ describe("H5/H6 — empresa y proveedores", () => {
     await assertFails(updateDoc(org(presup()), { razonSocial: "Otra SpA" }));
     await assertFails(updateDoc(org(jefe()), { organismoLey16744: "IST" }));
     await assertFails(updateDoc(org(rrhh()), { nombre: "Otra" }));
-    await assertSucceeds(updateDoc(org(jefe()), { logo: "x", razonSocial: "Alfa SpA" }));
+    // Antes este caso afirmaba que un JEFE_TERRENO podía cambiar el logo. Desde
+    // la etapa 2 (ene-2027) todo el perfil de la empresa es solo del dueño o de
+    // un administrador (auditoría multiempresa, arreglo 2).
+    await assertFails(updateDoc(org(jefe()), { logo: "x", razonSocial: "Alfa SpA" }));
     await assertSucceeds(updateDoc(org(admin()), { razonSocial: "Alfa Ltda", organismoLey16744: "ACHS" }));
+  });
+  it("mutual, caja, giro, representante legal y logo: solo dueño o administrador", async () => {
+    const org = (db: Db) => doc(db, `organizaciones/${A}`);
+    for (const quien of [jefe, presup, rrhh, contador, bodeguero, gerente]) {
+      await assertFails(updateDoc(org(quien()), { tasaCotizacionAdicional: "0,34" }));
+      await assertFails(updateDoc(org(quien()), { cajaCompensacion: "los-andes" }));
+      await assertFails(updateDoc(org(quien()), { giro: "Otro giro" }));
+      await assertFails(updateDoc(org(quien()), { representanteLegal: "Otra Persona" }));
+      await assertFails(updateDoc(org(quien()), { logoDocumento: "data:image/png;base64,AAAA" }));
+    }
+    await assertSucceeds(updateDoc(org(admin()), { tasaCotizacionAdicional: "0,95", cajaCompensacion: "los-andes", giro: "Construcción" }));
+    await assertSucceeds(updateDoc(org(owner()), { representanteLegal: "Dueña Alfa", logoDocumento: "data:image/png;base64,BBBB" }));
+    // Un dueño con rol granular distinto sigue pudiendo (es el dueño de la empresa).
+    const duenoGerente = () => como("u-owner", "GERENTE_PROYECTO", "owner");
+    await assertSucceeds(updateDoc(org(duenoGerente()), { giro: "Obras civiles" }));
+    // El lector sigue sin escribir.
+    await assertFails(updateDoc(org(ito()), { giro: "x" }));
   });
   it("proveedores: abastecimiento escribe, finanzas lee, obra y clientes no", async () => {
     const prov = (db: Db) => doc(db, `organizaciones/${A}/proveedores/pr1`);
@@ -443,5 +469,46 @@ describe("revisión final antes de publicar", () => {
     const nueva = { estadoActual: "recibido", montoTotal: 1 };
     await assertFails(setDoc(p(jefe(), "aprobaciones_pago/f1"), { ...nueva, firmaTerreno: firma("u-gp") }));
     await assertSucceeds(setDoc(p(jefe(), "aprobaciones_pago/f2"), nueva));
+  });
+});
+
+describe("Etapa 2 — contadores de folio (OC, solicitudes, cotizaciones)", () => {
+  const anio = new Date().getUTCFullYear();
+  const ctr = (db: Db, id = "oc") => doc(db, `empresas/${A}/counters/${id}`);
+  const sembrar = (id: string, data: Record<string, unknown>) =>
+    testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `empresas/${A}/counters/${id}`), data);
+    });
+
+  it("dentro del año solo avanza de a 1", async () => {
+    await sembrar("oc", { ultimo: 7, year: anio });
+    await assertSucceeds(setDoc(ctr(admin()), { ultimo: 8, year: anio }, { merge: true }));
+    await assertFails(setDoc(ctr(admin()), { ultimo: 20, year: anio }, { merge: true }));
+    await assertFails(setDoc(ctr(admin()), { ultimo: 1, year: anio }, { merge: true }));
+    await assertFails(setDoc(ctr(admin()), { ultimo: 8, year: anio }, { merge: true }));
+  });
+
+  it("solicitudes y cotizaciones siguen la misma regla; nadie lo borra", async () => {
+    for (const id of ["solicitud", "cotizacion"]) {
+      await sembrar(id, { ultimo: 3, year: anio });
+      await assertSucceeds(setDoc(ctr(jefe(), id), { ultimo: 4, year: anio }, { merge: true }));
+      await assertFails(updateDoc(ctr(jefe(), id), { ultimo: 100 }));
+      await assertFails(deleteDoc(ctr(owner(), id)));
+    }
+  });
+
+  it("primer folio o año nuevo: se siembra con el mayor existente, solo hacia el año en curso", async () => {
+    await assertSucceeds(setDoc(ctr(bodeguero(), "oc"), { ultimo: 12, year: anio }));
+    await sembrar("solicitud", { ultimo: 40, year: anio - 1 });
+    await assertSucceeds(setDoc(ctr(admin(), "solicitud"), { ultimo: 1, year: anio }, { merge: true }));
+    await sembrar("cotizacion", { ultimo: 5, year: anio });
+    await assertFails(setDoc(ctr(admin(), "cotizacion"), { ultimo: 1, year: anio + 5 }, { merge: true }));
+    await assertFails(setDoc(ctr(admin(), "nuevo"), { ultimo: 1, year: anio + 5 }));
+    await assertFails(setDoc(ctr(admin(), "nuevo"), { ultimo: 0, year: anio }));
+  });
+
+  it("el resto de empresas/{org} sigue como antes y el lector no escribe", async () => {
+    await assertSucceeds(setDoc(doc(admin(), `empresas/${A}/otra/x`), { a: 1 }));
+    await assertFails(setDoc(ctr(cliente(), "oc"), { ultimo: 1, year: anio }));
   });
 });

@@ -33,6 +33,7 @@ import {
 import Link from "next/link";
 import { formatFechaCL } from "@/lib/utils/fechaChile";
 import { parsearMontosCartola } from "@/lib/domain/finanzas/cartolaCsv";
+import { calzaMontoCartola, fechaMovimientoCaja } from "@/lib/domain/finanzas/tesoreriaCaja";
 import { esSesionInvitada } from "@/lib/auth/sesionInvitada";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
@@ -533,7 +534,7 @@ function TesoreriaModule() {
           const match = pendientes.find(
             (f) =>
               !facturasUsadas.has(f.id) &&
-              f.monto === montoAbs &&
+              calzaMontoCartola(f, montoAbs) &&
               ((monto > 0 && isEmitida(f.tipo)) ||
                 (monto < 0 && isRecibida(f.tipo))),
           );
@@ -628,7 +629,7 @@ function TesoreriaModule() {
         (f) =>
           isEmitida(f.tipo) &&
           f.estado === "Pagada" &&
-          f.fechaEmision.startsWith(mesActual),
+          fechaMovimientoCaja(f).startsWith(mesActual),
       )
       .reduce((s, f) => s + f.monto, 0);
 
@@ -637,7 +638,7 @@ function TesoreriaModule() {
         (f) =>
           isRecibida(f.tipo) &&
           f.estado === "Pagada" &&
-          f.fechaEmision.startsWith(mesActual),
+          fechaMovimientoCaja(f).startsWith(mesActual),
       )
       .reduce((s, f) => s + f.monto, 0);
 
@@ -657,7 +658,7 @@ function TesoreriaModule() {
           (f) =>
             isEmitida(f.tipo) &&
             f.estado === "Pagada" &&
-            f.fechaEmision.startsWith(yearMonth),
+            fechaMovimientoCaja(f).startsWith(yearMonth),
         )
         .reduce((s, f) => s + f.monto, 0);
       const egresos = facturas
@@ -665,7 +666,7 @@ function TesoreriaModule() {
           (f) =>
             isRecibida(f.tipo) &&
             f.estado === "Pagada" &&
-            f.fechaEmision.startsWith(yearMonth),
+            fechaMovimientoCaja(f).startsWith(yearMonth),
         )
         .reduce((s, f) => s + f.monto, 0);
       return { mes: label, Ingresos: ingresos, Egresos: egresos };

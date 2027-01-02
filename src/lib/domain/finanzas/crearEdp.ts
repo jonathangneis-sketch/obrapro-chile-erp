@@ -54,7 +54,7 @@ export function motivoBloqueoPorEdpAnterior(
   if (pendiente && Array.isArray(ultimo.lineas) && ultimo.lineas.length > 0) {
     return (
       `El estado de pago N° ${ultimo.numeroEdp} todavía no está aprobado por el mandante. ` +
-      "Apruébalo (o elimínalo) antes de generar uno nuevo: si no, el mismo avance se cobraría dos veces."
+      "Apruébalo o anúlalo (con su motivo) antes de generar uno nuevo: si no, el mismo avance se cobraría dos veces."
     );
   }
   return null;
@@ -62,6 +62,8 @@ export function motivoBloqueoPorEdpAnterior(
 
 /** `fechaCorte` (YYYY-MM-DD) del EDP anterior, o undefined si no hay o no es una fecha real. */
 export function corteDelEdpAnterior(ultimo: EdpPrevioLectura | null | undefined): string | undefined {
+  // Un EDP anulado no cobró nada: su corte no delimita el período siguiente.
+  if (ultimo?.flujoEstado === "anulado") return undefined;
   const corte = typeof ultimo?.fechaCorte === "string" ? ultimo.fechaCorte.slice(0, 10) : "";
   return esFechaCalendarioValida(corte) ? corte : undefined;
 }
@@ -338,11 +340,17 @@ export interface DatosEdpManual {
   porcentajeRetencionGarantia: number;
   mandanteId: string;
   creadoPor: string;
+  /**
+   * La obra cobra IVA (configuración económica `ivaPct > 0`). Ausente = afecta,
+   * como antes. Una obra exenta no debe cobrar IVA en el EDP manual, igual que
+   * en el EDP por avance.
+   */
+  afectaIva?: boolean;
 }
 
 /** EDP de monto manual (sin partidas): el neto es lo digitado, el resto se calcula. */
 export function armarEdpManual(d: DatosEdpManual): EdpNuevo {
-  const montos = calcularMontosEdp(d.montoNetoCobrado, d.porcentajeRetencionGarantia);
+  const montos = calcularMontosEdp(d.montoNetoCobrado, d.porcentajeRetencionGarantia, d.afectaIva ?? true);
   return {
     organizationId: d.organizationId,
     projectId: d.projectId,

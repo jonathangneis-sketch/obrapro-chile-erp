@@ -160,7 +160,7 @@ export default function FichaObraPage() {
         : evm.kpis?.margenProyectadoPct != null
           ? `${evm.kpis.margenProyectadoPct > 0 ? "+" : ""}${evm.kpis.margenProyectadoPct.toLocaleString("es-CL")}%`
           : "—",
-      etiqueta: "Margen proyectado",
+      etiqueta: "Desviación de costo al término",
       detalle:
         evm.kpis?.eac != null
           ? `Costo est. ${formatMoneda(evm.kpis.eac, "CLP")}`

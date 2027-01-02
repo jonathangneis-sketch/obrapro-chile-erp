@@ -86,6 +86,51 @@ describe("motor SSO: casos de cálculo manual", () => {
       },
       diasPerdidosTotal: 4,
       fatal: true,
+      // Campo nuevo: los accidentes de trayecto se cuentan aparte (aquí no hay).
+      trayecto: 0,
     });
+  });
+
+  it("los accidentes de trayecto quedan fuera del total, del desglose y de los días (DS 67)", () => {
+    const r = resumirAccidentes([
+      { id: "a", fecha: "2026-11-02", tipo: "leve", diasPerdidos: 3, descripcion: "x", resuelto: false },
+      { id: "b", fecha: "2026-11-03", tipo: "grave", diasPerdidos: 20, descripcion: "x", resuelto: false, trayecto: true },
+    ]);
+    expect(r.total).toBe(1);
+    expect(r.porGravedad.grave).toBe(0);
+    expect(r.diasPerdidosTotal).toBe(3);
+    expect(r.trayecto).toBe(1);
+  });
+});
+
+describe("accidentesDelPeriodo", () => {
+  it("deja solo los accidentes de los últimos N meses hasta hoy", async () => {
+    const { accidentesDelPeriodo } = await import("../sso");
+    const lista = [
+      { id: "viejo", fecha: "2026-07-15" },
+      { id: "borde", fecha: "2026-07-16" },
+      { id: "reciente", fecha: "2027-01-10" },
+      { id: "futuro", fecha: "2027-01-16" },
+    ];
+    expect(accidentesDelPeriodo(lista, 6, "2027-01-15").map((a) => a.id)).toEqual(["borde", "reciente"]);
+    expect(accidentesDelPeriodo(lista, 12, "2027-01-15").map((a) => a.id)).toEqual(["viejo", "borde", "reciente"]);
+  });
+});
+
+describe("seguimiento IPER (plazo, revisión, riesgo residual)", () => {
+  it("marca vencido el ítem abierto con plazo pasado, no el cerrado", async () => {
+    const { iperVencido, detalleSeguimientoIPER } = await import("../sso");
+    expect(iperVencido({ plazo: "2027-01-10", estado: "pendiente" }, "2027-01-15")).toBe(true);
+    expect(iperVencido({ plazo: "2027-01-10", estado: "cerrado" }, "2027-01-15")).toBe(false);
+    expect(iperVencido({ plazo: "2027-01-15", estado: "en_proceso" }, "2027-01-15")).toBe(false);
+    const fmt = (iso: string) => iso.split("-").reverse().join("-");
+    expect(
+      detalleSeguimientoIPER(
+        { plazo: "2027-01-10", estado: "pendiente", fechaRevision: "2027-12-31", riesgoResidual: " Bajo " },
+        "2027-01-15",
+        fmt,
+      ),
+    ).toBe("Plazo 10-01-2027 (vencido) · Revisión 31-12-2027 · Residual: Bajo");
+    expect(detalleSeguimientoIPER({ plazo: "", estado: "pendiente" }, "2027-01-15", fmt)).toBe("");
   });
 });

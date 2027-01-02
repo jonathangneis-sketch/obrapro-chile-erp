@@ -8,6 +8,13 @@ import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useProject } from "@/contexts/ProjectContext";
 import { useBodega } from "@/hooks/useBodega";
+import { getMovimientos } from "@/lib/repositories/bodegaRepository";
+import {
+  ENCABEZADOS_KARDEX,
+  KARDEX_MAX_MOVIMIENTOS,
+  filasKardex,
+  kardexTruncado,
+} from "@/lib/domain/abastecimiento/kardex";
 import {
   Package,
   Search,
@@ -172,33 +179,29 @@ export default function BodegaCentralPage() {
   // separador ";" y BOM UTF-8 (mismo formato que usa RRHH en
   // exportarNominaCSV) para que Excel en configuración regional chilena lo
   // abra directo, sin asistente de importación y sin romper las tildes.
-  const handleExportarKardex = () => {
-    if (movimientos.length === 0) {
+  const handleExportarKardex = async () => {
+    if (!proyectoId) return;
+    // Se lee el historial desde la base (hasta KARDEX_MAX_MOVIMIENTOS): en
+    // memoria la pantalla solo tiene los últimos 100 movimientos.
+    let todos: Awaited<ReturnType<typeof getMovimientos>>;
+    try {
+      todos = await getMovimientos(proyectoId, undefined, KARDEX_MAX_MOVIMIENTOS);
+    } catch (err) {
+      console.error("[Bodega] No se pudo leer el Kardex:", err);
+      toast.error("No se pudo leer el historial de movimientos para el Kardex. Intenta de nuevo.");
+      return;
+    }
+    if (todos.length === 0) {
       toast.info("No hay movimientos registrados todavía en este proyecto.");
       return;
     }
-    const encabezados = [
-      "Fecha", "Ítem", "Tipo", "Cantidad", "Stock Anterior", "Stock Resultante",
-      "OC", "Partida", "Responsable", "Observación",
-    ];
-    const filas = [...movimientos]
-      .sort((a, b) => {
-        const fa = (a.fecha as { toMillis?: () => number })?.toMillis?.() ?? 0;
-        const fb = (b.fecha as { toMillis?: () => number })?.toMillis?.() ?? 0;
-        return fb - fa;
-      })
-      .map((m) => [
-        fmtFecha(m.fecha),
-        m.itemNombre,
-        m.tipo === "ENTRADA" ? "Ingreso" : "Salida",
-        String(m.cantidad),
-        String(m.stockAnterior),
-        String(m.stockResultante),
-        m.ocNumero ?? "",
-        m.partidaCodigo ?? "",
-        m.responsableNombre ?? "",
-        m.observacion ?? "",
-      ]);
+    if (kardexTruncado(todos.length)) {
+      toast.warning(
+        `El Kardex incluye solo los últimos ${KARDEX_MAX_MOVIMIENTOS.toLocaleString("es-CL")} movimientos.`,
+      );
+    }
+    const encabezados = [...ENCABEZADOS_KARDEX];
+    const filas = filasKardex(todos, fmtFecha);
     const csv = [encabezados, ...filas]
       .map((fila) => fila.map((v) => `"${String(neutralizarFormula(v)).replace(/"/g, '""')}"`).join(";"))
       .join("\r\n");
@@ -314,7 +317,7 @@ export default function BodegaCentralPage() {
         acciones={
           <>
             <button
-              onClick={handleExportarKardex}
+              onClick={() => void handleExportarKardex()}
               disabled={sinProyecto}
               style={{
                 display: "flex",

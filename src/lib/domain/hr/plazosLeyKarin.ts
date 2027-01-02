@@ -46,26 +46,24 @@
  * DT al concluir: ninguna de las dos cifras tiene respaldo en las fuentes
  * leídas y se quitaron.
  *
- * ⚠ LIMITACIÓN CONOCIDA — FERIADOS LEGALES
- * ----------------------------------------
+ * FERIADOS LEGALES
+ * ----------------
  * "Días hábiles" en el Código del Trabajo excluye domingos y festivos, y en el
  * procedimiento administrativo se excluye además el sábado. Este módulo computa
- * DÍAS HÁBILES ADMINISTRATIVOS (lunes a viernes) y NO descuenta los feriados
- * legales chilenos, porque el calendario de feriados es variable año a año
- * (feriados móviles de la Ley 19.973 y leyes anuales) y no existe en este
- * repositorio una fuente de datos oficial que los provea.
- *
- * CONSECUENCIA PRÁCTICA: el cálculo es CONSERVADOR en contra del empleador — al
- * no descontar feriados, consume los días más rápido que el cómputo legal real y
- * puede marcar "vencido" uno o dos días antes de tiempo. Se prefiere ese sesgo a
- * uno que dé por vigente un plazo ya expirado. Los resultados son una AYUDA DE
+ * DÍAS HÁBILES ADMINISTRATIVOS (lunes a viernes) y descuenta los feriados que
+ * reciba en el parámetro `feriados`. La ruta de RRHH y el cron de plazos pasan
+ * `FERIADOS_PLAZOS_LEGALES`: los feriados nacionales de `lib/utils/vacaciones`
+ * (2026 y 2027, los mismos que usan vacaciones y finiquitos). Fuera de esos
+ * años no se descuenta ninguno: el cálculo vuelve a ser conservador (puede
+ * marcar "vencido" uno o dos días antes). Los resultados son una AYUDA DE
  * GESTIÓN y no sustituyen el cómputo legal formal del caso.
- *
- * Para eliminar la limitación hay que inyectar un set de feriados verificado
- * contra fuente oficial mediante el parámetro `feriados` de las funciones.
  */
 
 import { fechaISOChile } from "@/lib/utils/fechaChile";
+import { FERIADOS_NACIONALES } from "@/lib/utils/vacaciones";
+
+/** Feriados nacionales conocidos que descuentan los plazos de Ley Karin (ruta y cron). */
+export const FERIADOS_PLAZOS_LEGALES: ReadonlySet<string> = new Set(FERIADOS_NACIONALES);
 
 /** true mientras no se confirme con el texto oficial de la ley si los plazos son hábiles o corridos. */
 export const VERIFICAR_UNIDAD_PLAZOS_LEY_KARIN = true;
@@ -273,8 +271,9 @@ export function sumarDiasHabiles(
  * @param fechaDenuncia Fecha de recepción de la denuncia por el empleador.
  * @param estado        Estado actual del procedimiento.
  * @param hoy           Fecha de referencia del cómputo.
- * @param feriados      Feriados legales `YYYY-MM-DD` a descontar. Ver limitación
- *                      documentada: por defecto vacío (solo lunes a viernes).
+ * @param feriados      Feriados legales `YYYY-MM-DD` a descontar. Por defecto
+ *                      vacío (solo lunes a viernes); los llamadores pasan
+ *                      `FERIADOS_PLAZOS_LEGALES`.
  */
 export function calcularPlazoLeyKarin(
   fechaDenuncia: Date,

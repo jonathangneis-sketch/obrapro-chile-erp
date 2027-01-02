@@ -24,7 +24,7 @@ import {
 } from "recharts";
 import Link from "next/link";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
-import { B2BPanel, B2BButton } from "@/components/b2b";
+import { B2BPanel, B2BButton, B2BErrorState } from "@/components/b2b";
 import { EvmIndiceKpiCard } from "@/components/obra/EvmIndiceKpiCard";
 import { MacroPartidasCard } from "@/components/obra/MacroPartidasCard";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
@@ -34,6 +34,10 @@ import { leerDesviacionEVM } from "@/lib/domain/proyectos/desviacionEVM";
 import { formatCLP } from "@/lib/formato";
 import { useAuth } from "@/contexts/AuthContext";
 import { TablaAdicionalesObra } from "@/components/proyectos/TablaAdicionalesObra";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { vistaProyecto } from "@/lib/domain/proyectos/vistaProyecto";
+import { precioContratoEnCLP, type UFDelDia } from "@/lib/domain/proyectos/fichaObra";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 
 export default function EjecucionFisicaPage() {
   const params = useParams();
@@ -41,6 +45,12 @@ export default function EjecucionFisicaPage() {
   const projectId = params?.id as string;
   const [loading, setLoading] = useState(true);
   const [kpis, setKpis] = useState<EVMKpis | null>(null);
+  // Si el cálculo falla NO se muestran cifras en 0: se parecería a «sin avance».
+  const [errorKpis, setErrorKpis] = useState(false);
+  const [intentoKpis, setIntentoKpis] = useState(0);
+  // Precio de contrato en pesos (base de «Contrato vigente» con adicionales).
+  // null = sin precio o sin UF confiable → la tabla muestra «—».
+  const [contratoBase, setContratoBase] = useState<number | null>(null);
   const { sesion, loading: cargandoSesion } = useAuth();
   const organizationId = sesion?.organizationId;
   const puedeAprobar =
@@ -64,6 +74,7 @@ export default function EjecucionFisicaPage() {
     if (!projectId || cargandoSesion) return;
     let cancelado = false;
     setLoading(true);
+    setErrorKpis(false);
     evmService
       .calcularKpis(projectId, organizationId)
       .then((data) => {
@@ -71,6 +82,10 @@ export default function EjecucionFisicaPage() {
       })
       .catch((err) => {
         console.error("Error calculando KPIs de ejecución:", err);
+        if (!cancelado) {
+          setKpis(null);
+          setErrorKpis(true);
+        }
       })
       .finally(() => {
         if (!cancelado) setLoading(false);
@@ -78,7 +93,40 @@ export default function EjecucionFisicaPage() {
     return () => {
       cancelado = true;
     };
-  }, [projectId, organizationId, cargandoSesion]);
+  }, [projectId, organizationId, cargandoSesion, intentoKpis]);
+
+  // Los adicionales se pactan sobre el precio de contrato, no sobre el costo
+  // directo de las partidas (`kpis.presupuestoTotal`): esa base subestimaba el
+  // contrato vigente en GG, utilidad e IVA.
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelado = false;
+    (async () => {
+      try {
+        const p = await new ProjectRepository().getById(projectId);
+        if (!p) {
+          if (!cancelado) setContratoBase(null);
+          return;
+        }
+        const v = vistaProyecto({ ...(p as unknown as Record<string, unknown>), id: projectId });
+        let uf: UFDelDia | null = null;
+        if (v.moneda === "UF") {
+          try {
+            uf = await obtenerIndicadoresChile();
+          } catch {
+            uf = null;
+          }
+        }
+        if (!cancelado) setContratoBase(precioContratoEnCLP(v.moneda, v.presupuesto, uf));
+      } catch (err) {
+        console.error("Error leyendo el precio de contrato de la obra:", err);
+        if (!cancelado) setContratoBase(null);
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [projectId]);
 
   const planeadoActual = kpis?.avancePlaneado ?? 0;
   const realActual = kpis?.avanceReal ?? 0;
@@ -166,7 +214,16 @@ export default function EjecucionFisicaPage() {
         />
 
         {/* CONTENT RENDERER */}
-        {activeTab === "dashboard" && (
+        {activeTab === "dashboard" && errorKpis && (
+          <div className="animate-in fade-in slide-in-from-bottom-4">
+            <B2BErrorState mensaje="No se pudo calcular el avance. Reintenta." />
+            <B2BButton variant="outline" onClick={() => setIntentoKpis((n) => n + 1)}>
+              Reintentar
+            </B2BButton>
+          </div>
+        )}
+
+        {activeTab === "dashboard" && !errorKpis && (
           <div className="animate-in fade-in slide-in-from-bottom-4">
             {(kpis?.sinPresupuesto || kpis?.sinProgramacion) && (
               <div className="mb-6 border-2 border-[var(--status-warning)] bg-[color-mix(in_srgb,var(--status-warning)_8%,transparent)] p-4 font-mono text-caption font-bold uppercase text-[var(--status-warning)] flex items-center gap-2">
@@ -330,7 +387,7 @@ export default function EjecucionFisicaPage() {
             <div className="mt-8">
               <TablaAdicionalesObra
                 proyectoId={projectId}
-                presupuestoBaseTotal={kpis?.presupuestoTotal || 0}
+                presupuestoBaseTotal={contratoBase}
                 puedeAprobar={puedeAprobar}
               />
             </div>
@@ -368,7 +425,7 @@ export default function EjecucionFisicaPage() {
           <div className="animate-in fade-in slide-in-from-bottom-4 pt-4">
             <TablaAdicionalesObra
               proyectoId={projectId}
-              presupuestoBaseTotal={kpis?.presupuestoTotal || 0}
+              presupuestoBaseTotal={contratoBase}
               puedeAprobar={puedeAprobar}
             />
           </div>

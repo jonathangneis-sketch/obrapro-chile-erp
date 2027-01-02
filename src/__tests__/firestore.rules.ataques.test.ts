@@ -375,6 +375,16 @@ describe("ATAQUE 1d — otras raíces con tenencia por path o por campo", () => 
     await assertFails(U(ID.ownerA(), `alertas_operativas/oa`, { tenantId: B }));
   });
   it("correos_salientes de B leer", async () => { await assertFails(G(ID.ownerA(), `correos_salientes/cb`)); });
+  // ene-2027 (auditoría P0): todo dueño de empresa es SUPER_ADMIN; los avisos
+  // internos y los logs no llevan organización y se leen solo con Admin SDK.
+  it("alertas_sistema: un dueño (SUPER_ADMIN) no las lee", async () => {
+    await assertFails(G(ID.ownerA(), `alertas_sistema/as1`));
+    await assertFails(getDocs(collection(ID.ownerB(), "alertas_sistema")));
+  });
+  it("logs: un dueño (SUPER_ADMIN) no los lee", async () => {
+    await assertFails(G(ID.ownerA(), `logs/l1`));
+    await assertFails(getDocs(collection(ID.ownerB(), "logs")));
+  });
   it("presupuestos/b1/historialPrecios leer/crear", async () => {
     await assertFails(G(ID.ownerA(), `presupuestos/b1/historialPrecios/h1`));
     await assertFails(S(ID.ownerA(), `presupuestos/b1/historialPrecios/atk`, { precio: 0 }));
@@ -508,6 +518,28 @@ describe("ATAQUE 2 — escalada: rol / plan / orgId / membresías propias", () =
 // ═══════════════════════════════════════════════════════════════════════════
 describe("ATAQUE 3 — borrar o falsear auditoría y registros inmutables", () => {
   beforeEach(async () => { await testEnv.clearFirestore(); await seed(); });
+  // ene-2027 (auditoría P0): evidencia que ya no se borra desde el navegador.
+  it("OC aprobada y contrato de trabajo vigente: el dueño no los borra; el borrador sí", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore();
+      await setDoc(doc(f, "ordenes_compra/oc-aprobada"), { organizationId: A, estado: "APROBADA", total: 1190 });
+      await setDoc(doc(f, "ordenes_compra/oc-borrador"), { organizationId: A, estado: "BORRADOR", total: 1190 });
+      await setDoc(doc(f, "contratos_trabajo/ct-vigente"), { organizationId: A, estadoContrato: "vigente" });
+      await setDoc(doc(f, "contratos_trabajo/ct-borrador"), { organizationId: A, estadoContrato: "borrador" });
+    });
+    await assertFails(D(ID.ownerA(), "ordenes_compra/oc-aprobada"));
+    await assertSucceeds(D(ID.ownerA(), "ordenes_compra/oc-borrador"));
+    await assertFails(D(ID.ownerA(), "contratos_trabajo/ct-vigente"));
+    await assertSucceeds(D(ID.ownerA(), "contratos_trabajo/ct-borrador"));
+  });
+  it("activos_usos: el registro de uso de un equipo no se edita ni se borra", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `proyectos/${PA}/activos_usos/u1`), { horas: 8, costo: 80000 });
+    });
+    await assertFails(U(ID.ownerA(), `proyectos/${PA}/activos_usos/u1`, { costo: 1 }));
+    await assertFails(D(ID.ownerA(), `proyectos/${PA}/activos_usos/u1`));
+    await assertSucceeds(S(ID.ownerA(), `proyectos/${PA}/activos_usos/u2`, { horas: 2, costo: 20000 }));
+  });
   it("audit_log (org): create/update/delete por owner", async () => {
     await assertFails(S(ID.ownerA(), `organizaciones/${A}/audit_log/nuevo`, { accion: "falsa" }));
     await assertFails(U(ID.ownerA(), `organizaciones/${A}/audit_log/d1`, { accion: "borrada" }));

@@ -25,6 +25,22 @@ import { deleteRolAplicacionMiembro } from "@/lib/repositories/RolesMiembrosAdmi
  *
  * Body: { targetUid: string }
  */
+const ERROR_CIERRE_ACCESO =
+  "Sacamos a la persona del equipo, pero no pudimos cerrar su acceso. Vuelve a intentarlo en unos minutos.";
+
+/** Borra los claims con un reintento. `false` si sigue fallando. */
+async function cerrarClaims(uid: string): Promise<boolean> {
+  for (let intento = 0; intento < 2; intento++) {
+    try {
+      await adminAuth().setCustomUserClaims(uid, null);
+      return true;
+    } catch (err) {
+      console.error("[/api/org/remove] No se pudieron borrar los claims", err);
+    }
+  }
+  return false;
+}
+
 export async function POST(req: NextRequest) {
   // Antes usaba `verifyRequestAuth` (jose/JWKS), que NO comprueba revocación ni
   // el correo verificado. Expulsar a un miembro es una operación de máxima
@@ -122,6 +138,28 @@ export async function POST(req: NextRequest) {
     }
 
     if (!members[targetUid]) {
+      // Reintento de una expulsión que quedó a medias (ene-2027): ya no está
+      // en `members`, pero su token todavía dice esta empresa. Las reglas de
+      // Firestore confían en ese claim, así que se termina de cerrar el acceso.
+      let claims: Record<string, unknown> = {};
+      try {
+        claims = (await adminAuth().getUser(targetUid)).customClaims ?? {};
+      } catch {
+        // Sin poder leer sus claims no se repara nada: se responde como antes.
+      }
+      if (claims.organizationId === organizationId) {
+        await adminAuth().revokeRefreshTokens(targetUid);
+        if (!(await cerrarClaims(targetUid))) {
+          return NextResponse.json(
+            { error: ERROR_CIERRE_ACCESO },
+            { status: 500, headers: rateLimitHeaders(rl) },
+          );
+        }
+        return NextResponse.json(
+          { ok: true, message: "Acceso cerrado." },
+          { headers: rateLimitHeaders(rl) },
+        );
+      }
       return badRequestResponse("El usuario no pertenece a esta organización.");
     }
 
@@ -191,11 +229,25 @@ export async function POST(req: NextRequest) {
     // 4. Revocar tokens JWT para invalidar sesiones activas de inmediato
     await adminAuth().revokeRefreshTokens(targetUid);
 
-    // Además borramos los custom claims para mayor seguridad
-    if (!activaEnOtra) {
-      await adminAuth()
-        .setCustomUserClaims(targetUid, null)
-        .catch(() => {});
+    // Además borramos los custom claims. No es opcional: las reglas de
+    // Firestore confían solo en el claim `organizationId`, así que si esto
+    // falla la persona expulsada seguiría leyendo la empresa directo desde la
+    // consola. Antes el error se descartaba y la ruta respondía éxito.
+    if (!activaEnOtra && !(await cerrarClaims(targetUid))) {
+      await registrarAuditoria({
+        organizationId,
+        entidad: "membresia",
+        entidadId: targetUid,
+        accion: "miembro_removido",
+        realizadoPor: authResult.uid,
+        valorAnterior: { rolTenancy: members[targetUid] },
+        motivo: `Usuario ${targetUid} expulsado; cierre de acceso pendiente (falló el borrado de claims)`,
+        ipCliente: ip,
+      }).catch(() => undefined);
+      return NextResponse.json(
+        { error: ERROR_CIERRE_ACCESO },
+        { status: 500, headers: rateLimitHeaders(rl) },
+      );
     }
 
     // 5. Log de auditoría

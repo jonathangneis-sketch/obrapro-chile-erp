@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const m = vi.hoisted(() => ({
   setDoc: vi.fn(),
   deleteDoc: vi.fn(),
+  getDoc: vi.fn(),
   getDocs: vi.fn(),
   onSnapshot: vi.fn(),
   orderBy: vi.fn((campo: string) => ({ orderBy: campo })),
@@ -14,6 +15,7 @@ vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, path: string, id: string) => ({ _path: `${path}/${id}` }),
   query: (c: { _path: string }, o: unknown) => ({ ...c, _order: o }),
   orderBy: m.orderBy,
+  getDoc: m.getDoc,
   getDocs: m.getDocs,
   setDoc: m.setDoc,
   deleteDoc: m.deleteDoc,
@@ -38,8 +40,19 @@ describe("partidas", () => {
   });
 
   it("deletePartida borra el documento de esa partida", async () => {
+    m.getDoc.mockResolvedValue({ exists: () => true, data: () => ({ id: "a", avancePct: 0, costoIncurridoTotal: 0 }) });
     await presupuestoMaestroService.deletePartida("p1", "a");
+    expect(m.getDoc).toHaveBeenCalledWith({ _path: "proyectos/p1/presupuesto_partidas/a" });
     expect(m.deleteDoc).toHaveBeenCalledWith({ _path: "proyectos/p1/presupuesto_partidas/a" });
+  });
+
+  it("deletePartida NO borra una partida con avance, costo o cantidad facturada", async () => {
+    for (const datos of [{ avancePct: 30 }, { costoIncurridoTotal: 120_000 }, { cantidadFacturada: 4 }]) {
+      m.deleteDoc.mockClear();
+      m.getDoc.mockResolvedValue({ exists: () => true, data: () => ({ id: "a", ...datos }) });
+      await expect(presupuestoMaestroService.deletePartida("p1", "a")).rejects.toThrow(/no se puede eliminar/);
+      expect(m.deleteDoc).not.toHaveBeenCalled();
+    }
   });
 
   it("listPartidas devuelve el dato de cada documento", async () => {

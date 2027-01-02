@@ -47,6 +47,10 @@ const COLOR_TIPO: Record<string, string> = {
   Otros: "var(--accent)",
 };
 
+const FUENTE_MAQUINARIA = "maquinaria";
+const FUENTE_TRASLADOS = "traslados";
+const FUENTE_MANTENCIONES = "mantenciones";
+
 const COLOR_ESTADO: Record<string, string> = {
   Operativo: "var(--status-success)",
   "En Taller": "var(--status-warning)",
@@ -62,6 +66,8 @@ export default function ActivosHubPage() {
   const [mantenciones, setMantenciones] = useState<Mantencion[]>([]);
   const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Fuentes que no se pudieron leer: sus indicadores muestran «—», no 0. */
+  const [fuentesFallidas, setFuentesFallidas] = useState<string[]>([]);
 
   const isGuest = esSesionInvitada(user);
   const claveCarga = !authLoading && !isGuest && organizationId ? organizationId : null;
@@ -74,29 +80,36 @@ export default function ActivosHubPage() {
 
     async function cargarDatos() {
       try {
+        // Cada fuente puede fallar sola: se muestran las que sí cargaron y se
+        // dice cuáles no (antes una falla se veía como «0 equipos»).
+        const fallidas: string[] = [];
         const [maqDocs, trasDocs, mantDocs] = await Promise.all([
           activosRepository
             .listMaquinaria(claveCarga!)
             .catch((err: unknown) => {
               console.error("Error al cargar maquinaria:", err);
+              fallidas.push(FUENTE_MAQUINARIA);
               return [] as Maquinaria[];
             }),
           activosRepository
             .listTraslados(claveCarga!)
             .catch((err: unknown) => {
               console.error("Error al cargar traslados:", err);
+              fallidas.push(FUENTE_TRASLADOS);
               return [] as Traslado[];
             }),
           mantencionRepository
             .listByOrganization(claveCarga!)
             .catch((err: unknown) => {
               console.error("Error al cargar mantenciones:", err);
+              fallidas.push(FUENTE_MANTENCIONES);
               return [] as Mantencion[];
             }),
         ]);
 
         if (!cancelado) {
-          setError(null);
+          setFuentesFallidas(fallidas);
+          setError(fallidas.length > 0 ? `No se pudo leer: ${fallidas.join(", ")}.` : null);
           setMaquinaria(maqDocs);
           setTraslados(trasDocs);
           setMantenciones(mantDocs);
@@ -120,6 +133,10 @@ export default function ActivosHubPage() {
       cancelado = true;
     };
   }, [claveCarga]);
+
+  const sinMaquinaria = fuentesFallidas.includes(FUENTE_MAQUINARIA);
+  const sinTraslados = fuentesFallidas.includes(FUENTE_TRASLADOS);
+  const sinMantenciones = fuentesFallidas.includes(FUENTE_MANTENCIONES);
 
   // Cálculos de métricas operativas
   const totalEquipos = maquinaria.length;
@@ -201,13 +218,15 @@ export default function ActivosHubPage() {
           titulo="Activos y Maquinaria"
           descripcion="Control centralizado de flota, herramientas pesadas y equipos: disponibilidad operativa, mantenciones preventivas y traslados en faena en tiempo real."
           dato={{
-            valor: loading ? "…" : operativos,
-            unidad: `/ ${loading ? "…" : totalEquipos}`,
+            valor: loading ? "…" : sinMaquinaria ? "—" : operativos,
+            unidad: `/ ${loading ? "…" : sinMaquinaria ? "—" : totalEquipos}`,
             etiqueta: "Flota de maquinaria operativa",
             // Sin equipos no hay disponibilidad que medir: dato neutro, no «100 %».
             nota: loading
               ? "Cargando…"
-              : totalEquipos === 0
+              : sinMaquinaria
+                ? "No se pudo leer"
+                : totalEquipos === 0
                 ? "Sin registro"
                 : enTaller > 0
                   ? `${enTaller} en taller (${disponibilidadPct}%)`
@@ -232,14 +251,14 @@ export default function ActivosHubPage() {
             </span>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] text-caption font-mono font-bold text-[var(--text-primary)] transition-colors w-fit">
               <Wrench size={14} aria-hidden />{" "}
-              {loading ? "…" : mantencionesPendientes} Servicios Programados
+              {loading ? "…" : sinMantenciones ? "—" : mantencionesPendientes} Servicios Programados
             </div>
           </B2BPanel>
 
           {/* Equipos en Faena / Despliegue */}
           <div data-kpi className="bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-card p-6 flex items-center gap-6">
             <div className="text-titulo font-mono font-black text-[var(--text-primary)] tabular-nums">
-              {loading ? "…" : trasladosActivos}
+              {loading ? "…" : sinTraslados ? "—" : trasladosActivos}
             </div>
             <div className="flex flex-col">
               <span className="text-caption font-mono font-bold text-[var(--text-muted)] uppercase tracking-wider">

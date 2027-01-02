@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   calcularResumenCostos,
+  esObraSobrepasada,
   type PartidaCostos,
   type OrdenCompraCostos,
   type GastoCostos,
@@ -90,12 +91,17 @@ describe("calcularResumenCostos — fuente única de costo de obra", () => {
       expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(0);
     });
 
-    it("al anular el saldo de una OC, lo ya recibido sin partida sigue siendo costo", () => {
+    // Criterio cambiado (auditoría C1): antes esperaba `gastado: 4000`. Lo recibido
+    // sin partida queda en bodega y su costo entra a `costoIncurridoTotal` cuando
+    // sale hacia una partida; contarlo también aquí lo sumaba dos veces en cuanto
+    // se consumía. No se debilita la prueba: ahora afirma dónde queda ese monto.
+    it("al anular el saldo de una OC, lo ya recibido sin partida queda informado en bodega, no como gastado", () => {
       const r = calcularResumenCostos([], [
         { estado: "ANULADA", items: [{ cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 4 }] },
       ]);
       expect(r.comprometidoTotal).toBe(0);
-      expect(r.gastado).toBe(4000);
+      expect(r.gastado).toBe(0);
+      expect(r.recibidoSinImputar).toBe(4000);
     });
 
     it("una OC de UF 500 no son $500: queda fuera y se informa; su factura en pesos sí cuenta", () => {
@@ -151,16 +157,34 @@ describe("calcularResumenCostos — fuente única de costo de obra", () => {
       expect(r.gastado).toBe(33_000);
     });
 
-    it("suma lo recibido de ítems SIN partidaId (no tienen otra vía de entrada)", () => {
+    // Criterio cambiado (auditoría C1): antes esperaba `gastado: 10_000`. Ese
+    // material entra al costo por la salida de bodega a una partida.
+    it("lo recibido de ítems SIN partidaId no es gastado: se informa como recibido sin imputar", () => {
       const ocs: OrdenCompraCostos[] = [
         {
           estado: "RECEPCIONADA",
           items: [{ cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 10 }],
         },
       ];
-      // Sin esto el costo desaparecería: no hay partida donde imputarlo y su
-      // factura queda filtrada por tener ocId.
-      expect(calcularResumenCostos([], ocs).gastado).toBe(10_000);
+      const r = calcularResumenCostos([], ocs);
+      expect(r.gastado).toBe(0);
+      expect(r.recibidoSinImputar).toBe(10_000);
+    });
+
+    it("no cuenta dos veces lo recibido sin partida cuando después sale de bodega a una partida", () => {
+      // Se recibieron 10 sin partida y luego se consumieron en p1: la salida de
+      // bodega lo imputa a `costoIncurridoTotal`.
+      const r = calcularResumenCostos(
+        [partida(100, 1000, { costoIncurridoTotal: 10_000 })],
+        [
+          {
+            estado: "RECEPCIONADA",
+            items: [{ cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 10 }],
+          },
+        ],
+      );
+      expect(r.gastado).toBe(10_000); // una sola vez, no 20.000
+      expect(r.disponible).toBe(90_000);
     });
   });
 
@@ -214,5 +238,24 @@ describe("calcularResumenCostos — fuente única de costo de obra", () => {
       );
       expect(r.disponible).toBe(-5_000);
     });
+  });
+});
+
+describe("esObraSobrepasada — consolidado de Finanzas → Presupuestos", () => {
+  it("cuenta lo comprometido: incurrido + comprometido sobre lo presupuestado", () => {
+    // Antes solo miraba lo incurrido: esta obra no aparecía como sobrepasada.
+    expect(esObraSobrepasada({ presupuestado: 100_000, incurrido: 60_000, comprometido: 50_000 })).toBe(true);
+    expect(esObraSobrepasada({ presupuestado: 100_000, incurrido: 60_000, comprometido: 40_000 })).toBe(false);
+  });
+
+  it("coincide con un disponible negativo de calcularResumenCostos", () => {
+    const r = calcularResumenCostos(
+      [partida(100, 1000, { costoIncurridoTotal: 60_000 })],
+      [{ estado: "APROBADA", items: [{ partidaId: "p1", cantidad: 50, precioUnitario: 1000 }] }],
+    );
+    expect(r.disponible).toBeLessThan(0);
+    expect(
+      esObraSobrepasada({ presupuestado: r.presupuestado, incurrido: r.gastado, comprometido: r.comprometidoTotal }),
+    ).toBe(true);
   });
 });

@@ -178,6 +178,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   };
 
   const handleUpdateHeader = <K extends keyof APU>(field: K, value: APU[K]) => {
+    // Cambiar las leyes sociales debe recalcular los subtotales de mano de obra
+    // y el costo directo: nunca se guarda el porcentaje nuevo con los costos viejos.
+    if (field === "leyesSocialesPct") {
+      setApu((prev) => aplicarLeyesSociales(prev, value as number));
+      return;
+    }
     setApu((prev) => ({ ...prev, [field]: value }));
   };
 

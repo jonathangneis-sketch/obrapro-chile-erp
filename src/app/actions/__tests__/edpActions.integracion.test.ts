@@ -560,6 +560,29 @@ describe("EDP manual: los montos se recalculan en el servidor", () => {
     const r = exitoso(await crear(manual({ porcentajeRetencionGarantia: 0 })));
     expect(r.edp).toMatchObject({ montoRetencionGarantia: 0, montoLiquidoAPagar: 1_190_000 });
   });
+
+  it("obra configurada exenta (ivaPct 0): el EDP manual no cobra IVA", async () => {
+    store.set(`${P}/configuracion/economica`, {
+      ...CONFIGURACION_ECONOMICA_DEFAULT,
+      ambito: "proyecto",
+      proyectoId: "p1",
+      ivaPct: 0,
+    });
+    const r = exitoso(await crear(manual()));
+    expect(r.edp).toMatchObject({
+      montoNetoCobrado: 1_000_000,
+      montoIvaCobrado: 0,
+      montoTotalCobrado: 1_000_000,
+      montoRetencionGarantia: 50_000,
+      montoLiquidoAPagar: 950_000,
+    });
+  });
+
+  it("sin configuración de la obra usa la global: global exenta = EDP manual sin IVA", async () => {
+    store.set("configuracion_economica/global", { ...CONFIGURACION_ECONOMICA_DEFAULT, ivaPct: 0 });
+    const r = exitoso(await crear(manual()));
+    expect(r.edp).toMatchObject({ montoIvaCobrado: 0, montoTotalCobrado: 1_000_000 });
+  });
 });
 
 describe("EDP desde avance: líneas y montos salen de las partidas de la obra", () => {

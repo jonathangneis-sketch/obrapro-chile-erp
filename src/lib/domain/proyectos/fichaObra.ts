@@ -95,6 +95,21 @@ export function presupuestoParaCosto(
 }
 
 /**
+ * Precio de CONTRATO de la obra en pesos, base de «Contrato vigente» (contrato
+ * + adicionales aprobados). Los adicionales se pactan sobre el precio de venta,
+ * no sobre el costo directo de las partidas. null si no hay precio o si la obra
+ * está en UF sin una UF confiable: la pantalla muestra «—» en vez de inventar.
+ */
+export function precioContratoEnCLP(
+  moneda: "CLP" | "UF",
+  precioVenta: number,
+  uf: UFDelDia | null,
+): number | null {
+  const { presupuestoCLP } = presupuestoParaCosto(moneda, precioVenta, uf);
+  return Number.isFinite(presupuestoCLP) && presupuestoCLP > 0 ? presupuestoCLP : null;
+}
+
+/**
  * Presupuesto de COSTO de la obra. Comparar el gasto con el precio de venta
  * escondía el sobrecosto: la venta trae gastos generales y utilidad (y a veces
  * IVA). Manda la meta de costo («costo directo máximo»); sin meta, el costo
