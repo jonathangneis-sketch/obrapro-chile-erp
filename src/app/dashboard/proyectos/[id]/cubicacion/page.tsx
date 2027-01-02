@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoPlanillaCelular } from "@/components/ui/AvisoPlanillaCelular";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
@@ -291,6 +292,7 @@ export default function CubicacionExcelPage() {
           descripcion="Planilla paramétrica de cubicación NCh 353 con asistente de cálculo."
           className="mb-4 pb-4"
         />
+        <AvisoPlanillaCelular que="La planilla de cubicación" />
       </div>
 
       <div className="flex min-h-[520px] flex-1 flex-col overflow-hidden">

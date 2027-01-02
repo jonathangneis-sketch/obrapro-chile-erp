@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 
 /**
  * Lo secundario de una pantalla, plegado en el celular.
@@ -10,7 +10,16 @@ import { ChevronDown } from "lucide-react";
  * «Ver más: …» y se abre al tocarlo; en tablet y PC se ve siempre, sin botón.
  * No borra nada: solo deja a la vista lo que se usa para operar.
  */
-export function VerMas({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function VerMas({
+  titulo,
+  children,
+  tono = "neutro",
+}: {
+  titulo: string;
+  children: ReactNode;
+  /** «aviso»: el botón lleva el tono de advertencia (avisos legales plegados). */
+  tono?: "neutro" | "aviso";
+}) {
   const [abierto, setAbierto] = useState(false);
   const id = useId();
   return (
@@ -20,9 +29,16 @@ export function VerMas({ titulo, children }: { titulo: string; children: ReactNo
         aria-expanded={abierto}
         aria-controls={id}
         onClick={() => setAbierto((v) => !v)}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl bg-[var(--bg-relleno)] px-4 py-2 text-left text-cuerpo font-medium text-[var(--text-primary)] @3xl/main:hidden"
+        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left text-cuerpo font-medium text-[var(--text-primary)] @3xl/main:hidden ${
+          tono === "aviso"
+            ? "bg-[color-mix(in_srgb,var(--status-warning)_14%,transparent)]"
+            : "bg-[var(--bg-relleno)]"
+        }`}
       >
-        <span className="min-w-0 truncate">
+        {tono === "aviso" && (
+          <AlertTriangle aria-hidden className="h-4 w-4 shrink-0 text-[var(--status-warning)]" strokeWidth={1.75} />
+        )}
+        <span className="min-w-0 flex-1 truncate">
           {abierto ? "Ver menos" : "Ver más"}: {titulo}
         </span>
         <ChevronDown

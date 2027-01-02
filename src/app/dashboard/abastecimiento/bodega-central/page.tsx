@@ -422,6 +422,8 @@ export default function BodegaCentralPage() {
 
       {/* Tabs */}
       <div
+        role="tablist"
+        aria-label="Secciones de bodega"
         style={{
           borderBottom: "1px solid var(--border-default)",
           display: "flex",
@@ -432,6 +434,9 @@ export default function BodegaCentralPage() {
         {(["inventario", "ingresos", "egresos"] as const).map((t) => (
           <button
             key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
             onClick={() => setTab(t)}
             style={{ ...(tab === t ? TAB_STYLE.active : TAB_STYLE.inactive), flexShrink: 0, whiteSpace: "nowrap" }}
           >

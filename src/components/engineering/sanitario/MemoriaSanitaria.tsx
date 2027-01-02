@@ -1,4 +1,5 @@
 "use client";
+import { AvisoPlanillaCelular } from "@/components/ui/AvisoPlanillaCelular";
 import { formatFechaConOpciones } from "@/lib/formato";
 
 import React, {
@@ -1213,6 +1214,7 @@ export default function MemoriaSanitaria({
                   plano y confirma.
                 </p>
               )}
+              <AvisoPlanillaCelular que="La planilla de tramos" />
               <div className="border-2 border-[var(--text-primary)] overflow-x-auto">
                 <div className="min-w-[1100px]">
                   <EnterpriseDataGrid

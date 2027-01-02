@@ -24,7 +24,7 @@ export function QuickFiltersBar() {
   };
 
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+    <div data-fila-ajustable className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
       {TABS.map((tab) => {
         const isActive = currentTab === tab.id;
         return (

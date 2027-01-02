@@ -495,7 +495,7 @@ export default function CRMPipelinePage() {
       </AnimatePresence>
 
       {/* Kanban board */}
-      <div className="flex gap-4 @xl:gap-6 overflow-x-auto pb-8 items-start flex-1 w-full snap-x" tabIndex={0} role="region" aria-label="Embudo de oportunidades">
+      <div data-tablero className="flex gap-4 @xl:gap-6 overflow-x-auto pb-8 items-start flex-1 w-full snap-x" tabIndex={0} role="region" aria-label="Embudo de oportunidades">
         {ETAPAS.map((etapa) => {
           const meta = ETAPA_META[etapa];
           const colItems = items.filter((it) => it.etapaActual === etapa);

@@ -1578,3 +1578,84 @@ input::placeholder, textarea::placeholder { text-transform: none; }
 #contenido-principal :is(button, a):is([style*="background: var(--primary)"], [style*="background-color: var(--primary)"]):disabled {
   opacity: 0.4;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   CELULAR: PESTAÑAS, FILAS DE FILTROS Y TABLEROS (2-ene-2027)
+   Nada se desliza de lado en el celular, salvo las planillas de verdad.
+   - Pestañas (cualquier [role="tablist"]): un solo estilo, el segmento gris
+     con la elegida en blanco, en una grilla de dos por fila. Antes había
+     cuatro estilos (raya naranja, botones, segmento, raya negra) y barras de
+     hasta 8 pestañas que se deslizaban.
+   - Filas de filtros ([data-fila-ajustable]): bajan a otra línea.
+   - Tableros por etapa ([data-tablero]): una columna debajo de otra.
+   ══════════════════════════════════════════════════════════════════ */
+@container main (max-width: 767px) {
+  #contenido-principal [role="tablist"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 4px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--bg-relleno) !important;
+    box-shadow: none !important;
+  }
+  #contenido-principal [role="tablist"] [role="tab"] {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px;
+    margin: 0 !important;
+    padding: 8px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--text-secondary) !important;
+    font-family: inherit !important;
+    font-size: var(--tipo-caption) !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    text-align: center;
+    white-space: normal !important;
+  }
+  #contenido-principal [role="tablist"] [role="tab"]:is([aria-selected="true"], [data-state="active"]) {
+    background: var(--bg-surface) !important;
+    color: var(--text-primary) !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08) !important;
+  }
+  #contenido-principal [role="tablist"] > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  #contenido-principal [data-fila-ajustable] {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  #contenido-principal [data-fila-ajustable] > * {
+    flex-shrink: 1 !important;
+    white-space: normal !important;
+  }
+
+  #contenido-principal [data-tablero] {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+  }
+  #contenido-principal [data-tablero] > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: none !important;
+  }
+}

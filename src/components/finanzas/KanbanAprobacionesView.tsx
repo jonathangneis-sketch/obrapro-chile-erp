@@ -499,7 +499,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       </AnimatePresence>
 
       {/* Tablero Kanban */}
-      <div className="snap-x" style={sty.board} tabIndex={0} role="region" aria-label="Tablero de aprobaciones">
+      <div data-tablero className="snap-x" style={sty.board} tabIndex={0} role="region" aria-label="Tablero de aprobaciones">
         {COLUMNAS.map((col) => {
           const cards = aprobaciones.filter((a) => a.estadoActual === col.id);
           return (

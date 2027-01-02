@@ -197,7 +197,7 @@ export default function LeyKarinPage() {
         />
 
         {puedeInstruir && (
-          <div className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl w-fit max-w-full overflow-x-auto">
+          <div role="tablist" aria-label="Vista de Ley Karin" className="flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1 rounded-xl w-fit max-w-full overflow-x-auto">
             {([
               ["denunciar", "Registrar denuncia"],
               ["bandeja", "Bandeja de denuncias"],
@@ -205,6 +205,8 @@ export default function LeyKarinPage() {
               <button
                 key={clave}
                 type="button"
+                role="tab"
+                aria-selected={vista === clave}
                 onClick={() => setVista(clave)}
                 className={"shrink-0 whitespace-nowrap min-h-10 pointer-coarse:min-h-11 px-4 py-2 text-cuerpo font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] " + (vista === clave ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]")}
               >

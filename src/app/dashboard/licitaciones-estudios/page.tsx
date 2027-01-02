@@ -783,10 +783,13 @@ export default function LicitacionesEstudiosPage() {
       {/* ── BARRA DE NAVEGACIÓN Y BÚSQUEDA ── */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-2 flex flex-col @5xl:flex-row items-center justify-between gap-4 shadow-sm">
         {/* View tabs */}
-        <div className="flex gap-2 w-full min-w-0 @5xl:w-auto overflow-x-auto custom-scrollbar">
+        <div role="tablist" aria-label="Vistas" className="flex gap-2 w-full min-w-0 @5xl:w-auto overflow-x-auto custom-scrollbar">
           {viewTabs.map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={viewMode === tab.id}
               onClick={() => setViewMode(tab.id)}
               className={`px-4 py-2 rounded-xl text-cuerpo font-bold transition-colors flex items-center gap-2 shrink-0 whitespace-nowrap relative ${
                 viewMode === tab.id
@@ -1264,7 +1267,7 @@ export default function LicitacionesEstudiosPage() {
                   )
                 }
               >
-                <div className="flex gap-4 min-h-[620px] items-start px-1 pt-1">
+                <div data-tablero className="flex gap-4 min-h-[620px] items-start px-1 pt-1">
                   {ETAPAS.map((etapa) => {
                     const ops = opsFiltradas.filter(
                       (o) => o.etapaLocal === etapa,
@@ -1375,7 +1378,7 @@ export default function LicitacionesEstudiosPage() {
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm">
           {/* Toolbar radar */}
           <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4 bg-[color-mix(in_srgb,var(--bg-elevated)_30%,transparent)]">
-            <div className="flex min-w-0 gap-2 overflow-x-auto custom-scrollbar">
+            <div data-fila-ajustable className="flex min-w-0 gap-2 overflow-x-auto custom-scrollbar">
               {[
                 "MOP",
                 "MINVU",
