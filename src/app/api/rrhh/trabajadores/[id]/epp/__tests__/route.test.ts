@@ -122,4 +122,21 @@ describe("POST /api/rrhh/trabajadores/[id]/epp", () => {
     expect(texto).not.toContain("JSON");
     expect(m.actualizar).not.toHaveBeenCalled();
   });
+
+  // ene-2027 (auditoría P0): la ficha manda una lista de chequeo, no texto.
+  it("acepta la lista de chequeo que manda la ficha del trabajador", async () => {
+    const detalle = { casco: true, botas: true, guantes: false, arnes: true, otros: ["lentes", "chaleco"] };
+    const res = await llamar({ eppDetalle: detalle });
+    expect(res.status).toBe(200);
+    const cambios = m.actualizar.mock.calls[0][2] as Record<string, unknown>;
+    expect(cambios["seguridad.eppEntregado"]).toBe(true);
+    expect(cambios["seguridad.eppDetalle"]).toEqual(detalle);
+  });
+
+  it("rechaza una lista de chequeo con claves o valores que no corresponden", async () => {
+    expect((await llamar({ eppDetalle: { casco: "sí" } })).status).toBe(400);
+    expect((await llamar({ eppDetalle: { casco: true, sueldo: 1 } })).status).toBe(400);
+    expect((await llamar({ eppDetalle: { otros: [1] } })).status).toBe(400);
+    expect(m.actualizar).not.toHaveBeenCalled();
+  });
 });

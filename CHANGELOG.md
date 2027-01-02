@@ -22,6 +22,15 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar] - Auditoría, etapa 1: seguridad y datos (2027-01-02)
+
+- **Avisos internos y logs:** ya no los lee ninguna cuenta desde el navegador (antes cualquier dueño de empresa, por ser SUPER_ADMIN, leía los de todas). Solo servidor.
+- **Fechas del trabajador:** editar la ficha guarda fecha de ingreso y nacimiento como fecha, no como texto. El finiquito y la liquidación leen también las fichas ya guardadas como texto. Script `scripts/fechas-trabajadores-texto.ts` (simula por defecto) para dejarlas parejas.
+- **EPP desde la ficha de RR.HH.:** la entrega se guarda (la ruta rechazaba la lista de chequeo con error 400) y cierra la alerta «EPP pendiente».
+- **Estados de pago:** se pueden **anular** en Borrador o Enviado, con motivo, usuario y fecha; no se borran. Un EDP anulado no bloquea el siguiente ni suma en los totales.
+- **Expulsar a un miembro:** si no se pueden borrar sus permisos la ruta ya no responde éxito; reintenta, avisa y un segundo intento termina de cerrar el acceso.
+- **Reglas de Firestore (requieren `desplegar-reglas-firestore.bat`):** no se borran OC aprobadas, contratos de trabajo vigentes, gastos pagados, aprobaciones de pago visadas ni usos de equipo; los adicionales de obra los escribe solo el servidor.
+
 ## [Sin publicar] - Celular: una sola plantilla, móvil primero, menos información (2027-01-01)
 
 - En celular (hasta 767 px) no hay foto ni vidrio: fondo liso del tema y tarjetas sólidas con canto de 1 px.

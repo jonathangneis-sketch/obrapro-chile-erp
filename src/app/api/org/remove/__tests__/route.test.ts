@@ -117,6 +117,7 @@ describe("POST /api/org/remove", () => {
   });
 
   it("400 con body no JSON, auto-remoción o usuario de otra organización", async () => {
+    m.getUser.mockResolvedValue({ customClaims: { organizationId: "org-otra" } });
     expect((await llamar("{mal")).status).toBe(400);
     expect((await llamar(JSON.stringify({ targetUid: "u-owner" }))).status).toBe(400);
     expect((await llamar(JSON.stringify({ targetUid: "u-ajeno" }))).status).toBe(400);
@@ -158,6 +159,23 @@ describe("POST /api/org/remove", () => {
     m.db!.docs.set("organizaciones/org-1", { members: { "u-owner": "owner", "u-miembro": "editor" } });
     m.getUser.mockRejectedValue(new Error("auth caído"));
     await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(m.setCustomUserClaims).toHaveBeenCalledWith("u-miembro", null);
+  });
+
+  // ene-2027 (auditoría P0): el borrado de claims ya no se descarta en silencio.
+  it("si no se pueden borrar los claims: reintenta una vez y responde 500", async () => {
+    m.setCustomUserClaims.mockRejectedValue(new Error("auth caído"));
+    const res = await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(res.status).toBe(500);
+    expect(m.setCustomUserClaims).toHaveBeenCalledTimes(2);
+  });
+
+  it("al reintentar una expulsión a medias, termina de cerrar el acceso", async () => {
+    m.db!.docs.set("organizaciones/org-1", { members: { "u-owner": "owner" } });
+    m.getUser.mockResolvedValue({ customClaims: { organizationId: "org-1" } });
+    const res = await llamar(JSON.stringify({ targetUid: "u-miembro" }));
+    expect(res.status).toBe(200);
+    expect(m.revokeRefreshTokens).toHaveBeenCalledWith("u-miembro");
     expect(m.setCustomUserClaims).toHaveBeenCalledWith("u-miembro", null);
   });
 });

@@ -143,6 +143,13 @@ describe("fechaIngresoISODeTimestamp — fecha de ingreso en hora de Chile", () 
     expect(fechaIngresoISODeTimestamp(undefined)).toBeUndefined();
     expect(fechaIngresoISODeTimestamp(null)).toBeUndefined();
     expect(fechaIngresoISODeTimestamp({})).toBeUndefined();
+  });
+
+  it("lee la fecha guardada como texto por la edición antigua de la ficha", () => {
+    expect(fechaIngresoISODeTimestamp("2024-03-01T00:00:00")).toBe("2024-03-01");
+    expect(fechaIngresoISODeTimestamp("2015-11-01")).toBe("2015-11-01");
+    expect(fechaIngresoISODeTimestamp("2023-02-29")).toBeUndefined();
+    expect(fechaIngresoISODeTimestamp("no es fecha")).toBeUndefined();
     expect(fechaIngresoISODeTimestamp(new Date("no"))).toBeUndefined();
     expect(fechaIngresoISODeTimestamp({ toDate: () => new Date("no") })).toBeUndefined();
   });

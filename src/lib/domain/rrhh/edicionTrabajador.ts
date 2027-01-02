@@ -104,6 +104,14 @@ export function validarCambiosTrabajador(cambios: CambiosTrabajador): string | n
     }
   }
 
+  for (const campo of CAMPOS_FECHA) {
+    const valor = cambios[campo];
+    if (valor === undefined || valor === null) continue;
+    if (fechaCalendarioDe(valor) === null) {
+      return `El campo "${campo}" debe ser una fecha válida (AAAA-MM-DD).`;
+    }
+  }
+
   // Art. 68: los años con empleadores anteriores se cuentan enteros, de 0 a
   // 10 (lo que la ley permite hacer valer).
   const previos = cambios.aniosTrabajoPrevios;
@@ -114,4 +122,45 @@ export function validarCambiosTrabajador(cambios: CambiosTrabajador): string | n
   }
 
   return null;
+}
+
+/** Fechas de la ficha: se guardan como fecha (Timestamp), nunca como texto. */
+const CAMPOS_FECHA = ["fechaIngreso", "fechaNacimiento"] as const;
+
+const PATRON_FECHA = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/;
+
+/**
+ * "AAAA-MM-DD" (o con hora, "AAAA-MM-DDT00:00:00") → la misma fecha a las
+ * 12:00 UTC, que cae en el mismo día en Chile y en el servidor. `null` si no
+ * es una fecha de calendario real (p. ej. 2026-02-30).
+ */
+export function fechaCalendarioDe(valor: unknown): Date | null {
+  if (valor instanceof Date) return Number.isNaN(valor.getTime()) ? null : valor;
+  if (typeof valor !== "string") return null;
+  const m = PATRON_FECHA.exec(valor.trim());
+  if (!m) return null;
+  const [anio, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia, 12, 0, 0));
+  if (fecha.getUTCFullYear() !== anio || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) {
+    return null;
+  }
+  return fecha;
+}
+
+/**
+ * Deja los cambios listos para guardar. Hasta ene-2027 la ficha editada
+ * guardaba `fechaIngreso` y `fechaNacimiento` como TEXTO: el finiquito de ese
+ * trabajador fallaba al abrir (`.toDate()` sobre un texto) y la liquidación
+ * perdía la fecha de ingreso (regla de 11 años de cesantía, mes de ingreso).
+ * El Admin SDK guarda un `Date` como Timestamp. Llamar después de validar.
+ */
+export function prepararCambiosParaGuardar(cambios: CambiosTrabajador): CambiosTrabajador {
+  const listos: CambiosTrabajador = { ...cambios };
+  for (const campo of CAMPOS_FECHA) {
+    const valor = listos[campo];
+    if (valor === undefined || valor === null) continue;
+    const fecha = fechaCalendarioDe(valor);
+    if (fecha) listos[campo] = fecha;
+  }
+  return listos;
 }

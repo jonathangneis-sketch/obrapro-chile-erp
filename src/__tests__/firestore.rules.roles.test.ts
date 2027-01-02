@@ -176,8 +176,10 @@ describe("H2/H3 — cifras de la obra", () => {
     await assertFails(setDoc(p(rrhh(), "gastos/g4"), { montoTotal: 1, estadoPago: "pendiente" }));
     await assertFails(updateDoc(p(jefe(), "gastos/g1"), { montoTotal: 1 }));
     await assertFails(deleteDoc(p(bodeguero(), "gastos/g1")));
+    await assertSucceeds(deleteDoc(p(admin(), "gastos/g2")));
     await assertSucceeds(updateDoc(p(contador(), "gastos/g1"), { estadoPago: "pagado" }));
-    await assertSucceeds(deleteDoc(p(admin(), "gastos/g1")));
+    // ene-2027: un gasto pagado es respaldo del costo; ya no se borra.
+    await assertFails(deleteDoc(p(admin(), "gastos/g1")));
   });
 
   it("aprobaciones de pago: nacen «recibido», finanzas aprueba y los montos no cambian", async () => {
@@ -192,6 +194,10 @@ describe("H2/H3 — cifras de la obra", () => {
     );
     await assertSucceeds(updateDoc(p(gerente(), "aprobaciones_pago/ap2"), { estadoActual: "pagado" }));
     await assertFails(deleteDoc(p(jefe(), "aprobaciones_pago/ap1")));
+    // ene-2027: lo visado o pagado es evidencia; solo se borra lo recibido o rechazado.
+    await assertFails(deleteDoc(p(admin(), "aprobaciones_pago/ap2")));
+    await assertSucceeds(setDoc(p(jefe(), "aprobaciones_pago/n3"), { estadoActual: "recibido", montoTotal: 1 }));
+    await assertSucceeds(deleteDoc(p(admin(), "aprobaciones_pago/n3")));
   });
 
   it("subcontratos: el F30-1 solo lo certifica administración o finanzas", async () => {

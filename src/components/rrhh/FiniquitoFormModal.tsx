@@ -25,7 +25,7 @@ import {
 import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { esDatoDesactualizado } from "@/lib/domain/hr/fechaIndicadorPeriodo";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { fechaISOLocal, fechaISOChile, fechaCalendarioAMediodiaUTC } from "@/lib/utils/fechaChile";
+import { fechaISOLocal, fechaISOChile, fechaCalendarioAMediodiaUTC, aFechaLocal } from "@/lib/utils/fechaChile";
 
 const CAUSALES: { value: Finiquito["causal"]; label: string }[] = (
   Object.entries(CAUSAL_FINIQUITO_LABELS) as [Finiquito["causal"], string][]
@@ -167,8 +167,16 @@ export default function FiniquitoFormModal({
   // Mismo motor (`calcularFiniquitoSugerido`) que usa el finiquito masivo por
   // cierre de obra — un trabajador nunca debe obtener un monto distinto según
   // por dónde se calcule.
+  // Fichas editadas antes de ene-2027 pueden traer la fecha de ingreso como
+  // texto en vez de Timestamp: se lee de ambas formas y, si no hay fecha, no
+  // se calcula (antes `.toDate()` sobre un texto rompía el formulario).
+  const fechaIngresoTrabajador = useMemo(
+    () => (trabajador ? aFechaLocal(trabajador.fechaIngreso) : null),
+    [trabajador],
+  );
+
   useEffect(() => {
-    if (!trabajador || !fechaTermino) {
+    if (!trabajador || !fechaTermino || !fechaIngresoTrabajador) {
       setIndemnizacion(0);
       setObraFaena(0);
       setAviso(0);
@@ -177,7 +185,7 @@ export default function FiniquitoFormModal({
     }
     const sugerido = calcularFiniquitoSugerido({
       sueldoBase: trabajador.sueldoBase,
-      fechaIngreso: trabajador.fechaIngreso.toDate(),
+      fechaIngreso: fechaIngresoTrabajador,
       fechaTermino: new Date(`${fechaTermino}T00:00:00`),
       causal: causalEfectiva,
       valorUF,
@@ -196,6 +204,7 @@ export default function FiniquitoFormModal({
     setFeriado(sugerido.feriado);
   }, [
     trabajador,
+    fechaIngresoTrabajador,
     causalEfectiva,
     fechaTermino,
     valorUF,
@@ -221,8 +230,8 @@ export default function FiniquitoFormModal({
     pagosPendientesNormalizados.reduce((suma, pago) => suma + pago.monto, 0) +
     montoCompensacion;
 
-  const fechaIngresoISO = trabajador
-    ? fechaISOLocal(trabajador.fechaIngreso.toDate())
+  const fechaIngresoISO = fechaIngresoTrabajador
+    ? fechaISOLocal(fechaIngresoTrabajador)
     : null;
   const terminoAntesDeIngreso = Boolean(
     fechaIngresoISO && fechaTermino && fechaTermino < fechaIngresoISO,

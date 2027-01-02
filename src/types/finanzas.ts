@@ -131,7 +131,11 @@ export interface EstadoDePago {
 
   // Flujo de aprobación
   flujoEstado?:
-    "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "pagado";
+    "borrador" | "enviado" | "aprobado_mandante" | "facturado" | "pagado" | "anulado";
+  /** Anulación (solo desde Borrador o Enviado): quién, cuándo (ISO) y por qué. */
+  anuladoPor?: string;
+  anuladoEn?: string;
+  motivoAnulacion?: string;
 
   creadoPor: string;
   /**

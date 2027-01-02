@@ -1841,7 +1841,7 @@ describe("ObraPro Firestore Security Rules", () => {
       });
     });
 
-    describe("proyectos/{id}/adicionales — aprobacion restringida", () => {
+    describe("proyectos/{id}/adicionales — solo el servidor escribe (ene-2027)", () => {
       const ctxJefeTerreno = () =>
         testEnv
           .authenticatedContext("user-jt", {
@@ -1860,8 +1860,8 @@ describe("ObraPro Firestore Security Rules", () => {
           })
           .firestore();
 
-      it("permite a jefe de terreno registrar un adicional en estado solicitado", async () => {
-        await assertSucceeds(
+      it("RECHAZA al navegador registrar un adicional, aunque sea solicitado (lo crea crearAdicionalAction)", async () => {
+        await assertFails(
           ctxJefeTerreno()
             .collection("proyectos")
             .doc(PROY_A)
@@ -1919,7 +1919,7 @@ describe("ObraPro Firestore Security Rules", () => {
         );
       });
 
-      it("PERMITE a director de obra o admin pasar un adicional a aprobado", async () => {
+      it("RECHAZA incluso a director de obra aprobar desde el navegador (lo hace el servidor)", async () => {
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           await ctx
             .firestore()
@@ -1936,10 +1936,19 @@ describe("ObraPro Firestore Security Rules", () => {
             });
         });
 
-        await assertSucceeds(
+        await assertFails(
           updateDoc(
             doc(ctxDirectorObra(), "proyectos/" + PROY_A + "/adicionales/ad-para-aprobar"),
             { estado: "aprobado", aprobadoPor: "user-do" },
+          ),
+        );
+      });
+
+      it("RECHAZA cambiar el monto de un adicional aprobado desde el navegador", async () => {
+        await assertFails(
+          updateDoc(
+            doc(ctxDirectorObra(), "proyectos/" + PROY_A + "/adicionales/ad-para-aprobar"),
+            { montoNeto: 1 },
           ),
         );
       });

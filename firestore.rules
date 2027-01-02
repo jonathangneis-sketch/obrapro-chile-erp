@@ -767,6 +767,19 @@ service cloud.firestore {
         || ('estadoCobranza' in resource.data && resource.data.estadoCobranza == 'cobrado');
     }
 
+    /**
+     * ene-2027 (auditoría P0): evidencia que no se borra aunque el documento
+     * no esté "cerrado" para editar. Solo se usa en `delete` (no en `update`):
+     * una OC aprobada sigue avanzando de estado al recepcionarse, pero ya no
+     * desaparece; un contrato de trabajo vigente, terminado o finiquitado es
+     * un documento laboral que la DT puede exigir. Se corrige anulando.
+     */
+    function esEvidenciaNoBorrable() {
+      return ('estado' in resource.data
+                && resource.data.estado in ['APROBADA', 'ENVIADA', 'RECEPCIONADA_PARCIAL', 'RECEPCIONADA', 'ANULADA'])
+        || ('estadoContrato' in resource.data && resource.data.estadoContrato != 'borrador');
+    }
+
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
         'apus', 'audit_logs',
@@ -1094,6 +1107,7 @@ service cloud.firestore {
         // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
         && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
         && !esDocumentoCerrado()
+        && !esEvidenciaNoBorrable()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -1173,6 +1187,7 @@ service cloud.firestore {
         // `rrhh_produccion`: lo validado por el jefe de obra no se borra.
         && (collectionId != 'rrhh_produccion' || resource.data.get('validado', false) != true)
         && !esDocumentoCerrado()
+        && !esEvidenciaNoBorrable()
         && borradoPlanoPermitido(collectionId)
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
@@ -1297,7 +1312,10 @@ service cloud.firestore {
         'sso_accidentes', 'edps', 'subcontratos',
         'ast', 'charlas_seguridad', 'checklists_seguridad', 'certificados_obra',
         'cde_documentos', 'herramientas', 'audit_logs',
-        'presupuesto_partidas', 'gastos', 'aprobaciones_pago'
+        'presupuesto_partidas', 'gastos', 'aprobaciones_pago',
+        // ene-2027: el uso de un equipo respalda un costo imputado a la partida
+        // (libro de costos). Se crea y no se edita ni se borra.
+        'activos_usos'
       ];
     }
 
@@ -1477,7 +1495,10 @@ service cloud.firestore {
               'razonSocial', 'rutProveedor', 'descripcion'
             ])
           || gastoValido(request.resource.data));
-      allow delete: if escribeObraCon(proyectoId, rolesFinanzasObra());
+      // ene-2027 (auditoría P0): un gasto pagado es respaldo del costo de la
+      // obra; solo se borra mientras está pendiente o vencido (sin pagar).
+      allow delete: if escribeObraCon(proyectoId, rolesFinanzasObra())
+        && resource.data.get('estadoPago', 'pendiente') != 'pagado';
     }
 
     // Aprobación de pago a subcontratistas: nace «recibido»; terreno y
@@ -1524,7 +1545,10 @@ service cloud.firestore {
             && antesDeFinanzas(resource.data.get('estadoActual', 'recibido'))
             && antesDeFinanzas(request.resource.data.get('estadoActual', 'recibido')))
         );
-      allow delete: if escribeObraCon(proyectoId, ['SUPER_ADMIN', 'ADMIN']);
+      // ene-2027 (auditoría P0): solo se borra lo que nadie visó todavía o lo
+      // rechazado; una aprobación visada, aprobada o pagada es evidencia.
+      allow delete: if escribeObraCon(proyectoId, ['SUPER_ADMIN', 'ADMIN'])
+        && resource.data.get('estadoActual', 'recibido') in ['recibido', 'rechazado'];
     }
 
     /**
@@ -1609,22 +1633,21 @@ service cloud.firestore {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
       ) && puedeVerInterno();
-      allow create: if esOwnerOEditor(
-        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-      ) && (
-        request.resource.data.estado != 'aprobado' ||
-        tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'administrador', 'director_obra'])
-      );
-      allow update: if esOwnerOEditor(
-        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-      ) && (
-        request.resource.data.estado == resource.data.estado ||
-        request.resource.data.estado != 'aprobado' ||
-        tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'administrador', 'director_obra'])
-      );
-      allow delete: if esOwnerOEditor(
-        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
-      ) && resource.data.estado != 'aprobado';
+      // ene-2027 (auditoría P0): los adicionales los escribe solo el servidor
+      // (crearAdicionalAction / cambio de estado con Admin SDK, que validan rol
+      // y montos), igual que los estados de pago. Con la regla abierta, un
+      // bodeguero o contador creaba adicionales y cualquier editor cambiaba el
+      // monto de uno ya aprobado desde la consola.
+      allow create, update, delete: if false;
+    }
+
+    // ene-2027: registro de uso de equipos (respalda el costo imputado a la
+    // partida). Se crea como antes (miembros con escritura en la obra) y no se
+    // edita ni se borra: una corrección es un nuevo registro.
+    match /proyectos/{proyectoId}/activos_usos/{usoId} {
+      allow read: if isMiembro(orgDelProyecto(proyectoId)) && puedeVerInterno();
+      allow create: if esOwnerOEditor(orgDelProyecto(proyectoId));
+      allow update, delete: if false;
     }
 
     // Historial append-only de precios unitarios de presupuestos (Oleada 4):
@@ -1724,8 +1747,14 @@ service cloud.firestore {
     // ── alertas_sistema/{origen-YYYY-MM-DD} — avisos de los automatismos
     //  (una lectura de Previred rechazada, una fuente caída). Solo el dueño de
     //  la plataforma las lee; las escribe el servidor.
+    //  ene-2027 (auditoría P0): `SUPER_ADMIN` es el rol de todo DUEÑO de una
+    //  organización (también la personal que nace al registrarse), no del dueño
+    //  de la plataforma. Con `read` por rol, cualquier cuenta nueva leía desde la
+    //  consola los avisos de TODAS las empresas (nombre, correo y RUT de quien
+    //  reclama un RUT, ids de empresas). Ninguna pantalla las lee: se consultan
+    //  con Admin SDK. Queda cerrada al navegador.
     match /alertas_sistema/{docId} {
-      allow read: if isAuth() && tieneRolAplicacion(['SUPER_ADMIN']);
+      allow read: if false;
       allow write: if false;
     }
 
@@ -1795,10 +1824,11 @@ service cloud.firestore {
     }
 
     // ── Logs ─────────────────────────────────────────────────────────────────
+    // ene-2027 (auditoría P0): mismo motivo que `alertas_sistema`. Los logs no
+    // llevan organización y el rol SUPER_ADMIN lo tiene cualquier dueño de
+    // empresa: solo se leen con Admin SDK.
     match /logs/{logId} {
-      allow read: if isAuth()
-        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous'
-        && tieneRolAplicacion(['SUPER_ADMIN']);
+      allow read: if false;
       allow write: if false; // Solo Admin SDK escribe logs (usualmente)
     }
 
