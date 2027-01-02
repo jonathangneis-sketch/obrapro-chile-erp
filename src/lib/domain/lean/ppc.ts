@@ -1,4 +1,6 @@
 import type { EstadoTarjetaLean, TarjetaLean } from "@/types/leanTypes";
+import { semanaLean } from "@/lib/domain/asistentes/reuniones/ppc";
+import { soloFecha } from "@/lib/domain/asistentes/reuniones/fechas";
 
 export interface ResumenPlanSemanal {
   total: number;
@@ -6,23 +8,38 @@ export interface ResumenPlanSemanal {
   enCurso: number;
   bloqueadas: number;
   porHacer: number;
-  /** Tarjetas terminadas sobre el total comprometido en la semana. */
-  ppc: number;
+  /** Tarjetas con término propuesto en la semana en curso (lunes–domingo). */
+  comprometidasSemana: number;
+  /** De las comprometidas en la semana, las TERMINADAS. */
+  cumplidasSemana: number;
+  /**
+   * PPC de la semana en curso: cumplidas ÷ comprometidas, entero 0–100.
+   * `null` si no hay tarjetas comprometidas esa semana (la pantalla muestra «—»).
+   */
+  ppc: number | null;
 }
 
 /**
  * Resumen del tablero Lean. El PPC no se calcula en el componente para que la
- * regla (terminadas / comprometidas) sea la misma en pantalla, reportes y
- * pruebas. Un tablero vacío devuelve 0, no «Sin registro»: no hay compromisos
- * que medir.
+ * regla sea la misma en pantalla, reportes y pruebas.
+ *
+ * PPC = misma regla del reporte semanal (`calcularPpcSemana`) y de la reunión
+ * (`calcularPpc`): tarjetas TERMINADAS ÷ tarjetas cuyo término propuesto cae en
+ * la semana en curso. Antes se dividía por TODO el tablero, mezclando semanas, y
+ * un tablero vacío mostraba 0 % (parecía incumplimiento). Los contadores de
+ * columnas (en curso, bloqueadas…) siguen siendo del tablero completo.
  */
 export function calcularResumenPlanSemanal(
-  tarjetas: readonly Pick<TarjetaLean, "estado">[],
+  tarjetas: readonly Pick<TarjetaLean, "estado" | "fechaFinPropuesta">[],
+  hoyISO: string,
 ): ResumenPlanSemanal {
   let terminadas = 0;
   let enCurso = 0;
   let bloqueadas = 0;
   let porHacer = 0;
+  let comprometidasSemana = 0;
+  let cumplidasSemana = 0;
+  const semana = semanaLean(hoyISO);
 
   for (const tarjeta of tarjetas) {
     switch (tarjeta.estado) {
@@ -39,12 +56,18 @@ export function calcularResumenPlanSemanal(
         porHacer += 1;
         break;
     }
+    const fin = soloFecha(tarjeta.fechaFinPropuesta);
+    if (fin && fin >= semana.inicio && fin <= semana.fin) {
+      comprometidasSemana += 1;
+      if (tarjeta.estado === "TERMINADA") cumplidasSemana += 1;
+    }
   }
 
   const total = tarjetas.length;
-  const ppc = total === 0 ? 0 : Math.round((terminadas / total) * 100);
+  const ppc =
+    comprometidasSemana === 0 ? null : Math.round((cumplidasSemana / comprometidasSemana) * 100);
 
-  return { total, terminadas, enCurso, bloqueadas, porHacer, ppc };
+  return { total, terminadas, enCurso, bloqueadas, porHacer, comprometidasSemana, cumplidasSemana, ppc };
 }
 
 /** Avance que corresponde a cada estado al mover una tarjeta. */

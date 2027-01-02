@@ -57,6 +57,17 @@ describe("evmService.calcularKpis", () => {
     expect(k.avanceReal).toBe(40);
   });
 
+  it("avance acotado a 0-100 % y solo subtotales positivos (mismo criterio que avancePonderado)", async () => {
+    // Antes: 150 % de avance y un subtotal negativo inflaban el valor ganado
+    // (EV = 600*1,5 + 400*0 − 200*0,5 = 800 → avance 100 % sobre BAC 800).
+    listPartidas.mockResolvedValue([partida("a", 600, 150), partida("b", 400, -20), partida("c", -200, 50)]);
+    const k = await evmService.calcularKpis("p1", "org1");
+    expect(k.presupuestoTotal).toBe(1000);
+    expect(k.valorGanado).toBe(600); // 600*1 + 400*0; la partida negativa no pondera
+    expect(k.avanceReal).toBe(60);
+    expect(k.macroPartidas.find((m) => m.id === "a")?.avance).toBe(100);
+  });
+
   it("CPI, EAC y desviación al término", async () => {
     listPartidas.mockResolvedValue([partida("a", 1000, 50, 625)]); // EV 500, AC 625 → CPI 0,8
     const k = await evmService.calcularKpis("p1", "org1");

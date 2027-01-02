@@ -2,6 +2,7 @@ import { db } from "@/lib/firebase";
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   getCountFromServer,
   setDoc,
@@ -11,6 +12,11 @@ import {
   orderBy,
 } from "firebase/firestore";
 import { ordenarPorCodigo } from "@/lib/domain/presupuesto/capitulos";
+import {
+  motivoNoBorrarPartida,
+  PartidaNoBorrableError,
+  type PartidaBorrable,
+} from "@/lib/domain/presupuesto/borrarPartida";
 
 export interface Partida {
   id: string;
@@ -177,12 +183,22 @@ export const presupuestoMaestroService = {
     await setDoc(doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partidaId), cambios, { merge: true });
   },
 
+  /**
+   * Borra una partida SOLO si no tiene avance, costo (incurrido o comprometido)
+   * ni cantidades cobradas. Relee el documento: la fila en pantalla puede estar
+   * desactualizada. Lanza `PartidaNoBorrableError` con el motivo si no se puede.
+   */
   async deletePartida(proyectoId: string, partidaId: string) {
     const docRef = doc(
       db,
       `proyectos/${proyectoId}/presupuesto_partidas`,
       partidaId,
     );
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const motivo = motivoNoBorrarPartida(snap.data() as PartidaBorrable);
+      if (motivo) throw new PartidaNoBorrableError(motivo);
+    }
     await deleteDoc(docRef);
   },
 

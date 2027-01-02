@@ -23,6 +23,7 @@ import {
 } from "../store";
 import { useWeather } from "@/hooks/useWeather";
 import { toast } from "sonner";
+import { MENSAJE_OBRA_SIN_UBICACION } from "@/lib/domain/proyectos/coordenadasObra";
 
 // ── Config clima ──────────────────────────────────────────────────────────────
 interface ClimaDef {
@@ -120,6 +121,7 @@ const TIPO_NOVEDAD = {
 export function ClimaTab({
   coords,
 }: {
+  /** Coordenadas de la obra. `undefined` = cargando · `null` = sin ubicación. */
   coords?: { lat: number; lng: number } | null;
 }) {
   const {
@@ -182,9 +184,17 @@ export function ClimaTab({
   };
 
   const handleAutocompletar = async () => {
-    // Si no hay coordenadas reales, para la demo pasamos las de Santiago
-    const lat = coords?.lat ?? -33.4489;
-    const lng = coords?.lng ?? -70.6693;
+    // Sin coordenadas de la obra NO se consulta: antes se usaba Santiago como
+    // respaldo y el libro de obra quedaba con el clima de otra ciudad.
+    if (coords === undefined) {
+      toast.info("Leyendo la ubicación de la obra. Inténtalo en un momento.", { id: "clima" });
+      return;
+    }
+    if (coords === null) {
+      toast.error(MENSAJE_OBRA_SIN_UBICACION, { id: "clima" });
+      return;
+    }
+    const { lat, lng } = coords;
 
     toast.loading("Obteniendo clima actual (OpenWeather)...", { id: "clima" });
     try {

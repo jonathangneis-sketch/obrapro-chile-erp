@@ -6,3 +6,4 @@ export * from "./auditoriaPresupuesto";
 export * from "./conciliacionCubicacion";
 export * from "./partidasSinPrecio";
 export * from "./cambiarPartida";
+export * from "./borrarPartida";
