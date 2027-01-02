@@ -39,7 +39,15 @@ export class F29Calculator {
     );
 
     // 2. Calcular IVA Crédito (Compras)
-    const totalIvaCredito = gastosMes.reduce((acc, g) => acc + g.montoIva, 0);
+    // Solo la factura electrónica afecta da derecho a crédito fiscal (Art. 23
+    // DL 825). Boletas, vouchers, boletas de honorarios, facturas exentas y
+    // "otro" no, aunque se hayan guardado con IVA: así se protegen también los
+    // registros antiguos. Mismo criterio que `ivaCreditoDeGasto` en el Libro de
+    // Compras.
+    const totalIvaCredito = gastosMes.reduce(
+      (acc, g) => acc + (g.tipoDocumento === "factura_electronica" ? g.montoIva || 0 : 0),
+      0,
+    );
 
     // 3. Calcular Retenciones de Boletas de Honorarios
     // Tasa vigente para el mes de corte — resuelve por año automáticamente.

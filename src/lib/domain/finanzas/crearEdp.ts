@@ -340,11 +340,17 @@ export interface DatosEdpManual {
   porcentajeRetencionGarantia: number;
   mandanteId: string;
   creadoPor: string;
+  /**
+   * La obra cobra IVA (configuración económica `ivaPct > 0`). Ausente = afecta,
+   * como antes. Una obra exenta no debe cobrar IVA en el EDP manual, igual que
+   * en el EDP por avance.
+   */
+  afectaIva?: boolean;
 }
 
 /** EDP de monto manual (sin partidas): el neto es lo digitado, el resto se calcula. */
 export function armarEdpManual(d: DatosEdpManual): EdpNuevo {
-  const montos = calcularMontosEdp(d.montoNetoCobrado, d.porcentajeRetencionGarantia);
+  const montos = calcularMontosEdp(d.montoNetoCobrado, d.porcentajeRetencionGarantia, d.afectaIva ?? true);
   return {
     organizationId: d.organizationId,
     projectId: d.projectId,

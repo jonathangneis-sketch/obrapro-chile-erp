@@ -616,8 +616,9 @@ export class FinanzasApplicationService {
   subscribeCuentasPorCobrar(
     orgId: string,
     callback: (docs: DocumentData[]) => void,
+    onError?: (error: unknown) => void,
   ): () => void {
-    return FinanzasRepository.subscribeCuentasPorCobrar(orgId, callback);
+    return FinanzasRepository.subscribeCuentasPorCobrar(orgId, callback, onError);
   }
 
   async addCuentaPorCobrar<T extends Record<string, unknown>>(

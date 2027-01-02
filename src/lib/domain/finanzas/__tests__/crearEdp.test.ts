@@ -233,6 +233,18 @@ describe("armarEdpManual", () => {
     expect(e.montoNetoCobrado).toBe(101);
     expect(e.montoTotalCobrado).toBe(e.montoNetoCobrado + e.montoIvaCobrado);
   });
+
+  it("obra exenta (afectaIva false): no cobra IVA; sin el dato sigue siendo afecta", () => {
+    expect(armarEdpManual({ ...base, afectaIva: false })).toMatchObject({
+      montoNetoCobrado: 1_000_000,
+      montoIvaCobrado: 0,
+      montoTotalCobrado: 1_000_000,
+      montoRetencionGarantia: 50_000,
+      montoLiquidoAPagar: 950_000,
+    });
+    expect(armarEdpManual({ ...base, afectaIva: true }).montoIvaCobrado).toBe(190_000);
+    expect(armarEdpManual(base).montoIvaCobrado).toBe(190_000);
+  });
 });
 
 describe("los dos caminos dan el mismo total para los mismos datos", () => {

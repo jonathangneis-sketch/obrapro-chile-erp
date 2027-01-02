@@ -18,47 +18,19 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { FinanzasAlertsPanel } from "@/components/finanzas/FinanzasAlertsPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
-import { esFechaVencida } from "@/lib/utils/fechaChile";
+import {
+  calcularResumenHub,
+  RESUMEN_HUB_VACIO,
+  type ResumenHub,
+} from "@/lib/domain/finanzas/resumenHub";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 import { B2BKpi } from "@/components/b2b";
 
 const fmt = (n: number) => formatCLPCanonical(n);
 
-interface ResumenHub {
-  pendientesCobro: number;
-  pendientesPago: number;
-  vencidas: number;
-  montoVencido: number;
-}
-
-const RESUMEN_VACIO: ResumenHub = {
-  pendientesCobro: 0,
-  pendientesPago: 0,
-  vencidas: 0,
-  montoVencido: 0,
-};
-
-function calcularResumen(facturas: FacturaFinanzas[]): ResumenHub {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const r = { ...RESUMEN_VACIO };
-  for (const f of facturas) {
-    // Sin tipo no se sabe si se cobra o se paga: Facturación la muestra como "Sin tipo".
-    if (f.estado !== "Pendiente" || !f.tipo) continue;
-    if (f.tipo.toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
-    else r.pendientesPago += 1;
-    if (esFechaVencida(f.fechaVencimiento, hoy)) {
-      r.vencidas += 1;
-      r.montoVencido += f.monto;
-    }
-  }
-  return r;
-}
-
 export default function FinanzasHubPage() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
-  const [resumen, setResumen] = useState<ResumenHub>(RESUMEN_VACIO);
+  const [resumen, setResumen] = useState<ResumenHub>(RESUMEN_HUB_VACIO);
   const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
 
@@ -74,7 +46,7 @@ export default function FinanzasHubPage() {
       .then((docs) => {
         if (!cancelado) {
           setErrorCarga(false);
-          setResumen(calcularResumen(docs));
+          setResumen(calcularResumenHub(docs));
         }
       })
       .catch((e: unknown) => {
@@ -139,7 +111,11 @@ export default function FinanzasHubPage() {
             etiqueta="Vencidas"
             icono={AlertOctagon}
             valor={val(resumen.vencidas)}
-            nota={loading || errorCarga ? "--" : fmt(resumen.montoVencido)}
+            nota={
+              loading || errorCarga
+                ? "--"
+                : `Por cobrar ${fmt(resumen.montoVencidoCobro)} · por pagar ${fmt(resumen.montoVencidoPago)}`
+            }
             alerta={!loading && !errorCarga && resumen.vencidas > 0}
           />
         </div>

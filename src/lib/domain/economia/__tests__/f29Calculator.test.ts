@@ -160,6 +160,25 @@ describe("F29Calculator.calcular — IVA y PPM", () => {
   });
 });
 
+describe("F29Calculator.calcular — IVA crédito", () => {
+  it("solo la factura electrónica da crédito; boleta, voucher, exenta, honorarios y otro no", () => {
+    const r = F29Calculator.calcular(
+      "2026-11",
+      [
+        gasto({ id: "fe", tipoDocumento: "factura_electronica", montoIva: 1_900 }),
+        gasto({ id: "b", tipoDocumento: "boleta", montoIva: 190 }),
+        gasto({ id: "v", tipoDocumento: "voucher_transbank", montoIva: 190 }),
+        gasto({ id: "x", tipoDocumento: "factura_exenta", montoIva: 190 }),
+        gasto({ id: "h", tipoDocumento: "boleta_honorarios", montoIva: 190 }),
+        gasto({ id: "o", tipoDocumento: "otro", montoIva: 190 }),
+      ],
+      [],
+      params,
+    );
+    expect(r.totalIvaCredito).toBe(1_900);
+  });
+});
+
 describe("F29Calculator.calcular — retención de honorarios", () => {
   it("solo las boletas de honorarios retienen, sobre el monto TOTAL (bruto)", () => {
     const r = F29Calculator.calcular(

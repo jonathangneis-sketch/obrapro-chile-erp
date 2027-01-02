@@ -31,6 +31,17 @@ perdió la trazabilidad.
 - **Expulsar a un miembro:** si no se pueden borrar sus permisos la ruta ya no responde éxito; reintenta, avisa y un segundo intento termina de cerrar el acceso.
 - **Reglas de Firestore (requieren `desplegar-reglas-firestore.bat`):** no se borran OC aprobadas, contratos de trabajo vigentes, gastos pagados, aprobaciones de pago visadas ni usos de equipo; los adicionales de obra los escribe solo el servidor.
 
+## [Sin publicar] - Auditoría, etapa 2: finanzas (2027-01-02)
+
+- **IVA crédito (cambia cifras):** solo la factura electrónica afecta da crédito fiscal. Boletas, vouchers, facturas exentas, boletas de honorarios y «otro» ya no suman IVA crédito en el Libro de Compras ni en el F29, aunque se hayan guardado con IVA. Empresas con boletas ya registradas verán un IVA crédito menor (el correcto). El formulario de gastos deja de separar IVA en esos documentos.
+- **Notas de crédito/débito con DTE fallido o rechazado** ya no cuentan en los libros, el F29 ni los saldos de CxC/CxP.
+- **Facturas con DTE fallido o rechazado** ya no se muestran como cobrables en CxC, cobros vencidos ni flujo de caja; si eran de un EDP, el EDP vuelve a figurar por cobrar.
+- **CxC:** si no cargan los estados de pago o las notas, la pantalla lo avisa (antes seguía en silencio con cifras incompletas).
+- **Tesorería:** ingresos y egresos del mes y el gráfico se cuentan por fecha de pago, no de emisión. La cartola calza también el líquido de una factura de EDP (total menos retención).
+- **Notas sobre factura exenta (DTE 34):** sin IVA; la anulación total precarga el monto vigente completo.
+- **EDP manual:** respeta la configuración económica de la obra; una obra exenta no cobra IVA.
+- **Inicio de Finanzas:** «Vencidas» muestra por separado lo vencido por cobrar y por pagar.
+
 ## [Sin publicar] - Celular: una sola plantilla, móvil primero, menos información (2027-01-01)
 
 - En celular (hasta 767 px) no hay foto ni vidrio: fondo liso del tema y tarjetas sólidas con canto de 1 px.

@@ -35,6 +35,28 @@ function perteneceAPeriodo(fechaISO: string, periodo: string): boolean {
   return fechaISO.startsWith(periodo); // "2026-07-15".startsWith("2026-07")
 }
 
+/**
+ * DTE sin folio confirmado (emitiendo/error) o rechazado por el SII: no es un
+ * documento tributario válido y no entra a los libros. Un documento manual
+ * (sin `estadoDTE`) sí cuenta.
+ */
+export function dteNoValido(estadoDTE: string | undefined): boolean {
+  return estadoDTE === "emitiendo" || estadoDTE === "error" || estadoDTE === "rechazado";
+}
+
+/**
+ * Solo la factura electrónica afecta (DTE 33) da derecho a crédito fiscal
+ * (Art. 23 DL 825). Boletas, vouchers, boletas de honorarios, facturas exentas
+ * y "otro" no: su IVA (si quedó registrado por error) no se usa como crédito.
+ */
+export function documentoDaCreditoIva(tipoDocumento: Gasto["tipoDocumento"]): boolean {
+  return tipoDocumento === "factura_electronica";
+}
+
+export function ivaCreditoDeGasto(gasto: Pick<Gasto, "tipoDocumento" | "montoIva">): number {
+  return documentoDaCreditoIva(gasto.tipoDocumento) ? gasto.montoIva || 0 : 0;
+}
+
 function tipoDocumentoDeGasto(gasto: Gasto): TipoMovimientoLibro {
   switch (gasto.tipoDocumento) {
     case "factura_electronica":
@@ -81,7 +103,7 @@ export function buildLibroCompras(
       razonSocial: g.razonSocial,
       montoExento: 0, // Los gastos no traen exento separado
       montoNeto: g.montoNeto,
-      montoIva: g.montoIva,
+      montoIva: ivaCreditoDeGasto(g),
       montoTotal: g.montoTotal,
       esAnulacion: false,
     });
@@ -115,6 +137,9 @@ export function buildLibroCompras(
   for (const n of notasDTE) {
     if (!perteneceAPeriodo(n.fechaEmision, periodo)) continue;
     if (n.estado === "anulada") continue;
+    // Mismo criterio que las facturas emitidas: una nota sin folio confirmado
+    // (emitiendo/error) o rechazada por el SII no es un documento válido.
+    if (dteNoValido(n.estadoDTE)) continue;
     if (n.ambito !== "compras") continue;
     lineas.push({
       documentoId: n.id,
@@ -221,7 +246,7 @@ export function buildLibroVentas(
     if (f.estado === "Anulada") continue;
     // DTE sin folio confirmado (emitiendo/error) o rechazado por el SII: no es
     // un documento tributario válido, no entra al libro.
-    if (f.estadoDTE === "emitiendo" || f.estadoDTE === "error" || f.estadoDTE === "rechazado") continue;
+    if (dteNoValido(f.estadoDTE)) continue;
     // Factura exenta (DTE 34, emitida por el proveedor externo): todo el monto
     // es exento; no se estima neto ni IVA.
     const exenta = f.tipoDTE === 34;
@@ -244,6 +269,7 @@ export function buildLibroVentas(
   for (const n of notasDTE) {
     if (!perteneceAPeriodo(n.fechaEmision, periodo)) continue;
     if (n.estado === "anulada") continue;
+    if (dteNoValido(n.estadoDTE)) continue;
     if (n.ambito !== "ventas") continue;
     lineas.push({
       documentoId: n.id,
