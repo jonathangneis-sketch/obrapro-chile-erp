@@ -90,7 +90,7 @@ const FLUJO_NEXT: Record<FlujoEdp, FlujoEdp | null> = {
 };
 
 /** Estado fuera de la línea de tiempo: se muestra solo como etiqueta. */
-const ETIQUETA_ANULADO = { label: "Anulado", color: "var(--status-danger)" };
+const ETIQUETA_ANULADO = { label: "Anulado", color: "var(--status-error)" };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: number) => formatCLPCanonical(n);

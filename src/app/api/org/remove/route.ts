@@ -141,11 +141,13 @@ export async function POST(req: NextRequest) {
       // Reintento de una expulsión que quedó a medias (ene-2027): ya no está
       // en `members`, pero su token todavía dice esta empresa. Las reglas de
       // Firestore confían en ese claim, así que se termina de cerrar el acceso.
-      const claims = await adminAuth()
-        .getUser(targetUid)
-        .then((u) => u.customClaims ?? {})
-        .catch(() => ({}) as Record<string, unknown>);
-      if ((claims as Record<string, unknown>).organizationId === organizationId) {
+      let claims: Record<string, unknown> = {};
+      try {
+        claims = (await adminAuth().getUser(targetUid)).customClaims ?? {};
+      } catch {
+        // Sin poder leer sus claims no se repara nada: se responde como antes.
+      }
+      if (claims.organizationId === organizationId) {
         await adminAuth().revokeRefreshTokens(targetUid);
         if (!(await cerrarClaims(targetUid))) {
           return NextResponse.json(
