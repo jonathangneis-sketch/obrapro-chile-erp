@@ -19,7 +19,8 @@ import { PropuestaComercial } from "@/lib/domain/crm/models";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { formatCLP } from "@/lib/utils/formatoMoneda";
-import { formatFechaCL } from "@/lib/utils/fechaChile";
+import { formatFechaCL, fechaISOLocal } from "@/lib/utils/fechaChile";
+import { esEnviadaVigente } from "@/lib/domain/crm/pipelinePropuestas";
 import { EncabezadoPagina } from "@/components/ui/EncabezadoPagina";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -240,10 +241,16 @@ export default function ComercialHubPage() {
     () => propuestas.filter((p) => p.estado === "APROBADA"),
     [propuestas],
   );
-  const enviadas = useMemo(
+  // En negociación = enviadas con validez vigente (mismo criterio que la
+  // lista de Propuestas, que muestra las vencidas como «Vencida»).
+  const enviadasTodas = useMemo(
     () => propuestas.filter((p) => p.estado === "ENVIADA"),
     [propuestas],
   );
+  const enviadas = useMemo(() => {
+    const hoy = fechaISOLocal();
+    return propuestas.filter((p) => esEnviadaVigente(p, hoy));
+  }, [propuestas]);
   const borradores = useMemo(
     () => propuestas.filter((p) => p.estado === "EN_PREPARACION"),
     [propuestas],
@@ -265,6 +272,8 @@ export default function ComercialHubPage() {
   // Conversión sobre propuestas ya resueltas: los borradores y las enviadas sin
   // respuesta no son "pérdidas" y no deben diluir la tasa.
   const resueltas = aprobadas.length + rechazadas.length;
+  /** Mientras carga o si falló la lectura, los indicadores muestran «—» y no 0. */
+  const sinDatos = loading || error;
   const tasaConversion = resueltas > 0 ? Math.round((aprobadas.length / resueltas) * 100) : null;
 
   return (
@@ -277,9 +286,9 @@ export default function ComercialHubPage() {
           titulo="Clientes y negocios"
           descripcion="Motor de propuestas para clientes privados. Crea cotizaciones en minutos con APUs e IA."
           dato={{
-            valor: formatMoney(dineroPipeline),
+            valor: sinDatos ? "—" : formatMoney(dineroPipeline),
             etiqueta: "Pipeline activo",
-            nota: `${enviadas.length} propuestas en negociación`,
+            nota: loading ? "Cargando…" : error ? "No se pudieron cargar" : `${enviadas.length} propuestas en negociación`,
           }}
           acciones={
           <>
@@ -330,20 +339,20 @@ export default function ComercialHubPage() {
           {[
             {
               label: "Total Propuestas",
-              value: String(propuestas.length),
-              sub: `${aprobadas.length} aprobadas · ${enviadas.length} en negociación`,
+              value: sinDatos ? "—" : String(propuestas.length),
+              sub: sinDatos ? "—" : `${aprobadas.length} aprobadas · ${enviadas.length} en negociación`,
               delay: 0,
             },
             {
               label: "Tasa de Conversión",
-              value: tasaConversion === null ? "—" : `${tasaConversion}%`,
-              sub: "Aprobadas vs total enviadas",
+              value: sinDatos || tasaConversion === null ? "—" : `${tasaConversion}%`,
+              sub: "Aprobadas sobre propuestas resueltas",
               delay: 0.1,
             },
             {
               label: "Negocios Ganados",
-              value: formatMoney(dineroAprobado),
-              sub: `${aprobadas.length} contratos cerrados`,
+              value: sinDatos ? "—" : formatMoney(dineroAprobado),
+              sub: sinDatos ? "—" : `${aprobadas.length} contratos cerrados`,
               delay: 0.15,
             },
           ].map((kpi) => (
@@ -398,7 +407,7 @@ export default function ComercialHubPage() {
             className="flex overflow-x-auto snap-x gap-4 pb-2"
           >
             <PipelineStage estado="EN_PREPARACION" propuestas={borradores} />
-            <PipelineStage estado="ENVIADA" propuestas={enviadas} />
+            <PipelineStage estado="ENVIADA" propuestas={enviadasTodas} />
             <PipelineStage estado="APROBADA" propuestas={aprobadas} />
             <PipelineStage estado="RECHAZADA" propuestas={rechazadas} />
           </motion.div>

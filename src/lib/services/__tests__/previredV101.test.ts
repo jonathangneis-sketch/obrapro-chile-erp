@@ -32,6 +32,7 @@ interface Caso {
   planUF?: number;
   trabajador?: Record<string, unknown>;
   caja?: string;
+  itemsNoImponibles?: { id: string; concepto: string; tipo: "haber_no_imponible"; monto: number }[];
 }
 
 async function generar(c: Caso = {}) {
@@ -67,6 +68,7 @@ async function generar(c: Caso = {}) {
     costoEmpleador: r.costoEmpleador,
     totalHaberes: r.totalHaberes,
     alcanceLiquido: r.alcanceLiquido,
+    itemsHaberesNoImponibles: c.itemsNoImponibles,
   } as unknown as LiquidacionSueldo;
   const trabajador = {
     id: "t1", nombres: "Juan", apellidos: "Pérez Soto", sexo: "masculino", nacionalidad: "Chilena",
@@ -190,6 +192,18 @@ describe("lo que falta se dice, no se inventa", () => {
     const motivos = g.archivo.incompletos[0].motivos.join(" ");
     for (const t of ["cargas", "65 años", "trabajo pesado"]) expect(motivos).toContain(t);
     expect([g.campo(18), g.campo(19), g.campo(22)]).toEqual(["B", "2", "0"]);
+    expect(motivos).toContain("no trae la asignación");
+  });
+
+  it("con la asignación pagada en la liquidación, el aviso dice el monto a declarar (mismo tramo y cargas)", async () => {
+    const g = await generar({
+      trabajador: { asignacionFamiliar: { tramo: "B", numeroCargas: 2 } },
+      itemsNoImponibles: [{ id: "asig-familiar-t1", concepto: "Asignación Familiar", tipo: "haber_no_imponible", monto: 27_740 }],
+    });
+    const motivos = g.archivo.incompletos[0].motivos.join(" ");
+    expect(motivos).toContain("tramo B, 2");
+    expect(motivos).toContain("27.740");
+    expect([g.campo(18), g.campo(19)]).toEqual(["B", "2"]);
   });
 });
 

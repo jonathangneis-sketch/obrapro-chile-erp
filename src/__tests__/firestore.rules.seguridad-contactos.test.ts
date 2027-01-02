@@ -151,9 +151,13 @@ describe("N-03 - correos de RR.HH. del documento de la organizacion", () => {
     });
   }
 
-  it("CONTROL: un editor sigue guardando el resto del perfil (razonSocial, telefono)", async () => {
+  it("CONTROL: un administrador sigue guardando el resto del perfil (razonSocial, telefono, giro)", async () => {
     await assertSucceeds(updateDoc(doc(ID.adminA(), `organizaciones/${A}`), { razonSocial: "Alfa Ltda", telefono: "+56 9 1111 1111" }));
-    await assertSucceeds(setDoc(doc(ID.jefeA(), `organizaciones/${A}`), { giro: "Construccion" }, { merge: true }));
+    await assertSucceeds(setDoc(doc(ID.adminA(), `organizaciones/${A}`), { giro: "Construccion" }, { merge: true }));
+  });
+
+  it("etapa 2: un JEFE_TERRENO ya no cambia el perfil de la empresa (antes este control afirmaba que sí)", async () => {
+    await assertFails(setDoc(doc(ID.jefeA(), `organizaciones/${A}`), { giro: "Construccion" }, { merge: true }));
   });
 
   it("CONTROL: reescribir los correos con el MISMO valor no cambia nada y pasa (no rompe guardados antiguos)", async () => {

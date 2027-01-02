@@ -8,6 +8,7 @@ import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosA
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import type { Trabajador } from "@/types/rrhh";
 import type { Subcontrato } from "@/types/subcontratos";
+import { f30SubcontratoAlDia } from "@/lib/domain/abastecimiento/f30Subcontrato";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import {
   BarChart3,
@@ -45,8 +46,7 @@ const esCerrado = (fase: FaseProyecto) => fase === "finalizado" || fase === "his
  * fecha. Antes solo se miraban los booleanos: un F30 marcado "al día" que vencía
  * el mes pasado nunca generaba la alerta de Responsabilidad Solidaria.
  */
-const f30AlDia = (s: Subcontrato) =>
-  !!s.tieneF30AlDia && !!s.tieneF30_1AlDia && !esFechaVencida(s.vencimientoF30);
+const f30AlDia = (s: Subcontrato) => f30SubcontratoAlDia(s);
 
 const clampAvance = (n: number) =>
   Math.min(100, Math.max(0, Number.isFinite(n) ? Math.round(n) : 0));
@@ -286,7 +286,7 @@ export default function DashboardReportesPage() {
           />
           <B2BKpi
             className="min-w-0"
-            etiqueta="Subcontratos vigentes"
+            etiqueta="Subcontratos con F30 al día"
             icono={FileWarning}
             valor={subVigentes}
           />
@@ -339,7 +339,7 @@ export default function DashboardReportesPage() {
                         </tr>
                       ) : (
                         proyectos.map((p) => {
-                          const avance = clampAvance(p.avance);
+                          const avance = p.avance === null ? null : clampAvance(p.avance);
                           return (
                             <tr
                               key={p.id}
@@ -364,11 +364,11 @@ export default function DashboardReportesPage() {
                                   <div className="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
                                     <div
                                       className="h-full bg-[var(--status-info)] rounded-full"
-                                      style={{ width: `${avance}%` }}
+                                      style={{ width: `${avance ?? 0}%` }}
                                     />
                                   </div>
                                   <span className="text-caption font-bold text-[var(--text-secondary)] min-w-[30px] text-right tabular-nums">
-                                    {avance}%
+                                    {avance === null ? "—" : `${avance}%`}
                                   </span>
                                 </div>
                               </td>

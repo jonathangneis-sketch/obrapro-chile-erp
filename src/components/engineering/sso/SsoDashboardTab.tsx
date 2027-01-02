@@ -212,7 +212,13 @@ export default function SsoDashboardTab({
           valor={resumen.total}
           icono={HardHat}
           alerta={resumen.fatal || resumen.porGravedad.grave > 0}
-          nota={`${resumen.porGravedad.fatal} fatal · ${resumen.porGravedad.grave} grave · ${resumen.porGravedad.leve} leve`}
+          nota={
+            `${resumen.porGravedad.fatal} fatal · ${resumen.porGravedad.grave} grave · ${resumen.porGravedad.leve} leve` +
+            (resumen.porGravedad.enfermedad_profesional > 0
+              ? ` · ${resumen.porGravedad.enfermedad_profesional} enf. profesional`
+              : "") +
+            (resumen.trayecto > 0 ? ` · ${resumen.trayecto} de trayecto (fuera del cálculo)` : "")
+          }
         />
         <B2BKpi
           etiqueta="Días perdidos"
@@ -222,8 +228,9 @@ export default function SsoDashboardTab({
         />
       </div>
       <p className="mt-2 text-caption text-[var(--text-secondary)]">
-        Cálculo interno con todos los accidentes registrados en la obra, tengan o
-        no días perdidos. No suma los días cargo por muerte o incapacidad
+        Cálculo interno con los accidentes de la obra ocurridos en el período
+        indicado, tengan o no días perdidos; los de trayecto no se cuentan
+        (la tasa del DS 67 los excluye). No suma los días cargo por muerte o incapacidad
         permanente que sí exige la tasa de gravedad oficial. La clasificación y
         el índice IIF son orientativos: no los uses para informar a la autoridad.
       </p>

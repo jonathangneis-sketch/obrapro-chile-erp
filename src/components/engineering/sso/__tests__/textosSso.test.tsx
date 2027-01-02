@@ -42,3 +42,22 @@ describe("Prevención: tasas y textos legales", () => {
     expect(memoria(1000)).not.toContain("Art. 5");
   });
 });
+
+describe("Prevención: trayecto fuera de las tasas", () => {
+  it("el tablero y la memoria dicen cuántos de trayecto quedaron fuera", () => {
+    const conTrayecto = resumirAccidentes([
+      ...accidentes,
+      { id: "t", fecha: "2026-01-06", tipo: "leve" as const, diasPerdidos: 2, descripcion: "x", resuelto: false, trayecto: true },
+    ]);
+    expect(conTrayecto.total).toBe(1);
+    const html = renderToStaticMarkup(
+      <SsoDashboardTab horasHombre={1000} setHorasHombre={nada} trabajadores={0} setTrabajadores={nada} periodoMeses={6}
+        setPeriodoMeses={nada} tasas={tasas(1000)} resumen={conTrayecto} iperItems={[]} iperConNivel={[]} />,
+    );
+    expect(html).toContain("1 de trayecto (fuera del cálculo)");
+    const mem = renderToStaticMarkup(
+      <SsoMemoriaTab proyectoId="o1" tasas={tasas(1000)} resumen={conTrayecto} iperItems={[]} iperConNivel={[]} horasHombre={1000} />,
+    );
+    expect(mem).toContain("1 accidente(s) de trayecto");
+  });
+});

@@ -19,6 +19,7 @@ import { B2BInput } from "@/components/b2b/B2BInput";
 import { B2BConfirmModal } from "@/components/b2b/B2BConfirmModal";
 import { crearProyectoDesdePropuestaAction } from "@/app/actions/proyectoDesdeOrigenActions";
 import { mensajeErrorUsuario } from "@/lib/utils/mensajeError";
+import { totalConIvaDesdeNetoOportunidad } from "@/lib/domain/crm/montoPropuesta";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -124,7 +125,8 @@ function PropuestasModule() {
       if (oportunidadId) {
         const clienteNombre = searchParams.get("cliente") ?? "";
         const proyecto = searchParams.get("proyecto") ?? "";
-        const monto = Number(searchParams.get("monto") ?? 0);
+        // El embudo envía el neto; el formulario pide el total con IVA.
+        const montoTotalConIva = totalConIvaDesdeNetoOportunidad(searchParams.get("monto"));
         const clienteMatch = cli.find(
           (c) => c.razonSocial.trim().toLowerCase() === clienteNombre.trim().toLowerCase(),
         );
@@ -135,7 +137,7 @@ function PropuestasModule() {
           oportunidadId,
           clienteId: clienteMatch?.id ?? "",
           proyecto,
-          montoTotal: monto || undefined,
+          montoTotal: montoTotalConIva,
           fechaEnvio: hoy(),
           fechaValidez: "",
           estado: "Enviada",

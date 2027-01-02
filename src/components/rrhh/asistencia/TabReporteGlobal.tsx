@@ -263,7 +263,10 @@ export default function TabReporteGlobal() {
           })),
         ),
       )
-      .catch(() => {});
+      .catch((e) => {
+        console.error("[Asistencia] No se pudieron cargar las obras:", e);
+        toast.error("No se pudieron cargar las obras. Recarga la página para reintentar.");
+      });
   }, [orgId, user]);
 
   // ── Marcajes ────────────────────────────────────────────────────────────────
@@ -309,7 +312,12 @@ export default function TabReporteGlobal() {
         setQrToken(qr?.token ?? null);
         if (qr?.geocerca) setQrGeocerca(qr.geocerca);
       })
-      .catch(() => {})
+      .catch((e) => {
+        console.error("[Asistencia] No se pudo leer el QR de la obra:", e);
+        toast.error(
+          "No se pudo leer el QR de la obra. No generes uno nuevo hasta reintentar: el actual dejaría de servir.",
+        );
+      })
       .finally(() => setQrLoading(false));
   }, [proyectoQR, orgId]);
 
@@ -355,7 +363,10 @@ export default function TabReporteGlobal() {
         setTrabajadoresCapataz(lista);
         setSeleccionados(new Set(lista.map((t) => t.id)));
       })
-      .catch(() => {});
+      .catch((e) => {
+        console.error("[Asistencia] No se pudo cargar la cuadrilla:", e);
+        toast.error("No se pudo cargar la cuadrilla de la obra. La lista vacía no significa que no haya trabajadores: reintenta.");
+      });
   }, [proyectoCapataz, orgId]);
 
   const marcarCuadrilla = async () => {

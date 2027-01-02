@@ -1012,13 +1012,17 @@ describe("ObraPro Firestore Security Rules", () => {
     });
 
     it("empresas/{orgId}/counters/oc — permite a owner, rechaza a lector y a un ajeno", async () => {
+      // Etapa 2 (ene-2027): el contador exige la forma real que escribe la app
+      // ({ ultimo, year }, ver solicitudesRepository); antes este caso usaba
+      // { numero } y la regla aceptaba cualquier cosa.
+      const year = new Date().getUTCFullYear();
       await assertSucceeds(
         ctxOwnerA()
           .collection("empresas")
           .doc(ORG_A)
           .collection("counters")
           .doc("oc")
-          .set({ numero: 1 }),
+          .set({ ultimo: 1, year }),
       );
       await assertFails(
         ctxLectorA()
@@ -1026,7 +1030,7 @@ describe("ObraPro Firestore Security Rules", () => {
           .doc(ORG_A)
           .collection("counters")
           .doc("oc")
-          .set({ numero: 2 }),
+          .set({ ultimo: 2, year }),
       );
       await assertFails(
         ctxOutsider()

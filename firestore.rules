@@ -324,7 +324,16 @@ service cloud.firestore {
         // H5: la identidad legal de la empresa (sale en contratos, DTE y
         // Previred) solo la cambian los administradores.
         && (!cambiaAlguno(['nombre', 'razonSocial', 'organismoLey16744'])
-          || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']));
+          || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']))
+        // Etapa 2 (ene-2027): el resto del perfil (mutual y su tasa, caja de
+        // compensación, giro, representante legal, logo, contacto) también lo
+        // cambia solo el dueño o un administrador. Antes cualquier editor
+        // (JEFE_TERRENO, BODEGUERO…) podía cambiar la tasa de mutual que usan las
+        // liquidaciones o el logo de los documentos. Mismo criterio que la
+        // pantalla Perfil de empresa (PERMISSIONS.empresa). El cliente solo
+        // escribe este documento desde esa pantalla; el servidor (Admin SDK)
+        // no pasa por estas reglas.
+        && (request.auth.token.role == 'owner' || tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN']));
 
       allow delete: if false;
 
@@ -1699,7 +1708,44 @@ service cloud.firestore {
      */
     match /empresas/{orgId}/{path=**} {
       allow read: if isMiembro(orgId);
-      allow write: if esOwnerOEditor(orgId) && !(string(path).matches('(.*/)?partes_diarios(/.*)?'));
+      // Los contadores de folio (`counters/*`) tienen su propia regla abajo:
+      // aquí se excluyen para que esta regla amplia no los deje escribir libre.
+      allow write: if esOwnerOEditor(orgId)
+        && !(string(path).matches('(.*/)?partes_diarios(/.*)?'))
+        && !(string(path).matches('(.*/)?counters/[^/]+'));
+    }
+
+    /**
+     * empresas/{orgId}/counters/{oc|solicitud|cotizacion} — correlativos de
+     * folio `OC-AAAA-NNNN`, `SOL-…`, `COT-…` { ultimo, year }. Los sube la
+     * transacción del navegador que crea el documento (solicitudesRepository,
+     * abastecimientoRepository). Etapa 2 (ene-2027), mismo criterio que
+     * `proyectos/{id}/contadores`: dentro del año solo se avanza de a 1 (antes
+     * un editor podía adelantarlo, bajarlo y repetir folios, o borrarlo). El
+     * cambio de año reinicia la serie, sembrada con el mayor folio existente
+     * (≥ 1), y solo hacia el año en curso (o el anterior, por la diferencia de
+     * hora de Chile con UTC en Año Nuevo). No se borra.
+     */
+    match /empresas/{orgId}/counters/{contadorId} {
+      allow read: if isMiembro(orgId);
+      allow create: if esOwnerOEditor(orgId)
+        && request.resource.data.get('ultimo', null) is int
+        && request.resource.data.ultimo >= 1
+        && request.resource.data.get('year', null) is int
+        && request.resource.data.year >= request.time.year() - 1
+        && request.resource.data.year <= request.time.year();
+      allow update: if esOwnerOEditor(orgId)
+        && request.resource.data.get('ultimo', null) is int
+        && request.resource.data.get('year', null) is int
+        && (
+          (request.resource.data.year == resource.data.get('year', null)
+            && request.resource.data.ultimo == resource.data.get('ultimo', 0) + 1)
+          || (request.resource.data.year > resource.data.get('year', 0)
+            && request.resource.data.year >= request.time.year() - 1
+            && request.resource.data.year <= request.time.year()
+            && request.resource.data.ultimo >= 1)
+        );
+      allow delete: if false;
     }
 
     /**

@@ -140,3 +140,11 @@ describe("resumirAsistenciaDelDia", () => {
     expect(resumirAsistenciaDelDia([], -5).dotacionEsperada).toBe(0);
   });
 });
+
+describe("dotacionParaAsistencia", () => {
+  it("deja solo activos y con licencia", async () => {
+    const { dotacionParaAsistencia } = await import("../asistenciaHoy");
+    const lista = ["activo", "licencia", "finiquitado", "inactivo", undefined].map((estado, i) => ({ id: String(i), estado }));
+    expect(dotacionParaAsistencia(lista).map((t) => t.id)).toEqual(["0", "1"]);
+  });
+});

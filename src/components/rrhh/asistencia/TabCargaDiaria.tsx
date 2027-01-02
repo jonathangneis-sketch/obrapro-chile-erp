@@ -179,7 +179,12 @@ export default function TabCargaDiaria() {
           setQrRadio(qr.geocerca.radioMetros);
         }
       })
-      .catch(() => {})
+      .catch((e) => {
+        console.error("[Asistencia] No se pudo leer el QR de la obra:", e);
+        toast.error(
+          "No se pudo leer el QR de la obra. No generes uno nuevo hasta reintentar: el actual dejaría de servir.",
+        );
+      })
       .finally(() => setQrLoading(false));
   }, [proyectoId, orgId, isAnonymous]);
 

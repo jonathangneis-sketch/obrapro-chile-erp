@@ -122,8 +122,14 @@ export default function SsoMemoriaTab({
           <p className="mt-2 text-[var(--text-secondary)]">
             Se registraron {resumen.total} accidentes: {resumen.porGravedad.leve}{" "}
             leve(s), {resumen.porGravedad.grave} grave(s),{" "}
-            {resumen.porGravedad.fatal} fatal(es). Total días perdidos:{" "}
-            {resumen.diasPerdidosTotal}.
+            {resumen.porGravedad.fatal} fatal(es)
+            {resumen.porGravedad.enfermedad_profesional > 0
+              ? ` y ${resumen.porGravedad.enfermedad_profesional} enfermedad(es) profesional(es)`
+              : ""}
+            . Total días perdidos: {resumen.diasPerdidosTotal}.
+            {resumen.trayecto > 0
+              ? ` Además hubo ${resumen.trayecto} accidente(s) de trayecto, que no se cuentan en las tasas.`
+              : ""}
           </p>
         </section>
       </div>

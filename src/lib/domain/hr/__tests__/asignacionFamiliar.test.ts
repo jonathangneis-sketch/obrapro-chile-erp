@@ -90,3 +90,59 @@ describe("calcularAsignacionFamiliar", () => {
     expect(r).toMatchObject({ tramo: null, monto: 0, estado: "sin_tabla" });
   });
 });
+
+describe("asignacionFamiliarParaLiquidacion — tramo y cargas de la ficha", () => {
+  it("tramo A con 2 cargas y mes completo paga 2 × monto A como haber no imponible", async () => {
+    const { asignacionFamiliarParaLiquidacion, CONCEPTO_ASIGNACION_FAMILIAR } = await import("../asignacionFamiliar");
+    const r = asignacionFamiliarParaLiquidacion({
+      periodo: "2026-12",
+      ficha: { tramo: "A", numeroCargas: 2 },
+      diasRemunerados: 30,
+      idSufijo: "-t1",
+    });
+    expect(r.monto).toBe(2 * 22_601);
+    expect(r.item).toEqual({
+      id: "asig-familiar-t1",
+      tipo: "haber_no_imponible",
+      concepto: CONCEPTO_ASIGNACION_FAMILIAR,
+      monto: 45_202,
+    });
+    expect(r.estado).toBe("vigente");
+  });
+
+  it("proporcional a los días remunerados", async () => {
+    const { asignacionFamiliarParaLiquidacion } = await import("../asignacionFamiliar");
+    const r = asignacionFamiliarParaLiquidacion({ periodo: "2026-12", ficha: { tramo: "B", numeroCargas: 1 }, diasRemunerados: 15 });
+    expect(r.montoMesCompleto).toBe(13_870);
+    expect(r.monto).toBe(6_935);
+  });
+
+  it("sin derecho (D, NO, sin ficha o sin cargas) no agrega línea", async () => {
+    const { asignacionFamiliarParaLiquidacion } = await import("../asignacionFamiliar");
+    for (const ficha of [{ tramo: "D", numeroCargas: 3 }, { tramo: "NO", numeroCargas: 3 }, { tramo: "A", numeroCargas: 0 }, null, undefined]) {
+      const r = asignacionFamiliarParaLiquidacion({ periodo: "2026-12", ficha, diasRemunerados: 30 });
+      expect(r.item).toBeNull();
+      expect(r.monto).toBe(0);
+    }
+  });
+
+  it("enero 2027 usa la última tabla y marca el decreto pendiente", async () => {
+    const { asignacionFamiliarParaLiquidacion } = await import("../asignacionFamiliar");
+    const r = asignacionFamiliarParaLiquidacion({ periodo: "2027-01", ficha: { tramo: "C", numeroCargas: 1 }, diasRemunerados: 30 });
+    expect(r.monto).toBe(4_382);
+    expect(r.estado).toBe("pendiente_decreto");
+  });
+});
+
+describe("montoAsignacionFamiliarDeLiquidacion", () => {
+  it("suma las líneas de asignación familiar por id o concepto e ignora el resto", async () => {
+    const { montoAsignacionFamiliarDeLiquidacion } = await import("../asignacionFamiliar");
+    expect(
+      montoAsignacionFamiliarDeLiquidacion([
+        { id: "asig-familiar-t1", concepto: "Asignación Familiar", monto: 22_601 },
+        { id: "col-contrato", concepto: "Asignación de Colación", monto: 50_000 },
+      ]),
+    ).toBe(22_601);
+    expect(montoAsignacionFamiliarDeLiquidacion(undefined)).toBe(0);
+  });
+});

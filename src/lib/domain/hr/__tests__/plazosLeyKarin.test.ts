@@ -315,3 +315,15 @@ describe("Ley Karin — lo que NO está verificado queda visible", () => {
     expect(aviso?.dias).toBe(3);
   });
 });
+
+describe("FERIADOS_PLAZOS_LEGALES (los que pasan la ruta y el cron)", () => {
+  it("descuenta el feriado nacional de Navidad 2026 del plazo", async () => {
+    const { FERIADOS_PLAZOS_LEGALES } = await import("../plazosLeyKarin");
+    const denuncia = new Date(Date.UTC(2026, 11, 21, 12)); // lunes 21-dic-2026
+    const hoy = new Date(Date.UTC(2026, 11, 28, 12)); // lunes 28-dic-2026
+    expect(contarDiasHabiles(denuncia, hoy)).toBe(5);
+    expect(contarDiasHabiles(denuncia, hoy, FERIADOS_PLAZOS_LEGALES)).toBe(4);
+    expect(calcularPlazoLeyKarin(denuncia, "ingresada", hoy, FERIADOS_PLAZOS_LEGALES).diasHabilesTranscurridos).toBe(4);
+    expect(FERIADOS_PLAZOS_LEGALES.has("2027-01-01")).toBe(true);
+  });
+});

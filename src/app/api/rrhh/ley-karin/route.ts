@@ -19,6 +19,7 @@ import { verificarSesionStaff } from "@/lib/auth/apiSession";
 import { adminDb } from "@/lib/firebaseAdmin";
 import {
   calcularPlazoLeyKarin,
+  FERIADOS_PLAZOS_LEGALES,
   describirPlazo,
   esEstadoDenunciaKarin,
   type SeveridadPlazo,
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
       const d = doc.data();
       const estado = esEstadoDenunciaKarin(d.estado) ? d.estado : "ingresada";
       const fecha = comoFecha(d.fechaDenuncia) ?? hoy;
-      const plazo = calcularPlazoLeyKarin(fecha, estado, hoy);
+      const plazo = calcularPlazoLeyKarin(fecha, estado, hoy, FERIADOS_PLAZOS_LEGALES);
       const anonima = d.anonima === true;
       return {
         id: doc.id,
